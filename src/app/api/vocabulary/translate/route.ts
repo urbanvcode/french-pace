@@ -1,0 +1,22 @@
+import { z } from "zod";
+import { generate, providers } from "@/lib/ai/client";
+import { failure, jsonBody } from "@/lib/http";
+import { parseJson } from "@/lib/schemas";
+
+export async function POST(req: Request) {
+  try {
+    const b = z
+      .object({
+        text: z.string().trim().min(1).max(1000),
+        provider: z.enum(providers).default("gemini"),
+      })
+      .parse(await jsonBody(req));
+
+    const prompt = `Traduis ce texte français en anglais naturel et fidèle. Retourne UNIQUEMENT un JSON valide respectant exactement ce format :\n{"translation": "English translation here"}\n\nTexte à traduire : ${JSON.stringify(b.text)}`;
+    const raw = await generate(b.provider, prompt);
+    const parsed = parseJson(raw) as { translation: string };
+    return Response.json({ translation: parsed.translation || raw.trim() });
+  } catch (err) {
+    return failure(err);
+  }
+}

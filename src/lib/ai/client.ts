@@ -1,0 +1,205 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { GoogleGenAI } from "@google/genai";
+import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
+import { cliEntrypoint, generateWithCli, startJob, endJob } from "./local-cli";
+export const providers = [
+  "manual",
+  "gemini-cli",
+  "codex-cli",
+  "gemini",
+  "anthropic",
+  "openai",
+  "openrouter",
+] as const;
+export type Provider = (typeof providers)[number];
+const names = {
+  gemini: "GEMINI",
+  anthropic: "ANTHROPIC",
+  openai: "OPENAI",
+  openrouter: "OPENROUTER",
+};
+
+function getEnv(name: string): string {
+  if (process.env[name]) return process.env[name]!;
+  try {
+    const file = path.join(process.cwd(), ".env.local");
+    if (existsSync(file)) {
+      const content = readFileSync(file, "utf8");
+      const match = content.match(new RegExp(`^${name}=(.*)$`, "m"));
+      if (match) return match[1].trim();
+    }
+  } catch {}
+  return "";
+}
+
+export function providerStatus() {
+  return providers.map((id) =>
+    id === "manual"
+      ? { id, configured: true, model: "Your web account" }
+      : id === "gemini-cli" || id === "codex-cli"
+        ? {
+            id,
+            configured: !!cliEntrypoint(id),
+            model: "Local account · sign-in required",
+          }
+        : {
+            id,
+            configured:
+              !!getEnv(`${names[id]}_API_KEY`) &&
+              !!getEnv(`${names[id]}_MODEL`),
+            model: getEnv(`${names[id]}_MODEL`) || "",
+          },
+  );
+}
+export async function generate(
+  provider: Provider,
+  prompt: string,
+  options: { json?: boolean; image?: { mimeType: string; data: string } } = { json: true }
+) {
+  const isJson = options?.json ?? true;
+  if (provider === "manual")
+    throw new Error(
+      "Copy the prompt to your AI account, then paste its JSON response.",
+    );
+  if (provider === "gemini-cli" || provider === "codex-cli")
+    return generateWithCli(provider, prompt);
+  const prefix = names[provider],
+    apiKey = getEnv(`${prefix}_API_KEY`),
+    model = getEnv(`${prefix}_MODEL`);
+  if (!apiKey || !model)
+    throw new Error(
+      `Set ${prefix}_API_KEY and ${prefix}_MODEL in .env.local, then restart the app.`,
+    );
+  const abortController = new AbortController();
+  startJob(provider, model, abortController);
+  try {
+    if (provider === "gemini") {
+      const ai = new GoogleGenAI({ apiKey });
+      const candidateModels = Array.from(new Set([model, "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"]));
+      let lastError: unknown;
+      const geminiContents = options?.image
+        ? [
+            {
+              role: "user",
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: options.image.mimeType,
+                    data: options.image.data,
+                  },
+                },
+              ],
+            },
+          ]
+        : prompt;
+
+      for (const m of candidateModels) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (abortController.signal.aborted) {
+            throw new Error("Génération annulée.");
+          }
+          try {
+            const r = await ai.models.generateContent({
+              model: m,
+              contents: geminiContents as any,
+              config: {
+                ...(isJson ? { responseMimeType: "application/json" } : {}),
+                httpOptions: { timeout: 120000 },
+              },
+            });
+            return r.text || "";
+          } catch (err) {
+            lastError = err;
+            if (abortController.signal.aborted) {
+              throw new Error("Génération annulée.");
+            }
+            const msg = err instanceof Error ? err.message : "";
+            if (/503|high demand|temporar|404|no longer available|429|quota|resource_exhausted/i.test(msg)) {
+              if (/429|quota|resource_exhausted/i.test(msg)) {
+                break;
+              }
+              if (attempt === 0) {
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                continue;
+              }
+              break;
+            }
+            throw err;
+          }
+        }
+      }
+      throw lastError;
+    }
+    if (provider === "anthropic") {
+      const messagesContent: any = options?.image
+        ? [
+            { type: "text", text: prompt },
+            {
+              type: "image",
+              source: {
+                type: "base64",
+                media_type: options.image.mimeType,
+                data: options.image.data,
+              },
+            },
+          ]
+        : prompt;
+      const r = await new Anthropic({
+        apiKey,
+        timeout: 120000,
+        maxRetries: 1,
+      }).messages.create({
+        model,
+        max_tokens: 14000,
+        messages: [{ role: "user", content: messagesContent }],
+      }, { signal: abortController.signal });
+      return r.content
+        .filter((b) => b.type === "text")
+        .map((b) => b.text)
+        .join("");
+    }
+    const client = new OpenAI({
+      apiKey,
+      baseURL:
+        provider === "openrouter" ? "https://openrouter.ai/api/v1" : undefined,
+      timeout: 120000,
+      maxRetries: 1,
+    });
+    const openaiContent: any = options?.image
+      ? [
+          { type: "text", text: prompt },
+          {
+            type: "image_url",
+            image_url: {
+              url: `data:${options.image.mimeType};base64,${options.image.data}`,
+            },
+          },
+        ]
+      : prompt;
+    const r = await client.chat.completions.create({
+      model,
+      messages: [{ role: "user", content: openaiContent }],
+      ...(isJson ? { response_format: { type: "json_object" } } : {}),
+    }, { signal: abortController.signal });
+    return r.choices[0]?.message.content || "";
+  } catch (error) {
+    if (error instanceof Error) {
+      if (/429|quota|rate.limit/i.test(error.message)) {
+        throw new Error(
+          "Provider quota or rate limit reached. Retry later, choose another provider, or use manual mode.",
+        );
+      }
+      if (error.message) {
+        throw error;
+      }
+    }
+    throw new Error(
+      "The AI provider could not complete this request. Check the configured model and key, or use manual mode.",
+    );
+  } finally {
+    endJob();
+  }
+}

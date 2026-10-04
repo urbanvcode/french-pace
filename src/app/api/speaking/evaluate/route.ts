@@ -1,0 +1,110 @@
+import { z } from "zod";
+import { generate, providers } from "@/lib/ai/client";
+import { failure, jsonBody } from "@/lib/http";
+import { parseJson } from "@/lib/schemas";
+
+const oralErrorSchema = z.object({
+  original: z.string().trim(),
+  corrected: z.string().trim(),
+  type: z.enum([
+    "conjugaison",
+    "grammaire",
+    "accord",
+    "preposition",
+    "vocabulaire",
+    "syntaxe",
+    "registre",
+    "liaison_oral",
+  ]),
+  explanation: z.string().trim(),
+  tip: z.string().trim().optional(),
+});
+
+const oralEvaluationSchema = z.object({
+  cefrEstimated: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
+  score: z.number().min(1).max(10), // Note sur 10
+  verdict: z.string().trim(),
+  strengths: z.array(z.string().trim()),
+  weaknesses: z.array(z.string().trim()),
+  connectorsUsed: z.array(z.string().trim()),
+  suggestedConnectors: z.array(z.string().trim()),
+  errors: z.array(oralErrorSchema).default([]),
+  nativeModelResponse: z.string().trim(),
+  pedagogicalAdvice: z.string().trim(),
+});
+
+import { db } from "@/lib/db";
+
+export async function POST(req: Request) {
+  try {
+    const body = z
+      .object({
+        promptId: z.string().optional(),
+        taskTitle: z.string().trim().default("Expression libre"),
+        taskPrompt: z.string().trim().default(""),
+        transcript: z.string().trim().min(5),
+        durationSec: z.number().optional().default(0),
+        targetLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]).default("B2"),
+        provider: z.enum(providers).default("gemini"),
+      })
+      .parse(await jsonBody(req));
+
+    const prompt = `Tu es un examinateur officiel certifié du TCF et du TEF Canada pour l'épreuve d'Expression Orale.
+Tu évalues la prestation orale d'un candidat à partir de sa transcription audio exacte générée par reconnaissance vocale (Nemotron 3.5 ASR).
+
+Contexte de l'épreuve :
+- Titre de la tâche : ${JSON.stringify(body.taskTitle)}
+- Consigne : ${JSON.stringify(body.taskPrompt)}
+- Niveau visé : ${body.targetLevel}
+- Durée de parole : ${body.durationSec} secondes
+
+Transcription de la réponse orale du candidat :
+"""
+${body.transcript}
+"""
+
+Fournis une grille d'évaluation officielle, constructive, rigoureuse et bienveillante en JSON :
+1. cefrEstimated : Niveau réel démontré ("A1", "A2", "B1", "B2", "C1", "C2") selon les critères CECRL (aisance, étendue du vocabulaire, correction grammaticale, cohérence).
+2. score : Note globale de 1 à 10.
+3. verdict : Bref bilan synthétique de 2 phrases sur la prestation.
+4. strengths : 2 à 3 points forts observés (arguments, débit, lexique, réactivité).
+5. weaknesses : 2 à 3 axes d'amélioration prioritaires pour les examens.
+6. connectorsUsed : Liste des connecteurs logiques effectivement employés (ex: "en effet", "cependant", "de plus").
+7. suggestedConnectors : 3 connecteurs de niveau ${body.targetLevel} qui auraient enrichi l'argumentation.
+8. errors : Liste précise des maladresses ou erreurs grammaticales/syntaxiques typiques de l'oral avec leur correction et explication.
+9. nativeModelResponse : Un exemple de réponse orale modèle d'environ 4 à 6 phrases, fluide et naturelle, qu'un locuteur natif donnerait pour ce sujet.
+10. pedagogicalAdvice : Un conseil stratégique clé pour réussir l'oral du TCF/TEF (gestion du temps, structuration, persuasion).
+
+Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
+
+    const raw = await generate(body.provider, prompt, { json: true });
+    const parsed = oralEvaluationSchema.parse(parseJson(raw));
+
+    const wordCount = body.transcript.trim().split(/\s+/).filter(Boolean).length;
+    const wpm = body.durationSec > 0 ? Math.round((wordCount / body.durationSec) * 60) : 0;
+
+    let submissionId: string | undefined;
+    try {
+      const sub = await db.speakingSubmission.create({
+        data: {
+          promptId: body.promptId || null,
+          kind: "guided_lesson",
+          transcript: body.transcript,
+          durationSec: Math.round(body.durationSec),
+          score: parsed.score,
+          estimatedCefr: parsed.cefrEstimated,
+          wpm,
+          feedbackJson: JSON.stringify(parsed),
+        },
+      });
+      submissionId = sub.id;
+    } catch (err) {
+      console.warn("[Save Speaking Submission Warning]", err);
+    }
+
+    return Response.json({ success: true, evaluation: parsed, submissionId });
+  } catch (error) {
+    console.error("[Oral Evaluation Error]", error);
+    return failure(error);
+  }
+}

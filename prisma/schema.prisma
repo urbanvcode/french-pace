@@ -1,0 +1,518 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/client-frenchprep-v3"
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  title           String
+  sourceUrl       String?
+  sourceType      String // 'rfi' | 'youtube' | 'upload' | 'text'
+  primarySkill    String   @default("reading") // 'listening' | 'reading' | 'writing'
+  audioUrl        String? // Local path (/uploads/audio/...) or remote stream
+  rawText         String
+  cefrLevel       String   @default("B2") // A1, A2, B1, B2, C1, C2
+  durationSeconds Int?
+  timingSource    String   @default("none")
+  analysisStatus  String   @default("pending")
+  tagsJson        String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sentences       Sentence[]
+  vocabularies    VocabularyItem[]
+  connectors      LessonConnector[]
+  quizQuestions   QuizQuestion[]
+  writingPrompts  WritingPrompt[]
+  speakingPrompts SpeakingPrompt[]
+}
+
+model Sentence {
+  id          String @id @default(cuid())
+  lessonId    String
+  lesson      Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  orderIndex  Int
+  frenchText  String
+  englishText String
+  startTimeMs Int?
+  endTimeMs   Int?
+}
+
+model VocabularyItem {
+  id               String               @id @default(cuid())
+  lessonId         String?
+  lesson           Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  french           String
+  english          String
+  definitionFrench String?
+  grammarFrench    String?
+  partOfSpeech     String? // 'nom', 'verbe', 'adjectif', 'adverbe', 'locution'
+  cefrLevel        String               @default("B2")
+  contextSentence  String?
+  notes            String?
+  saved            Boolean              @default(false)
+  normalizedKey    String?              @unique
+  detailsJson      String?
+  learnedAt        DateTime?
+  status           String               @default("to_learn") // 'to_learn' | 'learning' | 'mastered' | 'review'
+  difficulty       String               @default("medium") // 'easy' | 'medium' | 'hard'
+  favorite         Boolean              @default(false)
+  customLists      VocabularyListWord[]
+
+  // Spaced Repetition (SM-2)
+  repetitions    Int       @default(0)
+  intervalDays   Int       @default(0)
+  easeFactor     Float     @default(2.5)
+  nextReviewDate DateTime  @default(now())
+  lastReviewedAt DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+model VocabularyList {
+  id        String               @id @default(cuid())
+  name      String               @unique
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  words     VocabularyListWord[]
+}
+
+model VocabularyListWord {
+  listId    String
+  wordId    String
+  createdAt DateTime       @default(now())
+  list      VocabularyList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  word      VocabularyItem @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([listId, wordId])
+  @@index([wordId])
+}
+
+model LessonConnector {
+  id          String @id @default(cuid())
+  lessonId    String
+  lesson      Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  connector   String // e.g., 'en revanche', 'toutefois', 'puisque'
+  category    String // 'cause', 'consequence', 'opposition', 'concession', 'condition', 'but'
+  explanation String // Why and how it's used in this context
+  register    String @default("courant") // 'familier', 'courant', 'soutenu'
+}
+
+model QuizQuestion {
+  id              String  @id @default(cuid())
+  lessonId        String
+  lesson          Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questionFrench  String
+  questionEnglish String?
+  optionA         String
+  optionB         String
+  optionC         String
+  optionD         String
+  correctOption   String // 'A' | 'B' | 'C' | 'D'
+  targetSkill     String // 'main_idea', 'detail', 'inference', 'tone_opinion'
+  cefrLevel       String  @default("B2")
+  explanation     String // Detailed rationale for the correct answer
+  distractorNotes String // JSON or text explaining why each wrong answer is a trap
+}
+
+model WritingPrompt {
+  id                  String                 @id @default(cuid())
+  lessonId            String?
+  lesson              Lesson?                @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  promptType          String // 'audio_linked' | 'tcf_task1' | 'tcf_task2' | 'tcf_task3'
+  title               String
+  instructions        String
+  englishInstructions String?
+  examType            String                 @default("general")
+  minWords            Int?
+  maxWords            Int?
+  tagsJson            String                 @default("[]")
+  generated           Boolean                @default(false)
+  suggestedWords      Int                    @default(150)
+  targetCefr          String                 @default("B2")
+  createdAt           DateTime               @default(now())
+  submissions         WritingSubmission[]
+  draft               WritingDraft?
+  assistance          WritingAssistVersion[]
+  requests            WritingAIRequest[]
+}
+
+model GrammarLesson {
+  id             String               @id @default(cuid())
+  concept        String
+  titleFrench    String
+  titleEnglish   String?
+  level          String
+  summaryFrench  String
+  summaryEnglish String?
+  lessonJson     String
+  tagsJson       String               @default("[]")
+  createdAt      DateTime             @default(now())
+  lastViewedAt   DateTime?
+  exerciseSets   GrammarExerciseSet[]
+}
+
+model GrammarExerciseSet {
+  id                 String            @id @default(cuid())
+  lessonId           String
+  lesson             GrammarLesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  titleFrench        String
+  instructionsFrench String
+  format             String
+  focus              String            @default("")
+  questionsJson      String
+  createdAt          DateTime          @default(now())
+  sessions           PracticeSession[]
+
+  @@index([lessonId, createdAt])
+}
+
+model DailyConversation {
+  id               String                     @id @default(cuid())
+  seriesKey        String
+  version          Int                        @default(1)
+  dailyKey         String?                    @unique
+  topic            String
+  category         String
+  level            String
+  titleFrench      String
+  settingFrench    String
+  objectiveFrench  String
+  conversationJson String
+  createdAt        DateTime                   @default(now())
+  attempts         DailyConversationAttempt[]
+
+  @@index([seriesKey, version])
+  @@index([createdAt])
+  @@index([category, createdAt])
+}
+
+model DailyConversationAttempt {
+  id             String            @id @default(cuid())
+  conversationId String
+  conversation   DailyConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  answersJson    String            @default("{}")
+  currentTurn    Int               @default(0)
+  startedAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  completedAt    DateTime?
+
+  @@index([conversationId, startedAt])
+}
+
+model WritingSubmission {
+  id              String        @id @default(cuid())
+  promptId        String
+  prompt          WritingPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  userText        String
+  wordCount       Int
+  estimatedCefr   String // 'A2', 'B1', 'B2', 'C1', 'C2'
+  estimatedNclc   Int // 4 to 10+
+  scoreGrammar    Int // 1 to 100
+  scoreVocabulary Int // 1 to 100
+  scoreCoherence  Int // 1 to 100
+  feedbackJson    String // Corrections, connector audit, improvement tips
+  submittedAt     DateTime      @default(now())
+}
+
+model SpeakingPrompt {
+  id           String               @id @default(cuid())
+  lessonId     String?
+  lesson       Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  promptType   String // 'free_flow' | 'tcf_task2' | 'tcf_task3' | 'tef_secA' | 'tef_secB' | 'pronunciation'
+  title        String
+  scenario     String // Context, role description, or phonetic target
+  targetCefr   String               @default("B2")
+  prepMinutes  Int?                 @default(1)
+  speakMinutes Float?               @default(3)
+  tipsJson     String               @default("[]")
+  generated    Boolean              @default(false)
+  createdAt    DateTime             @default(now())
+  submissions  SpeakingSubmission[]
+}
+
+model SpeakingSubmission {
+  id            String          @id @default(cuid())
+  promptId      String?
+  prompt        SpeakingPrompt? @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  kind          String // 'conversation' | 'guided_lesson' | 'pronunciation_test'
+  transcript    String
+  durationSec   Int             @default(0)
+  audioUrl      String?
+  score         Int             @default(0) // 1 to 10 or 1 to 100
+  estimatedCefr String          @default("B2") // 'A1'..'C2'
+  wpm           Int             @default(0)
+  feedbackJson  String // Detailed rubric, word-level scoring, oral connectors
+  submittedAt   DateTime        @default(now())
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  lessonId    String
+  answersJson String
+  score       Int
+  total       Int
+  createdAt   DateTime @default(now())
+}
+
+model ReviewLog {
+  id           String   @id @default(cuid())
+  vocabularyId String
+  grade        String
+  createdAt    DateTime @default(now())
+}
+
+model DailyWordSet {
+  id          String   @id @default(cuid())
+  dateKey     String   @unique
+  cefrLevel   String
+  theme       String
+  wordIdsJson String
+  createdAt   DateTime @default(now())
+}
+
+model VocabularyPack {
+  id          String   @id @default(cuid())
+  title       String
+  cefrLevel   String
+  focus       String
+  wordIdsJson String
+  createdAt   DateTime @default(now())
+}
+
+model PracticeSession {
+  id                   String              @id @default(cuid())
+  kind                 String
+  reference            String?
+  grammarExerciseSetId String?
+  grammarExerciseSet   GrammarExerciseSet? @relation(fields: [grammarExerciseSetId], references: [id], onDelete: SetNull)
+  questionsJson        String
+  metaJson             String?
+  status               String              @default("in_progress")
+  questionCount        Int                 @default(0)
+  score                Int                 @default(0)
+  durationSeconds      Int?
+  completedAt          DateTime?
+  searchText           String              @default("")
+  createdAt            DateTime            @default(now())
+  answers              PracticeAnswer[]
+
+  @@index([kind, reference, createdAt])
+  @@index([grammarExerciseSetId, createdAt])
+  @@index([kind, reference, completedAt])
+  @@index([status, createdAt])
+  @@index([score])
+}
+
+model PracticeAnswer {
+  id           String          @id @default(cuid())
+  sessionId    String
+  session      PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  questionId   String
+  answer       Int
+  correct      Boolean
+  responseText String?
+  revealed     Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+
+  @@unique([sessionId, questionId])
+}
+
+model VocabularyEssentialProgress {
+  topicId           String    @id
+  startedAt         DateTime  @default(now())
+  lastOpenedAt      DateTime  @default(now())
+  learnedAt         DateTime?
+  lastScore         Int?
+  lastQuestionCount Int?
+  lastPracticeAt    DateTime?
+}
+
+model StudySchedule {
+  id           String        @id @default(cuid())
+  title        String
+  track        String // "learning" | "exam"
+  currentLevel String
+  targetLevel  String
+  planMode     String // "goal" | "pace"
+  hoursPerDay  Float
+  startDate    String
+  endDate      String
+  examType     String? // "tcf" | "tef" | "delf_b1" | "delf_b2" | null
+  profileJson  String // Setup answers
+  summaryJson  String // AI-generated overview + milestones
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  days         ScheduleDay[]
+
+  @@index([active, createdAt])
+}
+
+model ScheduleDay {
+  id             String        @id @default(cuid())
+  scheduleId     String
+  schedule       StudySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  dateKey        String
+  weekNumber     Int
+  dayLabel       String
+  totalMinutes   Int
+  activitiesJson String
+  themeLabel     String?
+  isRestDay      Boolean       @default(false)
+  completed      Boolean       @default(false)
+  completedAt    DateTime?
+  notesJson      String        @default("{}")
+
+  @@unique([scheduleId, dateKey])
+  @@index([scheduleId, dateKey])
+}
+
+model StudyStreak {
+  id               String   @id @default(cuid())
+  currentStreak    Int      @default(0)
+  longestStreak    Int      @default(0)
+  lastActiveDate   String?
+  graceDaysUsed    Int      @default(0)
+  totalDaysStudied Int      @default(0)
+  streakHistory    String   @default("[]")
+  updatedAt        DateTime @updatedAt
+}
+
+model WritingDraft {
+  promptId      String        @id
+  prompt        WritingPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  text          String        @default("")
+  revision      Int           @default(0)
+  snapshotsJson String        @default("[]")
+  updatedAt     DateTime      @updatedAt
+}
+
+model WritingAssistVersion {
+  id         String        @id @default(cuid())
+  promptId   String
+  prompt     WritingPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  action     String
+  provider   String
+  sourceText String
+  resultJson String
+  requestId  String        @unique
+  createdAt  DateTime      @default(now())
+
+  @@index([promptId, action, createdAt])
+}
+
+model WritingAIRequest {
+  key        String        @id
+  promptId   String
+  prompt     WritingPrompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  operation  String
+  status     String        @default("pending")
+  resultJson String?
+  updatedAt  DateTime      @updatedAt
+}
+
+// Daily news content lives outside Lesson so it never pollutes lesson history.
+model NewsEdition {
+  id            String             @id @default(cuid())
+  dateKey       String             @unique
+  lastFetchedAt DateTime?
+  lastAttemptAt DateTime?
+  lastError     String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  stories       NewsEditionStory[]
+}
+
+model NewsStory {
+  id              String              @id @default(cuid())
+  sourceKey       String
+  sourceName      String
+  sourceUrl       String              @unique
+  title           String
+  publishedAt     DateTime?
+  category        String              @default("Actualité générale")
+  excerpt         String              @default("")
+  rawText         String              @default("")
+  audioUrl        String?
+  imageUrl        String?
+  videoUrl        String?
+  durationSeconds Int?
+  timingSource    String              @default("none")
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  editions        NewsEditionStory[]
+  studyPacks      NewsStudyPack[]
+  simplification  NewsSimplification?
+  progress        NewsProgress?
+
+  @@index([publishedAt])
+  @@index([category, publishedAt])
+}
+
+model NewsEditionStory {
+  editionId String
+  storyId   String
+  position  Int
+  edition   NewsEdition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  story     NewsStory   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([editionId, storyId])
+  @@index([editionId, position])
+}
+
+model NewsStudyPack {
+  id            String    @id @default(cuid())
+  storyId       String
+  cefrLevel     String
+  promptVersion String    @default("v1")
+  contentJson   String
+  createdAt     DateTime  @default(now())
+  story         NewsStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, cefrLevel, promptVersion])
+  @@index([storyId, cefrLevel])
+}
+
+// One easy-French explanation of the full article, independent of a learner's analysis level.
+model NewsSimplification {
+  id            String    @id @default(cuid())
+  storyId       String    @unique
+  sourceHash    String
+  promptVersion String    @default("v1")
+  contentText   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  story         NewsStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([sourceHash])
+}
+
+// One easy-French roundup of the day's stories, cached independently from lessons.
+model NewsDailyDigest {
+  id            String   @id @default(cuid())
+  dateKey       String   @unique
+  sourceHash    String
+  promptVersion String   @default("v1")
+  contentText   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([sourceHash])
+}
+
+model NewsProgress {
+  storyId      String    @id
+  lastOpenedAt DateTime  @default(now())
+  completedAt  DateTime?
+  answersJson  String    @default("{}")
+  quizScore    Int?
+  quizTotal    Int?
+  updatedAt    DateTime  @updatedAt
+  story        NewsStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+}

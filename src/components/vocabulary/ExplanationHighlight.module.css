@@ -1,0 +1,102 @@
+.highlight {
+  display: inline !important;
+  padding: 1px 4px !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  font: inherit !important;
+  line-height: inherit !important;
+  cursor: help;
+  color: var(--ink) !important;
+  box-decoration-break: clone;
+}
+.connector {
+  background: color-mix(in srgb, var(--paper) 65%, #e9c477) !important;
+  border-bottom: 2px solid #ba922f !important;
+}
+.word {
+  background: color-mix(in srgb, var(--paper) 83%, #518cae) !important;
+  border-bottom: 2px solid #729eb5 !important;
+}
+.highlight:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.card {
+  position: fixed;
+  z-index: 10050;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 210px;
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 38px #143e2926;
+  white-space: normal;
+  text-align: left;
+  font:
+    15px/1.6 "Inter Variable",
+    sans-serif;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.heading > span {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green);
+}
+.heading button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.card > strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.card p {
+  margin: 8px 0 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.dictionary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--green);
+  font:
+    600 13px/1.5 "Inter Variable",
+    sans-serif;
+  padding: 10px 0 0;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+.card button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}

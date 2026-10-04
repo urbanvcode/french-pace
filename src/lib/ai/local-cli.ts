@@ -1,0 +1,299 @@
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+export type LocalProvider = "gemini-cli" | "codex-cli";
+// Resolve official entrypoints without invoking a shell or reading authentication files.
+export function cliEntrypoint(provider: LocalProvider) {
+  const configured =
+    process.env[
+      provider === "gemini-cli" ? "GEMINI_CLI_PATH" : "CODEX_CLI_PATH"
+    ];
+  if (configured) return existsSync(configured) ? configured : null;
+  const subs =
+    provider === "gemini-cli"
+      ? [
+          path.join("@google", "gemini-cli", "bundle", "gemini.js"),
+          path.join("@google", "gemini-cli", "dist", "index.js"),
+        ]
+      : [path.join("@openai", "codex", "bin", "codex.js")];
+  const desktopCodexRoot = process.env.LOCALAPPDATA
+    ? path.join(process.env.LOCALAPPDATA, "OpenAI", "Codex", "bin")
+    : "";
+  const desktopCodex =
+    provider === "codex-cli" && desktopCodexRoot && existsSync(desktopCodexRoot)
+      ? readdirSync(desktopCodexRoot, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => path.join(desktopCodexRoot, entry.name, "codex.exe"))
+          .find((entry) => existsSync(entry))
+      : undefined;
+  const globalNpm = process.env.APPDATA
+    ? path.join(process.env.APPDATA, "npm", "node_modules")
+    : "";
+  const baseDirs = [
+    path.join(process.cwd(), "node_modules"),
+    ...(globalNpm ? [globalNpm] : []),
+    ...(process.env.PATH || "")
+      .split(path.delimiter)
+      .filter(Boolean)
+      .flatMap((p) => [
+        path.join(p, "node_modules"),
+        path.join(p, "..", "lib", "node_modules"),
+      ]),
+  ];
+  const candidates = [
+    ...(desktopCodex ? [desktopCodex] : []),
+    ...baseDirs.flatMap((b) => subs.map((sub) => path.join(b, sub))),
+  ];
+  return candidates.find((p) => existsSync(p)) || null;
+}
+function codexModelFor(prompt: string) {
+  if (process.env.FRENCHPREP_CODEX_MODEL) return process.env.FRENCHPREP_CODEX_MODEL;
+  const demanding = /(?:writing evaluation|évalu(?:e|ation)|rubri(?:c|que)|long reading|texte long|complete lesson|leçon complète|analyse pédagogique complète|synthèse)/i.test(prompt);
+  return demanding ? "gpt-5.6-terra" : "gpt-5.6-luna";
+}
+
+export function cliArgs(provider: LocalProvider, model = "gpt-5.6-luna") {
+  return provider === "gemini-cli"
+    ? [
+        "--output-format",
+        "json",
+        "--prompt",
+        "Respond to the supplied study request with JSON only. Do not use tools.",
+      ]
+    : [
+        "exec",
+        "--model",
+        model,
+        "--config",
+        `model_reasoning_effort="${process.env.FRENCHPREP_CODEX_REASONING || "low"}"`,
+        "--ignore-user-config",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        "--sandbox",
+        "read-only",
+        "--config",
+        'approval_policy="never"',
+        "--config",
+        'web_search="disabled"',
+        ...[
+          "shell_tool",
+          "unified_exec",
+          "apps",
+          "hooks",
+          "multi_agent",
+          "remote_plugin",
+        ].flatMap((f) => ["--disable", f]),
+        "--json",
+        "-",
+      ];
+}
+export function extractCliResponse(provider: LocalProvider, stdout: string) {
+  if (provider === "gemini-cli") {
+    const result = JSON.parse(stdout);
+    if (result.error || typeof result.response !== "string")
+      throw new Error("Gemini CLI did not return a response.");
+    return result.response;
+  }
+  let answer = "";
+  for (const line of stdout.split(/\r?\n/).filter(Boolean)) {
+    const event = JSON.parse(line);
+    if (event.type === "turn.failed" || event.type === "error")
+      throw new Error(
+        "Codex could not complete the request. Check your login and account limits.",
+      );
+    if (event.type === "item.completed" && event.item?.type === "agent_message")
+      answer = event.item.text;
+  }
+  if (!answer) throw new Error("Codex returned no final answer.");
+  return answer;
+}
+let running = false;
+let activeChild: ChildProcessWithoutNullStreams | null = null;
+let cancelRequested = false;
+let activeProvider: string | null = null;
+let activeSince: number | null = null;
+let activeModel: string | null = null;
+let activeAbortController: AbortController | null = null;
+
+export function localGenerationStatus() {
+  return {
+    running,
+    provider: activeProvider,
+    model: activeModel,
+    startedAt: activeSince,
+  };
+}
+
+export function startJob(
+  provider: string,
+  model: string,
+  abortController?: AbortController,
+) {
+  running = true;
+  cancelRequested = false;
+  activeProvider = provider;
+  activeSince = Date.now();
+  activeModel = model;
+  activeAbortController = abortController || null;
+}
+
+export function endJob() {
+  activeChild = null;
+  cancelRequested = false;
+  running = false;
+  activeProvider = null;
+  activeSince = null;
+  activeModel = null;
+  activeAbortController = null;
+}
+
+export function cancelLocalGeneration() {
+  cancelRequested = true;
+  let cancelled = false;
+  if (activeChild) {
+    activeChild.kill();
+    cancelled = true;
+  }
+  if (activeAbortController) {
+    activeAbortController.abort();
+    cancelled = true;
+  }
+  return cancelled;
+}
+export async function generateWithCli(provider: LocalProvider, prompt: string) {
+  if (running)
+    throw new Error("Another local account request is running. Please wait.");
+  const entry = cliEntrypoint(provider);
+  if (!entry)
+    throw new Error(
+      `Install and sign into ${provider === "gemini-cli" ? "Gemini CLI" : "Codex CLI"} first. See AI & settings.`,
+    );
+  if (/\.(cmd|bat|ps1)$/i.test(entry))
+    throw new Error(
+      "Use the CLI JavaScript entrypoint or native executable path, not a shell wrapper.",
+    );
+  startJob(provider, provider === "codex-cli" ? codexModelFor(prompt) : "Gemini CLI");
+  let work: string | undefined;
+  try {
+    work = await mkdtemp(path.join(tmpdir(), "frenchprep-ai-"));
+    const env = { ...process.env };
+    for (const k of [
+      "OPENAI_API_KEY",
+      "CODEX_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "OPENROUTER_API_KEY",
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "GOOGLE_GENAI_USE_VERTEXAI",
+    ])
+      delete env[k];
+    if (provider === "gemini-cli") {
+      await mkdir(path.join(work, ".gemini"), { recursive: true });
+      const policy = path.join(work, "no-tools.toml");
+      await writeFile(
+        policy,
+        '[[rule]]\ntoolName = "*"\ndecision = "deny"\npriority = 999\n',
+      );
+      const settings = path.join(work, "settings.json");
+      await writeFile(
+        settings,
+        JSON.stringify({
+          tools: { core: [] },
+          admin: {
+            extensions: { enabled: false },
+            mcp: { enabled: false },
+            skills: { enabled: false },
+          },
+          hooksConfig: { enabled: false },
+          skills: { enabled: false },
+          policyPaths: [policy],
+          security: { auth: { selectedType: "oauth-personal" } },
+          context: { fileName: "FRENCHPREP_NO_CONTEXT.md" },
+        }),
+      );
+      env.GEMINI_CLI_SYSTEM_SETTINGS_PATH = settings;
+    }
+    const args = cliArgs(provider, activeModel || undefined);
+    const isJs = /\.[cm]?js$/i.test(entry);
+    const stdout = await new Promise<string>((resolve, reject) => {
+      const child = spawn(
+        isJs ? process.execPath : entry,
+        isJs ? [entry, ...args] : args,
+        {
+          cwd: work,
+          env,
+          shell: false,
+          windowsHide: true,
+          stdio: ["pipe", "pipe", "pipe"],
+        },
+      );
+      activeChild = child;
+      let output = "";
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else resolve(output);
+      };
+      const timer = setTimeout(() => {
+        child.kill();
+        finish(
+          new Error(
+            "Local AI timed out. Try a shorter lesson or check your CLI login.",
+          ),
+        );
+      }, 300000);
+      child.stdout.on("data", (chunk) => {
+        output += chunk.toString();
+        if (output.length > 2_000_000) {
+          child.kill();
+          finish(new Error("Local AI response exceeded the size limit."));
+        }
+      });
+      // Consume stderr but do not return it; upstream logs may contain account details.
+      child.stderr.on("data", () => {});
+      child.on("error", () =>
+        finish(
+          new Error(
+            "Could not launch the local AI tool. Check its installation in Settings.",
+          ),
+        ),
+      );
+      child.on("close", (code) => {
+        if (cancelRequested) {
+          return finish(new Error("Local AI request was cancelled."));
+        }
+        if (code === 0) {
+          return finish();
+        }
+        if (output) {
+          for (const line of output.split(/\r?\n/).filter(Boolean)) {
+            try {
+              const event = JSON.parse(line);
+              const msg = event.error?.message || event.message;
+              if (msg && (event.type === "turn.failed" || event.type === "error")) {
+                return finish(new Error(msg));
+              }
+            } catch {}
+          }
+        }
+        return finish(
+          new Error(
+            "Local AI failed. Sign in using the CLI, check account quota, and use a current CLI version.",
+          ),
+        );
+      });
+      child.stdin.on("error", () => {});
+      child.stdin.end(prompt);
+    });
+    return extractCliResponse(provider, stdout);
+  } finally {
+    endJob();
+    if (work) await rm(work, { recursive: true, force: true });
+  }
+}
