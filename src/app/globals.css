@@ -372,6 +372,7 @@ h3 {
 .main {
   margin-left: 260px;
   min-height: 100vh;
+  padding-bottom: 76px;
   display: flex;
   flex-direction: column;
 }
