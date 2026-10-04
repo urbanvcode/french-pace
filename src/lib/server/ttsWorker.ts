@@ -20,8 +20,18 @@ function pythonExecutable(engine: string) {
     const isolated = path.join(process.cwd(), "data", "venvs", "qwen3-tts", "Scripts", "python.exe");
     if (existsSync(isolated)) return isolated;
   }
+  if (engine === "kokoro") {
+    const configured = process.env.KOKORO_TTS_PYTHON_PATH;
+    if (configured && existsSync(configured)) return configured;
+  }
   const configured = process.env.TTS_PYTHON_PATH;
   if (configured && existsSync(configured)) return configured;
+  if (engine === "kokoro" && process.env.LOCALAPPDATA) {
+    // The configured GPU environment is Python 3.13, while the installed
+    // Kokoro package is in the local Python 3.12 installation.
+    const installed = path.join(process.env.LOCALAPPDATA, "Programs", "Miniconda3", "python.exe");
+    if (existsSync(installed)) return installed;
+  }
   const conda = "C:\\Users\\you\\AppData\\Local\\Miniconda3\\envs\\UmeAiRT\\python.exe";
   return existsSync(conda) ? conda : "python";
 }
