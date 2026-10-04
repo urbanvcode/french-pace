@@ -301,7 +301,7 @@ export default function AudioSettingsPanel() {
       return "Calm and steady tone, perfect for listening comprehension";
     }
     if (voice.id === "google-fr") {
-      return "Standard lightweight web fallback synthesis";
+      return "Google's standard online French voice";
     }
     return voice.description;
   };
@@ -579,6 +579,35 @@ export default function AudioSettingsPanel() {
                   {t(
                     "Voix de studio de très haute fidélité (Vivienne, Rémy). Idéal pour les longues écoutes.",
                     "High-fidelity cloud studio voices (Vivienne, Rémy). Perfect for extended listening sessions."
+                  )}
+                </p>
+              </div>
+
+              {/* Google Web TTS */}
+              <div
+                onClick={() => updateTtsSetting("engine", "google")}
+                style={{
+                  padding: "1rem",
+                  borderRadius: "8px",
+                  border: `2px solid ${
+                    ttsSettings.engine === "google" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
+                  }`,
+                  background: ttsSettings.engine === "google" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
+                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                    <Globe size={16} style={{ color: "#2563eb" }} />
+                    Google TTS
+                  </span>
+                  <span className="badge small">{t("En ligne", "Online")}</span>
+                </div>
+                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
+                  {t(
+                    "Synthèse vocale Google accessible en ligne. Peut aussi prendre le relais si un autre moteur échoue.",
+                    "Google’s lightweight online speech synthesis. It can also take over if another engine fails."
                   )}
                 </p>
               </div>

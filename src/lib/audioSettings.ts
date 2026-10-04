@@ -665,12 +665,13 @@ export async function playFrenchAudio(
     requestedVoice,
     requestedLanguage,
   );
-  const activeEngine = resolvedVoice.engine;
+  let activeEngine = resolvedVoice.engine;
   const activeVoice = resolvedVoice.voice;
   const voiceObj =
     AVAILABLE_VOICES.find((v) => v.id === activeVoice) ||
     AVAILABLE_VOICES.find((v) => v.engine === activeEngine);
-  const modelName = voiceObj ? voiceObj.name : activeEngine.toUpperCase();
+  let modelName = voiceObj ? voiceObj.name : activeEngine.toUpperCase();
+  let fallbackMessage: string | undefined;
 
   const activeSpeed =
     options?.speed || options?.customSettings?.speed || settings.speed || 1.0;
@@ -699,9 +700,8 @@ export async function playFrenchAudio(
     voice: activeVoice,
     speed: activeSpeed,
   });
-  const isQwen = activeEngine.startsWith("qwen-");
-  const audio = new Audio(isQwen ? undefined : url);
-  audio.preload = isQwen ? "none" : "auto";
+  const audio = new Audio();
+  audio.preload = "none";
   audio.playbackRate = activeSpeed;
   currentActiveAudio = audio;
   currentStopCallback = options?.onStop || options?.onEnded || null;
@@ -788,6 +788,7 @@ export async function playFrenchAudio(
             text: clean,
             engine: activeEngine,
             modelName,
+            fallbackMessage,
           },
         }),
       );
@@ -825,6 +826,7 @@ export async function playFrenchAudio(
             text: clean,
             engine: activeEngine,
             modelName,
+            fallbackMessage,
           },
         }),
       );
@@ -910,22 +912,41 @@ export async function playFrenchAudio(
 
     const startPlayback = async () => {
       try {
-        if (activeEngine.startsWith("qwen-")) {
-          const response = await fetch(url);
-          if (!response.ok) {
-            let detail = `Local Qwen speech service failed (${response.status}).`;
-            try {
-              const body = (await response.json()) as { error?: string };
-              if (body.error) detail = body.error;
-            } catch {}
-            throw new Error(detail);
-          }
-          const audioBlob = await response.blob();
-          if (thisSessionId !== currentAudioSessionId) return;
-          objectUrl = URL.createObjectURL(audioBlob);
-          currentActiveObjectUrl = objectUrl;
-          audio.src = objectUrl;
+        const response = await fetch(url);
+        if (!response.ok) {
+          let detail = `${activeEngine.toUpperCase()} speech service failed (${response.status}).`;
+          try {
+            const body = (await response.json()) as { error?: string };
+            if (body.error) detail = body.error;
+          } catch {}
+          throw new Error(detail);
         }
+        const servedEngine = response.headers.get("X-TTS-Engine") || activeEngine;
+        if (servedEngine === "google-fallback") {
+          const requestedVoiceName = voiceObj?.name || activeEngine.toUpperCase();
+          let isEnglishUi =
+            typeof navigator !== "undefined" &&
+            navigator.language.toLowerCase().startsWith("en");
+          try {
+            if (typeof window !== "undefined") {
+              isEnglishUi =
+                window.localStorage.getItem("frenchprep:settings-language") === "en";
+            }
+          } catch {}
+          activeEngine = "google";
+          modelName = "Google TTS · secours / fallback";
+          fallbackMessage = isEnglishUi
+            ? `${requestedVoiceName} was unavailable; Google TTS took over.`
+            : `${requestedVoiceName} est indisponible : Google TTS a pris le relais.`;
+        } else if (servedEngine === "google") {
+          activeEngine = "google";
+          modelName = "Google Web TTS";
+        }
+        const audioBlob = await response.blob();
+        if (thisSessionId !== currentAudioSessionId) return;
+        objectUrl = URL.createObjectURL(audioBlob);
+        currentActiveObjectUrl = objectUrl;
+        audio.src = objectUrl;
         if (thisSessionId !== currentAudioSessionId) return;
         await audio.play();
       } catch (err) {

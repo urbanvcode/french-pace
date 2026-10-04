@@ -7523,6 +7523,7 @@ html[data-theme="dark"] .settings-language button.active {
 
 .global-audio-snippet,
 .global-audio-subtitle,
+.global-audio-fallback-message,
 .global-audio-stop small {
   font-size: 10px;
   opacity: 0.85;
@@ -7530,6 +7531,11 @@ html[data-theme="dark"] .settings-language button.active {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 240px;
+}
+
+.global-audio-fallback-message {
+  color: #ffe0a8;
+  font-weight: 700;
 }
 
 .global-audio-action-btn {

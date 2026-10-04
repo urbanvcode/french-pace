@@ -36,6 +36,7 @@ export default function GlobalAudioControl() {
   const [paused, setPaused] = useState(false);
   const [playText, setPlayText] = useState("");
   const [ttsModelName, setTtsModelName] = useState<string | null>(null);
+  const [ttsFallbackMessage, setTtsFallbackMessage] = useState<string | null>(null);
 
   // Recording & Analysis state
   const [recording, setRecording] = useState(false);
@@ -57,12 +58,14 @@ export default function GlobalAudioControl() {
           text?: string;
           engine?: string;
           modelName?: string;
+          fallbackMessage?: string;
         }>
       ).detail;
       setPlaying(!!detail?.playing);
       setPaused(!!detail?.paused);
       if (detail?.text) setPlayText(detail.text);
       if (detail?.modelName) setTtsModelName(detail.modelName);
+      setTtsFallbackMessage(detail?.fallbackMessage || null);
     };
 
     const handleRecordingState = (event: Event) => {
@@ -202,13 +205,18 @@ export default function GlobalAudioControl() {
         <div className="global-audio-title-row">
           <Volume2 size={14} className="global-audio-icon" />
           <span className="global-audio-title">Synthèse vocale</span>
-          {settings.showModelBadge !== false && ttsModelName && (
+          {(settings.showModelBadge !== false || ttsFallbackMessage) && ttsModelName && (
             <span className="global-audio-badge tts-badge">{ttsModelName}</span>
           )}
         </div>
         {playText && (
           <small className="global-audio-snippet" title={playText}>
             {playText.length > 50 ? `${playText.slice(0, 50)}...` : playText}
+          </small>
+        )}
+        {ttsFallbackMessage && (
+          <small className="global-audio-fallback-message" aria-live="polite">
+            {ttsFallbackMessage}
           </small>
         )}
       </div>

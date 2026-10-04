@@ -20,7 +20,7 @@ test("Audio settings has valid default configuration", () => {
   assert.ok(DEFAULT_AUDIO_SETTINGS.voice.length > 0);
 });
 
-test("Voice registry contains Chatterbox, Kokoro, Piper, and Edge options", () => {
+test("Voice registry contains Chatterbox, Kokoro, Piper, Edge, Qwen, and Google options", () => {
   const chatterboxVoices = AVAILABLE_VOICES.filter(
     (v) => v.engine === "chatterbox",
   );
@@ -38,6 +38,9 @@ test("Voice registry contains Chatterbox, Kokoro, Piper, and Edge options", () =
   const edgeVoices = AVAILABLE_VOICES.filter((v) => v.engine === "edge");
   assert.ok(edgeVoices.some((v) => v.id.includes("Vivienne")));
   assert.ok(edgeVoices.some((v) => v.id.includes("Remy")));
+
+  const googleVoices = AVAILABLE_VOICES.filter((v) => v.engine === "google");
+  assert.ok(googleVoices.some((v) => v.id === "google-fr"));
 });
 
 test("French playback replaces an English voice with a French voice", () => {
