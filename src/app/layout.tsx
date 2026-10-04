@@ -6,6 +6,7 @@ import SelectionTutorActions from "@/components/SelectionTutorActions";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import AppPreferences from "@/components/AppPreferences";
+import appPackage from "../../package.json";
 import "./globals.css";
 import "./flashcards/revision.css";
 export const metadata: Metadata = {
@@ -37,7 +38,12 @@ export default function RootLayout({
           </header>
           <div className="page">{children}</div>
           <footer className="footer">
-            FrenchPrep · Entraînement indépendant au TCF et au TEF Canada. Les estimations ne sont pas des résultats officiels.
+            <span>
+              FrenchPrep · Entraînement indépendant au TCF et au TEF Canada. Les estimations ne sont pas des résultats officiels.
+            </span>
+            <span className="footer-version" aria-label={`Version ${appPackage.version}`}>
+              v{appPackage.version}
+            </span>
           </footer>
         </main>
       </body>
