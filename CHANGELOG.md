@@ -6,7 +6,7 @@ User-facing project updates are recorded here, newest first. Keep entries concis
 
 - Add upcoming user-visible changes here.
 
-## 1.1.1+88 — 2026-10-06
+## 1.1.1 — 2026-10-06
 
 - Rewrite the GitHub overview around learner workflows and add a screenshot-based feature tour video.
 - Replace the exam-hub image with screenshots of grammar, dictionary lookup, quiz feedback, Daily French, one-to-one speaking, Easy News, and a saved TCF lesson.
