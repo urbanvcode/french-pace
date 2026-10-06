@@ -1,6 +1,39 @@
 # FrenchPrep
 
-A local French learning workspace for **A1–C2**, with TCF Canada and TEF Canada practice. Built with Next.js App Router, TypeScript, Tailwind, Prisma, and SQLite. Every learner chooses a practice level; the sample lesson starts at B1 with B2 stretch questions.
+**A local French-learning workspace from A1 to C2, with independent TCF Canada and TEF Canada practice.** Build lessons from real French material, practise all four skills, and keep vocabulary and progress in one place. Designed for a single learner on their own device.
+
+FrenchPrep is an independent study tool. It is not affiliated with the TCF or TEF administrators, and its practice results are not official scores or proof of immigration eligibility.
+
+<p align="center"><a href="docs/media/frenchprep-feature-tour.mp4"><strong>▶ Watch the feature tour (MP4)</strong></a></p>
+
+<p align="center">
+  <img src="docs/media/screenshots/dashboard.png" alt="FrenchPrep dashboard with study plan and activity" width="49%">
+  <img src="docs/media/screenshots/tcf-lesson.png" alt="A saved B2 TCF Canada reading series from the lesson library" width="49%">
+</p>
+
+## What you can do
+
+- **Prepare for TCF and TEF Canada.** Work by skill and level, use short practice sets or full sessions where available, and revisit saved attempts with answer review and provisional CEFR/NCLC practice estimates.
+- **Practise listening, reading, writing, and speaking.** Listen to French with playback controls; explore texts with in-context vocabulary; draft exam responses with detailed feedback; or use guided speaking tasks and open conversation practice.
+- **Learn from material you care about.** Import RFI articles, YouTube French captions or audio, audio files, and pasted text to build a study lesson around it.
+- **Understand and remember more.** Study structured grammar lessons, look up words while you read, save expressions, and review them with spaced-repetition flashcards.
+- **Keep a steady routine.** Use the dashboard and study planner to pick up where you left off and track daily activities.
+- **Choose how AI connects.** Use a manual copy-and-paste flow, a signed-in local Gemini or Codex CLI, a connected desktop MCP client, or an API provider. FrenchPrep does not require one specific AI subscription.
+
+### See the learning screens
+
+<p align="center">
+  <img src="docs/media/screenshots/grammar-lesson.png" alt="A saved B1 grammar lesson scrolled to its conjugation guide" width="49%">
+  <img src="docs/media/screenshots/dictionary-open-card.png" alt="An opened dictionary card with definition, grammar, and context" width="49%">
+</p>
+<p align="center">
+  <img src="docs/media/screenshots/quiz-correction.png" alt="Quiz feedback shows the incorrect choice, correct answer, and explanation" width="49%">
+  <img src="docs/media/screenshots/daily-french-conversation.png" alt="A Daily French dialogue with answer feedback and a coaching note" width="49%">
+</p>
+<p align="center">
+  <img src="docs/media/screenshots/one-to-one-voice.png" alt="One-to-one French speaking conversation with audio and reply suggestions" width="49%">
+  <img src="docs/media/screenshots/easy-news-story.png" alt="A France Info story in simplified French with vocabulary and grammar notes" width="49%">
+</p>
 
 ## Run locally
 
@@ -54,8 +87,10 @@ Configure a desktop MCP client using `mcp.example.json`, replacing both absolute
 ```toml
 [mcp_servers.frenchprep]
 command = "node"
-args = ["E:/Generation/french-prep/node_modules/tsx/dist/cli.mjs", "E:/Generation/french-prep/scripts/mcp-server.ts"]
+args = ["<project-path>/node_modules/tsx/dist/cli.mjs", "<project-path>/scripts/mcp-server.ts"]
 ```
+
+Replace `<project-path>` with the absolute path to your own checkout. Do not copy another machine's local paths into shared configuration.
 
 The server exposes tools for lesson analysis, writing generation and evaluation, and grammar generation. Ask your host: **“Use FrenchPrep to analyze my latest lesson, then save the result.”** Or: **“Create and save a B1 lesson on dont vs lequel in FrenchPrep.”** Saving tools modify your local database and are annotated accordingly. No credentials are shared with FrenchPrep.
 
@@ -63,20 +98,32 @@ This configuration is for clients supporting local stdio MCP. ChatGPT web custom
 
 ## Learning features
 
-- Import RFI articles (including `https://rfi.my/D3L5`), YouTube French captions/audio, MP3/WAV/M4A uploads up to 25 MB, or pasted French text.
-- Audio speed controls at 0.75×, 0.85×, 1×, and 1.25×; sentence seeking and looping where timestamps exist. AI audio timestamps are labelled estimates. Untimed sources remain untimed: no fake proportional alignment.
-- Contextual vocabulary, English translations, CEFR tags, grammar notes, and color-coded logical connectors. Additional words can be looked up on demand.
-- Three to five evidence-backed MCQs per analyzed lesson, with plausible distractors and explanations hidden until submission. Practice content, not a full certified exam simulation.
-- Save chosen expressions to SM-2 flashcards. Again schedules a ten-minute retry; successful repetitions use 1 day, 6 days, then ease-scaled intervals. Actual next intervals are displayed. Export saved cards as UTF-8 Anki CSV.
-- Writing drafts persist in the browser. TCF has three tasks; TEF has sections A and B. Feedback includes task fulfilment, grammar, vocabulary, coherence, corrections, connector use, and priorities. NCLC/CEFR estimates are formative—not certified scores or proof of immigration eligibility.
+### TCF and TEF Canada practice
 
-For Anki, import the CSV as comma-separated UTF-8 and map French, English, Context, Notes and Tags to your note type. HTML is disabled. `.apkg` export is not included.
+Choose an exam track, skill, and level. The exam area brings practice libraries, skill workspaces, session timers where applicable, saved attempts, answer review, and provisional CEFR/NCLC practice estimates together. Listening and writing support short or full sessions; speaking includes the TCF tasks and TEF sections. Reading has focused text work and exam-format practice. These are study tools, not certified exam simulations or official score reports.
+
+### Four skills, with a clear next step
+
+- **Listening:** work with available French audio and transcripts, adjust playback speed, seek or loop timed segments, and answer listening questions. AI-generated timestamps are marked as estimates; sources without timing remain untimed.
+- **Reading:** explore original or imported texts paragraph by paragraph, open vocabulary in context, and practise targeted questions or reading-exam formats.
+- **Writing:** create TCF, TEF, or general prompts; TCF writing covers three tasks and TEF covers sections A and B. Drafts persist in the browser. Configured AI feedback reviews task fulfilment, grammar, vocabulary, coherence, corrections, and priorities. Feedback and level estimates are formative.
+- **Speaking:** choose open conversation or guided scenarios, including TCF tasks and TEF sections. Sessions can keep a transcript and useful expressions for later review. Pronunciation tools and local speech recognition depend on the configured audio setup.
+
+### Grammar, vocabulary, and review
+
+- Grammar lessons connect explanations to examples, common errors, and interactive exercises.
+- Look up French words and expressions while studying, save useful items, and review them with an SM-2 flashcard schedule. “Again” sets a ten-minute retry; successful repetitions use one day, six days, then ease-scaled intervals. The next due date is shown.
+- Export saved flashcards as UTF-8 Anki CSV. For Anki, map French, English, Context, Notes, and Tags to your note type. HTML is disabled; APKG export is not included.
+
+### Daily study and authentic material
+
+Use the dashboard and planner to shape a repeatable study routine. Daily French and Easy News offer additional short reading and listening material. The AI tutor can help explain French in the study workspace. Import RFI articles, YouTube French captions/audio, MP3/WAV/M4A uploads up to 25 MB, or pasted French text to create a lesson from material you choose.
 
 ## Media dependencies and limitations
 
 RFI parsing uses Cheerio and allows known RFI domains, including checked short-link redirects. Site changes or missing transcripts produce an actionable fallback. Uploads validate extension, size and basic file signature, are stored outside `public`, and are served with byte-range support.
 
-YouTube requires **yt-dlp and FFmpeg** installed separately. Set paths in `.env.local` if needed. Only single videos under 30 minutes are accepted. French captions are preferred; available downloaded audio can be transcribed by Gemini when captions are absent. Restricted videos and missing executables fall back to pasted text or upload. Downloads may be blocked by YouTube and are not guaranteed.
+YouTube requires **yt-dlp and FFmpeg** installed separately. Set executable paths in `.env.local` if they are not on `PATH`; `ASR_PYTHON_PATH` can point to the Python environment with the speech-recognition dependencies. Only single videos under 30 minutes are accepted. French captions are preferred; available downloaded audio can be transcribed by Gemini when captions are absent. Restricted videos and missing executables fall back to pasted text or upload. Downloads may be blocked by YouTube and are not guaranteed.
 
 If an upload has no transcript, paste one or explicitly choose Gemini transcription. Gemini API credentials are required for this audio transcription route; text analysis also works through the local account and MCP options.
 
@@ -102,6 +149,10 @@ npm run test:e2e
 Unit tests cover scheduling, JSON/schema validation, transcript fidelity, citation grounding, URL restrictions, parser fixtures, local CLI output parsing, and MCP startup/tool discovery. Browser tests exercise import → manual analysis → quiz → flashcard review, writing draft/feedback, mobile layouts, and cross-origin protection. They create and clean up their own records; run against a development database.
 
 The Prisma 6 series preserves the schema layout specified in `IMPLEMENTATION_PLAN.md`. Additions track analysis/timing provenance, intentionally saved vocabulary, quiz attempts, and reviews. `deepmerge-ts` is overridden to its patched 8.0.2 release; database generation and build are verified with it.
+
+## Project updates
+
+Version history and user-facing update notes are kept in [`CHANGELOG.md`](CHANGELOG.md). Add an entry there whenever a change is prepared for backup or release.
 
 Official references: [TCF Canada](https://www.france-education-international.fr/test/tcf-canada), [TEF Canada](https://www.lefrancaisdesaffaires.fr/en/candidate/test-evaluation-francais/tef-canada/examination/), [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini CLI authentication](https://geminicli.com/docs/get-started/authentication/), [Codex authentication](https://learn.chatgpt.com/docs/auth), [OpenAI API pricing](https://developers.openai.com/api/docs/pricing).
 
