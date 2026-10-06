@@ -1,0 +1,162 @@
+"use client";
+
+import { useState } from "react";
+import { MessageCircleQuestion, Send, Sparkles, X } from "lucide-react";
+import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { useAIProvider } from "@/lib/use-ai-provider";
+
+type Exchange = { question: string; answer: string };
+
+export default function GrammarSectionAsk({
+  lessonId,
+  level,
+  sectionTitle,
+  sectionContext,
+}: {
+  lessonId: string;
+  level: string;
+  sectionTitle: string;
+  sectionContext: string;
+}) {
+  const { provider, ready } = useAIProvider();
+  const [open, setOpen] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [prompt, setPrompt] = useState("");
+  const [response, setResponse] = useState("");
+  const [pendingQuestion, setPendingQuestion] = useState("");
+  const [error, setError] = useState("");
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+
+  async function ask(value = question, aiResponse?: string) {
+    const text = value.trim();
+    if (!text) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await post<{ prompt?: string; answerFrench?: string }>(
+        `/api/grammar/${encodeURIComponent(lessonId)}/ask`,
+        {
+          sectionTitle,
+          sectionContext,
+          question: text,
+          level,
+          provider,
+          response: aiResponse || undefined,
+        },
+      );
+      if (result.prompt) {
+        setPendingQuestion(text);
+        setPrompt(result.prompt);
+      } else if (result.answerFrench) {
+        setExchanges((current) => [
+          ...current,
+          { question: text, answer: result.answerFrench! },
+        ]);
+        setQuestion("");
+        setResponse("");
+        setPrompt("");
+        setPendingQuestion("");
+      } else throw new Error("La réponse du tuteur est vide. Réessayez.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible d’obtenir une réponse.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grammar-v3-section-ask">
+      <button
+        type="button"
+        className="grammar-v3-ask-toggle grammar-v3-ask-toggle-icon app-tooltip-trigger"
+        aria-label={open ? "Fermer l’assistant IA" : "Demander à l’IA"}
+        data-tooltip={open ? "Fermer l’assistant IA" : "Demander à l’IA"}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? <X size={15} /> : <MessageCircleQuestion size={15} />}
+      </button>
+      {open && (
+        <div className="grammar-v3-ask-panel">
+          <div className="grammar-v3-ask-panel-title">
+            <span className="grammar-ai-icon">
+              <Sparkles size={13} />
+            </span>
+            <div>
+              <b>Une question sur « {sectionTitle} » ?</b>
+              <small>Réponse courte, basée sur cette section.</small>
+            </div>
+          </div>
+          {exchanges.map((exchange, index) => (
+            <div
+              className="grammar-v3-ask-exchange"
+              key={`${index}-${exchange.question}`}
+            >
+              <p>
+                <b>Vous</b>
+                {exchange.question}
+              </p>
+              <p>
+                <b>Tuteur IA</b>
+                {exchange.answer}
+              </p>
+            </div>
+          ))}
+          {prompt ? (
+            <div className="grammar-v3-ask-manual">
+              <ManualExchange
+                prompt={prompt}
+                response={response}
+                setResponse={setResponse}
+                placeholder={'{"answerFrench":"…"}'}
+              />
+              <button
+                type="button"
+                className="grammar-v3-ask-submit"
+                disabled={busy || !response.trim()}
+                onClick={() => void ask(pendingQuestion, response)}
+              >
+                {busy ? "Analyse…" : "Analyser la réponse"}
+              </button>
+            </div>
+          ) : (
+            <form
+              className="grammar-v3-ask-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void ask();
+              }}
+            >
+              <label
+                className="sr-only"
+                htmlFor={`grammar-ask-${lessonId}-${sectionTitle}`}
+              >
+                Votre question
+              </label>
+              <input
+                id={`grammar-ask-${lessonId}-${sectionTitle}`}
+                value={question}
+                maxLength={600}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Ex. Pourquoi utilise-t-on cette forme ?"
+              />
+              <button
+                type="submit"
+                disabled={!ready || busy || question.trim().length < 2}
+                aria-label="Envoyer la question"
+              >
+                {busy ? "…" : <Send size={14} />}
+              </button>
+            </form>
+          )}
+          <ErrorMessage message={error} />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,794 @@
+import { test, expect } from "@playwright/test";
+import { db } from "../../src/lib/db";
+import { addDays, localDate } from "../../src/lib/schedule/planner";
+import { generateRoadmapHeuristic } from "../../src/lib/ai/schedule-prompt";
+import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
+
+// These fixtures become active programmes. Never run them against the user's database.
+// The test server must use the same dedicated database with NODE_ENV=test.
+test.skip(
+  process.env.NODE_ENV !== "test" || !process.env.FRENCHPREP_TEST_DATABASE_URL,
+  "Planner fixtures require a dedicated FRENCHPREP_TEST_DATABASE_URL and NODE_ENV=test.",
+);
+
+const prefix = `Planner UX test ${Date.now()}`;
+let fixtureId = "";
+let originalActive: string[] = [];
+let savedStreaks: any[] = [];
+const today = localDate();
+test("catch-up filters past work and saves completion to its original day", async ({
+  page,
+}) => {
+  const past = await db.scheduleDay.create({
+    data: {
+      scheduleId: fixtureId,
+      dateKey: addDays(today, -1),
+      weekNumber: 1,
+      dayLabel: "Hier",
+      totalMinutes: 85,
+      isRestDay: false,
+      activitiesJson: JSON.stringify([
+        {
+          id: "missed-grammar",
+          skill: "grammar",
+          title: "Grammaire structurée : cause et conséquence",
+          minutes: 65,
+          focusItems: ["puisque", "par conséquent"],
+        },
+        {
+          id: "missed-reading",
+          skill: "reading",
+          title: "Lecture à reprendre",
+          minutes: 10,
+        },
+        {
+          id: "done-reading",
+          skill: "reading",
+          title: "Lecture déjà validée",
+          minutes: 10,
+          checked: true,
+        },
+      ]),
+    },
+  });
+  try {
+    await page.goto("/schedule");
+    await page
+      .getByRole("button", { name: "À rattraper · 2", exact: true })
+      .click();
+    await expect(
+      page.getByText("Lecture déjà validée", { exact: true }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "30 min ou moins", exact: true })
+      .click();
+    await expect(
+      page.getByText("Grammaire structurée : cause et conséquence", {
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Lecture à reprendre", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "30 min ou moins", exact: true })
+      .click();
+    await page
+      .getByRole("group", { name: "Compétence", exact: true })
+      .getByRole("button", { name: /Grammaire/ })
+      .click();
+    await page
+      .getByRole("button", {
+        name: /Grammaire structurée : cause et conséquence/,
+      })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Voir la méthode", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: "test-results/planner-catchup-desktop.png",
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: "test-results/planner-catchup-mobile.png",
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: /^Valider : Grammaire structurée/ })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "À rattraper · 1", exact: true }),
+    ).toBeVisible();
+    const saved = await db.scheduleDay.findUniqueOrThrow({
+      where: { id: past.id },
+    });
+    expect(
+      JSON.parse(saved.activitiesJson).find(
+        (a: { id: string }) => a.id === "missed-grammar",
+      ).checked,
+    ).toBe(true);
+    expect(saved.completed).toBe(false);
+  } finally {
+    await db.scheduleDay.delete({ where: { id: past.id } });
+  }
+});
+function detailedResponse(title: string) {
+  const activities = sustainableActivities([], 1, "B1", 1);
+  return {
+    title,
+    summary: {},
+    days: [{ dateKey: today, isRestDay: false, activities }],
+    curriculum: Array.from({ length: 50 }, (_, i) => ({
+      week: i + 1,
+      theme: "Travail et télétravail",
+      vocabulary: [
+        "un salarié",
+        "un contrat",
+        "un horaire",
+        "une réunion",
+        "un employeur",
+        "une formation",
+      ],
+      grammarTopicId: "present",
+      inputTopics: [
+        "Les horaires de travail flexibles",
+        "Les avantages du travail à distance",
+      ],
+      writingPrompts: [activities[2].guidance, activities[2].guidance],
+      speakingPrompts: [
+        "Vous échangez avec votre responsable sur les horaires de travail. Proposez une organisation, expliquez vos raisons et répondez à une objection avec un exemple précis.",
+        "Vous échangez avec un collègue sur le télétravail. Comparez deux organisations possibles, expliquez leurs avantages et proposez une solution adaptée à votre équipe.",
+      ],
+    })),
+  };
+}
+
+test("specific assignments open the matching creator and new skill progress starts empty", async ({
+  page,
+}) => {
+  const original = await db.scheduleDay.findFirstOrThrow({
+    where: { scheduleId: fixtureId, dateKey: today },
+  });
+  const blocks = sustainableActivities([], 1, "B1", 2);
+  await db.scheduleDay.update({
+    where: { id: original.id },
+    data: { activitiesJson: JSON.stringify(blocks), completed: false },
+  });
+  try {
+    await page.goto("/schedule");
+    const matrix = page.locator(".pl-skills");
+    await expect(matrix.locator("progress")).toHaveCount(6);
+    for (const progress of await matrix.locator("progress").all())
+      await expect(progress).toHaveAttribute("value", "0");
+    await expect(page.locator(".pl-chart-caption").first()).toContainText(
+      "Gris : temps prévu",
+    );
+    await expect(page.locator(".pl-activity-target").first()).toContainText(
+      "Compréhension écrite",
+    );
+    await expect(matrix.locator("button")).toHaveCount(0);
+    await expect(page.locator(".pl-task-outcome")).toHaveCount(3);
+    await expect(page.locator(".pl-task-launch")).toHaveCount(3);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const stacksFit = await page
+        .locator(".pl-chart-stack")
+        .evaluateAll((stacks) =>
+          stacks.every((stack) => {
+            const bounds = stack.getBoundingClientRect();
+            return [...stack.children].every((child) => {
+              const rect = child.getBoundingClientRect();
+              return (
+                rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
+              );
+            });
+          }),
+        );
+      expect(stacksFit).toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.screenshot({
+      path: "test-results/planner-redesigned.png",
+      fullPage: true,
+    });
+
+    await page
+      .locator(".pl-session-action")
+      .getByRole("button", { name: "Préparer l’activité" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Créer une séance de lecture" }),
+    ).toBeVisible();
+    await page
+      .locator(".lesson-creator-footer")
+      .getByRole("button", { name: "Continuer" })
+      .click();
+    await expect(page.getByLabel("Consigne de votre programme")).toHaveValue(
+      blocks[0].guidance,
+    );
+    await expect(page.getByLabel("Thème ou objectif personnalisé")).toHaveValue(
+      blocks[0].title,
+    );
+  } finally {
+    await db.scheduleDay.update({
+      where: { id: original.id },
+      data: {
+        activitiesJson: original.activitiesJson,
+        completed: original.completed,
+      },
+    });
+  }
+});
+test.beforeAll(async () => {
+  originalActive = (
+    await db.studySchedule.findMany({
+      where: { active: true },
+      select: { id: true },
+    })
+  ).map((s) => s.id);
+  savedStreaks = await db.studyStreak.findMany();
+  const plan = await db.studySchedule.create({
+    data: {
+      title: prefix,
+      track: "learning",
+      currentLevel: "A2",
+      targetLevel: "B1",
+      planMode: "pace",
+      hoursPerDay: 1,
+      startDate: today,
+      endDate: addDays(today, 13),
+      active: true,
+      profileJson: JSON.stringify({
+        version: 2,
+        selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+      }),
+      summaryJson: JSON.stringify({
+        totalHours: 160,
+        milestones: [
+          { week: 2, label: "Consolider les structures et prendre la parole" },
+        ],
+      }),
+      days: {
+        create: Array.from({ length: 14 }, (_, i) => ({
+          dateKey: addDays(today, i),
+          weekNumber: Math.floor(i / 7) + 1,
+          dayLabel: `Jour ${i + 1}`,
+          themeLabel: "Société & échanges du quotidien",
+          totalMinutes: 60,
+          isRestDay: false,
+          activitiesJson: JSON.stringify([
+            {
+              id: `${i}-listen`,
+              skill: "listening",
+              title: "Écoute ciblée",
+              minutes: 30,
+              guidance: "Écoutez un extrait et identifiez trois idées.",
+              appLink: "/listening",
+            },
+            {
+              id: `${i}-vocabulary`,
+              skill: "vocabulary",
+              title: "Vocabulaire ciblé",
+              minutes: 15,
+              guidance: "Réutilisez cinq mots nouveaux dans des phrases.",
+              appLink: "/flashcards",
+            },
+            {
+              id: `${i}-speaking`,
+              skill: "speaking",
+              title: "Expression orale",
+              minutes: 15,
+              guidance: "Enregistrez une courte réponse puis réécoutez-la.",
+              appLink: "/speaking",
+            },
+          ]),
+        })),
+      },
+    },
+  });
+  fixtureId = plan.id;
+});
+test("competency progress covers the whole programme after completing one week", async ({
+  page,
+}) => {
+  const originals = await db.scheduleDay.findMany({
+    where: { scheduleId: fixtureId },
+  });
+  await db.scheduleDay.updateMany({
+    where: { scheduleId: fixtureId, weekNumber: 1 },
+    data: { completed: true },
+  });
+  try {
+    await page.goto("/schedule");
+    await expect(
+      page.getByText("Pratique cumulée · programme complet"),
+    ).toBeVisible();
+    const progress = page.locator('.pl-skills progress[aria-label^="Écoute"]');
+    await expect(progress).toHaveAttribute("value", "210");
+    await expect(progress).toHaveAttribute("max", "420");
+    await expect(page.locator(".pl-skill-summary")).toContainText(
+      "7 h validées sur 14 h",
+    );
+  } finally {
+    for (const day of originals)
+      await db.scheduleDay.update({
+        where: { id: day.id },
+        data: { completed: day.completed },
+      });
+  }
+});
+test.afterAll(async () => {
+  await db.studySchedule.deleteMany({
+    where: { title: { startsWith: prefix } },
+  });
+  for (const id of originalActive)
+    await db.studySchedule.update({ where: { id }, data: { active: true } });
+  const current = await db.studyStreak.findMany();
+  for (const row of current)
+    if (!savedStreaks.some((s) => s.id === row.id))
+      await db.studyStreak.delete({ where: { id: row.id } });
+  for (const { id, ...data } of savedStreaks)
+    await db.studyStreak.upsert({
+      where: { id },
+      create: { id, ...data },
+      update: data,
+    });
+  await db.$disconnect();
+});
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/providers", (r) =>
+    r.fulfill({
+      json: [
+        { id: "manual", configured: true },
+        { id: "gemini", configured: true },
+      ],
+    }),
+  );
+  await page.addInitScript(() =>
+    localStorage.setItem("frenchprep:ai-provider", "manual"),
+  );
+  await db.studySchedule.update({
+    where: { id: fixtureId },
+    data: { active: true, createdAt: new Date() },
+  });
+});
+
+test("dashboard completion, failed saves, navigation, themes and mobile layout", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto("/schedule");
+  const timeSegments = page.locator(".pl-progress-by-activity > span");
+  await expect(timeSegments).toHaveCount(3);
+  const longestSegment = (await timeSegments.nth(0).boundingBox())!;
+  const shorterSegment = (await timeSegments.nth(1).boundingBox())!;
+  expect(longestSegment.width / shorterSegment.width).toBeCloseTo(2, 1);
+  await expect(
+    page.getByRole("button", { name: "Aujourd’hui", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Voir les consignes" })
+    .first()
+    .click();
+  await expect(page.locator(".pl-instructions ol li")).toHaveCount(4);
+  const check = page.getByRole("button", {
+    name: "Terminer : Écoute ciblée",
+    exact: true,
+  });
+  await page.route(
+    `**/api/schedule/${fixtureId}/day`,
+    (r) =>
+      r.fulfill({
+        status: 500,
+        json: { error: "Test de sauvegarde : réessayez." },
+      }),
+    { times: 1 },
+  );
+  await check.click();
+  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+    "réessayez",
+  );
+  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Décocher : Écoute ciblée", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".pl-metrics article").first()).toContainText(
+    "30 min",
+  );
+  await page
+    .getByRole("button", { name: "Valider la journée", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Rouvrir la journée", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Rouvrir la journée", exact: true })
+    .click();
+  await expect(check).toBeEnabled();
+  await page.getByRole("button", { name: "Semaine", exact: true }).click();
+  await expect(page.locator(".pl-week-strip button")).toHaveCount(7);
+  await expect(
+    page.locator(".pl-week-strip .pl-day-skills").first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/planner-week-skill-colors.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Mois", exact: true }).click();
+  await expect(page.locator(".pl-calendar")).toBeVisible();
+  await expect(
+    page.locator(".pl-month-grid .pl-month-skills").first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/planner-month-skill-colors.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Aujourd’hui", exact: true }).click();
+  const skillSegments = page.locator(".pl-chart-segment");
+  await expect(skillSegments).not.toHaveCount(0);
+  await expect(skillSegments.first()).toHaveAttribute("title", /prévu/);
+  await skillSegments.first().click();
+  await expect(skillSegments.first()).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({
+    path: "test-results/planner-desktop-light.png",
+    fullPage: true,
+  });
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "frenchprep:appearance",
+      JSON.stringify({ theme: "dark" }),
+    );
+    window.dispatchEvent(new Event("frenchprep:appearance"));
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.screenshot({
+    path: "test-results/planner-desktop-dark.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "test-results/planner-mobile-dark.png",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test("history opens centered and wizard stages read as individual step cards", async ({
+  page,
+}) => {
+  await page.goto("/schedule");
+  await page.locator(".pl-menu summary").click();
+  await page.getByRole("button", { name: /Historique/ }).click();
+  const activeItem = page
+    .locator(".pl-history-item.is-active")
+    .filter({ hasText: prefix });
+  await expect(activeItem).toBeVisible();
+  await expect(activeItem.getByText("Programme actif")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: `Régénérer les séances de ${prefix}` }),
+  ).toBeVisible();
+  const deleteConfirmation = page.waitForEvent("dialog");
+  const deleteClick = page
+    .getByRole("button", { name: `Supprimer ${prefix}` })
+    .click();
+  const deleteDialog = await deleteConfirmation;
+  expect(deleteDialog.message()).toContain(prefix);
+  await deleteDialog.dismiss();
+  await deleteClick;
+  await page.route(`**/api/schedule/${fixtureId}/regenerate`, (route) =>
+    route.fulfill({ json: { ok: true, updatedDays: 3 } }),
+  );
+  const regenerateConfirmation = page.waitForEvent("dialog");
+  const regenerateClick = page
+    .getByRole("button", { name: `Régénérer les séances de ${prefix}` })
+    .click();
+  const regenerateDialog = await regenerateConfirmation;
+  expect(regenerateDialog.message()).toContain("notes seront conservées");
+  await regenerateDialog.accept();
+  await regenerateClick;
+  await expect(page.locator(".pl-notice")).toContainText(
+    "3 séances ont été régénérées",
+  );
+  await page.unroute(`**/api/schedule/${fixtureId}/regenerate`);
+  await page.reload();
+  await page.locator(".pl-menu summary").click();
+  await page.getByRole("button", { name: /Historique/ }).click();
+  const box = await page.locator(".pl-dialog").boundingBox();
+  expect(box).not.toBeNull();
+  const viewport = page.viewportSize()!;
+  expect(Math.abs(box!.x + box!.width / 2 - viewport.width / 2)).toBeLessThan(
+    8,
+  );
+  expect(Math.abs(box!.y + box!.height / 2 - viewport.height / 2)).toBeLessThan(
+    8,
+  );
+  await page.getByRole("button", { name: "Fermer", exact: true }).click();
+  const newPlan = page.getByRole("button", {
+    name: /Nouveau programme/,
+  });
+  if (!(await newPlan.isVisible()))
+    await page.locator(".pl-menu summary").click();
+  await newPlan.click();
+  const cards = page.locator(".pl-step-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first()).toHaveCSS("border-radius", "15px");
+  await expect(cards.first()).toHaveCSS("min-height", "94px");
+});
+
+test("wizard keeps choices, previews only in review, handles overload and manual generation", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/schedule/preview", async (route) => {
+    requests++;
+    const config = route.request().postDataJSON();
+    await route.fulfill({
+      json: generateRoadmapHeuristic({ ...config, hoursPerDay: 1 }),
+    });
+  });
+  await page.goto("/schedule");
+  const newPlan = page.getByRole("button", {
+    name: /Nouveau programme/,
+  });
+  if (!(await newPlan.isVisible()))
+    await page.locator(".pl-menu summary").click();
+  await newPlan.click();
+  await page
+    .getByRole("radiogroup", { name: "Mon objectif", exact: true })
+    .locator('[data-choice-value="B2"]')
+    .click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  expect(requests).toBe(0);
+  await page
+    .getByRole("button", { name: "Je choisis ma date de fin", exact: false })
+    .click();
+  await page
+    .getByLabel("Date de fin souhaitée", { exact: true })
+    .fill(addDays(today, 7));
+  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+    "plafonnée à 3h30",
+  );
+  await page
+    .getByRole("button", { name: "Adopter une date réaliste", exact: false })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Je choisis mon temps par jour",
+      exact: false,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page.getByLabel("Mon objectif", { exact: true })).toHaveValue(
+    "B2",
+  );
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.screenshot({
+    path: "test-results/planner-wizard-routine.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect.poll(() => requests).toBe(1);
+  await expect(
+    page.getByRole("heading", { name: "Un aperçu de votre séance" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Préparer le programme avec l’IA",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Finaliser avec votre réponse IA" }),
+  ).toBeVisible();
+  await page
+    .locator(".pl-manual textarea")
+    .last()
+    .fill(JSON.stringify(detailedResponse(`${prefix} generated`)));
+  await page
+    .getByRole("button", { name: "Créer mon programme", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Adapter mon plan", exact: true }),
+  ).toBeVisible();
+});
+
+test("rescheduling previews before applying and rejects stale state", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/schedule");
+  await page
+    .getByRole("button", { name: "Adapter mon plan", exact: true })
+    .click();
+  await page
+    .getByLabel("Temps par jour d’étude", { exact: true })
+    .locator('[data-choice-value="0.5"]')
+    .click();
+  await page
+    .getByRole("button", { name: "Prévisualiser les changements", exact: true })
+    .click();
+  await expect(page.locator(".pl-reschedule-preview")).toBeVisible();
+  const update = await request.patch(`/api/schedule/${fixtureId}/day`, {
+    data: {
+      dateKey: today,
+      notesJson: JSON.stringify({
+        text: "Conserver cette note après ajustement",
+      }),
+    },
+  });
+  expect(update.ok()).toBeTruthy();
+  await page
+    .getByRole("button", { name: "Appliquer ces changements", exact: true })
+    .click();
+  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+    "Le programme a changé",
+  );
+  await page
+    .getByRole("button", { name: "Prévisualiser les changements", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Appliquer ces changements", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const plan = await db.studySchedule.findUniqueOrThrow({
+    where: { id: fixtureId },
+    include: { days: true },
+  });
+  expect(plan.endDate > addDays(today, 13)).toBeTruthy();
+  expect(
+    plan.days.filter((d) => !d.completed).every((d) => d.totalMinutes <= 30),
+  ).toBeTruthy();
+  expect(plan.days.find((d) => d.dateKey === today)?.notesJson).toContain(
+    "Conserver cette note",
+  );
+});
+
+test("automatic provider UI uses the same planning request and responsive review", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("frenchprep:ai-provider", "gemini"),
+  );
+  await page.route("**/api/schedule/preview", (route) =>
+    route.fulfill({ status: 503, json: { error: "Unavailable" } }),
+  );
+  let body: any;
+  await page.route("**/api/schedule/generate", (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ json: { id: fixtureId } });
+  });
+  await page.goto("/schedule");
+  const newPlan = page.getByRole("button", {
+    name: /Nouveau programme/,
+  });
+  if (!(await newPlan.isVisible()))
+    await page.locator(".pl-menu summary").click();
+  await newPlan.click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Un aperçu de votre séance" }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "test-results/planner-wizard-mobile.png",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBeTruthy();
+  await page
+    .getByRole("button", { name: "Créer mon programme", exact: true })
+    .click();
+  await expect.poll(() => body?.provider).toBe("gemini");
+  expect(body.selectedWeekdays).toEqual([1, 2, 3, 4, 5]);
+});
+
+test("generated programme persists a day-by-day curriculum with bounded activities", async ({
+  request,
+}) => {
+  const title = `${prefix} daily activity generation`;
+  const response = await request.post("/api/schedule/generate", {
+    data: {
+      track: "learning",
+      currentLevel: "A1",
+      targetLevel: "A2",
+      planMode: "pace",
+      hoursPerDay: 1,
+      startDate: today,
+      selectedWeekdays: [1, 2, 3, 4, 5],
+      weeklyRhythm: 5,
+      priorityFocus: "balanced",
+      provider: "manual",
+      response: JSON.stringify(detailedResponse(title)),
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const { id, daysCount } = await response.json();
+  expect(daysCount).toBeGreaterThan(0);
+  const plan = await db.studySchedule.findUniqueOrThrow({
+    where: { id },
+    include: { days: { orderBy: { dateKey: "asc" } } },
+  });
+  expect(plan.days.length).toBe(daysCount);
+  expect(
+    plan.days.some(
+      (d) => !d.isRestDay && JSON.parse(d.activitiesJson).length > 0,
+    ),
+  ).toBeTruthy();
+  for (const d of plan.days) {
+    const tasks = JSON.parse(d.activitiesJson);
+    expect(tasks.reduce((sum: number, a: any) => sum + a.minutes, 0)).toBe(
+      d.totalMinutes,
+    );
+    expect(d.totalMinutes).toBeLessThanOrEqual(210);
+    for (const task of tasks) {
+      expect(tasks.length).toBe(3);
+      expect(task.minutes).toBeGreaterThan(0);
+      expect(task.steps?.length).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test("regeneration preserves completed sessions, past work and notes", async ({
+  request,
+}) => {
+  const todaySession = await db.scheduleDay.findFirstOrThrow({
+    where: { scheduleId: fixtureId, dateKey: today },
+  });
+  const nextDate = addDays(today, 1);
+  const nextSession = await db.scheduleDay.findFirstOrThrow({
+    where: { scheduleId: fixtureId, dateKey: nextDate },
+  });
+  const completedActivities = todaySession.activitiesJson;
+  await db.scheduleDay.update({
+    where: { id: todaySession.id },
+    data: {
+      completed: true,
+      notesJson: JSON.stringify({ text: "Note terminée préservée" }),
+    },
+  });
+  await db.scheduleDay.update({
+    where: { id: nextSession.id },
+    data: { notesJson: JSON.stringify({ text: "Note future préservée" }) },
+  });
+
+  const response = await request.post(`/api/schedule/${fixtureId}/regenerate`, {
+    data: { fromWeek: 1 },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const updated = await db.studySchedule.findUniqueOrThrow({
+    where: { id: fixtureId },
+    include: { days: true },
+  });
+  const completed = updated.days.find((d) => d.dateKey === today)!;
+  const regenerated = updated.days.find((d) => d.dateKey === nextDate)!;
+  expect(completed.completed).toBeTruthy();
+  expect(completed.activitiesJson).toBe(completedActivities);
+  expect(completed.notesJson).toContain("Note terminée préservée");
+  expect(regenerated.notesJson).toContain("Note future préservée");
+  expect(
+    JSON.parse(regenerated.activitiesJson)[0].steps.length,
+  ).toBeGreaterThanOrEqual(3);
+});

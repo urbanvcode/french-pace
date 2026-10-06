@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "frenchprep": {
+      "command": "node",
+      "args": [
+        "<project-path>/node_modules/tsx/dist/cli.mjs",
+        "<project-path>/scripts/mcp-server.ts"
+      ]
+    }
+  }
+}

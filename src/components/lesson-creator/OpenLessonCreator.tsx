@@ -1,0 +1,35 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { LessonSkill } from "./LessonCreator";
+
+export default function OpenLessonCreator() {
+  const router = useRouter();
+  const search = useSearchParams();
+  useEffect(() => {
+    const requested = search.get("skill");
+    const skill: LessonSkill =
+      requested === "reading" ||
+      requested === "writing" ||
+      requested === "speaking"
+        ? requested
+        : "listening";
+    const exam = search.get("exam") || undefined;
+    const step = Number(search.get("step")) || 1;
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent("frenchprep:create-lesson", {
+          detail: { skill, exam, step },
+        }),
+      );
+      router.replace(`/${skill}`);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [router, search]);
+  return (
+    <div className="empty">
+      <h2>Ouverture du créateur de leçon…</h2>
+    </div>
+  );
+}

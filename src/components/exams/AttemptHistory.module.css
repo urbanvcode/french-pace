@@ -1,0 +1,138 @@
+.history {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  margin-top: 8px;
+}
+.history header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.history h2 {
+  margin: 5px 0;
+  font-size: 1.25rem;
+}
+.history p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.icon,
+.statusIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--green);
+  background: var(--soft);
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+}
+.count {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  color: var(--green);
+}
+.list {
+  display: grid;
+  gap: 12px;
+}
+.list article {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.list .current {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--soft) 40%, var(--paper));
+}
+.copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+.copy b {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.copy small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.active {
+  font-size: 0.65rem;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--green);
+}
+.tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tags span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.delete {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, #b64d45 28%, var(--line));
+  color: #b64d45;
+  background: var(--paper);
+  cursor: pointer;
+}
+.delete:hover {
+  background: color-mix(in srgb, #b64d45 10%, var(--paper));
+}
+.delete:disabled {
+  opacity: 0.5;
+}
+.empty {
+  padding: 18px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+@media (max-width: 650px) {
+  .history {
+    padding: 18px;
+  }
+  .list article {
+    flex-wrap: wrap;
+  }
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .statusIcon {
+    width: 35px;
+    height: 35px;
+  }
+}

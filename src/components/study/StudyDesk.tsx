@@ -1,0 +1,1885 @@
+"use client";
+
+import VisualSelect from "@/components/ui/VisualSelect";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client";
+import {
+  AudioLines,
+  BookmarkPlus,
+  BotMessageSquare,
+  Captions,
+  Check,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Headphones,
+  Hash,
+  Plus,
+  Repeat,
+  Play,
+  PanelRightClose,
+  PanelRightOpen,
+  NotebookPen,
+  Languages,
+  Tag,
+  Workflow,
+  Sparkles,
+  Volume2,
+  Search,
+  X,
+} from "lucide-react";
+import WordLookup from "./WordLookup";
+import SentenceLookup from "./SentenceLookup";
+import { ErrorMessage, post } from "../ui";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import FullAnalysisView from "./FullAnalysisView";
+import { DeepAnalysisResult } from "@/app/api/lesson-deep-analysis/route";
+import { mergeConnectors, normalizeForSearch } from "@/lib/connectors";
+import { computeWordIndexAtTime, playFrenchAudio } from "@/lib/audioSettings";
+import { useAIProvider } from "@/lib/use-ai-provider";
+import { getTranscriptSelectionText } from "@/lib/transcript-selection";
+
+type Word = Pick<
+  VocabularyItem,
+  | "id"
+  | "french"
+  | "english"
+  | "definitionFrench"
+  | "grammarFrench"
+  | "partOfSpeech"
+  | "cefrLevel"
+  | "contextSentence"
+  | "notes"
+  | "saved"
+>;
+type SelectionKind = "word" | "expression" | "sentence" | "passage";
+function sourceSentenceExcerpt(context: string, phrase: string): string {
+  const target = normalizeForSearch(phrase);
+  const sentencesInContext = context.split(/(?<=[.!?…])\s+/u).filter(Boolean);
+  const match = sentencesInContext.find((part) =>
+    normalizeForSearch(part).includes(target),
+  );
+  if (match) return match;
+  if (context.length <= 260) return context;
+  const index = normalizeForSearch(context).indexOf(target);
+  if (index < 0) return `${context.slice(0, 250).trimEnd()}…`;
+  const start = Math.max(0, index - 100);
+  const end = Math.min(context.length, index + phrase.length + 130);
+  return `${start ? "…" : ""}${context.slice(start, end).trim()}${end < context.length ? "…" : ""}`;
+}
+const categories = [
+  "cause",
+  "consequence",
+  "opposition",
+  "concession",
+  "condition",
+  "addition",
+  "but",
+];
+export default function StudyDesk({
+  audioUrl,
+  sentences,
+  words,
+  connectors,
+  timingSource,
+  mode = "reading",
+  videoId,
+}: {
+  mode?: "listening" | "reading";
+  videoId?: string;
+  audioUrl: string | null;
+  sentences: Sentence[];
+  words: Word[];
+  connectors: LessonConnector[];
+  timingSource: string;
+}) {
+  const { provider, ready: aiProviderReady } = useAIProvider();
+  const audio = useRef<HTMLAudioElement>(null);
+  const deepAnalysisRequest = useRef(false);
+  const lastFollowedSentence = useRef<string | null>(null);
+  const explainSelectionRef = useRef<(range: Range) => void>(() => {});
+  const [showTranscript, setShowTranscript] = useState(mode !== "listening");
+  const loop = useRef<{ start: number; end: number } | null>(null);
+  const [time, setTime] = useState(0),
+    [speed, setSpeed] = useState("1"),
+    [karaokeEnabled, setKaraokeEnabled] = useState(true),
+    [audioPlaying, setAudioPlaying] = useState(false),
+    [translation, setTranslation] = useState(false),
+    [highlight, setHighlight] = useState(true),
+    [highlightKeyWords, setHighlightKeyWords] = useState(true),
+    [highlightNumbers, setHighlightNumbers] = useState(false),
+    [activeConnector, setActiveConnector] = useState<string | null>(null),
+    [hoveredPassageTerm, setHoveredPassageTerm] = useState<{
+      word: string;
+      sentenceId: string;
+    } | null>(null),
+    [selectedCategory, setSelectedCategory] = useState<string | null>(null),
+    [selected, setSelected] = useState<Word | null>(null),
+    [selectedKind, setSelectedKind] = useState<SelectionKind | null>(null),
+    [saved, setSaved] = useState(
+      new Set(words.filter((w) => w.saved).map((w) => w.id)),
+    ),
+    [error, setError] = useState(""),
+    [looping, setLooping] = useState<number | null>(null),
+    [pending, setPending] = useState(false),
+    [sideOpen, setSideOpen] = useState(true),
+    [sideWidth, setSideWidth] = useState(340),
+    [sideTab, setSideTab] = useState<
+      "words" | "connectors" | "analysis" | "notes"
+    >("words"),
+    [deepAnalysis, setDeepAnalysis] = useState<DeepAnalysisResult | null>(null),
+    [loadingAnalysis, setLoadingAnalysis] = useState(false),
+    [wordFilter, setWordFilter] = useState<"all" | "learning" | "saved">("all"),
+    [wordSearch, setWordSearch] = useState(""),
+    [connectorSearch, setConnectorSearch] = useState(""),
+    [wordFocusRequest, setWordFocusRequest] = useState<{
+      term: string;
+      sequence: number;
+    } | null>(null),
+    [connectorFocusRequest, setConnectorFocusRequest] = useState<{
+      connector: string;
+      sequence: number;
+    } | null>(null),
+    [notes, setNotes] = useState("");
+  const lessonId = sentences[0]?.lessonId || "lesson";
+  const hasTimedSubtitles = sentences.some(
+    (sentence) => sentence.startTimeMs !== null && sentence.endTimeMs !== null,
+  );
+  const currentTimedSentence = karaokeEnabled
+    ? sentences.find(
+        (sentence) =>
+          sentence.startTimeMs !== null &&
+          sentence.endTimeMs !== null &&
+          time >= sentence.startTimeMs &&
+          time < sentence.endTimeMs,
+      )
+    : undefined;
+  const deepAnalysisCacheKey = `frenchprep:analysis:${lessonId}:${mode}`;
+  useEffect(() => {
+    if (
+      mode !== "listening" ||
+      !audioPlaying ||
+      !showTranscript ||
+      !currentTimedSentence ||
+      lastFollowedSentence.current === currentTimedSentence.id
+    )
+      return;
+    lastFollowedSentence.current = currentTimedSentence.id;
+    document
+      .getElementById(`sentence-${currentTimedSentence.id}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [audioPlaying, currentTimedSentence, mode, showTranscript]);
+  useEffect(() => {
+    setNotes(localStorage.getItem(`frenchprep:notes:${lessonId}`) || "");
+  }, [lessonId]);
+  useEffect(() => {
+    setDeepAnalysis(null);
+    try {
+      const cached = localStorage.getItem(deepAnalysisCacheKey);
+      if (cached) setDeepAnalysis(JSON.parse(cached) as DeepAnalysisResult);
+    } catch {
+      // A damaged local cache should not prevent the learner from creating a fresh analysis.
+    }
+  }, [deepAnalysisCacheKey]);
+
+  const allMergedConnectors = useMemo(() => {
+    return mergeConnectors(connectors);
+  }, [connectors]);
+
+  const inTextConnectors = useMemo(() => {
+    return allMergedConnectors.filter((c) =>
+      sentences.some((s) =>
+        normalizeForSearch(s.frenchText).includes(
+          normalizeForSearch(c.connector),
+        ),
+      ),
+    );
+  }, [allMergedConnectors, sentences]);
+
+  const [connectorScope, setConnectorScope] = useState<"text" | "all">("text");
+
+  const baseConnectors = useMemo(() => {
+    if (connectorScope === "text" && inTextConnectors.length > 0) {
+      return inTextConnectors;
+    }
+    return allMergedConnectors;
+  }, [connectorScope, inTextConnectors, allMergedConnectors]);
+
+  const filteredConnectors = useMemo(() => {
+    const query = normalizeForSearch(connectorSearch.trim());
+    return baseConnectors.filter((connector) => {
+      if (selectedCategory && connector.category !== selectedCategory)
+        return false;
+      return !query || normalizeForSearch(connector.connector).includes(query);
+    });
+  }, [baseConnectors, selectedCategory, connectorSearch]);
+
+  const filteredWords = useMemo(() => {
+    let list = words;
+    if (wordFilter === "learning") {
+      list = list.filter((w) => !saved.has(w.id));
+    } else if (wordFilter === "saved") {
+      list = list.filter((w) => saved.has(w.id));
+    }
+    if (wordSearch.trim()) {
+      const q = normalizeForSearch(wordSearch);
+      list = list.filter(
+        (w) =>
+          normalizeForSearch(w.french).includes(q) ||
+          (w.english && normalizeForSearch(w.english).includes(q)) ||
+          (w.definitionFrench &&
+            normalizeForSearch(w.definitionFrench).includes(q)),
+      );
+    }
+    return list;
+  }, [words, wordFilter, wordSearch, saved]);
+
+  useEffect(() => {
+    if (sideTab !== "words" || !wordFocusRequest) return;
+    const frame = window.requestAnimationFrame(() => {
+      const key = normalizeForSearch(wordFocusRequest.term);
+      const card = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".workspace-side .word-bank-card",
+        ),
+      ).find((item) => item.dataset.wordKey === key);
+      card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sideTab, wordFocusRequest, filteredWords.length]);
+
+  useEffect(() => {
+    if (sideTab !== "connectors" || !sideOpen || !connectorFocusRequest) return;
+    const frame = window.requestAnimationFrame(() => {
+      const key = normalizeForSearch(connectorFocusRequest.connector);
+      const cards = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".workspace-side .connector-card[data-connector-key]",
+        ),
+      );
+      const card = cards.find(
+        (item) => normalizeForSearch(item.dataset.connectorKey || "") === key,
+      );
+      const list = card?.closest<HTMLElement>(".connector-items-scroll");
+      if (card && list) {
+        const cardTop = card.getBoundingClientRect().top;
+        const listTop = list.getBoundingClientRect().top;
+        list.scrollTo({
+          top: list.scrollTop + cardTop - listTop - 8,
+          behavior: "smooth",
+        });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sideTab, sideOpen, connectorFocusRequest, filteredConnectors.length]);
+
+  const findSentenceForQuote = (needle: string) => {
+    const norm = normalizeForSearch(needle)
+      .replace(/…|\.{2,}/g, " ")
+      .replace(/^[\s«»“”‘’"'.,;:!?—–-]+|[\s«»“”‘’"'.,;:!?—–-]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!norm) return undefined;
+    return sentences.find((sentence) =>
+      normalizeForSearch(sentence.frenchText).includes(norm),
+    );
+  };
+
+  const connectorExcerpt = (
+    text: string,
+    connector: string,
+    maxLength = 190,
+  ) => {
+    const parts = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+    const term = normalizeForSearch(connector);
+    const sentence = (
+      parts.find((part) => normalizeForSearch(part).includes(term)) || text
+    ).trim();
+    if (sentence.length <= maxLength) return sentence;
+
+    const index = Math.max(0, normalizeForSearch(sentence).indexOf(term));
+    let start = Math.max(0, index - 62);
+    if (start > 0) {
+      const boundary = sentence.indexOf(" ", start);
+      if (boundary >= 0 && boundary < index) start = boundary + 1;
+    }
+    let end = Math.min(sentence.length, start + maxLength);
+    if (end < sentence.length) {
+      const boundary = sentence.lastIndexOf(" ", end);
+      if (boundary > index + term.length) end = boundary;
+    }
+    return `${start > 0 ? "…" : ""}${sentence.slice(start, end).trim()}${end < sentence.length ? "…" : ""}`;
+  };
+
+  const scrollToSentenceOrQuote = (needle: string) => {
+    const target = findSentenceForQuote(needle);
+    if (target) {
+      const el = document.getElementById(`sentence-${target.id}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("sentence-flash");
+        setTimeout(() => el.classList.remove("sentence-flash"), 1600);
+      }
+    }
+  };
+
+  const fetchDeepAnalysis = async (force = false) => {
+    if (deepAnalysisRequest.current) return;
+    if (!force) {
+      try {
+        const cached = localStorage.getItem(deepAnalysisCacheKey);
+        if (cached) {
+          setDeepAnalysis(JSON.parse(cached));
+          return;
+        }
+      } catch {}
+    }
+
+    deepAnalysisRequest.current = true;
+    setLoadingAnalysis(true);
+    setError("");
+    try {
+      const raw = sentences.map((s) => s.frenchText).join("\n\n");
+      const res = await post<DeepAnalysisResult>("/api/lesson-deep-analysis", {
+        lessonId,
+        rawText: raw,
+        skill: mode,
+        level: words[0]?.cefrLevel || "B2",
+        provider,
+      });
+      setDeepAnalysis(res);
+      try {
+        localStorage.setItem(deepAnalysisCacheKey, JSON.stringify(res));
+      } catch {}
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Impossible de charger l'analyse.",
+      );
+    } finally {
+      deepAnalysisRequest.current = false;
+      setLoadingAnalysis(false);
+    }
+  };
+  async function save(id: string, action = "save") {
+    setPending(true);
+    try {
+      const result = await post("/api/flashcards", { id, action });
+      setSaved((prev) => new Set(prev).add(id));
+      if (
+        result.needsEnrichment &&
+        result.itemId &&
+        aiProviderReady &&
+        provider !== "manual"
+      ) {
+        try {
+          await post("/api/vocabulary/enrich", {
+            id: result.itemId,
+            provider,
+            onlyIfIncomplete: true,
+          });
+        } catch {
+          setError(
+            "Mot enregistré, mais la fiche complète n'a pas pu être créée. Vous pourrez la relancer depuis Vocabulaire.",
+          );
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+    } finally {
+      setPending(false);
+    }
+  }
+  async function seek(s: Sentence, repeat = false) {
+    if (!audio.current || s.startTimeMs === null) return;
+    audio.current.currentTime = s.startTimeMs / 1000;
+    loop.current =
+      repeat && s.endTimeMs !== null
+        ? { start: s.startTimeMs / 1000, end: s.endTimeMs / 1000 }
+        : null;
+    setLooping(repeat ? s.orderIndex : null);
+    try {
+      await audio.current.play();
+    } catch {
+      setError(
+        "Playback could not start. Try the play control or check the source link.",
+      );
+    }
+  }
+  function openSelection(word: Word, kind: SelectionKind = "word") {
+    setSelected(word);
+    setSelectedKind(kind);
+    setSideTab("words");
+    setSideOpen(true);
+  }
+  function explainSelection(event?: React.MouseEvent, selectedRange?: Range) {
+    const selection = window.getSelection();
+    const range =
+      selectedRange || (selection?.rangeCount ? selection.getRangeAt(0) : null);
+    if (!range || (!selectedRange && selection?.isCollapsed)) return;
+
+    const transcriptForNode = (node: Node) => {
+      const element =
+        node.nodeType === Node.ELEMENT_NODE
+          ? (node as Element)
+          : node.parentElement;
+      return element?.closest<HTMLElement>(".transcript") ?? null;
+    };
+    const transcript = transcriptForNode(range.startContainer);
+    if (!transcript || transcriptForNode(range.endContainer) !== transcript)
+      return;
+
+    let phrase = getTranscriptSelectionText(range);
+    phrase = phrase.replace(/\s+/g, " ").trim();
+    const transcriptSentences = Array.from(
+      transcript.querySelectorAll<HTMLElement>(".sentence"),
+    );
+    const touchedSentenceIndexes = transcriptSentences
+      .filter((element) => {
+        try {
+          return range.intersectsNode(element);
+        } catch {
+          return false;
+        }
+      })
+      .map((element) => Number(element.dataset.sentenceIndex))
+      .filter(Number.isInteger);
+    const context =
+      touchedSentenceIndexes.length > 0
+        ? sentences
+            .slice(
+              Math.min(...touchedSentenceIndexes),
+              Math.max(...touchedSentenceIndexes) + 1,
+            )
+            .map((sentence) => sentence.frenchText)
+            .join("\n\n")
+        : "";
+    const normalizedPhrase = phrase.replace(/\s+/g, " ").trim();
+    const normalizedContext = context.replace(/\s+/g, " ").trim();
+    const terminalCount = (phrase.match(/[.!?…]+/gu) || []).length;
+    const wholeContext = normalizedPhrase === normalizedContext;
+    const selectionKind: SelectionKind =
+      terminalCount > 1
+        ? "passage"
+        : /[.!?…]["»”')\]]?$/u.test(phrase)
+          ? "sentence"
+          : /\s/u.test(phrase)
+            ? "expression"
+            : "word";
+    if (!phrase || phrase.length > 30000 || !normalizedContext) return;
+    if (event?.type === "contextmenu") event.preventDefault();
+    openSelection(
+      {
+        id: "",
+        french: phrase,
+        english: "",
+        definitionFrench: null,
+        grammarFrench: null,
+        partOfSpeech: phrase.includes(" ") ? "groupe de mots" : null,
+        cefrLevel: "",
+        contextSentence: context,
+        notes: null,
+        saved: false,
+      },
+      touchedSentenceIndexes.length > 1 || (wholeContext && terminalCount > 1)
+        ? "passage"
+        : selectionKind,
+    );
+  }
+  function captureTranscriptSelection() {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.toString().trim())
+      return;
+
+    const range = selection.getRangeAt(0).cloneRange();
+    window.setTimeout(() => explainSelection(undefined, range), 0);
+  }
+  explainSelectionRef.current = (range) => explainSelection(undefined, range);
+  useEffect(() => {
+    const handleStudySelection = (event: Event) => {
+      const detail = (event as CustomEvent<{ range?: Range }>).detail;
+      if (detail?.range) explainSelectionRef.current(detail.range);
+    };
+    window.addEventListener(
+      "frenchprep:explain-study-selection",
+      handleStudySelection,
+    );
+    return () =>
+      window.removeEventListener(
+        "frenchprep:explain-study-selection",
+        handleStudySelection,
+      );
+  }, []);
+  function plain(text: string, context: string, offset: number) {
+    return text.split(/([\p{L}]+(?:[’'-][\p{L}]+)*)/gu).map((part, i) =>
+      i % 2 === 1 ? (
+        <button
+          key={`plain-${offset}-${i}`}
+          className="lexical plain-word"
+          onClick={() =>
+            openSelection({
+              id: "",
+              french: part,
+              english: "",
+              partOfSpeech: null,
+              cefrLevel: "",
+              contextSentence: context,
+              notes: null,
+              definitionFrench: null,
+              grammarFrench: null,
+              saved: false,
+            })
+          }
+        >
+          {part}
+        </button>
+      ) : (
+        part
+      ),
+    );
+  }
+  function renderText(text: string) {
+    const terms = [
+      ...words.map((w) => ({ term: w.french, word: w, category: "" })),
+      ...connectors.map((c) => ({
+        term: c.connector,
+        word: words.find(
+          (w) => w.french.toLowerCase() === c.connector.toLowerCase(),
+        ),
+        category: c.category,
+      })),
+    ].sort((a, b) => b.term.length - a.term.length);
+    const escaped = [...new Set(terms.map((t) => t.term.toLowerCase()))]
+      .filter(Boolean)
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!escaped.length) return plain(text, text, 0);
+    const regex = new RegExp(
+      `(?<![\\p{L}])(${escaped.join("|")})(?![\\p{L}])`,
+      "giu",
+    );
+    const nodes: React.ReactNode[] = [];
+    let last = 0;
+    for (const m of text.matchAll(regex)) {
+      const start = m.index!;
+      nodes.push(...plain(text.slice(last, start), text, last));
+      const term = terms.find(
+        (t) => t.term.toLowerCase() === m[0].toLowerCase(),
+      )!;
+      const connector = connectors.find(
+        (c) => c.connector.toLowerCase() === m[0].toLowerCase(),
+      );
+      const className =
+        highlight && connector ? `connector-${connector.category}` : "";
+      nodes.push(
+        term.word ? (
+          <button
+            key={start}
+            className={`lexical ${className}`}
+            onFocus={() => openSelection(term.word!)}
+            onClick={() => openSelection(term.word!)}
+            aria-label={`Look up ${m[0]}`}
+          >
+            {m[0]}
+          </button>
+        ) : (
+          <mark
+            key={start}
+            className={className}
+            style={{ background: "transparent" }}
+          >
+            {m[0]}
+          </mark>
+        ),
+      );
+      last = start + m[0].length;
+    }
+    nodes.push(...plain(text.slice(last), text, last));
+    return nodes;
+  }
+  return (
+    <div className="adaptive-workspace">
+      <div className="workspace-toolbar">
+        <div className="workspace-mode">
+          <span className="active">
+            {mode === "listening" ? "1 · Écouter" : "1 · Lire"}
+          </span>
+          <span>{mode === "listening" ? "2 · Vérifier" : "2 · Analyser"}</span>
+          <span>3 · Pratiquer</span>
+        </div>
+        <div className="row">
+          {sideOpen && (
+            <label className="panel-size small muted">
+              Panneau{" "}
+              <input
+                type="range"
+                min="280"
+                max="480"
+                value={sideWidth}
+                onChange={(event) => setSideWidth(Number(event.target.value))}
+              />
+            </label>
+          )}
+          <button
+            type="button"
+            className="button small"
+            aria-expanded={sideOpen}
+            aria-controls="study-tools-panel"
+            onClick={() => setSideOpen((value) => !value)}
+          >
+            {sideOpen ? (
+              <PanelRightClose size={15} />
+            ) : (
+              <PanelRightOpen size={15} />
+            )}{" "}
+            {sideOpen ? "Masquer les outils" : "Afficher les outils"}
+          </button>
+        </div>
+      </div>
+      <div
+        className="study-grid"
+        style={{
+          gridTemplateColumns: sideOpen
+            ? `minmax(0, 1fr) ${sideWidth}px`
+            : "minmax(0, 1fr)",
+        }}
+      >
+        <div className="stack">
+          {mode === "listening" && videoId && (
+            <div className="panel">
+              <iframe
+                className="video-player"
+                src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                aria-label="Lesson video"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+              <p className="small muted">
+                La vidéo reste indépendante du minutage du texte.
+              </p>
+            </div>
+          )}
+          {mode === "listening" && !audioUrl && !videoId && (
+            <p className="notice">
+              Cette leçon ne contient aucun média lisible.
+            </p>
+          )}
+          {audioUrl && mode === "listening" && (
+            <section className="player">
+              <div className="study-player-header">
+                <span className="row small">
+                  <Headphones size={18} /> Écoutez, puis reconstruisez le sens.
+                </span>
+                <div className="study-audio-controls">
+                  <span
+                    className="study-karaoke-tooltip app-tooltip-trigger"
+                    data-tooltip={
+                      hasTimedSubtitles
+                        ? karaokeEnabled
+                          ? "Karaoké activé : le texte suit la voix."
+                          : "Activer le suivi mot à mot."
+                        : "Synchronisation indisponible : cette source ne contient pas de sous-titres minutés."
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={`study-karaoke-toggle ${karaokeEnabled && hasTimedSubtitles ? "active" : ""}`}
+                      aria-label="Karaoké synchronisé"
+                      aria-pressed={karaokeEnabled && hasTimedSubtitles}
+                      disabled={!hasTimedSubtitles}
+                      onClick={() => setKaraokeEnabled((enabled) => !enabled)}
+                    >
+                      <Captions size={15} />
+                      <span>Karaoké</span>
+                    </button>
+                  </span>
+                  <label className="row small study-speed-control">
+                    Vitesse
+                    <VisualSelect
+                      aria-label="Vitesse de lecture audio"
+                      value={speed}
+                      onChange={(e) => {
+                        setSpeed(e.target.value);
+                        if (audio.current)
+                          audio.current.playbackRate = Number(e.target.value);
+                      }}
+                    >
+                      {["0.75", "0.85", "1", "1.25"].map((s) => (
+                        <option key={s} value={s}>
+                          {s}×
+                        </option>
+                      ))}
+                    </VisualSelect>
+                  </label>
+                </div>
+              </div>
+              <audio
+                ref={audio}
+                controls
+                preload="metadata"
+                src={audioUrl}
+                onPlay={() => setAudioPlaying(true)}
+                onPause={() => setAudioPlaying(false)}
+                onEnded={() => setAudioPlaying(false)}
+                onError={() =>
+                  setError(
+                    "The audio is unavailable. Your transcript is still saved; try the original source.",
+                  )
+                }
+                onTimeUpdate={() => {
+                  const el = audio.current;
+                  if (!el) return;
+                  if (loop.current && el.currentTime >= loop.current.end)
+                    el.currentTime = loop.current.start;
+                  setTime(el.currentTime * 1000);
+                }}
+              />
+              {looping !== null && (
+                <button
+                  className="text-button small"
+                  onClick={() => {
+                    loop.current = null;
+                    setLooping(null);
+                  }}
+                >
+                  Arrêter la répétition · phrase {looping + 1}
+                </button>
+              )}
+              <p className="small muted study-timing-note">
+                <AudioLines size={14} aria-hidden="true" />
+                {timingSource === "none"
+                  ? "Cette source ne fournit pas de minutage vérifié."
+                  : timingSource === "ai-estimated"
+                    ? "Minutage estimé par IA : vérifiez-le avec l’audio."
+                    : "Minutage issu des sous-titres."}
+              </p>
+            </section>
+          )}
+          <section className="panel">
+            {mode === "listening" && (
+              <div
+                className="stack"
+                style={{ marginBottom: showTranscript ? 20 : 0 }}
+              >
+                <div className="row between">
+                  <h2>
+                    {showTranscript
+                      ? "Vérifiez ce que vous avez entendu"
+                      : "Laissez l’oreille guider le sens."}
+                  </h2>
+                  <button
+                    type="button"
+                    className="study-icon-button app-tooltip-trigger"
+                    data-tooltip={
+                      showTranscript ? "Masquer le texte" : "Afficher le texte"
+                    }
+                    aria-label={
+                      showTranscript ? "Masquer le texte" : "Afficher le texte"
+                    }
+                    onClick={() => setShowTranscript(!showTranscript)}
+                  >
+                    {showTranscript ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+                {!showTranscript && (
+                  <p className="small muted">
+                    Écoutez et répondez au quiz avant d’afficher le texte.
+                  </p>
+                )}
+              </div>
+            )}
+            {showTranscript && (
+              <>
+                <div className="transcript-toolbar">
+                  <h2>Lire entre les mots</h2>
+                  <div
+                    className="transcript-actions"
+                    role="group"
+                    aria-label="Outils de lecture"
+                  >
+                    <button
+                      type="button"
+                      className={`study-icon-button app-tooltip-trigger ${translation ? "active" : ""}`}
+                      data-tooltip={
+                        translation
+                          ? "Masquer la traduction"
+                          : "Afficher la traduction"
+                      }
+                      aria-label={
+                        translation
+                          ? "Masquer la traduction"
+                          : "Afficher la traduction"
+                      }
+                      aria-pressed={translation}
+                      onClick={() => setTranslation((value) => !value)}
+                    >
+                      <Languages size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`study-icon-button app-tooltip-trigger ${highlight ? "active" : ""}`}
+                      data-tooltip={
+                        highlight
+                          ? "Masquer les connecteurs"
+                          : "Surligner les connecteurs"
+                      }
+                      aria-label={
+                        highlight
+                          ? "Masquer les connecteurs"
+                          : "Surligner les connecteurs"
+                      }
+                      aria-pressed={highlight}
+                      onClick={() => setHighlight((value) => !value)}
+                    >
+                      <Workflow size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`study-icon-button app-tooltip-trigger ${highlightKeyWords ? "active" : ""}`}
+                      data-tooltip={`Mots clés (${words.length})`}
+                      aria-label={`Surligner les mots clés (${words.length})`}
+                      aria-pressed={highlightKeyWords}
+                      onClick={() => setHighlightKeyWords((value) => !value)}
+                    >
+                      <Tag size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`study-icon-button app-tooltip-trigger ${highlightNumbers ? "active" : ""}`}
+                      data-tooltip={
+                        highlightNumbers
+                          ? "Masquer les chiffres et repères"
+                          : "Surligner les chiffres et repères"
+                      }
+                      aria-label={
+                        highlightNumbers
+                          ? "Masquer les chiffres et repères"
+                          : "Surligner les chiffres et repères"
+                      }
+                      aria-pressed={highlightNumbers}
+                      onClick={() => setHighlightNumbers((value) => !value)}
+                    >
+                      <Hash size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="study-icon-button app-tooltip-trigger"
+                      data-tooltip="Analyse du texte"
+                      aria-label="Ouvrir l’analyse du texte"
+                      onClick={() => {
+                        setSideTab("analysis");
+                        if (!deepAnalysis && !loadingAnalysis) {
+                          void fetchDeepAnalysis();
+                        }
+                        if (!sideOpen) setSideOpen(true);
+                      }}
+                    >
+                      <Sparkles size={16} />
+                    </button>
+                  </div>
+                </div>
+                <p className="small muted transcript-help">
+                  Survolez un mot pour ses options. Sélectionnez une expression,
+                  une phrase ou un passage pour l’expliquer simplement dans son
+                  contexte.
+                </p>
+                <div
+                  className="transcript"
+                  lang="fr"
+                  onMouseUp={captureTranscriptSelection}
+                  onKeyUp={captureTranscriptSelection}
+                  onContextMenu={(event) => explainSelection(event)}
+                >
+                  {sentences.map((s, sentenceIndex) => (
+                    <div
+                      key={s.id}
+                      id={`sentence-${s.id}`}
+                      data-sentence-index={sentenceIndex}
+                      className={`sentence ${currentTimedSentence?.id === s.id ? "current" : ""} ${hoveredPassageTerm?.sentenceId === s.id ? "quote-source-hover" : ""}`}
+                    >
+                      <div className="sentence-tools">
+                        <span className="muted">
+                          {String(s.orderIndex + 1).padStart(2, "0")}
+                        </span>
+                        {audioUrl &&
+                          mode === "listening" &&
+                          s.startTimeMs !== null && (
+                            <>
+                              <button
+                                className="text-button row"
+                                onClick={() => seek(s)}
+                              >
+                                <Play size={11} />
+                                {Math.floor(s.startTimeMs / 60000)}:
+                                {String(
+                                  Math.floor(s.startTimeMs / 1000) % 60,
+                                ).padStart(2, "0")}
+                              </button>
+                              <button
+                                className="text-button"
+                                aria-label={`Repeat sentence ${s.orderIndex + 1}`}
+                                onClick={() => seek(s, true)}
+                              >
+                                <Repeat size={12} />
+                              </button>
+                            </>
+                          )}
+                      </div>
+                      <InteractiveText
+                        className="lesson-karaoke-sync"
+                        text={s.frenchText}
+                        activeWordIndex={
+                          karaokeEnabled &&
+                          currentTimedSentence?.id === s.id &&
+                          s.startTimeMs !== null &&
+                          s.endTimeMs !== null
+                            ? computeWordIndexAtTime(
+                                s.frenchText,
+                                (time - s.startTimeMs) / 1000,
+                                (s.endTimeMs - s.startTimeMs) / 1000,
+                              )
+                            : null
+                        }
+                        isKaraokeActive={
+                          karaokeEnabled && currentTimedSentence?.id === s.id
+                        }
+                        targetWord={
+                          hoveredPassageTerm?.sentenceId === s.id
+                            ? hoveredPassageTerm.word
+                            : undefined
+                        }
+                        connectors={allMergedConnectors}
+                        highlightConnectors={highlight}
+                        keyWords={words}
+                        highlightKeyWords={highlightKeyWords}
+                        highlightNumbers={highlightNumbers}
+                        activeConnector={activeConnector}
+                        onConnectorHover={setActiveConnector}
+                        onConnectorClick={(conn) => {
+                          setActiveConnector(conn);
+                          setSideOpen(true);
+                          setSideTab("connectors");
+                          setConnectorScope("text");
+                          setSelectedCategory(null);
+                          setConnectorSearch(conn);
+                          setConnectorFocusRequest((previous) => ({
+                            connector: conn,
+                            sequence: (previous?.sequence || 0) + 1,
+                          }));
+                        }}
+                        onWordClick={(word) => {
+                          const found = words.find(
+                            (w) =>
+                              normalizeForSearch(w.french) ===
+                              normalizeForSearch(word),
+                          );
+                          setSideOpen(true);
+                          setSideTab("words");
+                          if (found) {
+                            setWordFilter("all");
+                            setWordSearch(found.french);
+                            setSelected(null);
+                            setSelectedKind(null);
+                            setWordFocusRequest((previous) => ({
+                              term: found.french,
+                              sequence: (previous?.sequence || 0) + 1,
+                            }));
+                          } else {
+                            setWordSearch("");
+                            openSelection({
+                              id: "",
+                              french: word,
+                              english: "",
+                              definitionFrench: null,
+                              grammarFrench: null,
+                              partOfSpeech: null,
+                              cefrLevel: "",
+                              contextSentence: s.frenchText,
+                              notes: null,
+                              saved: false,
+                            });
+                          }
+                        }}
+                      />
+                      {translation && (
+                        <p className="translation" lang="en">
+                          {s.englishText ||
+                            "Analysez cette leçon pour ajouter la traduction."}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+          <ErrorMessage message={error} />
+        </div>
+        {sideOpen && (
+          <aside id="study-tools-panel" className="stack sticky workspace-side">
+            {!showTranscript ? (
+              <div className="practice-card">
+                <span className="eyebrow">STRATÉGIE D’ÉCOUTE</span>
+                <h3>
+                  Saisir l’idée,
+                  <br />
+                  puis le détail.
+                </h3>
+                <p>
+                  À la première écoute, identifiez le sujet et l’intention. À la
+                  deuxième, repérez les faits qui justifient vos réponses.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="inspector-tabs">
+                  <button
+                    className={sideTab === "words" ? "active" : ""}
+                    onClick={() => setSideTab("words")}
+                  >
+                    <Languages size={14} /> Mots
+                  </button>
+                  <button
+                    className={sideTab === "connectors" ? "active" : ""}
+                    onClick={() => setSideTab("connectors")}
+                  >
+                    <Workflow size={14} /> Liens
+                  </button>
+                  <button
+                    className={sideTab === "analysis" ? "active" : ""}
+                    onClick={() => {
+                      setSideTab("analysis");
+                      if (!deepAnalysis && !loadingAnalysis)
+                        void fetchDeepAnalysis();
+                    }}
+                  >
+                    <Sparkles size={14} /> Analyse
+                  </button>
+                  <button
+                    className={sideTab === "notes" ? "active" : ""}
+                    onClick={() => setSideTab("notes")}
+                  >
+                    <NotebookPen size={14} /> Notes
+                  </button>
+                </div>
+                {sideTab === "words" && (
+                  <div
+                    className="panel lesson-word-bank"
+                    style={{ padding: 19 }}
+                    aria-live="polite"
+                  >
+                    <div
+                      className="row between"
+                      style={{ alignItems: "center" }}
+                    >
+                      <div className="word-bank-header">
+                        <span className="eyebrow">
+                          VOCABULAIRE · FLASHCARDS
+                        </span>
+                        <h3 style={{ margin: "2px 0 0" }}>Mots de la leçon</h3>
+                      </div>
+                      <span className="badge small">
+                        {filteredWords.length} / {words.length} mots
+                      </span>
+                    </div>
+
+                    {/* Search bar */}
+                    <div className="word-bank-search-bar">
+                      <Search size={14} color="var(--muted)" />
+                      <input
+                        type="text"
+                        placeholder="Rechercher un mot, une définition…"
+                        value={wordSearch}
+                        onChange={(e) => setWordSearch(e.target.value)}
+                      />
+                      {wordSearch && (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label="Effacer la recherche"
+                          onClick={() => setWordSearch("")}
+                          style={{ padding: 2 }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Status Filter Chips */}
+                    <div className="row wrap gap-xs" style={{ marginTop: 2 }}>
+                      <button
+                        type="button"
+                        className={`filter-chip-btn ${wordFilter === "all" ? "active" : ""}`}
+                        onClick={() => setWordFilter("all")}
+                      >
+                        Tous ({words.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`filter-chip-btn ${wordFilter === "learning" ? "active" : ""}`}
+                        onClick={() => setWordFilter("learning")}
+                      >
+                        À apprendre (
+                        {words.filter((w) => !saved.has(w.id)).length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`filter-chip-btn ${wordFilter === "saved" ? "active" : ""}`}
+                        onClick={() => setWordFilter("saved")}
+                      >
+                        Mémorisés ({words.filter((w) => saved.has(w.id)).length}
+                        )
+                      </button>
+                    </div>
+
+                    {/* Active Selection Banner if learner clicked a word or phrase in transcript */}
+                    {selected && (
+                      <section
+                        className={`selected-word-banner is-${selectedKind || "word"}`}
+                        style={{ marginTop: 10 }}
+                        aria-label={
+                          selectedKind === "sentence" ||
+                          selectedKind === "passage"
+                            ? "Texte sélectionné"
+                            : selectedKind === "expression"
+                              ? "Groupe de mots sélectionné"
+                              : "Mot sélectionné"
+                        }
+                      >
+                        <header className="selection-panel-header">
+                          <div>
+                            <span className="selection-panel-kicker">
+                              {selectedKind === "passage"
+                                ? "PASSAGE SÉLECTIONNÉ"
+                                : selectedKind === "sentence"
+                                  ? "PHRASE SÉLECTIONNÉE"
+                                  : selectedKind === "expression"
+                                    ? "GROUPE DE MOTS SÉLECTIONNÉ"
+                                    : "MOT SÉLECTIONNÉ"}
+                            </span>
+                            {(selected.cefrLevel ||
+                              selected.partOfSpeech ||
+                              selectedKind === "expression") && (
+                              <div className="selection-panel-title-row">
+                                {selected.cefrLevel && (
+                                  <span className="selection-level">
+                                    {selected.cefrLevel}
+                                  </span>
+                                )}
+                                {selected.partOfSpeech && (
+                                  <span className="selection-part-of-speech">
+                                    {selected.partOfSpeech}
+                                  </span>
+                                )}
+                                {selectedKind === "expression" &&
+                                  !selected.partOfSpeech &&
+                                  !selected.cefrLevel && (
+                                    <span className="selection-part-of-speech">
+                                      groupe de mots
+                                    </span>
+                                  )}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="selection-close"
+                            aria-label="Fermer la sélection"
+                            onClick={() => {
+                              setSelected(null);
+                              setSelectedKind(null);
+                            }}
+                          >
+                            <X size={16} />
+                          </button>
+                        </header>
+                        <h3
+                          className={`selection-panel-term ${selected.french.trim().split(/\s+/u).length > 14 ? "selection-panel-term--dense" : selected.french.trim().split(/\s+/u).length > 8 ? "selection-panel-term--compact" : ""}`}
+                          lang="fr"
+                        >
+                          <InteractiveText
+                            text={selected.french}
+                            showVocabularyLink={false}
+                          />
+                        </h3>
+                        {selectedKind === "sentence" ||
+                        selectedKind === "passage" ||
+                        selectedKind === "expression" ? (
+                          <>
+                            <SentenceLookup
+                              key={`${sentences[0]?.lessonId || ""}:${selectedKind}:${selected.french}:${selected.contextSentence || ""}`}
+                              lessonId={sentences[0]?.lessonId || ""}
+                              text={selected.french}
+                              context={
+                                selected.contextSentence || selected.french
+                              }
+                              kind={selectedKind}
+                            />
+                            {selectedKind === "expression" &&
+                              selected.contextSentence && (
+                                <div className="selection-source">
+                                  <div className="selection-source-heading">
+                                    <span>PHRASE SOURCE</span>
+                                    <button
+                                      type="button"
+                                      aria-label="Voir la phrase dans le texte"
+                                      onClick={() =>
+                                        scrollToSentenceOrQuote(
+                                          selected.contextSentence!,
+                                        )
+                                      }
+                                    >
+                                      <ExternalLink size={12} />
+                                    </button>
+                                  </div>
+                                  <p lang="fr">
+                                    «{" "}
+                                    <InteractiveText
+                                      text={sourceSentenceExcerpt(
+                                        selected.contextSentence,
+                                        selected.french,
+                                      )}
+                                      showVocabularyLink={false}
+                                    />{" "}
+                                    »
+                                  </p>
+                                </div>
+                              )}
+                          </>
+                        ) : (
+                          <>
+                            {!selected.id && selectedKind === "word" && (
+                              <WordLookup
+                                key={`${sentences[0]?.lessonId || ""}:${selected.french}:${selected.contextSentence || ""}`}
+                                lessonId={sentences[0]?.lessonId || ""}
+                                french={selected.french}
+                                context={selected.contextSentence || ""}
+                                onResult={(word) => openSelection(word, "word")}
+                              />
+                            )}
+                            {selected.definitionFrench && (
+                              <div className="selection-definition">
+                                <span>EN CONTEXTE</span>
+                                <p>
+                                  <InteractiveText
+                                    text={selected.definitionFrench}
+                                    showVocabularyLink={false}
+                                  />
+                                </p>
+                              </div>
+                            )}
+                            {selected.grammarFrench && (
+                              <p className="selection-grammar">
+                                <InteractiveText
+                                  text={selected.grammarFrench}
+                                  showVocabularyLink={false}
+                                />
+                              </p>
+                            )}
+                            {selected.english && (
+                              <details className="word-bank-english">
+                                <summary>Afficher en anglais</summary>
+                                <p lang="en">{selected.english}</p>
+                              </details>
+                            )}
+                            {selected.contextSentence &&
+                              selectedKind === "word" && (
+                                <div className="selection-source">
+                                  <div className="selection-source-heading">
+                                    <span>PHRASE SOURCE</span>
+                                    <button
+                                      type="button"
+                                      aria-label="Voir la phrase dans le texte"
+                                      onClick={() =>
+                                        scrollToSentenceOrQuote(
+                                          selected.contextSentence!,
+                                        )
+                                      }
+                                    >
+                                      <ExternalLink size={12} />
+                                    </button>
+                                  </div>
+                                  <p lang="fr">
+                                    «{" "}
+                                    <InteractiveText
+                                      text={sourceSentenceExcerpt(
+                                        selected.contextSentence,
+                                        selected.french,
+                                      )}
+                                      showVocabularyLink={false}
+                                    />{" "}
+                                    »
+                                  </p>
+                                </div>
+                              )}
+                            <footer className="selection-panel-footer">
+                              <button
+                                type="button"
+                                className="selection-icon-action"
+                                aria-label={`Écouter ${selected.french}`}
+                                onClick={() =>
+                                  void playFrenchAudio(selected.french)
+                                }
+                              >
+                                <Volume2 size={16} />
+                              </button>
+                              {selected.id && selectedKind === "word" && (
+                                <button
+                                  type="button"
+                                  className={`selection-icon-action ${saved.has(selected.id) ? "is-saved" : ""}`}
+                                  aria-label={
+                                    saved.has(selected.id)
+                                      ? "Déjà dans le vocabulaire"
+                                      : `Retenir ${selected.french}`
+                                  }
+                                  disabled={saved.has(selected.id) || pending}
+                                  onClick={() => save(selected.id)}
+                                >
+                                  {saved.has(selected.id) ? (
+                                    <Check size={16} />
+                                  ) : (
+                                    <Plus size={16} />
+                                  )}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="selection-tutor-action"
+                                aria-label={`Demander au tuteur à propos de ${selected.french}`}
+                                onClick={() =>
+                                  window.dispatchEvent(
+                                    new CustomEvent("frenchprep:ask-tutor", {
+                                      detail: {
+                                        prompt: `Explique-moi l'expression « ${selected.french} » dans le contexte de la leçon : « ${selected.contextSentence || ""} ». Donne-moi des équivalents et des exemples d'usage pour le TCF/TEF.`,
+                                      },
+                                    }),
+                                  )
+                                }
+                              >
+                                <Sparkles size={15} />
+                              </button>
+                            </footer>
+                          </>
+                        )}
+                      </section>
+                    )}
+
+                    {/* Full Word Bank List */}
+                    <div className="word-bank-list" style={{ marginTop: 6 }}>
+                      {filteredWords.map((w) => {
+                        const isSaved = saved.has(w.id);
+                        const sourceSentence = w.contextSentence
+                          ? findSentenceForQuote(w.contextSentence)
+                          : undefined;
+                        return (
+                          <div
+                            key={w.id || w.french}
+                            className="word-bank-card"
+                            data-word-key={normalizeForSearch(w.french)}
+                            onClick={() => {
+                              if (w.contextSentence)
+                                scrollToSentenceOrQuote(w.contextSentence);
+                              else scrollToSentenceOrQuote(w.french);
+                            }}
+                            style={{ cursor: "pointer" }}
+                            onMouseEnter={() =>
+                              setHoveredPassageTerm(
+                                sourceSentence
+                                  ? {
+                                      word: w.french,
+                                      sentenceId: sourceSentence.id,
+                                    }
+                                  : null,
+                              )
+                            }
+                            onMouseLeave={() => setHoveredPassageTerm(null)}
+                          >
+                            <div className="word-bank-card-header">
+                              <div
+                                className="row"
+                                style={{ gap: 6, alignItems: "center" }}
+                              >
+                                <strong lang="fr" style={{ fontSize: 14 }}>
+                                  <InteractiveText
+                                    text={w.french}
+                                    showVocabularyLink={false}
+                                  />
+                                </strong>
+                                {w.cefrLevel && (
+                                  <span className="badge small">
+                                    {w.cefrLevel}
+                                  </span>
+                                )}
+                                {w.partOfSpeech && (
+                                  <span className="small muted">
+                                    {w.partOfSpeech}
+                                  </span>
+                                )}
+                              </div>
+                              <div
+                                className="word-bank-actions"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className="word-bank-action"
+                                  aria-label={`Écouter ${w.french}`}
+                                  onClick={() => void playFrenchAudio(w.french)}
+                                >
+                                  <Volume2 size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`word-bank-action ${isSaved ? "is-saved" : ""}`}
+                                  aria-label={
+                                    isSaved
+                                      ? `${w.french} est déjà enregistré`
+                                      : `Retenir ${w.french}`
+                                  }
+                                  aria-pressed={isSaved}
+                                  disabled={isSaved || pending}
+                                  onClick={() => save(w.id)}
+                                >
+                                  {isSaved ? (
+                                    <Check size={15} />
+                                  ) : (
+                                    <BookmarkPlus size={15} />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+
+                            {w.definitionFrench && (
+                              <p className="word-bank-def">
+                                <InteractiveText
+                                  text={w.definitionFrench}
+                                  showVocabularyLink={false}
+                                />
+                              </p>
+                            )}
+
+                            {w.english && (
+                              <details
+                                className="word-bank-english"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <summary>Anglais</summary>
+                                <p lang="en">{w.english}</p>
+                              </details>
+                            )}
+
+                            {w.contextSentence && (
+                              <div className="word-bank-context">
+                                <span className="word-bank-context-label">
+                                  {sourceSentence
+                                    ? mode === "reading"
+                                      ? "Dans le texte"
+                                      : "Dans la transcription"
+                                    : "Exemple d’usage"}
+                                </span>
+                                <p lang="fr">
+                                  «{" "}
+                                  <InteractiveText
+                                    text={w.contextSentence}
+                                    targetWord={w.french}
+                                    showVocabularyLink={false}
+                                  />{" "}
+                                  »
+                                </p>
+                              </div>
+                            )}
+
+                            <div
+                              className="word-bank-footer"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span className="small muted">
+                                {w.grammarFrench ||
+                                  w.notes ||
+                                  "Vocabulaire clé"}
+                              </span>
+                              <button
+                                type="button"
+                                className="word-bank-action"
+                                aria-label={`Demander au tuteur IA à propos de ${w.french}`}
+                                onClick={() =>
+                                  window.dispatchEvent(
+                                    new CustomEvent("frenchprep:ask-tutor", {
+                                      detail: {
+                                        prompt: `Explique-moi l'expression « ${w.french} » (${w.partOfSpeech || ""}) dans la phrase : « ${w.contextSentence || ""} ». Donne-moi des astuces pour l'utiliser lors des examens TCF/TEF.`,
+                                      },
+                                    }),
+                                  )
+                                }
+                              >
+                                <Sparkles size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {!filteredWords.length && (
+                        <p
+                          className="small muted"
+                          style={{ textAlign: "center", padding: "16px 0" }}
+                        >
+                          {words.length === 0
+                            ? "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
+                            : "Aucun mot ne correspond à ce filtre."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {sideTab === "connectors" && (
+                  <div className="panel" style={{ padding: 19 }}>
+                    <div
+                      className="row between"
+                      style={{ alignItems: "center" }}
+                    >
+                      <div>
+                        <span className="eyebrow">ARTICULATIONS LOGIQUES</span>
+                        <h3 style={{ margin: "2px 0 0" }}>
+                          Connecteurs logiques
+                        </h3>
+                        <p className="small muted">
+                          Mots charnières organisant le raisonnement.
+                        </p>
+                      </div>
+                      <span className="badge small">
+                        {filteredConnectors.length} affiché
+                        {filteredConnectors.length > 1 ? "s" : ""}
+                      </span>
+                    </div>
+
+                    {/* Scope selector: Dans ce document vs Tout le référentiel */}
+                    <div
+                      className="connector-scope-filters"
+                      role="group"
+                      aria-label="Portée des connecteurs"
+                    >
+                      <button
+                        type="button"
+                        className={`connector-scope-btn ${connectorScope === "text" ? "active" : ""}`}
+                        onClick={() => {
+                          setConnectorScope("text");
+                          setSelectedCategory(null);
+                          setConnectorSearch("");
+                        }}
+                      >
+                        <Sparkles size={13} /> <span>Dans ce document</span>
+                        <small>{inTextConnectors.length}</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={`connector-scope-btn ${connectorScope === "all" ? "active" : ""}`}
+                        onClick={() => {
+                          setConnectorScope("all");
+                          setSelectedCategory(null);
+                          setConnectorSearch("");
+                        }}
+                      >
+                        <Workflow size={13} /> <span>Tout le référentiel</span>
+                        <small>{allMergedConnectors.length}</small>
+                      </button>
+                    </div>
+
+                    <div className="word-bank-search-bar connector-search-bar">
+                      <Search size={14} color="var(--muted)" />
+                      <input
+                        type="text"
+                        placeholder="Rechercher un connecteur…"
+                        value={connectorSearch}
+                        onChange={(event) =>
+                          setConnectorSearch(event.target.value)
+                        }
+                        aria-label="Rechercher un connecteur"
+                      />
+                      {connectorSearch && (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label="Effacer la recherche"
+                          onClick={() => setConnectorSearch("")}
+                          style={{ padding: 2 }}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Category filter badges */}
+                    <div
+                      className="connector-category-filters"
+                      role="group"
+                      aria-label="Filtrer par catégorie"
+                    >
+                      <button
+                        type="button"
+                        className={`filter-chip-btn ${!selectedCategory ? "active" : ""}`}
+                        onClick={() => {
+                          setSelectedCategory(null);
+                          setConnectorSearch("");
+                        }}
+                      >
+                        Tous <small>{baseConnectors.length}</small>
+                      </button>
+                      {categories
+                        .filter((cat) =>
+                          baseConnectors.some((x) => x.category === cat),
+                        )
+                        .map((cat) => {
+                          const count = baseConnectors.filter(
+                            (x) => x.category === cat,
+                          ).length;
+                          return (
+                            <button
+                              type="button"
+                              key={cat}
+                              className={`filter-chip-btn category-${cat} ${selectedCategory === cat ? "active" : ""}`}
+                              onClick={() => {
+                                setSelectedCategory(
+                                  selectedCategory === cat ? null : cat,
+                                );
+                                setConnectorSearch("");
+                              }}
+                            >
+                              <span>
+                                {cat === "consequence"
+                                  ? "Conséquence"
+                                  : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                              </span>
+                              <small>{count}</small>
+                            </button>
+                          );
+                        })}
+                    </div>
+
+                    <div
+                      className="connector-items-scroll"
+                      style={{ marginTop: 14 }}
+                    >
+                      {filteredConnectors.map((c) => {
+                        const occurrences = sentences.filter((s) =>
+                          normalizeForSearch(s.frenchText).includes(
+                            normalizeForSearch(c.connector),
+                          ),
+                        );
+                        const isHovered =
+                          activeConnector &&
+                          normalizeForSearch(activeConnector) ===
+                            normalizeForSearch(c.connector);
+                        const isSaved = saved.has(c.connector);
+                        const contextExcerpt = occurrences[0]?.frenchText
+                          ? connectorExcerpt(
+                              occurrences[0].frenchText,
+                              c.connector,
+                            )
+                          : "";
+
+                        return (
+                          <div
+                            className={`connector-card interactive ${isHovered ? "active-hover" : ""}`}
+                            key={c.connector}
+                            data-connector-key={normalizeForSearch(c.connector)}
+                            onMouseEnter={() => setActiveConnector(c.connector)}
+                            onMouseLeave={() => setActiveConnector(null)}
+                            onClick={() => scrollToSentenceOrQuote(c.connector)}
+                          >
+                            {/* Top: The word is the HERO, buttons on the right */}
+                            <div
+                              className="row between connector-card-header"
+                              style={{ alignItems: "flex-start" }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: 3,
+                                }}
+                              >
+                                <div
+                                  className="row"
+                                  style={{ gap: 8, alignItems: "center" }}
+                                >
+                                  <h4 className="connector-term" lang="fr">
+                                    <InteractiveText
+                                      text={c.connector}
+                                      showVocabularyLink={false}
+                                    />
+                                  </h4>
+                                  <span
+                                    className={`badge connector-${c.category}`}
+                                  >
+                                    {c.category}
+                                  </span>
+                                </div>
+                                <div
+                                  className="row"
+                                  style={{ gap: 6, alignItems: "center" }}
+                                >
+                                  <span
+                                    className={`occurrence-pill ${occurrences.length > 0 ? "in-text" : "general"}`}
+                                  >
+                                    {occurrences.length > 0
+                                      ? `${occurrences.length}× dans le texte`
+                                      : "Référentiel B1-C2"}
+                                  </span>
+                                  <span className="muted-badge">
+                                    {c.register}
+                                  </span>
+                                </div>
+                              </div>
+                              <div
+                                className="word-bank-actions"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className="word-bank-action"
+                                  aria-label={`Prononcer « ${c.connector} »`}
+                                  onClick={() => {
+                                    void playFrenchAudio(c.connector);
+                                  }}
+                                >
+                                  <Volume2 size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`word-bank-action ${isSaved ? "is-saved" : ""}`}
+                                  aria-label={
+                                    isSaved
+                                      ? `« ${c.connector} » est déjà enregistré`
+                                      : `Retenir « ${c.connector} »`
+                                  }
+                                  aria-pressed={isSaved}
+                                  disabled={isSaved || pending}
+                                  onClick={() => {
+                                    save(c.connector, "connector");
+                                  }}
+                                >
+                                  {isSaved ? (
+                                    <Check size={15} />
+                                  ) : (
+                                    <BookmarkPlus size={15} />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Second Priority: The Explanation */}
+                            <p className="connector-card-explanation">
+                              <InteractiveText
+                                text={c.explanation}
+                                showVocabularyLink={false}
+                              />
+                            </p>
+
+                            {/* Third Priority: Real quote from the text if it appears in the lesson */}
+                            {contextExcerpt && (
+                              <div
+                                className="connector-text-quote"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  scrollToSentenceOrQuote(c.connector);
+                                }}
+                              >
+                                <span className="connector-text-quote-label">
+                                  Dans le texte
+                                </span>
+                                <p lang="fr">
+                                  «{" "}
+                                  <InteractiveText
+                                    text={contextExcerpt}
+                                    targetWord={c.connector}
+                                    showVocabularyLink={false}
+                                  />{" "}
+                                  »
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Footer: AI Tutor button */}
+                            <div
+                              className="row between connector-card-footer"
+                              style={{ marginTop: 8 }}
+                            >
+                              <span className="small muted">
+                                {occurrences.length > 0
+                                  ? `${occurrences.length} occurrence${occurrences.length === 1 ? "" : "s"}`
+                                  : "Référentiel TCF/TEF"}
+                              </span>
+                              <button
+                                type="button"
+                                className="word-bank-action"
+                                aria-label={`Demander au tuteur IA à propos de ${c.connector}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  window.dispatchEvent(
+                                    new CustomEvent("frenchprep:ask-tutor", {
+                                      detail: {
+                                        prompt: `Explique-moi l'usage du connecteur « ${c.connector} » (${c.category}) dans la phrase : « ${contextExcerpt || c.explanation} ». Donne-moi des équivalents et des exemples d'examen.`,
+                                      },
+                                    }),
+                                  );
+                                }}
+                              >
+                                <Sparkles size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {!filteredConnectors.length && (
+                        <p
+                          className="small muted"
+                          style={{ marginTop: 12, textAlign: "center" }}
+                        >
+                          {connectorScope === "text" &&
+                          inTextConnectors.length === 0
+                            ? "Aucun connecteur explicite détecté dans ce document. Consultez « Tout le référentiel » pour explorer."
+                            : "Aucun connecteur trouvé pour ce filtre."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {sideTab === "analysis" && (
+                  <FullAnalysisView
+                    analysis={deepAnalysis}
+                    loading={loadingAnalysis}
+                    onRefresh={() => void fetchDeepAnalysis(true)}
+                    skill={mode}
+                    onSelectSentence={scrollToSentenceOrQuote}
+                  />
+                )}
+                {sideTab === "notes" && (
+                  <div className="panel lesson-notes">
+                    <h3>Mes notes</h3>
+                    <p className="small muted">
+                      Vos notes restent sur cet appareil.
+                    </p>
+                    <textarea
+                      value={notes}
+                      onChange={(event) => {
+                        setNotes(event.target.value);
+                        localStorage.setItem(
+                          `frenchprep:notes:${lessonId}`,
+                          event.target.value,
+                        );
+                      }}
+                      placeholder="Idées principales, mots à revoir, questions…"
+                    />
+                    <span className="small muted">
+                      Enregistré automatiquement
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

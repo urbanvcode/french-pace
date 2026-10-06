@@ -1,0 +1,246 @@
+.prose {
+  display: grid;
+  gap: 10px;
+  font-family: var(--font-sans, Inter, Arial, sans-serif);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.line p {
+  margin: 0;
+  min-width: 0;
+}
+.prose strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.prose h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+.number {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 20px;
+  height: 24px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bullet {
+  color: var(--accent);
+}
+.prose code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--soft);
+  font-family: inherit;
+}
+.formulas {
+  display: grid;
+  gap: 0;
+  margin-top: 10px;
+}
+.formulaRow {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.formulaRow:first-child {
+  padding-top: 0;
+  border: 0;
+}
+.label {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.pattern {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.slot {
+  display: inline-flex;
+  padding: 2px 0;
+  color: var(--muted);
+}
+.plus {
+  color: var(--muted);
+  font-weight: 700;
+}
+.prose :global(.interactive-text-container),
+.pattern :global(.interactive-text-container) {
+  display: inline !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  color: inherit !important;
+  line-height: inherit !important;
+}
+@media (max-width: 600px) {
+  .prose {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .pattern {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+.sectionHeading {
+  padding-top: 16px;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+}
+.listItem {
+  padding-left: 4px;
+}
+.listItem p {
+  flex: 1;
+}
+.formulas {
+  font-family: var(--font-sans, Inter, Arial, sans-serif);
+}
+@media (max-width: 600px) {
+  .formulaRow {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+
+.pattern {
+  grid-column: 2;
+}
+@media (max-width: 600px) {
+  .pattern {
+    grid-column: 1;
+  }
+}
+.annotatedFormula {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.annotatedFormula:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.annotatedFormula h4 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.annotatedExample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: baseline;
+}
+.annotatedPart {
+  --part-color: #7565b5;
+  --part-bg: #eeebf8;
+  display: inline;
+  max-width: 100%;
+}
+.annotatedPart[data-role="connector"] {
+  --part-color: #b47636;
+  --part-bg: #fbf0e3;
+}
+.annotatedPart[data-role="noun"],
+.annotatedPart[data-role="pronoun"] {
+  --part-color: #398575;
+  --part-bg: #e8f4ef;
+}
+.annotatedPart[data-role="verb"] {
+  --part-color: #4979b7;
+  --part-bg: #eaf1fc;
+}
+.partLabel {
+  color: var(--part-color);
+  font-size: 11px;
+  font-weight: 650;
+}
+.partText {
+  padding: 2px 5px;
+  border-radius: 7px;
+  background: var(--part-bg);
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.partText :global(.interactive-text-container) {
+  font-family: inherit !important;
+  color: inherit !important;
+  font-size: inherit !important;
+}
+.exampleTranslation {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.exampleTranslation summary {
+  cursor: pointer;
+}
+.exampleTranslation p {
+  margin: 8px 0 0;
+}
+
+.formulaStructure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 7px;
+  font-size: 12px;
+}
+.formulaStructure .partLabel {
+  font-size: 12px;
+  color: var(--part-color);
+  background: var(--part-bg);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.exampleLabel {
+  color: var(--muted);
+  font-size: 11px;
+  margin-right: 5px;
+}
+.annotatedFormula h4 {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.annotatedFormula .annotatedPart {
+  --part-bg: color-mix(in srgb, var(--part-color) 12%, transparent);
+}
+:global(html[data-theme="dark"]) .annotatedPart {
+  --part-color: #bba9e7;
+}
+:global(html[data-theme="dark"]) .annotatedPart[data-role="connector"] {
+  --part-color: #e3b47d;
+}
+:global(html[data-theme="dark"]) .annotatedPart[data-role="noun"],
+:global(html[data-theme="dark"]) .annotatedPart[data-role="pronoun"] {
+  --part-color: #8ed0b9;
+}
+:global(html[data-theme="dark"]) .annotatedPart[data-role="verb"] {
+  --part-color: #8eb7ed;
+}
+.formulaHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:7px; }
+.formulaHeading h4 { margin:0; }
+.formulaHeading :global(.grammar-translation-control) { margin:0; flex-shrink:0; }

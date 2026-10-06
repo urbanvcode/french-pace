@@ -1,0 +1,381 @@
+"use client";
+import { useState } from "react";
+import {
+  Check,
+  ArrowRight,
+  Copy,
+  Pencil,
+  Sparkles,
+  Target,
+} from "lucide-react";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import {
+  applySafeCorrection,
+  criterionKeys,
+  criterionLabels,
+  evaluationScore,
+  type Evaluation,
+} from "@/lib/writing/evaluation";
+import s from "./WritingWorkspace.module.css";
+
+export default function WritingEvaluation({
+  result,
+  sourceText,
+  onUse,
+  onEvaluate,
+  busy = false,
+}: {
+  result: Evaluation;
+  sourceText: string;
+  onUse: (text: string) => void;
+  onEvaluate?: (text: string) => void;
+  busy?: boolean;
+}) {
+  const [tab, setTab] = useState("review"),
+    [selected, setSelected] = useState<number | null>(null),
+    [revision, setRevision] = useState(sourceText),
+    [copied, setCopied] = useState(false);
+  const errors = result.corrections.filter(
+    (item) => item.kind !== "suggestion",
+  );
+  const suggestions = result.corrections.filter(
+    (item) => item.kind === "suggestion",
+  );
+  const apply = (index: number) => {
+    const item = result.corrections[index];
+    setRevision((value) =>
+      applySafeCorrection(value, item.original, item.corrected),
+    );
+    setTab("practice");
+  };
+  const annotations: Array<{ start: number; end: number; index: number }> = [];
+  result.corrections.forEach((item, index) => {
+    const start = sourceText.indexOf(item.original);
+    if (start >= 0 && sourceText.indexOf(item.original, start + 1) < 0)
+      annotations.push({ start, end: start + item.original.length, index });
+  });
+  annotations.sort((a, b) => a.start - b.start);
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  for (const item of annotations) {
+    if (item.start < cursor) continue;
+    parts.push(sourceText.slice(cursor, item.start));
+    parts.push(
+      <button
+        key={item.index}
+        className={`${s.annotation} ${result.corrections[item.index].kind === "suggestion" ? s.optional : ""}`}
+        aria-label={`Voir le point ${item.index + 1} : ${result.corrections[item.index].original}`}
+        onClick={() => setSelected(item.index)}
+      >
+        {sourceText.slice(item.start, item.end)}
+        <sup>{item.index + 1}</sup>
+      </button>,
+    );
+    cursor = item.end;
+  }
+  parts.push(sourceText.slice(cursor));
+  return (
+    <div className={s.evaluation}>
+      <header className={s.resultHeader}>
+        <div>
+          <span className={s.eyebrow}>Votre bilan de rédaction</span>
+          <h2>Niveau estimé {result.estimatedCefr}</h2>
+          <p>
+            Une évaluation pédagogique pour préparer votre prochaine version.
+          </p>
+        </div>
+        <div className={s.total}>
+          <strong>{evaluationScore(result)}</strong>
+          <span>/100</span>
+          <small>
+            {result.schemaVersion === 2
+              ? "5 critères évalués"
+              : "Ancien barème"}
+          </small>
+        </div>
+      </header>
+      <p className={s.diagnosis}>{result.summary}</p>
+      <div className={s.scores}>
+        {result.criteria
+          ? criterionKeys.map((key) => (
+              <details key={key}>
+                <summary>
+                  <span>{criterionLabels[key]}</span>
+                  <strong>
+                    {result.criteria![key].score}
+                    <small>/20</small>
+                  </strong>
+                  <i
+                    style={
+                      {
+                        "--score": `${result.criteria![key].score * 5}%`,
+                      } as React.CSSProperties
+                    }
+                  />
+                  <small>Voir la justification</small>
+                </summary>
+                <p>{result.criteria![key].explanation}</p>
+                <blockquote>{result.criteria![key].evidence}</blockquote>
+              </details>
+            ))
+          : [
+              ["Grammaire", result.scoreGrammar],
+              ["Vocabulaire", result.scoreVocabulary],
+              ["Cohérence", result.scoreCoherence],
+            ].map(([label, score]) => (
+              <div key={label}>
+                <span>{label}</span>
+                <strong>
+                  {score}
+                  <small>/100</small>
+                </strong>
+                <small>Évaluation enregistrée avec l’ancien barème</small>
+              </div>
+            ))}
+      </div>
+      {result.length && (
+        <p
+          className={`${s.lengthNote} ${result.length.status !== "within" ? s.warning : ""}`}
+        >
+          <Target size={17} />
+          {result.length.count} mots ·{" "}
+          {result.length.min
+            ? `${result.length.min}${result.length.max ? `–${result.length.max}` : "+"} mots attendus`
+            : "Longueur libre"}{" "}
+          ·{" "}
+          {result.length.status === "short"
+            ? "Texte trop court"
+            : result.length.status === "long"
+              ? "Limite dépassée"
+              : "Longueur respectée"}
+        </p>
+      )}
+      <div
+        className={s.tabs}
+        role="tablist"
+        aria-label="Détails de l’évaluation"
+      >
+        {[
+          ["review", "Ma copie & corrections"],
+          ["model", "Version améliorée"],
+          ["practice", "Réécrire"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => setTab(value)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                event.preventDefault();
+                const buttons = Array.from(
+                  event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>(
+                    "button",
+                  ),
+                );
+                buttons[
+                  (buttons.indexOf(event.currentTarget) +
+                    (event.key === "ArrowRight" ? 1 : buttons.length - 1)) %
+                    buttons.length
+                ].focus();
+              }
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "review" ? (
+        <div className={s.reviewBody}>
+          <section>
+            <h3>Respect de la consigne</h3>
+            {result.requirements ? (
+              <ul className={s.requirements}>
+                {result.requirements.map((item, index) => (
+                  <li key={index}>
+                    <span className={item.status === "met" ? s.met : s.partial}>
+                      {item.status === "met"
+                        ? "Respecté"
+                        : item.status === "partial"
+                          ? "À compléter"
+                          : "Manquant"}
+                    </span>
+                    <div>
+                      <strong>{item.requirement}</strong>
+                      <p>{item.evidence}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{result.taskAchievement}</p>
+            )}
+          </section>
+          <section>
+            <div className={s.sectionHeading}>
+              <h3>Votre texte, annoté</h3>
+              <span>
+                {errors.length} erreur{errors.length !== 1 ? "s" : ""} ·{" "}
+                {suggestions.length} suggestion
+                {suggestions.length !== 1 ? "s" : ""}
+              </span>
+            </div>
+            <p className={s.helpText}>
+              Sélectionnez un passage surligné pour lire son explication. Les
+              suggestions sont facultatives.
+            </p>
+            <div className={s.annotatedText} lang="fr">
+              {parts}
+            </div>
+          </section>
+          <section className={s.corrections}>
+            <h3>Comprendre les changements</h3>
+            {!result.corrections.length && (
+              <p className={s.success}>
+                <Check size={18} /> Aucune erreur précise relevée. Consultez les
+                priorités pour aller plus loin.
+              </p>
+            )}
+            {result.corrections.map((item, index) => (
+              <article
+                key={index}
+                className={selected === index ? s.selectedCorrection : ""}
+              >
+                <button
+                  className={s.correctionTitle}
+                  aria-expanded={selected === index}
+                  onClick={() => setSelected(selected === index ? null : index)}
+                >
+                  <span className={s.number}>{index + 1}</span>
+                  <strong>
+                    {item.kind === "suggestion"
+                      ? "Suggestion facultative"
+                      : item.kind === "error"
+                        ? "Erreur à corriger"
+                        : "Point à revoir · ancien bilan"}
+                  </strong>
+                  <span>{selected === index ? "−" : "+"}</span>
+                </button>
+                <div className={s.beforeAfter}>
+                  <del>{item.original}</del>
+                  <ArrowRight size={16} />
+                  <ins>{item.corrected}</ins>
+                </div>
+                {(selected === index || result.corrections.length <= 3) && (
+                  <p>{item.explanation}</p>
+                )}
+                <button
+                  className={s.textButton}
+                  disabled={
+                    busy ||
+                    applySafeCorrection(
+                      revision,
+                      item.original,
+                      item.corrected,
+                    ) === revision
+                  }
+                  onClick={() => apply(index)}
+                >
+                  <Pencil size={16} /> Appliquer dans l’atelier
+                </button>
+                {sourceText.indexOf(
+                  item.original,
+                  sourceText.indexOf(item.original) + 1,
+                ) >= 0 && (
+                  <small>
+                    Passage répété : modifiez l’occurrence souhaitée dans
+                    l’atelier.
+                  </small>
+                )}
+              </article>
+            ))}
+          </section>
+          <section>
+            <h3>Organisation et connecteurs</h3>
+            <p>{result.connectorAudit}</p>
+          </section>
+          <section className={s.priorities}>
+            <h3>Vos prochaines priorités</h3>
+            <ol>
+              {result.nextSteps.slice(0, 3).map((step, index) => (
+                <li key={index}>
+                  <span className={s.number}>{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      ) : tab === "model" ? (
+        <section className={s.reviewBody}>
+          <div>
+            <h3>Une version améliorée de votre texte</h3>
+            <p className={s.helpText}>
+              Un exemple à étudier et à retravailler avec vos propres mots.
+            </p>
+          </div>
+          <div className={s.modelText}>
+            <InteractiveText text={result.rewrite} />
+          </div>
+          <div className={s.actions}>
+            <button
+              className={s.primary}
+              disabled={busy}
+              onClick={() => onUse(result.rewrite)}
+            >
+              <Pencil size={18} /> Retravailler cette version
+            </button>
+            <button
+              className={s.secondary}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(result.rewrite);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+              }}
+            >
+              <Copy size={18} />
+              {copied ? "Copié" : "Copier"}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className={s.reviewBody}>
+          <h3>Votre atelier de réécriture</h3>
+          <p className={s.helpText}>
+            L’essai évalué reste intact. Votre nouvelle version sera enregistrée
+            séparément.
+          </p>
+          <textarea
+            className={s.editor}
+            aria-label="Réécrire cette version"
+            lang="fr"
+            maxLength={20000}
+            value={revision}
+            onChange={(event) => setRevision(event.target.value)}
+          />
+          <div className={s.actions}>
+            <button
+              className={s.secondary}
+              disabled={busy}
+              onClick={() => onUse(revision)}
+            >
+              <Pencil size={18} /> Continuer dans l’éditeur
+            </button>
+            {onEvaluate && (
+              <button
+                className={s.primary}
+                disabled={busy || revision.trim().length < 20}
+                onClick={() => onEvaluate(revision)}
+              >
+                <Sparkles size={18} /> Évaluer cette version
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

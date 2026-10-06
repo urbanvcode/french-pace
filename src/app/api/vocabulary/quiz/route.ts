@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { generate, providers } from "@/lib/ai/client";
+import { failure, jsonBody } from "@/lib/http";
+import { parseJson } from "@/lib/schemas";
+
+const quizSchema = z.object({
+  questionType: z.enum(["phrase_completion", "collocation", "preposition_choice", "best_reply", "register_choice", "paraphrase_choice", "error_detection"]),
+  question: z.string().trim().min(5),
+  options: z.array(z.string().trim()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanation: z.string().trim().min(5),
+});
+
+export async function POST(req: Request) {
+  try {
+    const b = z
+      .object({
+        word: z.string().trim().min(1).max(100),
+        level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]).default("B1"),
+        provider: z.enum(providers).default("gemini"),
+        previousQuestion: z.string().max(300).optional(),
+      })
+      .parse(await jsonBody(req));
+
+    const prompt = `Tu es un professeur de français niveau CECR ${b.level}.
+Génère une question de quiz contextuel dynamique et originale pour évaluer l'usage du mot ou de l'expression : ${JSON.stringify(b.word)}. Choisis un questionType parmi phrase_completion, collocation, preposition_choice, best_reply, register_choice, paraphrase_choice et error_detection. Fais varier le type par rapport à cette question précédente : ${JSON.stringify(b.previousQuestion ?? "aucune")}.
+${b.previousQuestion ? `Évite de répéter cette question précédente : ${JSON.stringify(b.previousQuestion)}.` : ""}
+
+Règles :
+1. Le français reste au centre : utilise une situation réaliste où l'apprenant choisit la formulation, la réponse, la préposition ou la reformulation adaptée. N'écris pas une question de traduction directe du type « Que signifie ce mot ? ».
+2. Fournis exactement 4 options de réponse plausibles et distinctes.
+3. Une seule réponse est correcte (correctIndex entre 0 et 3).
+4. Fournis une explication claire et bienveillante en français expliquant pourquoi la bonne réponse convient et pourquoi les distracteurs sont des pièges.
+5. Tout le contenu (question, options, explication) doit être en français.
+
+Retourne UNIQUEMENT du JSON valide au format :
+{
+  "questionType": "phrase_completion|collocation|preposition_choice|best_reply|register_choice|paraphrase_choice|error_detection",
+  "question": "string",
+  "options": ["choix A", "choix B", "choix C", "choix D"],
+  "correctIndex": 0,
+  "explanation": "string"
+}`;
+
+    const raw = await generate(b.provider, prompt);
+    const parsed = quizSchema.parse(parseJson(raw));
+    return Response.json({ quiz: parsed });
+  } catch (err) {
+    return failure(err);
+  }
+}
