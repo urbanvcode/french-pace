@@ -14,6 +14,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - During development, use SemVer build metadata as a small update counter: increment the suffix on each same-day update (for example, `1.0.2+1`, then `1.0.2+2`). On the next day with an update, bump the patch and restart the suffix at `+1` (for example, `1.0.3+1`). Keep both package files synchronized. Remove the build suffix when preparing a release.
 - Change the major number only when the user explicitly asks for a major version update.
 - For a substantial overhaul, bump the minor and reset patch and daily counter (for example `1.1.0+0`, displayed as `1.1.0.0`). The footer displays build metadata as a fourth numeric component.
+- Add a dated entry to `CHANGELOG.md` for every user-visible change, including small fixes and UI adjustments. Keep each distinct change as its own bullet under the current development version; do not wait for a major update or replace detailed entries with a broad summary.
+- When preparing a release, consolidate the development entries under the release version, remove the build suffix from both package files, and use those entries as the GitHub release notes. For a major or substantial update, push the release commit and tag and create or update the GitHub release as part of the same task. Do not describe a release as published until the remote tag and release are verified.
 
 ## UI preferences
 
