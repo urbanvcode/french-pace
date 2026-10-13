@@ -1,8 +1,25 @@
 "use client";
+import {
+  cleanLexicalText,
+  commonFrenchExpressions,
+  commonFrenchExpressionGlosses,
+  createExpressionTokenizer,
+  isFrenchLookupToken,
+} from "@/lib/french-expression-text";
+import { savedExpressionCatalog } from "@/lib/expression-catalog-client";
 
 import ExplanationHighlight from "./ExplanationHighlight";
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { AnalysisLexeme } from "@/lib/text-analysis";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
+import WordFormAnalysis, { type WordForm } from "./WordFormAnalysis";
 import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
 import Link from "next/link";
@@ -64,10 +81,20 @@ export interface KeyWordItemProp {
 }
 
 interface InteractiveTextProps {
+  language?: "fr" | "en";
+  analysisMode?: boolean;
+  analysisWords?: AnalysisLexeme[];
   explanationCards?: boolean;
   text: string;
+  contextText?: string;
   targetWord?: string;
+  targetWordForms?: string[];
+  highlightPhrases?: string[];
   onWordClick?: (word: string) => void;
+  onAnalysisClick?: (
+    word: string,
+    event?: React.MouseEvent | React.KeyboardEvent,
+  ) => boolean | void;
   onAddToVocabulary?: (word: string) => Promise<void>;
   clickToOpen?: boolean;
   showVocabularyLink?: boolean;
@@ -86,83 +113,17 @@ interface InteractiveTextProps {
   isKaraokeActive?: boolean;
 }
 
-// Common French stop words that shouldn't typically prompt a dictionary popup on hover
-const STOP_WORDS = new Set([
-  "le",
-  "la",
-  "les",
-  "un",
-  "une",
-  "des",
-  "du",
-  "de",
-  "d",
-  "l",
-  "et",
-  "ou",
-  "mais",
-  "donc",
-  "or",
-  "ni",
-  "car",
-  "a",
-  "à",
-  "au",
-  "aux",
-  "en",
-  "dans",
-  "par",
-  "pour",
-  "sur",
-  "avec",
-  "sans",
-  "sous",
-  "ce",
-  "cet",
-  "cette",
-  "ces",
-  "mon",
-  "ton",
-  "son",
-  "notre",
-  "votre",
-  "leur",
-  "je",
-  "tu",
-  "il",
-  "elle",
-  "on",
-  "nous",
-  "vous",
-  "ils",
-  "elles",
-  "se",
-  "me",
-  "te",
-  "y",
-  "en",
-  "ne",
-  "pas",
-  "plus",
-  "que",
-  "qui",
-  "quoi",
-  "dont",
-  "où",
-  "est",
-  "sont",
-  "été",
-  "a",
-  "ont",
-  "avoir",
-  "être",
-]);
-
 interface TextSpan {
   start: number;
   end: number;
-  type: "target" | "connector" | "keyword" | "number";
+  type: "target" | "expression" | "connector" | "keyword" | "number";
   data?: any;
+}
+
+function tokenizeExpressionTextForParts(value: string) {
+  return (value.match(/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*/gu) || []).map(
+    cleanLexicalText,
+  );
 }
 
 function escapeRegex(str: string): string {
@@ -188,11 +149,41 @@ function ignoreClickForTextSelection(
   return true;
 }
 
+/** Keep dictionary sense ranking local to the sentence containing the hovered item. */
+function sentenceContext(context: string, word: string) {
+  const source = context.replace(/\r/g, "");
+  const lower = source.toLocaleLowerCase("fr");
+  const needle = word.toLocaleLowerCase("fr");
+  const index = lower.indexOf(needle);
+  if (index < 0) return source;
+  const before = source.slice(0, index);
+  const after = source.slice(index + word.length);
+  const start =
+    Math.max(
+      before.lastIndexOf("."),
+      before.lastIndexOf("!"),
+      before.lastIndexOf("?"),
+      before.lastIndexOf("\n"),
+    ) + 1;
+  const ends = [".", "!", "?", "\n"]
+    .map((mark) => after.indexOf(mark))
+    .filter((at) => at >= 0);
+  const end = ends.length ? Math.min(...ends) : after.length;
+  return source.slice(start, index + word.length + end).trim() || source;
+}
+
 export default function InteractiveText({
+  language = "fr",
+  analysisMode = false,
+  analysisWords = [],
   text,
   explanationCards = false,
+  contextText,
   targetWord,
+  targetWordForms = [],
+  highlightPhrases = [],
   onWordClick,
+  onAnalysisClick,
   onAddToVocabulary,
   clickToOpen = true,
   showVocabularyLink = true,
@@ -211,12 +202,70 @@ export default function InteractiveText({
   isKaraokeActive = false,
 }: InteractiveTextProps) {
   const { provider } = useAIProvider();
+  const lookupHint = (word: string) =>
+    language === "fr"
+      ? analysisWords.find(
+          (item) =>
+            normalizeWord(item.text) === normalizeWord(word) ||
+            normalizeWord(item.lemma) === normalizeWord(word),
+        )
+      : undefined;
+  const hintMeaning = (word: string) => {
+    const hint = lookupHint(word);
+    return hint
+      ? {
+          french: hint.lemma,
+          english: hint.meaning.en,
+          definitionFrench: hint.meaning.fr,
+          grammarFrench: hint.role.fr,
+          partOfSpeech: hint.partOfSpeech,
+          detailsJson: JSON.stringify({
+            pronunciationSimple: hint.pronunciationSimple,
+          }),
+        }
+      : null;
+  };
+  async function lookupWord(word: string, context: string) {
+    if (language === "en") {
+      const result = await fetch(
+        `/api/text-analysis/word?${new URLSearchParams({ word, language })}`,
+      ).then((r) => r.json());
+      return {
+        word: result.gloss
+          ? {
+              french: result.gloss.french,
+              english: result.gloss.english,
+              definitionFrench: result.gloss.explanation,
+              detailsJson: JSON.stringify({
+                pronunciationSimple: result.gloss.pronunciationSimple,
+              }),
+            }
+          : null,
+        matches: [],
+        formAnalysis: null,
+        contextualWord: null,
+      };
+    }
+    const hint = hintMeaning(word);
+    if (hint)
+      return {
+        word: hint,
+        matches: [],
+        formAnalysis: null,
+        contextualWord: hint,
+      };
+    return fetch(
+      `/api/vocabulary/search?${new URLSearchParams({ query: word, context: context.slice(0, 1200) })}`,
+    ).then((r) => r.json());
+  }
+
   const instanceId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{
     word: string;
     x: number;
     y: number;
+    context?: string;
   } | null>(null);
   const [meaning, setMeaning] = useState<{
     id?: string;
@@ -242,10 +291,42 @@ export default function InteractiveText({
       kind: "inflection" | "dérivation";
     } | null;
   } | null>(null);
+  const [formAnalysis, setFormAnalysis] = useState<WordForm | null>(null);
   const [matches, setMatches] = useState<NonNullable<typeof meaning>[]>([]);
   const [cardOpen, setCardOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  useLayoutEffect(() => {
+    const element = menuRef.current;
+    if (!menu || !element) return;
+    if (!element.matches(":popover-open")) element.showPopover();
+    const fit = () => {
+      const viewport = window.visualViewport;
+      const width = viewport?.width || window.innerWidth;
+      const height = viewport?.height || window.innerHeight;
+      const left = viewport?.offsetLeft || 0;
+      const top = viewport?.offsetTop || 0;
+      const margin = 12;
+      element.style.maxHeight = `${Math.max(1, height - margin * 2)}px`;
+      element.style.maxWidth = `${Math.max(1, width - margin * 2)}px`;
+      const rect = element.getBoundingClientRect();
+      element.style.left = `${Math.max(left + margin, Math.min(menu.x, left + width - rect.width - margin))}px`;
+      element.style.top = `${Math.max(top + margin, Math.min(menu.y, top + height - rect.height - margin))}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("scroll", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("scroll", fit);
+    };
+  }, [menu]);
   const lookupVersion = useRef(0);
+  const hoverVersion = useRef(0);
   const containerRef = useRef<HTMLSpanElement>(null);
   const [quickTranslation, setQuickTranslation] = useState("");
   const [isAddingWord, setIsAddingWord] = useState(false);
@@ -258,19 +339,29 @@ export default function InteractiveText({
     placement?: "above" | "below";
     translation?: string;
     formLabel?: string;
+    contextLabel?: string;
+    canonical?: string;
+    surfaceForm?: string;
     loading?: boolean;
   } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const tooltipPosition = (rect: DOMRect) => {
     const halfWidth = Math.min(160, Math.max(0, window.innerWidth / 2 - 12));
+    let x = Math.max(
+      halfWidth,
+      Math.min(window.innerWidth - halfWidth, rect.left + rect.width / 2),
+    );
+    let y = rect.top < 92 ? rect.bottom + 7 : rect.top - 7;
+    const placement = rect.top < 92 ? ("below" as const) : ("above" as const);
+    // Hover cards are portaled into the active dialog so they render above it.
+    // Dialog entrance transforms make fixed descendants use dialog-local
+    // coordinates, so convert the word's viewport position before rendering.
+    // Native popovers use viewport coordinates and escape modal clipping.
     return {
-      x: Math.max(
-        halfWidth,
-        Math.min(window.innerWidth - halfWidth, rect.left + rect.width / 2),
-      ),
-      y: rect.top < 92 ? rect.bottom + 7 : rect.top - 7,
-      placement: rect.top < 92 ? ("below" as const) : ("above" as const),
+      x,
+      y,
+      placement,
     };
   };
 
@@ -346,36 +437,65 @@ export default function InteractiveText({
     word: string,
     context = "",
   ) => {
+    const version = ++hoverVersion.current;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
+    const lexicalContext = sentenceContext(
+      context || contextText || text,
+      word,
+    );
+    const staticGloss =
+      commonFrenchExpressionGlosses[
+        cleanLexicalText(word).toLocaleLowerCase("fr")
+      ];
     hoverTimeoutRef.current = setTimeout(async () => {
+      if (hoverVersion.current !== version) return;
       setHoverTooltip({
         word,
         ...position,
+        translation: staticGloss,
+        contextLabel: staticGloss ? "Sens de l'expression" : undefined,
         loading: true,
       });
       try {
-        const params = new URLSearchParams({ query: word, context });
-        const res = await fetch(`/api/vocabulary/search?${params}`);
-        const data = await res.json();
+        const data = await lookupWord(word, lexicalContext);
         const tr =
+          (language === "en" ? data.word?.french : undefined) ||
+          data.contextualWord?.english ||
           data.word?.english ||
           data.word?.definitionFrench ||
           (data.matches?.length
             ? "Plusieurs fiches : cliquez pour choisir le sens."
             : "");
         const formLabel = data.formAnalysis
-          ? `${data.formAnalysis.form} · ${data.formAnalysis.label}`
+          ? data.formAnalysis.label
           : undefined;
         setHoverTooltip((prev) =>
-          prev && prev.word === word
-            ? { ...prev, translation: tr, formLabel, loading: false }
+          hoverVersion.current === version && prev && prev.word === word
+            ? {
+                ...prev,
+                translation: tr || staticGloss,
+                contextLabel: data.contextualWord
+                  ? "Sens probable dans cette phrase"
+                  : staticGloss
+                    ? "Sens de l'expression"
+                    : undefined,
+                formLabel,
+                canonical:
+                  data.formAnalysis?.canonical ||
+                  data.contextualWord?.french ||
+                  data.word?.french,
+                surfaceForm: data.formAnalysis?.form,
+                loading: false,
+              }
             : prev,
         );
       } catch {
         setHoverTooltip((prev) =>
-          prev && prev.word === word ? { ...prev, loading: false } : prev,
+          hoverVersion.current === version && prev && prev.word === word
+            ? { ...prev, loading: false }
+            : prev,
         );
       }
     }, 180);
@@ -386,6 +506,7 @@ export default function InteractiveText({
     label: string,
     description: string,
   ) => {
+    hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
@@ -395,6 +516,7 @@ export default function InteractiveText({
   };
 
   const handleMouseLeaveWord = () => {
+    hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     setHoverTooltip(null);
   };
@@ -407,6 +529,7 @@ export default function InteractiveText({
       const target = event.target as Node;
       if (
         menuRef.current?.contains(target) ||
+        (target as Element)?.closest?.(".selection-tutor-popover") ||
         (target as Element)?.closest?.(".interactive-word") ||
         (target as Element)?.closest?.(".keyword-highlight")
       ) {
@@ -439,6 +562,7 @@ export default function InteractiveText({
     const width = 316;
     setMenu({
       word,
+      context: context || contextText || text,
       x:
         rect.right + width + 10 < window.innerWidth
           ? rect.right + 8
@@ -446,17 +570,17 @@ export default function InteractiveText({
       y: Math.min(window.innerHeight - 340, Math.max(10, rect.top - 12)),
     });
     setMeaning(null);
+    setFormAnalysis(null);
     setMatches([]);
     setQuickTranslation("");
     setIsAddingWord(false);
     setAddWordError("");
     setChecking(true);
     const version = ++lookupVersion.current;
-    const params = new URLSearchParams({ query: word, context });
-    fetch(`/api/vocabulary/search?${params}`)
-      .then((response) => response.json())
+    lookupWord(word, context || contextText || text)
       .then((result) => {
         if (lookupVersion.current === version) {
+          setFormAnalysis(result.formAnalysis || null);
           setMeaning(
             result.word
               ? { ...result.word, formAnalysis: result.formAnalysis || null }
@@ -480,9 +604,13 @@ export default function InteractiveText({
     window.dispatchEvent(
       new CustomEvent("frenchprep:ask-tutor", {
         detail: {
-          prompt: examples
-            ? `Donne-moi trois exemples naturels avec « ${word} » et explique les nuances entre eux.`
-            : `Explique-moi « ${word} » dans ce contexte, avec sa grammaire et un exemple.`,
+          prompt:
+            language === "en"
+              ? `Explique le mot anglais « ${word} », son équivalent français et ${examples ? "trois exemples" : "son sens"} dans ce contexte : ${contextText || text}`
+              : examples
+                ? `Donne-moi trois exemples naturels avec « ${word} » et explique les nuances entre eux.`
+                : `Explique-moi « ${word} » dans ce contexte, avec sa grammaire et un exemple.`,
+          task: examples ? "simple-examples" : "tutor",
         },
       }),
     );
@@ -494,7 +622,8 @@ export default function InteractiveText({
       window.dispatchEvent(
         new CustomEvent("frenchprep:ask-tutor", {
           detail: {
-            prompt: `Traduis rapidement « ${word} » en anglais et donne son sens principal.`,
+            prompt: `Traduis rapidement « ${word} » ${language === "en" ? "de l’anglais en français" : "en anglais"} et donne son sens principal.`,
+            task: "translation",
           },
         }),
       );
@@ -502,6 +631,38 @@ export default function InteractiveText({
       return;
     }
     try {
+      if (language === "en") {
+        const gloss = await withSessionAI<{
+          french: string;
+          english: string;
+          explanation: string;
+          pronunciationSimple: string;
+        }>(
+          sessionAIKey(
+            "english-word-gloss",
+            provider,
+            word,
+            contextText || text,
+          ),
+          () =>
+            post("/api/text-analysis/word", {
+              word,
+              language,
+              context: contextText || text,
+              provider,
+            }),
+        );
+        setMeaning({
+          french: gloss.french,
+          english: gloss.english,
+          definitionFrench: gloss.explanation,
+          detailsJson: JSON.stringify({
+            pronunciationSimple: gloss.pronunciationSimple,
+          }),
+        });
+        setQuickTranslation(gloss.french);
+        return;
+      }
       const result = await withSessionAI<{ translation: string }>(
         sessionAIKey(
           "word-translation",
@@ -520,10 +681,46 @@ export default function InteractiveText({
     }
   };
 
-  const targetStem = useMemo(() => {
-    if (!targetWord) return "";
-    return normalizeWord(targetWord).toLowerCase().trim();
-  }, [targetWord]);
+  const [savedExpressions, setSavedExpressions] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      void savedExpressionCatalog().then((values) => {
+        if (active) setSavedExpressions(values);
+      });
+    refresh();
+    window.addEventListener("frenchprep:expressions-changed", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("frenchprep:expressions-changed", refresh);
+    };
+  }, []);
+  const recognizedExpressions = useMemo(
+    () => [...commonFrenchExpressions, ...savedExpressions],
+    [savedExpressions],
+  );
+
+  const targetWords = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...[targetWord, ...targetWordForms]
+            .map((word) => normalizeWord(word || ""))
+            .filter(Boolean),
+          ...highlightPhrases
+            .map((phrase) =>
+              phrase.normalize("NFC").toLocaleLowerCase("fr").trim(),
+            )
+            .filter(Boolean),
+        ]),
+      ).sort((a, b) => b.length - a.length),
+    [targetWord, targetWordForms, highlightPhrases],
+  );
+
+  const tokenizeRecognizedText = useMemo(
+    () => createExpressionTokenizer([...recognizedExpressions, ...targetWords]),
+    [recognizedExpressions, targetWords],
+  );
 
   // Merge lesson connectors with standard corpus connectors when highlighting is enabled
   const allConnectors = useMemo(() => {
@@ -545,20 +742,49 @@ export default function InteractiveText({
       );
     };
 
+    // Whole expressions own their range before individual-word highlighting.
+    let expressionOffset = 0;
+    for (const token of tokenizeRecognizedText(text)) {
+      if (/\s/.test(token.trim()) && isFrenchLookupToken(token)) {
+        const connector = allConnectors.find(
+          (c) =>
+            cleanLexicalText(c.connector).toLocaleLowerCase("fr") ===
+            cleanLexicalText(token).toLocaleLowerCase("fr"),
+        );
+        matchedSpans.push({
+          start: expressionOffset,
+          end: expressionOffset + token.length,
+          type: targetWords.some(
+            (target) =>
+              cleanLexicalText(target).toLocaleLowerCase("fr") ===
+              cleanLexicalText(token).toLocaleLowerCase("fr"),
+          )
+            ? "target"
+            : connector
+              ? "connector"
+              : "expression",
+          data: connector,
+        });
+      }
+      expressionOffset += token.length;
+    }
+
     // 1. Target word
-    if (targetStem) {
-      const regex = new RegExp(
-        `(?<=^|[\\s,.;:!?«»"\'\\(\\)\\[\\]{}—–-])${escapeRegex(targetStem)}(?=$|[\\s,.;:!?«»"\'\\(\\)\\[\\]{}—–-])`,
-        "gi",
-      );
-      let m: RegExpExecArray | null;
-      while ((m = regex.exec(text)) !== null) {
-        if (!isOverlapping(m.index, m.index + m[0].length)) {
-          matchedSpans.push({
-            start: m.index,
-            end: m.index + m[0].length,
-            type: "target",
-          });
+    if (targetWords.length) {
+      for (const target of targetWords) {
+        const regex = new RegExp(
+          `(?<=^|[\\s,.;:!?«»"\'’‘\\(\\)\\[\\]{}—–-])${escapeRegex(target).replace(/[’‘']/g, "['’‘]")}(?=$|[\\s,.;:!?«»"\'’‘\\(\\)\\[\\]{}—–-])`,
+          "gi",
+        );
+        let m: RegExpExecArray | null;
+        while ((m = regex.exec(text)) !== null) {
+          if (!isOverlapping(m.index, m.index + m[0].length)) {
+            matchedSpans.push({
+              start: m.index,
+              end: m.index + m[0].length,
+              type: "target",
+            });
+          }
         }
       }
     }
@@ -765,7 +991,8 @@ export default function InteractiveText({
     return matchedSpans.sort((a, b) => a.start - b.start);
   }, [
     text,
-    targetStem,
+    tokenizeRecognizedText,
+    targetWords,
     highlightConnectors,
     allConnectors,
     highlightKeyWords,
@@ -821,25 +1048,29 @@ export default function InteractiveText({
 
   const renderPlainTokens = (chunk: string, keyPrefix: string) => {
     if (!chunk) return null;
-    const regex =
-      /([a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*|[^a-zA-ZÀ-ÿ0-9'’-]+)/g;
-    const tokens = chunk.match(regex) || [chunk];
+    const tokens = tokenizeRecognizedText(chunk);
 
     return tokens.map((token, idx) => {
-      const isWord = /^[a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*$/.test(token);
+      const isWord =
+        /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) {
         return (
           <React.Fragment key={`${keyPrefix}-${idx}`}>{token}</React.Fragment>
         );
       }
 
-      const currentWordIdx = wordCounter++;
+      const currentWordIdx = wordCounter;
+      const tokenWordCount = token.trim().split(/\s+/).length;
+      wordCounter += tokenWordCount;
       let karaokeClass = "";
       if (
         effectiveIsKaraokeActive &&
         typeof effectiveActiveWordIndex === "number"
       ) {
-        if (currentWordIdx === effectiveActiveWordIndex) {
+        if (
+          effectiveActiveWordIndex >= currentWordIdx &&
+          effectiveActiveWordIndex < currentWordIdx + tokenWordCount
+        ) {
           karaokeClass = "karaoke-word-active";
         } else if (currentWordIdx < effectiveActiveWordIndex) {
           karaokeClass = "karaoke-word-past";
@@ -848,16 +1079,14 @@ export default function InteractiveText({
         }
       }
 
-      const cleaned = token
-        .toLowerCase()
+      const cleaned = cleanLexicalText(token)
+        .toLocaleLowerCase("fr")
         .replace(/^(?:l|d)['’]/, "")
         .replace(/['’]$/, "")
         .trim();
 
       const isInteractive =
-        cleaned.length >= 2 &&
-        !STOP_WORDS.has(cleaned) &&
-        !/^\d+$/.test(cleaned);
+        language === "en" ? !!cleaned : isFrenchLookupToken(cleaned);
 
       if (isInteractive) {
         return (
@@ -873,19 +1102,15 @@ export default function InteractiveText({
               e.stopPropagation();
               e.preventDefault();
               handleMouseLeaveWord();
+              if (onAnalysisClick?.(cleaned, e) === false) {
+                setMenu(null);
+                return;
+              }
               onWordClick?.(cleaned);
-              openMenu(
-                e,
-                cleaned,
-                tokens.slice(Math.max(0, idx - 3), idx).join(" "),
-              );
+              openMenu(e, cleaned, contextText || text);
             }}
             onMouseEnter={(e) =>
-              handleMouseEnterWord(
-                e,
-                cleaned,
-                tokens.slice(Math.max(0, idx - 3), idx).join(" "),
-              )
+              handleMouseEnterWord(e, cleaned, contextText || text)
             }
             onMouseLeave={handleMouseLeaveWord}
             tabIndex={clickToOpen ? 0 : undefined}
@@ -894,11 +1119,12 @@ export default function InteractiveText({
                 if (!clickToOpen) return;
                 e.stopPropagation();
                 e.preventDefault();
-                openMenu(
-                  e,
-                  cleaned,
-                  tokens.slice(Math.max(0, idx - 3), idx).join(" "),
-                );
+                handleMouseLeaveWord();
+                if (onAnalysisClick?.(cleaned, e) === false) {
+                  setMenu(null);
+                  return;
+                }
+                openMenu(e, cleaned, contextText || text);
               }
             }}
           >
@@ -933,6 +1159,17 @@ export default function InteractiveText({
     return (
       <span
         ref={containerRef}
+        onContextMenu={(event) => {
+          if (!analysisMode) return;
+          const target = (event.target as HTMLElement).closest<HTMLElement>(
+            ".interactive-word, .word-highlight",
+          );
+          if (!target || !event.currentTarget.contains(target)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          openMenu(target, target.textContent || "", contextText || text);
+        }}
+        lang={language}
         className={`interactive-text-container ${effectiveIsKaraokeActive ? "karaoke-active" : ""} ${className}`.trim()}
       >
         {renderPlainTokens(text, "plain")}
@@ -956,11 +1193,15 @@ export default function InteractiveText({
     // 2. Span content
     const matchedText = text.slice(span.start, span.end);
 
-    if (span.type === "target") {
+    if (span.type === "target" || span.type === "expression") {
       elements.push(
         <mark
           key={`target-${span.start}`}
-          className="word-highlight"
+          className={
+            span.type === "expression"
+              ? "interactive-word interactive-expression"
+              : "word-highlight"
+          }
           role={clickToOpen ? "button" : undefined}
           tabIndex={clickToOpen ? 0 : undefined}
           onClick={(event) => {
@@ -969,14 +1210,19 @@ export default function InteractiveText({
             event.stopPropagation();
             event.preventDefault();
             handleMouseLeaveWord();
+            if (onAnalysisClick?.(matchedText, event) === false) {
+              setMenu(null);
+              return;
+            }
             onWordClick?.(matchedText);
             openMenu(
               event,
               matchedText,
-              text.slice(
-                Math.max(0, span.start - 60),
-                Math.min(text.length, span.end + 60),
-              ),
+              contextText ||
+                text.slice(
+                  Math.max(0, span.start - 60),
+                  Math.min(text.length, span.end + 60),
+                ),
             );
           }}
           onKeyDown={(event) => {
@@ -984,16 +1230,23 @@ export default function InteractiveText({
               return;
             event.stopPropagation();
             event.preventDefault();
+            if (onAnalysisClick?.(matchedText, event) === false) {
+              setMenu(null);
+              return;
+            }
             openMenu(
               event,
               matchedText,
-              text.slice(
-                Math.max(0, span.start - 60),
-                Math.min(text.length, span.end + 60),
-              ),
+              contextText ||
+                text.slice(
+                  Math.max(0, span.start - 60),
+                  Math.min(text.length, span.end + 60),
+                ),
             );
           }}
-          onMouseEnter={(e) => handleMouseEnterWord(e, matchedText)}
+          onMouseEnter={(e) =>
+            handleMouseEnterWord(e, matchedText, contextText || text)
+          }
           onMouseLeave={handleMouseLeaveWord}
         >
           {renderKaraokeTokens(matchedText, `target-${span.start}`)}
@@ -1081,7 +1334,10 @@ export default function InteractiveText({
             if (ignoreClickForTextSelection(e)) return;
             e.stopPropagation();
             e.preventDefault();
-            onWordClick?.(kw.french);
+            if (onAnalysisClick?.(kw.french, e) === false) {
+              setMenu(null);
+              return;
+            }
             openMenu(e, kw.french);
           }}
         >
@@ -1160,8 +1416,18 @@ export default function InteractiveText({
         {hoverTooltip && !menu && !cardOpen && (
           <div
             className="interactive-word-hover-tooltip"
+            popover="manual"
+            ref={(element) => {
+              if (element && !element.matches(":popover-open"))
+                element.showPopover();
+            }}
             style={{
               position: "fixed",
+              margin: 0,
+              border: 0,
+              padding: 0,
+              background: "transparent",
+              inset: "auto",
               left: hoverTooltip.x,
               top: hoverTooltip.y,
               transform: `translate(-50%, ${hoverTooltip.placement === "below" ? "0" : "-100%"})`,
@@ -1172,22 +1438,33 @@ export default function InteractiveText({
             <div className="interactive-word-hover-box">
               <div className="row align-center gap-xs">
                 <BookOpen size={11} />
-                <strong>{hoverTooltip.word}</strong>
+                <strong>{hoverTooltip.canonical || hoverTooltip.word}</strong>
               </div>
               {hoverTooltip.loading ? (
                 <span style={{ color: "#94a3b8", fontSize: "0.7rem" }}>
                   Recherche…
                 </span>
-              ) : hoverTooltip.translation ? (
+              ) : hoverTooltip.translation || hoverTooltip.formLabel ? (
                 <>
-                  {hoverTooltip.formLabel && (
+                  {hoverTooltip.contextLabel && (
                     <span className="translation-form-label">
-                      {hoverTooltip.formLabel}
+                      {hoverTooltip.contextLabel}
                     </span>
                   )}
-                  <span className="translation">
-                    {hoverTooltip.translation}
-                  </span>
+                  {hoverTooltip.formLabel && (
+                    <span className="translation-form-label">
+                      <strong>
+                        {hoverTooltip.surfaceForm || hoverTooltip.word}
+                      </strong>{" "}
+                      {hoverTooltip.formLabel.charAt(0).toUpperCase() +
+                        hoverTooltip.formLabel.slice(1)}
+                    </span>
+                  )}
+                  {hoverTooltip.translation && (
+                    <span className="translation">
+                      {hoverTooltip.translation}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span style={{ color: "#94a3b8", fontSize: "0.7rem" }}>
@@ -1200,11 +1477,29 @@ export default function InteractiveText({
         {menu && (
           <div
             ref={menuRef}
+            popover="manual"
             className={`tutor-word-menu global-word-menu${containerRef.current?.closest(".easy-news-digest-dialog") ? " easy-news-digest-word-menu" : ""}`}
             role="dialog"
             aria-label={`Actions pour ${menu.word}`}
-            style={{ left: menu.x, top: menu.y }}
+            style={{ inset: "auto", margin: 0, left: menu.x, top: menu.y }}
           >
+            {/\s/.test(menu.word) && (
+              <div className="word-expression-context">
+                <b>Expression complète</b>
+                <span>Consulter un mot séparément :</span>
+                {[...new Set(tokenizeExpressionTextForParts(menu.word))].map(
+                  (part) => (
+                    <button
+                      type="button"
+                      key={part}
+                      onClick={(event) => openMenu(event, part, menu.context)}
+                    >
+                      {part}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
             <div className="word-popover-header">
               <div className="word-popover-top-bar">
                 <div className="word-popover-badges">
@@ -1243,25 +1538,7 @@ export default function InteractiveText({
                 <h3 className="word-popover-title" lang="fr">
                   {meaning?.french || menu.word}
                 </h3>
-                {meaning?.formAnalysis && (
-                  <div
-                    className="word-popover-form-analysis"
-                    aria-label="Analyse de la forme cliquée"
-                  >
-                    <span>{meaning.formAnalysis.form}</span>
-                    <b>
-                      {meaning.formAnalysis.label
-                        .charAt(0)
-                        .toLocaleUpperCase("fr") +
-                        meaning.formAnalysis.label.slice(1)}
-                    </b>
-                    <small>
-                      {meaning.formAnalysis.kind === "inflection"
-                        ? `Forme de « ${meaning.formAnalysis.canonical} »${meaning.formAnalysis.partOfSpeech ? ` · ${meaning.formAnalysis.partOfSpeech}` : ""}`
-                        : `${({ nom: "Nom", verbe: "Verbe", adjectif: "Adjectif", adverbe: "Adverbe", locution: "Locution", préposition: "Préposition" } as Record<string, string>)[meaning.formAnalysis.partOfSpeech] || "Mot"} dérivé de « ${meaning.formAnalysis.canonical} »`}
-                    </small>
-                  </div>
-                )}
+                {formAnalysis && <WordFormAnalysis analysis={formAnalysis} />}
 
                 {pronunciationText ? (
                   <div
@@ -1331,7 +1608,10 @@ export default function InteractiveText({
 
               <button
                 type="button"
-                onClick={() => void playFrenchAudio(menu.word)}
+                disabled={language === "en" && !meaning?.french}
+                onClick={() =>
+                  void playFrenchAudio(meaning?.french || menu.word)
+                }
               >
                 <Volume2 size={14} />
                 Écouter
@@ -1402,23 +1682,24 @@ export default function InteractiveText({
                 </>
               ) : (
                 <>
-                  {matches.length === 0 && (
-                    <WordCollectionAction
-                      key={menu.word}
-                      word={menu.word}
-                      context={text}
-                      existing={false}
-                      disabled={checking}
-                      onAdd={onAddToVocabulary}
-                      onBusyChange={setIsAddingWord}
-                      onErrorChange={setAddWordError}
-                      onSaved={(saved) => {
-                        setMeaning(saved);
-                        setCardOpen(true);
-                        setMenu(null);
-                      }}
-                    />
-                  )}
+                  {matches.length === 0 &&
+                    (language === "fr" || !!meaning?.french) && (
+                      <WordCollectionAction
+                        key={menu.word}
+                        word={meaning?.french || menu.word}
+                        context={contextText || text}
+                        existing={false}
+                        disabled={checking}
+                        onAdd={onAddToVocabulary}
+                        onBusyChange={setIsAddingWord}
+                        onErrorChange={setAddWordError}
+                        onSaved={(saved) => {
+                          setMeaning(saved);
+                          setCardOpen(true);
+                          setMenu(null);
+                        }}
+                      />
+                    )}
                   <Link
                     href="/tutor"
                     onClick={() =>
@@ -1455,6 +1736,7 @@ export default function InteractiveText({
             key={meaning.id}
             modalOnly
             initialOpen
+            formAnalysis={formAnalysis}
             onClose={() => setCardOpen(false)}
             word={
               {
@@ -1493,6 +1775,17 @@ export default function InteractiveText({
   return (
     <span
       ref={containerRef}
+      onContextMenu={(event) => {
+        if (!analysisMode) return;
+        const target = (event.target as HTMLElement).closest<HTMLElement>(
+          ".interactive-word, .word-highlight",
+        );
+        if (!target || !event.currentTarget.contains(target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openMenu(target, target.textContent || "", contextText || text);
+      }}
+      lang={language}
       className={`interactive-text-container ${effectiveIsKaraokeActive ? "karaoke-active" : ""} ${className}`.trim()}
     >
       {elements}

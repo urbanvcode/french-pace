@@ -1,5 +1,6 @@
 "use client";
 
+import TooltipButton from "@/components/ui/TooltipButton";
 import { useState } from "react";
 import { MessageCircleQuestion, Send, Sparkles, X } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
@@ -71,16 +72,16 @@ export default function GrammarSectionAsk({
 
   return (
     <div className="grammar-v3-section-ask">
-      <button
+      <TooltipButton
         type="button"
-        className="grammar-v3-ask-toggle grammar-v3-ask-toggle-icon app-tooltip-trigger"
+        className="grammar-v3-ask-toggle grammar-v3-ask-toggle-icon"
         aria-label={open ? "Fermer l’assistant IA" : "Demander à l’IA"}
-        data-tooltip={open ? "Fermer l’assistant IA" : "Demander à l’IA"}
+        tooltip={open ? "Fermer l’assistant IA" : "Demander à l’IA"}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {open ? <X size={15} /> : <MessageCircleQuestion size={15} />}
-      </button>
+      </TooltipButton>
       {open && (
         <div className="grammar-v3-ask-panel">
           <div className="grammar-v3-ask-panel-title">
@@ -115,14 +116,16 @@ export default function GrammarSectionAsk({
                 setResponse={setResponse}
                 placeholder={'{"answerFrench":"…"}'}
               />
-              <button
+              <TooltipButton
                 type="button"
                 className="grammar-v3-ask-submit"
+                tooltip={busy ? "Analyse en cours" : "Analyser la réponse"}
+                aria-label="Analyser la réponse"
                 disabled={busy || !response.trim()}
                 onClick={() => void ask(pendingQuestion, response)}
               >
-                {busy ? "Analyse…" : "Analyser la réponse"}
-              </button>
+                <Send size={16} />
+              </TooltipButton>
             </div>
           ) : (
             <form
@@ -145,13 +148,14 @@ export default function GrammarSectionAsk({
                 onChange={(event) => setQuestion(event.target.value)}
                 placeholder="Ex. Pourquoi utilise-t-on cette forme ?"
               />
-              <button
+              <TooltipButton
                 type="submit"
                 disabled={!ready || busy || question.trim().length < 2}
                 aria-label="Envoyer la question"
+                tooltip="Envoyer la question"
               >
                 {busy ? "…" : <Send size={14} />}
-              </button>
+              </TooltipButton>
             </form>
           )}
           <ErrorMessage message={error} />

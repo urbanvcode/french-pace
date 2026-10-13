@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { evaluationSchema, wordCount } from "../schemas";
+import {
+  activityWrittenEvaluationSchema,
+  type activityAssessmentSchema,
+} from "./activity-evaluation";
 
 export const criterionKeys = [
   "task",
@@ -62,7 +66,9 @@ export type ModernEvaluation = z.infer<typeof rigorousEvaluationSchema> & {
   assignment?: unknown;
 };
 export type Evaluation = Omit<z.infer<typeof evaluationSchema>, "corrections"> &
-  Partial<Omit<ModernEvaluation, "corrections">> & {
+  Partial<Omit<ModernEvaluation, "corrections" | "schemaVersion">> & {
+    schemaVersion?: 2 | 3;
+    activityAssessment?: z.infer<typeof activityAssessmentSchema>;
     corrections: Array<
       z.infer<typeof evaluationSchema>["corrections"][number] & {
         kind?: "error" | "suggestion";
@@ -72,6 +78,8 @@ export type Evaluation = Omit<z.infer<typeof evaluationSchema>, "corrections"> &
 export function readEvaluation(raw: string): Evaluation | null {
   try {
     const value = JSON.parse(raw);
+    if (value.schemaVersion === 3)
+      return activityWrittenEvaluationSchema.parse(value);
     if (value.schemaVersion === 2) {
       const result = rigorousEvaluationSchema.parse(value);
       return {

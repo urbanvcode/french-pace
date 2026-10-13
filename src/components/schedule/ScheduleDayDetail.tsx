@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Check, Leaf } from "lucide-react";
+import TooltipButton from "@/components/ui/TooltipButton";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
   activitiesFor,
   formatDate,
@@ -35,7 +37,10 @@ export default function ScheduleDayDetail({
   >("saved");
   const activities = activitiesFor(day);
   const checked = activities.filter((a) => a.checked).length;
-  const sessionMinutes = activities.reduce((sum, activity) => sum + activity.minutes, 0);
+  const sessionMinutes = activities.reduce(
+    (sum, activity) => sum + activity.minutes,
+    0,
+  );
   const validatedActivityMinutes = activities
     .filter((activity) => activity.checked)
     .reduce((sum, activity) => sum + activity.minutes, 0);
@@ -56,7 +61,9 @@ export default function ScheduleDayDetail({
             {day.dateKey === localDate() ? "AUJOURD’HUI" : "VOTRE SÉANCE"}
           </span>
           <h2>{formatDate(day.dateKey)}</h2>
-          <p>{day.themeLabel}</p>
+          <p>
+            <InteractiveText text={day.themeLabel || ""} />
+          </p>
         </div>
         <span className="pl-tag">
           {day.isRestDay ? (
@@ -105,15 +112,19 @@ export default function ScheduleDayDetail({
                 <span
                   key={activity.id}
                   className={activity.checked ? "is-checked" : ""}
-                  style={{
-                    "--activity-color": skills[activity.skill]?.color || "#398676",
-                    flex: `0 0 ${(activity.minutes / Math.max(1, sessionMinutes)) * 100}%`,
-                  } as React.CSSProperties}
+                  style={
+                    {
+                      "--activity-color":
+                        skills[activity.skill]?.color || "#398676",
+                      flex: `0 0 ${(activity.minutes / Math.max(1, sessionMinutes)) * 100}%`,
+                    } as React.CSSProperties
+                  }
                 />
               ))}
             </div>
           </div>
           <ActivityCards
+            scheduleId={day.scheduleId}
             activities={activities}
             pending={pending}
             onToggle={onActivity}
@@ -122,13 +133,19 @@ export default function ScheduleDayDetail({
             <small>
               Les pauses ne sont pas comptées comme du temps d’étude.
             </small>
-            <button className="pl-secondary" disabled={pending} onClick={onDay}>
-              {pending
-                ? "Enregistrement…"
-                : day.completed
-                  ? "Rouvrir la journée"
-                  : "Valider la journée"}
-            </button>
+            <TooltipButton
+              className="pl-icon-button"
+              tooltip={
+                day.completed ? "Rouvrir la journée" : "Valider la journée"
+              }
+              aria-label={
+                day.completed ? "Rouvrir la journée" : "Valider la journée"
+              }
+              disabled={pending}
+              onClick={onDay}
+            >
+              <Check size={18} />
+            </TooltipButton>
           </footer>
         </>
       )}

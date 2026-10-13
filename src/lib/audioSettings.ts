@@ -631,29 +631,34 @@ export function cancelVoiceAnalysis() {
 /**
  * Global helper to play authentic French audio anywhere in the app with 1 call!
  */
+const examAudioLocks = new Set<string>();
+let queuedExamPronunciation: { text: string; options?: PlayAudioOptions; resolve: (audio: HTMLAudioElement) => void; reject: (reason: Error) => void } | null = null;
+export function holdWordAudio(owner: string) {
+  examAudioLocks.add(owner);
+  return () => {
+    examAudioLocks.delete(owner);
+    if (!examAudioLocks.size && queuedExamPronunciation) {
+      const queued = queuedExamPronunciation;
+      queuedExamPronunciation = null;
+      void playFrenchAudio(queued.text, queued.options).then(queued.resolve, queued.reject);
+    }
+  };
+}
 export async function playFrenchAudio(
   text: string,
   options?: PlayAudioOptions,
 ): Promise<HTMLAudioElement> {
   const clean = text.trim();
   if (!clean) throw new Error("Empty text provided to playFrenchAudio");
-
-  const thisSessionId = ++currentAudioSessionId;
-
-  // Pause previous audio directly without clobbering new playback state
-  if (currentActiveRaf) {
-    cancelAnimationFrame(currentActiveRaf);
-    currentActiveRaf = null;
+  if (examAudioLocks.size) {
+    return new Promise<HTMLAudioElement>((resolve, reject) => {
+      queuedExamPronunciation?.reject(new Error("Une autre prononciation a été demandée pendant l'audio de l'examen."));
+      queuedExamPronunciation = { text, options, resolve, reject };
+    });
   }
-  if (currentActiveAudio) {
-    try {
-      currentActiveAudio.pause();
-      currentActiveAudio.removeAttribute("src");
-      currentActiveAudio.load();
-    } catch {}
-    currentActiveAudio = null;
-  }
-  currentStopCallback = null;
+
+  stopFrenchAudio();
+  const thisSessionId = currentAudioSessionId;
 
   const settings = getAudioSettings();
   const requestedEngine = options?.customSettings?.engine || settings.engine;
@@ -717,6 +722,12 @@ export async function playFrenchAudio(
         if (currentActiveObjectUrl === objectUrl) currentActiveObjectUrl = null;
         objectUrl = null;
       }
+    };
+
+    currentStopCallback = () => {
+      cleanupObjectUrl();
+      (options?.onStop || options?.onEnded)?.();
+      resolve(audio);
     };
 
     const syncKaraokeStep = () => {
@@ -842,8 +853,8 @@ export async function playFrenchAudio(
     });
 
     audio.addEventListener("ended", () => {
-      stopRafLoop();
       if (thisSessionId !== currentAudioSessionId) return;
+      stopRafLoop();
       if (currentActiveAudio === audio) {
         currentActiveAudio = null;
         currentStopCallback = null;
@@ -863,8 +874,8 @@ export async function playFrenchAudio(
     });
 
     audio.addEventListener("error", (e) => {
-      stopRafLoop();
       if (thisSessionId !== currentAudioSessionId) return;
+      stopRafLoop();
       if (currentActiveAudio === audio) {
         currentActiveAudio = null;
         currentStopCallback = null;

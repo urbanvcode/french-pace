@@ -1,0 +1,60 @@
+dialog.frame[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(88dvh, 920px);
+}
+.frame > header {
+  flex-shrink: 0;
+}
+dialog.frame.wide[open] {
+  width: min(860px, calc(100vw - 32px));
+  max-height: min(94dvh, 1120px);
+}
+.frame > header h2 {
+  font-size: 20px;
+  line-height: 1.45;
+  min-width: 0;
+}
+.frame > header > button {
+  flex-shrink: 0;
+}
+.body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 8px 10px 12px 0;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+.body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 8px;
+}
+.body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.body:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .frame > header {
+    padding: 16px;
+  }
+  .frame > header h2 {
+    font-size: 17px;
+  }
+  .body {
+    padding: 16px;
+  }
+}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
+import { vocabularyStatusPatch } from "@/lib/vocabulary-status";
 
 const statusSchema = z.object({
   id: z.string().min(1),
@@ -13,24 +14,7 @@ export async function PATCH(req: Request) {
   try {
     const body = statusSchema.parse(await jsonBody(req));
 
-    const updateData: Record<string, unknown> = {};
-
-    if (body.status !== undefined) {
-      updateData.status = body.status;
-      if (body.status === "mastered") {
-        updateData.learnedAt = new Date();
-      } else if (body.status === "to_learn" || body.status === "review") {
-        updateData.learnedAt = null;
-      }
-    }
-
-    if (body.difficulty !== undefined) {
-      updateData.difficulty = body.difficulty;
-    }
-
-    if (body.favorite !== undefined) {
-      updateData.favorite = body.favorite;
-    }
+    const updateData = vocabularyStatusPatch(body);
 
     const updated = await db.vocabularyItem.update({
       where: { id: body.id },

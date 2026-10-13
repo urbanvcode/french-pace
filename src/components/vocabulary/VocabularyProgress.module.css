@@ -1,0 +1,84 @@
+.panel {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--green);
+  font-size: 13px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.heading strong {
+  flex: 1;
+}
+.heading span {
+  font-variant-numeric: tabular-nums;
+}
+.panel small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.track {
+  position: relative;
+  overflow: hidden;
+  height: 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+.indeterminate i {
+  position: absolute;
+  width: 35%;
+  animation: progress 1.5s ease-in-out infinite;
+}
+.track[data-busy="true"]:not(.indeterminate)::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--green) 28%, transparent);
+  animation: progress 1.5s ease-in-out infinite;
+}
+.spinner {
+  flex-shrink: 0;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .indeterminate i,
+  .track[data-busy="true"]::after {
+    animation: none;
+  }
+  .indeterminate i {
+    left: 30%;
+  }
+  .track i {
+    transition: none;
+  }
+}

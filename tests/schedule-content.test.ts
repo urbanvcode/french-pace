@@ -1,33 +1,100 @@
+import { activitiesFor } from "../src/lib/schedule/planner";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateFullCurriculum, type DayActivity } from "../src/lib/ai/curriculum-generator";
+import {
+  generateFullCurriculum,
+  type DayActivity,
+} from "../src/lib/ai/curriculum-generator";
 import { sustainableActivities } from "../src/lib/schedule/daily-blocks";
 
 test("AI assignments survive normalization while timing and destinations stay controlled", () => {
   const seeds = [
-    { skill: "reading", title: "Comparer deux offres de logement", guidance: "Relevez le loyer, les charges et les conditions du bail.", appLink: "/invented" },
-    { skill: "grammar", title: "Les pronoms relatifs qui et que", guidance: "Reliez six phrases décrivant votre logement idéal.", grammarTopicId: "unknown", appLink: "/grammar/unknown" },
-    { skill: "writing", title: "Contester une retenue sur la caution", guidance: "Écrivez au propriétaire pour demander le détail des frais et proposer une solution.", steps: ["Présentez les faits.", "Justifiez la demande.", "Proposez une solution."] },
+    {
+      skill: "reading",
+      title: "Comparer deux offres de logement",
+      guidance: "Relevez le loyer, les charges et les conditions du bail.",
+      appLink: "/invented",
+    },
+    {
+      skill: "grammar",
+      title: "Les pronoms relatifs qui et que",
+      guidance: "Reliez six phrases décrivant votre logement idéal.",
+      grammarTopicId: "unknown",
+      appLink: "/grammar/unknown",
+    },
+    {
+      skill: "writing",
+      title: "Contester une retenue sur la caution",
+      guidance:
+        "Écrivez au propriétaire pour demander le détail des frais et proposer une solution.",
+      steps: [
+        "Présentez les faits.",
+        "Justifiez la demande.",
+        "Proposez une solution.",
+      ],
+    },
   ] as DayActivity[];
   const blocks = sustainableActivities(seeds, 3.5, "B2", 1);
-  assert.deepEqual(blocks.map((a) => a.title), seeds.map((a) => a.title));
-  assert.deepEqual(blocks.map((a) => a.guidance), seeds.map((a) => a.guidance));
-  assert.equal(blocks.reduce((sum, a) => sum + a.minutes, 0), 210);
-  assert.match(blocks[1].appLink!, /^\/grammar\?q=/);
-  assert.equal(blocks[2].lessonDraft?.skill, "writing");
-  assert.ok(blocks[2].lessonDraft?.theme.includes("caution"));
-  assert.deepEqual(blocks[2].steps, seeds[2].steps);
+  const supplied = seeds.map((seed) =>
+    blocks.find((a) => a.title === seed.title)!,
+  );
+  assert.deepEqual(
+    supplied.map((a) => a.guidance),
+    seeds.map((a) => a.guidance),
+  );
+  assert.equal(
+    blocks.reduce((sum, a) => sum + a.minutes, 0),
+    210,
+  );
+  assert.match(supplied[1].appLink!, /^\/grammar\?q=/);
+  assert.equal(supplied[2].lessonDraft?.skill, "writing");
+  assert.ok(supplied[2].lessonDraft?.theme.includes("caution"));
+  assert.deepEqual(supplied[2].steps, seeds[2].steps);
 });
 
-test("AI calendar dates are matched explicitly and weekly curriculum drives later days", () => {
-  const days = generateFullCurriculum({ track: "exam", examType: "tcf", currentLevel: "A2", targetLevel: "B1", hoursPerDay: 1, startDate: "2026-10-01", totalDays: 36, weeklyRhythm: 7,
-    aiDays: [{ dateKey: "2026-10-02", activities: [{ skill: "writing", title: "Réclamer un remboursement", guidance: "Écrivez au vendeur après réception d’un produit endommagé." }] }],
-    aiCurriculum: [{ week: 5, theme: "Logement étudiant", vocabulary: ["le bail", "le garant", "la caution"], grammarTopicId: "present", inputTopics: ["Comprendre une annonce de colocation"], writingPrompts: ["Écrivez au bailleur pour demander une visite."], speakingPrompts: ["Demandez les conditions de location au propriétaire."] }],
+test("legacy plans remain readable; weekly AI templates no longer drive repeated new assignments", () => {
+  const config = {
+    track: "exam" as const,
+    examType: "tcf",
+    currentLevel: "A2",
+    targetLevel: "B1",
+    hoursPerDay: 1,
+    startDate: "2026-10-01",
+    totalDays: 36,
+    weeklyRhythm: 7,
+  };
+  const days = generateFullCurriculum({
+    ...config,
+    aiDays: [
+      {
+        dateKey: "2026-10-02",
+        activities: [
+          {
+            skill: "writing",
+            title: "Repeated old preview",
+            guidance: "Repeated old instruction",
+          },
+        ],
+      },
+    ],
   });
-  assert.ok(!days[0].activitiesJson.includes("Réclamer un remboursement"));
-  assert.ok(days[1].activitiesJson.includes("Réclamer un remboursement"));
-  const later = JSON.parse(days[28].activitiesJson);
-  assert.ok(later[1].guidance.includes("le garant"));
-  assert.equal(later[2].guidance, "Écrivez au bailleur pour demander une visite.");
-  assert.equal(later[2].lessonDraft.exam, "tcf");
+  assert.deepEqual(days, generateFullCurriculum(config));
+  const original = {
+    dateKey: "2026-10-02",
+    activitiesJson: JSON.stringify([
+      {
+        id: "old",
+        skill: "grammar",
+        title: "Subjonctif",
+        minutes: 65,
+        checked: true,
+      },
+    ]),
+    completed: false,
+    totalMinutes: 65,
+    isRestDay: false,
+    weekNumber: 1,
+  };
+  assert.equal(activitiesFor(original)[0].id, "old");
+  assert.equal(activitiesFor(original)[0].checked, true);
 });

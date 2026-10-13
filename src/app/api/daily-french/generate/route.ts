@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
     const prompt = dailyFrenchPrompt({ topic: body.topic, category: body.category, level: body.level });
     if (body.provider === "manual" && !body.response) return Response.json({ prompt });
-    const generatedContent = dailyFrenchSchema.parse(parseJson(body.response ?? await generate(body.provider, prompt)));
+    const generatedContent = dailyFrenchSchema.parse(parseJson(body.response ?? await generate(body.provider, prompt, { task: "study-content" })));
     const seriesKey = dailyConversationSeriesKey(body.topic, body.category, body.level);
     const latestVersion = await db.dailyConversation.findFirst({ where: { seriesKey }, orderBy: { version: "desc" }, select: { version: true } });
     const version = (latestVersion?.version ?? 0) + 1;

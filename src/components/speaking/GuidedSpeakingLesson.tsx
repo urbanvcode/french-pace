@@ -41,14 +41,14 @@ export interface OralTaskItem {
 
 const DEFAULT_TASKS: OralTaskItem[] = [
   {
-    id: "tcf-task2-covoiturage",
-    type: "TCF Tâche 2",
+    id: "tef-sectionB-covoiturage",
+    type: "TEF Section B",
     level: "B2",
     title: "Convaincre un ami d'adopter le covoiturage",
     scenario:
       "Votre collègue prend sa voiture seul chaque jour. Vous souhaitez le convaincre d'organiser un covoiturage régulier avec vous et d'autres collègues. Répondez à ses doutes (horaires, flexibilité, confort) et mettez en avant les bénéfices économiques et écologiques.",
-    prepMinutes: 1,
-    speakMinutes: 3,
+    prepMinutes: 0,
+    speakMinutes: 10,
     tips: [
       "Utilisez des formules engageantes : 'Et si on essayait ?', 'Tu ne trouves pas que...'",
       "Anticipez ses objections avec des connecteurs de concession : 'Certes... néanmoins...'",
@@ -62,8 +62,8 @@ const DEFAULT_TASKS: OralTaskItem[] = [
     title: "Obtenir des informations sur une location",
     scenario:
       "Vous avez lu une petite annonce pour la location d'un studio à Montréal. Vous téléphonez au propriétaire pour poser des questions précises sur le loyer, les charges incluses, les transports à proximité, la disponibilité et les conditions du bail.",
-    prepMinutes: 1,
-    speakMinutes: 3,
+    prepMinutes: 0,
+    speakMinutes: 5,
     tips: [
       "Posez au moins 8 à 10 questions variées (inversion, 'est-ce que', intonation).",
       "Variez le lexique : 'charges comprises', 'bail renouvelable', 'proximité du métro'.",
@@ -77,8 +77,8 @@ const DEFAULT_TASKS: OralTaskItem[] = [
     title: "Le télétravail intégral : progrès ou danger ?",
     scenario:
       "Certaines entreprises ont fait le choix du télétravail à 100%. Présentez le sujet, puis exprimez votre point de vue argumenté sur les conséquences pour la cohésion sociale et la santé des salariés.",
-    prepMinutes: 3,
-    speakMinutes: 4,
+    prepMinutes: 0,
+    speakMinutes: 4.5,
     tips: [
       "Structurez rigoureusement : Introduction -> Thèse -> Antithèse -> Synthèse personnelle.",
       "Mobilisez des connecteurs logiques de haut niveau : 'D'un côté... de l'autre', 'Force est de constater', 'En définitive'.",
@@ -525,7 +525,7 @@ export default function GuidedSpeakingLesson({
                       color: "var(--accent, #6366f1)",
                     }}
                   >
-                    {evaluation.cefrEstimated}
+                    {evaluation.cefrEstimated} · contenu estimé
                   </b>
                 </div>
 

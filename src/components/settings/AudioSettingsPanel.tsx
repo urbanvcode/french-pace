@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useState } from "react";
 import {
   AVAILABLE_VOICES,
@@ -1071,7 +1073,7 @@ export default function AudioSettingsPanel() {
               {/* Dialect */}
               <div className="stack" style={{ gap: "0.35rem" }}>
                 <label className="small bold">{t("Accent / Dialecte Cible", "Target Dialect / Accent")}</label>
-                <select
+                <VisualSelect
                   value={asrSettings.locale}
                   onChange={(e) => updateAsrSetting("locale", e.target.value as "fr-FR" | "fr-CA" | "auto")}
                   style={{
@@ -1079,18 +1081,18 @@ export default function AudioSettingsPanel() {
                     borderRadius: "6px",
                     border: "1px solid var(--border, #cbd5e1)",
                     background: "var(--surface, #fff)",
-                  }}
+                  }} aria-label="Choix"
                 >
                   <option value="fr-FR">{t("France métropolitaine (fr-FR)", "Metropolitan France (fr-FR)")}</option>
                   <option value="fr-CA">{t("Canada / Québec (fr-CA)", "Canada / Quebec (fr-CA)")}</option>
                   <option value="auto">{t("Détection automatique", "Auto-detect")}</option>
-                </select>
+                </VisualSelect>
               </div>
 
               {/* Latency Mode */}
               <div className="stack" style={{ gap: "0.35rem" }}>
                 <label className="small bold">{t("Mode de Latence Streaming", "Streaming Latency Mode")}</label>
-                <select
+                <VisualSelect
                   value={asrSettings.latencyMode}
                   onChange={(e) =>
                     updateAsrSetting("latencyMode", e.target.value as "realtime" | "balanced" | "accurate")
@@ -1100,12 +1102,12 @@ export default function AudioSettingsPanel() {
                     borderRadius: "6px",
                     border: "1px solid var(--border, #cbd5e1)",
                     background: "var(--surface, #fff)",
-                  }}
+                  }} aria-label="Choix"
                 >
                   <option value="realtime">{t("Temps réel (~80 ms - Pratique orale)", "Realtime (~80 ms - Conversational)")}</option>
                   <option value="balanced">{t("Équilibré (~320 ms - Standard)", "Balanced (~320 ms - Standard)")}</option>
                   <option value="accurate">{t("Haute Précision (~1120 ms - DALF/C1)", "High Precision (~1120 ms - DALF/C1)")}</option>
-                </select>
+                </VisualSelect>
               </div>
             </div>
           </section>

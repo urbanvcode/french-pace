@@ -291,7 +291,7 @@ ${body.rawText}
 `;
 
     try {
-      const rawAiResponse = await generate(body.provider, prompt);
+      const rawAiResponse = await generate(body.provider, prompt, { task: "lesson-analysis" });
       const parsedAiJson = parseJson(rawAiResponse);
       const validated = deepAnalysisSchema.parse(parsedAiJson);
       return Response.json(validated);

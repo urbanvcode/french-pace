@@ -1,0 +1,188 @@
+import { test, expect } from "@playwright/test";
+
+test("expanded tabs use the available width and adapt their columns", async ({
+  page,
+}) => {
+  await page.route("**/api/vocabulary/evaluate-sentence", (route) =>
+    route.fulfill({
+      json: {
+        verdict: "Très bien",
+        score: 5,
+        wordUsageStatus: "parfait",
+        summaryFeedback: "La phrase est correcte.",
+        errors: [],
+        correctedSentence: "Je vais au travail.",
+      },
+    }),
+  );
+  for (const word of ["aller", "retrouvailles"]) {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`/vocabulary?q=${word}`);
+    await page
+      .locator(".word-tile")
+      .filter({
+        has: page.getByRole("heading", { name: word, exact: true }),
+      })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByRole("button", { name: "Agrandir la fiche", exact: true })
+      .click();
+    for (const width of [1920, 1280, 390]) {
+      await page.setViewportSize({ width, height: 1080 });
+      for (const tab of [
+        "Sens",
+        "Exemples",
+        "Relations",
+        word === "aller" ? "Conjugaison" : "Grammaire",
+        "Pratiquer",
+      ]) {
+        await dialog.getByRole("tab", { name: tab, exact: true }).click();
+        const layout = await dialog
+          .locator(".lexical-content")
+          .evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              available:
+                element.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight),
+              used: element.firstElementChild!.getBoundingClientRect().width,
+              overflow: element.scrollWidth > element.clientWidth,
+            };
+          });
+        expect(layout.used).toBeCloseTo(layout.available, 0);
+        expect(layout.overflow).toBe(false);
+      }
+      await dialog
+        .getByRole("button", { name: "Formats interactifs", exact: true })
+        .click();
+      const setup = dialog.getByRole("region", {
+        name: "Préparer votre exercice",
+      });
+      const columns = await setup.evaluate(
+        (element) =>
+          getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      );
+      expect(columns).toBe(width > 1100 ? 2 : 1);
+      expect(
+        await setup.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+      await dialog
+        .getByRole("button", {
+          name: "Atelier de phrase (Correction IA)",
+          exact: true,
+        })
+        .click();
+      expect(
+        await dialog
+          .locator(".sentence-lab-card")
+          .evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).toBe(true);
+    }
+    if (word === "aller") {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await dialog
+        .locator(".sentence-lab-textarea")
+        .fill("Je vais au travail.");
+      await dialog
+        .getByRole("button", {
+          name: "Évaluer ma phrase avec l'IA",
+          exact: true,
+        })
+        .click();
+      await expect(dialog.locator(".sentence-eval-result")).toBeVisible();
+      const input = await dialog
+        .locator(".sentence-lab-card > .field")
+        .boundingBox();
+      const feedback = await dialog
+        .locator(".sentence-eval-result")
+        .boundingBox();
+      expect(feedback!.x).toBeGreaterThan(input!.x + input!.width);
+      await dialog.getByRole("tab", { name: "Exemples", exact: true }).click();
+      const examples = dialog.locator(".example-list article");
+      const first = await examples.nth(0).boundingBox();
+      const second = await examples.nth(1).boundingBox();
+      expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+      await dialog
+        .getByRole("button", { name: "Réduire la fiche", exact: true })
+        .click();
+      expect((await examples.nth(1).boundingBox())!.x).toBe(
+        (await examples.nth(0).boundingBox())!.x,
+      );
+    }
+    await dialog
+      .getByRole("button", { name: "Fermer la fiche", exact: true })
+      .click();
+  }
+});
+
+test("word cards highlight verb forms and open at their normal size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  for (const [word, forms] of [
+    ["aller", ["vais", "allons"]],
+    ["passer", ["passer", "passé", "passera"]],
+  ] as const) {
+    await page.goto(`/vocabulary?q=${word}`);
+    const tile = page
+      .locator(".word-tile")
+      .filter({
+        has: page.getByRole("heading", { name: word, exact: true }),
+      })
+      .first();
+    await tile.click();
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("tab", { name: "Exemples", exact: true }).click();
+    await expect(dialog.locator(".example-list .word-highlight")).toHaveText([
+      ...forms,
+    ]);
+    const normal = await dialog.boundingBox();
+    expect(normal!.width).toBeLessThan(1440 - 16);
+    const expand = dialog.getByRole("button", {
+      name: "Agrandir la fiche",
+      exact: true,
+    });
+    await expect(expand).toHaveAttribute("aria-pressed", "false");
+    expect(
+      await expand.evaluate((button) =>
+        button.nextElementSibling?.getAttribute("aria-label"),
+      ),
+    ).toBe("Fermer la fiche");
+    await expand.click();
+    const expanded = await dialog.boundingBox();
+    expect(expanded!.width).toBeGreaterThan(normal!.width);
+    expect(expanded!.height).toBeGreaterThan(normal!.height);
+    await dialog
+      .getByRole("button", { name: "Réduire la fiche", exact: true })
+      .click();
+    expect((await dialog.boundingBox())!.width).toBe(normal!.width);
+    await expand.click();
+    await dialog
+      .getByRole("button", { name: "Fermer la fiche", exact: true })
+      .click();
+    await tile.click();
+    await expect(expand).toHaveAttribute("aria-pressed", "false");
+    await dialog
+      .getByRole("button", { name: "Fermer la fiche", exact: true })
+      .click();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".word-tile").first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("button", { name: "Agrandir la fiche", exact: true })
+    .click();
+  const bounds = await dialog.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+});

@@ -11,11 +11,85 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  BookOpen,
+  Languages,
+  SpellCheck,
+  MessageCircle,
+  Headphones,
+  PenLine,
+  Mic,
+  GraduationCap,
+  BotMessageSquare,
+  Settings2,
+  List,
+  Layers,
+  TrendingUp,
+  FileText,
+  StickyNote,
+  ClipboardCheck,
+  AudioLines,
 } from "lucide-react";
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { skillColors } from "@/lib/skill-appearance";
 import { useSettingsLanguage } from "./useSettingsLanguage";
+import { localResetMatches, resetGroups } from "@/lib/data-reset-catalog";
+import styles from "./DataControls.module.css";
+import DataSectionStats from "./DataSectionStats";
+import type { DataStatistics } from "@/lib/data-statistics";
+
+const sectionAppearance: Record<
+  string,
+  { icon: typeof Archive; color: string }
+> = {
+  "text-analysis": { icon: FileText, color: "var(--green)" },
+  lessons: { icon: BookOpen, color: "var(--green)" },
+  vocabulary: { icon: Languages, color: skillColors.vocabulary },
+  grammar: { icon: SpellCheck, color: skillColors.grammar },
+  daily: { icon: MessageCircle, color: skillColors["daily-french"] },
+  reading: { icon: BookOpen, color: skillColors.reading },
+  listening: { icon: Headphones, color: skillColors.listening },
+  writing: { icon: PenLine, color: skillColors.writing },
+  speaking: { icon: Mic, color: skillColors.speaking },
+  exams: { icon: GraduationCap, color: "var(--green)" },
+  revision: { icon: History, color: "var(--green)" },
+  planner: { icon: CalendarDays, color: "var(--green)" },
+  news: { icon: Newspaper, color: "var(--green)" },
+  tutor: { icon: BotMessageSquare, color: "var(--green)" },
+  preferences: { icon: Settings2, color: "var(--green)" },
+};
+const actionIcons: Record<string, typeof Archive> = {
+  "lesson-notes": StickyNote,
+  "vocabulary-progress": TrendingUp,
+  "vocabulary-lists": List,
+  "vocabulary-packs": Layers,
+  essentials: GraduationCap,
+  "exercise-studio": ClipboardCheck,
+  "grammar-exercises": ClipboardCheck,
+  "grammar-progress": History,
+  "daily-attempts": History,
+  "reading-history": History,
+  "listening-history": History,
+  "writing-drafts": FileText,
+  "writing-results": ClipboardCheck,
+  "speaking-results": ClipboardCheck,
+  "speaking-local": MessageCircle,
+  "exam-attempts": ClipboardCheck,
+  "review-logs": List,
+  "planner-progress": TrendingUp,
+  "planner-notes": StickyNote,
+  "news-analysis": FileText,
+  "news-progress": TrendingUp,
+  audio: AudioLines,
+};
 
 type Counts = {
+  sectionStats: DataStatistics;
   lessons: number;
   sentences: number;
   words: number;
@@ -48,8 +122,7 @@ type Counts = {
   audioFiles: number;
   audioBytes: number;
 };
-type Scope =
-  "learning-content" | "practice-history" | "planner" | "easy-news" | "all";
+type Scope = string;
 type ArchiveFile = {
   format: string;
   version: number;
@@ -65,7 +138,6 @@ const preferenceKeys = [
   "frenchprep_audio_settings",
   "frenchprep_asr_settings",
 ];
-const localHistoryPrefix = "frenchprep:speaking-sessions";
 const labels: Record<
   Scope,
   {
@@ -191,6 +263,27 @@ const labels: Record<
   },
 };
 
+for (const group of resetGroups) {
+  labels[`section:${group.id}`] = {
+    fr: group.fr,
+    en: group.en,
+    descriptionFr: group.actions.map((action) => action[3]).join(" "),
+    descriptionEn: group.actions.map((action) => action[4]).join(" "),
+    icon: RotateCcw,
+    counts: () => 0,
+  };
+  for (const [id, fr, en, descriptionFr, descriptionEn] of group.actions) {
+    labels[id] = {
+      fr,
+      en,
+      descriptionFr,
+      descriptionEn,
+      icon: RotateCcw,
+      counts: () => 0,
+    };
+  }
+}
+
 export default function DataControls() {
   const language = useSettingsLanguage();
   const en = language === "en";
@@ -199,6 +292,10 @@ export default function DataControls() {
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<string>(resetGroups[0].id);
+  const group = resetGroups.find((item) => item.id === selectedGroup)!;
+  const appearance = sectionAppearance[group.id];
+  const SectionIcon = appearance.icon;
   const [restoreFile, setRestoreFile] = useState<ArchiveFile | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   async function refresh() {
@@ -216,6 +313,9 @@ export default function DataControls() {
   }
   useEffect(() => {
     void refresh();
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
   async function backup() {
     setBusy(true);
@@ -266,7 +366,7 @@ export default function DataControls() {
       const parsed = JSON.parse(await file.text());
       if (
         parsed?.format !== "frenchprep-portable-backup" ||
-        ![1, 2].includes(parsed?.version) ||
+        ![1, 2, 3].includes(parsed?.version) ||
         !parsed?.database ||
         !Array.isArray(parsed?.media) ||
         !parsed?.preferences
@@ -328,16 +428,24 @@ export default function DataControls() {
         }),
       });
       if (!response.ok) throw new Error();
-      if (scope === "all") {
-        for (const key of preferenceKeys) localStorage.removeItem(key);
-      }
-      if (scope === "all" || scope === "practice-history") {
-        for (let index = localStorage.length - 1; index >= 0; index--) {
-          const key = localStorage.key(index);
-          if (key?.startsWith(localHistoryPrefix)) localStorage.removeItem(key);
+      const resetGroup = resetGroups.find(
+        (item) => `section:${item.id}` === scope,
+      );
+      const result = await response.json();
+      const localScopes = resetGroup
+        ? resetGroup.actions.map((action) => action[0])
+        : [scope];
+      for (const storage of [localStorage, sessionStorage]) {
+        for (let index = storage.length - 1; index >= 0; index--) {
+          const key = storage.key(index);
+          if (
+            key &&
+            localScopes.some((id) =>
+              localResetMatches(id, key, result.localLessonIds || []),
+            )
+          )
+            storage.removeItem(key);
         }
-        window.location.reload();
-        return;
       }
       setMessage(
         en
@@ -347,6 +455,8 @@ export default function DataControls() {
       setScope(null);
       setConfirmation("");
       await refresh();
+      if (localScopes.includes("preferences") || scope === "all")
+        window.location.reload();
     } catch {
       setMessage(
         en
@@ -357,12 +467,6 @@ export default function DataControls() {
       setBusy(false);
     }
   }
-  const scopes: Scope[] = [
-    "learning-content",
-    "practice-history",
-    "planner",
-    "easy-news",
-  ];
   const formatBytes = (n: number) =>
     n < 1024 * 1024
       ? `${Math.round(n / 1024)} KB`
@@ -421,13 +525,26 @@ export default function DataControls() {
         </div>
         <p className="small muted">
           {en
-            ? "Restore accepts FrenchPrep portable backups, versions 1 and 2. Older raw .db files are not supported."
-            : "La restauration accepte les sauvegardes portables FrenchPrep, versions 1 et 2. Les anciens fichiers .db bruts ne sont pas pris en charge."}
+            ? "Restore accepts FrenchPrep portable backups, versions 1, 2 and 3. Older raw .db files are not supported."
+            : "La restauration accepte les sauvegardes portables FrenchPrep, versions 1, 2 et 3. Les anciens fichiers .db bruts ne sont pas pris en charge."}
         </p>
       </section>
       {counts && (
         <section className="panel settings-option-section">
           <h3>{en ? "What is stored here" : "Données enregistrées ici"}</h3>
+          <p className="small muted">
+            {en
+              ? "Live saved-record counts. Revision excludes exam sets, drafts and attempts. Audio includes imported files only."
+              : "Comptages des données enregistrées. La révision exclut les séries, brouillons et tentatives d’examen. L’audio compte uniquement les fichiers importés."}
+          </p>
+          <button
+            className={styles.reset}
+            disabled={busy}
+            onClick={() => void refresh()}
+          >
+            <RotateCcw size={14} />
+            {en ? "Refresh statistics" : "Actualiser les statistiques"}
+          </button>
           <div className="settings-data-count-grid">
             <span>
               <b>{counts.lessons}</b>
@@ -468,35 +585,116 @@ export default function DataControls() {
         </section>
       )}
       <section className="panel settings-option-section">
-        <h3>{en ? "Clear a category" : "Effacer une catégorie"}</h3>
+        <h3>{en ? "Reset by app section" : "Réinitialiser par rubrique"}</h3>
         <p className="small muted">
           {en
             ? "Linked records are removed with the content they depend on. Other categories remain untouched."
             : "Les données liées sont supprimées avec le contenu dont elles dépendent. Les autres catégories restent intactes."}
         </p>
-        <div className="settings-reset-list">
-          {scopes.map((id) => {
-            const item = labels[id];
-            const Icon = item.icon;
-            return (
+        <div className={styles.workspace}>
+          <div
+            className={styles.tabs}
+            role="tablist"
+            aria-label={en ? "App sections" : "Rubriques de l’application"}
+          >
+            {resetGroups.map((item) => {
+              const Icon = sectionAppearance[item.id].icon;
+              return (
+                <button
+                  key={item.id}
+                  role="tab"
+                  id={`data-tab-${item.id}`}
+                  aria-selected={selectedGroup === item.id}
+                  aria-controls={`data-panel-${item.id}`}
+                  onClick={() => setSelectedGroup(item.id)}
+                  style={
+                    {
+                      "--section-color": sectionAppearance[item.id].color,
+                    } as CSSProperties
+                  }
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  {en ? item.en : item.fr}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            className={styles.section}
+            role="tabpanel"
+            id={`data-panel-${group.id}`}
+            aria-labelledby={`data-tab-${group.id}`}
+            style={{ "--section-color": appearance.color } as CSSProperties}
+          >
+            <header className={styles.sectionHeader}>
+              <div>
+                <span className="eyebrow">
+                  {en ? "SELECTED SECTION" : "RUBRIQUE SÉLECTIONNÉE"}
+                </span>
+                <h3 className={styles.sectionTitle}>
+                  <span className={styles.headingIcon}>
+                    <SectionIcon size={21} aria-hidden="true" />
+                  </span>
+                  {en ? group.en : group.fr}
+                </h3>
+                <p className="small muted">
+                  {en
+                    ? "Choose exactly what to clear."
+                    : "Choisissez précisément ce que vous souhaitez effacer."}
+                </p>
+              </div>
               <button
-                key={id}
-                className="settings-reset-card"
-                onClick={() => setScope(id)}
+                className={styles.sectionReset}
+                disabled={busy}
+                onClick={() => setScope(`section:${group.id}`)}
               >
-                <span className="settings-choice-icon">
-                  <Icon size={19} />
-                </span>
-                <span className="settings-reset-copy">
-                  <b>{en ? item.en : item.fr}</b>
-                  <small>{en ? item.descriptionEn : item.descriptionFr}</small>
-                </span>
-                <span className="settings-reset-count">
-                  {counts ? item.counts(counts) : "—"}
-                </span>
+                <RotateCcw size={15} />
+                {en ? "Reset section" : "Réinitialiser la rubrique"}
               </button>
-            );
-          })}
+            </header>
+            {counts ? (
+              <DataSectionStats
+                section={group.id}
+                stats={counts.sectionStats?.[group.id]}
+                en={en}
+                refreshKey={counts}
+                audioFiles={counts.audioFiles}
+              />
+            ) : (
+              <p className="small muted">
+                {en ? "Loading statistics…" : "Chargement des statistiques…"}
+              </p>
+            )}
+            <div className={styles.actions}>
+              {group.actions.map(
+                ([id, fr, english, descriptionFr, descriptionEn]) => {
+                  const ActionIcon = actionIcons[id] || SectionIcon;
+                  return (
+                    <article key={id} className={styles.action}>
+                      <div className={styles.actionContent}>
+                        <span className={styles.actionIcon}>
+                          <ActionIcon size={19} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <h4>{en ? english : fr}</h4>
+                          <p>{en ? descriptionEn : descriptionFr}</p>
+                        </div>
+                      </div>
+                      <button
+                        className={styles.reset}
+                        disabled={busy}
+                        onClick={() => setScope(id)}
+                        aria-label={`${en ? "Reset" : "Réinitialiser"} : ${en ? english : fr}`}
+                      >
+                        <RotateCcw size={14} />
+                        <span>{en ? "Reset" : "Réinitialiser"}</span>
+                      </button>
+                    </article>
+                  );
+                },
+              )}
+            </div>
+          </div>
         </div>
       </section>
       <section className="settings-reset-all">
@@ -522,6 +720,9 @@ export default function DataControls() {
             className="customize-modal settings-confirm-modal"
             role="dialog"
             aria-modal="true"
+            aria-label={
+              en ? "Confirm data reset" : "Confirmer la réinitialisation"
+            }
           >
             <span className="eyebrow">
               {restoreFile

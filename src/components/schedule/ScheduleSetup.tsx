@@ -1,4 +1,7 @@
 "use client";
+
+import GenerationProgress from "./GenerationProgress";
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -15,7 +18,7 @@ import {
   generateRoadmapHeuristic,
   type GeneratedRoadmapPreview,
 } from "@/lib/ai/schedule-prompt";
-import { sustainableActivities } from "@/lib/ai/curriculum-generator";
+import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import {
   addDays,
   formatDate,
@@ -40,7 +43,7 @@ export default function ScheduleSetup({
 }: {
   onComplete: () => void;
 }) {
-  const { provider } = useAIProvider();
+  const { provider, ready } = useAIProvider();
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const [track, setTrack] = useState<"learning" | "exam">("learning");
@@ -59,6 +62,11 @@ export default function ScheduleSetup({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [manualPrompt, setManualPrompt] = useState("");
+  const [draftId, setDraftId] = useState("");
+  const [generationProgress, setGenerationProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
   const [manualResponse, setManualResponse] = useState("");
   const config = useMemo(
     () => ({
@@ -108,21 +116,25 @@ export default function ScheduleSetup({
       }),
     [config, preview],
   );
-  const sample = useMemo(
-    () =>
-      sustainableActivities(
-        [],
-        (preview?.dailyMinutes || 60) / 60,
-        targetLevel,
-        1,
-        priorityFocus,
-        { exam: track === "exam" ? examType : "general" },
-      ) as Activity[],
-    [preview?.dailyMinutes, targetLevel, priorityFocus, track, examType],
-  );
+  const sample = useMemo(() => {
+    if (!preview) return [];
+    const days = generateFullCurriculum({
+      ...config,
+      totalDays: Math.min(14, preview.calendarDays),
+      hoursPerDay: preview.dailyMinutes / 60,
+      sessionMinutes: Object.fromEntries(
+        preview.sessions.map((s) => [s.dateKey, s.minutes]),
+      ),
+    });
+    return JSON.parse(
+      days.find((d) => !d.isRestDay)?.activitiesJson || "[]",
+    ) as Activity[];
+  }, [config, preview]);
   useEffect(() => {
     setManualPrompt("");
     setManualResponse("");
+    setDraftId("");
+    setGenerationProgress(null);
     setRoadmap(null);
   }, [config]);
   useEffect(() => {
@@ -160,12 +172,39 @@ export default function ScheduleSetup({
     setBusy(true);
     setError("");
     try {
-      const result = await post<{ id?: string; prompt?: string }>(
-        "/api/schedule/generate",
-        { ...config, ...(manualResponse ? { response: manualResponse } : {}) },
-      );
-      if (result.prompt && !result.id) setManualPrompt(result.prompt);
-      else onComplete();
+      let currentDraft = draftId;
+      let response = manualResponse;
+      while (true) {
+        const result = await post<{
+          id?: string;
+          prompt?: string;
+          draftId?: string;
+          completedWeeks?: number;
+          totalWeeks?: number;
+          completedDays?: number;
+          totalDays?: number;
+        }>("/api/schedule/generate", {
+          ...config,
+          ...(currentDraft ? { draftId: currentDraft } : {}),
+          ...(response ? { response } : {}),
+        });
+        if (result.id) {
+          onComplete();
+          break;
+        }
+        currentDraft = result.draftId || currentDraft;
+        setDraftId(currentDraft);
+        setGenerationProgress({
+          completed: result.completedDays ?? (result.completedWeeks || 0) * 7,
+          total: result.totalDays ?? (result.totalWeeks || 0) * 7,
+        });
+        response = "";
+        if (provider === "manual") {
+          setManualPrompt(result.prompt || "");
+          setManualResponse("");
+          break;
+        }
+      }
     } catch (e) {
       setError(
         e instanceof Error
@@ -280,7 +319,7 @@ export default function ScheduleSetup({
               {track === "exam" && (
                 <label className="pl-field">
                   Votre examen
-                  <select
+                  <VisualSelect
                     aria-label="Votre examen"
                     value={examType}
                     onChange={(e) => setExamType(e.target.value)}
@@ -289,13 +328,13 @@ export default function ScheduleSetup({
                     <option value="tef">TEF Canada</option>
                     <option value="delf_b1">DELF B1</option>
                     <option value="delf_b2">DELF B2</option>
-                  </select>
+                  </VisualSelect>
                 </label>
               )}
               <div className="pl-levels">
                 <label className="pl-field">
                   Mon niveau actuel
-                  <select
+                  <VisualSelect
                     aria-label="Mon niveau actuel"
                     value={currentLevel}
                     onChange={(e) => {
@@ -312,12 +351,12 @@ export default function ScheduleSetup({
                     {levels.slice(0, -1).map((l) => (
                       <option key={l}>{l}</option>
                     ))}
-                  </select>
+                  </VisualSelect>
                 </label>
                 <ArrowRight size={22} />
                 <label className="pl-field">
                   Mon objectif
-                  <select
+                  <VisualSelect
                     aria-label="Mon objectif"
                     value={targetLevel}
                     onChange={(e) => setTargetLevel(e.target.value)}
@@ -329,12 +368,12 @@ export default function ScheduleSetup({
                       .map((l) => (
                         <option key={l}>{l}</option>
                       ))}
-                  </select>
+                  </VisualSelect>
                 </label>
               </div>
               <label className="pl-field">
                 Une compétence à renforcer <small>Facultatif</small>
-                <select
+                <VisualSelect
                   aria-label="Une compétence à renforcer"
                   value={priorityFocus}
                   onChange={(e) =>
@@ -346,7 +385,7 @@ export default function ScheduleSetup({
                       {f.label}
                     </option>
                   ))}
-                </select>
+                </VisualSelect>
               </label>
             </>
           )}
@@ -557,6 +596,16 @@ export default function ScheduleSetup({
             </button>
           </div>
         )}
+        {(busy || generationProgress) && (
+          <div className="pl-wide">
+            <GenerationProgress
+              busy={busy}
+              paused={!!error}
+              completed={generationProgress?.completed || 0}
+              total={generationProgress?.total || preview?.calendarDays}
+            />
+          </div>
+        )}
         {error && (
           <div className="pl-wide">
             <ErrorMessage message={error} />
@@ -588,7 +637,10 @@ export default function ScheduleSetup({
               <button
                 className="pl-primary"
                 disabled={
-                  busy || !preview || (!!manualPrompt && !manualResponse.trim())
+                  busy ||
+                  !ready ||
+                  !preview ||
+                  (!!manualPrompt && !manualResponse.trim())
                 }
                 onClick={create}
               >

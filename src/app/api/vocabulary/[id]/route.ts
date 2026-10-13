@@ -1,5 +1,8 @@
 import { db } from "@/lib/db";
 import { failure } from "@/lib/http";
+export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}) {
+  try{const {id}=await params;return Response.json(await db.vocabularyItem.findUniqueOrThrow({where:{id}}));}catch(error){return failure(error);}
+}
 
 export async function DELETE(
   _request: Request,

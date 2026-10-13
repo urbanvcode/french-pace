@@ -18,10 +18,12 @@ type Sentence = { french: string; english: string; noteFrench: string };
 export default function WordSentences({
   id,
   word,
+  targetWordForms = [],
   onWordClick,
 }: {
   id: string;
   word: string;
+  targetWordForms?: string[];
   onWordClick?: (word: string) => void;
 }) {
   const { provider, ready } = useAIProvider();
@@ -142,6 +144,7 @@ export default function WordSentences({
               <InteractiveText
                 text={item.french}
                 targetWord={word}
+                targetWordForms={targetWordForms}
                 onWordClick={onWordClick}
               />
             </p>

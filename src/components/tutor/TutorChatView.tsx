@@ -1,5 +1,8 @@
 "use client";
+import type { TutorTask } from "@/lib/ai/generation-policy";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -124,6 +127,7 @@ export default function TutorChatView() {
   const [textScale,setTextScale]=useState(1);
   const [historyReady,setHistoryReady]=useState(false);
   const [input, setInput] = useState("");
+  const [generationTask, setGenerationTask] = useState<TutorTask>("tutor");
   const [busy, setBusy] = useState(false);
   const [audioLoadingIndex, setAudioLoadingIndex] = useState<string | null>(
     null
@@ -263,7 +267,7 @@ export default function TutorChatView() {
     }
   };
 
-  useEffect(()=>{const receive=(event:Event)=>{const prompt=(event as CustomEvent<{prompt:string}>).detail?.prompt;if(prompt){setInput(prompt);setTimeout(()=>textareaRef.current?.focus(),0)}};window.addEventListener("frenchprep:full-tutor-draft",receive);return()=>window.removeEventListener("frenchprep:full-tutor-draft",receive)},[]);
+  useEffect(()=>{const receive=(event:Event)=>{const detail=(event as CustomEvent<{prompt:string;task?:TutorTask}>).detail;const prompt=detail?.prompt;if(prompt){setGenerationTask(detail?.task||"tutor");setInput(prompt);setTimeout(()=>textareaRef.current?.focus(),0)}};window.addEventListener("frenchprep:full-tutor-draft",receive);return()=>window.removeEventListener("frenchprep:full-tutor-draft",receive)},[]);
 
   // Load level preference from localStorage
   useEffect(() => {
@@ -351,6 +355,7 @@ export default function TutorChatView() {
     try {
       const result = await post("/api/tutor", {
         provider,
+        task: generationTask,
         level,
         immersion,
         messages: next.map((m) => ({ role: m.role, text: m.text })).slice(-8),
@@ -642,7 +647,7 @@ export default function TutorChatView() {
         </aside>
       )}
 
-      {historyOpen&&<aside className="tutor-history-drawer"><header><div><span className="eyebrow">BIBLIOTHÈQUE</span><h3>Conversations</h3></div><button className="icon-button" onClick={()=>setHistoryOpen(false)} aria-label="Fermer"><X size={17}/></button></header><button className="button primary history-new" onClick={()=>{handleReset();setHistoryOpen(false)}}><Plus size={14}/>Nouvelle conversation</button><label className="history-search"><Search size={15}/><input value={historySearch} onChange={event=>setHistorySearch(event.target.value)} placeholder="Rechercher une conversation…"/></label><div className="history-filters"><select value={historyGroup} onChange={event=>setHistoryGroup(event.target.value)}><option>Tous</option>{historyGroups.map(group=><option key={group}>{group}</option>)}</select><label><ArrowUpDown size={13}/><select value={historySort} onChange={event=>setHistorySort(event.target.value as typeof historySort)}><option value="recent">Plus récentes</option><option value="oldest">Plus anciennes</option><option value="title">Titre A–Z</option></select></label></div><button className={`history-archive-toggle ${showArchived?"active":""}`} onClick={()=>setShowArchived(!showArchived)}>{showArchived?<ArchiveRestore size={14}/>:<Archive size={14}/>}<span>{showArchived?"Voir les actives":"Voir les archives"}</span></button><div className="history-list">{visibleSessions.length?visibleSessions.map(session=><article key={session.id} className={session.id===activeSessionId?"active":""}><button className="history-open" onClick={()=>openSession(session)}><strong>{session.title}</strong><small>{new Date(session.updatedAt).toLocaleDateString("fr-FR")} · {session.messages.length} messages</small><span>{(session.tags||[session.group,session.level]).map(tag=><i key={tag}>{tag}</i>)}</span></button><div className="history-actions"><button className="icon-button" onClick={()=>archiveSession(session.id)} title={session.archived?"Restaurer":"Archiver"}>{session.archived?<ArchiveRestore size={15}/>:<Archive size={15}/>}</button><button className="icon-button danger" onClick={()=>deleteSession(session.id)} title="Supprimer"><Trash2 size={15}/></button></div></article>):<div className="history-empty"><Folder size={25}/><p>Aucune conversation correspondante.</p></div>}</div></aside>}
+      {historyOpen&&<aside className="tutor-history-drawer"><header><div><span className="eyebrow">BIBLIOTHÈQUE</span><h3>Conversations</h3></div><button className="icon-button" onClick={()=>setHistoryOpen(false)} aria-label="Fermer"><X size={17}/></button></header><button className="button primary history-new" onClick={()=>{handleReset();setHistoryOpen(false)}}><Plus size={14}/>Nouvelle conversation</button><label className="history-search"><Search size={15}/><input value={historySearch} onChange={event=>setHistorySearch(event.target.value)} placeholder="Rechercher une conversation…"/></label><div className="history-filters"><VisualSelect value={historyGroup} onChange={event=>setHistoryGroup(event.target.value)} aria-label="Choix"><option>Tous</option>{historyGroups.map(group=><option key={group}>{group}</option>)}</VisualSelect><label><ArrowUpDown size={13}/><VisualSelect value={historySort} onChange={event=>setHistorySort(event.target.value as typeof historySort)} aria-label="Choix"><option value="recent">Plus récentes</option><option value="oldest">Plus anciennes</option><option value="title">Titre A–Z</option></VisualSelect></label></div><button className={`history-archive-toggle ${showArchived?"active":""}`} onClick={()=>setShowArchived(!showArchived)}>{showArchived?<ArchiveRestore size={14}/>:<Archive size={14}/>}<span>{showArchived?"Voir les actives":"Voir les archives"}</span></button><div className="history-list">{visibleSessions.length?visibleSessions.map(session=><article key={session.id} className={session.id===activeSessionId?"active":""}><button className="history-open" onClick={()=>openSession(session)}><strong>{session.title}</strong><small>{new Date(session.updatedAt).toLocaleDateString("fr-FR")} · {session.messages.length} messages</small><span>{(session.tags||[session.group,session.level]).map(tag=><i key={tag}>{tag}</i>)}</span></button><div className="history-actions"><button className="icon-button" onClick={()=>archiveSession(session.id)} title={session.archived?"Restaurer":"Archiver"}>{session.archived?<ArchiveRestore size={15}/>:<Archive size={15}/>}</button><button className="icon-button danger" onClick={()=>deleteSession(session.id)} title="Supprimer"><Trash2 size={15}/></button></div></article>):<div className="history-empty"><Folder size={25}/><p>Aucune conversation correspondante.</p></div>}</div></aside>}
 
       {/* Manual Provider Notice if needed */}
       {provider === "manual" && (

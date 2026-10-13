@@ -23,19 +23,23 @@ const state: WorkerState = globalForAsr.__frenchPrepAsrWorker ?? { process: null
 globalForAsr.__frenchPrepAsrWorker = state;
 
 function pythonExecutable() {
-  const configured = process.env.TTS_PYTHON_PATH;
+  const configured = process.env.ASR_PYTHON_PATH || process.env.TTS_PYTHON_PATH;
   if (configured && existsSync(configured)) return configured;
-  const conda = "C:\\Users\\you\\AppData\\Local\\Miniconda3\\envs\\UmeAiRT\\python.exe";
-  return existsSync(conda) ? conda : "python";
+  return "python";
 }
 
 function ensureWorker() {
   if (state.process && state.process.exitCode === null && !state.process.killed && state.process.stdin.writable) return state.process;
-  const ffmpegDir = "C:\\Users\\you\\AppData\\Local\\Miniconda3\\envs\\UmeAiRT\\Library\\bin";
+  const ffmpegPath = process.env.FFMPEG_PATH;
+  const ffmpegDir = ffmpegPath && existsSync(ffmpegPath) ? path.dirname(ffmpegPath) : "";
   const worker = spawn(pythonExecutable(), [path.join(process.cwd(), "scripts", "asr_worker.py")], {
     cwd: process.cwd(),
     windowsHide: true,
-    env: { ...process.env, PATH: `${ffmpegDir};${process.env.PATH || ""}`, PYTHONUNBUFFERED: "1" },
+    env: {
+      ...process.env,
+      PATH: ffmpegDir ? `${ffmpegDir}${path.delimiter}${process.env.PATH || ""}` : process.env.PATH,
+      PYTHONUNBUFFERED: "1",
+    },
   });
   state.process = worker;
   readline.createInterface({ input: worker.stdout }).on("line", (line) => {

@@ -4,6 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { cliEntrypoint, generateWithCli, startJob, endJob } from "./local-cli";
+import type { GenerationTask } from "./generation-policy";
 export const providers = [
   "manual",
   "gemini-cli",
@@ -56,7 +57,13 @@ export function providerStatus() {
 export async function generate(
   provider: Provider,
   prompt: string,
-  options: { json?: boolean; image?: { mimeType: string; data: string } } = { json: true }
+  options: {
+    json?: boolean;
+    image?: { mimeType: string; data: string };
+    audio?: { mimeType: string; data: string }[];
+    task?: GenerationTask;
+    signal?: AbortSignal;
+  } = { json: true },
 ) {
   const isJson = options?.json ?? true;
   if (provider === "manual")
@@ -64,7 +71,7 @@ export async function generate(
       "Copy the prompt to your AI account, then paste its JSON response.",
     );
   if (provider === "gemini-cli" || provider === "codex-cli")
-    return generateWithCli(provider, prompt);
+    return generateWithCli(provider, prompt, options.task, options.signal);
   const prefix = names[provider],
     apiKey = getEnv(`${prefix}_API_KEY`),
     model = getEnv(`${prefix}_MODEL`);
@@ -73,28 +80,37 @@ export async function generate(
       `Set ${prefix}_API_KEY and ${prefix}_MODEL in .env.local, then restart the app.`,
     );
   const abortController = new AbortController();
+  const abort = () => abortController.abort();
+  if (options.signal?.aborted) throw new Error("Génération annulée.");
+  options.signal?.addEventListener("abort", abort, { once: true });
   startJob(provider, model, abortController);
   try {
     if (provider === "gemini") {
       const ai = new GoogleGenAI({ apiKey });
-      const candidateModels = Array.from(new Set([model, "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"]));
+      const candidateModels = Array.from(
+        new Set([
+          model,
+          "gemini-3.5-flash",
+          "gemini-3.1-flash-lite",
+          "gemini-flash-latest",
+        ]),
+      );
       let lastError: unknown;
-      const geminiContents = options?.image
-        ? [
-            {
-              role: "user",
-              parts: [
-                { text: prompt },
-                {
-                  inlineData: {
-                    mimeType: options.image.mimeType,
-                    data: options.image.data,
-                  },
-                },
-              ],
-            },
-          ]
-        : prompt;
+      const geminiContents =
+        options?.image || options?.audio?.length
+          ? [
+              {
+                role: "user",
+                parts: [
+                  { text: prompt },
+                  ...(options.image ? [{ inlineData: options.image }] : []),
+                  ...(options.audio ?? []).map((audio) => ({
+                    inlineData: audio,
+                  })),
+                ],
+              },
+            ]
+          : prompt;
 
       for (const m of candidateModels) {
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -106,10 +122,12 @@ export async function generate(
               model: m,
               contents: geminiContents as any,
               config: {
+                abortSignal: abortController.signal,
                 ...(isJson ? { responseMimeType: "application/json" } : {}),
                 httpOptions: { timeout: 120000 },
               },
             });
+            if (abortController.signal.aborted) throw new Error("Génération annulée.");
             return r.text || "";
           } catch (err) {
             lastError = err;
@@ -117,7 +135,11 @@ export async function generate(
               throw new Error("Génération annulée.");
             }
             const msg = err instanceof Error ? err.message : "";
-            if (/503|high demand|temporar|404|no longer available|429|quota|resource_exhausted/i.test(msg)) {
+            if (
+              /503|504|deadline.exceeded|deadline expired|timed? ?out|ETIMEDOUT|high demand|temporar|404|no longer available|429|quota|resource_exhausted/i.test(
+                msg,
+              )
+            ) {
               if (/429|quota|resource_exhausted/i.test(msg)) {
                 break;
               }
@@ -151,11 +173,14 @@ export async function generate(
         apiKey,
         timeout: 120000,
         maxRetries: 1,
-      }).messages.create({
-        model,
-        max_tokens: 14000,
-        messages: [{ role: "user", content: messagesContent }],
-      }, { signal: abortController.signal });
+      }).messages.create(
+        {
+          model,
+          max_tokens: 14000,
+          messages: [{ role: "user", content: messagesContent }],
+        },
+        { signal: abortController.signal },
+      );
       return r.content
         .filter((b) => b.type === "text")
         .map((b) => b.text)
@@ -179,11 +204,14 @@ export async function generate(
           },
         ]
       : prompt;
-    const r = await client.chat.completions.create({
-      model,
-      messages: [{ role: "user", content: openaiContent }],
-      ...(isJson ? { response_format: { type: "json_object" } } : {}),
-    }, { signal: abortController.signal });
+    const r = await client.chat.completions.create(
+      {
+        model,
+        messages: [{ role: "user", content: openaiContent }],
+        ...(isJson ? { response_format: { type: "json_object" } } : {}),
+      },
+      { signal: abortController.signal },
+    );
     return r.choices[0]?.message.content || "";
   } catch (error) {
     if (error instanceof Error) {
@@ -200,6 +228,7 @@ export async function generate(
       "The AI provider could not complete this request. Check the configured model and key, or use manual mode.",
     );
   } finally {
+    options.signal?.removeEventListener("abort", abort);
     endJob();
   }
 }

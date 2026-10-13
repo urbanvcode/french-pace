@@ -1,3 +1,4 @@
+import { cleanLexicalText } from "@/lib/french-expression-text";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
@@ -6,7 +7,10 @@ import { addFrenchInflections } from "@/lib/french-morphology";
 import { addVocabularyThemeTags } from "@/lib/vocabulary-themes";
 
 const quickAddSchema = z.object({
-  french: z.string().trim().min(1).max(100),
+  french: z
+    .string()
+    .transform(cleanLexicalText)
+    .pipe(z.string().min(1).max(100)),
   english: z.string().trim().min(1).max(2500),
   definitionFrench: z.string().max(2000).optional(),
   partOfSpeech: z.string().max(50).default("mot"),
@@ -24,39 +28,54 @@ export async function POST(req: Request) {
     const body = quickAddSchema.parse(await jsonBody(req));
     const normalizedKey = normalizeWord(body.french);
 
-    const details = await addFrenchInflections(addVocabularyThemeTags({
-      french: body.french,
-      english: body.english,
-      definitionFrench: body.definitionFrench || "",
-      grammarFrench: `${body.partOfSpeech} (${body.cefrLevel})`,
-      partOfSpeech: body.partOfSpeech,
-      cefrLevel: body.cefrLevel,
-      pronunciation: body.pronunciation,
-      gender: "sans objet",
-      plural: "",
-      register: "courant",
-      notes: "Ajouté depuis le répertoire de mots fréquents.",
-      examples: body.contextSentence
-        ? [{ french: body.contextSentence, english: body.contextSentenceEnglish || "" }]
-        : [{ french: `Voici un exemple avec ${body.french}.`, english: "" }],
-      collocations: body.collocations,
-      wordFamily: [],
-      commonMistake: body.commonMistake || "",
-      commonMistakeEnglish: "",
-      tags: Array.from(new Set([...body.tags, body.partOfSpeech])),
-      conjugations: [],
-      exercise: {
-        question: `Quel est le sens de « ${body.french} » ?`,
-        options: [
-          body.english,
-          "Sens contraire ou impropre",
-          "Faux ami contextuel",
-          "Terme non lié",
-        ],
-        correctIndex: 0,
-        explanation: `« ${body.french} » signifie : ${body.english}.`,
-      },
-    }, [body.contextSentence || ""]));
+    const details = await addFrenchInflections(
+      addVocabularyThemeTags(
+        {
+          french: body.french,
+          english: body.english,
+          definitionFrench: body.definitionFrench || "",
+          grammarFrench: `${body.partOfSpeech} (${body.cefrLevel})`,
+          partOfSpeech: body.partOfSpeech,
+          cefrLevel: body.cefrLevel,
+          pronunciation: body.pronunciation,
+          gender: "sans objet",
+          plural: "",
+          register: "courant",
+          notes: "Ajouté depuis le répertoire de mots fréquents.",
+          examples: body.contextSentence
+            ? [
+                {
+                  french: body.contextSentence,
+                  english: body.contextSentenceEnglish || "",
+                },
+              ]
+            : [
+                {
+                  french: `Voici un exemple avec ${body.french}.`,
+                  english: "",
+                },
+              ],
+          collocations: body.collocations,
+          wordFamily: [],
+          commonMistake: body.commonMistake || "",
+          commonMistakeEnglish: "",
+          tags: Array.from(new Set([...body.tags, body.partOfSpeech])),
+          conjugations: [],
+          exercise: {
+            question: `Quel est le sens de « ${body.french} » ?`,
+            options: [
+              body.english,
+              "Sens contraire ou impropre",
+              "Faux ami contextuel",
+              "Terme non lié",
+            ],
+            correctIndex: 0,
+            explanation: `« ${body.french} » signifie : ${body.english}.`,
+          },
+        },
+        [body.contextSentence || ""],
+      ),
+    );
 
     const item = await db.vocabularyItem.upsert({
       where: { normalizedKey },

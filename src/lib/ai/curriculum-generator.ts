@@ -1,64 +1,8 @@
+import { engineState, planSession, seedHistory } from "../schedule/engine";
+
+import { addDays, activitiesFor, localDate } from "../schedule/planner";
+
 import { weekday } from "../schedule/planner";
-
-import { GRAMMAR_TOPICS, type GrammarTopic } from "../grammar-topics";
-
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
-const THEMATIC_MODULES = [
-  {
-    theme: "Société contemporaine & monde du travail",
-
-    vocab:
-      "Télétravail, conditions de travail, équilibre vie pro-vie perso, reconversion",
-  },
-
-  {
-    theme: "Environnement, climat & développement durable",
-
-    vocab: "Énergies renouvelables, biodiversité, empreinte carbone, écogestes",
-  },
-
-  {
-    theme: "Technologies, intelligence artificielle & médias",
-
-    vocab:
-      "Réseaux sociaux, désinformation, algorithmes, protection des données",
-  },
-
-  {
-    theme: "Culture, arts, patrimoine & francophonie",
-
-    vocab: "Cinéma, littérature, patrimoine historique, diversité linguistique",
-  },
-
-  {
-    theme: "Éducation, jeunesse & apprentissage",
-
-    vocab:
-      "Système éducatif, réformes scolaires, mobilité étudiante, insertion des jeunes",
-  },
-
-  {
-    theme: "Santé, bien-être & alimentation",
-
-    vocab:
-      "Système de soins, prévention, alimentation biologique, santé mentale",
-  },
-
-  {
-    theme: "Consommation, économie & mondialisation",
-
-    vocab:
-      "Pouvoir d'achat, commerce équitable, circuits courts, économie circulaire",
-  },
-
-  {
-    theme: "Débats citoyens, démocratie & solidarité",
-
-    vocab:
-      "Engagement associatif, égalité des chances, justice sociale, vivre-ensemble",
-  },
-];
 
 export interface DayActivity {
   id: string;
@@ -77,8 +21,11 @@ export interface DayActivity {
   guidance: string;
 
   steps?: string[];
+
   deliverable?: string;
+
   focusItems?: string[];
+
   vocabularyDraft?: import("@/lib/schedule/vocabulary-draft").VocabularyDraft;
 
   minutes: number;
@@ -92,7 +39,21 @@ export interface DayActivity {
   appLinkLabel?: string | null;
 
   checked?: boolean;
+
   grammarTopicId?: string;
+
+  objective?: string;
+
+  conceptId?: string;
+
+  learningStage?: import("../schedule/engine").LearningStage;
+
+  practiceFormat?: "focused" | "recall" | "timed";
+
+  reviewSourceId?: string;
+
+  reviewInterval?: number;
+
   lessonDraft?: import("../schedule/daily-blocks").LessonDraft;
 }
 
@@ -107,187 +68,113 @@ export interface GeneratedScheduleDay {
 
   activitiesJson: string;
 
-  themeLabel: string;
+  themeLabel: string | null;
 
   isRestDay: boolean;
 }
 
 export { sustainableActivities } from "../schedule/daily-blocks";
-import { sustainableActivities } from "../schedule/daily-blocks";
 
-export function generateFullCurriculum(params: {
-  track: "learning" | "exam";
-
-  currentLevel: string;
-
-  targetLevel: string;
-
+export type CurriculumConfig = import("../schedule/engine").EngineConfig & {
   hoursPerDay: number;
-
   startDate: string;
-
   totalDays: number;
+  weeklyRhythm?: number;
 
-  examType?: string;
+  selectedWeekdays?: number[];
+  sessionMinutes?: Record<string, number>;
 
   aiDays?: any[];
   aiCurriculum?: import("../schedule/daily-blocks").CurriculumWeek[];
 
-  currentSubLevel?: "start" | "mid" | "full";
+  lockedDates?: string[];
+  preservedDays?: import("../schedule/planner").PlannerDay[];
+};
 
-  targetSubLevel?: "start" | "mid" | "full";
+export function generateFullCurriculum(
+  params: CurriculumConfig,
+): GeneratedScheduleDay[] {
+  const state = engineState();
 
-  priorityFocus?:
-    "oral" | "listening" | "writing" | "grammar" | "vocabulary" | "balanced";
+  const sessions = Array.from({ length: params.totalDays }, (_, i) =>
+    addDays(params.startDate, i),
+  ).filter((date) =>
+    params.sessionMinutes
+      ? !!params.sessionMinutes[date]
+      : (
+          params.selectedWeekdays ||
+          Array.from({ length: params.weeklyRhythm || 6 }, (_, i) => i + 1)
+        ).includes(weekday(date)),
+  );
 
-  weeklyRhythm?: number;
+  const total = sessions.reduce(
+    (n, date) =>
+      n +
+      (params.sessionMinutes?.[date] ??
+        Math.min(210, Math.round(params.hoursPerDay * 60))),
+    0,
+  );
 
-  thematicFocus?: string[];
+  let used = 0,
+    session = 0;
 
-  selectedWeekdays?: number[];
+  return Array.from({ length: params.totalDays }, (_, i) => {
+    const dateKey = addDays(params.startDate, i);
 
-  sessionMinutes?: Record<string, number>;
-}): GeneratedScheduleDay[] {
-  const {
-    track,
+    const preserved = params.preservedDays?.find((d) => d.dateKey === dateKey);
 
-    currentLevel,
+    const budget = sessions.includes(dateKey)
+      ? Math.min(
+          210,
+          params.sessionMinutes?.[dateKey] ??
+            Math.round(params.hoursPerDay * 60),
+        )
+      : 0;
 
-    targetLevel,
+    const kept = preserved
+      ? activitiesFor(preserved).filter(
+          (a) =>
+            a.checked ||
+            dateKey < localDate() ||
+            params.lockedDates?.includes(dateKey),
+        )
+      : [];
 
-    hoursPerDay,
+    if (kept.length) seedHistory(state, dateKey, kept, session);
 
-    startDate,
+    const remaining =
+      preserved &&
+      (dateKey < localDate() || params.lockedDates?.includes(dateKey))
+        ? 0
+        : Math.max(0, budget - kept.reduce((n, a) => n + a.minutes, 0));
 
-    totalDays,
+    const fresh = remaining
+      ? planSession(
+          params,
+          state,
+          dateKey,
+          remaining,
+          used / Math.max(1, total),
+          session,
+          kept.length,
+        )
+      : [];
 
-    examType,
+    const activities = [...kept, ...fresh];
 
-    aiDays = [],
-
-    priorityFocus = "balanced",
-
-    weeklyRhythm = 6,
-
-    thematicFocus = [],
-  } = params;
-
-  const fromIdx = LEVELS.indexOf(currentLevel);
-
-  const toIdx = LEVELS.indexOf(targetLevel);
-
-  // Relevant grammar topics in progression order
-
-  const relevantTopics = GRAMMAR_TOPICS.filter((t) => {
-    const idx = LEVELS.indexOf(t.level);
-
-    return idx >= fromIdx && idx <= toIdx;
-  });
-
-  const startDateObj = new Date(startDate);
-
-  const days: GeneratedScheduleDay[] = [];
-
-  const seenDates = new Set<string>();
-
-  const totalWeeks = Math.ceil(totalDays / 7);
-
-  for (let i = 0; i < totalDays; i++) {
-    const d = new Date(startDateObj);
-
-    d.setUTCDate(d.getUTCDate() + i);
-
-    const dateKey = d.toISOString().split("T")[0];
-
-    if (seenDates.has(dateKey)) continue;
-
-    seenDates.add(dateKey);
-
-    const weekNum = Math.floor(i / 7) + 1;
-
-    const dayInWeek = (i % 7) + 1; // 1 = Mon .. 7 = Sun
-
-    const isRest = params.sessionMinutes
-      ? !params.sessionMinutes[dateKey]
-      : params.selectedWeekdays
-        ? !params.selectedWeekdays.includes(weekday(dateKey))
-        : dayInWeek > weeklyRhythm;
-
-    const progressRatio = i / Math.max(1, totalDays);
-
-    const aiDay = aiDays.find((day) => day?.dateKey === dateKey) || (aiDays[i]?.dateKey ? undefined : aiDays[i]);
-
-    // Determine phase
-
-    let phaseName = "";
-
-    if (progressRatio < 0.2) {
-      phaseName =
-        track === "exam"
-          ? "Diagnostic & Fondations"
-          : "Immersion & Réactivation";
-    } else if (progressRatio < 0.65) {
-      phaseName =
-        track === "exam"
-          ? "Entraînement Chronométré"
-          : "Expansion & Pratique active";
-    } else if (progressRatio < 0.85) {
-      phaseName =
-        track === "exam"
-          ? "Approfondissement & Pièges"
-          : "Perfectionnement & Nuances";
-    } else {
-      phaseName =
-        track === "exam"
-          ? "Simulations & Sprint Final"
-          : "Maîtrise & Autonomie";
+    if (budget) {
+      used += budget;
+      session++;
     }
 
-    // Pick weekly theme from module rotation
-
-    const module = THEMATIC_MODULES[(weekNum - 1) % THEMATIC_MODULES.length];
-    const aiWeek = params.aiCurriculum?.find((week) => week?.week === weekNum);
-
-    const weeklyTheme = `${phaseName} · ${typeof aiWeek?.theme === "string" ? aiWeek.theme : module.theme}`;
-
-    // Pick progressive grammar topic
-
-    const grammarTopicIndex =
-      (weekNum - 1) % Math.max(1, relevantTopics.length);
-
-    const currentTopic: GrammarTopic | undefined =
-      relevantTopics[grammarTopicIndex];
-
-    const dayHours =
-      params.sessionMinutes?.[dateKey] !== undefined
-        ? params.sessionMinutes[dateKey] / 60
-        : hoursPerDay;
-
-    const totalMinutes = isRest ? 0 : Math.min(210, Math.round(dayHours * 60));
-
-    const activities = isRest ? [] : sustainableActivities(
-      aiDay && Array.isArray(aiDay.activities) ? aiDay.activities : [],
-      dayHours, targetLevel, i + 1, priorityFocus,
-      { theme: module.theme, vocabulary: module.vocab, grammarTopic: currentTopic,
-        exam: track === "exam" ? examType || "tcf" : "general", curriculum: aiWeek },
-    );
-
-    days.push({
+    return {
       dateKey,
-
-      weekNumber: weekNum,
-
+      weekNumber: Math.floor(i / 7) + 1,
       dayLabel: `Jour ${i + 1}`,
-
-      totalMinutes,
-
+      totalMinutes: activities.reduce((n, a) => n + a.minutes, 0),
       activitiesJson: JSON.stringify(activities),
-
-      themeLabel: weeklyTheme,
-
-      isRestDay: isRest,
-    });
-  }
-
-  return days;
+      themeLabel: `${params.track === "exam" ? "Préparation " + (params.examType || "tcf").toUpperCase() : "Pratique progressive"} · ${activities.find((a) => a.lessonDraft)?.lessonDraft?.theme || "Langue en contexte"}`,
+      isRestDay: !activities.length,
+    };
+  });
 }

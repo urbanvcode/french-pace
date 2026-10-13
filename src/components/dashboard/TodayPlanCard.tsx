@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
+import type { Activity } from "@/lib/schedule/planner";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -41,29 +43,6 @@ export default function TodayPlanCard({
     (sum, activity) => sum + (activity.minutes || 0),
     0,
   );
-
-  function getSkill(skill?: string) {
-    switch (skill) {
-      case "listening":
-        return { label: "Écoute", className: "listening", Icon: Headphones };
-      case "reading":
-        return { label: "Lecture", className: "reading", Icon: BookOpen };
-      case "grammar":
-        return { label: "Grammaire", className: "grammar", Icon: SpellCheck };
-      case "vocabulary":
-        return {
-          label: "Vocabulaire",
-          className: "vocabulary",
-          Icon: Languages,
-        };
-      case "speaking":
-        return { label: "Oral", className: "speaking", Icon: Mic2 };
-      case "writing":
-        return { label: "Écrit", className: "writing", Icon: PenLine };
-      default:
-        return { label: "Activité", className: "default", Icon: BookOpen };
-    }
-  }
 
   async function saveActivities(
     activities: HomePlanPreview["activities"],
@@ -188,69 +167,29 @@ export default function TodayPlanCard({
               />
             </span>
           </div>
-          <div className="home-plan-activities">
-            {plan.activities.map((activity, index) => (
-              <article
-                className={`home-plan-activity ${activity.checked ? "is-checked" : ""}`}
-                key={activity.id}
-              >
-                <button
-                  type="button"
-                  className="home-plan-check"
-                  aria-label={
-                    activity.checked
-                      ? `Marquer ${activity.title} comme à faire`
-                      : `Terminer ${activity.title}`
-                  }
-                  aria-pressed={activity.checked}
-                  disabled={!canUpdate || busy}
-                  onClick={() => toggleActivity(index)}
-                >
-                  {busy ? (
-                    <LoaderCircle size={15} className="home-plan-spinner" />
-                  ) : activity.checked ? (
-                    <Check size={15} />
-                  ) : null}
-                </button>
-                {(() => {
-                  const { label, className, Icon } = getSkill(
-                    typeof activity.source.skill === "string"
-                      ? activity.source.skill
-                      : undefined,
-                  );
-                  return (
-                    <div
-                      className={`home-plan-activity-main skill-${className}`}
-                    >
-                      <div className="home-plan-activity-meta">
-                        <span>
-                          <Icon size={13} /> Bloc {index + 1} <i>·</i> {label}
-                        </span>
-                        {typeof activity.minutes === "number" && (
-                          <small>
-                            <Clock3 size={12} /> {activity.minutes} min
-                          </small>
-                        )}
-                      </div>
-                      <div className="home-plan-activity-copy">
-                        <b>{activity.title}</b>
-                        {activity.description && <p>{activity.description}</p>}
-                      </div>
-                      {activity.href && (
-                        <Link
-                          href={activity.href}
-                          className="home-plan-activity-link"
-                        >
-                          {activity.linkLabel || "Ouvrir"}
-                          <ArrowRight size={14} />
-                        </Link>
-                      )}
-                    </div>
-                  );
-                })()}
-              </article>
-            ))}
-          </div>
+          <ActivityCards
+            scheduleId={plan.scheduleId || undefined}
+            compact
+            activities={plan.activities.map(
+              (a) =>
+                ({
+                  ...a.source,
+                  id: a.id,
+                  title: a.title,
+                  guidance: a.description,
+                  minutes: a.minutes || 0,
+                  checked: a.checked,
+                  appLink: a.href,
+                  appLinkLabel: a.linkLabel,
+                }) as Activity,
+            )}
+            pending={busy || !canUpdate}
+            onToggle={(activity) =>
+              toggleActivity(
+                plan.activities.findIndex((a) => a.id === activity.id),
+              )
+            }
+          />
           {error && (
             <p role="alert" className="home-plan-error">
               {error}

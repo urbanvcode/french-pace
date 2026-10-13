@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useState } from "react";
 import {
   Volume2,
@@ -368,7 +370,7 @@ export default function PronunciationLab() {
                 <label className="small muted" style={{ display: "block", fontSize: "0.75rem", marginBottom: 2 }}>
                   Type d&apos;exercice
                 </label>
-                <select
+                <VisualSelect
                   value={genType}
                   onChange={(e) => setGenType(e.target.value as any)}
                   style={{
@@ -378,20 +380,20 @@ export default function PronunciationLab() {
                     border: "1px solid var(--border)",
                     fontSize: "0.8rem",
                     background: "var(--surface)",
-                  }}
+                  }} aria-label="Choix"
                 >
                   <option value="minimal_pair">Paires Minimales</option>
                   <option value="virelangue">Virelangue</option>
                   <option value="liaison">Liaisons</option>
                   <option value="shadowing">Shadowing / Répétition</option>
-                </select>
+                </VisualSelect>
               </div>
 
               <div>
                 <label className="small muted" style={{ display: "block", fontSize: "0.75rem", marginBottom: 2 }}>
                   Niveau visé
                 </label>
-                <select
+                <VisualSelect
                   value={genLevel}
                   onChange={(e) => setGenLevel(e.target.value)}
                   style={{
@@ -401,13 +403,13 @@ export default function PronunciationLab() {
                     border: "1px solid var(--border)",
                     fontSize: "0.8rem",
                     background: "var(--surface)",
-                  }}
+                  }} aria-label="Choix"
                 >
                   <option value="A2">A2 - Débutant solide</option>
                   <option value="B1">B1 - Intermédiaire</option>
                   <option value="B2">B2 - Autonome</option>
                   <option value="C1">C1 - Avancé</option>
-                </select>
+                </VisualSelect>
               </div>
             </div>
 

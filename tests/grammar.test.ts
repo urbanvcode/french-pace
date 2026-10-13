@@ -14,6 +14,8 @@ import {
 } from "../src/app/api/grammar/analyze-topic/route";
 import {
   generatedGrammarSchema,
+  newGeneratedGrammarSchema,
+  grammarExamplesSchema,
   grammarExercisePrompt,
   grammarExerciseSetSchema,
 } from "../src/lib/generated-content";
@@ -48,7 +50,140 @@ test("generated grammar lessons accept zero or one common mistake", () => {
     })),
   };
 
+  assert.equal(newGeneratedGrammarSchema.safeParse(lesson).success, false);
+  const annotatedConstruction = {
+    ...lesson,
+    constructionSteps: [
+      {
+        title: "Choisir la forme",
+        instruction: "Utilisez venir de.",
+        example: "Je viens de partir.",
+        highlights: ["viens de"],
+      },
+    ],
+    contrast: [
+      {
+        label: "Deux temps",
+        explanation: "Comparez les formes.",
+        example: "Je viens de partir vs je pars.",
+        highlights: ["viens de", "pars"],
+      },
+    ],
+  };
+  assert.equal(
+    generatedGrammarSchema.safeParse(annotatedConstruction).success,
+    true,
+  );
+  const complete = {
+    ...annotatedConstruction,
+    examples: lesson.examples.map((example, index) => ({
+      ...example,
+      highlights: [["viens"], ["vient"], ["venons"]][index],
+    })),
+  };
+  assert.equal(newGeneratedGrammarSchema.safeParse(complete).success, true);
+  const refreshed = [...complete.examples, complete.examples[0]].map(
+    (example) => ({
+      ...example,
+      category: "Conversation",
+      contextFrench: "Une conversation quotidienne.",
+      contextEnglish: "An everyday conversation.",
+    }),
+  );
+  assert.equal(
+    grammarExamplesSchema.safeParse({ examples: refreshed }).success,
+    true,
+  );
+  assert.equal(
+    grammarExamplesSchema.safeParse({
+      examples: refreshed.map((example) => ({ ...example, highlights: [] })),
+    }).success,
+    false,
+  );
+  assert.equal(
+    newGeneratedGrammarSchema.safeParse({
+      ...complete,
+      contrast: [{ ...complete.contrast[0], highlights: [] }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    newGeneratedGrammarSchema.safeParse({
+      ...complete,
+      constructionSteps: [{ ...complete.constructionSteps[0], highlights: [] }],
+    }).success,
+    false,
+  );
+
+  assert.equal(
+    generatedGrammarSchema.safeParse({
+      ...annotatedConstruction,
+      constructionSteps: [
+        {
+          ...annotatedConstruction.constructionSteps[0],
+          highlights: ["venait de"],
+        },
+      ],
+    }).success,
+    false,
+  );
+  assert.equal(
+    generatedGrammarSchema.safeParse({
+      ...annotatedConstruction,
+      contrast: [
+        { ...annotatedConstruction.contrast[0], highlights: ["partait"] },
+      ],
+    }).success,
+    false,
+  );
+  assert.equal(
+    generatedGrammarSchema.safeParse({
+      ...lesson,
+      conjugationTables: [
+        {
+          title: "Présent",
+          rows: ["je", "tu", "il", "nous"].map((subject) => ({
+            subject,
+            form: "parle",
+            stem: "parl",
+            ending: "wrong",
+          })),
+        },
+      ],
+    }).success,
+    false,
+  );
   assert.equal(generatedGrammarSchema.parse(lesson).commonMistakes.length, 0);
+  assert.deepEqual(generatedGrammarSchema.parse(lesson).formulaPatterns, []);
+  const pattern = {
+    label: "Une cause avec parce que",
+    english: "I stay because it is raining.",
+    parts: [
+      { label: "Proposition", text: "Je reste ", role: "clause" },
+      { label: "parce que", text: "parce qu’", role: "connector" },
+      { label: "Proposition", text: "il pleut.", role: "clause" },
+    ],
+  };
+  const annotated = generatedGrammarSchema.parse({
+    ...lesson,
+    formulaPatterns: [pattern],
+  });
+  assert.equal(
+    annotated.formulaPatterns[0].parts.map((part) => part.text).join(""),
+    "Je reste parce qu’il pleut.",
+  );
+  assert.equal(
+    generatedGrammarSchema.safeParse({
+      ...lesson,
+      formulaPatterns: [
+        {
+          ...pattern,
+          parts: [{ label: "Test", text: "phrase", role: "invented" }],
+        },
+      ],
+    }).success,
+    false,
+  );
   assert.equal(
     generatedGrammarSchema.parse({
       ...lesson,

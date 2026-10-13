@@ -1,13 +1,23 @@
-import { generateScheduleContent } from "@/lib/ai/schedule-content";
-import { generate, providers } from "@/lib/ai/client";
-import { parseJson } from "@/lib/schemas";
-import { overloadWarning, schedulePrompt } from "@/lib/ai/schedule-prompt";
+import { randomUUID } from "node:crypto";
+import { providers } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
-import { inferWeekdays, localDate } from "@/lib/schedule/planner";
-
+import {
+  activitiesFor,
+  dateOrdinal,
+  inferWeekdays,
+  localDate,
+  readJson,
+} from "@/lib/schedule/planner";
+import {
+  advanceGeneration,
+  createGeneration,
+  scheduleSnapshot,
+  type GenerationMeta,
+} from "@/lib/schedule/generation";
+export const maxDuration = 300;
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -16,98 +26,194 @@ export async function POST(
     const { id } = await params;
     const b = z
       .object({
-        hoursPerDay: z.number().positive().max(12).optional(),
+        mode: z.enum(["preview", "apply"]).default("preview"),
         provider: z.enum(providers).default("manual"),
         fromWeek: z.number().int().positive().default(1),
+        draftId: z.string().optional(),
+        token: z.string().optional(),
+        response: z.string().max(500000).optional(),
       })
       .parse(await jsonBody(req));
-
     const schedule = await db.studySchedule.findUnique({
       where: { id },
       include: { days: { orderBy: { dateKey: "asc" } } },
     });
-    if (!schedule) return Response.json({ error: "Not found" }, { status: 404 });
-
-    const effectiveHours = b.hoursPerDay ?? schedule.hoursPerDay;
+    if (!schedule)
+      return Response.json(
+        { error: "Programme introuvable." },
+        { status: 404 },
+      );
     const today = localDate();
-    // Keep completed work, history and earlier weeks. Regeneration only changes
-    // unfinished sessions from today onward.
-    const preservedDays = schedule.days.filter(
-      (d) => d.completed || JSON.parse(d.activitiesJson || "[]").some((activity: { checked?: boolean }) => activity.checked) || d.weekNumber < b.fromWeek || d.dateKey < today,
-    );
-    const preservedDates = new Set(preservedDays.map((d) => d.dateKey));
-    const notesByDate = new Map(schedule.days.map((d) => [d.dateKey, d.notesJson]));
-
-    // Generate fresh days for the whole curriculum
-    const totalDays = schedule.days.length;
-    const profile = JSON.parse(schedule.profileJson || "{}");
-    const selectedDays = inferWeekdays(schedule.profileJson, schedule.days);
-    if (b.provider !== "manual") {
-      const prompt = schedulePrompt({ track: schedule.track as "learning" | "exam", currentLevel: schedule.currentLevel, targetLevel: schedule.targetLevel, hoursPerDay: Math.min(3.5, effectiveHours), startDate: schedule.startDate, endDate: schedule.endDate, totalDays, examType: schedule.examType || undefined, priorityFocus: profile.priorityFocus, weeklyRhythm: selectedDays.length, thematicFocus: profile.thematicFocus });
-      const result = await generateScheduleContent(b.provider, prompt, Math.ceil(totalDays / 7));
-      if (!Array.isArray(result.days) || !result.days.length) throw new Error("L’IA n’a pas renvoyé de séances détaillées. Réessayez.");
-      profile.aiDays = result.days;
-      profile.aiCurriculum = Array.isArray(result.curriculum) ? result.curriculum : [];
-      profile.version = 3;
-    }
-
-    const freshDays = generateFullCurriculum({
-      track: schedule.track as "learning" | "exam",
-      currentLevel: schedule.currentLevel,
-      targetLevel: schedule.targetLevel,
-      hoursPerDay: effectiveHours,
-      startDate: schedule.startDate,
-      totalDays,
-      weeklyRhythm: profile.weeklyRhythm || 6,
-      selectedWeekdays: selectedDays,
-      examType: schedule.examType || undefined,
-      priorityFocus: profile.priorityFocus,
-      thematicFocus: profile.thematicFocus,
-      aiDays: Array.isArray(profile.aiDays) ? profile.aiDays : [],
-      aiCurriculum: Array.isArray(profile.aiCurriculum) ? profile.aiCurriculum : [],
-      sessionMinutes: Object.fromEntries(schedule.days.filter((day) => !day.isRestDay).map((day) => [day.dateKey, b.hoursPerDay ? Math.min(210, Math.round(effectiveHours * 60)) : day.totalMinutes])),
-    });
-
-    // Delete unpreserved days from fromWeek onwards
-    // Insert replacement days
-    const daysToInsert = freshDays
-      .filter((d) => !preservedDates.has(d.dateKey))
-      .map((d) => ({
-        ...d,
-        scheduleId: id,
-        notesJson: notesByDate.get(d.dateKey) || "{}",
-      }));
-
-    await db.$transaction(async (tx) => {
-      await tx.studySchedule.update({ where: { id }, data: { profileJson: JSON.stringify(profile) } });
-      if (b.hoursPerDay) {
+    if (b.mode === "apply") {
+      const draft = b.draftId
+        ? await db.practiceSession.findUnique({ where: { id: b.draftId } })
+        : null;
+      if (!draft || draft.kind !== "schedule_plan_draft")
+        throw new Error("Aperçu introuvable.");
+      const meta: GenerationMeta = JSON.parse(draft.metaJson!);
+      if (meta.scheduleId !== id || meta.cursor < meta.config.totalDays)
+        throw new Error("Aperçu incomplet.");
+      if (
+        b.token !== meta.snapshot ||
+        meta.today !== today ||
+        scheduleSnapshot(schedule) !== meta.snapshot
+      )
+        return Response.json(
+          { error: "Le programme a changé. Préparez un nouvel aperçu." },
+          { status: 409 },
+        );
+      const days = JSON.parse(draft.questionsJson);
+      const updatedDays = await db.$transaction(async (tx) => {
+        const current = await tx.studySchedule.findUnique({
+          where: { id },
+          include: { days: { orderBy: { dateKey: "asc" } } },
+        });
+        if (scheduleSnapshot(current) !== meta.snapshot)
+          throw new Error("Le programme a changé. Préparez un nouvel aperçu.");
+        let changed = 0;
+        for (const day of days) {
+          if (meta.preservedDates.includes(day.dateKey)) continue;
+          await tx.scheduleDay.update({
+            where: {
+              scheduleId_dateKey: { scheduleId: id, dateKey: day.dateKey },
+            },
+            data: {
+              activitiesJson: day.activitiesJson,
+              totalMinutes: day.totalMinutes,
+              themeLabel: day.themeLabel,
+              isRestDay: day.isRestDay,
+              completed: false,
+              completedAt: null,
+            },
+          });
+          changed++;
+        }
         await tx.studySchedule.update({
           where: { id },
           data: {
-            hoursPerDay: effectiveHours,
-            summaryJson: JSON.stringify({
-              ...JSON.parse(schedule.summaryJson || "{}"),
-              requiredHoursPerDay: effectiveHours,
-              scheduledHoursPerDay: Math.min(3.5, effectiveHours),
-              warning: overloadWarning(effectiveHours),
-            }),
+            profileJson: JSON.stringify(meta.profile),
+            summaryJson: JSON.stringify(meta.summary),
           },
         });
-      }
-      await tx.scheduleDay.deleteMany({
-        where: {
-          scheduleId: id,
-          dateKey: { in: daysToInsert.map((day) => day.dateKey) },
-          completed: false,
-          weekNumber: { gte: b.fromWeek },
-        },
+        await tx.practiceSession.delete({ where: { id: draft.id } });
+        return changed;
       });
-      if (daysToInsert.length > 0)
-        await tx.scheduleDay.createMany({ data: daysToInsert });
+      return Response.json({ ok: true, updatedDays });
+    }
+    let draftId = b.draftId;
+    if (!draftId) {
+      const profile = readJson<Record<string, any>>(schedule.profileJson, {});
+      const preservedDates = schedule.days
+        .filter(
+          (d) =>
+            d.dateKey < today ||
+            d.completed ||
+            d.weekNumber < b.fromWeek ||
+            d.isRestDay,
+        )
+        .map((d) => d.dateKey);
+      if (preservedDates.length === schedule.days.length)
+        return Response.json({
+          ready: true,
+          updatedDays: 0,
+          activities: [],
+          unchanged: true,
+        });
+      const config = {
+        track: schedule.track as "learning" | "exam",
+        currentLevel: schedule.currentLevel,
+        targetLevel: schedule.targetLevel,
+        currentSubLevel: profile.currentSubLevel,
+        targetSubLevel: profile.targetSubLevel,
+        hoursPerDay: schedule.hoursPerDay,
+        startDate: schedule.startDate,
+        totalDays:
+          dateOrdinal(schedule.days.at(-1)!.dateKey) -
+          dateOrdinal(schedule.startDate) +
+          1,
+        selectedWeekdays: inferWeekdays(schedule.profileJson, schedule.days),
+        examType: schedule.examType || undefined,
+        priorityFocus: profile.priorityFocus,
+        thematicFocus: profile.thematicFocus,
+        preservedDays: schedule.days,
+        lockedDates: preservedDates,
+        idPrefix: `v4-${randomUUID()}`,
+        sessionMinutes: Object.fromEntries(
+          schedule.days
+            .filter((d) => !d.isRestDay)
+            .map((d) => [d.dateKey, d.totalMinutes]),
+        ),
+      };
+      const days = generateFullCurriculum(config).map((d) =>
+        preservedDates.includes(d.dateKey)
+          ? {
+              ...d,
+              ...schedule.days.find(
+                (original) => original.dateKey === d.dateKey,
+              )!,
+            }
+          : d,
+      );
+      const { aiDays, aiCurriculum, ...savedProfile } = profile;
+      const meta: GenerationMeta = {
+        version: 4,
+        config,
+        title: schedule.title,
+        summary: { ...readJson(schedule.summaryJson, {}), generatorVersion: 4 },
+        profile: {
+          ...savedProfile,
+          version: 4,
+          selectedWeekdays: config.selectedWeekdays,
+          weeklyRhythm: config.selectedWeekdays.length,
+        },
+        scheduleId: id,
+        snapshot: scheduleSnapshot(schedule),
+        cursor: 0,
+        today,
+        preservedDates,
+      };
+      draftId = (await createGeneration(meta, days)).id;
+    }
+    const draft = await db.practiceSession.findUnique({
+      where: { id: draftId },
     });
-
-    return Response.json({ ok: true, updatedDays: daysToInsert.length });
-  } catch (e) {
-    return failure(e);
+    const initialMeta: GenerationMeta | null = draft?.metaJson
+      ? JSON.parse(draft.metaJson)
+      : null;
+    if (initialMeta?.scheduleId !== id) throw new Error("Aperçu incompatible.");
+    if (
+      initialMeta.snapshot !== scheduleSnapshot(schedule) ||
+      initialMeta.today !== today
+    )
+      return Response.json(
+        { error: "Le programme a changé. Préparez un nouvel aperçu." },
+        { status: 409 },
+      );
+    const result = await advanceGeneration(draftId, b.provider, b.response);
+    if (!result.ready)
+      return Response.json({
+        draftId,
+        prompt: result.prompt,
+        completedWeeks: result.completedWeeks,
+        totalWeeks: result.totalWeeks,
+        completedDays: result.completedDays,
+        totalDays: result.totalDays,
+      });
+    const changed = result.days!.filter(
+      (d) => !result.meta!.preservedDates.includes(d.dateKey),
+    );
+    return Response.json({
+      ready: true,
+      draftId,
+      token: result.meta!.snapshot,
+      updatedDays: changed.length,
+      activities: changed.flatMap((d) =>
+        activitiesFor({ ...d, completed: false })
+          .filter((a) => !a.checked)
+          .map((a) => ({ dateKey: d.dateKey, ...a })),
+      ),
+    });
+  } catch (error) {
+    return failure(error);
   }
 }

@@ -549,7 +549,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.connectorList span {
+.connectorList > span {
   padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: 99px;
@@ -697,7 +697,7 @@
 .guide :global(.interactive-word) {
   color: inherit;
   text-decoration: none;
-  border-bottom: 1px dotted color-mix(in srgb, var(--green) 55%, transparent);
+  border-bottom: 0;
 }
 .guide :global(.interactive-word:hover) {
   color: var(--green-strong);
@@ -1393,4 +1393,1090 @@
 }
 .savedDetails .versionSelect select {
   min-height: 40px;
+}
+.formulaGuide {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.memoryHeader {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.memoryHeader > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--green-strong);
+}
+.memoryHeader h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.memoryHeader p,
+.memoryHint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.formulaCards {
+  display: grid;
+  gap: 14px;
+}
+.formulaCard {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 97%, var(--green));
+  overflow-wrap: anywhere;
+}
+.formulaCard header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.formulaCard h4,
+.structureRecipe h4 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.formulaUsage {
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.formulaCard blockquote {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--green);
+  background: var(--paper);
+  border-radius: 0 8px 8px 0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.formulaCard details p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.revealFormula {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  min-height: 44px;
+  border: 1px dashed var(--green);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--green-strong);
+  background: var(--paper);
+  cursor: pointer;
+}
+.revealFormula:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.recipeHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.structureRecipe {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mnemonic {
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--green-strong);
+  background: var(--soft);
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 650;
+}
+.structureRecipe ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.structureRecipe li::marker {
+  color: var(--green-strong);
+  font-weight: 650;
+}
+/* Five compact, labelled-on-hover controls share one navigation row. */
+.tabs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px 12px;
+  overflow: visible;
+}
+.tab {
+  position: relative;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.tab[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--line));
+  background: color-mix(in srgb, var(--paper) 92%, var(--green));
+}
+.tab:hover {
+  background: var(--soft);
+}
+.tab .savedDot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: 7px;
+  right: 8px;
+}
+.tab::after {
+  font-size: 12px;
+}
+.tab:first-child::after {
+  left: 0;
+  right: auto;
+}
+.flashcardToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flashcardToolbar > span {
+  flex: 1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.flashcardToolbar button,
+.aidTool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--green-strong);
+  cursor: pointer;
+}
+.flashcardToolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.flashcardToolbar button[aria-pressed="true"],
+.aidTool[aria-expanded="true"] {
+  background: var(--soft);
+  border-color: var(--green);
+}
+.formulaIndex {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.formulaIndex button {
+  flex: 1;
+  min-width: 26px;
+  min-height: 32px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.formulaIndex button[aria-current="step"] {
+  background: color-mix(in srgb, var(--paper) 94%, var(--ink));
+  color: var(--ink);
+  box-shadow: none;
+  outline: 1px solid var(--line);
+  font-weight: 700;
+}
+.formulaCard h4 {
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+.structureFold,
+.formulaAbout {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.structureFold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--green-strong);
+  font-weight: 650;
+}
+.structureFold > summary > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+}
+.structureFold .structureRecipe {
+  margin-top: 12px;
+}
+.formulaAbout {
+  color: var(--muted);
+}
+.formulaAbout summary {
+  cursor: pointer;
+}
+.formulaAbout p {
+  margin: 10px 0 0;
+}
+.aidToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.aidTool {
+  border-color: transparent;
+  background: transparent;
+}
+.aidTool:hover {
+  background: var(--soft);
+}
+.utilityPanel {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.utilityPanel h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.utilityPanel p {
+  margin: 8px 0;
+}
+.utilityPanel label {
+  display: grid;
+  gap: 8px;
+}
+.utilityPanel textarea {
+  width: 100%;
+  min-height: 85px;
+}
+.utilityPanel ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+}
+.aidTool:focus-visible,
+.flashcardToolbar button:focus-visible,
+.formulaIndex button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+/* Clear reading hierarchy for formulas and visual structure paths. */
+.formulaGuide {
+  gap: 14px;
+}
+.formulaIndex {
+  gap: 8px;
+}
+.formulaIndex button {
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.formulaCard {
+  padding: 18px;
+  background: var(--paper);
+  border-radius: 14px;
+}
+.formulaTitleRow {
+  gap: 12px;
+  margin-bottom: 18px;
+  align-items: flex-start;
+}
+.formulaTitleRow > div {
+  min-width: 0;
+}
+.formulaSymbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 82%, #d9ae55);
+}
+.formulaEyebrow {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+}
+.formulaTitleRow h4 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 750;
+  color: var(--ink);
+}
+.formulaCard blockquote {
+  margin: 0 0 16px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--paper) 97%, #d9ae55);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.8;
+  text-align: left;
+}
+.formulaSlot {
+  display: inline;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper) 79%, #d9ae55);
+  color: var(--ink);
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.formulaCard .inlineDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  font-weight: 650;
+  list-style: none;
+}
+.formulaCard .inlineDetails summary::-webkit-details-marker {
+  display: none;
+}
+.formulaCard .inlineDetails summary > svg:last-child {
+  margin-left: auto;
+  transition: transform 150ms ease;
+}
+.formulaCard .inlineDetails[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.formulaContext {
+  padding: 15px 0 12px;
+}
+.formulaContext strong,
+.formulaExample strong,
+.formulaCaution strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.formulaCard details p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.formulaExample {
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 94%, #739cc2);
+}
+.formulaExample p {
+  font-weight: 550;
+  color: var(--ink);
+}
+.formulaCaution {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+}
+.formulaCaution > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.formulaCaution p {
+  color: var(--muted);
+}
+.structureFold {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.structureFold > summary {
+  padding: 14px 12px;
+  gap: 10px;
+  background: color-mix(in srgb, var(--paper) 95%, #a18bc6);
+  color: var(--ink);
+}
+.structureFold > summary > div {
+  flex: 1;
+  min-width: 0;
+}
+.structureFold summary strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+}
+.structureFold summary small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.structureFold > summary > .structureSymbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 81%, #a18bc6);
+}
+.structureFold > summary > .structureCount {
+  margin: 0;
+  font-size: 11px;
+}
+.structureFold > summary > svg:last-child {
+  flex-shrink: 0;
+}
+.structureFold[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.structureFold .structureRecipe {
+  margin: 0;
+  padding: 18px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.structureRecipe h4 {
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+.memoryRecipe {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  margin-top: 14px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--paper) 93%, #a18bc6);
+}
+.memoryRecipe > svg {
+  flex: 0 0 19px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.memoryRecipe span {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.memoryRecipe .mnemonic {
+  padding: 0;
+  margin: 5px 0 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.65;
+}
+.structureRecipe ol {
+  list-style: none;
+  gap: 0;
+  padding: 0;
+  margin-top: 18px;
+}
+.structureRecipe li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  padding: 0 0 16px;
+}
+.structureRecipe li:last-child {
+  padding-bottom: 0;
+}
+.structureRecipe li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: 13px;
+  bottom: 0;
+  border-left: 1px dashed var(--line);
+}
+.structureStepNumber {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 78%, #739cc2);
+  font-size: 11px;
+  font-weight: 750;
+}
+.structureRecipe li:nth-child(2n) .structureStepNumber {
+  background: color-mix(in srgb, var(--paper) 78%, #d9ae55);
+}
+.structureRecipe li:nth-child(3n) .structureStepNumber {
+  background: color-mix(in srgb, var(--paper) 78%, #a18bc6);
+}
+.structureStepTitle {
+  display: block;
+  margin: 3px 0 4px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.structureRecipe li p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+/* Shared reading styles across every writing aid. */
+.guide :global(.interactive-word),
+.guide :global(.interactive-word:hover) {
+  border-bottom: 0;
+  text-decoration: none;
+  font-weight: inherit;
+}
+.guide :global(.interactive-word) {
+  padding: 0;
+}
+.guide :global(.interactive-word:hover) {
+  background: color-mix(in srgb, var(--paper) 85%, #d9ae55);
+}
+.scenario {
+  padding: 18px;
+  background: color-mix(in srgb, var(--paper) 95%, #739cc2);
+  border-radius: 14px;
+}
+.scenario .sectionLabel {
+  color: var(--muted);
+  font-size: 10px;
+}
+.scenario p {
+  margin: 12px 0 0;
+  line-height: 1.85;
+  font-size: 15px;
+  font-weight: 550;
+}
+.requirementsHeader {
+  margin: 8px 0 14px;
+}
+.requirementsHeader .sectionLabel {
+  color: var(--muted);
+}
+.requirements li {
+  padding: 13px 0;
+  gap: 12px;
+}
+.requirements .stepNumber {
+  background: color-mix(in srgb, var(--paper) 78%, #739cc2);
+  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+}
+.requirements li p {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.checklist {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 95%, #739cc2);
+}
+.ideaList {
+  gap: 12px;
+}
+.ideaList li,
+.ideaList li:first-child {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.ideaList .ideaNumber {
+  background: color-mix(in srgb, var(--paper) 80%, #d9ae55);
+  color: var(--ink);
+  border-radius: 9px;
+}
+.ideaList p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.8;
+}
+.planList {
+  gap: 14px;
+}
+.planList::before {
+  left: 14px;
+  background: var(--line);
+}
+.planList > li,
+.planList > li:last-child {
+  padding: 0;
+}
+.planNumber {
+  border-radius: 9px;
+  border: 0;
+  background: color-mix(in srgb, var(--paper) 80%, #a18bc6);
+  color: var(--ink);
+}
+.planStep,
+.planList > li:last-child .planStep {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.planStep h3 {
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 750;
+}
+.fieldLabel {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.planPurpose {
+  margin: 0 0 12px;
+  padding: 10px;
+  background: color-mix(in srgb, var(--paper) 94%, #a18bc6);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.planGuidance {
+  font-size: 14px;
+  line-height: 1.8;
+}
+.planStep .inlineDetails {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.planStep .inlineDetails blockquote {
+  margin: 10px 0;
+  padding: 12px;
+  background: color-mix(in srgb, var(--paper) 95%, #d9ae55);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.sampleLetter {
+  padding: 18px;
+  background: color-mix(in srgb, var(--paper) 98%, #739cc2);
+  border-radius: 14px;
+}
+.sampleLetter > section {
+  padding: 15px 0;
+}
+.sampleLetter > section > p {
+  font-size: 15px;
+  line-height: 1.9;
+}
+.sampleLetter > section > header {
+  padding: 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 94%, #739cc2);
+}
+.sampleLetter > section > header strong {
+  font-size: 13px;
+  font-weight: 750;
+}
+.sampleLetter > section > header p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.emptyState .generateIcon {
+  width: 48px;
+  min-height: 48px;
+  justify-self: center;
+  color: var(--paper);
+  background: var(--green-strong);
+}
+.aidTool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.structureHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--paper) 95%, #a18bc6);
+}
+.structureHeader h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+.structureHeader p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.formulaDetailControl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.formulaDetailControl h5 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.formulaDetails {
+  font-size: 13px;
+  line-height: 1.75;
+}
+.formulaDetails p {
+  margin: 6px 0 0;
+}
+/* Lookup wrappers must preserve the surrounding typography and inline flow. */
+.guide :global(.interactive-text-container) {
+  display: inline;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  word-spacing: normal;
+  text-align: inherit;
+}
+.guide :global(.interactive-word) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  word-spacing: normal;
+  letter-spacing: inherit;
+}
+.formulaDetailControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+}
+.formulaDetailControl h5 {
+  min-width: 0;
+  text-align: left;
+}
+.structureHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+}
+.structureHeader > div {
+  min-width: 0;
+}
+/* Each aid answers a different learning question, with detail on demand. */
+.learningDeck {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.learningHint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.ideaLearningCard,
+.planLearningCard {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  min-width: 0;
+}
+.ideaLearningCard h3,
+.planLearningCard h3 {
+  margin: 4px 0 14px;
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+.ideaLearningCard > p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.8;
+  font-weight: 500;
+}
+.ideaBenefit {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--paper) 92%, #d9ae55);
+}
+.ideaBenefit strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.ideaBenefit p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.learningExample {
+  margin: 12px 0 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.8;
+  background: color-mix(in srgb, var(--paper) 96%, #739cc2);
+}
+.learningDeck .formulaDetailControl h4 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.planLearningCard .planPurpose {
+  line-height: 1.75;
+  margin-top: 16px;
+}
+.planWriting p {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.planResources .connectorList {
+  margin-top: 9px;
+}
+.planResources > .fieldLabel {
+  display: block;
+  margin-top: 14px;
+}
+.connectorList > span {
+  display: inline;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--paper) 95%, #a18bc6);
+  color: var(--ink);
+}
+.connectorList > span :global(.interactive-text-container),
+.connectorList > span :global(.interactive-word) {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+.exampleControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.exampleActions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.translationPopover[popover] {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(520px, calc(100dvh - 24px));
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 14px 45px #0002;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.translationPopover > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.translationPopover > header strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.translationPopover > header button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.translationBody p {
+  margin: 0 0 14px;
+  white-space: pre-wrap;
+}
+.translationBody p:last-child {
+  margin-bottom: 0;
+}
+.translationBody ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+.exampleControls strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+.exampleControls small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.exampleDocument {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.exampleDocument > section + section {
+  margin-top: 18px;
+}
+.exampleDocument > section > p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.exampleGuided {
+  padding: 0;
+  overflow: hidden;
+}
+.exampleGuided > section {
+  padding: 15px;
+}
+.exampleGuided > section + section {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+}
+.passageHeading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.passageHeading > strong {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.55;
+}
+.passageNumber {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--paper) 85%, #739cc2);
+  font-size: 10px;
+  font-weight: 750;
+}
+.passageNote {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 94%, #739cc2);
+}
+.passageNote p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.languageChoices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 17px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.briefTask {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.briefTask p {
+  margin: 9px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.8;
+}
+.originalBrief {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.originalBrief summary {
+  cursor: pointer;
+}
+.originalBrief p {
+  margin: 12px 0 0;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.savedVersion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+.savedVersion > span {
+  min-width: 0;
+  line-height: 1.6;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useState } from "react";
 import {
   FRENCH_CORPUS,
@@ -204,10 +206,10 @@ export default function CorpusBrowser({
           />
         </div>
 
-        <select
+        <VisualSelect
           value={selectedLevel}
           onChange={(e) => setSelectedLevel(e.target.value)}
-          style={{ width: "auto", minWidth: 140 }}
+          style={{ width: "auto", minWidth: 140 }} aria-label="Choix"
         >
           <option value="tous">Tous niveaux (A1–C1)</option>
           <option value="A1">Niveau A1</option>
@@ -215,7 +217,7 @@ export default function CorpusBrowser({
           <option value="B1">Niveau B1</option>
           <option value="B2">Niveau B2</option>
           <option value="C1">Niveau C1</option>
-        </select>
+        </VisualSelect>
       </div>
 
       {/* Items Grid */}

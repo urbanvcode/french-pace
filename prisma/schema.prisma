@@ -5,7 +5,38 @@ datasource db {
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/@prisma/client-frenchprep-v3"
+  output   = "../node_modules/@prisma/client-frenchprep-v4"
+}
+
+model TextAnalysis {
+  id            String @id @default(cuid())
+  requestId     String @unique
+  title         String
+  source        String
+  provider      String
+  version       String @default("v1")
+  status        String @default("paused")
+  error         String?
+  leaseToken    String?
+  leaseUntil    DateTime?
+  vocabularyJobId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  chunks        TextAnalysisChunk[]
+
+  @@index([createdAt])
+}
+
+model TextAnalysisChunk {
+  id         String @id @default(cuid())
+  analysisId String
+  analysis   TextAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  position   Int
+  kind       String @default("passage")
+  sourceJson String
+  resultJson String?
+
+  @@unique([analysisId, position])
 }
 
 model Lesson {
@@ -58,6 +89,9 @@ model VocabularyItem {
   saved            Boolean              @default(false)
   normalizedKey    String?              @unique
   detailsJson      String?
+  cardContentVersion Int @default(0)
+  contentRevision Int @default(0)
+  contentUpdatedAt DateTime?
   learnedAt        DateTime?
   status           String               @default("to_learn") // 'to_learn' | 'learning' | 'mastered' | 'review'
   difficulty       String               @default("medium") // 'easy' | 'medium' | 'hard'
@@ -350,8 +384,46 @@ model StudySchedule {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   days         ScheduleDay[]
+  activityAttempts ScheduledActivityAttempt[]
+  activityResources ScheduledActivityResource[]
 
   @@index([active, createdAt])
+}
+
+model ScheduledActivityResource {
+  id String @id @default(cuid())
+  scheduleId String
+  schedule StudySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  topicKey String
+  resourceId String
+  @@unique([scheduleId, topicKey])
+}
+
+model ScheduledActivityAttempt {
+  id String @id @default(cuid())
+  requestId String @unique
+  scheduleId String
+  schedule StudySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  activityId String
+  activityJson String
+  format String @default("")
+  generatedJson String @default("")
+  responseJson String @default("{}")
+  feedbackJson String @default("")
+  revision Int @default(0)
+  status String @default("pending")
+  provider String
+  writingPromptId String? @unique
+  practiceSessionId String? @unique
+  submissionId String?
+  helpUsed Boolean @default(false)
+  error String?
+  leaseToken String?
+  leaseUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  completedAt DateTime?
+  @@index([scheduleId, activityId, createdAt])
 }
 
 model ScheduleDay {

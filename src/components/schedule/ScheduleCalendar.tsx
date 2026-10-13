@@ -1,4 +1,5 @@
 "use client";
+import TooltipButton from "@/components/ui/TooltipButton";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Check, Leaf } from "lucide-react";
 import {
@@ -40,20 +41,22 @@ export default function ScheduleCalendar({
           })}
         </h2>
         <div>
-          <button
+          <TooltipButton
+            tooltip="Mois précédent"
             className="pl-icon-button"
             aria-label="Mois précédent"
             onClick={() => move(-1)}
           >
             <ChevronLeft size={18} />
-          </button>
-          <button
+          </TooltipButton>
+          <TooltipButton
+            tooltip="Mois suivant"
             className="pl-icon-button"
             aria-label="Mois suivant"
             onClick={() => move(1)}
           >
             <ChevronRight size={18} />
-          </button>
+          </TooltipButton>
         </div>
       </header>
       <div className="pl-month-grid">

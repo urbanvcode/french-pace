@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       })
       .parse(await jsonBody(req));
 
-    const prompt = `Tu es un examinateur officiel certifié du TCF et du TEF Canada pour l'épreuve d'Expression Orale.
+    const prompt = `Tu fournis une évaluation pédagogique du contenu linguistique d'un entraînement TCF ou TEF Canada, jamais une notation officielle.
 Tu évalues la prestation orale d'un candidat à partir de sa transcription audio exacte générée par reconnaissance vocale (Nemotron 3.5 ASR).
 
 Contexte de l'épreuve :
@@ -63,11 +63,12 @@ Transcription de la réponse orale du candidat :
 ${body.transcript}
 """
 
-Fournis une grille d'évaluation officielle, constructive, rigoureuse et bienveillante en JSON :
+La transcription et la durée ne permettent pas de juger la prononciation, les pauses, l'aisance réelle, la spontanéité ou la réactivité. N'invente aucune preuve pour ces critères. Le niveau estimé concerne uniquement le langage et le contenu présents dans le texte, pas un niveau oral global certifié.
+Fournis un retour formatif, constructif et rigoureux en JSON :
 1. cefrEstimated : Niveau réel démontré ("A1", "A2", "B1", "B2", "C1", "C2") selon les critères CECRL (aisance, étendue du vocabulaire, correction grammaticale, cohérence).
 2. score : Note globale de 1 à 10.
 3. verdict : Bref bilan synthétique de 2 phrases sur la prestation.
-4. strengths : 2 à 3 points forts observés (arguments, débit, lexique, réactivité).
+4. strengths : 2 à 3 points forts observés dans le texte (arguments, organisation, lexique).
 5. weaknesses : 2 à 3 axes d'amélioration prioritaires pour les examens.
 6. connectorsUsed : Liste des connecteurs logiques effectivement employés (ex: "en effet", "cependant", "de plus").
 7. suggestedConnectors : 3 connecteurs de niveau ${body.targetLevel} qui auraient enrichi l'argumentation.
@@ -77,7 +78,7 @@ Fournis une grille d'évaluation officielle, constructive, rigoureuse et bienvei
 
 Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
 
-    const raw = await generate(body.provider, prompt, { json: true });
+    const raw = await generate(body.provider, prompt, { json: true, task: "assessment" });
     const parsed = oralEvaluationSchema.parse(parseJson(raw));
 
     const wordCount = body.transcript.trim().split(/\s+/).filter(Boolean).length;

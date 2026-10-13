@@ -1,0 +1,291 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+.tab {
+  display: grid;
+  gap: 18px;
+}
+/* Keep the new layout independent of the old expanded relation-block grid. */
+.tab.relations {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-content: start;
+}
+.relations .grid {
+  gap: 14px;
+  align-items: start;
+}
+.relations .intro {
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.relations .intro h3 { font-size: 17px; }
+.relations .heroIcon { width: 38px; height: 38px; border-radius: 11px; }
+.relations .card { padding: 16px; border-radius: 15px; }
+.relations .heading { gap: 10px; margin-bottom: 12px; }
+.relations .heading h3 { font-size: 15px; }
+.relations .icon { width: 32px; height: 32px; border-radius: 10px; }
+.relations .entries { gap: 8px; }
+.relations .entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+}
+.relations .term { grid-column: 1 / -1; }
+.relations .entry .english { margin: 0; }
+.relations .entry p { font-size: 12px; line-height: 1.55; }
+.relations .term button { font-size: 14px; }
+.nuance { margin: 0; padding: 0; }
+.nuance[open] { grid-column: 1 / -1; }
+.nuance summary { cursor: pointer; color: var(--green); font-size: 11px; font-weight: 600; }
+.nuance[open] summary { margin-bottom: 6px; }
+.relations .tags { padding: 10px 14px; gap: 9px; }
+.relations :global(.relation-chip-btn) { padding: 7px 9px; font-size: 11px; }
+.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-head) { padding: 16px 22px 12px; }
+.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-title) { margin-top: 8px; }
+.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-title-copy h2) { font-size: 32px; }
+.compactModal:not(:global(.lexical-modal-expanded)) :global(.word-family-switcher) { margin-top: 10px; }
+.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-content) { padding: 16px 22px; }
+.compactModal:not(:global(.lexical-modal-expanded)) .intro { display: none; }
+@container expanded-word-card (min-width: 1100px) {
+  .relations .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .relations { max-width: 1500px; margin-inline: auto; }
+}
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--soft);
+}
+.heroIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--paper);
+  color: var(--green);
+  flex-shrink: 0;
+}
+.intro h3 {
+  margin: 3px 0 4px;
+  font-size: 19px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.example {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  background: var(--paper);
+  min-width: 0;
+}
+.exampleTop {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+  color: var(--muted);
+}
+.exampleTop small {
+  flex: 1;
+  font-size: 11px;
+}
+.number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--soft);
+  color: var(--green);
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.sentence {
+  margin: 0;
+  font-family: inherit;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.translation {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.translationToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.translationToggle::-webkit-details-marker {
+  display: none;
+}
+.translation p {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.tags > span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tags > div {
+  flex: 1;
+}
+.card :global(.relation-chips-list) {
+  margin-top: 0;
+}
+.card :global(.relation-chip-btn) {
+  background: var(--bg);
+  border-color: var(--line);
+  font-size: 12px;
+  padding: 9px 11px;
+}
+.card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--green);
+}
+.heading h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.heading small {
+  color: var(--muted);
+}
+.entries {
+  display: grid;
+  gap: 12px;
+}
+.entry {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.entry p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.term {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.term button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 650;
+  text-align: left;
+}
+.term button:hover {
+  text-decoration: underline;
+}
+.term span {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+}
+.english {
+  color: var(--muted);
+}
+.distinction {
+  color: var(--ink);
+}
+.empty {
+  margin: 0;
+  padding: 15px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media (max-width: 650px) {
+  .grid,
+  .examples {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 16px;
+  }
+  .intro {
+    padding: 15px;
+    align-items: flex-start;
+  }
+  .intro h3 {
+    font-size: 17px;
+  }
+}

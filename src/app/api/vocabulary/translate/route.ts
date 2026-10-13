@@ -7,13 +7,13 @@ export async function POST(req: Request) {
   try {
     const b = z
       .object({
-        text: z.string().trim().min(1).max(1000),
+        text: z.string().trim().min(1).max(30000),
         provider: z.enum(providers).default("gemini"),
       })
       .parse(await jsonBody(req));
 
     const prompt = `Traduis ce texte français en anglais naturel et fidèle. Retourne UNIQUEMENT un JSON valide respectant exactement ce format :\n{"translation": "English translation here"}\n\nTexte à traduire : ${JSON.stringify(b.text)}`;
-    const raw = await generate(b.provider, prompt);
+    const raw = await generate(b.provider, prompt, { task: "translation" });
     const parsed = parseJson(raw) as { translation: string };
     return Response.json({ translation: parsed.translation || raw.trim() });
   } catch (err) {

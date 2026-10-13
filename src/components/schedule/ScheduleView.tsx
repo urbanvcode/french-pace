@@ -1,4 +1,9 @@
 "use client";
+import ScheduleRegenerate from "./ScheduleRegenerate";
+import ScheduleActivityList from "./ScheduleActivityList";
+import TooltipButton from "@/components/ui/TooltipButton";
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -6,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CalendarDays,
+  List,
   SlidersHorizontal,
   MoreHorizontal,
   Check,
@@ -29,6 +35,7 @@ import {
   formatMinutes,
   inferWeekdays,
   localDate,
+  missedActivities,
   readJson,
   validatedMinutes,
   weekday,
@@ -40,6 +47,7 @@ import { estimateHours } from "@/lib/ai/schedule-prompt";
 import ScheduleSetup from "./ScheduleSetup";
 import ScheduleCalendar from "./ScheduleCalendar";
 import ScheduleDayDetail from "./ScheduleDayDetail";
+import ScheduleCatchUp from "./ScheduleCatchUp";
 import { PlannerDialog, WeekdayPicker, skills } from "./PlannerPrimitives";
 export type ScheduleDayData = {
   id: string;
@@ -57,6 +65,7 @@ export type ScheduleDayData = {
 };
 
 export type ActiveSchedule = {
+  planMode?: string;
   id: string;
   title: string;
   track: string;
@@ -106,6 +115,7 @@ type ReschedulePreview = {
   movedMinutes: number;
   affectedSessions: number;
   remainingMinutes: number;
+  uncoveredMinutes?: number;
 };
 export default function ScheduleView({
   activeSchedule,
@@ -118,7 +128,9 @@ export default function ScheduleView({
   const [streakState, setStreak] = useState(streak);
   const [setup, setSetup] = useState(false);
   const [modal, setModal] = useState<"history" | "adjust" | null>(null);
-  const [view, setView] = useState<"today" | "week" | "month">("today");
+  const [view, setView] = useState<
+    "today" | "week" | "month" | "catchup" | "activities"
+  >("today");
   const today = localDate();
   const [selectedDate, setSelectedDate] = useState(today);
   const [pending, setPending] = useState(false);
@@ -140,6 +152,7 @@ export default function ScheduleView({
   useEffect(() => setPreview(null), [hours, weekdays]);
   const summary = readJson<Record<string, any>>(schedule?.summaryJson, {});
   const days = schedule?.days || [];
+  const missed = missedActivities(days, today);
   const day =
     days.find((d) => d.dateKey === selectedDate) ||
     days.find((d) => d.dateKey >= today && !d.completed) ||
@@ -185,13 +198,16 @@ export default function ScheduleView({
         (m: { week: number }) => m.week >= (day?.weekNumber || 1),
       )
     : null;
-  async function saveDay(changes: Record<string, unknown>) {
+  async function saveDay(
+    changes: Record<string, unknown>,
+    dateKey = day?.dateKey,
+  ) {
     if (!schedule || !day) return;
     const result = await patch<{
       day: ScheduleDayData;
       streak: StreakData | null;
     }>(`/api/schedule/${schedule.id}/day`, {
-      dateKey: day.dateKey,
+      dateKey,
       today,
       ...changes,
     });
@@ -207,15 +223,18 @@ export default function ScheduleView({
     );
     if (result.streak) setStreak(result.streak);
   }
-  async function complete(changes: Record<string, unknown>) {
+  async function complete(
+    changes: Record<string, unknown>,
+    dateKey = day?.dateKey,
+  ) {
     setPending(true);
     setError("");
     setRetry(null);
     try {
-      await saveDay(changes);
+      await saveDay(changes, dateKey);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Enregistrement impossible.");
-      setRetry(() => () => void complete(changes));
+      setRetry(() => () => void complete(changes, dateKey));
     } finally {
       setPending(false);
     }
@@ -304,36 +323,6 @@ export default function ScheduleView({
       setPending(false);
     }
   }
-  async function regenerate(item: PastScheduleItem) {
-    if (
-      !(await confirm({
-        title: `Régénérer « ${item.title} » ?`,
-        message:
-          "Seules les séances non validées seront régénérées. Les séances terminées, passées et vos notes seront conservées.",
-        confirmLabel: "Régénérer les séances",
-      }))
-    )
-      return;
-    setPending(true);
-    setError("");
-    try {
-      const result = await post<{ updatedDays: number }>(
-        `/api/schedule/${item.id}/regenerate`,
-        { fromWeek: 1, provider },
-      );
-      setModal(null);
-      setNotice(
-        `${result.updatedDays} séances ont été régénérées. Les activités terminées, les séances passées et les notes sont conservées.`,
-      );
-      router.refresh();
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Impossible de régénérer les séances.",
-      );
-    } finally {
-      setPending(false);
-    }
-  }
   const errors = error && (
     <div role="alert" className="pl-warning">
       {error}
@@ -395,8 +384,21 @@ export default function ScheduleView({
               </p>
             </div>
             <div className="pl-header-actions">
-              <button
-                className="pl-primary"
+              <ScheduleRegenerate
+                id={schedule.id}
+                totalDays={schedule.days.length}
+                title={schedule.title}
+                onApplied={(count) => {
+                  setNotice(
+                    `${count} séances régénérées. Vos activités terminées et vos notes sont conservées.`,
+                  );
+                  router.refresh();
+                }}
+              />
+              <TooltipButton
+                className="pl-icon-button"
+                tooltip="Adapter mon plan"
+                aria-label="Adapter mon plan"
                 onClick={() => {
                   setHours(Math.min(3.5, Math.max(0.5, schedule.hoursPerDay)));
                   setWeekdays(inferWeekdays(schedule.profileJson, days));
@@ -406,55 +408,32 @@ export default function ScheduleView({
                 }}
               >
                 <SlidersHorizontal size={16} />
-                Adapter mon plan
-              </button>
-              <details className="pl-menu">
-                <summary aria-label="Autres actions">
-                  <MoreHorizontal size={22} />
-                </summary>
-                <div>
-                  <button
-                    className="pl-menu-item"
-                    onClick={() => setModal("history")}
-                  >
-                    <span className="pl-menu-icon">
-                      <History size={17} />
-                    </span>
-                    <span className="pl-menu-label">
-                      <strong>Historique</strong>
-                      <small>Retrouvez vos anciens parcours</small>
-                    </span>
-                    <MenuArrow className="pl-menu-arrow" size={15} />
-                  </button>
-                  <button
-                    className="pl-menu-item"
-                    onClick={() => setSetup(true)}
-                  >
-                    <span className="pl-menu-icon pl-menu-icon-create">
-                      <Plus size={18} />
-                    </span>
-                    <span className="pl-menu-label">
-                      <strong>Nouveau programme</strong>
-                      <small>Créer un parcours avec ses séances</small>
-                    </span>
-                    <MenuArrow className="pl-menu-arrow" size={15} />
-                  </button>
-                  <button
-                    className="pl-menu-item pl-menu-delete"
-                    disabled={pending}
-                    onClick={() => void remove(schedule.id, schedule.title)}
-                  >
-                    <span className="pl-menu-icon pl-menu-icon-delete">
-                      <Trash2 size={17} />
-                    </span>
-                    <span className="pl-menu-label">
-                      <strong>Supprimer le programme</strong>
-                      <small>Effacer ce parcours et sa progression</small>
-                    </span>
-                    <MenuArrow className="pl-menu-arrow" size={15} />
-                  </button>
-                </div>
-              </details>
+              </TooltipButton>
+              <TooltipButton
+                className="pl-icon-button"
+                tooltip="Historique"
+                aria-label="Historique"
+                onClick={() => setModal("history")}
+              >
+                <History size={18} />
+              </TooltipButton>
+              <TooltipButton
+                className="pl-icon-button"
+                tooltip="Nouveau programme"
+                aria-label="Nouveau programme"
+                onClick={() => setSetup(true)}
+              >
+                <Plus size={18} />
+              </TooltipButton>
+              <TooltipButton
+                className="pl-icon-button"
+                tooltip="Supprimer le programme"
+                aria-label="Supprimer le programme"
+                disabled={pending}
+                onClick={() => void remove(schedule.id, schedule.title)}
+              >
+                <Trash2 size={18} />
+              </TooltipButton>
             </div>
           </header>
           {notice && (
@@ -468,6 +447,12 @@ export default function ScheduleView({
               <summary>Rythme intensif · activités plafonnées à 3 h 30</summary>
               <p>{summary.warning}</p>
             </details>
+          )}
+          {Number(summary.uncoveredMinutes) > 0 && (
+            <p className="pl-warning">
+              {formatMinutes(Number(summary.uncoveredMinutes))} du parcours
+              restent à programmer après la date cible.
+            </p>
           )}
           <section className="pl-metrics" aria-label="Progression du parcours">
             <article>
@@ -515,28 +500,83 @@ export default function ScheduleView({
             </div>
           )}
           <div className="pl-workspace-heading">
-            <nav className="pl-tabs" aria-label="Vue du programme">
-              {(["today", "week", "month"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  aria-pressed={view === mode}
-                  onClick={() => selectView(mode)}
-                >
-                  {mode === "today"
-                    ? "Aujourd’hui"
-                    : mode === "week"
-                      ? "Semaine"
-                      : "Mois"}
-                </button>
-              ))}
-            </nav>
+            <div className="pl-view-controls">
+              <nav className="pl-tabs" aria-label="Vue du programme">
+                {(["today", "week", "month"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    aria-pressed={view === mode}
+                    onClick={() => selectView(mode)}
+                  >
+                    {mode === "today"
+                      ? "Aujourd’hui"
+                      : mode === "week"
+                        ? "Semaine"
+                        : "Mois"}
+                  </button>
+                ))}
+              </nav>
+              <TooltipButton
+                className="pl-icon-button"
+                tooltip="Toutes les activités"
+                aria-label="Toutes les activités"
+                aria-pressed={view === "activities"}
+                onClick={() => selectView("activities")}
+              >
+                <List size={18} />
+              </TooltipButton>
+              <button
+                className="pl-catchup-tab"
+                aria-pressed={view === "catchup"}
+                aria-label={`À rattraper · ${missed.length}`}
+                onClick={() => selectView("catchup")}
+              >
+                <History size={16} /> À rattraper{" "}
+                <span className="pl-catchup-badge">{missed.length}</span>
+              </button>
+            </div>
             <span>
               <Flame size={16} />
               {streakState.currentStreak} jours de régularité
             </span>
           </div>
-          <div className="pl-dashboard-layout">
+          <div
+            className="pl-dashboard-layout"
+            style={
+              view === "activities"
+                ? { gridTemplateColumns: "minmax(0, 1fr)" }
+                : undefined
+            }
+          >
             <main className="pl-main-column">
+              {view === "activities" && (
+                <ScheduleActivityList
+                  days={days}
+                  pending={pending}
+                  onToggle={(date, a) =>
+                    void complete(
+                      { activityId: a.id, checked: !a.checked },
+                      date,
+                    )
+                  }
+                  onOpenDay={(date) => {
+                    setView("week");
+                    selectDate(date);
+                  }}
+                />
+              )}
+              {view === "catchup" && (
+                <ScheduleCatchUp
+                  entries={missed}
+                  pending={pending}
+                  onComplete={(dateKey, activity) =>
+                    void complete(
+                      { activityId: activity.id, checked: true },
+                      dateKey,
+                    )
+                  }
+                />
+              )}
               {view === "week" && (
                 <section className="pl-panel pl-week-panel">
                   <header>
@@ -545,7 +585,8 @@ export default function ScheduleView({
                       <h2>Semaine {day?.weekNumber || 1}</h2>
                     </div>
                     <div>
-                      <button
+                      <TooltipButton
+                        tooltip="Semaine précédente"
                         className="pl-icon-button"
                         aria-label="Semaine précédente"
                         disabled={
@@ -556,8 +597,9 @@ export default function ScheduleView({
                         onClick={() => shiftWeek(-1)}
                       >
                         <ChevronLeft size={18} />
-                      </button>
-                      <button
+                      </TooltipButton>
+                      <TooltipButton
+                        tooltip="Semaine suivante"
                         className="pl-icon-button"
                         aria-label="Semaine suivante"
                         disabled={
@@ -568,7 +610,7 @@ export default function ScheduleView({
                         onClick={() => shiftWeek(1)}
                       >
                         <ChevronRight size={18} />
-                      </button>
+                      </TooltipButton>
                     </div>
                   </header>
                   <div className="pl-week-strip">
@@ -654,206 +696,213 @@ export default function ScheduleView({
                     : `Pas de séance aujourd’hui. Voici votre prochaine séance disponible : ${day ? formatDate(day.dateKey) : ""}.`}
                 </p>
               )}
-              {day ? (
-                <ScheduleDayDetail
-                  key={day.id}
-                  day={day}
-                  nextDay={nextDay}
-                  pending={pending}
-                  onActivity={(a: Activity) =>
-                    void complete({ activityId: a.id, checked: !a.checked })
-                  }
-                  onDay={() => void complete({ completed: !day.completed })}
-                  onNotes={(text) =>
-                    saveDay({ notesJson: JSON.stringify({ text }) })
-                  }
-                />
-              ) : (
-                <div className="pl-panel pl-rest">
-                  <CalendarDays size={30} />
-                  <h2>Aucune séance prévue</h2>
-                  <p>Adaptez votre programme pour organiser la suite.</p>
-                </div>
-              )}
+              {view !== "catchup" &&
+                view !== "activities" &&
+                (day ? (
+                  <ScheduleDayDetail
+                    key={day.id}
+                    day={day}
+                    nextDay={nextDay}
+                    pending={pending}
+                    onActivity={(a: Activity) =>
+                      void complete({ activityId: a.id, checked: !a.checked })
+                    }
+                    onDay={() => void complete({ completed: !day.completed })}
+                    onNotes={(text) =>
+                      saveDay({ notesJson: JSON.stringify({ text }) })
+                    }
+                  />
+                ) : (
+                  <div className="pl-panel pl-rest">
+                    <CalendarDays size={30} />
+                    <h2>Aucune séance prévue</h2>
+                    <p>Adaptez votre programme pour organiser la suite.</p>
+                  </div>
+                ))}
             </main>
-            <aside className="pl-side-column">
-              <section className="pl-panel">
-                <span className="pl-kicker">VOTRE RÉGULARITÉ</span>
-                <h3>La semaine en un regard</h3>
-                <div
-                  className="pl-week-chart"
-                  role="group"
-                  aria-label="Répartition quotidienne des compétences. Survolez ou sélectionnez un segment pour afficher la séance du jour."
-                >
-                  {weekDays.map((d) => {
-                    const activities = activitiesFor(d);
-                    const dayTotal = activities.reduce(
-                      (sum, a) => sum + a.minutes,
-                      0,
-                    );
-                    const dailySkills = [
-                      ...new Set(activities.map((a) => a.skill)),
-                    ];
-                    return (
-                      <div className="pl-chart-day" key={d.id}>
-                        <div
-                          className="pl-chart-stack"
-                          style={{
-                            height: `${Math.max(4, (d.totalMinutes / maxDailyMinutes) * 96)}px`,
-                          }}
-                        >
-                          {dailySkills.map((key) => {
-                            const skill = skills[key] || {
-                              label: "Pratique",
-                              color: "#398676",
-                              icon: CalendarDays,
-                            };
-                            const minutes = activities
-                              .filter((a) => a.skill === key)
-                              .reduce((sum, a) => sum + a.minutes, 0);
-                            const validated = d.completed
-                              ? minutes
-                              : activities
-                                  .filter((a) => a.skill === key && a.checked)
-                                  .reduce((sum, a) => sum + a.minutes, 0);
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                className="pl-chart-segment"
-                                style={
-                                  {
-                                    "--segment-color": skill.color,
-                                    flex: `${minutes} 1 0px`,
-                                    "--validated-share": `${minutes ? (validated / minutes) * 100 : 0}%`,
-                                  } as React.CSSProperties
-                                }
-                                title={`${skill.label} · ${formatMinutes(minutes)} prévus · ${formatMinutes(validated)} validés`}
-                                aria-label={`${WEEKDAYS[weekday(d.dateKey) - 1]}, ${skill.label} : ${formatMinutes(minutes)} prévus, ${formatMinutes(validated)} validés. Afficher cette journée.`}
-                                aria-pressed={selectedDate === d.dateKey}
-                                onClick={() => {
-                                  selectDate(d.dateKey);
-                                  setView("today");
-                                }}
-                              />
-                            );
-                          })}
+            {view !== "activities" && (
+              <aside className="pl-side-column">
+                <section className="pl-panel">
+                  <span className="pl-kicker">VOTRE RÉGULARITÉ</span>
+                  <h3>La semaine en un regard</h3>
+                  <div
+                    className="pl-week-chart"
+                    role="group"
+                    aria-label="Répartition quotidienne des compétences. Survolez ou sélectionnez un segment pour afficher la séance du jour."
+                  >
+                    {weekDays.map((d) => {
+                      const activities = activitiesFor(d);
+                      const dayTotal = activities.reduce(
+                        (sum, a) => sum + a.minutes,
+                        0,
+                      );
+                      const dailySkills = [
+                        ...new Set(activities.map((a) => a.skill)),
+                      ];
+                      return (
+                        <div className="pl-chart-day" key={d.id}>
+                          <div
+                            className="pl-chart-stack"
+                            style={{
+                              height: `${Math.max(4, (d.totalMinutes / maxDailyMinutes) * 96)}px`,
+                            }}
+                          >
+                            {dailySkills.map((key) => {
+                              const skill = skills[key] || {
+                                label: "Pratique",
+                                color: "#398676",
+                                icon: CalendarDays,
+                              };
+                              const minutes = activities
+                                .filter((a) => a.skill === key)
+                                .reduce((sum, a) => sum + a.minutes, 0);
+                              const validated = d.completed
+                                ? minutes
+                                : activities
+                                    .filter((a) => a.skill === key && a.checked)
+                                    .reduce((sum, a) => sum + a.minutes, 0);
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  className="pl-chart-segment"
+                                  style={
+                                    {
+                                      "--segment-color": skill.color,
+                                      flex: `${minutes} 1 0px`,
+                                      "--validated-share": `${minutes ? (validated / minutes) * 100 : 0}%`,
+                                    } as React.CSSProperties
+                                  }
+                                  title={`${skill.label} · ${formatMinutes(minutes)} prévus · ${formatMinutes(validated)} validés`}
+                                  aria-label={`${WEEKDAYS[weekday(d.dateKey) - 1]}, ${skill.label} : ${formatMinutes(minutes)} prévus, ${formatMinutes(validated)} validés. Afficher cette journée.`}
+                                  aria-pressed={selectedDate === d.dateKey}
+                                  onClick={() => {
+                                    selectDate(d.dateKey);
+                                    setView("today");
+                                  }}
+                                />
+                              );
+                            })}
+                          </div>
+                          <button
+                            className="pl-chart-day-label"
+                            type="button"
+                            aria-pressed={selectedDate === d.dateKey}
+                            onClick={() => {
+                              selectDate(d.dateKey);
+                              setView("today");
+                            }}
+                          >
+                            {WEEKDAYS[weekday(d.dateKey) - 1]}
+                          </button>
                         </div>
-                        <button
-                          className="pl-chart-day-label"
-                          type="button"
-                          aria-pressed={selectedDate === d.dateKey}
-                          onClick={() => {
-                            selectDate(d.dateKey);
-                            setView("today");
-                          }}
-                        >
-                          {WEEKDAYS[weekday(d.dateKey) - 1]}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="pl-chart-legend" aria-label="Compétences">
-                  {weeklySkills.map((key) => (
-                    <span key={key}>
-                      <i
-                        style={{
-                          background: skills[key]?.color || "var(--green)",
-                        }}
-                      />
-                      {skills[key]?.label || "Pratique"}
-                    </span>
-                  ))}
-                </div>
-                <p className="pl-chart-caption">
-                  Gris : temps prévu. Couleur : activités validées. Une nouvelle
-                  séance commence à zéro.
-                </p>
-                <small>
-                  {formatMinutes(weeklyDone)} validées cette semaine
-                </small>
-              </section>
-              <section className="pl-panel">
-                <span className="pl-kicker">VOTRE PRATIQUE</span>
-                <h3>Vos compétences</h3>
-                <p className="pl-muted">Pratique cumulée · programme complet</p>
-                <p className="pl-skill-summary">
-                  {done === 0
-                    ? "Vos activités validées feront progresser ces barres."
-                    : `${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
-                </p>
-                <div className="pl-skills">
-                  {Object.entries(skillMinutes).map(([key, value]) => (
-                    <div
-                      key={key}
-                      style={
-                        {
-                          "--skill-color": skills[key]?.color || "var(--green)",
-                        } as React.CSSProperties
-                      }
-                    >
-                      <span>
+                      );
+                    })}
+                  </div>
+                  <div className="pl-chart-legend" aria-label="Compétences">
+                    {weeklySkills.map((key) => (
+                      <span key={key}>
                         <i
                           style={{
                             background: skills[key]?.color || "var(--green)",
                           }}
                         />
                         {skills[key]?.label || "Pratique"}
-                        <strong>
-                          {formatMinutes(value.completed)}{" "}
-                          <small>/ {formatMinutes(value.planned)}</small>
-                        </strong>
                       </span>
-                      <progress
-                        max={Math.max(1, value.planned)}
-                        value={value.completed}
+                    ))}
+                  </div>
+                  <p className="pl-chart-caption">
+                    Gris : temps prévu. Couleur : activités validées. Une
+                    nouvelle séance commence à zéro.
+                  </p>
+                  <small>
+                    {formatMinutes(weeklyDone)} validées cette semaine
+                  </small>
+                </section>
+                <section className="pl-panel">
+                  <span className="pl-kicker">VOTRE PRATIQUE</span>
+                  <h3>Vos compétences</h3>
+                  <p className="pl-muted">
+                    Pratique cumulée · programme complet
+                  </p>
+                  <p className="pl-skill-summary">
+                    {done === 0
+                      ? "Vos activités validées feront progresser ces barres."
+                      : `${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
+                  </p>
+                  <div className="pl-skills">
+                    {Object.entries(skillMinutes).map(([key, value]) => (
+                      <div
+                        key={key}
                         style={
                           {
-                            "--progress-color":
+                            "--skill-color":
                               skills[key]?.color || "var(--green)",
                           } as React.CSSProperties
                         }
-                        aria-label={`${skills[key]?.label || key} : ${value.completed} minutes validées sur ${value.planned} prévues`}
-                      />
-                    </div>
-                  ))}
-                </div>
-                <p className="pl-chart-caption" style={{ marginTop: 14 }}>
-                  Les barres suivent le temps de pratique validé, pas un niveau
-                  de maîtrise. Elles restent cumulatives quand vous changez de
-                  semaine.
-                </p>
-              </section>
-              <section className="pl-panel pl-milestone">
-                <Target size={24} />
-                <span className="pl-kicker">PROCHAINE ÉTAPE</span>
-                <h3>
-                  {milestone
-                    ? `Semaine ${milestone.week}`
-                    : nextDay
-                      ? formatDate(nextDay.dateKey)
-                      : "Consolider vos acquis"}
-                </h3>
-                <p>
-                  {milestone?.label ||
-                    nextDay?.themeLabel ||
-                    "Reprenez vos notes et identifiez les compétences à approfondir."}
-                </p>
-                {nextDay && (
-                  <button
-                    className="pl-text-button"
-                    onClick={() => {
-                      selectDate(nextDay.dateKey);
-                      setView("week");
-                    }}
-                  >
-                    Voir la prochaine séance
-                    <ArrowRight size={14} />
-                  </button>
-                )}
-              </section>
-            </aside>
+                      >
+                        <span>
+                          <i
+                            style={{
+                              background: skills[key]?.color || "var(--green)",
+                            }}
+                          />
+                          {skills[key]?.label || "Pratique"}
+                          <strong>
+                            {formatMinutes(value.completed)}{" "}
+                            <small>/ {formatMinutes(value.planned)}</small>
+                          </strong>
+                        </span>
+                        <progress
+                          max={Math.max(1, value.planned)}
+                          value={value.completed}
+                          style={
+                            {
+                              "--progress-color":
+                                skills[key]?.color || "var(--green)",
+                            } as React.CSSProperties
+                          }
+                          aria-label={`${skills[key]?.label || key} : ${value.completed} minutes validées sur ${value.planned} prévues`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="pl-chart-caption" style={{ marginTop: 14 }}>
+                    Les barres suivent le temps de pratique validé, pas un
+                    niveau de maîtrise. Elles restent cumulatives quand vous
+                    changez de semaine.
+                  </p>
+                </section>
+                <section className="pl-panel pl-milestone">
+                  <Target size={24} />
+                  <span className="pl-kicker">PROCHAINE ÉTAPE</span>
+                  <h3>
+                    {milestone
+                      ? `Semaine ${milestone.week}`
+                      : nextDay
+                        ? formatDate(nextDay.dateKey)
+                        : "Consolider vos acquis"}
+                  </h3>
+                  <p>
+                    {milestone?.label ||
+                      nextDay?.themeLabel ||
+                      "Reprenez vos notes et identifiez les compétences à approfondir."}
+                  </p>
+                  {nextDay && (
+                    <button
+                      className="pl-text-button"
+                      onClick={() => {
+                        selectDate(nextDay.dateKey);
+                        setView("week");
+                      }}
+                    >
+                      Voir la prochaine séance
+                      <ArrowRight size={14} />
+                    </button>
+                  )}
+                </section>
+              </aside>
+            )}
           </div>
           <p className="pl-footnote">
             Les minutes validées correspondent aux activités cochées, pas à une
@@ -892,24 +941,26 @@ export default function ScheduleView({
                       <Play size={15} fill="currentColor" /> Reprendre
                     </button>
                   )}
-                  <button
-                    className="pl-icon-button pl-history-regenerate"
-                    disabled={pending}
-                    aria-label={`Régénérer les séances de ${s.title}`}
-                    title="Régénérer les séances non validées"
-                    onClick={() => void regenerate(s)}
-                  >
-                    <RefreshCw size={16} />
-                  </button>
-                  <button
+                  <ScheduleRegenerate
+                    compact
+                    totalDays={s.totalDays}
+                    id={s.id}
+                    title={s.title}
+                    onApplied={(count) => {
+                      setNotice(`${count} séances régénérées.`);
+                      setModal(null);
+                      router.refresh();
+                    }}
+                  />
+                  <TooltipButton
+                    tooltip="Supprimer ce programme"
                     className="pl-icon-button pl-history-delete"
                     disabled={pending}
                     aria-label={`Supprimer ${s.title}`}
-                    title="Supprimer ce programme"
                     onClick={() => void remove(s.id, s.title)}
                   >
                     <X size={17} />
-                  </button>
+                  </TooltipButton>
                 </div>
               </article>
             ))
@@ -932,7 +983,7 @@ export default function ScheduleView({
           </p>
           <label className="pl-field">
             Temps par jour d’étude
-            <select
+            <VisualSelect
               aria-label="Temps par jour d’étude"
               value={hours}
               disabled={pending}
@@ -943,7 +994,7 @@ export default function ScheduleView({
                   {formatMinutes(h * 60)}
                 </option>
               ))}
-            </select>
+            </VisualSelect>
           </label>
           <h3>Mes jours d’étude</h3>
           <WeekdayPicker
@@ -968,8 +1019,9 @@ export default function ScheduleView({
                 au rythme de {formatMinutes(hours * 60)} par jour maximum.
               </p>
               <small>
-                La date est prolongée si nécessaire. Aucune surcharge n’est
-                ajoutée à demain.
+                {schedule?.planMode === "goal"
+                  ? `La date cible est conservée. ${formatMinutes(preview.uncoveredMinutes || 0)} restent à programmer après cette date.`
+                  : "La date est prolongée si nécessaire. Aucune surcharge n’est ajoutée à demain."}
               </small>
             </div>
           )}

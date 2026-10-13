@@ -407,10 +407,11 @@ export default function SpeakingLessonSession({
                     {evaluation.score}
                     <small>/10</small>
                   </b>
-                  <span>{evaluation.cefrEstimated}</span>
+                  <span>{evaluation.cefrEstimated} · contenu estimé</span>
                 </div>
               </div>
               <p className="speaking-verdict">{evaluation.verdict}</p>
+              <p className="small muted">Retour sur la transcription · score pédagogique /10. La prononciation et le niveau oral global ne sont pas évalués ici.</p>
               <div className="speaking-feedback-columns">
                 <div>
                   <h3>

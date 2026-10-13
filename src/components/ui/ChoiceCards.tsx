@@ -1,0 +1,52 @@
+"use client";
+import { Check } from "lucide-react";
+import s from "./ChoiceCards.module.css";
+import type { ReactNode } from "react";
+
+export default function ChoiceCards<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+  compact = false,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; detail?: string; icon?: ReactNode }[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <fieldset className={s.group} disabled={disabled}>
+      <legend>{label}</legend>
+      <div className={compact ? s.chips : s.cards}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={value === option.value}
+            className={`${s.choice} ${value === option.value ? s.selected : ""}`}
+            onClick={() => onChange(option.value)}
+          >
+            {option.icon && (
+              <span aria-hidden="true" className={s.optionIcon}>
+                {option.icon}
+              </span>
+            )}
+            {!compact && (
+              <span className={s.indicator} aria-hidden="true">
+                {value === option.value && <Check size={13} />}
+              </span>
+            )}
+            <span className={s.copy}>
+              <b>{option.label}</b>
+              {option.detail && <small>{option.detail}</small>}
+            </span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

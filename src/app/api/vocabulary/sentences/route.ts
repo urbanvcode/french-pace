@@ -11,6 +11,6 @@ export async function POST(request: Request) {
     const word = await db.vocabularyItem.findUniqueOrThrow({ where: { id: body.id } });
     const prompt = `Crée cinq nouvelles phrases françaises naturelles qui emploient correctement ${JSON.stringify(word.french)}, niveau ${word.cefrLevel}. Varie les personnes, les temps ou les constructions quand c'est pertinent. Chaque phrase a une traduction anglaise masquée et une note française qui explique l'usage exact. Retourne uniquement un JSON conforme à ${JSON.stringify(z.toJSONSchema(schema))}. Contexte connu : ${JSON.stringify(word.contextSentence)}.`;
     if (body.provider === "manual" && !body.response) return Response.json({ prompt });
-    return Response.json(schema.parse(parseJson(body.response ?? await generate(body.provider, prompt))));
+    return Response.json(schema.parse(parseJson(body.response ?? await generate(body.provider, prompt, { task: "simple-examples" }))));
   } catch (error) { return failure(error); }
 }

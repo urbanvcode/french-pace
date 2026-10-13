@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const prompt = `Écris exactement trois nouvelles phrases naturelles en français, niveau ${topic.level}, sur le thème « ${topic.title} ». Chaque phrase doit utiliser au moins un mot ou groupe de mots de cette liste (garde les formes correctes selon le contexte) : ${terms.join(", ")}. Évite de reprendre ou paraphraser ces exemples déjà vus : ${avoidExamples.join(" | ")}. Les phrases doivent être différentes les unes des autres, utiles dans la vie réelle, sans liste de mots ni phrase artificielle. Donne une traduction anglaise fidèle. Retourne uniquement ce JSON : {"examples":[{"french":"...","english":"..."},{"french":"...","english":"..."},{"french":"...","english":"..."}]}`;
       if (input.provider === "manual" && !input.response) return Response.json({ prompt });
       const schema = z.object({ examples: z.array(z.object({ french: z.string().trim().min(8).max(240), english: z.string().trim().min(5).max(300) })).length(3) });
-      const generated = schema.parse(parseJson(input.response ?? await generate(input.provider, prompt)));
+      const generated = schema.parse(parseJson(input.response ?? await generate(input.provider, prompt, { task: "study-content" })));
       const normalizedTerms = terms.map((term) => term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3 && !["une", "les", "des", "aux", "avec", "dans", "pour", "sous", "sur", "chez", "entre"].includes(word)));
       const examples = generated.examples.map((example) => ({ ...example, audio: example.french }));
       if (examples.some((example) => {

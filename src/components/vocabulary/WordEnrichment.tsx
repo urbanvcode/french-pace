@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { post, ManualExchange, ErrorMessage } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { Loader2, Sparkles, X } from "lucide-react";
+import VocabularyProgress from "./VocabularyProgress";
 
 export default function WordEnrichment({
   id,
@@ -24,17 +25,41 @@ export default function WordEnrichment({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
 
+  const [draftId, setDraftId] = useState<string | undefined>();
+  const [progress, setProgress] = useState<{
+    preparedWords?: number;
+    preparedFamilies?: number;
+  }>({});
   async function run() {
     setBusy(true);
     setError("");
     try {
-      const r = await post("/api/vocabulary/enrich", {
+      let r = await post("/api/vocabulary/enrich", {
         id,
         provider,
+        onlyIfIncomplete: true,
+        draftId,
         response: response || undefined,
       });
-      if (r.prompt) setPrompt(r.prompt);
-      else {
+      while (r.draftId && !r.ready && !r.prompt) {
+        setProgress(r);
+        setDraftId(r.draftId);
+        r = await post("/api/vocabulary/enrich", {
+          id,
+          provider,
+          onlyIfIncomplete: true,
+          draftId: r.draftId,
+        });
+      }
+      if (r.draftId) setDraftId(r.draftId);
+      setProgress(r);
+      if (r.prompt) {
+        setPrompt(r.prompt);
+        setResponse("");
+      } else {
+        setDraftId(undefined);
+        setPrompt("");
+        setResponse("");
         setOpen(false);
         onComplete?.(r.details);
         router.refresh();
@@ -50,10 +75,28 @@ export default function WordEnrichment({
     <div
       style={
         compact
-          ? { display: "inline-flex", alignItems: "center", margin: 0 }
+          ? {
+              display: "inline-flex",
+              flexDirection: busy ? "column" : "row",
+              alignItems: busy ? "stretch" : "center",
+              gap: 8,
+              margin: 0,
+            }
           : { marginTop: 14 }
       }
     >
+      {busy && (
+        <VocabularyProgress
+          busy
+          words={progress.preparedWords}
+          families={progress.preparedFamilies}
+          label={
+            regenerate
+              ? "Actualisation de la fiche et de sa famille…"
+              : "Préparation de la fiche et de sa famille…"
+          }
+        />
+      )}
       {!open ? (
         <button
           className={

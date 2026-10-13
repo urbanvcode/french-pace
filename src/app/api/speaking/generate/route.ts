@@ -1,3 +1,4 @@
+import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -83,13 +84,15 @@ export async function POST(req: Request) {
           "opinion",
         ]),
         level: cefr,
-        theme: z.string().trim().min(2).max(180),
+        theme: z.string().trim().max(180).default(""),
         instructions: z.string().trim().max(4000).optional(),
         lessonId: z.string().optional(),
         provider: z.enum(providers).default("manual"),
         response: z.string().max(200000).optional(),
       })
       .parse(await jsonBody(req));
+    const allowed = b.exam === "tcf" ? ["task1", "task2", "task3"] : b.exam === "tef" ? ["sectionA", "sectionB"] : ["dialogue", "opinion"];
+    if (!allowed.includes(b.task)) throw new Error("Cette tâche ne correspond pas au parcours choisi.");
 
     const prompt = `Tu es un concepteur pédagogique d'expression orale pour ${b.exam === "tcf" ? "le TCF Canada" : b.exam === "tef" ? "le TEF Canada" : "le français général"}.
 Génère une séance orale complète, réaliste et calibrée précisément au niveau demandé. Respecte le format sélectionné sans le mélanger avec celui d'un autre examen.
@@ -98,7 +101,7 @@ Paramètres de génération :
 - Examen : ${b.exam.toUpperCase()}
 - Tâche/Section : ${b.task}
 - Niveau CECRL visé : ${b.level}
-- Thématique souhaitée : ${b.theme}
+- ${lessonThemeInstruction(b.theme)}
 ${b.instructions ? `Consigne du programme à respecter : ${b.instructions}` : ""}
 
 Spécifications selon l'examen :
@@ -185,6 +188,9 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
       }
     }
 
+    const timings = b.exam === "tcf" ? b.task === "task1" ? [0, 2] : b.task === "task2" ? [2, 3.5] : [0, 4.5] : b.exam === "tef" ? [0, b.task === "sectionA" ? 5 : 10] : [1, b.task === "dialogue" ? 3 : 4];
+    result.prepMinutes = timings[0];
+    result.speakMinutes = timings[1];
     const coachPack = {
       tips: result.tips,
       continuationTopics: result.continuationTopics,

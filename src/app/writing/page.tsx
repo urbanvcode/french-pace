@@ -4,6 +4,7 @@ import SkillLibrary from "@/components/SkillLibrary";
 import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import { Check, FilePenLine, PenLine, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function Writing({
   searchParams: Promise<{ lesson?: string; prompt?: string; mode?: string }>;
 }) {
   const search = await searchParams;
+  const examItems = await getExamLibraryItems("writing");
   const [prompts, history, total] = await Promise.all([
     db.writingPrompt.findMany({
       where: {
@@ -91,39 +93,42 @@ export default async function Writing({
       {!showExercise && (
         <SkillLibrary
           skill="writing"
-          totalLabel={`exercice${prompts.length !== 1 ? "s" : ""}`}
-          items={prompts.map((prompt) => ({
-            id: prompt.id,
-            title: prompt.title,
-            href: `/writing?prompt=${prompt.id}`,
-            label:
-              prompt.examType === "general"
-                ? "Français général"
-                : `${prompt.examType.toUpperCase()} Canada`,
-            exam:
-              prompt.examType === "general"
-                ? "Français général"
-                : `${prompt.examType.toUpperCase()} Canada`,
-            task: prompt.promptType.includes("task1")
-              ? "Tâche 1"
-              : prompt.promptType.includes("task2")
-                ? "Tâche 2"
-                : prompt.promptType.includes("task3")
-                  ? "Tâche 3"
-                  : prompt.promptType.includes("sectionA")
-                    ? "Section A"
-                    : prompt.promptType.includes("sectionB")
-                      ? "Section B"
-                      : prompt.promptType.includes("email")
-                        ? "Courriel"
-                        : prompt.promptType.includes("summary")
-                          ? "Synthèse"
-                          : "Opinion",
-            searchText: `${prompt.examType} ${prompt.promptType.replaceAll("_", " ")}`,
-            level: prompt.targetCefr,
-            detail: `${prompt.minWords ?? prompt.suggestedWords}${prompt.maxWords ? `–${prompt.maxWords}` : "+"} mots`,
-            createdAt: prompt.createdAt,
-          }))}
+          totalLabel="exercices et épreuves"
+          items={[
+            ...examSkillItems(examItems),
+            ...prompts.map((prompt) => ({
+              id: prompt.id,
+              title: prompt.title,
+              href: `/writing?prompt=${prompt.id}`,
+              label:
+                prompt.examType === "general"
+                  ? "Français général"
+                  : `${prompt.examType.toUpperCase()} Canada`,
+              exam:
+                prompt.examType === "general"
+                  ? "Français général"
+                  : `${prompt.examType.toUpperCase()} Canada`,
+              task: prompt.promptType.includes("task1")
+                ? "Tâche 1"
+                : prompt.promptType.includes("task2")
+                  ? "Tâche 2"
+                  : prompt.promptType.includes("task3")
+                    ? "Tâche 3"
+                    : prompt.promptType.includes("sectionA")
+                      ? "Section A"
+                      : prompt.promptType.includes("sectionB")
+                        ? "Section B"
+                        : prompt.promptType.includes("email")
+                          ? "Courriel"
+                          : prompt.promptType.includes("summary")
+                            ? "Synthèse"
+                            : "Opinion",
+              searchText: `${prompt.examType} ${prompt.promptType.replaceAll("_", " ")}`,
+              level: prompt.targetCefr,
+              detail: `${prompt.minWords ?? prompt.suggestedWords}${prompt.maxWords ? `–${prompt.maxWords}` : "+"} mots`,
+              createdAt: prompt.createdAt,
+            })),
+          ]}
         />
       )}
 

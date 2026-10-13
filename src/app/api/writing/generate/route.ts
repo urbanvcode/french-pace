@@ -16,13 +16,15 @@ export async function POST(req: Request) {
         exam: z.enum(["tcf", "tef", "general"]),
         task: z.string().trim().min(1).max(30),
         level: cefr,
-        theme: z.string().trim().min(2).max(180),
+        theme: z.string().trim().max(180).default(""),
         instructions: z.string().trim().max(4000).optional(),
         lessonId: z.string().optional(),
         provider: z.enum(providers).default("manual"),
         response: z.string().max(200000).optional(),
       })
       .parse(await jsonBody(req));
+    const allowed = b.exam === "tcf" ? ["task1", "task2", "task3"] : b.exam === "tef" ? ["sectionA", "sectionB"] : ["opinion", "email", "summary"];
+    if (!allowed.includes(b.task)) throw new Error("Cette tâche ne correspond pas au parcours choisi.");
     const source = b.lessonId
       ? await db.lesson.findUniqueOrThrow({ where: { id: b.lessonId } })
       : null;
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
     const result = generatedWritingSchema.parse(
-      parseJson(b.response ?? (await generate(b.provider, prompt))),
+      parseJson(b.response ?? (await generate(b.provider, prompt, { task: "writing-assistance" }))),
     );
     const bounds = writingBounds(b.exam, b.task);
     const saved = await db.writingPrompt.create({

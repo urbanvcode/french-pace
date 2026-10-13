@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import {
   useCallback,
   useEffect,
@@ -27,6 +29,7 @@ import {
 } from "lucide-react";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import WordCard from "./WordCard";
+import CardUpdates from "./CardUpdates";
 import { wordDetailsSchema } from "@/lib/vocabulary";
 
 type LibraryView = "cards" | "list";
@@ -540,16 +543,19 @@ export default function CustomVocabularyLists({
                         </span>
                       </span>
                     </span>
-                    <ArrowRight className="series-library-arrow" size={16} />
                   </button>
+                  <div className="series-collection-actions">
+                  <CardUpdates count={item.wordCount} listId={item.id} iconOnly onComplete={() => { if (selectedListId === item.id) void loadDetail(item.id); }} />
                   <button
                     type="button"
-                    className="series-delete-button"
+                    className="series-delete-button app-tooltip-trigger"
+                    data-tooltip="Supprimer cette liste"
                     aria-label={`Supprimer la liste ${item.name}`}
                     onClick={() => void deleteList(item)}
                   >
                     <Trash2 size={15} />
                   </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -652,9 +658,10 @@ export default function CustomVocabularyLists({
                   >
                     <X size={19} />
                   </button>
-                  <span className="vocabulary-series-count">
+                  <div className="vocabulary-series-count">
                     <Layers3 size={16} /> {detail.wordCount} mots
-                  </span>
+                    <div className="series-count-refresh"><CardUpdates count={detail.wordCount} listId={detail.id} iconOnly onComplete={() => void loadDetail(detail.id)} /></div>
+                  </div>
                 </header>
                 <div
                   className={`custom-list-dialog-body ${detailMode === "view" ? "view" : "edit"}`}
@@ -962,14 +969,14 @@ export default function CustomVocabularyLists({
             <div className="custom-word-picker-filters">
               <label>
                 <span>Catégorie</span>
-                <select
+                <VisualSelect
                   value={dictionaryFilters.pos}
                   onChange={(event) =>
                     setDictionaryFilters((current) => ({
                       ...current,
                       pos: event.target.value,
                     }))
-                  }
+                  } aria-label="Catégorie"
                 >
                   <option value="">Toutes</option>
                   <option value="nom">Noms</option>
@@ -978,18 +985,18 @@ export default function CustomVocabularyLists({
                   <option value="adverbe">Adverbes</option>
                   <option value="connecteur">Connecteurs</option>
                   <option value="locution">Locutions</option>
-                </select>
+                </VisualSelect>
               </label>
               <label>
                 <span>Niveau</span>
-                <select
+                <VisualSelect
                   value={dictionaryFilters.level}
                   onChange={(event) =>
                     setDictionaryFilters((current) => ({
                       ...current,
                       level: event.target.value,
                     }))
-                  }
+                  } aria-label="Niveau"
                 >
                   <option value="">Tous</option>
                   {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map(
@@ -999,41 +1006,41 @@ export default function CustomVocabularyLists({
                       </option>
                     ),
                   )}
-                </select>
+                </VisualSelect>
               </label>
               <label>
                 <span>Favoris</span>
-                <select
+                <VisualSelect
                   value={dictionaryFilters.favorite}
                   onChange={(event) =>
                     setDictionaryFilters((current) => ({
                       ...current,
                       favorite: event.target.value,
                     }))
-                  }
+                  } aria-label="Favoris"
                 >
                   <option value="">Tous</option>
                   <option value="1">Favoris seulement</option>
                   <option value="0">Sans favoris</option>
-                </select>
+                </VisualSelect>
               </label>
               <label>
                 <span>Trier</span>
-                <select
+                <VisualSelect
                   value={dictionaryFilters.sort}
                   onChange={(event) =>
                     setDictionaryFilters((current) => ({
                       ...current,
                       sort: event.target.value,
                     }))
-                  }
+                  } aria-label="Trier"
                 >
                   <option value="az">A → Z</option>
                   <option value="za">Z → A</option>
                   <option value="newest">Plus récents</option>
                   <option value="oldest">Plus anciens</option>
                   <option value="favorites">Favoris d’abord</option>
-                </select>
+                </VisualSelect>
               </label>
               <button
                 type="button"

@@ -112,7 +112,7 @@ Retourne UNIQUEMENT du JSON valide respectant rigoureusement ce schéma :
   "grammarRuleTip": "N'oubliez pas que le participe passé seul n'indique pas le passé composé : il faut toujours l'auxiliaire 'avoir' ou 'être'."
 }`;
 
-    const raw = await generate(b.provider, prompt);
+    const raw = await generate(b.provider, prompt, { task: "writing-correction" });
     const parsed = evaluationSchema.parse(parseJson(raw));
     return Response.json(parsed);
   } catch (err) {

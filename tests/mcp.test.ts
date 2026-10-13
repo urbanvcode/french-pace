@@ -14,10 +14,21 @@ test(
       command: process.execPath,
       args: [
         path.resolve("node_modules/tsx/dist/cli.mjs"),
+        "--tsconfig",
+        path.resolve("tsconfig.json"),
         path.resolve("scripts/mcp-server.ts"),
       ],
       stderr: "pipe",
       cwd: tmpdir(),
+      env: {
+        NODE_ENV: "test",
+        ...(process.env.FRENCHPREP_TEST_DATABASE_URL
+          ? {
+              FRENCHPREP_TEST_DATABASE_URL:
+                process.env.FRENCHPREP_TEST_DATABASE_URL,
+            }
+          : {}),
+      },
     });
     const client = new Client({ name: "frenchprep-test", version: "1.0.0" });
     let lessonId: string | undefined;

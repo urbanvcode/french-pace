@@ -1,15 +1,17 @@
 "use client";
 
+import TooltipButton from "@/components/ui/TooltipButton";
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
-  ArrowRight,
+  Brain,
   Check,
   CheckCircle2,
-  ChevronDown,
   Copy,
-  Languages,
   Lightbulb,
+  SlidersHorizontal,
+  History,
   ListTree,
   Pencil,
   RefreshCw,
@@ -18,53 +20,56 @@ import {
 import type { WritingPrompt } from "@prisma/client";
 import {
   assistResultSchema,
+  assistCopyText,
   type AssistAction,
   type AssistVersion,
 } from "@/lib/writing/assistance";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import s from "./WritingAssistance.module.css";
+import WritingIdeas from "./WritingIdeas";
+import WritingPlan from "./WritingPlan";
+import WritingExample from "./WritingExample";
+import WritingTranslation from "./WritingTranslation";
+import { parseWritingBrief } from "@/lib/writing/presentation";
+import WritingFormulas from "./WritingFormulas";
+import { ACTIVITY_AID_VERSION } from "@/lib/writing/activity-assistance";
 
 type Tab = "brief" | AssistAction;
-const tabOrder: Tab[] = ["brief", "ideas", "outline", "model_answer"];
+const tabOrder: Tab[] = [
+  "brief",
+  "ideas",
+  "outline",
+  "model_answer",
+  "formulas",
+];
 const tabLabels: Record<Tab, string> = {
   brief: "Consigne",
   ideas: "Idées",
   outline: "Plan",
   model_answer: "Exemple",
+  formulas: "Formules",
 };
 const tabDescriptions: Record<AssistAction, string> = {
   ideas: "Des pistes pour trouver vos propres arguments.",
   outline: "Une structure claire pour organiser votre réponse.",
   model_answer: "Un exemple à comprendre, puis à reformuler.",
+  formulas:
+    "Des expressions et des structures à retenir, adaptées à cette consigne.",
 };
 const tabIcons = {
   brief: BookOpen,
   ideas: Lightbulb,
   outline: ListTree,
   model_answer: Sparkles,
+  formulas: Brain,
 };
 const tabIds: Record<Tab, string> = {
   brief: "writing-assistance-tab-brief",
   ideas: "writing-assistance-tab-ideas",
   outline: "writing-assistance-tab-outline",
   model_answer: "writing-assistance-tab-model_answer",
+  formulas: "writing-assistance-tab-formulas",
 };
-
-function splitInstructions(instructions: string) {
-  const paragraphs = instructions
-    .split(/\n+/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-  const scene = paragraphs.shift() || instructions;
-  const requirements = paragraphs.filter(
-    (paragraph) =>
-      !(
-        /^dans votre (?:message|texte|réponse)\b/i.test(paragraph) &&
-        /:\s*$/.test(paragraph)
-      ),
-  );
-  return { scene, requirements };
-}
 
 function formatEnglishInstructions(instructions: string) {
   const normalized = instructions.replace(/\r\n?/g, "\n").trim();
@@ -117,13 +122,35 @@ export default function WritingAssistance({
   provider,
   ready,
   onUse,
+  activityMode = false,
+  briefContent,
+  hideHelp = false,
 }: {
   task: WritingPrompt;
   text: string;
   provider: string;
   ready: boolean;
   onUse: (text: string) => void;
+  activityMode?: boolean;
+  briefContent?: import("react").ReactNode;
+  hideHelp?: boolean;
 }) {
+  const visibleTabs: Tab[] = activityMode && hideHelp ? ["brief"] : tabOrder;
+  const labels: Record<Tab, string> = activityMode
+    ? { ...tabLabels, ideas: "Pistes", outline: "Étapes" }
+    : tabLabels;
+  const descriptions = activityMode
+    ? {
+        ideas:
+          "Des situations et des formulations pour réemployer la notion ciblée.",
+        outline:
+          "Les étapes adaptées au dialogue, à la reformulation ou à la tâche demandée.",
+        model_answer:
+          "Une réponse commentée qui montre comment atteindre l’objectif de cette pratique.",
+        formulas:
+          "Des constructions et des combinaisons de mots à réutiliser, avec leurs limites.",
+      }
+    : tabDescriptions;
   const [tab, setTab] = useState<Tab>("brief");
   const [versions, setVersions] = useState<AssistVersion[]>([]);
   const [versionId, setVersionId] = useState("");
@@ -131,9 +158,10 @@ export default function WritingAssistance({
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [refinement, setRefinement] = useState("");
-  const [annotated, setAnnotated] = useState(false);
+  const [utility, setUtility] = useState<"tips" | "refine" | "saved" | null>(
+    null,
+  );
   const [copied, setCopied] = useState(false);
-  const [englishOpen, setEnglishOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const inFlight = useRef(false);
   const live = useRef(true);
@@ -212,7 +240,12 @@ export default function WritingAssistance({
 
   const available = versions.filter((item) => item.action === tab);
   const version =
-    available.find((item) => item.id === versionId) || available[0];
+    available.find((item) => item.id === versionId) ||
+    (activityMode
+      ? available.find(
+          (item) => item.result.activityContextVersion === ACTIVITY_AID_VERSION,
+        )
+      : available[0]);
   const content = version?.result;
 
   async function generate(refresh = false) {
@@ -258,6 +291,7 @@ export default function WritingAssistance({
   }
 
   function selectTab(next: Tab) {
+    setUtility(null);
     setTab(next);
     setVersionId("");
     setRefinement("");
@@ -265,7 +299,12 @@ export default function WritingAssistance({
     setCopied(false);
   }
 
-  const { scene, requirements } = splitInstructions(task.instructions);
+  const {
+    scene,
+    task: taskText,
+    requirements,
+    lengthNotes,
+  } = parseWritingBrief(task.instructions);
   const englishBrief = task.englishInstructions
     ? formatEnglishInstructions(task.englishInstructions)
     : null;
@@ -274,30 +313,45 @@ export default function WritingAssistance({
 
   return (
     <section className={s.guide} aria-label="Consigne et aides de rédaction">
-      <header className={s.guideHeader}>
-        <div className={s.kicker}>
-          <span>ATELIER D’ÉCRITURE</span>
-          <span className={s.level}>{task.targetCefr}</span>
-        </div>
-        <p className={s.taskTitle}>{task.title}</p>
-      </header>
+      {!activityMode && (
+        <header className={s.guideHeader}>
+          <div className={s.kicker}>
+            <span>ATELIER D’ÉCRITURE</span>
+            <span className={s.level}>{task.targetCefr}</span>
+          </div>
+          <p className={s.taskTitle}>
+            <InteractiveText text={task.title} />
+          </p>
+        </header>
+      )}
 
       <div className={s.tabs} role="tablist" aria-label="Aides de rédaction">
-        {tabOrder.map((key, index) => {
+        {visibleTabs.map((key, index) => {
           const Icon = tabIcons[key];
           const isSaved =
-            key !== "brief" && versions.some((item) => item.action === key);
+            key !== "brief" &&
+            versions.some(
+              (item) =>
+                item.action === key &&
+                (!activityMode ||
+                  item.result.activityContextVersion === ACTIVITY_AID_VERSION),
+            );
           return (
-            <button
+            <TooltipButton
               key={key}
               ref={(element) => {
                 tabRefs.current[index] = element;
               }}
               className={s.tab}
+              tooltip={
+                activityMode && key !== "brief"
+                  ? `${labels[key]} · ${descriptions[key]}`
+                  : labels[key]
+              }
               id={tabIds[key]}
               type="button"
               role="tab"
-              aria-label={tabLabels[key]}
+              aria-label={labels[key]}
               aria-selected={tab === key}
               aria-controls="writing-assistance-panel"
               onClick={() => selectTab(key)}
@@ -309,32 +363,51 @@ export default function WritingAssistance({
                 )
                   return;
                 event.preventDefault();
-                const current = tabOrder.indexOf(key);
+                const current = visibleTabs.indexOf(key);
                 const nextIndex =
                   event.key === "Home"
                     ? 0
                     : event.key === "End"
-                      ? tabOrder.length - 1
+                      ? visibleTabs.length - 1
                       : (current +
                           (event.key === "ArrowRight"
                             ? 1
-                            : tabOrder.length - 1)) %
-                        tabOrder.length;
-                const next = tabOrder[nextIndex];
+                            : visibleTabs.length - 1)) %
+                        visibleTabs.length;
+                const next = visibleTabs[nextIndex];
                 tabRefs.current[nextIndex]?.focus();
                 selectTab(next);
               }}
             >
-              <Icon size={17} aria-hidden="true" />
-              <span>{tabLabels[key]}</span>
+              <Icon size={19} aria-hidden="true" />
               {isSaved && (
                 <span className={s.savedDot} title="Version enregistrée" />
               )}
-            </button>
+            </TooltipButton>
           );
         })}
       </div>
 
+      {activityMode && tab !== "brief" && !version && available.length > 0 && (
+        <details className={s.originalBrief}>
+          <summary>Aides précédemment enregistrées</summary>
+          {available.map((item) => (
+            <div key={item.id} className={s.savedVersion}>
+              <span>
+                {item.result.title} · {formatDate(item.createdAt)}
+              </span>
+              <TooltipButton
+                className={s.aidTool}
+                tooltip="Consulter cette aide enregistrée"
+                aria-label={`Consulter : ${item.result.title}`}
+                onClick={() => setVersionId(item.id)}
+              >
+                <History size={17} />
+              </TooltipButton>
+            </div>
+          ))}
+        </details>
+      )}
       <div
         className={s.panel}
         id="writing-assistance-panel"
@@ -342,32 +415,35 @@ export default function WritingAssistance({
         aria-labelledby={tabIds[tab]}
         tabIndex={0}
       >
-        {tab === "brief" ? (
+        {tab === "brief" && briefContent ? (
+          briefContent
+        ) : tab === "brief" ? (
           <>
             <div className={s.briefHeading}>
               <div>
-                <span className={s.sectionLabel}>VOTRE MISSION</span>
+                <span className={s.sectionLabel}>
+                  <InteractiveText text="VOTRE MISSION" />
+                </span>
                 <div className={s.briefTitle}>
-                  <h2>La consigne</h2>
+                  <h2>
+                    <InteractiveText text="La consigne" />
+                  </h2>
                   {task.englishInstructions && (
-                    <button
-                      className={s.languageButton}
-                      type="button"
-                      aria-label={
-                        englishOpen
-                          ? "Masquer la traduction anglaise"
-                          : "Afficher la traduction anglaise"
-                      }
-                      title={
-                        englishOpen
-                          ? "Masquer la traduction anglaise"
-                          : "Traduction anglaise"
-                      }
-                      aria-expanded={englishOpen}
-                      onClick={() => setEnglishOpen((value) => !value)}
-                    >
-                      <Languages size={18} aria-hidden="true" />
-                    </button>
+                    <WritingTranslation className={s.languageButton}>
+                      {englishBrief?.context.map((paragraph, index) => (
+                        <p key={index}>{paragraph}</p>
+                      ))}
+                      {englishBrief?.heading && (
+                        <strong>{englishBrief.heading}</strong>
+                      )}
+                      {!!englishBrief?.requirements.length && (
+                        <ul>
+                          {englishBrief.requirements.map((item, index) => (
+                            <li key={index}>{item}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </WritingTranslation>
                   )}
                 </div>
               </div>
@@ -376,17 +452,33 @@ export default function WritingAssistance({
               </span>
             </div>
             <section className={s.scenario}>
-              <span className={s.sectionLabel}>LA SITUATION</span>
+              <span className={s.sectionLabel}>
+                <InteractiveText text="LA SITUATION" />
+              </span>
               <p lang="fr">
                 <InteractiveText text={scene} />
               </p>
             </section>
+            {taskText && (
+              <section className={s.briefTask}>
+                <strong className={s.fieldLabel}>
+                  <InteractiveText text="Votre tâche" />
+                </strong>
+                <p>
+                  <InteractiveText text={taskText} />
+                </p>
+              </section>
+            )}
             {requirements.length > 0 && (
               <section className={s.requirements}>
                 <header className={s.requirementsHeader}>
                   <div>
-                    <span className={s.sectionLabel}>VOTRE RÉPONSE</span>
-                    <p>Les points à traiter dans votre texte</p>
+                    <span className={s.sectionLabel}>
+                      <InteractiveText text="VOTRE RÉPONSE" />
+                    </span>
+                    <p>
+                      <InteractiveText text="Les points à traiter dans votre texte" />
+                    </p>
                   </div>
                   <span className={s.requirementCount}>
                     {requirements.length}
@@ -404,66 +496,55 @@ export default function WritingAssistance({
                 </ol>
               </section>
             )}
-            {englishOpen && task.englishInstructions && (
-              <aside className={s.translation} lang="en">
-                <span>English translation</span>
-                {englishBrief?.context.map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
-                {englishBrief &&
-                  (englishBrief.heading ||
-                    englishBrief.requirements.length > 0) && (
-                    <section>
-                      {englishBrief.heading && (
-                        <strong>{englishBrief.heading}</strong>
-                      )}
-                      {englishBrief.requirements.length > 0 && (
-                        <ul>
-                          {englishBrief.requirements.map((item, index) => (
-                            <li key={index}>{item}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  )}
-              </aside>
+            {lengthNotes.length > 0 && (
+              <p className={s.learningHint}>
+                <InteractiveText text={lengthNotes.join(" ")} />
+              </p>
             )}
-            <button
-              className={s.checklistButton}
-              type="button"
+            <details className={s.originalBrief}>
+              <summary>Consigne complète</summary>
+              <p>
+                <InteractiveText text={task.instructions} />
+              </p>
+            </details>
+            <TooltipButton
+              className={s.aidTool}
+              tooltip="Vérifier avant d’envoyer"
+              aria-label="Vérifier avant d’envoyer"
               aria-expanded={checklistOpen}
-              onClick={() => setChecklistOpen((value) => !value)}
+              onClick={() => setChecklistOpen(!checklistOpen)}
             >
-              <CheckCircle2 size={18} aria-hidden="true" />
-              <span>
-                <strong>Vérifier avant d’envoyer</strong>
-                <small>Longueur, consigne et relecture</small>
-              </span>
-              <ChevronDown
-                className={checklistOpen ? s.chevronOpen : ""}
-                size={17}
-                aria-hidden="true"
-              />
-            </button>
+              <CheckCircle2 size={19} />
+            </TooltipButton>
             {checklistOpen && (
               <aside className={s.checklist}>
-                <p>À vérifier avant l’envoi</p>
+                <p>
+                  <InteractiveText text="À vérifier avant l’envoi" />
+                </p>
                 <ul>
                   <li>
                     <Check size={15} aria-hidden="true" />
-                    <span>Chaque point de la consigne est traité</span>
+                    <span>
+                      <InteractiveText text="Chaque point de la consigne est traité" />
+                    </span>
                   </li>
                   <li>
                     <Check size={15} aria-hidden="true" />
-                    <span>Le ton correspond au destinataire</span>
+                    <span>
+                      <InteractiveText text="Le ton correspond au destinataire" />
+                    </span>
                   </li>
                   <li>
                     <Check size={15} aria-hidden="true" />
-                    <span>La longueur demandée est respectée</span>
+                    <span>
+                      <InteractiveText text="La longueur demandée est respectée" />
+                    </span>
                   </li>
                   <li>
                     <Check size={15} aria-hidden="true" />
-                    <span>Les accords et l’orthographe sont relus</span>
+                    <span>
+                      <InteractiveText text="Les accords et l’orthographe sont relus" />
+                    </span>
                   </li>
                 </ul>
               </aside>
@@ -473,20 +554,28 @@ export default function WritingAssistance({
           <>
             <header className={s.assistHeading}>
               <div>
-                <span className={s.sectionLabel}>AIDE À LA RÉDACTION</span>
-                <h2>{tabLabels[tab]}</h2>
-                <p>{tabDescriptions[tab]}</p>
+                <span className={s.sectionLabel}>
+                  {activityMode ? "AIDE À LA PRATIQUE" : "AIDE À LA RÉDACTION"}
+                </span>
+                <h2>
+                  <InteractiveText text={labels[tab]} />
+                </h2>
+                <p>
+                  <InteractiveText text={descriptions[tab]} />
+                </p>
               </div>
             </header>
             {!loaded ? (
-              <button
-                className={s.secondaryButton}
+              <TooltipButton
+                className={s.aidTool}
+                tooltip="Charger mes aides enregistrées"
+                aria-label="Charger mes aides enregistrées"
                 onClick={() =>
                   void load().catch((cause) => setError(cause.message))
                 }
               >
-                <RefreshCw size={16} /> Charger mes aides enregistrées
-              </button>
+                <RefreshCw size={18} />
+              </TooltipButton>
             ) : !content ? (
               <div className={s.emptyState}>
                 <span className={s.emptyIcon}>
@@ -503,201 +592,85 @@ export default function WritingAssistance({
                     ? "Commencez par quelques pistes"
                     : tab === "outline"
                       ? "Posez le fil de votre réponse"
-                      : "Voyez un exemple abouti"}
+                      : tab === "formulas"
+                        ? "Retenez les bons réflexes"
+                        : "Voyez un exemple abouti"}
                 </h3>
                 <p>
                   Cette aide restera enregistrée pour cet exercice. Vous pourrez
                   la rouvrir sans lancer une nouvelle génération.
                 </p>
-                <button
-                  className={s.primaryButton}
+                <TooltipButton
+                  className={`${s.aidTool} ${s.generateIcon}`}
+                  tooltip={
+                    busy
+                      ? "Préparation en cours…"
+                      : `Générer ${tab === "ideas" ? "des idées" : tab === "outline" ? "un plan" : tab === "formulas" ? "des formules" : "un exemple"}`
+                  }
+                  aria-label={
+                    busy
+                      ? "Préparation en cours…"
+                      : `Générer ${tab === "ideas" ? "des idées" : tab === "outline" ? "un plan" : tab === "formulas" ? "des formules" : "un exemple"}`
+                  }
                   disabled={busy || !ready}
                   onClick={() => void generate()}
                 >
-                  <Sparkles size={16} />
-                  {busy
-                    ? "Préparation en cours…"
-                    : `Générer ${tab === "ideas" ? "des idées" : tab === "outline" ? "un plan" : "un exemple"}`}
-                </button>
+                  <Sparkles size={21} />
+                </TooltipButton>
                 {!ready && (
                   <small>Choisissez un fournisseur IA pour commencer.</small>
                 )}
               </div>
             ) : (
               <>
-                {tab === "model_answer" ? (
-                  <div className={s.resultHeader}>
-                    <h3 className={s.resultTitle}>{tabLabels[tab]}</h3>
-                    <button
-                      type="button"
-                      className={s.annotationToggle}
-                      aria-label={
-                        annotated
-                          ? "Masquer les repères linguistiques"
-                          : "Afficher les repères linguistiques"
-                      }
-                      title={
-                        annotated
-                          ? "Masquer les repères linguistiques"
-                          : "Afficher les repères linguistiques"
-                      }
-                      aria-pressed={annotated}
-                      onClick={() => setAnnotated((value) => !value)}
-                    >
-                      <BookOpen size={17} aria-hidden="true" />
-                    </button>
-                  </div>
+                {tab === "formulas" ? (
+                  <WritingFormulas key={version?.id} content={content} />
+                ) : tab === "ideas" ? (
+                  <WritingIdeas key={version?.id} content={content} />
                 ) : tab === "outline" ? (
-                  <h3 className={s.resultTitle}>{content.title}</h3>
-                ) : null}
-                {tab === "ideas" ? (
-                  <ol className={s.ideaList}>
-                    {content.content
-                      .split(/\n+/)
-                      .filter(Boolean)
-                      .map((idea, index) => (
-                        <li key={index}>
-                          <span className={s.ideaNumber}>{index + 1}</span>
-                          <p>
-                            <InteractiveText
-                              text={idea.replace(/^\s*\d+[.)]\s*/, "")}
-                            />
-                          </p>
-                        </li>
-                      ))}
-                  </ol>
-                ) : tab === "outline" ? (
-                  content.plan.length > 0 ? (
-                    <ol className={s.planList}>
-                      {content.plan.map((step, index) => (
-                        <li key={index}>
-                          <span className={s.planNumber}>{index + 1}</span>
-                          <div className={s.planStep}>
-                            <h3>{step.title.replace(/^\d+[.)]\s*/, "")}</h3>
-                            <p className={s.planPurpose}>{step.purpose}</p>
-                            <p className={s.planGuidance}>{step.guidance}</p>
-                            {(step.example || step.connectors.length > 0) && (
-                              <details className={s.inlineDetails}>
-                                <summary>Formulation et connecteurs</summary>
-                                {step.example && (
-                                  <blockquote>
-                                    <InteractiveText text={step.example} />
-                                  </blockquote>
-                                )}
-                                {step.connectors.length > 0 && (
-                                  <div className={s.connectorList}>
-                                    {step.connectors.map((item) => (
-                                      <span key={item}>{item}</span>
-                                    ))}
-                                  </div>
-                                )}
-                              </details>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <div className={s.modelText}>
-                      <InteractiveText text={content.content} />
-                    </div>
-                  )
+                  <WritingPlan key={version?.id} content={content} />
                 ) : (
-                  <>
-                    <div
-                      className={`${s.sampleLetter} ${annotated ? s.annotatedLetter : ""}`}
-                    >
-                      {content.content
-                        .split(/\n\s*\n/)
-                        .filter(Boolean)
-                        .map((paragraph, index) => (
-                          <section key={index}>
-                            {annotated && content.analysis.sections[index] && (
-                              <header>
-                                <span>
-                                  {String(index + 1).padStart(2, "0")}
-                                </span>
-                                <div>
-                                  <strong>
-                                    {content.analysis.sections[index].label}
-                                  </strong>
-                                  <p>
-                                    {content.analysis.sections[index].purpose}
-                                  </p>
-                                </div>
-                              </header>
-                            )}
-                            <p>
-                              <InteractiveText
-                                explanationCards
-                                text={paragraph}
-                                connectors={content.analysis.connectors.map(
-                                  (item) => ({
-                                    connector: item.term,
-                                    explanation: item.role,
-                                  }),
-                                )}
-                                highlightConnectors={annotated}
-                                keyWords={content.analysis.importantWords.map(
-                                  (item) => ({
-                                    french: item.term,
-                                    definitionFrench: item.reason,
-                                  }),
-                                )}
-                                highlightKeyWords={annotated}
-                                showKeywordLevelBadge={false}
-                              />
-                            </p>
-                          </section>
-                        ))}
-                    </div>
-                    {annotated && (
-                      <p className={s.annotationHint}>
-                        Sélectionnez un mot repéré pour comprendre son rôle,
-                        puis ouvrez sa fiche de dictionnaire.
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      className={s.draftAction}
+                  <WritingExample key={version?.id} content={content} />
+                )}
+                <div
+                  className={s.aidToolbar}
+                  role="group"
+                  aria-label="Actions de l’aide"
+                >
+                  {tab === "model_answer" && (
+                    <TooltipButton
+                      className={s.aidTool}
+                      tooltip="Retravailler dans mon brouillon"
+                      aria-label="Retravailler dans mon brouillon"
                       onClick={() => onUse(content.content)}
                     >
-                      <span className={s.draftActionIcon}>
-                        <Pencil size={16} aria-hidden="true" />
-                      </span>
-                      <span className={s.draftActionCopy}>
-                        <strong>Retravailler dans mon brouillon</strong>
-                        <small>Partir de cet exemple et le personnaliser</small>
-                      </span>
-                      <ArrowRight size={17} aria-hidden="true" />
-                    </button>
-                  </>
-                )}
-                {content.tips.length > 0 && (
-                  <details className={s.coachTips}>
-                    <summary>
-                      <span>
-                        <Sparkles size={17} aria-hidden="true" />
-                        Conseils du coach
-                      </span>
-                      <small>{content.tips.length} conseils</small>
-                    </summary>
-                    <ul>
-                      {content.tips.map((tip, index) => (
-                        <li key={index}>
-                          <Check size={15} aria-hidden="true" />
-                          <span>{tip}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                <div className={s.footerActions}>
-                  <button
-                    className={s.copyButton}
+                      <Pencil size={19} />
+                    </TooltipButton>
+                  )}
+                  {content.tips.length > 0 && (
+                    <TooltipButton
+                      type="button"
+                      className={s.aidTool}
+                      tooltip="Conseils du coach"
+                      aria-label="Conseils du coach"
+                      aria-expanded={utility === "tips"}
+                      onClick={() =>
+                        setUtility(utility === "tips" ? null : "tips")
+                      }
+                    >
+                      <Lightbulb size={18} />
+                    </TooltipButton>
+                  )}
+                  <TooltipButton
+                    type="button"
+                    className={s.aidTool}
+                    tooltip={copied ? "Copié" : "Copier le texte"}
+                    aria-label={copied ? "Copié" : "Copier le texte"}
                     onClick={async () => {
                       try {
-                        await navigator.clipboard.writeText(content.content);
+                        await navigator.clipboard.writeText(
+                          assistCopyText(content),
+                        );
                         setCopied(true);
                       } catch {
                         setError(
@@ -706,23 +679,55 @@ export default function WritingAssistance({
                       }
                     }}
                   >
-                    <Copy size={17} />
-                    <span>
-                      <strong>{copied ? "Copié" : "Copier le texte"}</strong>
-                    </span>
-                  </button>
-                  <details className={s.refine}>
-                    <summary>
-                      <Sparkles size={17} aria-hidden="true" />
-                      <span>
-                        <strong>Créer ou affiner une version</strong>
-                      </span>
-                      <ChevronDown size={16} aria-hidden="true" />
-                    </summary>
-                    <p>
-                      Une nouvelle version est générée à votre demande. Les
-                      précédentes restent conservées.
-                    </p>
+                    {copied ? <Check size={18} /> : <Copy size={18} />}
+                  </TooltipButton>
+                  <TooltipButton
+                    type="button"
+                    className={s.aidTool}
+                    tooltip="Créer ou affiner une version"
+                    aria-label="Créer ou affiner une version"
+                    aria-expanded={utility === "refine"}
+                    onClick={() =>
+                      setUtility(utility === "refine" ? null : "refine")
+                    }
+                  >
+                    <SlidersHorizontal size={18} />
+                  </TooltipButton>
+                  <TooltipButton
+                    type="button"
+                    className={s.aidTool}
+                    tooltip="Aide enregistrée"
+                    aria-label="Aide enregistrée"
+                    aria-expanded={utility === "saved"}
+                    onClick={() =>
+                      setUtility(utility === "saved" ? null : "saved")
+                    }
+                  >
+                    <History size={18} />
+                  </TooltipButton>
+                </div>
+                {utility === "tips" && (
+                  <section
+                    className={s.utilityPanel}
+                    aria-label="Conseils du coach"
+                  >
+                    <h3>Conseils du coach</h3>
+                    <ul>
+                      {content.tips.map((tip, index) => (
+                        <li key={index}>
+                          <InteractiveText text={tip} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {utility === "refine" && (
+                  <section
+                    className={s.utilityPanel}
+                    aria-label="Créer ou affiner une version"
+                  >
+                    <h3>Créer ou affiner une version</h3>
+                    <p>Les versions précédentes restent conservées.</p>
                     <label>
                       Précisez votre demande (facultatif)
                       <textarea
@@ -733,33 +738,41 @@ export default function WritingAssistance({
                         placeholder="Un ton plus formel, des idées plus simples…"
                       />
                     </label>
-                    <button
-                      className={s.actionLink}
+                    <TooltipButton
+                      className={s.aidTool}
+                      tooltip={
+                        busy
+                          ? "Préparation en cours…"
+                          : refinement.trim()
+                            ? "Affiner cette version"
+                            : "Générer une autre version"
+                      }
+                      aria-label={
+                        busy
+                          ? "Préparation en cours…"
+                          : refinement.trim()
+                            ? "Affiner cette version"
+                            : "Générer une autre version"
+                      }
                       disabled={busy || !ready}
                       onClick={() => void generate(true)}
                     >
-                      <RefreshCw size={16} />
-                      {busy
-                        ? "Préparation en cours…"
-                        : refinement.trim()
-                          ? "Affiner cette version"
-                          : "Générer une autre version"}
-                    </button>
-                  </details>
-                </div>
-                <details className={s.savedDetails}>
-                  <summary>
-                    <span>
+                      <RefreshCw size={18} />
+                    </TooltipButton>
+                  </section>
+                )}
+                {utility === "saved" && (
+                  <section
+                    className={s.utilityPanel}
+                    aria-label="Aide enregistrée"
+                  >
+                    <h3>
                       {available.length > 1
                         ? `${available.length} versions enregistrées`
                         : "Aide enregistrée"}
-                    </span>
-                    <ChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <div>
+                    </h3>
                     <p className={s.savedLine}>
-                      <Check size={15} aria-hidden="true" />
-                      Enregistré · sans nouvelle génération
+                      <Check size={15} /> Enregistré · sans nouvelle génération
                     </p>
                     {version.sourceText && version.sourceText !== text && (
                       <p className={s.staleNote}>
@@ -770,10 +783,13 @@ export default function WritingAssistance({
                     {available.length > 1 && (
                       <label className={s.versionSelect}>
                         <span>Choisir une version</span>
-                        <select
+                        <VisualSelect
                           aria-label="Choisir une version enregistrée"
                           value={version.id}
-                          onChange={(event) => setVersionId(event.target.value)}
+                          onChange={(event) => {
+                            setVersionId(event.target.value);
+                            setCopied(false);
+                          }}
                         >
                           {available.map((item, index) => (
                             <option key={item.id} value={item.id}>
@@ -781,11 +797,11 @@ export default function WritingAssistance({
                               {formatDate(item.createdAt)}
                             </option>
                           ))}
-                        </select>
+                        </VisualSelect>
                       </label>
                     )}
-                  </div>
-                </details>
+                  </section>
+                )}
               </>
             )}
           </>

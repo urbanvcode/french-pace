@@ -19,6 +19,7 @@ import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
 import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
 import SpeechHardwareStatus from "@/components/speaking/SpeechHardwareStatus";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
+import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function SpeakingPage({
   searchParams: Promise<{ mode?: string; promptId?: string }>;
 }) {
   const search = await searchParams;
+  const examItems = await getExamLibraryItems("speaking");
   const requestedMode = search.mode || (search.promptId ? "lesson" : undefined);
   const activeMode =
     requestedMode === "conversation" || requestedMode === "lesson"
@@ -584,55 +586,58 @@ export default async function SpeakingPage({
           {/* Skill Library History */}
           <SkillLibrary
             skill="speaking"
-            totalLabel={`épreuve${dbPrompts.length !== 1 ? "s" : ""}`}
-            items={dbPrompts.map((prompt) => {
-              const type = prompt.promptType.toLowerCase();
-              const exam =
-                type.startsWith("tcf") || type.startsWith("task")
-                  ? "TCF Canada"
-                  : type.startsWith("tef") || type.startsWith("section")
-                    ? "TEF Canada"
-                    : "Français général";
-              const task = type.includes("task1")
-                ? "Tâche 1"
-                : type.includes("task2")
-                  ? "Tâche 2"
-                  : type.includes("task3")
-                    ? "Tâche 3"
-                    : type.includes("sectiona")
-                      ? "Section A"
-                      : type.includes("sectionb")
-                        ? "Section B"
-                        : type.includes("opinion")
-                          ? "Monologue d’opinion"
-                          : "Dialogue naturel";
-              return {
-                id: prompt.id,
-                title: prompt.title,
-                href: `/speaking?mode=lesson&promptId=${prompt.id}`,
-                label: exam,
-                exam,
-                task,
-                searchText: `${exam} ${task} ${
-                  task === "Tâche 1"
-                    ? "entretien interview se presenter questions personnelles"
-                    : task === "Tâche 2"
-                      ? "interaction renseignements poser des questions information telephone"
-                      : task === "Tâche 3"
-                        ? "opinion argumentation monologue point de vue"
-                        : task === "Section A"
-                          ? "telephone petite annonce demande renseignements information"
-                          : task === "Section B"
-                            ? "convaincre persuasion argumenter objection"
-                            : task === "Monologue d’opinion"
-                              ? "opinion argumentation point de vue"
-                              : "dialogue conversation echange"
-                }`,
-                level: prompt.targetCefr,
-                detail: `${prompt.speakMinutes ?? 3} min de parole · ${prompt.scenario.slice(0, 42)}...`,
-                createdAt: prompt.createdAt,
-              };
-            })}
+            totalLabel="séances et épreuves"
+            items={[
+              ...examSkillItems(examItems),
+              ...dbPrompts.map((prompt) => {
+                const type = prompt.promptType.toLowerCase();
+                const exam =
+                  type.startsWith("tcf") || type.startsWith("task")
+                    ? "TCF Canada"
+                    : type.startsWith("tef") || type.startsWith("section")
+                      ? "TEF Canada"
+                      : "Français général";
+                const task = type.includes("task1")
+                  ? "Tâche 1"
+                  : type.includes("task2")
+                    ? "Tâche 2"
+                    : type.includes("task3")
+                      ? "Tâche 3"
+                      : type.includes("sectiona")
+                        ? "Section A"
+                        : type.includes("sectionb")
+                          ? "Section B"
+                          : type.includes("opinion")
+                            ? "Monologue d’opinion"
+                            : "Dialogue naturel";
+                return {
+                  id: prompt.id,
+                  title: prompt.title,
+                  href: `/speaking?mode=lesson&promptId=${prompt.id}`,
+                  label: exam,
+                  exam,
+                  task,
+                  searchText: `${exam} ${task} ${
+                    task === "Tâche 1"
+                      ? "entretien interview se presenter questions personnelles"
+                      : task === "Tâche 2"
+                        ? "interaction renseignements poser des questions information telephone"
+                        : task === "Tâche 3"
+                          ? "opinion argumentation monologue point de vue"
+                          : task === "Section A"
+                            ? "telephone petite annonce demande renseignements information"
+                            : task === "Section B"
+                              ? "convaincre persuasion argumenter objection"
+                              : task === "Monologue d’opinion"
+                                ? "opinion argumentation point de vue"
+                                : "dialogue conversation echange"
+                  }`,
+                  level: prompt.targetCefr,
+                  detail: `${prompt.speakMinutes ?? 3} min de parole · ${prompt.scenario.slice(0, 42)}...`,
+                  createdAt: prompt.createdAt,
+                };
+              }),
+            ]}
           />
         </div>
       )}

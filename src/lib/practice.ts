@@ -1,3 +1,22 @@
+import {
+  correctedPracticeSentence,
+  practiceModelAudio,
+  diagnosePracticeAnswer,
+  gapModel,
+  acceptedGapAnswers,
+  splitPracticePrompt,
+  repairExplicitTransformation,
+  repairConversationDuplicates,
+  correctionPrompt,
+  repairTypedGap,
+  noOpCorrectionAnswer,
+  scrambleSentenceTiles,
+} from "./practice-presentation";
+import {
+  assessInteractiveAnswer,
+  interactiveExpectedAnswer,
+  publicInteractiveFields,
+} from "@/lib/interactive-practice";
 import { db } from "./db";
 import type { PracticeQuestion } from "./grammar";
 import {
@@ -6,13 +25,33 @@ import {
 } from "./generated-content";
 import { wordDetailsSchema } from "./vocabulary";
 export function publicQuestion(q: PracticeQuestion) {
+  q = repairTypedGap(q);
   return {
+    ...publicInteractiveFields(q),
+    ...practiceModelAudio(q),
     id: q.id,
     questionType: q.questionType,
-    question: q.question,
+    question: correctionPrompt(q).question,
     questionEnglish: q.questionEnglish,
+    errorSpan:
+      correctionPrompt(q).errorSpan ||
+      (/^identifiez/iu.test(q.question) && q.question.includes("parce que de")
+        ? "parce que de"
+        : undefined),
     options: q.options,
     optionsEnglish: q.optionsEnglish,
+  };
+}
+export async function resumePracticeAudio(sessionId: string) {
+  const session = await db.practiceSession.findUniqueOrThrow({
+    where: { id: sessionId },
+  });
+  return {
+    id: session.id,
+    questions: (JSON.parse(session.questionsJson) as PracticeQuestion[])
+      .map(repairExplicitTransformation)
+      .map(repairConversationDuplicates)
+      .map(publicQuestion),
   };
 }
 export async function createPractice(
@@ -129,44 +168,106 @@ export async function createPractice(
           : "Générez une série ou enregistrez au moins quatre expressions différentes depuis vos leçons.",
       );
   }
+  const sessionQuestions = questions
+    .map(repairExplicitTransformation)
+    .map(repairConversationDuplicates)
+    .map((question) => scrambleSentenceTiles(question));
   const session = await db.practiceSession.create({
     data: {
       kind,
       reference,
       ...(exerciseSetId ? { grammarExerciseSetId: exerciseSetId } : {}),
-      questionsJson: JSON.stringify(questions),
+      questionsJson: JSON.stringify(sessionQuestions),
     },
   });
-  return { id: session.id, questions: questions.map(publicQuestion) };
+  return {
+    id: session.id,
+    questions: sessionQuestions.map(publicQuestion),
+  };
 }
 export async function answerPractice(
   sessionId: string,
   questionId: string,
-  answer: number,
+  answer: number | undefined,
+  responseText?: string,
 ) {
   return db.$transaction(async (tx) => {
     const session = await tx.practiceSession.findUniqueOrThrow({
       where: { id: sessionId },
     });
     const questions = JSON.parse(session.questionsJson) as PracticeQuestion[];
-    const q = questions.find((q) => q.id === questionId);
+    const savedQuestion = questions.find((q) => q.id === questionId);
+    const q = savedQuestion
+      ? repairConversationDuplicates(
+          repairExplicitTransformation(savedQuestion),
+        )
+      : undefined;
     if (!q) throw new Error("Cette question n’appartient pas à cette séance.");
+    const model = gapModel(q);
+    const hasTypedGap = /_{2,}/u.test(splitPracticePrompt(q.question).sentence);
+    let assessment = assessInteractiveAnswer(
+      q.responseType === "text"
+        ? {
+            ...q,
+            expectedAnswer: model,
+            acceptedAnswers: hasTypedGap
+              ? acceptedGapAnswers(q)
+              : [
+                  ...(q.acceptedAnswers || []),
+                  correctedPracticeSentence(q),
+                  noOpCorrectionAnswer(q),
+                ].filter((value): value is string => typeof value === "string"),
+          }
+        : q,
+      answer,
+      responseText,
+    );
+    const diagnosis = diagnosePracticeAnswer(
+      q,
+      answer,
+      responseText,
+      assessment.verdict,
+    );
+    const correct = assessment.verdict !== "incorrect";
     await tx.practiceAnswer.upsert({
       where: { sessionId_questionId: { sessionId, questionId } },
       create: {
         sessionId,
         questionId,
-        answer,
-        correct: answer === q.correctIndex,
+        answer: answer ?? -1,
+        responseText,
+        correct,
       },
-      update: { answer, correct: answer === q.correctIndex },
+      update: { answer: answer ?? -1, responseText, correct },
     });
     const answers = await tx.practiceAnswer.findMany({ where: { sessionId } });
+    await tx.practiceSession.update({
+      where: { id: sessionId },
+      data: {
+        questionCount: questions.length,
+        score: answers.filter((a) => a.correct).length,
+        status:
+          answers.length === questions.length ? "completed" : "in_progress",
+        completedAt: answers.length === questions.length ? new Date() : null,
+      },
+    });
     return {
-      correct: answer === q.correctIndex,
+      ...assessment,
+      correct,
+      expectedAnswer:
+        q.responseType === "text" ? model : interactiveExpectedAnswer(q),
+      correctedSentence: correctedPracticeSentence(q),
+      correctedQuestion: {
+        ...publicQuestion(q),
+        expectedAnswer: q.expectedAnswer,
+        blanks: q.blanks,
+        gaps: q.gaps,
+        pairs: q.pairs,
+      },
       correctIndex: q.correctIndex,
-      explanation: q.explanation,
-      explanationEnglish: q.explanationEnglish,
+      explanation: diagnosis.explanation,
+      mistakeText: "mistakeText" in diagnosis ? diagnosis.mistakeText : undefined,
+      explanationEnglish: diagnosis.explanationEnglish,
       answered: answers.length,
       total: questions.length,
       score: answers.filter((a) => a.correct).length,

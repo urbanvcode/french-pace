@@ -30,6 +30,9 @@ export type SkillLibraryItem = {
   exam?: string;
   task?: string;
   searchText?: string;
+  format?: "lesson" | "exam";
+  scope?: string;
+  tasks?: string[];
 };
 
 const examOptions: string[] = [...examFormatLabels];
@@ -51,6 +54,8 @@ export default function SkillLibrary({
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [formatFilter, setFormatFilter] = useState("all");
+  const [lessonFormat, setLessonFormat] = useState("all");
+  const [scopeFilter, setScopeFilter] = useState("all");
   const [levelFilter, setLevelFilter] = useState("all");
   const [taskFilter, setTaskFilter] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -102,7 +107,7 @@ export default function SkillLibrary({
               formatFilter === "all" ||
               (item.exam || item.label) === formatFilter,
           )
-          .map((item) => item.task)
+          .flatMap((item) => [item.task, ...(item.tasks || [])])
           .filter(Boolean),
       ),
     ] as string[];
@@ -112,7 +117,7 @@ export default function SkillLibrary({
       .filter((item) => {
         const matchesQuery = matchesLibrarySearch(
           query,
-          `${item.title} ${item.label} ${item.exam || ""} ${item.task || ""} ${item.level} ${item.detail} ${item.searchText || ""}`,
+          `${item.title} ${item.label} ${item.exam || ""} ${item.task || ""} ${item.tasks?.join(" ") || ""} ${item.level} ${item.detail} ${item.searchText || ""}`,
         );
         return (
           matchesQuery &&
@@ -120,37 +125,66 @@ export default function SkillLibrary({
             (item.exam || item.label) === formatFilter) &&
           (levelFilter === "all" ||
             item.level.toUpperCase() === levelFilter.toUpperCase()) &&
-          (taskFilter === "all" || item.task === taskFilter)
+          (taskFilter === "all" ||
+            item.task === taskFilter ||
+            !!item.tasks?.includes(taskFilter)) &&
+          (lessonFormat === "all" ||
+            (item.format || "lesson") === lessonFormat) &&
+          (scopeFilter === "all" ||
+            (item.format === "exam" &&
+              (scopeFilter === "full"
+                ? item.scope === "full"
+                : item.scope !== "full")))
         );
       })
       .sort((left, right) => {
         if (sortOrder === "title")
-          return left.title.localeCompare(right.title, "fr", {
-            sensitivity: "base",
-            numeric: true,
-          });
+          return (
+            left.title.localeCompare(right.title, "fr", {
+              sensitivity: "base",
+              numeric: true,
+            }) || left.id.localeCompare(right.id)
+          );
         const difference =
           new Date(left.createdAt).getTime() -
           new Date(right.createdAt).getTime();
-        return sortOrder === "newest" ? -difference : difference;
+        return (
+          (sortOrder === "newest" ? -difference : difference) ||
+          left.id.localeCompare(right.id)
+        );
       });
-  }, [items, query, formatFilter, levelFilter, taskFilter, sortOrder]);
+  }, [
+    items,
+    query,
+    formatFilter,
+    levelFilter,
+    taskFilter,
+    sortOrder,
+    lessonFormat,
+    scopeFilter,
+  ]);
   const hasActiveFilters =
     !!query.trim() ||
     formatFilter !== "all" ||
     levelFilter !== "all" ||
-    taskFilter !== "all";
+    taskFilter !== "all" ||
+    lessonFormat !== "all" ||
+    scopeFilter !== "all";
   const activeFilterCount =
     Number(!!query.trim()) +
     Number(formatFilter !== "all") +
     Number(levelFilter !== "all") +
-    Number(taskFilter !== "all");
+    Number(taskFilter !== "all") +
+    Number(lessonFormat !== "all") +
+    Number(scopeFilter !== "all");
   const visible =
     hasActiveFilters || expanded ? filtered : filtered.slice(0, 3);
 
   function clearFilters() {
     setQuery("");
     setFormatFilter("all");
+    setLessonFormat("all");
+    setScopeFilter("all");
     setLevelFilter("all");
     setTaskFilter("all");
     setSortOrder("newest");
@@ -217,6 +251,56 @@ export default function SkillLibrary({
             inert={!filtersOpen}
           >
             <div className="skill-library-controls">
+              <div className="skill-library-filter-row">
+                <span className="skill-library-control-label">Format</span>
+                <div
+                  className="skill-library-chips"
+                  role="group"
+                  aria-label="Filtrer les leçons et examens"
+                >
+                  {[
+                    ["all", "Tous"],
+                    ["lesson", "Leçons et exercices"],
+                    ["exam", "Format examen"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={lessonFormat === value ? "active" : ""}
+                      aria-pressed={lessonFormat === value}
+                      onClick={() => setLessonFormat(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {items.some((item) => item.format === "exam") && (
+                <div className="skill-library-filter-row">
+                  <span className="skill-library-control-label">Étendue</span>
+                  <div
+                    className="skill-library-chips"
+                    role="group"
+                    aria-label="Filtrer par étendue"
+                  >
+                    {[
+                      ["all", "Toutes"],
+                      ["full", "Examen complet"],
+                      ["series", "Séries et extraits"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={scopeFilter === value ? "active" : ""}
+                        aria-pressed={scopeFilter === value}
+                        onClick={() => setScopeFilter(value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {(skill === "speaking" || formatOptions.length > 1) && (
                 <div className="skill-library-filter-row">
                   <span className="skill-library-control-label">Examen</span>

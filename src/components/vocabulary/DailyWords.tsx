@@ -1,4 +1,5 @@
 "use client";
+import VocabularyProgress from "./VocabularyProgress";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -39,11 +40,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ErrorMessage, post } from "../ui";
+import CardUpdates from "./CardUpdates";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { ALL_PRESET_TOPICS } from "@/components/TopicPicker";
 import type { WordDetails } from "@/lib/vocabulary";
 import CustomVocabularyLists from "./CustomVocabularyLists";
+import InteractiveText from "./InteractiveText";
 
 type SeriesSummary = {
   id: string;
@@ -938,11 +941,15 @@ export default function DailyWords({
   const [series, setSeries] = useState(initialSeries);
   const [instructions, setInstructions] = useState("");
   const [theme, setTheme] = useState("");
+  const [useTheme, setUseTheme] = useState(false);
   useEffect(() => {
     const plannedTheme = new URLSearchParams(window.location.search).get(
       "theme",
     );
-    if (plannedTheme) setTheme(plannedTheme.slice(0, 150));
+    if (plannedTheme) {
+      setTheme(plannedTheme.slice(0, 150));
+      setUseTheme(true);
+    }
     setInstructions(
       new URLSearchParams(window.location.search)
         .get("instructions")
@@ -1042,41 +1049,84 @@ export default function DailyWords({
   }
 
   function randomizeTheme() {
-    const choices = uniqueTopics([
-      ...SERIES_CATEGORIES.flatMap((category) => category.situations),
-      ...ALL_PRESET_TOPICS,
-    ]).filter((topic) => topic !== theme);
-    const topic = choices[Math.floor(Math.random() * choices.length)];
-    chooseTheme(topic);
+    setUseTheme(false);
+    chooseTheme("");
   }
 
-  const generationTheme =
-    theme.trim() ||
-    SERIES_CATEGORIES.find((category) => category.id === topicGroup)
-      ?.broadTheme ||
-    "";
+  const generationTheme = useTheme
+    ? theme.trim() ||
+      SERIES_CATEGORIES.find((category) => category.id === topicGroup)
+        ?.broadTheme ||
+      ""
+    : "";
 
+  const [draftId, setDraftId] = useState<string | undefined>();
+  const [generationProgress, setGenerationProgress] = useState({
+    completed: 0,
+    total: 0,
+    preparedWords: 0,
+    preparedFamilies: 0,
+  });
+  useEffect(() => {
+    setDraftId(undefined);
+    setGenerationProgress({
+      completed: 0,
+      total: 0,
+      preparedWords: 0,
+      preparedFamilies: 0,
+    });
+  }, [count, focus, generationTheme, instructions]);
   async function generate() {
     setBusy(true);
     setError("");
     setPreview([]);
     setSelected([]);
     try {
-      const result = await post<{ prompt?: string; words?: WordDetails[] }>(
-        "/api/vocabulary/daily",
-        {
+      let result = await post<{
+        prompt?: string;
+        words?: WordDetails[];
+        draftId?: string;
+        ready?: boolean;
+        completed?: number;
+        total?: number;
+        preparedWords?: number;
+        preparedFamilies?: number;
+      }>("/api/vocabulary/daily", {
+        dateKey: localDateKey(),
+        focus,
+        theme: generationTheme,
+        instructions,
+        count,
+        provider: configuredProvider,
+        response: response || undefined,
+        previewOnly: true,
+        draftId,
+      });
+      while (result.draftId && !result.ready && !result.prompt) {
+        setDraftId(result.draftId);
+        setGenerationProgress({
+          completed: result.completed || 0,
+          total: result.total || count,
+          preparedWords: result.preparedWords || 0,
+          preparedFamilies: result.preparedFamilies || 0,
+        });
+        result = await post<typeof result>("/api/vocabulary/daily", {
           dateKey: localDateKey(),
-          focus,
-          theme: generationTheme,
-          instructions,
-          count,
           provider: configuredProvider,
-          response: response || undefined,
           previewOnly: true,
-        },
-      );
+          draftId: result.draftId,
+        });
+      }
+      if (result.draftId) setDraftId(result.draftId);
+      setGenerationProgress({
+        completed: result.completed || 0,
+        total: result.total || count,
+        preparedWords: result.preparedWords || 0,
+        preparedFamilies: result.preparedFamilies || 0,
+      });
       if (result.prompt) {
         setPrompt(result.prompt);
+        setResponse("");
         return;
       }
       const words = result.words || [];
@@ -1091,6 +1141,7 @@ export default function DailyWords({
       setPrompt("");
       setResponse("");
       setPreview(words);
+      setDraftId(undefined);
       setSelected(words.map((word) => word.french));
     } catch (cause) {
       setError(
@@ -1207,8 +1258,8 @@ export default function DailyWords({
                 Quels mots voulez-vous apprendre ?
               </h2>
               <p>
-                Choisissez un thème. L’IA compose votre série et attribue à
-                chaque mot son propre niveau.
+                Choisissez un thème si vous le souhaitez. L’IA compose votre
+                série et attribue à chaque mot son propre niveau.
               </p>
             </div>
           </div>
@@ -1219,8 +1270,25 @@ export default function DailyWords({
         </header>
 
         <div className="series-topic-section">
-          <label className="series-topic-label" htmlFor="series-theme">
-            Thème ou situation
+          <label className="generation-toggle">
+            <input
+              type="checkbox"
+              checked={useTheme}
+              onChange={(e) => {
+                setUseTheme(e.target.checked);
+                clearDraft();
+              }}
+            />
+            <span>
+              <Dices size={18} />
+              <span>
+                <b>Choisir un thème · facultatif</b>
+                <small>
+                  Sans sélection, l’IA invente un sujet original hors des thèmes
+                  prédéfinis.
+                </small>
+              </span>
+            </span>
           </label>
           {instructions && (
             <label className="field">
@@ -1232,137 +1300,147 @@ export default function DailyWords({
               />
             </label>
           )}
-          <div className="series-topic-input-wrap">
-            <Search size={18} />
-            <input
-              id="series-theme"
-              value={theme}
-              onChange={(event) => {
-                setTheme(event.target.value);
-                setTopicSearch(event.target.value);
-                setTopicGroup("all");
-                setShowAllTopics(false);
-                clearDraft();
-              }}
-              placeholder="Ex. me présenter, parler de ma famille, commander un repas…"
-              maxLength={150}
-              autoComplete="off"
-            />
-            {theme && (
-              <button
-                type="button"
-                aria-label="Effacer le thème"
-                onClick={() => chooseTheme("")}
-              >
-                <X size={16} />
-              </button>
-            )}
-            <button
-              type="button"
-              className="series-topic-random"
-              title="Choisir une idée au hasard"
-              onClick={randomizeTheme}
-            >
-              <Dices size={15} />
-              <span>Au hasard</span>
-            </button>
-          </div>
-          <div
-            className="series-topic-groups"
-            role="group"
-            aria-label="Catégories de thèmes"
-          >
-            <button
-              type="button"
-              className={topicGroup === "all" ? "active" : ""}
-              onClick={() => chooseTopicGroup("all")}
-            >
-              <Grid2X2 size={14} />
-              Tous
-            </button>
-            {SERIES_CATEGORIES.map(({ id, label, icon: Icon }) => (
-              <button
-                type="button"
-                key={id}
-                className={topicGroup === id ? "active" : ""}
-                onClick={() => chooseTopicGroup(id)}
-              >
-                <Icon size={14} />
-                {label}
-                <small className="series-theme-word-count">
-                  {themeCounts[id] || 0}
-                </small>
-              </button>
-            ))}
-          </div>
-          {topicGroup !== "all" &&
-            SERIES_CATEGORIES.find((category) => category.id === topicGroup)
-              ?.broadTheme && (
-              <p className="series-broad-theme-hint">
-                Thème utilisé par défaut :{" "}
-                <strong>
-                  {
-                    SERIES_CATEGORIES.find(
-                      (category) => category.id === topicGroup,
-                    )?.broadTheme
-                  }
-                </strong>
-                . Choisissez une situation ci-dessous pour le préciser.
-              </p>
-            )}
-          <div
-            className="series-topic-suggestions"
-            aria-label="Situations et idées"
-          >
-            {topics.length ? (
-              topics.map((topic) => (
+          {useTheme && (
+            <>
+              <label className="series-topic-label" htmlFor="series-theme">
+                Thème ou situation
+              </label>
+              <div className="series-topic-input-wrap">
+                <Search size={18} />
+                <input
+                  id="series-theme"
+                  value={theme}
+                  onChange={(event) => {
+                    setTheme(event.target.value);
+                    setTopicSearch(event.target.value);
+                    setTopicGroup("all");
+                    setShowAllTopics(false);
+                    clearDraft();
+                  }}
+                  placeholder="Ex. me présenter, parler de ma famille, commander un repas…"
+                  maxLength={150}
+                  autoComplete="off"
+                />
+                {theme && (
+                  <button
+                    type="button"
+                    aria-label="Effacer le thème"
+                    onClick={() => chooseTheme("")}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
                 <button
                   type="button"
-                  key={topic}
-                  className={theme === topic ? "active" : ""}
-                  onClick={() => chooseTheme(topic)}
+                  className="series-topic-random"
+                  title="Laisser l’IA inventer un sujet inédit"
+                  onClick={randomizeTheme}
                 >
-                  {theme === topic ? (
-                    <Check size={14} />
-                  ) : (
-                    <MessageCircleHeart size={14} />
-                  )}
-                  <span className="series-topic-name">{topic}</span>
-                  <ArrowRight size={13} />
+                  <Dices size={15} />
+                  <span>Au hasard</span>
                 </button>
-              ))
-            ) : (
-              <span>
-                Aucune situation trouvée. Votre texte libre sera utilisé comme
-                thème.
-              </span>
-            )}
-          </div>
-          {matchingTopics.length > 8 && (
-            <button
-              type="button"
-              className="series-topics-more"
-              onClick={() => setShowAllTopics((value) => !value)}
-            >
-              {showAllTopics
-                ? "Afficher moins"
-                : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
-              <ChevronDown size={14} className={showAllTopics ? "up" : ""} />
-            </button>
-          )}
-          {!theme.trim() && (
-            <div className="series-starters">
-              <span>Pour commencer</span>
-              {STARTER_TOPICS.map((topic) => (
+              </div>
+              <div
+                className="series-topic-groups"
+                role="group"
+                aria-label="Catégories de thèmes"
+              >
                 <button
                   type="button"
-                  key={topic}
-                  onClick={() => chooseTheme(topic)}
+                  className={topicGroup === "all" ? "active" : ""}
+                  onClick={() => chooseTopicGroup("all")}
                 >
-                  {topic}
+                  <Grid2X2 size={14} />
+                  Tous
                 </button>
-              ))}
-            </div>
+                {SERIES_CATEGORIES.map(({ id, label, icon: Icon }) => (
+                  <button
+                    type="button"
+                    key={id}
+                    className={topicGroup === id ? "active" : ""}
+                    onClick={() => chooseTopicGroup(id)}
+                  >
+                    <Icon size={14} />
+                    {label}
+                    <small className="series-theme-word-count">
+                      {themeCounts[id] || 0}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              {topicGroup !== "all" &&
+                SERIES_CATEGORIES.find((category) => category.id === topicGroup)
+                  ?.broadTheme && (
+                  <p className="series-broad-theme-hint">
+                    Thème utilisé par défaut :{" "}
+                    <strong>
+                      {
+                        SERIES_CATEGORIES.find(
+                          (category) => category.id === topicGroup,
+                        )?.broadTheme
+                      }
+                    </strong>
+                    . Choisissez une situation ci-dessous pour le préciser.
+                  </p>
+                )}
+              <div
+                className="series-topic-suggestions"
+                aria-label="Situations et idées"
+              >
+                {topics.length ? (
+                  topics.map((topic) => (
+                    <button
+                      type="button"
+                      key={topic}
+                      className={theme === topic ? "active" : ""}
+                      onClick={() => chooseTheme(topic)}
+                    >
+                      {theme === topic ? (
+                        <Check size={14} />
+                      ) : (
+                        <MessageCircleHeart size={14} />
+                      )}
+                      <span className="series-topic-name">{topic}</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  ))
+                ) : (
+                  <span>
+                    Aucune situation trouvée. Votre texte libre sera utilisé
+                    comme thème.
+                  </span>
+                )}
+              </div>
+              {matchingTopics.length > 8 && (
+                <button
+                  type="button"
+                  className="series-topics-more"
+                  onClick={() => setShowAllTopics((value) => !value)}
+                >
+                  {showAllTopics
+                    ? "Afficher moins"
+                    : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
+                  <ChevronDown
+                    size={14}
+                    className={showAllTopics ? "up" : ""}
+                  />
+                </button>
+              )}
+              {!theme.trim() && (
+                <div className="series-starters">
+                  <span>Pour commencer</span>
+                  {STARTER_TOPICS.map((topic) => (
+                    <button
+                      type="button"
+                      key={topic}
+                      onClick={() => chooseTheme(topic)}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -1431,7 +1509,7 @@ export default function DailyWords({
               !ready ||
               !providerOptionsReady ||
               busy ||
-              generationTheme.length < 2
+              (useTheme && generationTheme.length < 2)
             }
             onClick={() => void generate()}
           >
@@ -1498,6 +1576,20 @@ export default function DailyWords({
           </section>
         )}
 
+        {(busy || draftId) && (
+          <VocabularyProgress
+            busy={busy}
+            label={
+              busy
+                ? "Préparation des mots et des familles…"
+                : "En attente de votre réponse IA"
+            }
+            completed={generationProgress.completed}
+            total={generationProgress.total || count}
+            words={generationProgress.preparedWords}
+            families={generationProgress.preparedFamilies}
+          />
+        )}
         {!!preview.length && (
           <section
             className="daily-series-preview"
@@ -1558,7 +1650,21 @@ export default function DailyWords({
                     <p>{word.definitionFrench}</p>
                     {word.examples[0] && (
                       <small className="daily-series-example">
-                        « {word.examples[0].french} »
+                        «{" "}
+                        <InteractiveText
+                          text={word.examples[0].french}
+                          targetWord={word.french}
+                          targetWordForms={[
+                            ...(word.inflections || []).map(
+                              (entry) => entry.form,
+                            ),
+                            ...(word.conjugations || []).flatMap((table) =>
+                              table.forms.map((form) => form.form),
+                            ),
+                          ]}
+                          clickToOpen={false}
+                        />{" "}
+                        »
                       </small>
                     )}
                   </span>
@@ -1707,17 +1813,19 @@ export default function DailyWords({
                       </span>
                     </span>
                   </span>
-                  <ArrowRight className="series-library-arrow" size={16} />
                 </Link>
+                <div className="series-collection-actions">
+                <CardUpdates count={item.wordCount} seriesId={item.id} iconOnly />
                 <button
                   type="button"
-                  className="series-delete-button"
-                  title="Supprimer cette série"
+                  className="series-delete-button app-tooltip-trigger"
+                  data-tooltip="Supprimer cette série"
                   aria-label={`Supprimer la série ${item.theme} · série n°${item.seriesNumber}`}
                   onClick={() => void deleteSeries(item)}
                 >
                   <Trash2 size={15} />
                 </button>
+                </div>
               </article>
             ))}
           </div>

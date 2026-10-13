@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import {
   AudioLines,
   ChevronDown,
@@ -219,9 +221,9 @@ export default function SpeakingAudioMenu({
                       </small>
                     </span>
                   </span>
-                  <select
+                  <VisualSelect
                     value={audio.voice}
-                    onChange={(event) => selectVoice(event.target.value)}
+                    onChange={(event) => selectVoice(event.target.value)} aria-label="Voix du partenaire"
                   >
                     {AVAILABLE_VOICES.filter(
                       (item) => item.id !== "chatterbox-turbo-en",
@@ -235,7 +237,7 @@ export default function SpeakingAudioMenu({
                             : " · Rapide"}
                       </option>
                     ))}
-                  </select>
+                  </VisualSelect>
                 </label>
                 <label>
                   <span>
@@ -247,7 +249,7 @@ export default function SpeakingAudioMenu({
                       </small>
                     </span>
                   </span>
-                  <select
+                  <VisualSelect
                     value={audio.speed}
                     onChange={(event) =>
                       setAudio(
@@ -255,14 +257,14 @@ export default function SpeakingAudioMenu({
                           speed: Number(event.target.value),
                         }),
                       )
-                    }
+                    } aria-label="Vitesse de lecture"
                   >
                     {SPEED_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label} · {option.description}
                       </option>
                     ))}
-                  </select>
+                  </VisualSelect>
                 </label>
                 <label>
                   <span>
@@ -272,7 +274,7 @@ export default function SpeakingAudioMenu({
                       <small>Transforme votre réponse orale en texte.</small>
                     </span>
                   </span>
-                  <select
+                  <VisualSelect
                     value={asr.model}
                     onChange={(event) => {
                       const selected = AVAILABLE_ASR_MODELS.find(
@@ -285,14 +287,14 @@ export default function SpeakingAudioMenu({
                             model: selected.id,
                           }),
                         );
-                    }}
+                    }} aria-label="Modèle de transcription"
                   >
                     {AVAILABLE_ASR_MODELS.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
                       </option>
                     ))}
-                  </select>
+                  </VisualSelect>
                 </label>
               </section>
               <section className="speaking-device-choice">

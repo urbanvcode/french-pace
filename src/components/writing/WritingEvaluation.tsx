@@ -17,6 +17,7 @@ import {
   type Evaluation,
 } from "@/lib/writing/evaluation";
 import s from "./WritingWorkspace.module.css";
+import CorrectionHighlight from "./CorrectionHighlight";
 
 export default function WritingEvaluation({
   result,
@@ -61,15 +62,12 @@ export default function WritingEvaluation({
     if (item.start < cursor) continue;
     parts.push(sourceText.slice(cursor, item.start));
     parts.push(
-      <button
+      <CorrectionHighlight
         key={item.index}
-        className={`${s.annotation} ${result.corrections[item.index].kind === "suggestion" ? s.optional : ""}`}
-        aria-label={`Voir le point ${item.index + 1} : ${result.corrections[item.index].original}`}
-        onClick={() => setSelected(item.index)}
-      >
-        {sourceText.slice(item.start, item.end)}
-        <sup>{item.index + 1}</sup>
-      </button>,
+        index={item.index}
+        correction={result.corrections[item.index]}
+        onSelect={() => setSelected(item.index)}
+      />,
     );
     cursor = item.end;
   }
@@ -221,8 +219,8 @@ export default function WritingEvaluation({
               </span>
             </div>
             <p className={s.helpText}>
-              Sélectionnez un passage surligné pour lire son explication. Les
-              suggestions sont facultatives.
+              Survolez ou sélectionnez un passage surligné pour voir la
+              correction et son explication. Les suggestions sont facultatives.
             </p>
             <div className={s.annotatedText} lang="fr">
               {parts}

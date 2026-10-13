@@ -12,6 +12,7 @@ export async function POST(request: Request) {
         level: z.enum(CEFR_LEVELS).optional().default("B1"),
         immersion: z.boolean().optional().default(true),
         compact: z.boolean().optional().default(false),
+        task: z.enum(["tutor", "grammar-analysis", "simple-examples", "translation"]).default("tutor"),
         image: z
           .object({
             mimeType: z.string().trim().min(3),
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
           .array(
             z.object({
               role: z.enum(["user", "assistant"]),
-              text: z.string().trim().min(1).max(4000),
+              text: z.string().trim().min(1).max(32000),
             })
           )
           .min(1)
@@ -158,6 +159,7 @@ Fournis maintenant ta réponse pédagogique selon ces directives :`;
 
     let answer = await generate(body.provider, prompt, {
       json: false,
+      task: body.task,
       image: body.image ? { mimeType: body.image.mimeType, data: body.image.base64 } : undefined,
     });
     try {

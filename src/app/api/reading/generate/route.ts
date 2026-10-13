@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const body = z.object({
       level: cefr,
-      theme: z.string().trim().min(2).max(180),
+      theme: z.string().trim().max(180).default(""),
         instructions: z.string().trim().max(4000).optional(),
       exam: z.enum(["tcf", "tef", "general"]),
       length: z.enum(["standard", "long", "intense"]),

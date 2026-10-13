@@ -1,10 +1,24 @@
 "use client";
+import TooltipButton from "@/components/ui/TooltipButton";
+import PracticeFormatIcon from "@/components/PracticeFormatIcon";
+import {
+  togglePracticeFormat,
+  selectedPracticeFormats,
+  practiceFormats,
+  practiceFormatLabels,
+} from "@/lib/interactive-practice";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  SlidersHorizontal,
   ArrowRightLeft,
+  ArrowLeft,
+  ArrowRight,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+  LayoutGrid,
   ArrowUpDown,
   CheckCircle2,
   CircleHelp,
@@ -24,7 +38,8 @@ import GrammarSectionAsk from "@/components/grammar/GrammarSectionAsk";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
-type ExerciseFormat = "mixed" | "fill_blank" | "correction" | "transformation";
+type ExerciseFormat = string;
+
 type AttemptSummary = { score: number; total: number; createdAt: string };
 export type GrammarExerciseHistoryItem = {
   id: string;
@@ -53,7 +68,7 @@ const FORMATS: {
   {
     id: "fill_blank",
     label: "Phrases à trous",
-    detail: "Choisir la bonne forme",
+    detail: "Saisir la bonne forme",
     Icon: PenLine,
   },
   {
@@ -69,6 +84,23 @@ const FORMATS: {
     Icon: ArrowRightLeft,
   },
 ];
+FORMATS.push(
+  ...practiceFormats
+    .filter((id) => !["mixed", "typed_gap", "repair", "transform"].includes(id))
+    .map((id) => ({
+      id,
+      label: practiceFormatLabels[id],
+      detail: "Réponse interactive",
+      Icon:
+        id === "matching"
+          ? ArrowRightLeft
+          : id === "sentence_builder" || id === "listen_build"
+            ? ArrowUpDown
+            : id === "choice"
+              ? ListChecks
+              : PenLine,
+    })),
+);
 
 export default function GrammarPracticeStudio({
   lessonId,
@@ -80,6 +112,8 @@ export default function GrammarPracticeStudio({
   historySearch,
   historyFormat,
   historySort,
+  initialFocus,
+  initialStage,
 }: {
   lessonId: string;
   level: string;
@@ -90,12 +124,16 @@ export default function GrammarPracticeStudio({
   historySearch: string;
   historyFormat: string;
   historySort: string;
+  initialFocus?: string;
+  initialStage?: string;
 }) {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
-  const [format, setFormat] = useState<ExerciseFormat>("mixed");
+  const [format, setFormat] = useState<ExerciseFormat>(initialStage === "correction" ? "correction" : initialStage === "application" ? "transformation" : initialStage === "recognition" ? "fill_blank" : "mixed");
   const [count, setCount] = useState(6);
-  const [focus, setFocus] = useState("");
+  const [focus, setFocus] = useState(initialFocus || "");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const [variantSourceId, setVariantSourceId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
@@ -104,11 +142,17 @@ export default function GrammarPracticeStudio({
   const [created, setCreated] = useState<GrammarExerciseHistoryItem | null>(
     null,
   );
+  const [restartCounter, setRestartCounter] = useState(0);
+  const [freshAttempt, setFreshAttempt] = useState(false);
   const [activeSetId, setActiveSetId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  function navigateHistory(url: string) {
+    router.push(url, { scroll: false });
+  }
 
   const exerciseSets = useMemo(
     () =>
@@ -125,6 +169,23 @@ export default function GrammarPracticeStudio({
     if (activeSetId && dialog && !dialog.open) dialog.showModal();
   }, [activeSetId]);
 
+  const activeStorageKey = `frenchprep.quiz.open:${lessonId}`;
+  const [restoredOpen, setRestoredOpen] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(activeStorageKey);
+      if (saved && history.some((item) => item.id === saved))
+        setActiveSetId(saved);
+    } catch {}
+    setRestoredOpen(true);
+  }, [activeStorageKey]);
+  useEffect(() => {
+    if (!restoredOpen) return;
+    try {
+      if (activeSetId) localStorage.setItem(activeStorageKey, activeSetId);
+      else localStorage.removeItem(activeStorageKey);
+    } catch {}
+  }, [activeSetId, activeStorageKey, restoredOpen]);
   async function generateSet() {
     setBusy(true);
     setError("");
@@ -210,7 +271,7 @@ export default function GrammarPracticeStudio({
     if (search) query.set("exerciseSearch", search);
     if (format) query.set("exerciseFormat", format);
     if (sort && sort !== "recent") query.set("exerciseSort", sort);
-    return `/grammar/${encodeURIComponent(lessonId)}${query.size ? `?${query}` : ""}#exercices`;
+    return `/grammar/${encodeURIComponent(lessonId)}${query.size ? `?${query}` : ""}#historique-exercices`;
   };
 
   async function deleteSet(item: GrammarExerciseHistoryItem) {
@@ -297,29 +358,35 @@ export default function GrammarPracticeStudio({
           role="group"
           aria-label="Format des exercices"
         >
-          {FORMATS.map(({ id, label, detail, Icon }) => (
-            <button
+          {FORMATS.map(({ id, label, detail }) => (
+            <TooltipButton
               type="button"
               key={id}
-              className={`grammar-v3-format-option ${format === id ? "selected" : ""}`}
-              aria-pressed={format === id}
-              onClick={() => setFormat(id)}
+              className={`grammar-v3-format-option ${selectedPracticeFormats(format).includes(id) ? "selected" : ""}`}
+              aria-label={label}
+              tooltip={`${label} · ${detail}`}
+              aria-pressed={selectedPracticeFormats(format).includes(id)}
+              onClick={() => setFormat(togglePracticeFormat(format, id))}
             >
-              <Icon size={16} />
-              <span>
-                <b>{label}</b>
-                <small>{detail}</small>
-              </span>
-              {format === id && (
+              <PracticeFormatIcon format={id} size={16} />
+
+              {selectedPracticeFormats(format).includes(id) && (
                 <CheckCircle2
                   className="grammar-v3-format-check"
                   size={15}
                   aria-hidden="true"
                 />
               )}
-            </button>
+            </TooltipButton>
           ))}
         </div>
+        <p className="grammar-selected-formats" aria-live="polite">
+          {FORMATS.filter((option) =>
+            selectedPracticeFormats(format).includes(option.id),
+          )
+            .map((option) => option.label)
+            .join(" · ")}
+        </p>
         <div className="grammar-v3-builder-controls">
           <label className="grammar-v3-focus-field">
             <span>
@@ -336,15 +403,17 @@ export default function GrammarPracticeStudio({
             <span>Nombre de questions</span>
             <div role="group" aria-label="Nombre de questions">
               {[4, 6, 8, 10].map((value) => (
-                <button
+                <TooltipButton
                   type="button"
                   key={value}
                   className={count === value ? "active" : ""}
+                  tooltip={`${value} questions`}
+                  aria-label={`${value} questions`}
                   aria-pressed={count === value}
                   onClick={() => setCount(value)}
                 >
                   {value}
-                </button>
+                </TooltipButton>
               ))}
             </div>
           </div>
@@ -353,9 +422,14 @@ export default function GrammarPracticeStudio({
           <p className="grammar-v3-variant-note">
             <Sparkles size={13} /> La série précédente sert de référence ; les
             questions générées seront nouvelles.
-            <button type="button" onClick={() => setVariantSourceId("")}>
-              Retirer la référence
-            </button>
+            <TooltipButton
+              type="button"
+              tooltip="Retirer la référence"
+              aria-label="Retirer la référence"
+              onClick={() => setVariantSourceId("")}
+            >
+              <X size={16} />
+            </TooltipButton>
           </p>
         )}
         {prompt && (
@@ -369,23 +443,37 @@ export default function GrammarPracticeStudio({
           />
         )}
         <ErrorMessage message={error} />
-        <button
+        <TooltipButton
           type="button"
           className="grammar-v3-generate"
+          tooltip={
+            busy
+              ? "Création en cours…"
+              : response
+                ? "Valider la série générée"
+                : provider === "manual"
+                  ? "Préparer la demande IA"
+                  : variantSourceId
+                    ? "Créer une version améliorée"
+                    : "Générer les exercices avec l’IA"
+          }
+          aria-label={
+            busy
+              ? "Création en cours…"
+              : response
+                ? "Valider la série générée"
+                : provider === "manual"
+                  ? "Préparer la demande IA"
+                  : variantSourceId
+                    ? "Créer une version améliorée"
+                    : "Générer les exercices avec l’IA"
+          }
+          aria-busy={busy}
           disabled={busy || !ready}
           onClick={() => void generateSet()}
         >
           <Sparkles size={16} />
-          {busy
-            ? "Création de la série…"
-            : response
-              ? "Valider la série générée"
-              : provider === "manual"
-                ? "Préparer la demande IA"
-                : variantSourceId
-                  ? "Créer une version améliorée"
-                  : "Générer les exercices avec l’IA"}
-        </button>
+        </TooltipButton>
       </div>
 
       {activeSet && (
@@ -399,10 +487,6 @@ export default function GrammarPracticeStudio({
             setActiveSetId(null);
           }}
           onClose={() => setActiveSetId(null)}
-          onClick={(event) => {
-            if (event.target === event.currentTarget)
-              dialogRef.current?.close();
-          }}
         >
           <div className="grammar-v3-active-heading">
             <div>
@@ -412,16 +496,18 @@ export default function GrammarPracticeStudio({
               <h3 id="grammar-quiz-dialog-title">{activeSet.titleFrench}</h3>
               <p>{activeSet.instructionsFrench}</p>
             </div>
-            <button
+            <TooltipButton
               type="button"
               aria-label="Fermer la série"
-              title="Fermer la série"
+              tooltip="Fermer la série"
               onClick={() => dialogRef.current?.close()}
             >
               <X size={17} />
-            </button>
+            </TooltipButton>
           </div>
           <PracticeRunner
+            key={`${activeSet.id}:${restartCounter}`}
+            autoStart={freshAttempt}
             kind="grammar"
             reference={lessonId}
             exerciseSetId={activeSet.id}
@@ -430,7 +516,7 @@ export default function GrammarPracticeStudio({
         </dialog>
       )}
 
-      <div className="grammar-v3-exercise-history">
+      <div className="grammar-v3-exercise-history" id="historique-exercices">
         <div className="grammar-v3-history-heading">
           <div>
             <span className="grammar-v3-eyebrow">VOTRE HISTORIQUE</span>
@@ -446,7 +532,7 @@ export default function GrammarPracticeStudio({
             <form
               className="grammar-v3-history-search-form"
               method="get"
-              action={`/grammar/${encodeURIComponent(lessonId)}#exercices`}
+              action={`/grammar/${encodeURIComponent(lessonId)}#historique-exercices`}
             >
               <label className="grammar-v3-history-search">
                 <Search size={16} aria-hidden="true" />
@@ -464,81 +550,160 @@ export default function GrammarPracticeStudio({
                 value={historyFormat}
               />
               <input type="hidden" name="exerciseSort" value={historySort} />
-              <button
+              <TooltipButton
                 className="grammar-v3-history-apply"
                 type="submit"
                 aria-label="Rechercher"
+                tooltip="Rechercher"
               >
                 <Search size={15} />
-              </button>
+              </TooltipButton>
+              <TooltipButton
+                className="grammar-history-filter-toggle"
+                tooltip={
+                  filtersOpen
+                    ? "Masquer les filtres et le tri"
+                    : "Afficher les filtres et le tri"
+                }
+                aria-label={
+                  filtersOpen
+                    ? "Masquer les filtres et le tri"
+                    : "Afficher les filtres et le tri"
+                }
+                aria-expanded={filtersOpen}
+                aria-controls={filtersId}
+                onClick={() => setFiltersOpen(!filtersOpen)}
+              >
+                <SlidersHorizontal size={17} />
+                {historyFormat && <i aria-hidden="true" />}
+              </TooltipButton>
               {(historySearch || historyFormat) && (
                 <Link
                   href={historyHref({ search: "", format: "", page: 1 })}
-                  className="grammar-v3-history-reset"
+                  className="grammar-v3-history-reset app-tooltip-trigger"
+                  aria-label="Effacer les filtres"
+                  data-tooltip="Effacer les filtres"
                 >
-                  Effacer
+                  <X size={16} />
                 </Link>
               )}
             </form>
-            <div className="grammar-v3-history-filter-row">
-              <div
-                className="grammar-v3-history-chips"
-                role="group"
-                aria-label="Filtrer les séries par format"
-              >
-                <span>Format</span>
-                <Link
-                  className={!historyFormat ? "active" : ""}
-                  aria-current={!historyFormat ? "true" : undefined}
-                  href={historyHref({ format: "", page: 1 })}
-                >
-                  Tous
-                </Link>
-                {FORMATS.map((option) => (
-                  <Link
-                    key={option.id}
-                    className={historyFormat === option.id ? "active" : ""}
-                    aria-current={
-                      historyFormat === option.id ? "true" : undefined
-                    }
-                    href={historyHref({
-                      format: historyFormat === option.id ? "" : option.id,
-                      page: 1,
-                    })}
+            <div className="grammar-history-filter-summary" aria-live="polite">
+              {historyFormat
+                ? FORMATS.find((option) => option.id === historyFormat)
+                    ?.label || historyFormat
+                : "Tous les formats"}
+              <span aria-hidden="true"> · </span>
+              {historySort === "oldest"
+                ? "Plus anciennes"
+                : historySort === "attempts"
+                  ? "Plus jouées"
+                  : "Plus récentes"}
+            </div>
+            <div
+              className="grammar-history-filter-drawer"
+              data-open={filtersOpen}
+              id={filtersId}
+              aria-hidden={!filtersOpen}
+              inert={!filtersOpen}
+            >
+              <div className="grammar-history-filter-inner">
+                <div className="grammar-v3-history-filter-row">
+                  <div
+                    className="grammar-v3-history-chips"
+                    role="group"
+                    aria-label="Filtrer les séries par format"
                   >
-                    {option.label}
-                  </Link>
-                ))}
-              </div>
-              <div
-                className="grammar-v3-history-sort"
-                role="group"
-                aria-label="Trier les séries"
-              >
-                <span>
-                  <ArrowUpDown size={13} /> Trier
-                </span>
-                <Link
-                  className={historySort === "recent" ? "active" : ""}
-                  aria-current={historySort === "recent" ? "true" : undefined}
-                  href={historyHref({ sort: "recent", page: 1 })}
-                >
-                  Récentes
-                </Link>
-                <Link
-                  className={historySort === "oldest" ? "active" : ""}
-                  aria-current={historySort === "oldest" ? "true" : undefined}
-                  href={historyHref({ sort: "oldest", page: 1 })}
-                >
-                  Anciennes
-                </Link>
-                <Link
-                  className={historySort === "attempts" ? "active" : ""}
-                  aria-current={historySort === "attempts" ? "true" : undefined}
-                  href={historyHref({ sort: "attempts", page: 1 })}
-                >
-                  Plus jouées
-                </Link>
+                    <span>Format</span>
+                    <TooltipButton
+                      className={`${!historyFormat ? "active" : ""}`}
+                      aria-current={!historyFormat ? "true" : undefined}
+                      aria-label="Tous les formats"
+                      tooltip="Tous les formats"
+                      onClick={() =>
+                        navigateHistory(historyHref({ format: "", page: 1 }))
+                      }
+                    >
+                      <LayoutGrid size={16} />
+                    </TooltipButton>
+                    {FORMATS.map((option) => (
+                      <TooltipButton
+                        aria-label={option.label}
+                        tooltip={option.label}
+                        key={option.id}
+                        className={`${historyFormat === option.id ? "active" : ""}`}
+                        aria-current={
+                          historyFormat === option.id ? "true" : undefined
+                        }
+                        onClick={() =>
+                          navigateHistory(
+                            historyHref({
+                              format:
+                                historyFormat === option.id ? "" : option.id,
+                              page: 1,
+                            }),
+                          )
+                        }
+                      >
+                        <PracticeFormatIcon format={option.id} size={16} />
+                      </TooltipButton>
+                    ))}
+                  </div>
+                  <div
+                    className="grammar-v3-history-sort"
+                    role="group"
+                    aria-label="Trier les séries"
+                  >
+                    <span>
+                      <ArrowUpDown size={13} /> Trier
+                    </span>
+                    <TooltipButton
+                      className={`${historySort === "recent" ? "active" : ""}`}
+                      aria-current={
+                        historySort === "recent" ? "true" : undefined
+                      }
+                      aria-label="Récentes"
+                      tooltip="Récentes"
+                      onClick={() =>
+                        navigateHistory(
+                          historyHref({ sort: "recent", page: 1 }),
+                        )
+                      }
+                    >
+                      <ArrowDownWideNarrow size={16} />
+                    </TooltipButton>
+                    <TooltipButton
+                      className={`${historySort === "oldest" ? "active" : ""}`}
+                      aria-current={
+                        historySort === "oldest" ? "true" : undefined
+                      }
+                      aria-label="Anciennes"
+                      tooltip="Anciennes"
+                      onClick={() =>
+                        navigateHistory(
+                          historyHref({ sort: "oldest", page: 1 }),
+                        )
+                      }
+                    >
+                      <ArrowUpWideNarrow size={16} />
+                    </TooltipButton>
+                    <TooltipButton
+                      className={`${historySort === "attempts" ? "active" : ""}`}
+                      aria-current={
+                        historySort === "attempts" ? "true" : undefined
+                      }
+                      aria-label="Plus jouées"
+                      tooltip="Plus jouées"
+                      onClick={() =>
+                        navigateHistory(
+                          historyHref({ sort: "attempts", page: 1 }),
+                        )
+                      }
+                    >
+                      <Play size={16} />
+                    </TooltipButton>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -553,27 +718,40 @@ export default function GrammarPracticeStudio({
               >
                 <div className="grammar-v3-set-copy">
                   <div className="grammar-v3-set-title">
-                    {(() => {
-                      const formatOption =
-                        FORMATS.find((option) => option.id === item.format) ||
-                        FORMATS[0];
-                      const FormatIcon = formatOption.Icon;
-                      return (
-                        <span
-                          className="grammar-v3-format-tag"
-                          title={formatOption.label}
-                        >
-                          <FormatIcon size={12} />
-                          <span>{formatOption.label}</span>
-                        </span>
-                      );
-                    })()}
                     <h4>{item.titleFrench}</h4>
                   </div>
                   <p title={item.focus || item.instructionsFrench}>
                     {item.focus || item.instructionsFrench}
                   </p>
                   <small>
+                    {(() => {
+                      const savedFormat = FORMATS.find(
+                        (option) => option.id === item.format,
+                      );
+                      const formatLabels = selectedPracticeFormats(
+                        item.format,
+                      ).map(
+                        (id) =>
+                          FORMATS.find((option) => option.id === id)?.label ||
+                          id,
+                      );
+                      const formatLabel =
+                        savedFormat?.label ||
+                        (formatLabels.length > 1
+                          ? `${formatLabels.length} formats`
+                          : formatLabels[0]);
+                      const formatDescription =
+                        savedFormat?.label || formatLabels.join(" · ");
+                      return (
+                        <span
+                          className="grammar-v3-format-tag"
+                          title={formatDescription}
+                        >
+                          <PracticeFormatIcon format={item.format} size={12} />
+                          <span>{formatLabel}</span>
+                        </span>
+                      );
+                    })()}
                     <span>{item.questionCount} questions</span>
                     <span aria-hidden="true">·</span>
                     <time dateTime={item.createdAt}>
@@ -586,6 +764,9 @@ export default function GrammarPracticeStudio({
                 <div className="grammar-v3-set-result">
                   {item.latestAttempt ? (
                     <>
+                      <span className="grammar-history-score-label">
+                        Dernier résultat
+                      </span>
                       <b>
                         <CheckCircle2 size={14} /> {item.latestAttempt.score}
                         <span>/{item.latestAttempt.total}</span>
@@ -603,52 +784,70 @@ export default function GrammarPracticeStudio({
                         : "À commencer"}
                     </small>
                   )}
-                  <div className="grammar-v3-history-actions">
-                    <button
-                      type="button"
-                      className="grammar-v3-start-set"
-                      aria-label={`${item.attemptCount ? "Réessayer" : "Commencer"} ${item.titleFrench}`}
-                      title={
-                        item.attemptCount
-                          ? "Réessayer cette série"
-                          : "Commencer cette série"
-                      }
-                      onClick={() =>
-                        setActiveSetId(activeSetId === item.id ? null : item.id)
-                      }
-                    >
-                      {activeSetId === item.id ? (
-                        <X size={15} />
-                      ) : item.attemptCount ? (
-                        <RotateCcw size={14} />
-                      ) : (
-                        <Play size={14} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="grammar-v3-improve-set"
-                      title="Créer une version améliorée de cette série"
-                      aria-label={`Créer une version améliorée de ${item.titleFrench}`}
-                      onClick={() => improveSet(item)}
-                    >
-                      <WandSparkles size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="grammar-v3-delete-set"
-                      title="Supprimer cette série"
-                      aria-label={`Supprimer ${item.titleFrench}`}
-                      onClick={() => {
-                        setConfirmDeleteId(
-                          confirmDeleteId === item.id ? null : item.id,
+                </div>
+                <div className="grammar-v3-history-actions">
+                  <TooltipButton
+                    type="button"
+                    className="grammar-v3-start-set"
+                    disabled={!ready}
+                    aria-label={`${item.attemptCount ? "Continuer" : "Commencer"} ${item.titleFrench}`}
+                    tooltip={
+                      item.attemptCount
+                        ? "Continuer cette série"
+                        : "Commencer cette série"
+                    }
+                    onClick={() => {
+                      setFreshAttempt(false);
+                      setActiveSetId(activeSetId === item.id ? null : item.id);
+                    }}
+                  >
+                    {activeSetId === item.id ? (
+                      <X size={15} />
+                    ) : (
+                      <Play size={14} />
+                    )}
+                  </TooltipButton>
+                  <TooltipButton
+                    type="button"
+                    className="grammar-v3-redo-set"
+                    tooltip="Recommencer depuis la première question"
+                    aria-label={`Recommencer ${item.titleFrench}`}
+                    onClick={() => {
+                      try {
+                        localStorage.removeItem(
+                          `frenchprep.quiz.v1:grammar:${lessonId}:${item.id}`,
                         );
-                        setDeleteError("");
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                      } catch {}
+                      setFreshAttempt(true);
+                      setRestartCounter((n) => n + 1);
+                      setActiveSetId(item.id);
+                    }}
+                  >
+                    <RotateCcw size={14} />
+                  </TooltipButton>
+                  <TooltipButton
+                    type="button"
+                    className="grammar-v3-improve-set"
+                    tooltip="Créer une version améliorée de cette série"
+                    aria-label={`Créer une version améliorée de ${item.titleFrench}`}
+                    onClick={() => improveSet(item)}
+                  >
+                    <WandSparkles size={14} />
+                  </TooltipButton>
+                  <TooltipButton
+                    type="button"
+                    className="grammar-v3-delete-set"
+                    tooltip="Supprimer cette série"
+                    aria-label={`Supprimer ${item.titleFrench}`}
+                    onClick={() => {
+                      setConfirmDeleteId(
+                        confirmDeleteId === item.id ? null : item.id,
+                      );
+                      setDeleteError("");
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </TooltipButton>
                 </div>
                 {confirmDeleteId === item.id && (
                   <div className="grammar-v3-delete-confirm">
@@ -656,20 +855,24 @@ export default function GrammarPracticeStudio({
                       Supprimer la série et ses essais ? Cette action est
                       définitive.
                     </span>
-                    <button
+                    <TooltipButton
                       type="button"
+                      tooltip="Annuler"
+                      aria-label="Annuler"
                       onClick={() => setConfirmDeleteId(null)}
                     >
-                      Annuler
-                    </button>
-                    <button
+                      <X size={16} />
+                    </TooltipButton>
+                    <TooltipButton
                       type="button"
                       className="confirm"
+                      tooltip="Confirmer la suppression"
+                      aria-label="Confirmer la suppression"
                       disabled={deleteBusy}
                       onClick={() => void deleteSet(item)}
                     >
-                      {deleteBusy ? "Suppression…" : "Confirmer"}
-                    </button>
+                      <Trash2 size={16} />
+                    </TooltipButton>
                   </div>
                 )}
               </article>
@@ -709,13 +912,23 @@ export default function GrammarPracticeStudio({
             </span>
             <div>
               {historyPage > 1 && (
-                <Link href={historyHref({ page: historyPage - 1 })}>
-                  ← Plus récent
+                <Link
+                  aria-label="Page précédente"
+                  className="app-tooltip-trigger"
+                  data-tooltip="Page précédente"
+                  href={historyHref({ page: historyPage - 1 })}
+                >
+                  <ArrowLeft size={17} />
                 </Link>
               )}
               {historyPage < historyPageCount && (
-                <Link href={historyHref({ page: historyPage + 1 })}>
-                  Plus ancien →
+                <Link
+                  aria-label="Page suivante"
+                  className="app-tooltip-trigger"
+                  data-tooltip="Page suivante"
+                  href={historyHref({ page: historyPage + 1 })}
+                >
+                  <ArrowRight size={17} />
                 </Link>
               )}
             </div>

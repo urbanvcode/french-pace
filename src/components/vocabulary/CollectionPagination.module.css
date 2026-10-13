@@ -1,0 +1,127 @@
+.frame {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.summary {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.summary strong {
+  color: var(--ink);
+}
+.summary small {
+  display: block;
+  font-size: 11px;
+}
+.pages,
+.item,
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.circle,
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--green);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 650;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.circle:hover,
+.arrow:hover {
+  background: var(--soft);
+  border-color: var(--green);
+}
+.active,
+.active:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.gap {
+  color: var(--muted);
+  padding: 0 2px;
+}
+.jump label {
+  color: var(--muted);
+  font-size: 11px;
+}
+.jump input {
+  width: 52px;
+  height: 36px;
+  text-align: center;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+}
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+:global(#dictionary-collection-title) {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 650px) {
+  .frame {
+    justify-content: center;
+    padding: 15px;
+    gap: 13px;
+  }
+  .summary {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .summary small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .pages {
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .item {
+    gap: 4px;
+  }
+  .circle,
+  .arrow {
+    width: 32px;
+    height: 32px;
+  }
+  .jump {
+    justify-content: center;
+    flex-basis: 100%;
+  }
+}
+
+.top { margin-bottom: 0; }

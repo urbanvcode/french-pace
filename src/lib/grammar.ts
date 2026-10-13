@@ -1,8 +1,16 @@
-export type PracticeQuestion = {
+import type { InteractiveQuestion } from "./interactive-practice";
+export type PracticeQuestion = InteractiveQuestion & {
   id: string;
   questionType?: string;
   question: string;
   questionEnglish?: string;
+  correctedSentence?: string;
+  errorSpan?: string;
+  feedbackRules?: {
+    answer: string;
+    explanation: string;
+    explanationEnglish: string;
+  }[];
   options: string[];
   optionsEnglish?: string[];
   correctIndex: number;

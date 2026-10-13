@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateValidatedJson, parseGeneratedJson } from "../src/lib/ai/validated-json";
+
+test("complete generated JSON accepts wrappers and braces inside quoted French", () => {
+  const value = { questions: [{ text: 'Il dit "bonjour" {ici}.' }] };
+  for (const text of [JSON.stringify(value), `Voici la série :\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\`\nBonne pratique !`]) assert.deepEqual(parseGeneratedJson(text), value);
+});
+test("truncated responses are rejected rather than salvaging nested questions", () => {
+  assert.throws(() => parseGeneratedJson('{"questions":[{"text":"bonjour"}'), SyntaxError);
+  assert.throws(() => parseGeneratedJson(''), SyntaxError);
+});
+test("automatic generation retries once and validates the replacement", async () => {
+  const prompts: string[] = [];
+  const result = await generateValidatedJson("Make a quiz", async prompt => {
+    prompts.push(prompt);
+    return prompts.length === 1 ? '{"questions":' : '{"questions":[1,2]}';
+  }, value => { const quiz = value as { questions: number[] }; assert.equal(quiz.questions.length, 2); return quiz; });
+  assert.deepEqual(result.questions, [1,2]);
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /JSON complet/);
+});
+test("three invalid generations produce a provider error, not a paste instruction", async () => {
+  let calls = 0;
+  await assert.rejects(generateValidatedJson("Make a quiz", async () => {calls++; return "broken";}, value => value), /après trois essais/);
+  assert.equal(calls, 3);
+});
+
+test("repair retries include the failed payload and precise validation errors", async () => {
+  const prompts: string[] = [];
+  const result = await generateValidatedJson("Make a quiz", async prompt => {
+    prompts.push(prompt);
+    return JSON.stringify({ options: prompts.length < 3 ? ["un", "un"] : ["un", "deux", "trois", "quatre"] });
+  }, value => {
+    const q = value as { options: string[] };
+    if (new Set(q.options).size !== 4) throw new Error("questions.0.options: four distinct choices required");
+    return q;
+  });
+  assert.equal(result.options.length, 4);
+  assert.equal(prompts.length, 3);
+  assert.match(prompts[1], /questions\.0\.options/);
+  assert.ok(prompts[1].includes(JSON.stringify(JSON.stringify({ options: ["un", "un"] }))));
+  assert.match(prompts[1], /conserve les questions valides/);
+  assert.match(prompts[1], /responseType=text.*expectedAnswer/);
+  assert.match(prompts[1], /listening_gaps.*audioText/s);
+});

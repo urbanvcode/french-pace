@@ -12,6 +12,7 @@ import os
 import sys
 import time
 import warnings
+from pathlib import Path
 
 # Suppress harmless framework warnings
 warnings.filterwarnings("ignore")
@@ -20,10 +21,11 @@ os.environ["PYTHONWARNINGS"] = "ignore"
 _WHISPER_CACHE = {}
 _NEMOTRON_CACHE = {}
 
-# Ensure conda ffmpeg binary is in PATH
-_conda_ffmpeg_bin = r"C:\Users\you\AppData\Local\Miniconda3\envs\UmeAiRT\Library\bin"
-if os.path.exists(_conda_ffmpeg_bin) and _conda_ffmpeg_bin not in os.environ.get("PATH", ""):
-    os.environ["PATH"] = _conda_ffmpeg_bin + os.pathsep + os.environ.get("PATH", "")
+# Add the configured FFmpeg directory to PATH when an absolute executable path is supplied.
+_ffmpeg_path = os.environ.get("FFMPEG_PATH", "")
+_ffmpeg_dir = str(Path(_ffmpeg_path).parent) if _ffmpeg_path and Path(_ffmpeg_path).is_absolute() else ""
+if _ffmpeg_dir and os.path.isdir(_ffmpeg_dir) and _ffmpeg_dir not in os.environ.get("PATH", ""):
+    os.environ["PATH"] = _ffmpeg_dir + os.pathsep + os.environ.get("PATH", "")
 
 
 def transcribe_whisper(audio_path: str, model_id: str, language: str, device: str) -> dict:

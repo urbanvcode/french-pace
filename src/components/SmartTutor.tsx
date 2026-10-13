@@ -20,6 +20,7 @@ import { useAIProvider } from "@/lib/use-ai-provider";
 import FormattedText from "./tutor/FormattedText";
 import { getCompactBatch, type TutorSuggestion } from "@/lib/tutorSuggestions";
 import { parseTutorMessage } from "@/lib/tutorMessageParser";
+import type { TutorTask } from "@/lib/ai/generation-policy";
 
 type Message = { role: "user" | "assistant"; text: string };
 
@@ -27,6 +28,7 @@ export default function SmartTutor() {
   const { provider, ready } = useAIProvider();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [task, setTask] = useState<TutorTask>("tutor");
   const [busy, setBusy] = useState(false);
   const [level, setLevel] = useState("B1");
   const [suggOffset, setSuggOffset] = useState(0);
@@ -46,10 +48,12 @@ export default function SmartTutor() {
       setLevel(stored);
     }
     const receive = (event: Event) => {
-      const prompt = (event as CustomEvent<{ prompt: string }>).detail?.prompt;
+      const detail = (event as CustomEvent<{ prompt: string; task?: TutorTask }>).detail;
+      const prompt = detail?.prompt;
       if (prompt) {
         setOpen(true);
         setText(prompt);
+        setTask(detail?.task || "tutor");
       }
     };
     window.addEventListener("frenchprep:ask-tutor", receive);
@@ -115,6 +119,7 @@ export default function SmartTutor() {
       const result = await post("/api/tutor", {
         provider,
         compact: true,
+        task,
         immersion: true,
         level,
         messages: next.slice(-6),
@@ -143,6 +148,7 @@ export default function SmartTutor() {
   }
 
   const handlePickSuggestion = (s: TutorSuggestion) => {
+    setTask("tutor");
     setText(s.prompt);
     setTimeout(() => textareaRef.current?.focus(), 0);
   };

@@ -1,13 +1,19 @@
 "use client";
+import TranslationPopover from "./TranslationPopover";
+import GrammarInteractiveText from "./GrammarInteractiveText";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw, Sparkles } from "lucide-react";
-import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
+import TooltipButton from "@/components/ui/TooltipButton";
+import { Check, RefreshCw, BookOpen, Volume2 } from "lucide-react";
+import GrammarUsageText from "./GrammarUsageText";
+import { playFrenchAudio } from "@/lib/audioSettings";
 import GrammarSectionAsk from "@/components/grammar/GrammarSectionAsk";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import type { GeneratedGrammar } from "@/lib/generated-content";
+import { lessonExampleHighlights } from "@/lib/grammar-highlights";
+import s from "./GrammarExamplesSection.module.css";
 
 type Example = GeneratedGrammar["examples"][number];
 
@@ -15,10 +21,14 @@ export default function GrammarExamplesSection({
   lessonId,
   level,
   examples,
+  fallbackHighlights = [],
+  lessonTitle = "",
 }: {
   lessonId: string;
   level: string;
   examples: Example[];
+  fallbackHighlights?: string[];
+  lessonTitle?: string;
 }) {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
@@ -65,14 +75,19 @@ export default function GrammarExamplesSection({
     })),
   );
   return (
-    <section className="grammar-v3-card" id="exemples">
+    <section className={`grammar-v3-card ${s.section}`} id="exemples">
       <header className="grammar-v3-section-heading">
         <span className="grammar-v3-section-icon">
-          <Sparkles size={18} />
+          <BookOpen size={18} />
         </span>
         <div className="grammar-v3-section-heading-copy">
           <span className="grammar-v3-eyebrow">VOIR LA RÈGLE EN ACTION</span>
-          <h2>Exemples en contexte</h2>
+          <h2>
+            <GrammarInteractiveText
+              text="Exemples en contexte"
+              className="grammar-heading-text"
+            />
+          </h2>
         </div>
         <div className="grammar-v3-heading-actions">
           <GrammarSectionAsk
@@ -81,15 +96,15 @@ export default function GrammarExamplesSection({
             sectionTitle="Exemples en contexte"
             sectionContext={sectionContext}
           />
-          <button
+          <TooltipButton
             type="button"
-            className="grammar-v3-example-refresh grammar-v3-example-refresh-icon app-tooltip-trigger"
+            className="grammar-v3-example-refresh grammar-v3-example-refresh-icon"
             aria-label={
               busy
                 ? "Génération des exemples en cours"
                 : "Générer de nouveaux exemples"
             }
-            data-tooltip={
+            tooltip={
               busy ? "Génération des exemples en cours" : "Nouveaux exemples"
             }
             aria-busy={busy}
@@ -100,7 +115,7 @@ export default function GrammarExamplesSection({
               size={16}
               className={busy ? "grammar-v3-spinning" : ""}
             />
-          </button>
+          </TooltipButton>
         </div>
       </header>
       {prompt && (
@@ -111,44 +126,93 @@ export default function GrammarExamplesSection({
             setResponse={setResponse}
             placeholder={'{"examples":[…]}'}
           />
-          <button
+          <TooltipButton
             type="button"
             className="grammar-v3-generate"
+            tooltip="Valider les nouveaux exemples"
+            aria-label="Valider les nouveaux exemples"
             disabled={busy || !response.trim()}
             onClick={() => void regenerate(response)}
           >
-            {busy ? "Génération…" : "Valider les nouveaux exemples"}
-          </button>
+            <Check size={17} />
+          </TooltipButton>
         </div>
       )}
       <ErrorMessage message={error} />
-      <div className="grammar-v3-example-list">
+      <div className={s.list}>
         {currentExamples.map((example, index) => (
-          <article key={`${index}-${example.french.slice(0, 20)}`}>
-            <span className="grammar-v3-example-number">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="grammar-v3-example-body">
-              {example.category && (
-                <span className="grammar-v3-example-category">
-                  {example.category}
-                </span>
-              )}
-              <div className="grammar-v3-example-fr">
-                <GrammarInteractiveText text={example.french} />
+          <article
+            className={s.card}
+            key={`${index}-${example.french.slice(0, 20)}`}
+          >
+            <div className={s.heading}>
+              <span className={s.number}>
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3>
+                <GrammarInteractiveText
+                  text={example.category || "Exemple en contexte"}
+                  className="grammar-heading-text"
+                />
+              </h3>
+            </div>
+            {example.contextFrench && (
+              <p className={s.context}>
+                <GrammarInteractiveText text={example.contextFrench} />
+              </p>
+            )}
+            <div className={s.sentenceRow}>
+              <p className={s.sentence}>
+                <GrammarUsageText
+                  text={example.french}
+                  highlights={lessonExampleHighlights(
+                    {
+                      titleFrench: lessonTitle,
+                      lessonType: "other",
+                      conjugation: [],
+                      conjugationTables: [],
+                    },
+                    example.french,
+                    example.highlights?.length
+                      ? example.highlights
+                      : fallbackHighlights,
+                  ).map(({ text }) => ({
+                    text,
+                    tone: /^(?:grâce à)$/i.test(text)
+                      ? ("positive" as const)
+                      : /^à cause d/i.test(text)
+                        ? ("negative" as const)
+                        : ("neutral" as const),
+                  }))}
+                />
+              </p>
+              <div className={s.actions}>
+                <TranslationPopover>
+                  <p lang="en">
+                    {example.english}
+                    {example.contextEnglish
+                      ? ` — ${example.contextEnglish}`
+                      : ""}
+                  </p>
+                </TranslationPopover>
+                <TooltipButton
+                  type="button"
+                  className="grammar-example-audio"
+                  aria-label={`Écouter l’exemple ${index + 1}`}
+                  tooltip="Écouter l’exemple"
+                  onClick={() =>
+                    void playFrenchAudio(example.french).catch((cause) =>
+                      setError(
+                        cause instanceof Error
+                          ? cause.message
+                          : "Lecture audio indisponible.",
+                      ),
+                    )
+                  }
+                >
+                  <Volume2 size={16} />
+                </TooltipButton>
               </div>
-              {example.contextFrench && (
-                <p className="grammar-v3-example-context">
-                  {example.contextFrench}
-                </p>
-              )}
-              <details className="grammar-v3-translation">
-                <summary>Voir la traduction</summary>
-                <p lang="en">
-                  {example.english}
-                  {example.contextEnglish ? ` — ${example.contextEnglish}` : ""}
-                </p>
-              </details>
             </div>
           </article>
         ))}

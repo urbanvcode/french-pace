@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
     const result = schema.parse(
-      parseJson(b.response ?? (await generate(b.provider, prompt))),
+      parseJson(b.response ?? (await generate(b.provider, prompt, { task: "vocabulary-card" }))),
     );
     const details = addVocabularyThemeTags({ french: b.french, ...result }, [
       b.context,

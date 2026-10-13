@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!parsed.success) return Response.json({ error: "Cette leçon doit être mise à jour avant de régénérer ses exemples." }, { status: 422 });
     const prompt = grammarExamplesPrompt({ lesson: parsed.data, current: parsed.data.examples });
     if (body.provider === "manual" && !body.response) return Response.json({ prompt });
-    const generated = grammarExamplesSchema.parse(parseJson(body.response ?? await generate(body.provider, prompt)));
+    const generated = grammarExamplesSchema.parse(parseJson(body.response ?? await generate(body.provider, prompt, { task: "simple-examples" })));
     const updated = { ...parsed.data, examples: generated.examples };
     await db.grammarLesson.update({ where: { id }, data: { lessonJson: JSON.stringify(updated) } });
     return Response.json({ examples: generated.examples });

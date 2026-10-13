@@ -43,6 +43,11 @@ export async function POST(
           endDate: schedule.endDate,
           hoursPerDay: b.hoursPerDay,
           selectedWeekdays,
+          planMode: schedule.planMode as "pace" | "goal",
+          backlog:
+            readJson<{
+              unallocatedActivities?: import("@/lib/schedule/planner").Activity[];
+            }>(schedule.profileJson, {}).unallocatedActivities || [],
         };
         const token = createHash("sha256")
           .update(JSON.stringify({ schedule, config }))
@@ -82,10 +87,16 @@ export async function POST(
             data: {
               hoursPerDay: b.hoursPerDay,
               endDate: preview.endDate,
-              planMode: "pace",
+              planMode: schedule.planMode,
               profileJson: JSON.stringify({
                 ...readJson(schedule.profileJson, {}),
-                version: 2,
+                version: Math.max(
+                  4,
+                  readJson<{ version?: number }>(schedule.profileJson, {})
+                    .version || 0,
+                ),
+                unallocatedActivities: preview.unallocatedActivities,
+                hoursPerDay: b.hoursPerDay,
                 selectedWeekdays,
                 weeklyRhythm: selectedWeekdays.length,
                 requiredHoursPerDay: b.hoursPerDay,
@@ -96,7 +107,28 @@ export async function POST(
                 warning: null,
                 requiredHoursPerDay: b.hoursPerDay,
                 scheduledHoursPerDay: b.hoursPerDay,
-                actualEndDate: preview.endDate,
+                actualEndDate: preview.days.filter((d) => !d.isRestDay).at(-1)
+                  ?.dateKey,
+                uncoveredMinutes:
+                  preview.uncoveredMinutes +
+                  Math.max(
+                    0,
+                    Number(
+                      readJson<Record<string, unknown>>(
+                        schedule.summaryJson,
+                        {},
+                      ).uncoveredMinutes || 0,
+                    ) -
+                      (
+                        readJson<{
+                          unallocatedActivities?: import("@/lib/schedule/planner").Activity[];
+                        }>(schedule.profileJson, {}).unallocatedActivities || []
+                      ).reduce((n, a) => n + a.minutes, 0),
+                  ),
+                scheduledMinutes: preview.days.reduce(
+                  (n, d) => n + d.totalMinutes,
+                  0,
+                ),
               }),
             },
           });
@@ -109,6 +141,7 @@ export async function POST(
           movedMinutes: preview.movedMinutes,
           affectedSessions: preview.affectedSessions,
           remainingMinutes: preview.remainingMinutes,
+          uncoveredMinutes: preview.uncoveredMinutes,
         };
       },
       { timeout: 30000 },

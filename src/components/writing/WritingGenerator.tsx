@@ -1,4 +1,6 @@
 "use client";
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ErrorMessage, ManualExchange, post } from "../ui";
@@ -20,7 +22,7 @@ export default function WritingGenerator({
   const [level, setLevel] = useState(
     () => getLearningPreferences().defaultLevel,
   );
-  const [theme, setTheme] = useState("vie quotidienne au Canada");
+  const [theme, setTheme] = useState("");
   const [lessonId, setLessonId] = useState(initialLessonId || "");
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
@@ -137,11 +139,15 @@ export default function WritingGenerator({
         <div>
           <label className="field writing-level">
             Niveau
-            <select value={level} onChange={(e) => setLevel(e.target.value)}>
+            <VisualSelect
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              aria-label="Niveau"
+            >
               {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
                 <option key={value}>{value}</option>
               ))}
-            </select>
+            </VisualSelect>
           </label>
           <TopicPicker
             value={theme}
@@ -163,9 +169,10 @@ export default function WritingGenerator({
         <summary>Utiliser une leçon comme source</summary>
         <label className="field">
           Leçon liée
-          <select
+          <VisualSelect
             value={lessonId}
             onChange={(e) => setLessonId(e.target.value)}
+            aria-label="Leçon liée"
           >
             <option value="">Aucune</option>
             {lessons.map((lesson) => (
@@ -173,7 +180,7 @@ export default function WritingGenerator({
                 {lesson.title}
               </option>
             ))}
-          </select>
+          </VisualSelect>
         </label>
       </details>
       {prompt && (
@@ -186,7 +193,7 @@ export default function WritingGenerator({
       <ErrorMessage message={error} />
       <button
         className="button primary writing-generate-button"
-        disabled={busy || !ready || theme.trim().length < 2}
+        disabled={busy || !ready || (Boolean(theme) && theme.trim().length < 2)}
         onClick={run}
       >
         {busy

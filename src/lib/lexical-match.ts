@@ -1,3 +1,4 @@
+import { cleanLexicalText } from "./french-expression-text";
 /** Resolve canonical words, saved aliases, and source-backed inflected forms. */
 export type MatchableWord = {
   french: string;
@@ -5,7 +6,7 @@ export type MatchableWord = {
   detailsJson?: string | null;
 };
 export function lexicalKey(value: string) {
-  return value
+  return cleanLexicalText(value)
     .normalize("NFC")
     .toLocaleLowerCase("fr")
     .replace(/[’‘]/g, "'")
@@ -14,6 +15,23 @@ export function lexicalKey(value: string) {
 }
 export function withoutArticle(value: string) {
   return lexicalKey(value).replace(/^(?:le |la |les |un |une |des |l')/, "");
+}
+
+/** Aliases cannot replace the lemma or grammatical category of an attested form. */
+export function validatedFormMatches<T extends MatchableWord>(
+  words: T[],
+  analyses: { lemma: string; partOfSpeech: string }[],
+): T[] {
+  return words.filter((word) => {
+    return (
+      !analyses.length ||
+      analyses.some(
+        (analysis) =>
+          (!word.partOfSpeech || analysis.partOfSpeech === word.partOfSpeech) &&
+          withoutArticle(analysis.lemma) === withoutArticle(word.french),
+      )
+    );
+  });
 }
 export function lexicalMatches<T extends MatchableWord>(
   query: string,
@@ -27,8 +45,18 @@ export function lexicalMatches<T extends MatchableWord>(
     const pos = word.partOfSpeech;
     if (partOfSpeech && pos && pos !== partOfSpeech) return false;
     if (nounHint && pos && pos !== "nom" && pos !== "locution") return false;
+    // An expression cannot inherit the definition of one of its nouns.
+    if (
+      withoutArticle(raw).includes(" ") &&
+      !withoutArticle(word.french).includes(" ") &&
+      pos !== "verbe"
+    )
+      return false;
     // Keep articles that belong to expressions, e.g. « tout à fait ».
-    if (lexicalKey(word.french) === raw || withoutArticle(word.french) === key)
+    if (
+      lexicalKey(word.french) === raw ||
+      ((pos === "nom" || !pos) && withoutArticle(word.french) === key)
+    )
       return true;
     let details: any;
     try {
@@ -50,25 +78,8 @@ export function lexicalMatches<T extends MatchableWord>(
       details.inflections.some(
         (entry: any) =>
           typeof entry?.form === "string" &&
-          (lexicalKey(entry.form) === raw || withoutArticle(entry.form) === key),
-      )
-    )
-      return true;
-    if (
-      Array.isArray(details?.wordFamily) &&
-      details.wordFamily.some(
-        (form: unknown) =>
-          typeof form === "string" &&
-          (lexicalKey(form) === raw || withoutArticle(form) === key),
-      )
-    )
-      return true;
-    if (
-      Array.isArray(details?.wordFamilyRelations) &&
-      details.wordFamilyRelations.some(
-        (relation: any) =>
-          typeof relation?.form === "string" &&
-          (lexicalKey(relation.form) === raw || withoutArticle(relation.form) === key),
+          (lexicalKey(entry.form) === raw ||
+            withoutArticle(entry.form) === key),
       )
     )
       return true;
@@ -79,19 +90,21 @@ export function lexicalMatches<T extends MatchableWord>(
     )
       return true;
     if (pos === "verbe") {
-      const conjugated = Array.isArray(details?.conjugations) && details.conjugations.some(
-        (tense: any) =>
-          Array.isArray(tense.forms) &&
-          tense.forms.some((entry: any) => {
-            if (typeof entry.form !== "string") return false;
-            const form = lexicalKey(entry.form);
-            const bare = form.replace(
-              /^(?:je |j'|tu |il |elle |on |nous |vous |ils |elles )/,
-              "",
-            );
-            return raw === form || raw === bare;
-          }),
-      );
+      const conjugated =
+        Array.isArray(details?.conjugations) &&
+        details.conjugations.some(
+          (tense: any) =>
+            Array.isArray(tense.forms) &&
+            tense.forms.some((entry: any) => {
+              if (typeof entry.form !== "string") return false;
+              const form = lexicalKey(entry.form);
+              const bare = form.replace(
+                /^(?:je |j'|tu |il |elle |on |nous |vous |ils |elles )/,
+                "",
+              );
+              return raw === form || raw === bare;
+            }),
+        );
       return conjugated;
     }
     return false;

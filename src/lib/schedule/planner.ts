@@ -1,9 +1,23 @@
-import { calculateTimeline, estimateHours } from "../ai/schedule-prompt";
+import { grammarLaunchLink } from "./lesson-draft";
+import {
+  calculateTimeline,
+  estimateHours,
+  overloadWarning,
+} from "../ai/schedule-prompt";
 
 export const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 export const DEFAULT_WEEKDAYS = [1, 2, 3, 4, 5];
 export type Activity = {
   id: string;
+  objective?: string;
+  conceptId?: string;
+  grammarTopicId?: string;
+  learningStage?: import("./engine").LearningStage;
+  practiceFormat?: "focused" | "recall" | "timed";
+  reviewSourceId?: string;
+  reviewInterval?: number;
+  cefrLevel?: string;
+  category?: string;
   skill: string;
   title: string;
   minutes: number;
@@ -13,6 +27,7 @@ export type Activity = {
   focusItems?: string[];
   vocabularyDraft?: import("@/lib/schedule/vocabulary-draft").VocabularyDraft;
   checked?: boolean;
+  checkedAt?: string;
   appLink?: string | null;
   appLinkLabel?: string | null;
   lessonDraft?: import("./daily-blocks").LessonDraft;
@@ -20,15 +35,56 @@ export type Activity = {
 function legacyActivitySteps(skill: string, guidance: string, minutes: number) {
   const focus = guidance.trim().replace(/\s+/g, " ");
   const bySkill: Record<string, string[]> = {
-    listening: [`Choisissez un extrait de ${Math.max(2, Math.floor(minutes / 5))} à ${Math.max(3, Math.floor(minutes / 3))} minutes lié à : « ${focus} »`, "Écoutez une première fois sans pause et résumez l’idée principale en une phrase.", "Réécoutez en notant trois informations et deux expressions utiles.", "Comparez votre compréhension et gardez une expression à réutiliser."],
-    vocabulary: [`Relevez cinq à huit mots ou expressions utiles à partir de : « ${focus} »`, "Écrivez le sens et une phrase personnelle complète pour chaque élément.", "Cachez les réponses et testez-vous dans les deux sens.", "Réutilisez trois mots dans un mini-paragraphe ou à l’oral."],
-    grammar: [`Repérez la règle concernée par : « ${focus} » et reformulez-la avec vos mots.`, "Créez trois exemples corrects et un contre-exemple.", "Faites quelques exercices sans regarder la correction, puis corrigez-les.", "Notez une phrase personnelle qui réutilise la règle."],
-    reading: [`Lisez un texte court en rapport avec : « ${focus} », d’abord sans dictionnaire.`, "Identifiez le sujet, la thèse et deux arguments ou informations.", "Relevez trois expressions et déduisez leur sens grâce au contexte.", "Résumez le texte en deux phrases et vérifiez leur fidélité."],
-    speaking: [`Préparez une réponse à : « ${focus} » avec trois idées et quelques connecteurs.`, "Enregistrez-vous sans lire vos notes et donnez un exemple concret.", "Réécoutez et choisissez un point à améliorer.", "Refaites la réponse et gardez une phrase réussie."],
-    writing: [`Répondez à : « ${focus} » avec une idée principale et deux arguments.`, "Rédigez un premier jet avec une introduction, des connecteurs et un exemple.", "Relisez les accords, les temps et la clarté ; corrigez deux points.", "Réécrivez la phrase la moins claire et conservez votre version finale."],
-    immersion: [`Choisissez un contenu francophone en lien avec : « ${focus} »`, "Profitez du contenu sans l’interrompre pour suivre le sujet.", "Revenez sur un passage et repérez une expression ou une référence culturelle.", "Racontez en trois phrases ce que vous avez découvert."],
+    listening: [
+      `Choisissez un extrait de ${Math.max(2, Math.floor(minutes / 5))} à ${Math.max(3, Math.floor(minutes / 3))} minutes lié à : « ${focus} »`,
+      "Écoutez une première fois sans pause et résumez l’idée principale en une phrase.",
+      "Réécoutez en notant trois informations et deux expressions utiles.",
+      "Comparez votre compréhension et gardez une expression à réutiliser.",
+    ],
+    vocabulary: [
+      `Relevez cinq à huit mots ou expressions utiles à partir de : « ${focus} »`,
+      "Écrivez le sens et une phrase personnelle complète pour chaque élément.",
+      "Cachez les réponses et testez-vous dans les deux sens.",
+      "Réutilisez trois mots dans un mini-paragraphe ou à l’oral.",
+    ],
+    grammar: [
+      `Repérez la règle concernée par : « ${focus} » et reformulez-la avec vos mots.`,
+      "Créez trois exemples corrects et un contre-exemple.",
+      "Faites quelques exercices sans regarder la correction, puis corrigez-les.",
+      "Notez une phrase personnelle qui réutilise la règle.",
+    ],
+    reading: [
+      `Lisez un texte court en rapport avec : « ${focus} », d’abord sans dictionnaire.`,
+      "Identifiez le sujet, la thèse et deux arguments ou informations.",
+      "Relevez trois expressions et déduisez leur sens grâce au contexte.",
+      "Résumez le texte en deux phrases et vérifiez leur fidélité.",
+    ],
+    speaking: [
+      `Préparez une réponse à : « ${focus} » avec trois idées et quelques connecteurs.`,
+      "Enregistrez-vous sans lire vos notes et donnez un exemple concret.",
+      "Réécoutez et choisissez un point à améliorer.",
+      "Refaites la réponse et gardez une phrase réussie.",
+    ],
+    writing: [
+      `Répondez à : « ${focus} » avec une idée principale et deux arguments.`,
+      "Rédigez un premier jet avec une introduction, des connecteurs et un exemple.",
+      "Relisez les accords, les temps et la clarté ; corrigez deux points.",
+      "Réécrivez la phrase la moins claire et conservez votre version finale.",
+    ],
+    immersion: [
+      `Choisissez un contenu francophone en lien avec : « ${focus} »`,
+      "Profitez du contenu sans l’interrompre pour suivre le sujet.",
+      "Revenez sur un passage et repérez une expression ou une référence culturelle.",
+      "Racontez en trois phrases ce que vous avez découvert.",
+    ],
   };
-  return bySkill[skill] || [focus, "Réalisez l’activité sans consulter vos notes.", "Vérifiez le résultat et notez un point à retenir."];
+  return (
+    bySkill[skill] || [
+      focus,
+      "Réalisez l’activité sans consulter vos notes.",
+      "Vérifiez le résultat et notez un point à retenir.",
+    ]
+  );
 }
 export type PlannerDay = {
   dateKey: string;
@@ -95,11 +151,13 @@ export function activitiesFor(day: PlannerDay): Activity[] {
     )
     .map((a, i) => ({
       ...a,
+      skill: a.skill === "immersion" ? "listening" : a.skill,
       id: a.id || `${day.dateKey}-legacy-${i}`,
       checked: day.completed || !!a.checked,
-      steps: Array.isArray(a.steps) && a.steps.length >= 3
-        ? a.steps
-        : legacyActivitySteps(a.skill, a.guidance || a.title, a.minutes),
+      steps:
+        Array.isArray(a.steps) && a.steps.length >= 3
+          ? a.steps
+          : legacyActivitySteps(a.skill, a.guidance || a.title, a.minutes),
     }));
 }
 export function validatedMinutes(day: PlannerDay) {
@@ -110,6 +168,19 @@ export function validatedMinutes(day: PlannerDay) {
       : activitiesFor(day)
           .filter((a) => a.checked)
           .reduce((n, a) => n + a.minutes, 0);
+}
+export function missedActivities<T extends PlannerDay>(
+  days: T[],
+  today: string,
+) {
+  return days
+    .filter((day) => day.dateKey < today && !day.isRestDay && !day.completed)
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    .flatMap((day) =>
+      activitiesFor(day)
+        .filter((activity) => !activity.checked)
+        .map((activity) => ({ day, activity })),
+    );
 }
 export function selectedWeekdays(selected?: number[], frequency = 5) {
   const days = selected ?? Array.from({ length: frequency }, (_, i) => i + 1);
@@ -159,6 +230,18 @@ export function plannerPreview(config: {
     totalHours,
     weeklyRhythm: weekdays.length,
   });
+  if (config.planMode === "goal") {
+    const available = Array.from({ length: timeline.totalDays }, (_, i) =>
+      addDays(config.startDate, i),
+    ).filter((date) => weekdays.includes(weekday(date))).length;
+    if (!available)
+      throw new Error(
+        "Aucun jour d’étude n’est disponible avant cette échéance.",
+      );
+    timeline.requiredHoursPerDay = totalHours / available;
+    timeline.scheduledHoursPerDay = Math.min(3.5, timeline.requiredHoursPerDay);
+    timeline.warning = overloadWarning(timeline.requiredHoursPerDay);
+  }
   const dailyMinutes = Math.max(
     1,
     Math.min(210, Math.round(timeline.scheduledHoursPerDay * 60)),
@@ -206,9 +289,11 @@ export function updateCompletion(
     const found = activities.find((a) => a.id === change.activityId);
     if (!found)
       throw new Error("Activité introuvable. Actualisez le programme.");
+    found.checkedAt = change.checked ? (found.checkedAt || new Date().toISOString()) : undefined;
     found.checked = !!change.checked;
   } else if (change.completed !== undefined)
     activities.forEach((a) => {
+      a.checkedAt = change.completed ? (a.checkedAt || new Date().toISOString()) : undefined;
       a.checked = change.completed;
     });
   return {
@@ -220,24 +305,69 @@ export function updateCompletion(
 }
 
 // Older plans can contain oversized tasks. Split them without losing practice minutes.
-export function boundedActivityParts(activity: Activity): Activity[] {
-  const limits: Record<string, [number, number]> = { listening: [20,30], grammar: [20,30], reading: [15,25], speaking: [15,25], vocabulary: [10,15], writing: [1,25], immersion: [20,30] };
-  const [min,max] = limits[activity.skill] || [1,25];
-  if (activity.minutes <= max && activity.minutes >= min) return [activity];
-  let left = Math.round(activity.minutes);
-  const parts: Activity[] = [];
-  while (left > 0) {
-    const count = Math.ceil(left/max);
-    const minutes = Math.min(max, Math.ceil(left/count));
-    const micro = minutes < min;
-    parts.push({ ...activity, id: parts.length ? `${activity.id}-part-${parts.length+1}` : activity.id, minutes,
-      skill: micro ? "writing" : activity.skill,
-      title: `${activity.title} — ${micro ? "bilan écrit" : `partie ${parts.length+1}`}`,
-      appLink: micro ? "/writing" : activity.appLink,
-      guidance: micro ? "Notez et vérifiez une phrase de synthèse." : `Travaillez seulement un extrait pendant ${minutes} minutes. ${activity.guidance || ""}` });
-    left -= minutes;
-  }
-  return parts;
+export function boundedActivityParts(
+  activity: Activity,
+  dailyBudget = 40,
+): Activity[] {
+  // New assignments are already bounded, and timed sections must remain intact.
+  if (
+    activity.practiceFormat === "timed" ||
+    (activity.learningStage && activity.minutes <= dailyBudget) ||
+    (!activity.learningStage && activity.minutes <= Math.min(40, dailyBudget))
+  )
+    return [activity];
+  const stages = [
+    "Repérer les éléments utiles",
+    "Appliquer sans modèle",
+    "Corriger et expliquer",
+    "Réutiliser dans une autre situation",
+  ];
+  const count = Math.ceil(activity.minutes / Math.min(35, dailyBudget));
+  const base = Math.floor(activity.minutes / count);
+  return Array.from({ length: count }, (_, index) => {
+    const objective = activity.learningStage
+      ? index === 0
+        ? "Réaliser la réponse sans correction"
+        : "Analyser et corriger la réponse précédente"
+      : stages[index % stages.length];
+    const guidance = `${objective}. ${index > 0 ? "Reprenez votre réponse précédente, comparez-la à la correction, expliquez deux erreurs et réécrivez les passages concernés." : "Réalisez la consigne suivante sans consulter la correction."} Consigne de référence : ${activity.guidance || activity.title}.`;
+    const part: Activity = {
+      ...activity,
+      id: index ? `${activity.id}-stage-${index + 1}` : activity.id,
+      skill: activity.skill === "immersion" ? "listening" : activity.skill,
+      minutes:
+        count === 2 && activity.learningStage
+          ? index === 0
+            ? Math.min(dailyBudget, Math.max(20, activity.minutes - 15))
+            : activity.minutes -
+              Math.min(dailyBudget, Math.max(20, activity.minutes - 15))
+          : base + (index < activity.minutes % count ? 1 : 0),
+      title: `${objective} · ${activity.title}`,
+      guidance,
+      objective,
+      learningStage:
+        index === 0
+          ? activity.learningStage || ("recognition" as const)
+          : activity.learningStage
+            ? "correction"
+            : index === 1
+              ? ("application" as const)
+              : ("correction" as const),
+      steps: [
+        objective,
+        index > 0
+          ? "Comparez votre réponse et expliquez les corrections."
+          : "Réalisez cette étape sans consulter la correction.",
+        "Vérifiez votre réponse et expliquez une erreur.",
+      ],
+      deliverable: `${objective} : une réponse vérifiée et une correction expliquée.`,
+      lessonDraft: activity.lessonDraft
+        ? { ...activity.lessonDraft, instructions: guidance }
+        : undefined,
+    };
+    if (part.grammarTopicId) part.appLink = grammarLaunchLink(part);
+    return part;
+  });
 }
 
 export function rescheduleRemaining(
@@ -248,6 +378,8 @@ export function rescheduleRemaining(
     endDate: string;
     hoursPerDay: number;
     selectedWeekdays: number[];
+    planMode?: "pace" | "goal";
+    backlog?: Activity[];
   },
 ) {
   dateOrdinal(config.today);
@@ -259,8 +391,16 @@ export function rescheduleRemaining(
   const queue = ordered.flatMap((day) =>
     activitiesFor(day)
       .filter((a) => !a.checked)
-      .flatMap(boundedActivityParts)
+      .flatMap((activity) => boundedActivityParts(activity, budget))
       .map((a) => ({ activity: a, from: day.dateKey })),
+  );
+  queue.push(
+    ...(config.backlog || [])
+      .flatMap((activity) => boundedActivityParts(activity, budget))
+      .map((activity) => ({
+        activity,
+        from: config.endDate,
+      })),
   );
   if (queue.some(({ activity }) => activity.minutes > budget))
     throw new Error(
@@ -283,7 +423,17 @@ export function rescheduleRemaining(
   let movedActivities = 0;
   let movedMinutes = 0;
   const affected = new Set<string>();
-  while (index < queue.length) {
+  const sourceDates = new Map(
+    ordered.flatMap((day) =>
+      activitiesFor(day)
+        .filter((a) => a.checked)
+        .map((a) => [a.id, day.dateKey] as const),
+    ),
+  );
+  while (
+    index < queue.length &&
+    (config.planMode !== "goal" || cursor < config.endDate)
+  ) {
     let day = revised.get(cursor);
     if (!day) {
       day = {
@@ -309,7 +459,18 @@ export function rescheduleRemaining(
         index < queue.length &&
         used + queue[index].activity.minutes <= budget
       ) {
+        const candidate = queue[index].activity;
+        if (candidate.reviewSourceId) {
+          const sourceDate = sourceDates.get(candidate.reviewSourceId);
+          if (!sourceDate)
+            throw new Error(
+              "La découverte liée à ce rappel est introuvable. Régénérez le programme.",
+            );
+          if (cursor < addDays(sourceDate, candidate.reviewInterval || 1))
+            break;
+        }
         const item = queue[index++];
+        sourceDates.set(item.activity.id, cursor);
         kept.push(item.activity);
         used += item.activity.minutes;
         if (item.from !== cursor) {
@@ -333,8 +494,14 @@ export function rescheduleRemaining(
       return {
         ...day,
         totalMinutes: activities.reduce((n, a) => n + a.minutes, 0),
-        completed: day.dateKey < config.today ? !!original?.completed : activities.length > 0 && activities.every((a) => a.checked),
-        isRestDay: day.dateKey < config.today ? !!original?.isRestDay : !activities.length,
+        completed:
+          day.dateKey < config.today
+            ? !!original?.completed
+            : activities.length > 0 && activities.every((a) => a.checked),
+        isRestDay:
+          day.dateKey < config.today
+            ? !!original?.isRestDay
+            : !activities.length,
         activitiesJson: JSON.stringify(activities),
       };
     });
@@ -342,7 +509,16 @@ export function rescheduleRemaining(
     result.filter((d) => !d.isRestDay).at(-1)?.dateKey || config.endDate;
   return {
     days: result,
-    endDate: last > config.endDate ? last : config.endDate,
+    endDate:
+      config.planMode === "goal"
+        ? config.endDate
+        : last > config.endDate
+          ? last
+          : config.endDate,
+    unallocatedActivities: queue.slice(index).map((item) => item.activity),
+    uncoveredMinutes: queue
+      .slice(index)
+      .reduce((n, item) => n + item.activity.minutes, 0),
     movedActivities,
     movedMinutes,
     affectedSessions: affected.size,

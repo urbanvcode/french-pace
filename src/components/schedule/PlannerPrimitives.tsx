@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import TooltipButton from "@/components/ui/TooltipButton";
+import dialogStyles from "./PlannerDialog.module.css";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { useEffect, useRef } from "react";
 import {
   Check,
-  ArrowRight,
   Headphones,
   Mic,
   BookOpen,
@@ -12,9 +13,7 @@ import {
   Languages,
   X,
 } from "lucide-react";
-import { vocabularyLaunchLink } from "@/lib/schedule/vocabulary-draft";
-import { activityOutcomes } from "@/lib/schedule/daily-blocks";
-import { formatMinutes, WEEKDAYS, type Activity } from "@/lib/schedule/planner";
+import { WEEKDAYS } from "@/lib/schedule/planner";
 import { skillColors } from "@/lib/skill-appearance";
 
 export const skills: Record<
@@ -65,217 +64,17 @@ export function WeekdayPicker({
     </div>
   );
 }
-export function ActivityCards({
-  activities,
-  pending,
-  onToggle,
-  preview = false,
-}: {
-  activities: Activity[];
-  pending?: boolean;
-  onToggle?: (activity: Activity) => void;
-  preview?: boolean;
-}) {
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const next = activities.find((a) => !a.checked);
-  return (
-    <>
-      {!preview && next && (
-        <div className="pl-session-action">
-          <div>
-            <strong>
-              {formatMinutes(
-                activities
-                  .filter((a) => !a.checked)
-                  .reduce((n, a) => n + a.minutes, 0),
-              )}
-            </strong>
-            <span>restantes dans cette séance</span>
-          </div>
-          {next.lessonDraft ? (
-            <button
-              className="pl-primary"
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent("frenchprep:create-lesson", {
-                    detail: next.lessonDraft,
-                  }),
-                )
-              }
-            >
-              Préparer l’activité <ArrowRight size={16} />
-            </button>
-          ) : next.appLink?.startsWith("/") ? (
-            <Link
-              className="pl-primary"
-              href={
-                next.skill === "vocabulary"
-                  ? vocabularyLaunchLink(next)
-                  : next.appLink
-              }
-            >
-              {activities.some((a) => a.checked) ? "Continuer" : "Commencer"}
-              <ArrowRight size={16} />
-            </Link>
-          ) : (
-            <button
-              className="pl-primary"
-              onClick={() => {
-                setExpanded(next.id);
-                document
-                  .getElementById(`task-${next.id}`)
-                  ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-              }}
-            >
-              Voir les consignes
-              <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
-      )}
-      <div className="pl-activities">
-        {activities.map((activity, blockIndex) => {
-          const skill = skills[activity.skill] || {
-            label: "Pratique",
-            icon: BookOpen,
-            color: "#398676",
-          };
-          const Icon = skill.icon;
-          return (
-            <article
-              id={`task-${activity.id}`}
-              key={activity.id}
-              className={`pl-activity ${activity.checked ? "is-done" : ""}`}
-              style={{ "--skill": skill.color } as React.CSSProperties}
-            >
-              {!preview && (
-                <button
-                  className="pl-check"
-                  disabled={pending}
-                  aria-label={`${activity.checked ? "Décocher" : "Terminer"} : ${activity.title}`}
-                  aria-pressed={!!activity.checked}
-                  onClick={() => onToggle?.(activity)}
-                >
-                  {activity.checked ? (
-                    <Check size={17} strokeWidth={3} />
-                  ) : null}
-                </button>
-              )}
-              <div className="pl-skill-icon">
-                <Icon size={19} />
-              </div>
-              <div className="pl-activity-copy">
-                <span className="pl-kicker">
-                  Bloc {blockIndex + 1} · {skill.label} ·{" "}
-                  {formatMinutes(activity.minutes)}
-                </span>
-                <strong>{activity.title}</strong>
-                <div className="pl-task-brief">
-                  <span className="pl-task-label">
-                    {activity.skill === "grammar"
-                      ? "Notion à travailler"
-                      : activity.skill === "vocabulary"
-                        ? "À apprendre"
-                        : "Votre mission"}
-                  </span>
-                  <p className="pl-activity-target">{activity.guidance}</p>
-                  {!!activity.focusItems?.length && (
-                    <ul className="pl-focus-items">
-                      {activity.focusItems.map((item, index) => (
-                        <li key={`${item}-${index}`}>{item}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className="pl-task-outcome">
-                  <span className="pl-task-label">À la fin du bloc</span>
-                  <p>
-                    {activity.deliverable || activityOutcomes[activity.skill]}
-                  </p>
-                </div>
-                {!preview && (
-                  <div className="pl-task-launch">
-                    {activity.lessonDraft ? (
-                      <button
-                        className="pl-secondary"
-                        onClick={() =>
-                          window.dispatchEvent(
-                            new CustomEvent("frenchprep:create-lesson", {
-                              detail: activity.lessonDraft,
-                            }),
-                          )
-                        }
-                      >
-                        {activity.appLinkLabel || "Préparer l’activité"}
-                        <ArrowRight size={14} />
-                      </button>
-                    ) : (
-                      activity.appLink?.startsWith("/") && (
-                        <Link
-                          className="pl-secondary"
-                          href={
-                            activity.skill === "vocabulary"
-                              ? vocabularyLaunchLink(activity)
-                              : activity.appLink
-                          }
-                        >
-                          {activity.appLinkLabel || `Ouvrir ${skill.label}`}
-                          <ArrowRight size={14} />
-                        </Link>
-                      )
-                    )}
-                    <span>
-                      {activity.checked
-                        ? "Bloc validé"
-                        : "À valider après votre pratique"}
-                    </span>
-                  </div>
-                )}
-                <button
-                  className="pl-text-button"
-                  aria-expanded={expanded === activity.id}
-                  aria-controls={`instructions-${activity.id}`}
-                  onClick={() =>
-                    setExpanded(expanded === activity.id ? null : activity.id)
-                  }
-                >
-                  {expanded === activity.id
-                    ? "Masquer la méthode"
-                    : "Voir la méthode"}
-                </button>
-                {expanded === activity.id && (
-                  <div
-                    id={`instructions-${activity.id}`}
-                    className="pl-instructions"
-                  >
-                    {activity.steps?.length ? (
-                      <ol>
-                        {activity.steps.map((step, index) => (
-                          <li key={`${activity.id}-step-${index}`}>{step}</li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p>
-                        {activity.guidance ||
-                          "Pratiquez cette compétence avec un support de votre choix."}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </>
-  );
-}
+export { default as ActivityCards } from "./ActivityBoard";
 export function PlannerDialog({
   title,
+  titleIcon,
+  wide = false,
   children,
   onClose,
 }: {
   title: string;
+  titleIcon?: React.ReactNode;
+  wide?: boolean;
   children: React.ReactNode;
   onClose: () => void;
 }) {
@@ -287,25 +86,47 @@ export function PlannerDialog({
   }, []);
   return (
     <dialog
-      className="pl-dialog"
+      className={`pl-dialog ${dialogStyles.frame} ${wide ? dialogStyles.wide : ""}`}
       ref={ref}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       aria-label={title}
     >
       <header>
-        <h2>{title}</h2>
-        <button
+        <h2
+          style={
+            titleIcon
+              ? { display: "flex", alignItems: "center", gap: 16 }
+              : undefined
+          }
+        >
+          {titleIcon}
+          <span>
+            <InteractiveText text={title} />
+          </span>
+        </h2>
+        <TooltipButton
           className="pl-icon-button"
+          tooltip="Fermer"
           aria-label="Fermer"
           onClick={onClose}
         >
           <X size={20} />
-        </button>
+        </TooltipButton>
       </header>
-      <div className="pl-dialog-body">{children}</div>
+      <div
+        className={`pl-dialog-body ${dialogStyles.body}`}
+        tabIndex={0}
+        role="region"
+        aria-label="Contenu de la fenêtre"
+      >
+        {children}
+      </div>
     </dialog>
   );
 }

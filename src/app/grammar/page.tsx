@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import GrammarGenerator from "@/components/grammar/GrammarGenerator";
 import GrammarLessonActions from "@/components/grammar/GrammarLessonActions";
@@ -6,6 +7,7 @@ import { generatedGrammarSchema } from "@/lib/generated-content";
 import {
   CATEGORY_TYPES,
   GRAMMAR_CATEGORIES,
+  GRAMMAR_TOPICS,
   GrammarCategory,
   getCategoryFromLessonType,
 } from "@/lib/grammar-topics";
@@ -57,6 +59,8 @@ export default async function Grammar({
     category?: string;
     q?: string;
     topic?: string;
+    practiceFocus?: string;
+    stage?: string;
     p?: string;
     new?: string;
     focus?: string;
@@ -106,6 +110,15 @@ export default async function Grammar({
     }),
   ]);
 
+  if (search.topic && search.stage && !search.new) {
+    const topic = GRAMMAR_TOPICS.find((item) => item.id === search.topic);
+    const key = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const existing = topic && topicLessons.find((lesson) => [topic.title, topic.concept].some((value) => [lesson.concept, lesson.titleFrench].some((text) => key(value) === key(text))));
+    if (existing) {
+      if (search.stage === "discovery") redirect(`/grammar/${encodeURIComponent(existing.id)}`);
+      redirect(`/flashcards?${new URLSearchParams({ mode: "grammar", topic: topic!.id, focus: search.practiceFocus || "" })}`);
+    }
+  }
   const pageCount = Math.max(1, Math.ceil(filteredCount / PAGE_SIZE));
   const requestedPage = Number.parseInt(search.p || "1", 10);
   const currentPage = Number.isFinite(requestedPage)
@@ -175,7 +188,7 @@ export default async function Grammar({
         </div>
       </header>
 
-      <GrammarGenerator key={search.topic || search.q || "grammar"} initialTopicId={search.topic} initialQuery={search.q} savedLessons={topicLessons} />
+      <GrammarGenerator key={search.topic || search.q || "grammar"} initialTopicId={search.topic} initialQuery={search.q} initialPracticeFocus={search.practiceFocus?.slice(0,600)} initialStage={search.stage} savedLessons={topicLessons} />
 
       <section className="grammar-history" id="lecons-enregistrees">
         <div className="grammar-history-heading">

@@ -1,0 +1,168 @@
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { failure, jsonBody } from "@/lib/http";
+import { providers } from "@/lib/ai/client";
+import {
+  activityAttemptView,
+  activityHistory,
+  activityResources,
+  chooseActivityResource,
+  evaluateActivityAttempt,
+  findScheduledActivity,
+  generateActivityAttempt,
+  listScheduledActivities,
+  repeatActivityAttempt,
+  saveActivityResponses,
+} from "@/lib/server/scheduled-activities";
+
+export const runtime = "nodejs";
+export async function GET(request: Request) {
+  try {
+    const params = new URL(request.url).searchParams;
+    if (params.get("attempt"))
+      return Response.json({
+        attempt: await activityAttemptView(params.get("attempt")!),
+      });
+    const scheduleId = params.get("schedule"),
+      activityId = params.get("activity");
+    if (scheduleId && activityId) {
+      const found = await findScheduledActivity(scheduleId, activityId);
+      const history = await activityHistory(scheduleId, activityId);
+      const latest =
+        history.find((a) =>
+          [
+            "in_progress",
+            "pending",
+            "generating",
+            "evaluating",
+            "failed",
+          ].includes(a.status),
+        ) || history[0];
+      return Response.json({
+        task: found
+          ? { scheduleId, dateKey: found.day.dateKey, activity: found.activity }
+          : null,
+        resources: found && found.activity.skill !== "reading"
+          ? await activityResources(scheduleId, found.activity)
+          : null,
+        history,
+        attempt: latest ? await activityAttemptView(latest.id) : null,
+      });
+    }
+    return Response.json({
+      tasks: await listScheduledActivities(scheduleId || undefined),
+    });
+  } catch (error) {
+    return failure(error);
+  }
+}
+export async function POST(request: Request) {
+  try {
+    const body = await jsonBody(request);
+    const action = z
+      .enum(["generate", "repeat", "evaluate", "save", "help", "resource"])
+      .parse(body.action);
+    if (action === "repeat") {
+      const input = z.object({
+        sourceId: z.string().min(1),
+        requestId: z.string().uuid(),
+      }).parse(body);
+      return Response.json(await repeatActivityAttempt(input));
+    }
+    if (action === "generate") {
+      const input = z
+        .object({
+          scheduleId: z.string().min(1),
+          activityId: z.string().min(1),
+          requestId: z.string().uuid(),
+          provider: z.enum(providers),
+          response: z.string().max(250000).optional(),
+        })
+        .parse(body);
+      return Response.json(await generateActivityAttempt(input));
+    }
+    if (action === "resource") {
+      const input = z
+        .object({
+          scheduleId: z.string(),
+          activityId: z.string(),
+          resourceId: z.string(),
+        })
+        .parse(body);
+      return Response.json({
+        resource: await chooseActivityResource(
+          input.scheduleId,
+          input.activityId,
+          input.resourceId,
+        ),
+      });
+    }
+    const id = z.string().min(1).parse(body.attemptId);
+    if (action === "help") {
+      await db.scheduledActivityAttempt.update({
+        where: { id },
+        data: { helpUsed: true },
+      });
+      return Response.json({ ok: true });
+    }
+    if (action === "save") {
+      const input = z
+        .object({
+          responses: z.record(z.string(), z.string().max(2000)),
+          revision: z.number().int().min(0),
+        })
+        .parse(body);
+      return Response.json(
+        await saveActivityResponses(id, input.responses, input.revision),
+      );
+    }
+    const input = z
+      .object({
+        provider: z.enum(providers),
+        response: z.string().max(250000).optional(),
+      })
+      .parse(body);
+    return Response.json(
+      await evaluateActivityAttempt(id, input.provider, input.response),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { attemptId, scheduleId, activityId } = z
+      .object({
+        attemptId: z.string().min(1),
+        scheduleId: z.string().min(1),
+        activityId: z.string().min(1),
+      })
+      .parse(await jsonBody(request));
+    const attempt = await db.scheduledActivityAttempt.findFirstOrThrow({
+      where: { id: attemptId, scheduleId, activityId },
+    });
+    if (["generating", "evaluating"].includes(attempt.status)) {
+      return Response.json(
+        { error: "Attendez la fin de la génération ou de la correction." },
+        { status: 409 },
+      );
+    }
+    await db.$transaction(async (tx) => {
+      await tx.scheduledActivityAttempt.delete({ where: { id: attemptId } });
+      if (attempt.writingPromptId) {
+        await tx.writingPrompt.delete({
+          where: { id: attempt.writingPromptId },
+        });
+      }
+      if (attempt.practiceSessionId) {
+        await tx.practiceSession.delete({
+          where: { id: attempt.practiceSessionId },
+        });
+      }
+    });
+    return Response.json({ ok: true });
+  } catch (error) {
+    return failure(error);
+  }
+}

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { matchesLibrarySearch } from "@/lib/library-search";
+import { matchesLibrarySearch, examFormatLabels } from "@/lib/library-search";
 import { skillColorFor } from "@/lib/skill-appearance";
 
 export type LibraryKind =
@@ -37,7 +37,9 @@ export type LibraryEntity =
   | "dailyWordSet"
   | "vocabularyPack"
   | "speakingPrompt"
-  | "dailyConversation";
+  | "dailyConversation"
+  | "examSet";
+// Exam sets have their own persisted attempts and deletion path.
 export type LibraryItem = {
   id: string;
   kind: LibraryKind;
@@ -51,6 +53,10 @@ export type LibraryItem = {
   summary: string;
   activity: string;
   activityCount: number;
+  format?: "lesson" | "exam";
+  exam?: string;
+  scope?: string;
+  tasks?: string[];
 };
 
 const kinds: { id: LibraryKind; label: string; icon: typeof BookOpen }[] = [
@@ -62,7 +68,7 @@ const kinds: { id: LibraryKind; label: string; icon: typeof BookOpen }[] = [
   { id: "vocabulary", label: "Vocabulaire", icon: BookText },
   { id: "grammar", label: "Grammaire", icon: SpellCheck },
 ];
-const levelOptions = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const levelOptions = ["A1", "A2", "B1", "B2", "C1", "C2", "Niveaux variés"];
 const keyOf = (item: LibraryItem) => `${item.entity}:${item.id}`;
 
 function dateLabel(value: string) {
@@ -75,20 +81,33 @@ function dateLabel(value: string) {
 
 export default function LessonLibrary({
   initialItems,
+  heading = "Votre bibliothèque",
+  showOverview = true,
 }: {
   initialItems: LibraryItem[];
+  heading?: string;
+  showOverview?: boolean;
 }) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const [items, setItems] = useState(initialItems);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<LibraryKind | "all">("all");
   const [level, setLevel] = useState("all");
+  const [format, setFormat] = useState("all");
+  const [exam, setExam] = useState("all");
+  const [scope, setScope] = useState("all");
   const [sort, setSort] = useState<"recent" | "old" | "title">("recent");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(24);
+
+  useEffect(() => {
+    setItems(initialItems);
+    const available = new Set(initialItems.map(keyOf));
+    setSelected((current) => current.filter((key) => available.has(key)));
+  }, [initialItems]);
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -108,21 +127,37 @@ export default function LessonLibrary({
     });
     return items
       .filter((item) => kind === "all" || item.kind === kind)
-      .filter((item) => level === "all" || item.level.toUpperCase() === level)
+      .filter(
+        (item) => format === "all" || (item.format || "lesson") === format,
+      )
+      .filter((item) => exam === "all" || item.exam === exam)
+      .filter(
+        (item) =>
+          scope === "all" ||
+          (item.format === "exam" &&
+            (scope === "full" ? item.scope === "full" : item.scope !== "full")),
+      )
+      .filter(
+        (item) =>
+          level === "all" || item.level.toUpperCase() === level.toUpperCase(),
+      )
       .filter((item) =>
         matchesLibrarySearch(
           query,
-          `${item.title} ${item.typeLabel} ${item.summary} ${item.activity} ${item.level} ${item.tags.join(" ")}`,
+          `${item.title} ${item.typeLabel} ${item.summary} ${item.activity} ${item.level} ${item.exam || ""} ${item.tags.join(" ")}`,
         ),
       )
       .sort((a, b) =>
         sort === "old"
-          ? +new Date(a.date) - +new Date(b.date)
+          ? +new Date(a.date) - +new Date(b.date) ||
+            keyOf(a).localeCompare(keyOf(b))
           : sort === "title"
-            ? collator.compare(a.title, b.title)
-            : +new Date(b.date) - +new Date(a.date),
+            ? collator.compare(a.title, b.title) ||
+              keyOf(a).localeCompare(keyOf(b))
+            : +new Date(b.date) - +new Date(a.date) ||
+              keyOf(a).localeCompare(keyOf(b)),
       );
-  }, [items, query, kind, level, sort]);
+  }, [items, query, kind, level, sort, format, exam, scope]);
 
   const visible = filtered.slice(0, visibleLimit);
   const activeSelected = selected.filter((key) =>
@@ -191,44 +226,46 @@ export default function LessonLibrary({
 
   return (
     <section className="lesson-library" aria-label="Bibliothèque de leçons">
-      <div className="lesson-library-overview">
-        <article>
-          <span className="lesson-library-stat-icon">
-            <BookText size={17} />
-          </span>
-          <div>
-            <small>CONTENUS ENREGISTRÉS</small>
-            <b>{items.length.toLocaleString("fr-FR")}</b>
-            <span>tous formats confondus</span>
-          </div>
-        </article>
-        <article>
-          <span className="lesson-library-stat-icon">
-            <CheckSquare size={17} />
-          </span>
-          <div>
-            <small>DÉJÀ PRATIQUÉS</small>
-            <b>{practicedCount.toLocaleString("fr-FR")}</b>
-            <span>avec une activité commencée</span>
-          </div>
-        </article>
-        <article>
-          <span className="lesson-library-stat-icon">
-            <Grid2X2 size={17} />
-          </span>
-          <div>
-            <small>DOMAINES</small>
-            <b>{kindCounts.size}</b>
-            <span>compétences et parcours</span>
-          </div>
-        </article>
-      </div>
+      {showOverview && (
+        <div className="lesson-library-overview">
+          <article>
+            <span className="lesson-library-stat-icon">
+              <BookText size={17} />
+            </span>
+            <div>
+              <small>CONTENUS ENREGISTRÉS</small>
+              <b>{items.length.toLocaleString("fr-FR")}</b>
+              <span>tous formats confondus</span>
+            </div>
+          </article>
+          <article>
+            <span className="lesson-library-stat-icon">
+              <CheckSquare size={17} />
+            </span>
+            <div>
+              <small>DÉJÀ PRATIQUÉS</small>
+              <b>{practicedCount.toLocaleString("fr-FR")}</b>
+              <span>avec une activité commencée</span>
+            </div>
+          </article>
+          <article>
+            <span className="lesson-library-stat-icon">
+              <Grid2X2 size={17} />
+            </span>
+            <div>
+              <small>DOMAINES</small>
+              <b>{kindCounts.size}</b>
+              <span>compétences et parcours</span>
+            </div>
+          </article>
+        </div>
+      )}
 
       <div className="lesson-library-panel">
         <header className="lesson-library-heading">
           <div>
             <span className="eyebrow">REPRENDRE OU EXPLORER</span>
-            <h2>Votre bibliothèque</h2>
+            <h2>{heading}</h2>
             <p>
               Leçons, sujets, conversations et séries générés dans vos espaces
               d’apprentissage.
@@ -348,6 +385,82 @@ export default function LessonLibrary({
           </div>
         </div>
 
+        <div
+          className="lesson-library-levels"
+          role="group"
+          aria-label="Filtrer par format"
+        >
+          <span>Format</span>
+          {[
+            ["all", "Tous"],
+            ["lesson", "Leçons et exercices"],
+            ["exam", "Format examen"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={format === value ? "active" : ""}
+              aria-pressed={format === value}
+              onClick={() => {
+                setFormat(value);
+                setVisibleLimit(24);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div
+          className="lesson-library-levels"
+          role="group"
+          aria-label="Filtrer par examen"
+        >
+          <span>Examen</span>
+          {[
+            ["all", "Tous"],
+            ...examFormatLabels.map((value) => [value, value]),
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={exam === value ? "active" : ""}
+              aria-pressed={exam === value}
+              onClick={() => {
+                setExam(value);
+                setVisibleLimit(24);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {items.some((item) => item.format === "exam") && (
+          <div
+            className="lesson-library-levels"
+            role="group"
+            aria-label="Filtrer par étendue"
+          >
+            <span>Étendue</span>
+            {[
+              ["all", "Toutes"],
+              ["full", "Examen complet"],
+              ["series", "Séries et extraits"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={scope === value ? "active" : ""}
+                aria-pressed={scope === value}
+                onClick={() => {
+                  setScope(value);
+                  setVisibleLimit(24);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div
           className="lesson-library-levels"
           role="group"
@@ -519,11 +632,21 @@ export default function LessonLibrary({
               {items.length
                 ? "Essayez un autre mot ou retirez quelques filtres."
                 : "Les leçons, sujets et séries que vous créez dans les différents espaces apparaîtront ici."}
-              {kind !== "all" || level !== "all" || query
+              {kind !== "all" ||
+              level !== "all" ||
+              format !== "all" ||
+              exam !== "all" ||
+              scope !== "all" ||
+              query
                 ? " Vous pouvez réinitialiser les filtres pour tout retrouver."
                 : ""}
             </p>
-            {(kind !== "all" || level !== "all" || query) && (
+            {(kind !== "all" ||
+              level !== "all" ||
+              format !== "all" ||
+              exam !== "all" ||
+              scope !== "all" ||
+              query) && (
               <button
                 type="button"
                 className="button"
@@ -531,6 +654,9 @@ export default function LessonLibrary({
                   setQuery("");
                   setKind("all");
                   setLevel("all");
+                  setFormat("all");
+                  setExam("all");
+                  setScope("all");
                   setVisibleLimit(24);
                 }}
               >

@@ -23,6 +23,7 @@ import {
 import type { WordDetails } from "@/lib/vocabulary";
 import InteractiveText from "./InteractiveText";
 import styles from "./DictionaryLookup.module.css";
+import VocabularyProgress from "./VocabularyProgress";
 
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -55,6 +56,7 @@ export default function DictionaryLookup({
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
   const [preview, setPreview] = useState<WordDetails | null>(null);
+  const [familyEntries, setFamilyEntries] = useState<WordDetails[]>([]);
   const [correctedFrom, setCorrectedFrom] = useState<string | null>(null);
   const suggestions = useMemo(() => {
     const key = normalizeCatalogueWord(searched);
@@ -92,6 +94,7 @@ export default function DictionaryLookup({
     setBusy(true);
     setError("");
     setPreview(null);
+    setFamilyEntries([]);
     setCorrectedFrom(null);
     if (!submitResponse) {
       setPrompt("");
@@ -124,6 +127,7 @@ export default function DictionaryLookup({
       )
         setCorrectedFrom(searchedQuery);
       setPreview(result.preview);
+      setFamilyEntries(result.familyEntries || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "La recherche a échoué.");
     } finally {
@@ -139,6 +143,7 @@ export default function DictionaryLookup({
         query: preview.french,
         provider,
         saveWord: preview,
+        familyEntries,
       });
       dialog.current?.close();
       router.push(`/vocabulary?mode=dictionary&open=${result.word.id}`);
@@ -238,6 +243,10 @@ export default function DictionaryLookup({
                 <span className={styles.eyebrow}>UN INSTANT, ON EXPLORE…</span>
                 <h2 id={titleId}>« {searched} »</h2>
                 <p>Recherche du mot, de son sens et de ses usages.</p>
+                <VocabularyProgress
+                  busy
+                  label="Recherche et préparation de la fiche…"
+                />
                 <div className={styles.skeleton} />
                 <div className={styles.skeleton} />
               </div>

@@ -6,6 +6,14 @@ User-facing project updates are recorded here, newest first. Keep entries concis
 
 - Add upcoming user-visible changes here.
 
+## 1.5.3 — 2026-10-14
+
+- Rework the daily revision activity library with clearer cards and lists, completion details, missed-activity counts, and links to the latest correction report.
+- Add reading activities to revision with six to eight multiple-choice questions, a one-question-at-a-time quiz, and clearer correction feedback.
+- Improve activity writing and evaluation, including saved attempts, retry history, a more readable report, and stronger validation of AI-generated feedback.
+- Refine grammar lesson and vocabulary series dialogs, word cards, word interactions, and in-app navigation.
+- Expand schedule generation, lesson creation, vocabulary tools, and data controls, with reliability and accessibility fixes across the app.
+
 ## 1.1.1+88 — 2026-10-06
 
 - Rewrite the GitHub overview around learner workflows and add a screenshot-based feature tour video.

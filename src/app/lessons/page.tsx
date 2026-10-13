@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db } from "@/lib/db";
+import { getExamLibraryItems } from "@/lib/server/exam-library";
+import { canonicalExamFormat, examFormatFromTags } from "@/lib/library-search";
 import LessonLibrary, {
   type LibraryItem,
 } from "@/components/library/LessonLibrary";
@@ -35,6 +37,7 @@ export default async function Lessons() {
     packs,
     speaking,
     conversations,
+    examItems,
   ] = await Promise.all([
     db.lesson.findMany({
       orderBy: { createdAt: "desc" },
@@ -152,6 +155,7 @@ export default async function Lessons() {
         _count: { select: { attempts: true } },
       },
     }),
+    getExamLibraryItems(),
   ]);
 
   const items: LibraryItem[] = [];
@@ -204,6 +208,12 @@ export default async function Lessons() {
   }
 
   for (const lesson of media) {
+    if (
+      examItems.some(
+        (item) => item.entity === "lesson" && item.id === lesson.id,
+      )
+    )
+      continue;
     const kind = ["listening", "reading", "writing"].includes(
       lesson.primarySkill,
     )
@@ -218,6 +228,7 @@ export default async function Lessons() {
       entity: "lesson",
       title,
       typeLabel: generated ? "Leçon générée" : "Document de cours",
+      exam: examFormatFromTags(lesson.tagsJson),
       level: lesson.cefrLevel,
       date: lesson.createdAt.toISOString(),
       href:
@@ -254,6 +265,7 @@ export default async function Lessons() {
       entity: "writingPrompt",
       title: prompt.title,
       typeLabel: "Consigne d’écriture",
+      exam: canonicalExamFormat(prompt.examType),
       level: prompt.targetCefr,
       date: prompt.createdAt.toISOString(),
       href: `/writing?prompt=${encodeURIComponent(prompt.id)}`,
@@ -295,7 +307,7 @@ export default async function Lessons() {
   for (const prompt of speaking) {
     const exam =
       prompt.promptType.startsWith("tcf") ||
-      ["task2", "task3"].includes(prompt.promptType)
+      ["task1", "task2", "task3"].includes(prompt.promptType)
         ? "TCF Canada"
         : prompt.promptType.startsWith("tef") ||
             ["sectionA", "sectionB"].includes(prompt.promptType)
@@ -322,6 +334,7 @@ export default async function Lessons() {
       entity: "speakingPrompt",
       title: prompt.title,
       typeLabel: "Leçon orale",
+      exam,
       level: prompt.targetCefr,
       date: prompt.createdAt.toISOString(),
       href: `/speaking?mode=lesson&promptId=${encodeURIComponent(prompt.id)}`,
@@ -404,6 +417,7 @@ export default async function Lessons() {
     });
   }
 
+  items.push(...examItems);
   return (
     <>
       <div className="page-heading row between align-center">

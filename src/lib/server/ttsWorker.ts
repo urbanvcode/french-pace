@@ -32,8 +32,7 @@ function pythonExecutable(engine: string) {
     const installed = path.join(process.env.LOCALAPPDATA, "Programs", "Miniconda3", "python.exe");
     if (existsSync(installed)) return installed;
   }
-  const conda = "C:\\Users\\you\\AppData\\Local\\Miniconda3\\envs\\UmeAiRT\\python.exe";
-  return existsSync(conda) ? conda : "python";
+  return "python";
 }
 
 function ensureWorker(engine: string) {

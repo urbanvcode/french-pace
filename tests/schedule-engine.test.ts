@@ -1,0 +1,465 @@
+import fixture from "./fixtures/schedule-regression.json";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateFullCurriculum } from "../src/lib/ai/curriculum-generator";
+import {
+  activityDurations,
+  auditProgramme,
+  competencies,
+  assignmentKey,
+} from "../src/lib/schedule/engine";
+import {
+  activitiesFor,
+  addDays,
+  plannerPreview,
+  rescheduleRemaining,
+  boundedActivityParts,
+  type Activity,
+} from "../src/lib/schedule/planner";
+import {
+  applyBatch,
+  batchPrompt,
+  batchDays,
+  generateValidatedBatch,
+  type GenerationMeta,
+} from "../src/lib/schedule/generation";
+
+const base = {
+  track: "exam" as const,
+  examType: "tcf",
+  currentLevel: "B1",
+  targetLevel: "B2",
+  hoursPerDay: 3.5,
+  startDate: "2026-10-05",
+  totalDays: 95,
+  selectedWeekdays: [1, 2, 3, 4, 5],
+};
+const items = (days: ReturnType<typeof generateFullCurriculum>) =>
+  days.flatMap((day) => JSON.parse(day.activitiesJson) as Activity[]);
+
+test("95-day regression: distinct assignments, one introduction, seven short activities, progressive levels", () => {
+  assert.equal(fixture.baseline.subjunctiveIntroductions, 3);
+  const days = generateFullCurriculum({
+    ...base,
+    ...fixture.config,
+    track: "exam",
+    totalDays: fixture.totalDays,
+    selectedWeekdays: fixture.selectedWeekdays,
+    sessionMinutes: fixture.sessionMinutes,
+  });
+  auditProgramme(days);
+  assert.equal(days.length, 95);
+  assert.equal(
+    days.reduce((n, d) => n + d.totalMinutes, 0),
+    fixture.benchmarkHours * 60,
+  );
+  assert.equal(JSON.parse(days[0].activitiesJson).length, 7);
+  const all = items(days);
+  assert.equal(new Set(all.map(assignmentKey)).size, all.length);
+  const introductions = all.filter(
+    (a) => a.learningStage === "discovery" && a.skill === "grammar",
+  );
+  assert.equal(
+    new Set(introductions.map((a) => a.conceptId)).size,
+    introductions.length,
+  );
+  assert.ok(all.some((a) => a.learningStage === "recall"));
+  assert.ok(all.some((a) => a.cefrLevel === "B1"));
+  assert.ok(all.some((a) => a.cefrLevel === "B2"));
+  assert.ok(all.some((a) => a.practiceFormat === "timed"));
+});
+
+test("settings matrix preserves budgets, actual weekdays and six-skill coverage", () => {
+  for (const track of ["learning", "exam"] as const)
+    for (const priorityFocus of [
+      "balanced",
+      "oral",
+      "listening",
+      "writing",
+      "grammar",
+      "vocabulary",
+    ])
+      for (const minutes of [30, 60, 119, 180, 210])
+        for (const selectedWeekdays of [
+          [3],
+          [2, 4, 7],
+          [1, 2, 3, 4, 5, 6, 7],
+        ]) {
+          const days = generateFullCurriculum({
+            ...base,
+            track,
+            priorityFocus,
+            selectedWeekdays,
+            totalDays: 56,
+            hoursPerDay: minutes / 60,
+          });
+          auditProgramme(days);
+          const study = days.filter((d) => !d.isRestDay);
+          assert.ok(study.every((d) => d.totalMinutes === minutes));
+          for (let i = 0; i + 7 <= study.length; i++)
+            assert.deepEqual(
+              new Set(items(study.slice(i, i + 7)).map((a) => a.skill)),
+              new Set(competencies),
+            );
+          for (const a of items(days))
+            if (a.practiceFormat !== "timed") assert.ok(a.minutes <= 40);
+        }
+});
+
+test("all supported trajectories and exams retain starting difficulty and truthful launch settings", () => {
+  for (const [currentLevel, targetLevel] of [
+    ["A1", "A2"],
+    ["A1", "C1"],
+    ["A2", "B1"],
+    ["A2", "B2"],
+    ["B1", "B2"],
+    ["B2", "C1"],
+  ])
+    for (const examType of ["tcf", "tef", "delf_b1", "delf_b2"]) {
+      const days = generateFullCurriculum({
+        ...base,
+        currentLevel,
+        targetLevel,
+        examType,
+      });
+      auditProgramme(days);
+      assert.equal(items(days)[0].cefrLevel, currentLevel);
+      for (const a of items(days))
+        if (a.lessonDraft)
+          assert.equal(
+            a.lessonDraft.exam,
+            examType.startsWith("delf") ? "general" : examType,
+          );
+    }
+});
+
+test("reviews follow their source and nominal due date on sparse weekdays", () => {
+  const days = generateFullCurriculum({
+    ...base,
+    selectedWeekdays: [3],
+    totalDays: 180,
+    hoursPerDay: 1,
+  });
+  const dates = new Map(
+    days.flatMap((d) => items([d]).map((a) => [a.id, d.dateKey] as const)),
+  );
+  for (const d of days)
+    for (const a of items([d]))
+      if (a.reviewSourceId)
+        assert.ok(
+          d.dateKey >= addDays(dates.get(a.reviewSourceId)!, a.reviewInterval!),
+        );
+});
+
+test("deadline uses the actual selected weekdays; short final session is exact", () => {
+  const goal = plannerPreview({
+    currentLevel: "B1",
+    targetLevel: "B2",
+    planMode: "goal",
+    hoursPerDay: 1,
+    startDate: "2026-10-12",
+    endDate: "2026-10-16",
+    selectedWeekdays: [1, 3],
+  });
+  assert.equal(goal.requiredHoursPerDay, 120);
+  assert.equal(goal.sessions.length, 2);
+  assert.equal(goal.dailyMinutes, 210);
+  assert.ok(goal.uncoveredMinutes > 0);
+  assert.equal(activityDurations(30, false).length, 2);
+  assert.deepEqual(activityDurations(1, false), [1]);
+  const days = generateFullCurriculum({
+    ...base,
+    totalDays: 2,
+    sessionMinutes: { "2026-10-05": 30, "2026-10-06": 7 },
+  });
+  assert.equal(
+    items([days[1]]).reduce((n, a) => n + a.minutes, 0),
+    7,
+  );
+});
+
+test("batch validation rejects omitted, duplicated, mismatched and repetitive assignments", () => {
+  const config = { ...base, totalDays: 21 };
+  const days = generateFullCurriculum(config);
+  const meta: GenerationMeta = {
+    version: 4,
+    config,
+    title: "test",
+    summary: {},
+    profile: {},
+    cursor: 0,
+    today: base.startDate,
+    preservedDates: [],
+  };
+  const content = items(batchDays(days, meta.cursor, meta.preservedDates));
+  const response = {
+    activities: content.map((a) => ({
+      id: a.id,
+      skill: a.skill,
+      title: a.title,
+      guidance: a.guidance,
+      steps: a.steps,
+      deliverable: a.deliverable,
+      focusItems: a.focusItems,
+    })),
+  };
+  assert.doesNotThrow(() => applyBatch(meta, days, response));
+  assert.throws(() =>
+    applyBatch(meta, days, { activities: response.activities.slice(1) }),
+  );
+  assert.throws(() =>
+    applyBatch(meta, days, {
+      activities: response.activities.map((a, i) =>
+        i === 1 ? { ...a, id: response.activities[0].id } : a,
+      ),
+    }),
+  );
+  assert.throws(() =>
+    applyBatch(meta, days, {
+      activities: response.activities.map((a, i) =>
+        i === 0 ? { ...a, skill: "writing" } : a,
+      ),
+    }),
+  );
+  const repeatedIndex = content.findIndex(
+    (a, i) => i > 0 && a.skill === content[0].skill,
+  );
+  const sharedTitle = {
+    activities: response.activities.map((a, i) =>
+      i === repeatedIndex ? { ...a, title: response.activities[0].title } : a,
+    ),
+  };
+  const sharedTitleDays = applyBatch(meta, days, sharedTitle);
+  assert.doesNotThrow(() => auditProgramme(sharedTitleDays));
+  assert.throws(() =>
+    applyBatch(meta, days, {
+      activities: response.activities.map((a, i) =>
+        i === repeatedIndex
+          ? { ...a, guidance: response.activities[0].guidance }
+          : a,
+      ),
+    }),
+  );
+  assert.match(batchPrompt(meta, days), /two curriculum weeks/);
+  assert.ok(content.length <= 32);
+  assert.ok(!batchPrompt(meta, days).includes("2026-10-19"));
+});
+
+test("partial regeneration retains checked IDs and seeds completed concepts", () => {
+  const original = generateFullCurriculum({
+    ...base,
+    startDate: "2099-10-05",
+    totalDays: 14,
+  });
+  const first = JSON.parse(original[0].activitiesJson) as Activity[];
+  const grammar = first.find((a) => a.skill === "grammar")!;
+  grammar.checked = true;
+  original[0].activitiesJson = JSON.stringify(first);
+  const fresh = generateFullCurriculum({
+    ...base,
+    startDate: "2099-10-05",
+    totalDays: 14,
+    idPrefix: "regenerated",
+    preservedDays: original.map((d) => ({ ...d, completed: false })),
+  });
+  const kept = items(fresh).find((a) => a.id === grammar.id)!;
+  assert.deepEqual(kept, grammar);
+  assert.equal(
+    items(fresh).filter(
+      (a) =>
+        a.conceptId === grammar.conceptId && a.learningStage === "discovery",
+    ).length,
+    1,
+  );
+  assert.equal(fresh[0].totalMinutes, 210);
+  auditProgramme(fresh);
+});
+
+test("catch-up preserves new assignments and review dependencies; deadline backlog is retained", () => {
+  const generated = generateFullCurriculum({
+    ...base,
+    hoursPerDay: 0.5,
+    totalDays: 14,
+  });
+  const days = generated.map((d) => ({ ...d, completed: false }));
+  const moved = rescheduleRemaining(days, {
+    today: "2026-10-20",
+    startDate: base.startDate,
+    endDate: "2026-10-21",
+    hoursPerDay: 0.5,
+    selectedWeekdays: [1, 2, 3, 4, 5],
+    planMode: "goal",
+  });
+  assert.equal(moved.endDate, "2026-10-21");
+  assert.ok(moved.unallocatedActivities.length);
+  assert.equal(
+    moved.remainingMinutes,
+    days.reduce((n, d) => n + d.totalMinutes, 0),
+  );
+  const newActivity = items(generated)[0];
+  assert.deepEqual(boundedActivityParts(newActivity), [newActivity]);
+  const legacy = boundedActivityParts({
+    id: "legacy",
+    skill: "grammar",
+    title: "Subjonctif",
+    minutes: 65,
+    guidance: "Appliquer le subjonctif après une expression de nécessité.",
+  });
+  assert.equal(
+    legacy.reduce((n, a) => n + a.minutes, 0),
+    65,
+  );
+  assert.equal(new Set(legacy.map((a) => a.objective)).size, legacy.length);
+  const paced = rescheduleRemaining(days, {
+    today: "2026-10-20",
+    startDate: base.startDate,
+    endDate: "2026-10-21",
+    hoursPerDay: 0.5,
+    selectedWeekdays: [1, 2, 3, 4, 5],
+    planMode: "pace",
+  });
+  const dates = new Map(
+    paced.days.flatMap((d) =>
+      activitiesFor(d).map((a) => [a.id, d.dateKey] as const),
+    ),
+  );
+  for (const d of paced.days)
+    for (const a of activitiesFor(d))
+      if (a.reviewSourceId)
+        assert.ok(
+          d.dateKey >= addDays(dates.get(a.reviewSourceId)!, a.reviewInterval!),
+        );
+});
+
+test("automatic providers repair one invalid batch; failures and manual imports never change input", async () => {
+  const config = { ...base, totalDays: 14 };
+  const days = generateFullCurriculum(config);
+  const meta: GenerationMeta = {
+    version: 4,
+    config,
+    title: "test",
+    summary: {},
+    profile: {},
+    cursor: 0,
+    today: base.startDate,
+    preservedDates: [],
+  };
+  const before = JSON.stringify(days);
+  const response = JSON.stringify({
+    activities: items(batchDays(days, 0, [])).map((a) => ({
+      id: a.id,
+      skill: a.skill,
+      title: a.title,
+      guidance: a.guidance,
+      steps: a.steps,
+      deliverable: a.deliverable,
+      focusItems: a.focusItems,
+    })),
+  });
+  for (const provider of [
+    "gemini-cli",
+    "codex-cli",
+    "gemini",
+    "anthropic",
+    "openai",
+    "openrouter",
+  ] as const) {
+    const requests: string[] = [];
+    await generateValidatedBatch(
+      meta,
+      days,
+      provider,
+      undefined,
+      async (_, prompt) => {
+        requests.push(prompt);
+        return requests.length === 1 ? "truncated JSON" : response;
+      },
+    );
+    assert.equal(requests.length, 2);
+    assert.match(requests[1], /Correct these errors/);
+  }
+  let calls = 0;
+  await assert.rejects(
+    generateValidatedBatch(meta, days, "openai", undefined, async () => {
+      calls++;
+      return "invalid";
+    }),
+  );
+  assert.equal(calls, 2);
+  const shortOutput = JSON.parse(response);
+  const validOutput = JSON.parse(response);
+  assert.deepEqual(
+    applyBatch(meta, days, validOutput.activities),
+    applyBatch(meta, days, validOutput),
+  );
+  assert.deepEqual(
+    applyBatch(meta, days, { days: [{ activities: validOutput.activities }] }),
+    applyBatch(meta, days, validOutput),
+  );
+  assert.throws(
+    () => applyBatch(meta, days, { result: validOutput }),
+    /tableau « activities » non vide/,
+  );
+  assert.throws(
+    () => applyBatch(meta, days, { activities: [null] }),
+    /Chaque activité doit être un objet JSON/,
+  );
+  shortOutput.activities[0].deliverable = "Un résumé";
+  let repairCalls = 0;
+  await generateValidatedBatch(
+    meta,
+    days,
+    "gemini",
+    undefined,
+    async (_, prompt) => {
+      repairCalls++;
+      if (repairCalls === 2) assert.match(prompt, /20 à 500 caractères/);
+      return repairCalls === 1 ? JSON.stringify(shortOutput) : response;
+    },
+  );
+  assert.equal(repairCalls, 1);
+  const normalized = applyBatch(meta, days, shortOutput);
+  assert.equal(items(normalized)[0].deliverable, items(days)[0].deliverable);
+  assert.equal(shortOutput.activities[0].deliverable, "Un résumé");
+  shortOutput.activities[0].deliverable = "";
+  await assert.rejects(
+    generateValidatedBatch(meta, days, "gemini", undefined, async () =>
+      JSON.stringify(shortOutput),
+    ),
+    /Activité 1.*livrable observable.*lots déjà préparés sont conservés/s,
+  );
+  assert.throws(
+    () => applyBatch(meta, days, shortOutput),
+    /Activité 1.*20 à 500 caractères/,
+  );
+  await assert.rejects(
+    generateValidatedBatch(meta, days, "manual", "{}", async () => {
+      throw new Error("must not call external provider");
+    }),
+  );
+  assert.equal(JSON.stringify(days), before);
+});
+
+test("a shorter daily budget stages normal work without copying it or losing review sources", () => {
+  const original: Activity = {
+    id: "intro",
+    skill: "grammar",
+    title: "Découvrir le subjonctif",
+    guidance:
+      "Observez le subjonctif après une expression de nécessité, puis produisez et corrigez cinq phrases.",
+    minutes: 35,
+    learningStage: "discovery",
+    conceptId: "subjunctive-introduction",
+  };
+  const parts = boundedActivityParts(original, 30);
+  assert.equal(
+    parts.reduce((n, a) => n + a.minutes, 0),
+    35,
+  );
+  assert.ok(parts.every((a) => a.minutes <= 30));
+  assert.equal(parts[0].id, original.id);
+  assert.equal(parts[0].learningStage, "discovery");
+  assert.notEqual(parts[0].guidance, parts[1].guidance);
+  const timed = { ...original, practiceFormat: "timed" as const, minutes: 60 };
+  assert.deepEqual(boundedActivityParts(timed, 30), [timed]);
+});

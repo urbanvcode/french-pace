@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import WordCard from "@/components/vocabulary/WordCard";
 import { wordDetailsSchema } from "@/lib/vocabulary";
+import { searchVocabulary } from "@/lib/vocabulary-search";
 import ModeSelector from "@/components/ModeSelector";
 import {
   ArrowLeft,
@@ -29,6 +31,12 @@ import {
   Lightbulb,
   X,
 } from "lucide-react";
+import CardUpdates from "@/components/vocabulary/CardUpdates";
+import CollectionPagination from "@/components/vocabulary/CollectionPagination";
+import DictionaryFilters from "@/components/vocabulary/DictionaryFilters";
+import DictionaryControls from "@/components/vocabulary/DictionaryControls";
+import DictionaryTable, { type DictionaryRow } from "@/components/vocabulary/DictionaryTable";
+import { VOCABULARY_SORT_COLUMNS, sortVocabularyRows, type VocabularySortColumn } from "@/lib/vocabulary-table";
 import DictionaryLookup from "@/components/vocabulary/DictionaryLookup";
 import DictionaryLiveSync from "@/components/vocabulary/DictionaryLiveSync";
 import FrequencyBrowser from "@/components/vocabulary/FrequencyBrowser";
@@ -101,6 +109,14 @@ export default async function Vocabulary({
     open?: string;
     sort?: string;
     theme?: string;
+    layout?: string;
+    sortBy?: string;
+    dir?: string;
+    schedule?: string;
+    stage?: string;
+    instructions?: string;
+    focus?: string;
+    returnTo?: string;
   }>;
 }) {
   const search = await searchParams;
@@ -133,6 +149,28 @@ export default async function Vocabulary({
           }),
         ])
       : [null, null, []];
+  if (search.schedule === "1" && search.theme) {
+    const candidates = seriesRecords.filter((item) => {
+      if (seriesThemeKey(item.theme) !== seriesThemeKey(search.theme!)) return false;
+      try { return JSON.parse(item.wordIdsJson).length > 0; } catch { return false; }
+    });
+    const ids = candidates.flatMap((item) => JSON.parse(item.wordIdsJson) as string[]);
+    const words = ids.length ? await db.vocabularyItem.findMany({ where: { id: { in: ids } }, select: { id: true, detailsJson: true } }) : [];
+    const categories: Record<string, string> = { nouns: "nom", verbs: "verbe", adjectives: "adjectif", adverbs: "adverbe", connectors: "locution", expressions: "locution" };
+    const category = categories[search.focus || ""];
+    const existing = candidates.find((item) => {
+      const wordIds = JSON.parse(item.wordIdsJson) as string[];
+      return wordIds.some((id) => words.some((word) => {
+        if (word.id !== id) return false;
+        if (!category) return true;
+        try { return JSON.parse(word.detailsJson || "{}").partOfSpeech === category; } catch { return false; }
+      }));
+    });
+    if (existing) {
+      if (search.stage === "discovery") redirect(`/vocabulary?mode=daily&set=${encodeURIComponent(existing.id)}`);
+      redirect(`/flashcards?${new URLSearchParams({ mode: "vocabulary", series: existing.id, focus: search.instructions || "" })}`);
+    }
+  }
   const series = seriesRecords.map((item) => ({
     id: item.id,
     theme: item.theme,
@@ -167,7 +205,14 @@ export default async function Vocabulary({
       : [];
   const savedVocabularyItems = await db.vocabularyItem.findMany({
     where: { saved: true },
-    select: { id: true, french: true, detailsJson: true },
+    select: {
+      id: true,
+      french: true,
+      english: true,
+      definitionFrench: true,
+      partOfSpeech: true,
+      detailsJson: true,
+    },
   });
   const vocabularyThemeCounts = Object.fromEntries(
     VOCABULARY_THEMES.map(({ id }) => [
@@ -208,13 +253,18 @@ export default async function Vocabulary({
   )
     ? search.sort!
     : "newest";
-  const alphabetical = sort === "az" || sort === "za";
+  const layout = search.layout === "table" ? "table" : "cards";
+  const customTableSort = layout === "table" && VOCABULARY_SORT_COLUMNS.includes(search.sortBy as VocabularySortColumn)
+    ? search.sortBy as VocabularySortColumn : undefined;
+  const effectiveSortBy: VocabularySortColumn = customTableSort || (sort === "az" || sort === "za" ? "french" : sort === "favorites" ? "favorite" : "createdAt");
+  const tableDirection: "asc" | "desc" = customTableSort ? search.dir === "desc" ? "desc" : "asc" : sort === "oldest" || sort === "az" ? "asc" : "desc";
+  const alphabetical = !customTableSort && (sort === "az" || sort === "za");
+  const sortAll = alphabetical || !!customTableSort;
 
-  const posFilter = search.pos && search.pos !== "all" ? search.pos : undefined;
-  const selectedTheme = VOCABULARY_THEMES.find(
-    (item) => item.id === search.theme,
-  );
-  const themeWordIds = selectedTheme
+  const choices = (value?: string) => (value || "").split(",").filter(Boolean);
+  const posFilters = choices(search.pos).filter(value=>value!=="all");
+  const selectedThemes = VOCABULARY_THEMES.filter(item=>choices(search.theme).includes(item.id));
+  const themeWordIds = selectedThemes.length
     ? savedVocabularyItems
         .filter((word) => {
           try {
@@ -224,7 +274,7 @@ export default async function Vocabulary({
               tags.some(
                 (tag) =>
                   typeof tag === "string" &&
-                  vocabularyThemeMatches(selectedTheme.id, tag),
+                  selectedThemes.some(theme=>vocabularyThemeMatches(theme.id, tag)),
               )
             );
           } catch {
@@ -236,7 +286,7 @@ export default async function Vocabulary({
   const customListWordIds = search.list
     ? (
         await db.vocabularyListWord.findMany({
-          where: { listId: search.list },
+          where: { listId: { in: choices(search.list) } },
           select: { wordId: true },
         })
       ).map((entry) => entry.wordId)
@@ -256,26 +306,22 @@ export default async function Vocabulary({
   const whereClause: any = {
     saved: true,
     ...(filteredIds ? { id: { in: filteredIds } } : {}),
-    ...(search.level ? { cefrLevel: search.level } : {}),
-    ...(posFilter ? { partOfSpeech: posFilter } : {}),
+    ...(search.level ? { cefrLevel: { in: choices(search.level) } } : {}),
+    ...(posFilters.length ? { partOfSpeech: { in: posFilters } } : {}),
     ...(search.favorite === "1" ? { favorite: true } : {}),
     ...(search.favorite === "0" ? { favorite: false } : {}),
-    ...(search.diff ? { difficulty: search.diff } : {}),
-    ...(search.status === "mastered" || search.status === "learned"
-      ? { status: "mastered" }
-      : search.status === "to_learn"
-        ? { status: "to_learn" }
-        : search.status === "review"
-          ? { status: "review" }
-          : search.status === "learning"
-            ? { status: "learning" }
-            : {}),
+    ...(search.diff ? { difficulty: { in: choices(search.diff) } } : {}),
+    ...(search.status ? { status: { in: choices(search.status).map(value=>value==="learned"?"mastered":value).filter(value=>["to_learn","learning","mastered","review"].includes(value)) } } : {}),
     ...(search.q
       ? {
-          OR: [
-            { french: { contains: search.q } },
-            { english: { contains: search.q } },
-            { definitionFrench: { contains: search.q } },
+          AND: [
+            {
+              id: {
+                in: searchVocabulary(search.q, savedVocabularyItems).map(
+                  (word) => word.id,
+                ),
+              },
+            },
           ],
         }
       : {}),
@@ -293,6 +339,7 @@ export default async function Vocabulary({
     connCount,
     locutionCount,
     nounCount,
+    matchingRows,
   ] = await Promise.all([
     db.vocabularyItem.findMany({
       where: whereClause,
@@ -301,8 +348,8 @@ export default async function Vocabulary({
         { createdAt: sort === "oldest" ? "asc" : "desc" },
         { id: "asc" },
       ],
-      take: ids || alphabetical ? undefined : pageSize,
-      skip: ids || alphabetical ? undefined : (page - 1) * pageSize,
+      take: ids || sortAll ? undefined : pageSize,
+      skip: ids || sortAll ? undefined : (page - 1) * pageSize,
     }),
     db.vocabularyItem.count({ where: whereClause }),
     db.vocabularyItem.count({ where: { saved: true } }),
@@ -323,13 +370,14 @@ export default async function Vocabulary({
       where: { saved: true, partOfSpeech: "locution" },
     }),
     db.vocabularyItem.count({ where: { saved: true, partOfSpeech: "nom" } }),
+    layout === "table" ? db.vocabularyItem.findMany({ where: whereClause, select: { id: true } }) : Promise.resolve([]),
   ]);
 
   const collator = new Intl.Collator("fr", {
     sensitivity: "base",
     numeric: true,
   });
-  const orderedWords = alphabetical
+  const orderedWords = customTableSort ? sortVocabularyRows(fetchedWords, customTableSort, tableDirection) : alphabetical
     ? fetchedWords.sort(
         (a, b) =>
           (sort === "za" ? -1 : 1) * collator.compare(a.french, b.french) ||
@@ -337,9 +385,21 @@ export default async function Vocabulary({
       )
     : fetchedWords;
   const words =
-    alphabetical && !ids
+    sortAll && !ids
       ? orderedWords.slice((page - 1) * pageSize, page * pageSize)
       : orderedWords;
+  const collectionRows: DictionaryRow[] = words.map((word) => {
+    let details = null;
+    try { const parsed = wordDetailsSchema.safeParse(JSON.parse(word.detailsJson || "null")); if (parsed.success) details = parsed.data; } catch {}
+    return {
+      id: word.id, french: word.french, english: word.english,
+      definitionFrench: word.definitionFrench, grammarFrench: word.grammarFrench,
+      cefrLevel: word.cefrLevel, partOfSpeech: word.partOfSpeech, notes: word.notes,
+      contextSentence: word.contextSentence, repetitions: word.repetitions,
+      learned: !!word.learnedAt || word.status === "mastered", status: word.status,
+      difficulty: word.difficulty, favorite: word.favorite, details, createdAt: word.createdAt.toISOString(),
+    };
+  });
 
   const suggestions =
     search.q && words.length === 0
@@ -375,6 +435,9 @@ export default async function Vocabulary({
       "favorite",
       "list",
       "sort",
+      "layout",
+      "sortBy",
+      "dir",
     ]) {
       const value =
         key in changes ? changes[key] : search[key as keyof typeof search];
@@ -387,6 +450,91 @@ export default async function Vocabulary({
     return `/vocabulary?${params.toString()}`;
   }
 
+  const activityReturn = search.returnTo?.startsWith("/flashcards?tab=activities")
+    ? search.returnTo
+    : null;
+  const seriesReturn = activityReturn || "/vocabulary?mode=daily";
+  const selectedSeriesView = activeMode === "daily" && set ? (
+        <div className="vocabulary-series-overlay" role="presentation">
+          <section
+            className="vocabulary-selected-series vocabulary-series-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vocabulary-series-title"
+          >
+            <header>
+              <div>
+                <Link
+                  href={seriesReturn}
+                  scroll={false}
+                  className="vocabulary-series-back"
+                >
+                  <ArrowLeft size={14} /> {activityReturn ? "Retour à l’activité" : "Toutes les séries"}
+                </Link>
+                <span className="eyebrow">
+                  SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
+                </span>
+                <h2 id="vocabulary-series-title">{set.theme}</h2>
+                <p>
+                  Créée le{" "}
+                  {set.createdAt.toLocaleString("fr-FR", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}{" "}
+                  · {words.length} mots · niveaux attribués mot par mot. Ouvrez
+                  une fiche pour la consulter.
+                </p>
+              </div>
+              <Link
+                href={seriesReturn}
+                scroll={false}
+                className="vocabulary-series-close"
+                aria-label="Fermer la série"
+              >
+                <X size={19} />
+              </Link>
+              <div className="vocabulary-series-count">
+                <Layers size={16} />
+                {words.length} mots
+                {set && <div className="series-count-refresh"><CardUpdates count={words.length} seriesId={set.id} iconOnly /></div>}
+              </div>
+            </header>
+            <div className="word-grid dictionary-collection-grid">
+              {words.map((w) => {
+                let details = null;
+                try {
+                  const parsed = wordDetailsSchema.safeParse(
+                    JSON.parse(w.detailsJson || "null"),
+                  );
+                  if (parsed.success) details = parsed.data;
+                } catch {}
+                return (
+                  <WordCard
+                    key={w.id}
+                    word={{
+                      id: w.id,
+                      french: w.french,
+                      english: w.english,
+                      definitionFrench: w.definitionFrench,
+                      grammarFrench: w.grammarFrench,
+                      cefrLevel: w.cefrLevel,
+                      partOfSpeech: w.partOfSpeech,
+                      notes: w.notes,
+                      contextSentence: w.contextSentence,
+                      repetitions: w.repetitions,
+                      learned: !!w.learnedAt || w.status === "mastered",
+                      status: w.status,
+                      difficulty: w.difficulty,
+                      favorite: w.favorite,
+                      details,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        </div>
+  ) : null;
   return (
     <>
       <div className="page-heading row between align-center">
@@ -440,86 +588,7 @@ export default async function Vocabulary({
       {activeMode === "daily" && (
         <DailyWords series={series} themeCounts={vocabularyThemeCounts} />
       )}
-      {activeMode === "daily" && set && (
-        <div className="vocabulary-series-overlay" role="presentation">
-          <section
-            className="vocabulary-selected-series vocabulary-series-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vocabulary-series-title"
-          >
-            <header>
-              <div>
-                <Link
-                  href="/vocabulary?mode=daily"
-                  scroll={false}
-                  className="vocabulary-series-back"
-                >
-                  <ArrowLeft size={14} /> Toutes les séries
-                </Link>
-                <span className="eyebrow">
-                  SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
-                </span>
-                <h2 id="vocabulary-series-title">{set.theme}</h2>
-                <p>
-                  Créée le{" "}
-                  {set.createdAt.toLocaleString("fr-FR", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}{" "}
-                  · {words.length} mots · niveaux attribués mot par mot. Ouvrez
-                  une fiche pour la consulter.
-                </p>
-              </div>
-              <Link
-                href="/vocabulary?mode=daily"
-                scroll={false}
-                className="vocabulary-series-close"
-                aria-label="Fermer la série"
-              >
-                <X size={19} />
-              </Link>
-              <span className="vocabulary-series-count">
-                <Layers size={16} />
-                {words.length} mots
-              </span>
-            </header>
-            <div className="word-grid dictionary-collection-grid">
-              {words.map((w) => {
-                let details = null;
-                try {
-                  const parsed = wordDetailsSchema.safeParse(
-                    JSON.parse(w.detailsJson || "null"),
-                  );
-                  if (parsed.success) details = parsed.data;
-                } catch {}
-                return (
-                  <WordCard
-                    key={w.id}
-                    word={{
-                      id: w.id,
-                      french: w.french,
-                      english: w.english,
-                      definitionFrench: w.definitionFrench,
-                      grammarFrench: w.grammarFrench,
-                      cefrLevel: w.cefrLevel,
-                      partOfSpeech: w.partOfSpeech,
-                      notes: w.notes,
-                      contextSentence: w.contextSentence,
-                      repetitions: w.repetitions,
-                      learned: !!w.learnedAt || w.status === "mastered",
-                      status: w.status,
-                      difficulty: w.difficulty,
-                      favorite: w.favorite,
-                      details,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      )}
+      {selectedSeriesView}
       {activeMode === "daily" && pack && (
         <section className="vocabulary-selected-series" id="serie-active">
           <header>
@@ -663,335 +732,15 @@ export default async function Vocabulary({
                     </h2>
                     <p>Chaque mot enregistré, classé et prêt à revoir.</p>
                   </div>
-                  <span className="dictionary-result-count">
-                    <BookOpen size={16} />
-                    {matchingCount} {matchingCount === 1 ? "fiche" : "fiches"}
-                  </span>
+                  <CardUpdates count={matchingCount} />
                 </header>
 
-                <div className="dictionary-collection-tools">
-                  <div className="dictionary-filter-label">
-                    <span>Par catégorie</span>
-                    <small>Filtrez vos fiches sans quitter la page.</small>
-                  </div>
-                  <div
-                    className="dictionary-category-chips"
-                    role="group"
-                    aria-label="Filtrer par catégorie"
-                  >
-                    {[
-                      { id: "all", label: "Tous les mots", count: total },
-                      { id: "verbe", label: "Verbes", count: verbCount },
-                      { id: "nom", label: "Noms", count: nounCount },
-                      { id: "adjectif", label: "Adjectifs", count: adjCount },
-                      { id: "adverbe", label: "Adverbes", count: advCount },
-                      {
-                        id: "connecteur",
-                        label: "Connecteurs",
-                        count: connCount,
-                      },
-                      {
-                        id: "locution",
-                        label: "Locutions",
-                        count: locutionCount,
-                      },
-                    ].map((cat) => {
-                      const isActive =
-                        (!search.pos && cat.id === "all") ||
-                        search.pos === cat.id;
-                      return (
-                        <Link
-                          key={cat.id}
-                          href={collectionHref({
-                            pos: cat.id === "all" ? null : cat.id,
-                            page: null,
-                          })}
-                          className={`dictionary-category-chip ${isActive ? "active" : ""}`}
-                          aria-current={isActive ? "page" : undefined}
-                        >
-                          <span>{cat.label}</span>
-                          <b>{cat.count}</b>
-                        </Link>
-                      );
-                    })}
-                  </div>
-
-                  <div className="dictionary-theme-filter">
-                    <div className="dictionary-filter-label">
-                      <span>Par thème</span>
-                      <small>Retrouvez les mots par grands sujets.</small>
-                    </div>
-                    <nav
-                      className="dictionary-theme-chips"
-                      aria-label="Filtrer par thème"
-                    >
-                      <Link
-                        href={collectionHref({ theme: null, page: null })}
-                        className={`dictionary-theme-chip ${!selectedTheme ? "active" : ""}`}
-                        aria-current={!selectedTheme ? "page" : undefined}
-                      >
-                        <span>Tous les thèmes</span>
-                        <b>{total}</b>
-                      </Link>
-                      {VOCABULARY_THEMES.map(({ id, label }) => {
-                        const isActive = search.theme === id;
-                        return (
-                          <Link
-                            key={id}
-                            href={collectionHref({ theme: id, page: null })}
-                            className={`dictionary-theme-chip ${isActive ? "active" : ""}`}
-                            aria-current={isActive ? "page" : undefined}
-                          >
-                            <span>{label}</span>
-                            <b>{vocabularyThemeCounts[id] || 0}</b>
-                          </Link>
-                        );
-                      })}
-                    </nav>
-                  </div>
-                  {!!customLists.length && (
-                    <div className="dictionary-theme-filter dictionary-list-filter">
-                      <div className="dictionary-filter-label">
-                        <span>Par liste personnelle</span>
-                        <small>Affichez les mots d’une de vos listes.</small>
-                      </div>
-                      <nav
-                        className="dictionary-theme-chips"
-                        aria-label="Filtrer par liste personnelle"
-                      >
-                        <Link
-                          href={collectionHref({ list: null, page: null })}
-                          className={`dictionary-theme-chip ${!search.list ? "active" : ""}`}
-                          aria-current={!search.list ? "page" : undefined}
-                        >
-                          <span>Toutes les fiches</span>
-                          <b>{total}</b>
-                        </Link>
-                        {customLists.map((list) => (
-                          <Link
-                            key={list.id}
-                            href={collectionHref({ list: list.id, page: null })}
-                            className={`dictionary-theme-chip ${search.list === list.id ? "active" : ""}`}
-                            aria-current={
-                              search.list === list.id ? "page" : undefined
-                            }
-                          >
-                            <span>{list.name}</span>
-                            <b>{list._count.words}</b>
-                          </Link>
-                        ))}
-                      </nav>
-                    </div>
-                  )}
-
-                  <div
-                    className="dictionary-status-row"
-                    role="group"
-                    aria-label="Filtrer par progression"
-                  >
-                    <span>Progression</span>
-                    {[
-                      { id: "all", label: "Tout" },
-                      { id: "to_learn", label: "À apprendre" },
-                      { id: "learning", label: "En cours" },
-                      { id: "mastered", label: "Acquis" },
-                      { id: "review", label: "À réviser" },
-                    ].map((filter) => {
-                      const value = filter.id === "all" ? null : filter.id;
-                      const isActive = (search.status || "all") === filter.id;
-                      return (
-                        <Link
-                          key={filter.id}
-                          href={collectionHref({ status: value, page: null })}
-                          className={isActive ? "active" : ""}
-                          aria-current={isActive ? "page" : undefined}
-                        >
-                          {filter.label}
-                        </Link>
-                      );
-                    })}
-                    <PronunciationModeControl />
-                    <details className="dictionary-more-filters">
-                      <summary>
-                        <Filter size={14} />
-                        Plus de filtres
-                      </summary>
-                      <form
-                        action="/vocabulary"
-                        method="get"
-                        className="dictionary-advanced-filters"
-                      >
-                        <input type="hidden" name="mode" value="dictionary" />
-                        <input type="hidden" name="view" value="collection" />
-                        <input type="hidden" name="sort" value={sort} />
-                        {search.q && (
-                          <input type="hidden" name="q" value={search.q} />
-                        )}
-                        {search.pos && (
-                          <input type="hidden" name="pos" value={search.pos} />
-                        )}
-                        {search.theme && (
-                          <input
-                            type="hidden"
-                            name="theme"
-                            value={search.theme}
-                          />
-                        )}
-                        <fieldset className="dictionary-filter-choice">
-                          <legend>Niveau</legend>
-                          <div>
-                            {[
-                              { value: "", label: "Tous" },
-                              ...["A1", "A2", "B1", "B2", "C1", "C2"].map(
-                                (level) => ({ value: level, label: level }),
-                              ),
-                            ].map((option) => (
-                              <label
-                                key={option.label}
-                                className="dictionary-filter-toggle"
-                              >
-                                <input
-                                  type="radio"
-                                  name="level"
-                                  value={option.value}
-                                  defaultChecked={
-                                    (search.level || "") === option.value
-                                  }
-                                />
-                                <span>{option.label}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                        <fieldset className="dictionary-filter-choice">
-                          <legend>Difficulté</legend>
-                          <div>
-                            {[
-                              { value: "", label: "Toutes" },
-                              { value: "easy", label: "Facile" },
-                              { value: "medium", label: "Moyenne" },
-                              { value: "hard", label: "Difficile" },
-                            ].map((option) => (
-                              <label
-                                key={option.value || "all"}
-                                className="dictionary-filter-toggle"
-                              >
-                                <input
-                                  type="radio"
-                                  name="diff"
-                                  value={option.value}
-                                  defaultChecked={
-                                    (search.diff || "") === option.value
-                                  }
-                                />
-                                <span>{option.label}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                        <fieldset className="dictionary-filter-choice">
-                          <legend>Favoris</legend>
-                          <div>
-                            {[
-                              { value: "", label: "Tous" },
-                              { value: "1", label: "Favoris" },
-                              { value: "0", label: "Sans favoris" },
-                            ].map((option) => (
-                              <label
-                                key={option.value || "all"}
-                                className="dictionary-filter-toggle"
-                              >
-                                <input
-                                  type="radio"
-                                  name="favorite"
-                                  value={option.value}
-                                  defaultChecked={
-                                    (search.favorite || "") === option.value
-                                  }
-                                />
-                                <span>{option.label}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                        {search.status && (
-                          <input
-                            type="hidden"
-                            name="status"
-                            value={search.status}
-                          />
-                        )}
-                        {search.list && (
-                          <input
-                            type="hidden"
-                            name="list"
-                            value={search.list}
-                          />
-                        )}
-                        <button className="button small" type="submit">
-                          <Filter size={13} />
-                          Appliquer
-                        </button>
-                      </form>
-                    </details>
-                  </div>
-                  <nav
-                    className="collection-sort"
-                    aria-label="Trier les fiches"
-                  >
-                    <span className="collection-sort-label">
-                      <ArrowDownUp size={14} /> TRIER PAR
-                    </span>
-                    <div>
-                      {[
-                        {
-                          id: "newest",
-                          label: "Plus récents",
-                          icon: CalendarArrowDown,
-                        },
-                        {
-                          id: "oldest",
-                          label: "Plus anciens",
-                          icon: CalendarArrowUp,
-                        },
-                        { id: "az", label: "A → Z", icon: ArrowDownAZ },
-                        { id: "za", label: "Z → A", icon: ArrowUpAZ },
-                        {
-                          id: "favorites",
-                          label: "Favoris d’abord",
-                          icon: Star,
-                        },
-                      ].map(({ id, label, icon: Icon }) => (
-                        <Link
-                          key={id}
-                          href={collectionHref({ sort: id, page: null })}
-                          scroll={false}
-                          className={sort === id ? "active" : ""}
-                          aria-current={sort === id ? "true" : undefined}
-                        >
-                          <Icon size={16} />
-                          <span>{label}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  </nav>
-                  {search.q && (
-                    <div className="dictionary-live-query">
-                      <Search size={15} />
-                      <span>
-                        Votre recherche filtre aussi cette collection :{" "}
-                        <b>« {search.q} »</b>
-                      </span>
-                      <span className="dictionary-live-count">
-                        {matchingCount} résultat{matchingCount === 1 ? "" : "s"}
-                      </span>
-                      <Link href={collectionHref({ q: null, page: null })}>
-                        Effacer
-                      </Link>
-                    </div>
-                  )}
-                </div>
-
+                <DictionaryControls layout={layout} activeFilters={[search.q, search.pos, search.theme, search.level, search.status, search.diff, search.favorite, search.list].filter(Boolean).length}>
+                <DictionaryFilters values={{pos: search.pos || "", theme: search.theme || "", list: search.list || "", status: search.status || "", level: search.level || "", diff: search.diff || "", favorite: search.favorite || "", sort: customTableSort ? "custom" : sort}}
+                  categories={[{value: "", label: "Tous les mots", count: total}, {value: "verbe", label: "Verbes", count: verbCount}, {value: "nom", label: "Noms", count: nounCount}, {value: "adjectif", label: "Adjectifs", count: adjCount}, {value: "adverbe", label: "Adverbes", count: advCount}, {value: "connecteur", label: "Connecteurs", count: connCount}, {value: "locution", label: "Locutions", count: locutionCount}]}
+                  themes={VOCABULARY_THEMES.map(({id, label}) => ({value: id, label, count: vocabularyThemeCounts[id] || 0}))}
+                  lists={customLists.map(list => ({value: list.id, label: list.name, count: list._count.words}))} />
+                </DictionaryControls>
                 {/* Search Suggestions */}
                 {!!suggestions.length && (
                   <div className="search-suggestions">
@@ -1015,77 +764,33 @@ export default async function Vocabulary({
                   </div>
                 )}
 
+                {matchingCount > pageSize && !ids && (
+                  <CollectionPagination
+                    position="top"
+                    page={page}
+                    totalPages={Math.ceil(matchingCount / pageSize)}
+                    count={matchingCount}
+                    baseHref={collectionHref({ page: null })}
+                  />
+                )}
                 {/* Word Grid */}
-                <div className="word-grid dictionary-collection-grid">
-                  {words.map((w) => {
-                    let details = null;
-                    try {
-                      const parsed = wordDetailsSchema.safeParse(
-                        JSON.parse(w.detailsJson || "null"),
-                      );
-                      if (parsed.success) details = parsed.data;
-                    } catch {}
-                    return (
-                      <WordCard
-                        key={w.id}
-                        initialOpen={search.open === w.id}
-                        word={{
-                          id: w.id,
-                          french: w.french,
-                          english: w.english,
-                          definitionFrench: w.definitionFrench,
-                          grammarFrench: w.grammarFrench,
-                          cefrLevel: w.cefrLevel,
-                          partOfSpeech: w.partOfSpeech,
-                          notes: w.notes,
-                          contextSentence: w.contextSentence,
-                          repetitions: w.repetitions,
-                          learned: !!w.learnedAt || w.status === "mastered",
-                          status: w.status,
-                          difficulty: w.difficulty,
-                          favorite: w.favorite,
-                          details,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
+                {layout === "table" ? <DictionaryTable rows={collectionRows} matchingIds={matchingRows.map((word) => word.id)}
+                  sortBy={effectiveSortBy} direction={tableDirection}
+                  activeListId={search.list?.includes(",") ? undefined : search.list}
+                  selectionScope={JSON.stringify([search.q, search.pos, search.theme, search.level, search.status, search.diff, search.favorite, search.list])}
+                  lists={customLists.map((list) => ({ id: list.id, name: list.name }))} /> :
+                  <div className="word-grid dictionary-collection-grid">{collectionRows.map((word) =>
+                    <WordCard key={word.id} initialOpen={search.open === word.id} word={word} />
+                  )}</div>}
 
                 {/* Pagination */}
                 {matchingCount > pageSize && !ids && (
-                  <div
-                    className="row between align-center"
-                    style={{
-                      marginTop: 24,
-                      padding: "12px 18px",
-                      border: "1px solid var(--border, #e2e8f0)",
-                      borderRadius: 12,
-                      background: "white",
-                    }}
-                  >
-                    <span className="small muted">
-                      Page {page} sur {Math.ceil(matchingCount / pageSize)} ·{" "}
-                      {matchingCount} mots
-                    </span>
-                    <div className="row gap-xs">
-                      {page > 1 && (
-                        <Link
-                          href={collectionHref({ page: String(page - 1) })}
-                          className="button small"
-                        >
-                          ← Précédent
-                        </Link>
-                      )}
-                      {page * pageSize < matchingCount && (
-                        <Link
-                          href={collectionHref({ page: String(page + 1) })}
-                          className="button small primary"
-                        >
-                          Suivant →
-                        </Link>
-                      )}
-                    </div>
-                  </div>
+                  <CollectionPagination
+                    page={page}
+                    totalPages={Math.ceil(matchingCount / pageSize)}
+                    count={matchingCount}
+                    baseHref={collectionHref({ page: null })}
+                  />
                 )}
 
                 {/* Empty state */}

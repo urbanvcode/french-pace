@@ -27,7 +27,9 @@ import {
 } from "@/lib/writing/evaluation";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ActivityWritingEvaluation from "@/components/flashcards/ActivityWritingEvaluation";
 import { ManualExchange } from "../ui";
+import AccentKeyboard from "@/components/AccentKeyboard";
 import WritingEvaluation from "./WritingEvaluation";
 import WritingAssistance from "./WritingAssistance";
 import { useWritingDraft } from "./useWritingDraft";
@@ -57,21 +59,37 @@ export default function WritingEditor({
   initialId,
   history,
   total,
+  embedded = false,
+  assistanceHidden = false,
+  onEvaluated,
+  onRegisterSave,
+  activityBrief,
+  initialEvaluation = false,
 }: {
   prompts: WritingPrompt[];
   initialId: string;
   history: Attempt[];
   total: number;
+  embedded?: boolean;
+  assistanceHidden?: boolean;
+  onEvaluated?: () => void;
+  onRegisterSave?: (save: (() => Promise<void>) | null) => void;
+  activityBrief?: import("react").ReactNode;
+  initialEvaluation?: boolean;
 }) {
   const task = prompts.find((item) => item.id === initialId)!;
   const { provider, ready } = useAIProvider(),
     { confirm, confirmDialog } = useConfirmDialog();
   const draft = useWritingDraft(task.id);
+  useEffect(() => {
+    onRegisterSave?.(draft.save);
+    return () => onRegisterSave?.(null);
+  }, [onRegisterSave, draft.save]);
   const [attempts, setAttempts] = useState(history),
     [count, setCount] = useState(total),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [view, setView] = useState<"write" | "evaluation">("write"),
+    [view, setView] = useState<"write" | "evaluation">(initialEvaluation && history.length ? "evaluation" : "write"),
     [current, setCurrent] = useState<Attempt | null>(history[0] || null),
     [expanded, setExpanded] = useState<string | null>(null),
     [selected, setSelected] = useState<string[]>([]),
@@ -79,6 +97,7 @@ export default function WritingEditor({
     [loadingHistory, setLoadingHistory] = useState(false),
     [manualPrompt, setManualPrompt] = useState(""),
     [manualResponse, setManualResponse] = useState("");
+  const accentScope = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null),
     evaluationTop = useRef<HTMLDivElement>(null),
     historyTop = useRef<HTMLElement>(null),
@@ -197,6 +216,7 @@ export default function WritingEditor({
         submittedAt: new Date().toISOString(),
       };
       setCurrent(saved);
+      onEvaluated?.();
       setView("evaluation");
       setManualPrompt("");
       setManualResponse("");
@@ -262,36 +282,43 @@ export default function WritingEditor({
       new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime(),
   );
   return (
-    <div className={s.workspace}>
-      <div className={s.breadcrumb}>
-        <Link href="/writing" onClick={() => void draft.save().catch(() => {})}>
-          <ArrowLeft size={16} /> Tous les exercices
-        </Link>
-        <span>Expression écrite</span>
-      </div>
-      <header className={s.lessonHeader}>
-        <div>
-          <span className={s.eyebrow}>Votre atelier d’écriture</span>
-          <h1>{task.title}</h1>
-          <div className={s.metadata}>
-            <span>
-              {task.examType === "general"
-                ? "Français général"
-                : task.examType.toUpperCase()}
-            </span>
-            <span>Niveau {task.targetCefr}</span>
-            <span>{target}</span>
-            <button
-              onClick={() =>
-                historyTop.current?.scrollIntoView({ behavior: "smooth" })
-              }
-            >
-              <History size={15} />
-              {count} essai{count !== 1 ? "s" : ""}
-            </button>
-          </div>
+    <div className={`${s.workspace} ${embedded ? s.activityWorkspace : ""}`}>
+      {!embedded && (
+        <div className={s.breadcrumb}>
+          <Link
+            href="/writing"
+            onClick={() => void draft.save().catch(() => {})}
+          >
+            <ArrowLeft size={16} /> Tous les exercices
+          </Link>
+          <span>Expression écrite</span>
         </div>
-      </header>
+      )}
+      {!embedded && (
+        <header className={s.lessonHeader}>
+          <div>
+            <span className={s.eyebrow}>Votre atelier d’écriture</span>
+            <h1>{task.title}</h1>
+            <div className={s.metadata}>
+              <span>
+                {task.examType === "general"
+                  ? "Français général"
+                  : task.examType.toUpperCase()}
+              </span>
+              <span>Niveau {task.targetCefr}</span>
+              <span>{target}</span>
+              <button
+                onClick={() =>
+                  historyTop.current?.scrollIntoView({ behavior: "smooth" })
+                }
+              >
+                <History size={15} />
+                {count} essai{count !== 1 ? "s" : ""}
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
       <div className={s.modeBar}>
         <div className={s.tabs} role="tablist" aria-label="Espace de rédaction">
           <button
@@ -386,19 +413,29 @@ export default function WritingEditor({
       )}
       <div
         ref={evaluationTop}
-        className={view === "write" ? s.workbench : s.evaluationOnly}
+        className={
+          view === "write"
+            ? `${s.workbench} ${assistanceHidden && !activityBrief ? s.withoutAssistance : ""}`
+            : s.evaluationOnly
+        }
       >
         {view === "write" ? (
           <>
-            <WritingAssistance
-              task={task}
-              text={draft.text}
-              provider={provider}
-              ready={ready}
-              onUse={(text) => void useText(text)}
-            />
+            {(!assistanceHidden || activityBrief) && (
+              <WritingAssistance
+                activityMode={embedded}
+                briefContent={activityBrief}
+                hideHelp={assistanceHidden}
+                task={task}
+                text={draft.text}
+                provider={provider}
+                ready={ready}
+                onUse={(text) => void useText(text)}
+              />
+            )}
             <section
               className={s.writingCard}
+              ref={accentScope}
               aria-label="Rédiger votre réponse"
             >
               <header className={s.editorHeading}>
@@ -425,6 +462,7 @@ export default function WritingEditor({
                 <span className={s.srOnly}>Votre réponse</span>
                 <textarea
                   ref={editor}
+                  aria-label="Votre réponse"
                   className={s.editor}
                   lang="fr"
                   value={draft.text}
@@ -438,6 +476,17 @@ export default function WritingEditor({
                   placeholder="Prenez un instant pour organiser vos idées, puis commencez à écrire…"
                 />
               </label>
+              <div className={s.accentToolbar}>
+                <AccentKeyboard
+                  scope={accentScope}
+                  disabled={!draft.loaded || busy}
+                  onInsert={(value) => {
+                    draft.setText(value);
+                    setManualPrompt("");
+                    setManualResponse("");
+                  }}
+                />
+              </div>
               <div className={s.editorFooter}>
                 <span className={outOfRange ? s.warning : s.good}>
                   <strong>{words}</strong> mots <span>/ {target}</span>
@@ -506,27 +555,50 @@ export default function WritingEditor({
                     setResponse={setManualResponse}
                   />
                 )}
-                <button
-                  className={s.primary}
-                  disabled={
-                    busy ||
-                    !ready ||
-                    !draft.loaded ||
-                    draft.text.trim().length < 20 ||
-                    Boolean(manualPrompt && !manualResponse)
-                  }
-                  onClick={() => void evaluate()}
-                >
-                  <Sparkles size={19} />
-                  {busy
-                    ? "Évaluation en cours…"
-                    : manualResponse
-                      ? "Valider et enregistrer"
-                      : current?.userText.trim() === draft.text.trim()
-                        ? "Revoir l’évaluation enregistrée"
-                        : "Évaluer mon texte"}
-                  <ArrowRight size={18} />
-                </button>
+                {embedded ? (
+                  <button
+                    type="button"
+                    className={s.primary}
+                    disabled={
+                      busy ||
+                      !ready ||
+                      !draft.loaded ||
+                      draft.text.trim().length < 20 ||
+                      Boolean(manualPrompt && !manualResponse)
+                    }
+                    onClick={() => void evaluate()}
+                  >
+                    <Sparkles size={18} />
+                    {busy
+                      ? "Évaluation en cours…"
+                      : manualResponse
+                        ? "Valider l’évaluation"
+                        : "Évaluer l’activité"}
+                    <ArrowRight size={17} />
+                  </button>
+                ) : (
+                  <button
+                    className={s.primary}
+                    disabled={
+                      busy ||
+                      !ready ||
+                      !draft.loaded ||
+                      draft.text.trim().length < 20 ||
+                      Boolean(manualPrompt && !manualResponse)
+                    }
+                    onClick={() => void evaluate()}
+                  >
+                    <Sparkles size={19} />
+                    {busy
+                      ? "Évaluation en cours…"
+                      : manualResponse
+                        ? "Valider et enregistrer"
+                        : current?.userText.trim() === draft.text.trim()
+                          ? "Revoir l’évaluation enregistrée"
+                          : "Évaluer mon texte"}
+                    <ArrowRight size={18} />
+                  </button>
+                )}
                 <p>
                   {busy
                     ? "Votre texte envoyé est figé. Vous pouvez continuer à écrire pendant l’évaluation."
@@ -554,14 +626,22 @@ export default function WritingEditor({
                 reste enregistré séparément.
               </p>
             )}
-            <WritingEvaluation
-              key={current.id}
-              result={result}
-              sourceText={current.userText}
-              onUse={(text) => void useText(text)}
-              onEvaluate={(text) => void evaluate(text)}
-              busy={busy}
-            />
+            {embedded ? (
+              <ActivityWritingEvaluation
+                result={result}
+                sourceText={current.userText}
+                onUse={(text) => void useText(text)}
+              />
+            ) : (
+              <WritingEvaluation
+                key={current.id}
+                result={result}
+                sourceText={current.userText}
+                onUse={(text) => void useText(text)}
+                onEvaluate={(text) => void evaluate(text)}
+                busy={busy}
+              />
+            )}
             <details className={s.reevaluate}>
               <summary>
                 Demander une nouvelle évaluation de ce même texte
@@ -597,191 +677,199 @@ export default function WritingEditor({
           </section>
         ) : null}
       </div>
-      <section
-        ref={historyTop}
-        className={s.history}
-        aria-labelledby="writing-history-heading"
-      >
-        <header className={s.historyHeader}>
-          <div>
-            <span className={s.eyebrow}>Votre progression · cet exercice</span>
-            <h2 id="writing-history-heading">Historique de vos essais</h2>
-            <p>
-              Retrouvez chaque version et sa correction, sans nouvelle
-              génération.
-            </p>
-          </div>
-          <span className={s.countBadge}>
-            {count} essai{count !== 1 ? "s" : ""}
-          </span>
-        </header>
-        {count === 0 ? (
-          <div className={s.emptyHistory}>
-            <Clock3 size={26} />
-            <h3>Votre premier essai commence ici</h3>
-            <p>
-              Après l’évaluation, votre texte et son bilan apparaîtront dans cet
-              espace.
-            </p>
-          </div>
-        ) : (
-          <>
-            {attempts.length > 1 && (
-              <div className={s.compareToolbar}>
-                <span>Sélectionnez deux essais pour voir ce qui a changé.</span>
-                <button
-                  className={s.secondary}
-                  disabled={selected.length !== 2}
-                  onClick={() => setCompare((value) => !value)}
-                >
-                  <GitCompareArrows size={17} />
-                  {compare
-                    ? "Fermer la comparaison"
-                    : `Comparer${selected.length ? ` (${selected.length}/2)` : ""}`}
-                </button>
-              </div>
-            )}
-            {compare && comparisons.length === 2 && (
-              <Comparison
-                attempts={comparisons}
-                onClose={() => setCompare(false)}
-              />
-            )}
-            <div className={s.attemptList}>
-              {attempts.map((attempt, index) => {
-                const feedback = readEvaluation(attempt.feedbackJson),
-                  isOpen = expanded === attempt.id;
-                return (
-                  <article
-                    className={`${s.attempt} ${isOpen ? s.attemptOpen : ""}`}
-                    key={attempt.id}
-                  >
-                    <div className={s.attemptHeader}>
-                      <label className={s.compareCheck}>
-                        <input
-                          type="checkbox"
-                          aria-label={`Comparer l’essai ${count - index}`}
-                          checked={selected.includes(attempt.id)}
-                          disabled={
-                            !selected.includes(attempt.id) &&
-                            selected.length === 2
-                          }
-                          onChange={(event) => {
-                            setSelected((items) =>
-                              event.target.checked
-                                ? [...items, attempt.id]
-                                : items.filter((id) => id !== attempt.id),
-                            );
-                            setCompare(false);
-                          }}
-                        />
-                      </label>
-                      <button
-                        className={s.attemptToggle}
-                        aria-expanded={isOpen}
-                        aria-controls={`attempt-${attempt.id}`}
-                        onClick={() => setExpanded(isOpen ? null : attempt.id)}
-                      >
-                        <span className={s.attemptNumber}>
-                          {String(count - index).padStart(2, "0")}
-                        </span>
-                        <span className={s.attemptMeta}>
-                          <strong>{date(attempt.submittedAt)}</strong>
-                          <span>
-                            {attempt.wordCount} mots <i /> Niveau estimé{" "}
-                            {attempt.estimatedCefr}
-                            {feedback?.schemaVersion !== 2 && (
-                              <small>Ancien barème</small>
-                            )}
-                          </span>
-                        </span>
-                        <span className={s.attemptScore}>
-                          {feedback ? evaluationScore(feedback) : "—"}
-                          <small>/100</small>
-                        </span>
-                        <ChevronDown
-                          size={20}
-                          className={isOpen ? s.rotated : ""}
-                        />
-                      </button>
-                      <button
-                        className={s.deleteButton}
-                        aria-label={`Supprimer l’essai ${count - index}`}
-                        disabled={busy}
-                        onClick={() => void deleteAttempt(attempt)}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                    {isOpen && (
-                      <div
-                        className={s.attemptBody}
-                        id={`attempt-${attempt.id}`}
-                      >
-                        <div className={s.savedAttemptNote}>
-                          <span>
-                            <Check size={16} /> Essai enregistré · votre texte
-                            original est conservé
-                          </span>
-                          <button
-                            className={s.textButton}
-                            disabled={busy}
-                            onClick={() => void useText(attempt.userText)}
-                          >
-                            <Pencil size={16} /> Reprendre ce texte
-                          </button>
-                        </div>
-                        {feedback ? (
-                          <WritingEvaluation
-                            result={feedback}
-                            sourceText={attempt.userText}
-                            onUse={(text) => void useText(text)}
-                            busy={busy}
-                          />
-                        ) : (
-                          <>
-                            <p className={s.warning}>
-                              Le bilan de cet ancien essai ne peut pas être
-                              affiché. Votre texte reste disponible.
-                            </p>
-                            <div className={s.annotatedText}>
-                              {attempt.userText}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-            {attempts.length < count && (
-              <button
-                className={s.loadMore}
-                disabled={loadingHistory}
-                onClick={() =>
-                  void fetchHistory(true).catch((cause) =>
-                    setError(cause.message),
-                  )
-                }
-              >
-                {loadingHistory
-                  ? "Chargement…"
-                  : `Afficher les essais précédents (${count - attempts.length})`}
-              </button>
-            )}
-          </>
-        )}
-        <button
-          className={s.textButton}
-          disabled={loadingHistory}
-          onClick={() =>
-            void fetchHistory().catch((cause) => setError(cause.message))
-          }
+      {!embedded && (
+        <section
+          ref={historyTop}
+          className={s.history}
+          aria-labelledby="writing-history-heading"
         >
-          Actualiser l’historique
-        </button>
-      </section>
+          <header className={s.historyHeader}>
+            <div>
+              <span className={s.eyebrow}>
+                Votre progression · cet exercice
+              </span>
+              <h2 id="writing-history-heading">Historique de vos essais</h2>
+              <p>
+                Retrouvez chaque version et sa correction, sans nouvelle
+                génération.
+              </p>
+            </div>
+            <span className={s.countBadge}>
+              {count} essai{count !== 1 ? "s" : ""}
+            </span>
+          </header>
+          {count === 0 ? (
+            <div className={s.emptyHistory}>
+              <Clock3 size={26} />
+              <h3>Votre premier essai commence ici</h3>
+              <p>
+                Après l’évaluation, votre texte et son bilan apparaîtront dans
+                cet espace.
+              </p>
+            </div>
+          ) : (
+            <>
+              {attempts.length > 1 && (
+                <div className={s.compareToolbar}>
+                  <span>
+                    Sélectionnez deux essais pour voir ce qui a changé.
+                  </span>
+                  <button
+                    className={s.secondary}
+                    disabled={selected.length !== 2}
+                    onClick={() => setCompare((value) => !value)}
+                  >
+                    <GitCompareArrows size={17} />
+                    {compare
+                      ? "Fermer la comparaison"
+                      : `Comparer${selected.length ? ` (${selected.length}/2)` : ""}`}
+                  </button>
+                </div>
+              )}
+              {compare && comparisons.length === 2 && (
+                <Comparison
+                  attempts={comparisons}
+                  onClose={() => setCompare(false)}
+                />
+              )}
+              <div className={s.attemptList}>
+                {attempts.map((attempt, index) => {
+                  const feedback = readEvaluation(attempt.feedbackJson),
+                    isOpen = expanded === attempt.id;
+                  return (
+                    <article
+                      className={`${s.attempt} ${isOpen ? s.attemptOpen : ""}`}
+                      key={attempt.id}
+                    >
+                      <div className={s.attemptHeader}>
+                        <label className={s.compareCheck}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Comparer l’essai ${count - index}`}
+                            checked={selected.includes(attempt.id)}
+                            disabled={
+                              !selected.includes(attempt.id) &&
+                              selected.length === 2
+                            }
+                            onChange={(event) => {
+                              setSelected((items) =>
+                                event.target.checked
+                                  ? [...items, attempt.id]
+                                  : items.filter((id) => id !== attempt.id),
+                              );
+                              setCompare(false);
+                            }}
+                          />
+                        </label>
+                        <button
+                          className={s.attemptToggle}
+                          aria-expanded={isOpen}
+                          aria-controls={`attempt-${attempt.id}`}
+                          onClick={() =>
+                            setExpanded(isOpen ? null : attempt.id)
+                          }
+                        >
+                          <span className={s.attemptNumber}>
+                            {String(count - index).padStart(2, "0")}
+                          </span>
+                          <span className={s.attemptMeta}>
+                            <strong>{date(attempt.submittedAt)}</strong>
+                            <span>
+                              {attempt.wordCount} mots <i /> Niveau estimé{" "}
+                              {attempt.estimatedCefr}
+                              {feedback?.schemaVersion !== 2 && (
+                                <small>Ancien barème</small>
+                              )}
+                            </span>
+                          </span>
+                          <span className={s.attemptScore}>
+                            {feedback ? evaluationScore(feedback) : "—"}
+                            <small>/100</small>
+                          </span>
+                          <ChevronDown
+                            size={20}
+                            className={isOpen ? s.rotated : ""}
+                          />
+                        </button>
+                        <button
+                          className={s.deleteButton}
+                          aria-label={`Supprimer l’essai ${count - index}`}
+                          disabled={busy}
+                          onClick={() => void deleteAttempt(attempt)}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <div
+                          className={s.attemptBody}
+                          id={`attempt-${attempt.id}`}
+                        >
+                          <div className={s.savedAttemptNote}>
+                            <span>
+                              <Check size={16} /> Essai enregistré · votre texte
+                              original est conservé
+                            </span>
+                            <button
+                              className={s.textButton}
+                              disabled={busy}
+                              onClick={() => void useText(attempt.userText)}
+                            >
+                              <Pencil size={16} /> Reprendre ce texte
+                            </button>
+                          </div>
+                          {feedback ? (
+                            <WritingEvaluation
+                              result={feedback}
+                              sourceText={attempt.userText}
+                              onUse={(text) => void useText(text)}
+                              busy={busy}
+                            />
+                          ) : (
+                            <>
+                              <p className={s.warning}>
+                                Le bilan de cet ancien essai ne peut pas être
+                                affiché. Votre texte reste disponible.
+                              </p>
+                              <div className={s.annotatedText}>
+                                {attempt.userText}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+              {attempts.length < count && (
+                <button
+                  className={s.loadMore}
+                  disabled={loadingHistory}
+                  onClick={() =>
+                    void fetchHistory(true).catch((cause) =>
+                      setError(cause.message),
+                    )
+                  }
+                >
+                  {loadingHistory
+                    ? "Chargement…"
+                    : `Afficher les essais précédents (${count - attempts.length})`}
+                </button>
+              )}
+            </>
+          )}
+          <button
+            className={s.textButton}
+            disabled={loadingHistory}
+            onClick={() =>
+              void fetchHistory().catch((cause) => setError(cause.message))
+            }
+          >
+            Actualiser l’historique
+          </button>
+        </section>
+      )}
       {confirmDialog}
     </div>
   );

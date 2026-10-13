@@ -4,16 +4,32 @@ import { db } from "@/lib/db";
 import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
 import AnalysisPanel from "@/components/AnalysisPanel";
+import ReadingExamPlayer from "@/components/reading/ReadingExamPlayer";
+import {
+  examConfigSchema,
+  publicExam,
+  type ExamUnit,
+} from "@/lib/reading-exam";
 export const dynamic = "force-dynamic";
 export default async function Study({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; mode?: string }>;
+  searchParams: Promise<{
+    notice?: string;
+    mode?: string;
+    attempt?: string;
+    view?: string;
+  }>;
 }) {
   const { id } = await params;
-  const { notice, mode: requestedMode } = await searchParams;
+  const {
+    notice,
+    mode: requestedMode,
+    attempt: initialAttemptId,
+    view,
+  } = await searchParams;
   const [lesson, attempts] = await Promise.all([
     db.lesson.findUnique({
       where: { id },
@@ -41,6 +57,25 @@ export default async function Study({
     }),
   ]);
   if (!lesson) notFound();
+  if (lesson.sourceType === "generated-reading-exam") {
+    const set = await db.practiceSession.findFirst({
+      where: { kind: "reading_exam_set", reference: id, status: "completed" },
+    });
+    if (!set) notFound();
+    const config = examConfigSchema.parse(JSON.parse(set.metaJson!).config);
+    const units: ExamUnit[] = JSON.parse(set.questionsJson);
+    return (
+      <>
+        <ReadingExamPlayer
+          key={view === "overview" ? "overview" : initialAttemptId || "resume"}
+          forceOverview={view === "overview"}
+          lessonId={id}
+          initialAttemptId={initialAttemptId}
+          exam={publicExam(lesson.title, config, units)}
+        />
+      </>
+    );
+  }
   const mode =
     requestedMode === "reading"
       ? "reading"

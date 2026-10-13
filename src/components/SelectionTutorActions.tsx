@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BotMessageSquare,
   Copy,
@@ -23,6 +24,7 @@ type SelectionState = {
   insideTutor: boolean;
   insideTranscript: boolean;
   transcriptRange: Range | null;
+  host: HTMLElement;
 };
 export default function SelectionTutorActions() {
   const [selection, setSelection] = useState<SelectionState | null>(null);
@@ -30,7 +32,9 @@ export default function SelectionTutorActions() {
   const [translating, setTranslating] = useState(false);
   const { provider, ready } = useAIProvider();
   useEffect(() => {
-    const read = () => {
+    const read = (event: MouseEvent | KeyboardEvent) => {
+      if ((event.target as Element)?.closest?.(".selection-tutor-popover"))
+        return;
       const active = document.activeElement?.tagName;
       if (active === "INPUT" || active === "TEXTAREA") return;
       const selected = window.getSelection();
@@ -52,7 +56,7 @@ export default function SelectionTutorActions() {
         elementFor(range!.endContainer)?.closest(".transcript") === transcript;
       const text =
         insideTranscript && range ? getTranscriptSelectionText(range) : rawText;
-      const maxLength = insideTranscript ? 30000 : 800;
+      const maxLength = 30000;
       if (text.length < 2 || text.length > maxLength || !range) {
         setSelection(null);
         setTranslation("");
@@ -67,6 +71,8 @@ export default function SelectionTutorActions() {
           insideTutor,
           insideTranscript,
           transcriptRange: insideTranscript ? range : null,
+          host:
+            origin?.closest<HTMLDialogElement>("dialog[open]") || document.body,
         });
         setTranslation("");
       }
@@ -78,13 +84,13 @@ export default function SelectionTutorActions() {
       document.removeEventListener("keyup", read);
     };
   }, []);
-  const ask = (prompt: string) => {
+  const ask = (prompt: string, task: "tutor" | "grammar-analysis" = "tutor") => {
     window.dispatchEvent(
       new CustomEvent(
         selection?.insideTutor
           ? "frenchprep:full-tutor-draft"
           : "frenchprep:ask-tutor",
-        { detail: { prompt } },
+        { detail: { prompt, task } },
       ),
     );
     window.getSelection()?.removeAllRanges();
@@ -143,10 +149,14 @@ export default function SelectionTutorActions() {
     }
   };
   if (!selection) return null;
-  return (
+  return createPortal(
     <div
       className="selection-tutor-popover"
-      style={{ left: selection.x, top: selection.y }}
+      popover="manual"
+      ref={(element) => {
+        if (element && !element.matches(":popover-open")) element.showPopover();
+      }}
+      style={{ inset: "auto", margin: 0, left: selection.x, top: selection.y }}
     >
       <div
         className="selection-tutor-actions"
@@ -171,6 +181,7 @@ export default function SelectionTutorActions() {
           onClick={() =>
             ask(
               `Analyse la grammaire et les expressions de ce passage : « ${selection.text} »`,
+              "grammar-analysis",
             )
           }
         >
@@ -217,6 +228,7 @@ export default function SelectionTutorActions() {
           <p>{translation}</p>
         </div>
       )}
-    </div>
+    </div>,
+    selection.host,
   );
 }

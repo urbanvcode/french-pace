@@ -11,6 +11,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Product versioning
 
 - Keep the app version in `package.json` synchronized with the root package entry in `package-lock.json`; the root layout displays this value in the app footer.
-- Bump the patch number for each bug fix or small feature (for example, `1.0.1`).
-- Bump the minor number for a group of features or a substantial update, resetting the patch to zero (for example, `1.1.0`, then use `1.1.x` for subsequent small updates).
+- During development, use SemVer build metadata as a small update counter: increment the suffix on each same-day update (for example, `1.0.2+1`, then `1.0.2+2`). On the next day with an update, bump the patch and restart the suffix at `+1` (for example, `1.0.3+1`). Keep both package files synchronized. Remove the build suffix when preparing a release.
 - Change the major number only when the user explicitly asks for a major version update.
+- For a substantial overhaul, bump the minor and reset patch and daily counter (for example `1.1.0+0`, displayed as `1.1.0.0`). The footer displays build metadata as a fourth numeric component.
+
+## UI preferences
+
+- Do not use green-tinted explanation/callout boxes or green accent borders on explanation panels. Prefer neutral surfaces and borders.
+- Learning filter controls must be clickable across their whole label and surface, not just the icon.
+
+- Do not use coloured side borders on learning-point cards. Use small coloured category icons instead.

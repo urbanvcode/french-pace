@@ -1,0 +1,58 @@
+.view {
+  min-width: 0;
+}
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.panels {
+  scroll-margin-top: 26px;
+}
+@media (max-width: 800px) {
+  .panels {
+    scroll-margin-top: 92px;
+  }
+}
+.modes {
+  display: flex;
+  gap: 6px;
+}
+.modes button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--muted);
+  cursor: pointer;
+}
+.modes button[aria-pressed="true"] {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 35%, var(--line));
+}
+.panels[data-mode="tabs"] > * {
+  display: none;
+}
+.panels[data-mode="tabs"][data-active="regle"] > :global(#regle),
+.panels[data-mode="tabs"][data-active="construction"] > :global(#construction),
+.panels[data-mode="tabs"][data-active="formes"] > :global(#formes),
+.panels[data-mode="tabs"][data-active="usages"] > :global(#usages),
+.panels[data-mode="tabs"][data-active="comparaisons"] > :global(#comparaisons),
+.panels[data-mode="tabs"][data-active="exemples"] > :global(#exemples),
+.panels[data-mode="tabs"][data-active="erreurs"] > :global(#erreurs),
+.panels[data-mode="tabs"][data-active="exercices"] > :global(#exercices),
+.panels[data-mode="tabs"][data-active="exercices"]
+  > :global(.grammar-v3-legacy-history) {
+  display: block;
+}
+.panels[data-mode="tabs"][data-active="reperes"] > :global(#reperes) {
+  display: grid;
+}

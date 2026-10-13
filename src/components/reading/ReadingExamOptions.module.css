@@ -1,0 +1,191 @@
+.options {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+}
+.group {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.group legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.hint {
+  margin: -4px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.formats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.card,
+.scopeCard,
+.task {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+}
+.copy {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.copy b,
+.scopeCard b {
+  font-size: 13px;
+}
+.copy small,
+.scopeCard small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--green);
+}
+.check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.scopes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.scopeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+}
+.scopeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--green);
+}
+.scopeCard b {
+  min-height: 36px;
+  line-height: 1.4;
+}
+.scopeCard strong {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  font-size: 12px;
+}
+.task span {
+  flex: 1;
+}
+.task > svg {
+  flex-shrink: 0;
+  color: var(--green);
+}
+.selected {
+  border-color: var(--green);
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.selected .check {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--paper);
+}
+.card:hover:not(:disabled),
+.scopeCard:hover:not(:disabled),
+.task:hover:not(:disabled) {
+  border-color: var(--green);
+}
+.card:focus-visible,
+.scopeCard:focus-visible,
+.task:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.group:disabled {
+  opacity: 0.65;
+}
+.card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--green);
+}
+.note p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+@media (max-width: 650px) {
+  .scopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 450px) {
+  .formats,
+  .tasks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 14px;
+  }
+}

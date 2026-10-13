@@ -1,10 +1,16 @@
 import { db } from "./db";
-import { lexicalMatches, withoutArticle } from "./lexical-match";
+import {
+  lexicalMatches,
+  validatedFormMatches,
+  withoutArticle,
+} from "./lexical-match";
 import { analyzeFrenchForm } from "./french-morphology";
 import { lexicalKey } from "./lexical-match";
+import { searchLexicalMatches } from "./vocabulary-search";
 export async function findSavedLexicalMatches(
   query: string,
   partOfSpeech?: string,
+  tolerant = false,
 ) {
   const words = await db.vocabularyItem.findMany({ where: { saved: true } });
   const direct = lexicalMatches(query, words, partOfSpeech);
@@ -15,10 +21,7 @@ export async function findSavedLexicalMatches(
       withoutArticle(word.french) === withoutArticle(query),
   );
   if (exact.length) return exact;
-  if (direct.length) return direct;
-
   const analyses = await analyzeFrenchForm(query);
-  if (!analyses.length) return [];
   const lemmas = new Map<string, Set<string>>();
   for (const analysis of analyses) {
     const key = withoutArticle(analysis.lemma);
@@ -26,12 +29,21 @@ export async function findSavedLexicalMatches(
     parts.add(analysis.partOfSpeech);
     lemmas.set(key, parts);
   }
-  return words.filter((word) => {
+  const morphologyMatches = words.filter((word) => {
     const parts = lemmas.get(withoutArticle(word.french));
     if (!parts) return false;
     if (partOfSpeech && !parts.has(partOfSpeech)) return false;
     return !word.partOfSpeech || parts.has(word.partOfSpeech);
   });
+  if (morphologyMatches.length) return morphologyMatches;
+  const validated = validatedFormMatches(direct, analyses);
+  if (validated.length) return validated;
+  return tolerant
+    ? validatedFormMatches(
+        searchLexicalMatches(query, words, partOfSpeech),
+        analyses,
+      )
+    : [];
 }
 /** Reuse legacy keys; distinguish a genuinely different grammatical entry. */
 export async function vocabularyStorageKey(

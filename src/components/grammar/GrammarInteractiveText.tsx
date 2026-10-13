@@ -1,9 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 
-export default function GrammarInteractiveText({text,className="",clickToOpen=true}:{text:string;className?:string;clickToOpen?:boolean}){
-  const router=useRouter();
-  return <InteractiveText text={text} className={className} clickToOpen={clickToOpen} onWordClick={(word)=>router.push(`/vocabulary?mode=dictionary&view=collection&q=${encodeURIComponent(word)}`)}/>;
+export default function GrammarInteractiveText({
+  text,
+  contextText,
+  className = "",
+  clickToOpen = true,
+  highlights = [],
+}: {
+  text: string;
+  contextText?: string;
+  className?: string;
+  clickToOpen?: boolean;
+  highlights?: string[];
+}) {
+  // Literal separators must stay text nodes so inline emphasis cannot swallow spaces.
+  if (!/[\p{L}\p{N}]/u.test(text)) return <>{text}</>;
+  return (
+    <InteractiveText
+      text={text}
+      contextText={contextText}
+      className={className}
+      clickToOpen={clickToOpen}
+      highlightPhrases={highlights}
+    />
+  );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -1924,7 +1926,7 @@ export default function FreeFlowConversation({
                 data-tooltip="Vitesse de lecture audio"
               >
                 <span className="sr-only">Vitesse audio</span>
-                <select
+                <VisualSelect
                   value={audioSpeed}
                   onChange={(event) => {
                     const speed = parseFloat(event.target.value);
@@ -1938,7 +1940,7 @@ export default function FreeFlowConversation({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </VisualSelect>
               </label>
               <button
                 type="button"

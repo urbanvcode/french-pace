@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { codexReasoningFor, type GenerationTask, type CodexReasoning } from "./generation-policy";
 export type LocalProvider = "gemini-cli" | "codex-cli";
 // Resolve official entrypoints without invoking a shell or reading authentication files.
 export function cliEntrypoint(provider: LocalProvider) {
@@ -48,13 +49,12 @@ export function cliEntrypoint(provider: LocalProvider) {
   ];
   return candidates.find((p) => existsSync(p)) || null;
 }
-function codexModelFor(prompt: string) {
+function codexModelFor() {
   if (process.env.FRENCHPREP_CODEX_MODEL) return process.env.FRENCHPREP_CODEX_MODEL;
-  const demanding = /(?:writing evaluation|évalu(?:e|ation)|rubri(?:c|que)|long reading|texte long|complete lesson|leçon complète|analyse pédagogique complète|synthèse)/i.test(prompt);
-  return demanding ? "gpt-5.6-terra" : "gpt-5.6-luna";
+  return "gpt-6-luna";
 }
 
-export function cliArgs(provider: LocalProvider, model = "gpt-5.6-luna") {
+export function cliArgs(provider: LocalProvider, model = "gpt-6-luna", reasoning: CodexReasoning = codexReasoningFor()) {
   return provider === "gemini-cli"
     ? [
         "--output-format",
@@ -67,7 +67,7 @@ export function cliArgs(provider: LocalProvider, model = "gpt-5.6-luna") {
         "--model",
         model,
         "--config",
-        `model_reasoning_effort="${process.env.FRENCHPREP_CODEX_REASONING || "low"}"`,
+        `model_reasoning_effort="${reasoning}"`,
         "--ignore-user-config",
         "--skip-git-repo-check",
         "--ephemeral",
@@ -115,6 +115,7 @@ let cancelRequested = false;
 let activeProvider: string | null = null;
 let activeSince: number | null = null;
 let activeModel: string | null = null;
+let activeReasoning: CodexReasoning | null = null;
 let activeAbortController: AbortController | null = null;
 
 export function localGenerationStatus() {
@@ -122,6 +123,7 @@ export function localGenerationStatus() {
     running,
     provider: activeProvider,
     model: activeModel,
+    reasoning: activeReasoning,
     startedAt: activeSince,
   };
 }
@@ -130,12 +132,14 @@ export function startJob(
   provider: string,
   model: string,
   abortController?: AbortController,
+  reasoning?: CodexReasoning,
 ) {
   running = true;
   cancelRequested = false;
   activeProvider = provider;
   activeSince = Date.now();
   activeModel = model;
+  activeReasoning = reasoning || null;
   activeAbortController = abortController || null;
 }
 
@@ -146,6 +150,7 @@ export function endJob() {
   activeProvider = null;
   activeSince = null;
   activeModel = null;
+  activeReasoning = null;
   activeAbortController = null;
 }
 
@@ -162,7 +167,8 @@ export function cancelLocalGeneration() {
   }
   return cancelled;
 }
-export async function generateWithCli(provider: LocalProvider, prompt: string) {
+export async function generateWithCli(provider: LocalProvider, prompt: string, task?: GenerationTask, signal?: AbortSignal) {
+  if (signal?.aborted) throw new Error("Génération annulée.");
   if (running)
     throw new Error("Another local account request is running. Please wait.");
   const entry = cliEntrypoint(provider);
@@ -174,7 +180,8 @@ export async function generateWithCli(provider: LocalProvider, prompt: string) {
     throw new Error(
       "Use the CLI JavaScript entrypoint or native executable path, not a shell wrapper.",
     );
-  startJob(provider, provider === "codex-cli" ? codexModelFor(prompt) : "Gemini CLI");
+  const reasoning = provider === "codex-cli" ? codexReasoningFor(task) : undefined;
+  startJob(provider, provider === "codex-cli" ? codexModelFor() : "Gemini CLI", undefined, reasoning);
   let work: string | undefined;
   try {
     work = await mkdtemp(path.join(tmpdir(), "frenchprep-ai-"));
@@ -216,9 +223,10 @@ export async function generateWithCli(provider: LocalProvider, prompt: string) {
       );
       env.GEMINI_CLI_SYSTEM_SETTINGS_PATH = settings;
     }
-    const args = cliArgs(provider, activeModel || undefined);
+    const args = cliArgs(provider, activeModel || undefined, reasoning);
     const isJs = /\.[cm]?js$/i.test(entry);
     const stdout = await new Promise<string>((resolve, reject) => {
+      if (signal?.aborted) { reject(new Error("Génération annulée.")); return; }
       const child = spawn(
         isJs ? process.execPath : entry,
         isJs ? [entry, ...args] : args,
@@ -233,9 +241,11 @@ export async function generateWithCli(provider: LocalProvider, prompt: string) {
       activeChild = child;
       let output = "";
       let settled = false;
+      const abort = () => { child.kill(); finish(new Error("Génération annulée.")); };
       const finish = (error?: Error) => {
         if (settled) return;
         settled = true;
+        signal?.removeEventListener("abort", abort);
         clearTimeout(timer);
         if (error) reject(error);
         else resolve(output);
@@ -248,6 +258,7 @@ export async function generateWithCli(provider: LocalProvider, prompt: string) {
           ),
         );
       }, 300000);
+      signal?.addEventListener("abort", abort, { once: true });
       child.stdout.on("data", (chunk) => {
         output += chunk.toString();
         if (output.length > 2_000_000) {

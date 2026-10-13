@@ -8,6 +8,16 @@
   margin: 0 auto;
   padding: 0 4px 48px;
 }
+.workbench.withoutAssistance {
+  grid-template-columns: minmax(0, 1fr);
+}
+.activityWorkspace {
+  --green: var(--skill);
+  --green-strong: var(--skill);
+  --accent: var(--skill);
+  --soft: color-mix(in srgb, var(--skill) 9%, var(--paper));
+  --soft-strong: color-mix(in srgb, var(--skill) 14%, var(--paper));
+}
 .workspace * {
   box-sizing: border-box;
 }
@@ -484,6 +494,9 @@
   color: var(--ink);
   margin: 12px 0;
 }
+.activityWorkspace p.error {
+  margin: 16px 0 24px;
+}
 .recovery {
   display: flex;
   align-items: center;
@@ -836,6 +849,10 @@
 .evaluationOnly {
   max-width: 1100px;
   margin: 0 auto;
+}
+.activityWorkspace .evaluationOnly {
+  max-width: none;
+  width: 100%;
 }
 .evaluationToolbar {
   display: flex;
@@ -2086,4 +2103,102 @@
   .planList > article {
     padding: 14px;
   }
+}
+
+.accentToolbar {
+  padding: 18px 28px 6px;
+}
+.accentToolbar :global(.accent-keyboard) {
+  margin: 0;
+  gap: 8px;
+}
+.accentToolbar :global(.accent-keyboard > span) {
+  margin-right: 8px;
+}
+@media (max-width: 600px) {
+  .accentToolbar {
+    padding: 16px 20px 6px;
+  }
+}
+/* Correction cards live in the top layer so highlighted passages never clip them. */
+.correctionPopover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, #c79e43);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 14px 44px #10251e30;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.correctionPopoverHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 90%, #edbd58);
+}
+.correctionPopoverHeading > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.correctionPopoverHeading > button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.correctionPopoverHeading > button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.correctionPopoverChange {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.correctionPopoverChange del {
+  color: var(--muted);
+  text-decoration-color: #b77d57;
+}
+.correctionPopoverChange > svg {
+  color: var(--muted);
+}
+.correctionPopoverChange ins {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--green-strong);
+  text-decoration: none;
+  font-weight: 650;
+}
+.correctionPopoverExplanation {
+  margin: 0;
+  padding: 0 18px 18px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.correctionPopover button:focus-visible,
+.annotation:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }

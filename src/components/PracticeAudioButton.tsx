@@ -1,0 +1,76 @@
+"use client";
+import { useState } from "react";
+import { Loader2, Volume2, Square } from "lucide-react";
+import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
+import s from "./PracticeAudioButton.module.css";
+
+export default function PracticeAudioButton({
+  text,
+  label = "Écouter",
+  language = "fr",
+  accessibleLabel,
+  large = false,
+}: {
+  text: string;
+  label?: string;
+  language?: "fr" | "en";
+  accessibleLabel?: string;
+  large?: boolean;
+}) {
+  const [phase, setPhase] = useState<"idle" | "loading" | "playing">("idle");
+  const [error, setError] = useState("");
+  if (!text.trim() || /\{\{|___/.test(text)) return null;
+  return (
+    <span className={`${s.control} practice-audio-control`}>
+      <button
+        type="button"
+        className={`${s.button} ${large ? s.largeButton : ""}`}
+        aria-label={
+          phase === "playing"
+            ? `Arrêter : ${text}`
+            : accessibleLabel || `${label} : ${text}`
+        }
+        title={label}
+        disabled={phase === "loading"}
+        aria-busy={phase === "loading"}
+        onClick={async (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (phase === "playing") {
+            stopFrenchAudio();
+            return;
+          }
+          setError("");
+          setPhase("loading");
+          try {
+            await playFrenchAudio(text, {
+              onStart: () => setPhase("playing"),
+              onStop: () => setPhase("idle"),
+              onEnded: () => setPhase("idle"),
+              ...(language === "en"
+                ? { customSettings: { language: "en" } }
+                : {}),
+            });
+          } catch {
+            setError("Audio indisponible. Réessayez.");
+          } finally {
+            setPhase("idle");
+          }
+        }}
+      >
+        {phase === "loading" ? (
+          <Loader2 size={large ? 30 : 17} className={s.loading} />
+        ) : phase === "playing" ? (
+          <Square size={large ? 28 : 15} />
+        ) : (
+          <Volume2 size={large ? 32 : 17} />
+        )}
+      </button>
+      {error && (
+        <small className={s.error} role="alert">
+          {error}
+        </small>
+      )}
+    </span>
+  );
+}

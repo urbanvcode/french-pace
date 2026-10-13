@@ -54,7 +54,7 @@ function topicMatchKey(value: string) {
   return normalizeTopicText(value).replace(/[’'`]/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-export default function GrammarGenerator({ initialTopicId, initialQuery, savedLessons }: { initialTopicId?: string; initialQuery?: string; savedLessons: SavedGrammarLesson[] }) {
+export default function GrammarGenerator({ initialTopicId, initialQuery, initialPracticeFocus, initialStage, savedLessons }: { initialTopicId?: string; initialQuery?: string; initialPracticeFocus?: string; initialStage?: string; savedLessons: SavedGrammarLesson[] }) {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
   const initialTopic = GRAMMAR_TOPICS.find((topic) => topic.id === initialTopicId);
@@ -66,8 +66,8 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, savedLe
   );
   const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | "all">("all");
   const [sortMode, setSortMode] = useState<"progression" | "alphabetical">("progression");
-  const [context, setContext] = useState("");
-  const [showContext, setShowContext] = useState(false);
+  const [context, setContext] = useState(initialPracticeFocus || "");
+  const [showContext, setShowContext] = useState(!!initialPracticeFocus);
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,6 +78,9 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, savedLe
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<AnalyzedTopic | null>(null);
 
+  function practiceHref(id: string) {
+    return initialPracticeFocus ? `/grammar/${encodeURIComponent(id)}?${new URLSearchParams({practiceFocus: initialPracticeFocus, stage: initialStage || "application"})}#exercices` : `/grammar/${encodeURIComponent(id)}`;
+  }
   const selectedTopic = GRAMMAR_TOPICS.find((topic) => topic.id === selectedTopicId);
   function savedLessonFor(topic: GrammarTopic) {
     const topicKeys = new Set([topic.title, topic.concept].map(topicMatchKey));
@@ -224,7 +227,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, savedLe
   }) {
     const alreadySaved = !customParams && activeTopic ? savedLessonFor(activeTopic) : undefined;
     if (alreadySaved) {
-      router.push(`/grammar/${alreadySaved.id}`);
+      router.push(practiceHref(alreadySaved.id));
       return;
     }
     const targetTitle = customParams?.title || activeTopic?.title || query.trim();
@@ -266,7 +269,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, savedLe
         setPrompt("");
         setResponse("");
         router.push(
-          `/grammar?new=${encodeURIComponent(result.id)}#grammar-lesson-${encodeURIComponent(result.id)}`
+          initialPracticeFocus ? practiceHref(result.id) : `/grammar?new=${encodeURIComponent(result.id)}#grammar-lesson-${encodeURIComponent(result.id)}`
         );
       }
     } catch (e) {
@@ -301,7 +304,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, savedLe
         <div className="grammar-inline-lesson-action">
           {existingLesson ? <div className="grammar-existing-lesson">
             <div className="grammar-existing-lesson-actions">
-              <a className="grammar-existing-lesson-open" href={`/grammar/${existingLesson.id}`}>Ouvrir la leçon <ChevronRight size={14} /></a>
+              <a className="grammar-existing-lesson-open" href={practiceHref(existingLesson.id)}>Ouvrir la leçon <ChevronRight size={14} /></a>
               <a className="grammar-existing-lesson-list" href={`/grammar?focus=${encodeURIComponent(existingLesson.id)}#grammar-lesson-${encodeURIComponent(existingLesson.id)}`}>Voir dans la liste</a>
               <button type="button" className="grammar-existing-lesson-regenerate" disabled={busy || !ready} onClick={() => void regenerateSavedLesson(existingLesson)}><Sparkles size={14} />{busy ? "Régénération…" : "Régénérer"}</button>
             </div>

@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     }
 
     try {
-      const raw = b.response ?? (await generate(b.provider, prompt));
+      const raw = b.response ?? (await generate(b.provider, prompt, { task: "grammar-analysis" }));
       const parsed = analyzedTopicSchema.safeParse(parseJson(raw));
       if (parsed.success) {
         return Response.json(parsed.data);

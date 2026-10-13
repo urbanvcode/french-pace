@@ -3,12 +3,14 @@ import SkillLibrary from "@/components/SkillLibrary";
 import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import { BrainCircuit, FileAudio, Headphones, Radio } from "lucide-react";
 import { examFormatFromTags } from "@/lib/library-search";
+import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 export const dynamic = "force-dynamic";
 export default async function Listening() {
   const lessons = await db.lesson.findMany({
     where: { primarySkill: "listening" },
     orderBy: { createdAt: "desc" },
   });
+  const examItems = await getExamLibraryItems("listening");
   return (
     <>
       <section className="skill-landing-hero listening-hero">
@@ -42,26 +44,29 @@ export default async function Listening() {
           </div>
         </div>
       </section>
-      {lessons.length ? (
+      {lessons.length || examItems.length ? (
         <SkillLibrary
           skill="listening"
-          totalLabel={`séance${lessons.length !== 1 ? "s" : ""}`}
-          items={lessons.map((lesson) => ({
-            id: lesson.id,
-            title: lesson.title,
-            href: `/study/${lesson.id}?mode=listening`,
-            label:
-              lesson.sourceType === "rfi"
-                ? "RFI · Journal en français facile"
-                : lesson.sourceType,
-            exam: examFormatFromTags(lesson.tagsJson) || "Format non indiqué",
-            level: lesson.cefrLevel,
-            detail:
-              lesson.analysisStatus === "ready"
-                ? "Prête à étudier"
-                : "Prête pour l’analyse",
-            createdAt: lesson.createdAt,
-          }))}
+          totalLabel="séances et épreuves"
+          items={[
+            ...examSkillItems(examItems),
+            ...lessons.map((lesson) => ({
+              id: lesson.id,
+              title: lesson.title,
+              href: `/study/${lesson.id}?mode=listening`,
+              label:
+                lesson.sourceType === "rfi"
+                  ? "RFI · Journal en français facile"
+                  : lesson.sourceType,
+              exam: examFormatFromTags(lesson.tagsJson) || "Format non indiqué",
+              level: lesson.cefrLevel,
+              detail:
+                lesson.analysisStatus === "ready"
+                  ? "Prête à étudier"
+                  : "Prête pour l’analyse",
+              createdAt: lesson.createdAt,
+            })),
+          ]}
         />
       ) : (
         <section className="skill-library" style={{ marginTop: 28 }}>

@@ -66,6 +66,9 @@ export async function PATCH(
           ...a,
           checked: !!(incoming.find((item) => item.id === a.id) ?? incoming[i])
             ?.checked,
+          checkedAt: (incoming.find((item) => item.id === a.id) ?? incoming[i])?.checked
+            ? (a.checkedAt || new Date().toISOString())
+            : undefined,
         }));
 
         data.activitiesJson = JSON.stringify(activities);

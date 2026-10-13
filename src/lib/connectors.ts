@@ -82,6 +82,18 @@ export const COMMON_FRENCH_CONNECTORS: ConnectorDef[] = [
 
   // Conséquence
   {
+    connector: "par suite de",
+    category: "consequence",
+    explanation: "Introduit la conséquence ou la suite résultant d'un fait.",
+    register: "soutenu",
+  },
+  {
+    connector: "par suite",
+    category: "consequence",
+    explanation: "Introduit une conséquence de ce qui vient d'être indiqué.",
+    register: "soutenu",
+  },
+  {
     connector: "par conséquent",
     category: "consequence",
     explanation: "Exprime la déduction logique directe d'un fait.",

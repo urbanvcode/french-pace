@@ -1,3 +1,4 @@
+import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import { plannerPreview, localDate } from "@/lib/schedule/planner";
 import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";
@@ -72,6 +73,17 @@ export async function POST(req: Request) {
     });
     config.weeklyRhythm = timeline.selectedWeekdays.length;
     config.hoursPerDay = timeline.requiredHoursPerDay;
+    const sampleDays = generateFullCurriculum({
+      ...config,
+      startDate: b.startDate || localDate(),
+      hoursPerDay: timeline.dailyMinutes / 60,
+      totalDays: Math.min(14, timeline.calendarDays),
+      selectedWeekdays: timeline.selectedWeekdays,
+      sessionMinutes: Object.fromEntries(
+        timeline.sessions.map((session) => [session.dateKey, session.minutes]),
+      ),
+    });
+    const sample = sampleDays.find((day) => !day.isRestDay);
     const prompt = previewRoadmapPrompt(config);
 
     // If manual mode without pre-supplied response:
@@ -80,17 +92,19 @@ export async function POST(req: Request) {
       return Response.json({
         ...heuristic,
         planning: timeline,
+        sample,
         prompt,
       });
     }
 
     try {
-      const raw = b.response ?? (await generate(b.provider, prompt));
+      const raw = b.response ?? (await generate(b.provider, prompt, { task: "schedule-analysis" }));
       const parsed = parseJson(raw);
       if (parsed && parsed.pillars && parsed.phases) {
         return Response.json({
           ...parsed,
           planning: timeline,
+          sample,
           totalHours,
           warning: timeline.warning,
           feasibility: generateRoadmapHeuristic(config).feasibility,
@@ -105,6 +119,7 @@ export async function POST(req: Request) {
     return Response.json({
       ...fallback,
       planning: timeline,
+      sample,
       prompt,
     });
   } catch (e) {

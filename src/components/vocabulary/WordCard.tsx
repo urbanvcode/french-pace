@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import WordFormAnalysis, { type WordForm } from "./WordFormAnalysis";
 import {
   playFrenchAudio,
   getAudioSettings,
@@ -13,7 +14,10 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  ArrowLeftRight,
+  Link2,
   Bookmark,
+  BookmarkPlus,
   BookOpenText,
   Check,
   CheckCheck,
@@ -32,6 +36,8 @@ import {
   Lightbulb,
   List,
   Loader2,
+  Maximize2,
+  Minimize2,
   Network,
   PenTool,
   Plus,
@@ -47,7 +53,10 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import ExerciseStudio from "./ExerciseStudio";
 import WordEnrichment from "./WordEnrichment";
+import VocabularyProgress from "./VocabularyProgress";
+import relationsStyle from "./WordRelations.module.css";
 import WordSentences from "./WordSentences";
 import InteractiveText from "./InteractiveText";
 import { frequencyRank } from "@/lib/frequency";
@@ -477,6 +486,7 @@ export interface WordCardProps {
   onTagClick?: (tag: string) => void;
   initialOpen?: boolean;
   onClose?: () => void;
+  formAnalysis?: WordForm | null;
 }
 
 export default function WordCard({
@@ -486,12 +496,17 @@ export default function WordCard({
   onTagClick,
   initialOpen = false,
   onClose,
+  formAnalysis,
 }: WordCardProps) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
   const { provider } = useAIProvider();
 
+  const [rootWord, setRootWord] = useState<CollectionWord>(word);
   const [activeWord, setActiveWord] = useState<CollectionWord>(word);
+  useEffect(() => {
+    setRootWord(word);
+  }, [word]);
   const [history, setHistory] = useState<CollectionWord[]>([]);
   const [wordStatus, setWordStatus] = useState<
     "to_learn" | "learning" | "mastered" | "review"
@@ -514,15 +529,79 @@ export default function WordCard({
   const listPickerRef = useRef<HTMLDivElement>(null);
   const [deleted, setDeleted] = useState(false);
   const [open, setOpen] = useState(initialOpen);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (initialOpen) {
+      setOpen(true);
+      setExpanded(false);
+    }
+  }, [initialOpen]);
+  useEffect(() => {
+    setActiveWord(rootWord);
+    setHistory([]);
+    setWordStatus((rootWord.status as typeof wordStatus) || "to_learn");
+    setDifficulty((rootWord.difficulty as typeof difficulty) || "medium");
+    setFavorite(Boolean(rootWord.favorite));
+    setTab("meaning");
+  }, [open]);
+
   const [tab, setTab] = useState<Tab>("meaning");
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [tab, activeWord.id]);
   const [conjugationMood, setConjugationMood] =
     useState<ConjugationMood>("indicatif");
   const [busy, setBusy] = useState(false);
   const [loadingInspect, setLoadingInspect] = useState(false);
+  const [generatingFamily, setGeneratingFamily] = useState(false);
+  const [familyProgress, setFamilyProgress] = useState<{
+    preparedWords?: number;
+    preparedFamilies?: number;
+  }>({});
   const [error, setError] = useState("");
+  const unsavedFamily = activeWord.id.startsWith("family-preview:");
+  async function saveFamilyPreview() {
+    setBusy(true);
+    try {
+      const result = await post("/api/vocabulary/family/save", {
+        details: activeWord.details,
+        parentId: rootWord.id.startsWith("family-preview:") ? undefined : rootWord.id,
+      });
+      setActiveWord({
+        ...result.word,
+        learned: !!result.word.learnedAt,
+        details: result.word.detailsJson
+          ? JSON.parse(result.word.detailsJson)
+          : activeWord.details,
+      });
+      setWordStatus(result.word.status);
+      setFavorite(result.word.favorite);
+      setDifficulty(result.word.difficulty);
+      setRootWord((current) => ({
+        ...current,
+        ...(current.id.startsWith("family-preview:") && current.french === activeWord.french ? { id: result.word.id } : {}),
+        details: current.details
+          ? {
+              ...current.details,
+              familyPreviews: current.details.familyPreviews.map((p) =>
+                p.french === activeWord.french
+                  ? { ...p, entryId: result.word.id }
+                  : p,
+              ),
+            }
+          : null,
+      }));
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible d’enregistrer.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || unsavedFamily) return;
     let cancelled = false;
     setListsLoading(true);
     setListError("");
@@ -572,10 +651,12 @@ export default function WordCard({
   }, [listPickerOpen]);
   const closeModal = () => {
     setOpen(false);
+    setExpanded(false);
     onClose?.();
   };
 
   async function saveWordControls(change: Record<string, unknown>) {
+    if (activeWord.id.startsWith("family-preview:")) return;
     const response = await fetch("/api/vocabulary/status", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -585,6 +666,8 @@ export default function WordCard({
       const message = await response.text();
       throw new Error(message || "La mise à jour a échoué.");
     }
+    if (activeWord.id === rootWord.id)
+      setRootWord((current) => ({ ...current, ...change }));
   }
 
   async function updateStatus(
@@ -804,7 +887,9 @@ export default function WordCard({
   }
 
   // Practice state
-  const [practiceMode, setPracticeMode] = useState<"quiz" | "sentence">("quiz");
+  const [practiceMode, setPracticeMode] = useState<
+    "quiz" | "sentence" | "interactive"
+  >("quiz");
   const initialQuiz: QuizState | null = activeWord.details?.exercise
     ? {
         question: activeWord.details.exercise.question,
@@ -869,6 +954,20 @@ export default function WordCard({
   const isVerb =
     activeWord.partOfSpeech === "verbe" || d?.partOfSpeech === "verbe";
   const visibleConjugations = isVerb ? buildVisibleConjugations(d) : [];
+  const targetWordForms = Array.from(
+    // Highlight the verb itself rather than an auxiliary or a whole construction.
+    new Set(
+      [
+        ...(d?.inflections || []).map((entry) => entry.form),
+        ...(d?.conjugations || []).flatMap((table) =>
+          table.forms.map((form) => form.form),
+        ),
+        ...visibleConjugations.flatMap((paradigm) =>
+          paradigm.forms.map((form) => form.form.replace(/^en\s+/i, "").trim()),
+        ),
+      ].filter((form) => !isVerb || !/\s/.test(form.trim())),
+    ),
+  );
   const inflectionGroups = Array.from(
     (d?.inflections || []).reduce((groups, inflection) => {
       const existing = groups.get(inflection.form) || new Set<string>();
@@ -1021,17 +1120,105 @@ export default function WordCard({
   }
 
   // Look up a clicked word: checks local database first to avoid spending AI quota!
-  async function inspectWord(query: string) {
-    if (!query || query.toLowerCase() === activeWord.french.toLowerCase())
+  async function inspectWord(
+    query: string,
+    partOfSpeech?: string,
+    familySwitch = false,
+  ) {
+    if (
+      !query ||
+      (query.toLowerCase() === activeWord.french.toLowerCase() &&
+        (!partOfSpeech || partOfSpeech === activeWord.partOfSpeech))
+    )
       return;
+    const preview = rootWord.details?.familyPreviews?.find(
+      (item) =>
+        item.french.toLocaleLowerCase("fr") === query.toLocaleLowerCase("fr") &&
+        (!partOfSpeech || item.partOfSpeech === partOfSpeech),
+    );
+    if (familySwitch && query === rootWord.french) {
+      setActiveWord(rootWord);
+      setWordStatus(
+        (rootWord.status as "to_learn" | "learning" | "mastered" | "review") ||
+          (rootWord.learned ? "mastered" : "to_learn"),
+      );
+      setFavorite(Boolean(rootWord.favorite));
+      setDifficulty(
+        (rootWord.difficulty as "easy" | "medium" | "hard") || "medium",
+      );
+      setTab("meaning");
+      return;
+    }
+    if (preview) {
+      if (preview.entryId) {
+        const r = await fetch(
+          `/api/vocabulary/${encodeURIComponent(preview.entryId)}`,
+        );
+        if (r.ok) {
+          const saved = await r.json();
+          if (saved.saved) {
+            setActiveWord({
+              ...saved,
+              learned: !!saved.learnedAt,
+              details: saved.detailsJson ? JSON.parse(saved.detailsJson) : null,
+            });
+            setWordStatus(saved.status);
+            setFavorite(saved.favorite);
+            setDifficulty(saved.difficulty);
+            setTab("meaning");
+            return;
+          }
+        }
+      }
+      const details = { ...preview.details, familyPreviews: [] } as WordDetails;
+      setActiveWord({
+        id: `family-preview:${preview.french}`,
+        french: details.french,
+        english: details.english,
+        definitionFrench: details.definitionFrench,
+        grammarFrench: details.grammarFrench,
+        partOfSpeech: details.partOfSpeech,
+        cefrLevel: details.cefrLevel,
+        notes: details.notes,
+        contextSentence: details.examples[0]?.french || null,
+        learned: false,
+        repetitions: 0,
+        details,
+      });
+      setTab("meaning");
+      setWordStatus("to_learn");
+      setFavorite(false);
+      setDifficulty("medium");
+      setCurrentQuiz({
+        ...details.exercise,
+        selectedOption: null,
+        answered: false,
+      });
+      return;
+    }
     setLoadingInspect(true);
     setError("");
     try {
-      const res = await post("/api/vocabulary/search", {
-        query,
-        level: activeWord.cefrLevel || "B1",
-        provider: provider === "manual" ? "gemini" : provider,
-      });
+      const res = familySwitch
+        ? await (async () => {
+            const result = await fetch(
+              `/api/vocabulary/search?query=${encodeURIComponent(query)}&partOfSpeech=${encodeURIComponent(partOfSpeech || "")}`,
+            );
+            if (!result.ok)
+              throw new Error("Impossible de consulter cette fiche.");
+            const found = await result.json();
+            if (!found.word || !found.word.saved)
+              throw new Error(
+                "Actualisez la fiche d’origine pour préparer cet aperçu de famille.",
+              );
+            return found;
+          })()
+        : await post("/api/vocabulary/search", {
+            query,
+            partOfSpeech,
+            level: activeWord.cefrLevel || "B1",
+            provider: provider === "manual" ? "gemini" : provider,
+          });
 
       if (res.word) {
         let details: WordDetails | null = null;
@@ -1053,12 +1240,23 @@ export default function WordCard({
           notes: res.word.notes,
           contextSentence: res.word.contextSentence,
           learned: !!res.word.learnedAt,
+          status: res.word.status,
+          difficulty: res.word.difficulty,
+          favorite: res.word.favorite,
           repetitions: res.word.repetitions || 0,
           details,
         };
 
-        setHistory((prev) => [...prev, activeWord]);
+        if (!familySwitch) setHistory((prev) => [...prev, activeWord]);
         setActiveWord(newWord);
+        setWordStatus(
+          (newWord.status as "to_learn" | "learning" | "mastered" | "review") ||
+            (newWord.learned ? "mastered" : "to_learn"),
+        );
+        setDifficulty(
+          (newWord.difficulty as "easy" | "medium" | "hard") || "medium",
+        );
+        setFavorite(Boolean(newWord.favorite));
         setTab("meaning");
         setSentenceResult(null);
         setSentenceInput("");
@@ -1095,6 +1293,15 @@ export default function WordCard({
   }
 
   function applyEnrichedDetails(details: WordDetails) {
+    if (activeWord.id === rootWord.id)
+      setRootWord((current) => ({
+        ...current,
+        english: details.english,
+        definitionFrench: details.definitionFrench,
+        grammarFrench: details.grammarFrench,
+        details,
+      }));
+
     setActiveWord((current) => ({
       ...current,
       english: details.english,
@@ -1112,6 +1319,41 @@ export default function WordCard({
         answered: false,
       });
     setTab("meaning");
+  }
+
+  async function completeWordFamily() {
+    if (generatingFamily || loadingInspect) return;
+    setGeneratingFamily(true);
+    setError("");
+    try {
+      let result = await post("/api/vocabulary/enrich", {
+        id: rootWord.id,
+        provider,
+        onlyIfIncomplete: true,
+      });
+      while (result.draftId && !result.ready && !result.prompt) {
+        setFamilyProgress(result);
+        result = await post("/api/vocabulary/enrich", {
+          id: rootWord.id,
+          provider,
+          onlyIfIncomplete: true,
+          draftId: result.draftId,
+        });
+      }
+      if (result.prompt)
+        throw new Error(
+          "Utilisez Actualiser la fiche pour terminer l’échange manuel.",
+        );
+      if (result.details) applyEnrichedDetails(result.details);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de compléter la famille.",
+      );
+    } finally {
+      setGeneratingFamily(false);
+    }
   }
 
   // Answer quiz option
@@ -1192,6 +1434,12 @@ export default function WordCard({
     ["practice", "Pratiquer", Sparkles],
   ];
 
+  const tileStatus =
+    rootWord.status || (rootWord.learned ? "mastered" : "to_learn");
+  const tileFavorite = Boolean(rootWord.favorite);
+  const tileTags = rootWord.details?.tags || [];
+  const tileExample = rootWord.details?.examples?.[0];
+  const tileSentence = tileExample?.french || rootWord.contextSentence;
   if (deleted) return null;
 
   return (
@@ -1208,36 +1456,65 @@ export default function WordCard({
         >
           <div className="word-tile-top">
             <div className="word-tile-meta">
-              <span className="badge">{activeWord.cefrLevel}</span>
+              <span className="badge">{rootWord.cefrLevel}</span>
               <span className="word-kind">
-                {activeWord.partOfSpeech || "mot"}
+                {rootWord.partOfSpeech || "mot"}
               </span>
-              {d?.register && d.register !== "courant" && (
-                <span className="word-register-badge">{d.register}</span>
-              )}
+              {rootWord.details?.register &&
+                rootWord.details.register !== "courant" && (
+                  <span className="word-register-badge">
+                    {rootWord.details?.register}
+                  </span>
+                )}
             </div>
             <div className="word-tile-quick-actions">
               <button
                 type="button"
                 className="word-audio-btn app-tooltip-trigger"
-                onClick={toggleFavorite}
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  try {
+                    const response = await fetch("/api/vocabulary/status", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        id: rootWord.id,
+                        favorite: !tileFavorite,
+                      }),
+                    });
+                    if (!response.ok)
+                      throw new Error("La mise à jour a échoué.");
+                    setRootWord((current) => ({
+                      ...current,
+                      favorite: !tileFavorite,
+                    }));
+                    if (activeWord.id === rootWord.id)
+                      setFavorite(!tileFavorite);
+                  } catch (e) {
+                    setError(
+                      e instanceof Error
+                        ? e.message
+                        : "La mise à jour a échoué.",
+                    );
+                  }
+                }}
                 data-tooltip={
-                  favorite ? "Retirer des favoris" : "Ajouter aux favoris"
+                  tileFavorite ? "Retirer des favoris" : "Ajouter aux favoris"
                 }
                 aria-label={
-                  favorite ? "Retirer des favoris" : "Ajouter aux favoris"
+                  tileFavorite ? "Retirer des favoris" : "Ajouter aux favoris"
                 }
                 style={{
-                  color: favorite ? "#ca8a04" : "var(--muted)",
-                  background: favorite ? "#fef9c3" : "transparent",
+                  color: tileFavorite ? "#ca8a04" : "var(--muted)",
+                  background: tileFavorite ? "#fef9c3" : "transparent",
                 }}
               >
-                <Star size={12} fill={favorite ? "currentColor" : "none"} />
+                <Star size={12} fill={tileFavorite ? "currentColor" : "none"} />
               </button>
               <button
                 type="button"
                 className="word-audio-btn app-tooltip-trigger"
-                onClick={playAudio}
+                onClick={(e) => void playAudio(e, rootWord.french)}
                 data-tooltip="Écouter la prononciation"
                 aria-label="Écouter la prononciation"
               >
@@ -1248,48 +1525,49 @@ export default function WordCard({
 
           <div className="word-tile-frequency-row">
             <WordFrequencyIndicator
-              rank={frequencyRank(activeWord.french)}
-              estimate={d?.usageFrequency}
+              rank={frequencyRank(rootWord.french)}
+              estimate={rootWord.details?.usageFrequency}
             />
           </div>
 
           <div className="word-tile-title">
-            <h2 lang="fr">{activeWord.french}</h2>
+            <h2 lang="fr">{rootWord.french}</h2>
           </div>
 
           <div className="word-tile-pronunciation" aria-label="Prononciation">
             <PronunciationText
-              word={activeWord.french}
-              ipa={d?.pronunciation}
-              simplified={d?.pronunciationSimple}
+              word={rootWord.french}
+              ipa={rootWord.details?.pronunciation}
+              simplified={rootWord.details?.pronunciationSimple}
             />
           </div>
           <p className="word-tile-translation" lang="en">
-            {activeWord.english}
+            {rootWord.english}
           </p>
 
           <p className="word-tile-def">
-            {d?.definitionFrench ||
-              activeWord.definitionFrench ||
-              activeWord.notes ||
+            {rootWord.details?.definitionFrench ||
+              rootWord.definitionFrench ||
+              rootWord.notes ||
               "Ouvrez la fiche pour enrichir ce mot."}
           </p>
 
-          {displaySentence && !compact && (
+          {tileSentence && !compact && (
             <div className="word-tile-example">
               <span>EN CONTEXTE</span>
               <blockquote lang="fr">
                 <InteractiveText
-                  text={displaySentence}
-                  targetWord={activeWord.french}
+                  text={tileSentence}
+                  targetWord={rootWord.french}
+                  targetWordForms={targetWordForms}
                 />
               </blockquote>
             </div>
           )}
 
-          {tags.length > 0 && (
+          {tileTags.length > 0 && (
             <div className="word-tags-row">
-              {tags.slice(0, 3).map((tag) => (
+              {tileTags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
                   className="word-tag-chip"
@@ -1300,35 +1578,35 @@ export default function WordCard({
                   {tag}
                 </span>
               ))}
-              {tags.length > 3 && (
-                <span className="word-tag-more">+{tags.length - 3}</span>
+              {tileTags.length > 3 && (
+                <span className="word-tag-more">+{tileTags.length - 3}</span>
               )}
             </div>
           )}
 
           <footer>
             <div className="word-tile-progress">
-              <span className={`word-status-pill status-${wordStatus}`}>
-                {wordStatus === "mastered" ? (
+              <span className={`word-status-pill status-${tileStatus}`}>
+                {tileStatus === "mastered" ? (
                   <CheckCircle2 size={12} />
-                ) : wordStatus === "review" ? (
+                ) : tileStatus === "review" ? (
                   <AlertTriangle size={12} />
-                ) : wordStatus === "to_learn" ? (
+                ) : tileStatus === "to_learn" ? (
                   <Bookmark size={12} />
                 ) : (
                   <Clock size={12} />
                 )}
-                {wordStatus === "mastered"
+                {tileStatus === "mastered"
                   ? "Acquis"
-                  : wordStatus === "review"
+                  : tileStatus === "review"
                     ? "À réviser"
-                    : wordStatus === "to_learn"
+                    : tileStatus === "to_learn"
                       ? "À apprendre"
                       : "En cours"}
               </span>
               <small>
-                {activeWord.repetitions
-                  ? `${activeWord.repetitions} révision${activeWord.repetitions > 1 ? "s" : ""}`
+                {rootWord.repetitions
+                  ? `${rootWord.repetitions} révision${rootWord.repetitions > 1 ? "s" : ""}`
                   : "Pas encore révisé"}
               </small>
             </div>
@@ -1342,7 +1620,7 @@ export default function WordCard({
       {open && (
         <div className="word-modal-backdrop" onMouseDown={closeModal}>
           <section
-            className="lexical-modal"
+            className={`lexical-modal${expanded ? " lexical-modal-expanded" : ""}${tab === "relations" ? ` ${relationsStyle.compactModal}` : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="lexical-word-title"
@@ -1399,6 +1677,64 @@ export default function WordCard({
                   </div>
                 </div>
 
+                <div
+                  className="word-family-switcher"
+                  role="group"
+                  aria-label="Entrées de la famille de mots"
+                >
+                  <span>Famille de mots</span>
+                  {(rootWord.details?.familyCards?.length
+                    ? rootWord.details.familyCards
+                    : [
+                        {
+                          french: activeWord.french,
+                          partOfSpeech: activeWord.partOfSpeech || "nom",
+                        },
+                      ]
+                  ).map((entry) => (
+                    <button
+                      key={`${entry.french}-${entry.partOfSpeech}`}
+                      type="button"
+                      aria-pressed={
+                        entry.french === activeWord.french &&
+                        entry.partOfSpeech === activeWord.partOfSpeech
+                      }
+                      disabled={loadingInspect || generatingFamily}
+                      onClick={() =>
+                        void inspectWord(entry.french, entry.partOfSpeech, true)
+                      }
+                    >
+                      {entry.french}
+                      <small>{entry.partOfSpeech}</small>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="word-family-complete"
+                    aria-label="Compléter la famille de mots"
+                    title="Générer ensemble les entrées de la famille"
+                    disabled={generatingFamily || loadingInspect}
+                    onClick={() => void completeWordFamily()}
+                  >
+                    {generatingFamily ? (
+                      <Loader2 size={16} className="spin" />
+                    ) : (
+                      <Sparkles size={16} />
+                    )}
+                  </button>
+                </div>
+
+                {generatingFamily && (
+                  <VocabularyProgress
+                    busy
+                    words={familyProgress.preparedWords}
+                    families={familyProgress.preparedFamilies}
+                    label="Préparation des fiches de famille…"
+                  />
+                )}
+                {formAnalysis && activeWord.id === word.id && (
+                  <WordFormAnalysis analysis={formAnalysis} />
+                )}
                 {tags.length > 0 && (
                   <div className="modal-tags-list">
                     <Tag size={12} className="muted" />
@@ -1443,6 +1779,7 @@ export default function WordCard({
                         : "")
                     }
                     onClick={() => {
+                      if (unsavedFamily) return;
                       setListPickerOpen((current) => !current);
                       setListError("");
                     }}
@@ -1669,6 +2006,7 @@ export default function WordCard({
                 </div>
                 <button
                   type="button"
+                  disabled={unsavedFamily && open}
                   onClick={toggleFavorite}
                   className={`word-audio-btn large word-favorite-header app-tooltip-trigger ${favorite ? "active" : ""}`}
                   aria-label={
@@ -1680,6 +2018,20 @@ export default function WordCard({
                   }
                 >
                   <Star size={16} fill={favorite ? "currentColor" : "none"} />
+                </button>
+                <button
+                  type="button"
+                  className="word-audio-btn large lexical-expand app-tooltip-trigger"
+                  onClick={() => setExpanded((value) => !value)}
+                  aria-label={
+                    expanded ? "Réduire la fiche" : "Agrandir la fiche"
+                  }
+                  aria-pressed={expanded}
+                  data-tooltip={
+                    expanded ? "Réduire la fiche" : "Agrandir la fiche"
+                  }
+                >
+                  {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                 </button>
                 <button
                   type="button"
@@ -1721,6 +2073,7 @@ export default function WordCard({
                     <button
                       key={st}
                       type="button"
+                      disabled={unsavedFamily}
                       onClick={() => updateStatus(st)}
                       className={`button small word-control word-control-icon app-tooltip-trigger status-${st} ${isActive ? "active" : "ghost"}`}
                       aria-label={label}
@@ -1766,6 +2119,7 @@ export default function WordCard({
                       <button
                         key={diff}
                         type="button"
+                        disabled={unsavedFamily}
                         onClick={() => updateDifficulty(diff)}
                         className={`button small word-control word-control-icon app-tooltip-trigger difficulty-${diff} ${isActive ? "active" : "ghost"}`}
                         aria-label={`Difficulté : ${label}`}
@@ -1801,7 +2155,8 @@ export default function WordCard({
             </nav>
 
             <div
-              className="lexical-content"
+              ref={contentRef}
+              className={`lexical-content lexical-content-${tab}`}
               role="tabpanel"
               aria-label={tabs.find(([id]) => id === tab)?.[1]}
             >
@@ -1818,6 +2173,7 @@ export default function WordCard({
                           ""
                         }
                         targetWord={activeWord.french}
+                        targetWordForms={targetWordForms}
                         onWordClick={inspectWord}
                       />
                     </p>
@@ -1832,6 +2188,7 @@ export default function WordCard({
                               d?.grammarFrench || activeWord.grammarFrench || ""
                             }
                             targetWord={activeWord.french}
+                            targetWordForms={targetWordForms}
                             onWordClick={inspectWord}
                           />
                         </p>
@@ -1903,6 +2260,7 @@ export default function WordCard({
                           <InteractiveText
                             text={displaySentence}
                             targetWord={activeWord.french}
+                            targetWordForms={targetWordForms}
                             onWordClick={inspectWord}
                           />
                         </p>
@@ -1982,6 +2340,7 @@ export default function WordCard({
                           <InteractiveText
                             text={d.commonMistake}
                             targetWord={activeWord.french}
+                            targetWordForms={targetWordForms}
                             onWordClick={inspectWord}
                           />
                         </p>
@@ -1992,44 +2351,58 @@ export default function WordCard({
               )}
 
               {tab === "examples" && (
-                <section>
-                  <div className="lexical-section-title">
+                <section className={relationsStyle.tab}>
+                  <div className={relationsStyle.intro}>
+                    <span className={relationsStyle.heroIcon}>
+                      <Languages size={23} />
+                    </span>
                     <div>
                       <span className="eyebrow">EN CONTEXTE</span>
                       <h3>Des phrases que vous pouvez réutiliser</h3>
+                      <p>
+                        Écoutez, explorez les mots et affichez la traduction à
+                        votre rythme.
+                      </p>
                     </div>
                   </div>
                   {d?.examples?.length ? (
-                    <div className="example-list">
+                    <div className={relationsStyle.examples}>
                       {d.examples.map((example, index) => (
-                        <article key={index}>
-                          <span>{index + 1}</span>
-                          <div>
+                        <article key={index} className={relationsStyle.example}>
+                          <div className={relationsStyle.exampleTop}>
+                            <span className={relationsStyle.number}>
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <small>Exemple en contexte</small>
+                            <button
+                              type="button"
+                              className="word-audio-btn app-tooltip-trigger"
+                              onClick={(e) => playAudio(e, example.french)}
+                              aria-label="Écouter cet exemple en français"
+                              data-tooltip="Écouter cet exemple"
+                            >
+                              <Volume2 size={15} />
+                            </button>
+                          </div>
+                          <div className={relationsStyle.exampleBody}>
                             <div className="row between align-start">
-                              <p lang="fr" style={{ margin: 0, flex: 1 }}>
+                              <p lang="fr" className={relationsStyle.sentence}>
                                 <InteractiveText
                                   text={example.french}
                                   targetWord={activeWord.french}
+                                  targetWordForms={targetWordForms}
                                   onWordClick={inspectWord}
                                 />
                               </p>
-                              <button
-                                type="button"
-                                className="word-audio-btn"
-                                onClick={(e) => playAudio(e, example.french)}
-                                title="Écouter cet exemple en français"
-                                style={{ marginLeft: 8, flexShrink: 0 }}
-                              >
-                                <Volume2 size={12} />
-                              </button>
                             </div>
-                            <details>
+                            <details className={relationsStyle.translation}>
                               <summary
-                                className="lexical-translate-icon app-tooltip-trigger"
+                                className={relationsStyle.translationToggle}
                                 aria-label="Voir la traduction"
                                 data-tooltip="Voir la traduction"
                               >
                                 <Languages size={14} aria-hidden="true" />
+                                Traduction
                               </summary>
                               <p lang="en">{example.english}</p>
                             </details>
@@ -2047,95 +2420,202 @@ export default function WordCard({
                     key={activeWord.id}
                     id={activeWord.id}
                     word={activeWord.french}
+                    targetWordForms={targetWordForms}
                     onWordClick={inspectWord}
                   />
                 </section>
               )}
 
               {tab === "relations" && (
-                <section>
-                  <div className="lexical-section-title">
+                <section className={`${relationsStyle.tab} ${relationsStyle.relations}`}>
+                  <div className={relationsStyle.intro}>
+                    <span className={relationsStyle.heroIcon}>
+                      <Network size={23} />
+                    </span>
                     <div>
                       <span className="eyebrow">RÉSEAU LEXICAL</span>
-                      <h3>
-                        Cliquez sur un mot ou une expression pour explorer sa
-                        fiche
-                      </h3>
+                      <h3>Les liens autour de « {activeWord.french} »</h3>
+                      <p className="muted">
+                        Explorez les mots proches, les opposés et les usages en
+                        contexte.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={relationsStyle.grid}>
+                    {["synonyms", "antonyms"].map((section) => {
+                      const key = section as "synonyms" | "antonyms";
+                      return (
+                        <section className={relationsStyle.card} key={key}>
+                          <header className={relationsStyle.heading}>
+                            <span className={relationsStyle.icon}>
+                              {key === "synonyms" ? (
+                                <Copy size={18} />
+                              ) : (
+                                <ArrowLeftRight size={18} />
+                              )}
+                            </span>
+                            <div>
+                              <h3>
+                                {key === "synonyms" ? "Synonymes" : "Antonymes"}
+                              </h3>
+                              <small>
+                                {key === "synonyms"
+                                  ? "Des mots de sens proche"
+                                  : "Des mots de sens opposé"}
+                              </small>
+                            </div>
+                          </header>
+                          {d?.[key]?.length ? (
+                            <div className={relationsStyle.entries}>
+                              {d[key].map((item) => (
+                                <div
+                                  key={item.form}
+                                  className={relationsStyle.entry}
+                                >
+                                  <div className={relationsStyle.term}>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void inspectWord(
+                                          item.form,
+                                          item.partOfSpeech,
+                                        )
+                                      }
+                                    >
+                                      {item.form}
+                                      <ChevronRight
+                                        size={14}
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                    <span>{item.partOfSpeech}</span>
+                                  </div>
+                                  <p
+                                    lang="en"
+                                    className={relationsStyle.english}
+                                  >
+                                    {item.english}
+                                  </p>
+                                  <details className={relationsStyle.nuance}>
+                                    <summary>Nuance d’usage</summary>
+                                    <p className={relationsStyle.distinction}>
+                                      {item.distinction}
+                                    </p>
+                                  </details>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className={relationsStyle.empty}>
+                              {d?.[`${key}Note`] ||
+                                "Cette section sera ajoutée lors de l’actualisation de la fiche."}
+                            </p>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+
+                  <div className={relationsStyle.grid}>
+                    <div className={relationsStyle.card}>
+                      <header className={relationsStyle.heading}>
+                        <span className={relationsStyle.icon}>
+                          <Link2 size={18} />
+                        </span>
+                        <div>
+                          <h3>Combinaisons fréquentes</h3>
+                          <small>Les mots qui s’emploient ensemble</small>
+                        </div>
+                      </header>
+                      {d?.collocations?.length ? (
+                        <div className="relation-chips-list">
+                          {d.collocations.map((item) => (
+                            <button
+                              type="button"
+                              key={item}
+                              className="relation-chip-btn"
+                              onClick={() => inspectWord(item)}
+                              title={`Explorer « ${item} »`}
+                            >
+                              <Sparkles size={11} className="text-accent" />
+                              {item}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <small className="muted">
+                          Aucune collocation enregistrée.
+                        </small>
+                      )}
+                    </div>
+
+                    <div className={relationsStyle.card}>
+                      <header className={relationsStyle.heading}>
+                        <span className={relationsStyle.icon}>
+                          <Network size={18} />
+                        </span>
+                        <div>
+                          <h3>Famille du mot</h3>
+                          <small>Explorez les mots dérivés</small>
+                        </div>
+                      </header>
+                      {d?.wordFamilyRelations?.length ? (
+                        <div className="relation-chips-list">
+                          {d.wordFamilyRelations.map((item) => (
+                            <button
+                              type="button"
+                              key={`${item.form}-${item.relationType}`}
+                              className="relation-chip-btn"
+                              onClick={() =>
+                                inspectWord(
+                                  item.form,
+                                  item.partOfSpeech || undefined,
+                                  true,
+                                )
+                              }
+                              title={item.note || `Explorer « ${item.form} »`}
+                            >
+                              <Sparkles size={11} className="text-accent" />
+                              {item.form}
+                              <small>
+                                {familyRelationLabels[item.relationType] ||
+                                  "mot lié"}
+                              </small>
+                            </button>
+                          ))}
+                        </div>
+                      ) : d?.wordFamily?.length ? (
+                        <div className="relation-chips-list">
+                          {d.wordFamily.map((item) => (
+                            <button
+                              type="button"
+                              key={item}
+                              className="relation-chip-btn"
+                              onClick={() => inspectWord(item, undefined, true)}
+                              title={`Explorer « ${item} »`}
+                            >
+                              <Sparkles size={11} className="text-accent" />
+                              {item}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <small className="muted">
+                          Aucun mot de la même famille enregistré.
+                        </small>
+                      )}
                     </div>
                   </div>
 
-                  <div className="relation-block">
-                    <b>Combinaisons fréquentes (collocations)</b>
-                    {d?.collocations?.length ? (
-                      <div className="relation-chips-list">
-                        {d.collocations.map((item) => (
-                          <button
-                            type="button"
-                            key={item}
-                            className="relation-chip-btn"
-                            onClick={() => inspectWord(item)}
-                            title={`Explorer « ${item} »`}
-                          >
-                            <Sparkles size={11} className="text-accent" />
-                            {item}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <small className="muted">
-                        Aucune collocation enregistrée.
-                      </small>
-                    )}
-                  </div>
-
-                  <div className="relation-block">
-                    <b>Famille du mot (dérivés)</b>
-                    {d?.wordFamilyRelations?.length ? (
-                      <div className="relation-chips-list">
-                        {d.wordFamilyRelations.map((item) => (
-                          <button
-                            type="button"
-                            key={`${item.form}-${item.relationType}`}
-                            className="relation-chip-btn"
-                            onClick={() => inspectWord(item.form)}
-                            title={item.note || `Explorer « ${item.form} »`}
-                          >
-                            <Sparkles size={11} className="text-accent" />
-                            {item.form}
-                            <small>
-                              {familyRelationLabels[item.relationType] ||
-                                "mot lié"}
-                            </small>
-                          </button>
-                        ))}
-                      </div>
-                    ) : d?.wordFamily?.length ? (
-                      <div className="relation-chips-list">
-                        {d.wordFamily.map((item) => (
-                          <button
-                            type="button"
-                            key={item}
-                            className="relation-chip-btn"
-                            onClick={() => inspectWord(item)}
-                            title={`Explorer « ${item} »`}
-                          >
-                            <Sparkles size={11} className="text-accent" />
-                            {item}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <small className="muted">
-                        Aucun mot de la même famille enregistré.
-                      </small>
-                    )}
-                  </div>
-
                   {tags.length > 0 && (
-                    <div className="relation-block">
-                      <b>Catégories associées</b>
+                    <div className={relationsStyle.tags}>
+                      <span>
+                        <Tag size={15} /> Thèmes associés
+                      </span>
                       <div className="relation-chips-list">
-                        {tags.map((tag) => (
+                        {tags.filter((tag, index) =>
+                          tags.findIndex((other) => normalizeForSearch(other) === normalizeForSearch(tag)) === index
+                        ).map((tag) => (
                           <button
                             type="button"
                             key={tag}
@@ -2161,7 +2641,11 @@ export default function WordCard({
               )}
 
               {tab === "forms" && (
-                <section>
+                <section
+                  className={
+                    isVerb ? "lexical-verb-forms" : "lexical-other-forms"
+                  }
+                >
                   {isVerb ? (
                     <>
                       <div className="lexical-section-title conjugation-heading">
@@ -2334,6 +2818,7 @@ export default function WordCard({
                               "Générez la fiche complète pour afficher les formes grammaticales."
                             }
                             targetWord={activeWord.french}
+                            targetWordForms={targetWordForms}
                             onWordClick={inspectWord}
                           />
                         </p>
@@ -2588,8 +3073,18 @@ export default function WordCard({
                       <PenTool size={14} />
                       Atelier de phrase (Correction IA)
                     </button>
+                    <button
+                      type="button"
+                      className={`practice-mode-tab ${practiceMode === "interactive" ? "active" : ""}`}
+                      onClick={() => setPracticeMode("interactive")}
+                    >
+                      <Dumbbell size={14} /> Formats interactifs
+                    </button>
                   </div>
 
+                  {practiceMode === "interactive" && (
+                    <ExerciseStudio key={word.id} targetWord={word.french} />
+                  )}
                   {practiceMode === "quiz" && (
                     <div className="modal-quiz-card">
                       {currentQuiz ? (
@@ -3152,18 +3647,20 @@ export default function WordCard({
 
             <footer className="lexical-footer">
               <div className="lexical-footer-tools">
-                <WordEnrichment
-                  id={activeWord.id}
-                  regenerate={Boolean(d)}
-                  compact={true}
-                  onComplete={(details) =>
-                    applyEnrichedDetails(details as WordDetails)
-                  }
-                />
+                {!unsavedFamily && (
+                  <WordEnrichment
+                    id={activeWord.id}
+                    regenerate={Boolean(d)}
+                    compact={true}
+                    onComplete={(details) =>
+                      applyEnrichedDetails(details as WordDetails)
+                    }
+                  />
+                )}
                 <button
                   type="button"
                   className="button danger small lexical-delete-word word-action-icon-button app-tooltip-trigger"
-                  disabled={busy}
+                  disabled={busy || unsavedFamily}
                   onClick={() => void removeWord()}
                   aria-label="Supprimer la fiche"
                   data-tooltip="Supprimer la fiche"
@@ -3171,14 +3668,31 @@ export default function WordCard({
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
               </div>
-              <Link
-                href="/flashcards"
-                className="button primary lexical-footer-action word-action-icon-button app-tooltip-trigger"
-                aria-label="Réviser ce mot"
-                data-tooltip="Réviser ce mot"
-              >
-                <RotateCcw size={16} aria-hidden="true" />
-              </Link>
+              {unsavedFamily ? (
+                <button
+                  type="button"
+                  className="button primary lexical-footer-action word-action-icon-button app-tooltip-trigger"
+                  disabled={busy}
+                  onClick={() => void saveFamilyPreview()}
+                  aria-label="Enregistrer ce mot"
+                  data-tooltip="Enregistrer ce mot"
+                >
+                  {busy ? (
+                    <Loader2 size={16} className="spin" aria-hidden="true" />
+                  ) : (
+                    <BookmarkPlus size={16} aria-hidden="true" />
+                  )}
+                </button>
+              ) : (
+                <Link
+                  href="/flashcards"
+                  className="button primary lexical-footer-action word-action-icon-button app-tooltip-trigger"
+                  aria-label="Réviser ce mot"
+                  data-tooltip="Réviser ce mot"
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                </Link>
+              )}
             </footer>
             <ErrorMessage message={error} />
           </section>

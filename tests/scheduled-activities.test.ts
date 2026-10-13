@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  activityNeedsRecall,
+  activityTopicKey,
+  scheduledActivityLink,
+} from "../src/lib/schedule/activity-launch";
+import {
+  activityGenerationPrompt,
+  balanceReadingChoices,
+  validateActivityExercise,
+  validateNewReadingQuiz,
+} from "../src/lib/schedule/activity-content";
+import type { Activity } from "../src/lib/schedule/planner";
+
+const mission: Activity = {
+  id: "grammar-recall",
+  skill: "grammar",
+  title: "Introduction au subjonctif présent",
+  grammarTopicId: "subjonctif-present",
+  minutes: 15,
+  learningStage: "recall",
+  cefrLevel: "B2",
+  guidance:
+    "Sans notes, écrivez un dialogue exprimant volonté et nécessité avec il faut que et vouloir que.",
+  deliverable: "Un dialogue de préparation de sortie",
+  focusItems: ["il faut que", "bien que"],
+};
+test("schedule launch carries identity, preserves other skills and detects recall", () => {
+  const link = scheduledActivityLink(mission, "schedule-1")!;
+  const params = new URL(link, "http://localhost").searchParams;
+  assert.equal(params.get("activity"), mission.id);
+  assert.equal(params.get("schedule"), "schedule-1");
+  assert.equal(params.get("tab"), "activities");
+  assert.equal(
+    new URL(scheduledActivityLink({ ...mission, skill: "reading", category: "reading" }, "schedule-1")!, "http://localhost").searchParams.get("tab"),
+    "activities",
+  );
+  assert.equal(scheduledActivityLink({ ...mission, skill: "reading", category: "input" }, "schedule-1"), null);
+  for (const skill of ["listening", "speaking", "writing"])
+    assert.equal(
+      scheduledActivityLink({ ...mission, skill }, "schedule-1"),
+      null,
+    );
+  assert.equal(activityNeedsRecall(mission), true);
+  assert.equal(
+    activityTopicKey(mission),
+    activityTopicKey({ ...mission, id: "next", learningStage: "application" }),
+  );
+  const prompt = activityGenerationPrompt(
+    mission,
+    [{ title: "Ancien dialogue" }],
+    "new-request",
+  );
+  assert.match(prompt, /Ancien dialogue/);
+  assert.match(prompt, /new-request/);
+  assert.match(prompt, /il faut que/);
+  assert.match(prompt, /writing/);
+});
+test("reading missions require two passages and an answerable quiz", () => {
+  const reading: Activity = {
+    ...mission,
+    id: "reading-facts",
+    skill: "reading",
+    title: "Distinguer faits et opinions",
+    guidance: "Lisez deux avis et séparez les faits des opinions.",
+  };
+  const prompt = activityGenerationPrompt(reading, [], "reading-variant");
+  assert.match(prompt, /format reading/);
+  assert.match(prompt, /deux textes courts/);
+  assert.match(prompt, /6 à 8 questions/);
+  assert.match(prompt, /aucune question à réponse écrite/);
+  const q = (id: string) => ({
+    id,
+    question: `D'après le texte, quelle affirmation est vérifiable ? ${id}`,
+    practiceFormat: "choice",
+    responseType: "choice",
+    options: ["Une date", "Une préférence", "Un souhait", "Une impression"],
+    correctIndex: 0,
+    explanation: "Le texte indique une date vérifiable.",
+  });
+  const exercise = {
+    format: "reading",
+    title: "Deux avis sur le transport",
+    instructions: "Lisez les deux textes puis répondez au quiz en vous appuyant sur les passages.",
+    passages: [
+      { title: "Texte A — Un trajet partagé", text: "Les habitants discutent d'un trajet partagé. ".repeat(9) },
+      { title: "Texte B — Un autre avis", text: "Une association présente un autre point de vue. ".repeat(9) },
+    ],
+    questions: [q("1"), q("2"), q("3"), q("4"), q("5"), q("6")],
+  };
+  assert.equal(validateActivityExercise(exercise).format, "reading");
+  assert.equal(validateNewReadingQuiz(validateActivityExercise(exercise)).format, "reading");
+  assert.throws(() => validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: exercise.questions.slice(0, 4) })), /six à huit QCM/);
+  const eightQuestionQuiz = validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: [...exercise.questions, q("7"), q("8")] }));
+  assert.equal(eightQuestionQuiz.format === "reading" && eightQuestionQuiz.questions.length, 8);
+  assert.throws(() => validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: [
+    ...exercise.questions.slice(0, 5),
+    { ...q("6"), practiceFormat: "typed_gap", responseType: "text", options: [], expectedAnswer: "date" },
+  ] })), /six à huit QCM/);
+  const balanced = balanceReadingChoices(validateActivityExercise(exercise), "attempt-123");
+  assert.equal(balanced.format, "reading");
+  if (balanced.format === "reading") {
+    const positions = balanced.questions.map((question) => question.correctIndex);
+    assert.equal(new Set(positions).size, 4);
+    assert.deepEqual(
+      balanced.questions.map((question) => question.options[question.correctIndex]),
+      Array(6).fill("Une date"),
+    );
+    assert.deepEqual(balanceReadingChoices(validateActivityExercise(exercise), "attempt-123"), balanced);
+  }
+  assert.throws(() => validateActivityExercise({ ...exercise, passages: exercise.passages.slice(0, 1) }));
+  assert.throws(() => validateActivityExercise({ ...exercise, questions: [q("1"), q("1"), q("3"), q("4")] }), /dupliqués/);
+});
+test("generated exercises reject duplicated questions and unsupported formats", () => {
+  const q = {
+    id: "1",
+    question: "Complétez : Il faut que tu ___ prêt.",
+    practiceFormat: "typed_gap",
+    responseType: "text",
+    expectedAnswer: "sois",
+    options: [],
+    correctIndex: 0,
+    explanation: "Il faut que exige le subjonctif présent.",
+  };
+  assert.throws(
+    () =>
+      validateActivityExercise({
+        format: "interactive",
+        title: "Rappel du subjonctif",
+        instructions: "Complétez sans notes.",
+        questions: [q, q, q],
+      }),
+    /dupliqués/,
+  );
+  assert.equal(
+    validateActivityExercise({
+      format: "writing",
+      title: "Préparer une sortie",
+      instructions: "Écrivez un dialogue de cinq phrases au subjonctif.",
+      suggestedWords: 60,
+    }).format,
+    "writing",
+  );
+  assert.equal(
+    validateActivityExercise({
+      format: "production-écrite",
+      title: "Un plan de tri",
+      instructions: "Rédigez un plan de tri détaillé pour votre quartier.",
+      suggestedWords: 60,
+    }).format,
+    "writing",
+  );
+  assert.throws(() => validateActivityExercise({
+    format: "unknown",
+    title: "Exercice incomplet",
+    instructions: "Complétez ce plan.",
+  }));
+});

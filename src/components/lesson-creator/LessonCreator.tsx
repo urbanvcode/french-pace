@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -19,10 +19,36 @@ import {
   Upload,
   WandSparkles,
   X,
+  ListChecks,
+  Timer,
+  Target,
+  CalendarDays,
+  SlidersHorizontal,
+  Layers,
+  GraduationCap,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
+import ReadingExamOptions, {
+  defaultReadingOptions,
+} from "@/components/reading/ReadingExamOptions";
+import { useReadingExamGeneration } from "@/components/reading/use-reading-exam-generation";
+import {
+  examConfigSchema,
+  makeBlueprint,
+  taskLabels,
+} from "@/lib/reading-exam";
+import CreationSummary, { type SummaryChoice } from "./CreationSummary";
+import { useExamGeneration } from "@/components/exams/use-exam-generation";
+import WritingTaskOptions from "./WritingTaskOptions";
+import {
+  plannerWritingTask,
+  plannerSpeakingTask,
+} from "@/lib/schedule/lesson-draft";
+import wizardStyles from "./LessonWizard.module.css";
+import { skillColors } from "@/lib/skill-appearance";
+import examStyles from "@/components/exams/ExamWorkspace.module.css";
 
 export type LessonSkill = "listening" | "reading" | "writing" | "speaking";
 type Source = "ai" | "rfi" | "youtube" | "website" | "upload" | "text";
@@ -188,6 +214,9 @@ export default function LessonCreator() {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
   const [open, setOpen] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const [plannerActivity, setPlannerActivity] = useState("");
   const [skill, setSkill] = useState<LessonSkill>("listening");
   const [step, setStep] = useState(1);
   const [source, setSource] = useState<Source>("rfi");
@@ -196,8 +225,19 @@ export default function LessonCreator() {
   );
   const [exam, setExam] = useState("tcf");
   const [length, setLength] = useState("standard");
+  const [readingOptions, setReadingOptions] = useState(defaultReadingOptions);
+  const [useTheme, setUseTheme] = useState(false);
+  const examGeneration = useReadingExamGeneration();
+  const competencyGeneration = useExamGeneration();
+  const [examFormat, setExamFormat] = useState(false);
+  const [useSourceClip, setUseSourceClip] = useState(false);
+  const [clipStart, setClipStart] = useState(0);
+  const [clipEnd, setClipEnd] = useState(90);
+  const [listeningScope, setListeningScope] = useState<"short" | "full">(
+    "full",
+  );
   const [task, setTask] = useState("task2");
-  const [theme, setTheme] = useState("vie quotidienne au Canada");
+  const [theme, setTheme] = useState("");
   const [instructions, setInstructions] = useState("");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
@@ -221,45 +261,75 @@ export default function LessonCreator() {
     const listener = (event: Event) => {
       const detail = (
         event as CustomEvent<{
+          origin?: "planner";
+          activityTitle?: string;
           skill?: LessonSkill;
           theme?: string;
           instructions?: string;
           level?: string;
           exam?: string;
+          task?: string;
           step?: number;
+          listeningScope?: "short" | "full";
+          examFormat?: boolean;
+          readingFormat?: "passage" | "exam";
+          readingScope?: "short" | "medium" | "full" | "targeted";
+          readingFocus?: typeof defaultReadingOptions.focus;
         }>
       ).detail;
       const next = detail?.skill || "listening";
-      const nextExam =
-        detail?.exam || (next === "speaking" ? "tcf" : undefined);
-      const nextTask =
-        next === "speaking" ? defaultSpeakingTask(nextExam || exam) : "";
-      setSkill(next);
-      setInstructions(detail?.instructions || "");
-      setTheme(
-        detail?.theme ||
-          (next === "speaking"
-            ? speakingThemes(nextExam || exam, nextTask)[0]
-            : commonThemes[next][0]),
+      const nextExam = detail?.exam || "tcf";
+      setPlannerActivity(
+        detail?.origin === "planner"
+          ? detail.activityTitle ||
+              detail.theme ||
+              "Activité de votre programme"
+          : "",
       );
+      setUseSourceClip(false);
+      setListeningScope(detail?.listeningScope || (detail?.origin === "planner" ? "short" : "full"));
+      setLength("standard");
+      setQuiz(true);
+      setQuizDepth("auto");
+      setLevel(detail?.level || getLearningPreferences().defaultLevel);
+      const nextTask =
+        next === "speaking"
+          ? detail?.task ||
+            (detail?.origin === "planner"
+              ? plannerSpeakingTask(nextExam, detail?.instructions || "")
+              : defaultSpeakingTask(nextExam))
+          : "";
+      setSkill(next);
+      setExamFormat(detail?.examFormat || false);
+      if (next === "reading")
+        setReadingOptions({
+          ...defaultReadingOptions,
+          format: detail?.readingFormat ?? "passage",
+          scope: detail?.readingScope ?? "short",
+          focus: detail?.readingFocus ?? "everyday",
+        });
+      setInstructions(detail?.instructions || "");
+      setUseTheme(Boolean(detail?.theme?.trim()));
+      setTheme(detail?.theme || "");
       setTitle(detail?.theme?.split(".")[0] || "");
       setAiThemes([]);
-      if (detail?.level) setLevel(detail.level);
-      if (nextExam) {
-        setExam(nextExam);
-        setTask(
-          nextExam === "tef"
-            ? "sectionA"
+
+      setExam(nextExam);
+      setTask(
+        detail?.task ||
+          (next === "writing"
+            ? plannerWritingTask(nextExam, detail?.instructions || "")
             : next === "speaking"
-              ? "task2"
-              : "task1",
-        );
-      } else if (next === "speaking") setTask(nextTask);
+              ? nextTask
+              : "task1"),
+      );
       setUrl("");
       setText("");
       setFile(null);
       setSource(
-        next === "listening" ? "rfi" : next === "reading" ? "ai" : "ai",
+        next === "listening" && detail?.origin !== "planner"
+          ? "rfi"
+          : "ai",
       );
       setStep(detail?.step === 2 ? 2 : 1);
       setError("");
@@ -281,20 +351,80 @@ export default function LessonCreator() {
   }, []);
 
   useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [step, open]);
+
+  useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) =>
-      event.key === "Escape" && setOpen(false);
+    const previous = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) setOpen(false);
+      if (event.key !== "Tab") return;
+      const controls = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+        ) || [],
+      ).filter((el) => el.getClientRects().length > 0);
+      const first = controls[0],
+        last = controls[controls.length - 1];
+      if (!first) return;
+      if (
+        event.shiftKey &&
+        (document.activeElement === first ||
+          document.activeElement === dialogRef.current)
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last ||
+          document.activeElement === dialogRef.current)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [open]);
+    return () => {
+      window.removeEventListener("keydown", close);
+      previous?.focus();
+    };
+  }, [open, busy]);
 
   const sourceReady = useMemo(() => {
-    if (source === "ai") return theme.trim().length >= 2;
+    if (
+      exam !== "general" &&
+      skill !== "reading" &&
+      source === "ai" &&
+      (examFormat || (skill === "listening" && listeningScope === "full"))
+    )
+      return true;
+    if (
+      source === "ai" &&
+      skill === "reading" &&
+      readingOptions.format === "exam" &&
+      (readingOptions.scope === "full" || !useTheme)
+    )
+      return true;
+    if (source === "ai") return !useTheme || theme.trim().length >= 2;
     if (source === "rfi" || source === "youtube" || source === "website")
       return url.trim().length > 5;
     if (source === "upload") return !!file;
     return text.trim().length > 20;
-  }, [source, theme, url, file, text]);
+  }, [
+    source,
+    theme,
+    url,
+    file,
+    text,
+    skill,
+    readingOptions,
+    useTheme,
+    listeningScope,
+    examFormat,
+    exam,
+  ]);
 
   const sources: {
     id: Source;
@@ -304,6 +434,12 @@ export default function LessonCreator() {
   }[] =
     skill === "listening"
       ? [
+          {
+            id: "ai",
+            title: "Format examen · audios variés",
+            detail: "Série courte ou examen complet TCF / TEF",
+            icon: Sparkles,
+          },
           {
             id: "rfi",
             title: "Article RFI",
@@ -369,7 +505,15 @@ export default function LessonCreator() {
             ];
 
   function selectSkill(next: LessonSkill) {
+    if (next === skill) return;
     setSkill(next);
+    setPlannerActivity("");
+    setInstructions("");
+    setTheme("");
+    setUseTheme(false);
+    if (next === "writing") setTask(plannerWritingTask(exam, ""));
+    setExamFormat(false);
+    setUseSourceClip(false);
     setSource(next === "listening" ? "rfi" : "ai");
     setError("");
     setManualPrompt("");
@@ -377,7 +521,7 @@ export default function LessonCreator() {
     if (next === "speaking") {
       const nextTask = defaultSpeakingTask(exam);
       setTask(nextTask);
-      setTheme(speakingThemes(exam, nextTask)[0]);
+      setTheme("");
     }
   }
 
@@ -426,7 +570,7 @@ export default function LessonCreator() {
   }
 
   function rememberTheme() {
-    if (source !== "ai") return;
+    if (source !== "ai" || !useTheme) return;
     rememberRecentTheme(theme);
   }
 
@@ -492,13 +636,122 @@ export default function LessonCreator() {
     setGenerationStage("Préparation de la leçon…");
     try {
       let id: string | null;
+      if (
+        skill === "listening" &&
+        source === "rfi" &&
+        useSourceClip &&
+        exam !== "general"
+      ) {
+        const key = `frenchprep:rfi-exam:${JSON.stringify({ url, clipStart, clipEnd, exam, level })}`;
+        let draftId = localStorage.getItem(key) || undefined;
+        let response = manualResponse || undefined;
+        setGenerationStage(
+          "Préparation de l’extrait et transcription de l’audio choisi…",
+        );
+        for (let i = 0; i < 3; i++) {
+          const result = await post<{
+            id?: string;
+            draftId?: string;
+            prompt?: string;
+          }>("/api/exams/from-source", {
+            url,
+            start: clipStart,
+            end: clipEnd,
+            exam,
+            level,
+            provider,
+            draftId,
+            response,
+          });
+          if (result.draftId) {
+            draftId = result.draftId;
+            localStorage.setItem(key, draftId);
+          }
+          if (result.prompt) {
+            setManualPrompt(result.prompt);
+            setManualResponse("");
+            return;
+          }
+          if (result.id) {
+            localStorage.removeItem(key);
+            setOpen(false);
+            router.push(`/exams/${result.id}`);
+            router.refresh();
+            return;
+          }
+          response = undefined;
+          setGenerationStage(
+            "Création de deux questions fondées sur cet extrait…",
+          );
+        }
+        throw new Error("Reprenez la préparation de l’extrait enregistré.");
+      }
+      if (
+        skill !== "reading" &&
+        source === "ai" &&
+        exam !== "general" &&
+        (examFormat || skill === "listening")
+      ) {
+        const result = await competencyGeneration.run(
+          {
+            exam: exam === "tef" ? "tef" : "tcf",
+            skill,
+            scope: skill === "listening" ? listeningScope : "full",
+            level: level as "A1" | "A2" | "B1" | "B2" | "C1" | "C2",
+            theme:
+              skill === "listening" && listeningScope === "short" && useTheme
+                ? theme
+                : "",
+            instructions,
+          },
+          provider,
+          manualResponse || undefined,
+          setGenerationStage,
+        );
+        if (result.prompt) {
+          setManualPrompt(result.prompt);
+          setManualResponse("");
+          return;
+        }
+        router.push(`/exams/${result.id}`);
+        setOpen(false);
+        router.refresh();
+        return;
+      }
       if (skill === "reading" && source === "ai") {
+        if (readingOptions.format === "exam") {
+          const result = await examGeneration.run(
+            examConfigSchema.parse({
+              exam,
+              level,
+              theme: readingOptions.scope === "full" || !useTheme ? "" : theme,
+              instructions,
+              scope: readingOptions.scope,
+              focus: readingOptions.focus,
+            }),
+            provider,
+            manualResponse || undefined,
+            setGenerationStage,
+          );
+          if (result.prompt) {
+            setManualPrompt(result.prompt);
+            setManualResponse("");
+            return;
+          }
+          if (!result.id)
+            throw new Error("La série n'est pas encore complète.");
+          rememberTheme();
+          router.push(`/study/${result.id}?mode=reading`);
+          setOpen(false);
+          router.refresh();
+          return;
+        }
         setGenerationStage("Rédaction du texte et création du quiz…");
         const questionCount =
           quizDepth === "compact" ? 5 : quizDepth === "full" ? 15 : undefined;
         const result = await post("/api/reading/generate", {
           level,
-          theme,
+          theme: useTheme ? theme : "",
           instructions,
           exam,
           length,
@@ -517,7 +770,7 @@ export default function LessonCreator() {
           exam,
           task,
           level,
-          theme,
+          theme: useTheme ? theme : "",
           instructions,
           provider,
           response: manualResponse || undefined,
@@ -539,7 +792,7 @@ export default function LessonCreator() {
             exam,
             task,
             level,
-            theme,
+            theme: useTheme ? theme : "",
             instructions,
             provider,
             response: manualResponse || undefined,
@@ -604,16 +857,284 @@ export default function LessonCreator() {
         : task === "dialogue"
           ? "Dialogue naturel"
           : "Monologue d’opinion";
+  const isReadingExam =
+    skill === "reading" && source === "ai" && readingOptions.format === "exam";
+  const isFullReadingExam = isReadingExam && readingOptions.scope === "full";
+  const isCompetencyExam =
+    skill !== "reading" &&
+    source === "ai" &&
+    exam !== "general" &&
+    (examFormat || skill === "listening");
+  const isFullExam =
+    isFullReadingExam ||
+    (isCompetencyExam && (skill !== "listening" || listeningScope === "full"));
+  const isSourceClip =
+    skill === "listening" &&
+    source === "rfi" &&
+    useSourceClip &&
+    exam !== "general";
+  const writingTaskLabel =
+    exam === "tcf"
+      ? (
+          {
+            task1: "Tâche 1 · Message court",
+            task2: "Tâche 2 · Récit ou compte rendu",
+            task3: "Tâche 3 · Opinion argumentée",
+          } as Record<string, string>
+        )[task]
+      : exam === "tef"
+        ? (
+            {
+              sectionA: "Section A · Suite d’un article",
+              sectionB: "Section B · Point de vue argumenté",
+            } as Record<string, string>
+          )[task]
+        : (
+            {
+              opinion: "Opinion argumentée",
+              email: "Courriel",
+              summary: "Synthèse",
+            } as Record<string, string>
+          )[task];
+  const sourceLabel =
+    source === "ai"
+      ? "Génération IA"
+      : sources.find((item) => item.id === source)?.title ||
+        (source === "text" ? "Texte importé" : "Document importé");
+  const providerLabel = (
+    {
+      manual: "Compte web · échange manuel",
+      "gemini-cli": "Gemini CLI",
+      "codex-cli": "Codex CLI",
+      gemini: "Gemini",
+      anthropic: "Claude",
+      openai: "OpenAI",
+      openrouter: "OpenRouter",
+    } as Record<string, string>
+  )[provider];
+  const scopeLabel = {
+    short: "Série courte",
+    medium: "Série mixte",
+    targeted: "Entraînement ciblé",
+    full: "Examen complet",
+  }[readingOptions.scope];
+  const questionCount =
+    quizDepth === "compact"
+      ? 5
+      : quizDepth === "full"
+        ? 15
+        : skill === "reading" && source === "ai"
+          ? ({ standard: 6, long: 9, intense: 12 } as Record<string, number>)[
+              length
+            ]
+          : null;
+  const choices: SummaryChoice[] = [
+    {
+      label: "Parcours",
+      value: examLabel,
+      detail: "Type de consignes et de questions",
+      icon: Target,
+    },
+    {
+      label: "Source",
+      value: sourceLabel,
+      detail:
+        source === "ai"
+          ? providerLabel
+          : source === "upload"
+            ? file?.name
+            : source === "text"
+              ? `${text.trim().split(/\s+/).filter(Boolean).length} mots fournis`
+              : "Document choisi à l’étape précédente",
+      icon:
+        source === "ai"
+          ? Sparkles
+          : source === "upload"
+            ? Upload
+            : source === "youtube" || source === "website"
+              ? Link2
+              : FileText,
+      step: 1,
+    },
+  ];
+  if (isSourceClip) {
+    choices.push(
+      {
+        label: "Format",
+        value: "Extrait RFI · entraînement",
+        detail: `De ${clipStart} à ${clipEnd} secondes · deux questions sur l’audio choisi`,
+        icon: Headphones,
+      },
+      {
+        label: "Bilan",
+        value: "Correction et preuves dans l’extrait",
+        detail: "Une série courte ne permet pas d’estimer un niveau global",
+        icon: ListChecks,
+      },
+    );
+  } else if (isCompetencyExam) {
+    choices.push(
+      {
+        label: "Format",
+        value:
+          skill === "listening" && listeningScope === "short"
+            ? "Série courte · 12 questions"
+            : "Examen complet",
+        detail: "Supports autonomes et consignes propres à l'examen",
+        icon: ListChecks,
+      },
+      {
+        label: "Session et bilan",
+        value:
+          skill === "listening"
+            ? `${listeningScope === "full" ? (exam === "tcf" ? 39 : 40) : 12} questions · ${listeningScope === "short" ? 15 : exam === "tcf" ? 35 : 40} min`
+            : skill === "writing"
+              ? `${exam === "tcf" ? 3 : 2} tâches · 60 min`
+              : `${exam === "tcf" ? 3 : 2} tâches · ${exam === "tcf" ? 12 : 15} min`,
+        detail: "CECR et NCLC estimés · correction à la fin",
+        icon: Timer,
+      },
+    );
+  } else if (isReadingExam) {
+    const plan = makeBlueprint({
+      exam: exam === "tef" ? "tef" : "tcf",
+      level: "B1",
+      theme: "Résumé",
+      instructions: "",
+      scope: readingOptions.scope,
+      focus: readingOptions.focus,
+    });
+    const count = plan.reduce((sum, unit) => sum + unit.count, 0);
+    choices.push(
+      {
+        label: "Format de lecture",
+        value: `Format examen · ${scopeLabel}`,
+        detail:
+          readingOptions.scope === "targeted"
+            ? taskLabels[readingOptions.focus]
+            : "Documents autonomes et tâches variées",
+        icon: BookOpen,
+      },
+      {
+        label: "Questions et session",
+        value: `${count} questions${readingOptions.scope === "full" ? " · 60 min" : ""}`,
+        detail: "Pratique ou simulation à choisir après création",
+        icon: ListChecks,
+      },
+    );
+  } else if (skill === "reading") {
+    choices.push(
+      {
+        label: "Format de lecture",
+        value: source === "ai" ? "Lecture approfondie" : "Étude du document",
+        detail:
+          source === "ai"
+            ? (
+                {
+                  standard: "500–700 mots",
+                  long: "750–950 mots",
+                  intense: "950–1200 mots",
+                } as Record<string, string>
+              )[length]
+            : "Lecture en contexte et exploration des mots",
+        icon: BookOpen,
+      },
+      {
+        label: "Quiz",
+        value:
+          quiz || source === "ai"
+            ? questionCount
+              ? `${questionCount} questions`
+              : "Questions adaptées au document"
+            : "Sans analyse ni quiz",
+        detail:
+          quiz || source === "ai"
+            ? "Preuves dans le texte et explication des choix"
+            : "Le document reste disponible pour la lecture",
+        icon: ListChecks,
+      },
+    );
+  } else if (skill === "listening") {
+    choices.push(
+      {
+        label: "Format",
+        value: "Compréhension orale",
+        detail: "Audio et transcription disponibles selon la source",
+        icon: Headphones,
+      },
+      {
+        label: "Quiz",
+        value: quiz
+          ? questionCount
+            ? `${questionCount} questions`
+            : "Questions adaptées au document"
+          : "Écoute sans quiz",
+        detail: quiz
+          ? "Analyse du document et pièges expliqués"
+          : "Travaillez librement avec le document",
+        icon: ListChecks,
+      },
+    );
+  } else if (skill === "writing") {
+    choices.push(
+      {
+        label: "Épreuve choisie",
+        value: writingTaskLabel || task,
+        detail: "Consigne adaptée au parcours sélectionné",
+        icon: PenLine,
+      },
+      {
+        label: "Travail prévu",
+        value: "Rédaction et correction",
+        detail: "Correction détaillée après votre réponse",
+        icon: ListChecks,
+      },
+    );
+  } else {
+    choices.push(
+      {
+        label: "Épreuve choisie",
+        value: speakingTaskLabel,
+        detail: "Situation, rôles et objectifs adaptés",
+        icon: Mic,
+      },
+      {
+        label: "Session",
+        value: "Simulation orale",
+        detail: "Temps de préparation et de parole selon l’épreuve",
+        icon: Timer,
+      },
+    );
+  }
+  const summaryTopic =
+    source === "ai"
+      ? skill === "listening" && listeningScope === "short" && useTheme
+        ? theme
+        : isCompetencyExam ||
+            (isReadingExam && (isFullReadingExam || !useTheme))
+          ? "Sujet surprise · inventé librement à chaque création"
+          : useTheme
+            ? theme
+            : "Sujet surprise · inventé librement à chaque création"
+      : source === "upload"
+        ? file?.name || "Fichier importé"
+        : source === "text"
+          ? title || text.trim().slice(0, 240)
+          : url;
   return (
     <div
       className="lesson-creator-backdrop"
       role="presentation"
       onMouseDown={(event) =>
-        event.target === event.currentTarget && setOpen(false)
+        !busy && event.target === event.currentTarget && setOpen(false)
       }
     >
       <section
-        className="lesson-creator"
+        className={`lesson-creator ${wizardStyles.wizard}`}
+        ref={dialogRef}
+        tabIndex={-1}
+        data-skill={skill}
+        style={{ "--wizard-accent": skillColors[skill] } as React.CSSProperties}
         role="dialog"
         aria-modal="true"
         aria-labelledby="lesson-creator-title"
@@ -624,33 +1145,74 @@ export default function LessonCreator() {
               <SkillIcon size={20} />
             </span>
             <div>
-              <span className="eyebrow">CRÉATEUR DE LEÇON</span>
+              <span className="eyebrow">VOTRE PROCHAINE SÉANCE</span>
               <h2 id="lesson-creator-title">{labels[skill].creatorTitle}</h2>
+              <p className={wizardStyles.subtitle}>
+                Un objectif, des supports adaptés, une séance prête à pratiquer.
+              </p>
             </div>
           </div>
           <button
             className="icon-button"
             aria-label="Fermer"
+            disabled={busy}
             onClick={() => setOpen(false)}
           >
             <X size={19} />
           </button>
         </header>
-        <div className="creator-progress">
-          {[1, 2, 3].map((number) => (
-            <div key={number} className={number <= step ? "active" : ""}>
-              <span>{number < step ? <Check size={14} /> : number}</span>
-              <b>
-                {number === 1
-                  ? "Format"
-                  : number === 2
-                    ? "Contenu"
-                    : "Création"}
-              </b>
-            </div>
+        <nav className={wizardStyles.steps} aria-label="Étapes de création">
+          {[
+            { title: "Format", detail: "Compétence et source", icon: Layers },
+            {
+              title: "Contenu",
+              detail: "Votre séance sur mesure",
+              icon: SlidersHorizontal,
+            },
+            { title: "Création", detail: "Vérifier et lancer", icon: Sparkles },
+          ].map(({ title: stepTitle, detail, icon: Icon }, index) => (
+            <button
+              type="button"
+              key={stepTitle}
+              disabled={busy || index + 1 > step}
+              aria-current={step === index + 1 ? "step" : undefined}
+              data-complete={index + 1 < step}
+              onClick={() => setStep(index + 1)}
+            >
+              <span className={wizardStyles.stepIcon}>
+                {index + 1 < step ? <Check size={19} /> : <Icon size={19} />}
+              </span>
+              <span>
+                <small>ÉTAPE {index + 1}</small>
+                <b>{stepTitle}</b>
+                <em>{detail}</em>
+              </span>
+            </button>
           ))}
-        </div>
-        <div className="lesson-creator-body">
+        </nav>
+        <div className="lesson-creator-body" ref={bodyRef}>
+          {plannerActivity && (
+            <aside
+              className={wizardStyles.plannerContext}
+              aria-label="Activité du planificateur"
+            >
+              <CalendarDays size={22} />
+              <div>
+                <small>PRÉPARÉ DEPUIS VOTRE PROGRAMME</small>
+                <b>{plannerActivity}</b>
+                <p>
+                  L’objectif et le résultat attendu sont repris ci-dessous. Vous
+                  pouvez adapter le format.
+                  {skill === "listening" &&
+                    source === "ai" &&
+                    " Les audios créés suivent cet objectif ; pour étudier le reportage cité, choisissez une source et fournissez son lien."}
+                  {skill === "listening" &&
+                    source !== "ai" &&
+                    " Ajoutez le lien ou le fichier du support à écouter."}
+                </p>
+              </div>
+            </aside>
+          )}
           {step === 1 && (
             <div className="creator-section">
               <div>
@@ -663,6 +1225,13 @@ export default function LessonCreator() {
                   return (
                     <button
                       key={id}
+                      data-skill={id}
+                      aria-pressed={skill === id}
+                      style={
+                        {
+                          "--choice-accent": skillColors[id],
+                        } as React.CSSProperties
+                      }
                       className={skill === id ? "active" : ""}
                       onClick={() => selectSkill(id)}
                     >
@@ -690,6 +1259,7 @@ export default function LessonCreator() {
                   ({ id, title: sourceTitle, detail, icon: Icon }) => (
                     <button
                       key={id}
+                      aria-pressed={source === id}
                       className={source === id ? "active" : ""}
                       onClick={() => setSource(id)}
                     >
@@ -720,33 +1290,180 @@ export default function LessonCreator() {
                   {labels[skill].title}
                 </span>
               </div>
-              <section className="creator-choice-section">
-                <div className="creator-choice-label">
-                  <b>Niveau visé</b>
-                  <small>
-                    Le texte reste accessible, avec un léger défi au-dessus de
-                    ce niveau.
-                  </small>
-                </div>
-                <div className="creator-level-options">
-                  {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
-                    <button
-                      key={value}
-                      className={level === value ? "active" : ""}
-                      onClick={() => setLevel(value)}
-                    >
-                      <b>{value}</b>
+              {skill !== "reading" && source === "ai" && exam !== "general" && (
+                <section
+                  className="creator-choice-section"
+                  style={{ gridTemplateColumns: "minmax(0,1fr)" }}
+                >
+                  <div className="creator-choice-label">
+                    <b>Format de la séance</b>
+                    <small>
+                      Choisissez un entraînement ou une épreuve complète.
+                    </small>
+                  </div>
+                  <div className={wizardStyles.formatChoices}>
+                    {skill === "listening"
+                      ? (["short", "full"] as const).map((scope) => (
+                          <button
+                            key={scope}
+                            className={listeningScope === scope ? "active" : ""}
+                            aria-pressed={listeningScope === scope}
+                            onClick={() => setListeningScope(scope)}
+                          >
+                            <Timer size={23} />
+                            <b>
+                              {scope === "full"
+                                ? "Examen complet"
+                                : "Série courte"}
+                            </b>
+                            <small>
+                              {scope === "full"
+                                ? `${exam === "tcf" ? 39 : 40} questions · ${exam === "tcf" ? 35 : 40} min · niveaux progressifs`
+                                : "12 questions · pratique avec audios variés"}
+                            </small>
+                          </button>
+                        ))
+                      : [false, true].map((full) => (
+                          <button
+                            key={String(full)}
+                            className={examFormat === full ? "active" : ""}
+                            aria-pressed={examFormat === full}
+                            onClick={() => setExamFormat(full)}
+                          >
+                            <Target size={23} />
+                            <b>
+                              {full ? "Examen complet" : "Entraînement ciblé"}
+                            </b>
+                            <small>
+                              {full
+                                ? `${exam === "tcf" ? 3 : 2} tâches · toutes les étapes et bilan`
+                                : "Une tâche, un niveau et un sujet au choix"}
+                            </small>
+                          </button>
+                        ))}
+                  </div>
+                </section>
+              )}
+              {skill === "listening" &&
+                source === "rfi" &&
+                exam !== "general" && (
+                  <section className="creator-choice-section">
+                    <div className="creator-choice-label">
+                      <b>Format d’écoute</b>
                       <small>
-                        {value <= "A2"
-                          ? "Fondations"
-                          : value <= "B2"
-                            ? "Autonome"
-                            : "Avancé"}
+                        Choisissez un extrait qui contient un échange ou un
+                        sujet complet.
                       </small>
-                    </button>
-                  ))}
-                </div>
-              </section>
+                    </div>
+                    <div className={wizardStyles.formatChoices}>
+                      {[false, true].map((clip) => (
+                        <button
+                          key={String(clip)}
+                          className={useSourceClip === clip ? "active" : ""}
+                          aria-pressed={useSourceClip === clip}
+                          onClick={() => setUseSourceClip(clip)}
+                        >
+                          <Headphones size={23} />
+                          <b>
+                            {clip
+                              ? "Extrait · questions d’examen"
+                              : "Étude du journal"}
+                          </b>
+                          <small>
+                            {clip
+                              ? "Deux questions sur l’audio sélectionné, écoute unique en simulation"
+                              : "Transcription, vocabulaire et quiz du document"}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                    {useSourceClip && (
+                      <>
+                        <div className={examStyles.options}>
+                          <label className="field">
+                            <span>Début · secondes</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={3600}
+                              value={clipStart}
+                              onChange={(e) =>
+                                setClipStart(Number(e.target.value))
+                              }
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Fin · secondes</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={3780}
+                              value={clipEnd}
+                              onChange={(e) =>
+                                setClipEnd(Number(e.target.value))
+                              }
+                            />
+                          </label>
+                        </div>
+                        <p className="notice">
+                          De 1 à 180 secondes. Les questions utilisent la
+                          transcription de cet extrait audio. Un extrait sert à
+                          s’entraîner ; un examen complet couvre plusieurs types
+                          de supports et niveaux.
+                        </p>
+                      </>
+                    )}
+                  </section>
+                )}
+              {!isFullExam && (
+                <section className="creator-choice-section">
+                  <div className="creator-choice-label">
+                    <b>
+                      {isReadingExam ? "Niveau d’entraînement" : "Niveau visé"}
+                    </b>
+                    <small>
+                      Le texte reste accessible, avec un léger défi au-dessus de
+                      ce niveau.
+                    </small>
+                  </div>
+                  <div className="creator-level-options">
+                    {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
+                      <button
+                        key={value}
+                        aria-pressed={level === value}
+                        className={level === value ? "active" : ""}
+                        onClick={() => setLevel(value)}
+                      >
+                        <span
+                          className={wizardStyles.levelBars}
+                          aria-hidden="true"
+                        >
+                          {[1, 2, 3, 4, 5, 6].map((n) => (
+                            <i
+                              key={n}
+                              data-filled={
+                                n <=
+                                ["A1", "A2", "B1", "B2", "C1", "C2"].indexOf(
+                                  value,
+                                ) +
+                                  1
+                              }
+                            />
+                          ))}
+                        </span>
+                        <b>{value}</b>
+                        <small>
+                          {value <= "A2"
+                            ? "Fondations"
+                            : value <= "B2"
+                              ? "Autonome"
+                              : "Avancé"}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
               <section className="creator-choice-section">
                 <div className="creator-choice-label">
                   <b>Parcours</b>
@@ -763,7 +1480,9 @@ export default function LessonCreator() {
                         ? "3 tâches orales : entretien, interaction et opinion"
                         : skill === "listening"
                           ? "39 QCM · 35 min · compréhension orale progressive"
-                          : "Questions rapides, preuves précises et pièges plausibles",
+                          : skill === "writing"
+                            ? "Messages, récits et comparaison de points de vue"
+                            : "Documents variés et preuves précises dans le texte",
                     ],
                     [
                       "tef",
@@ -772,7 +1491,9 @@ export default function LessonCreator() {
                         ? "2 jeux de rôle : obtenir des renseignements, convaincre"
                         : skill === "listening"
                           ? "40 QCM · 40 min · annonces, conversations, chroniques…"
-                          : "Situations réalistes et compréhension fonctionnelle",
+                          : skill === "writing"
+                            ? "Suite d’un article et défense d’un point de vue"
+                            : "Situations réalistes et compréhension fonctionnelle",
                     ],
                     [
                       "general",
@@ -784,24 +1505,42 @@ export default function LessonCreator() {
                   ].map(([value, label, detail]) => (
                     <button
                       key={value}
+                      aria-pressed={exam === value}
                       className={exam === value ? "active" : ""}
                       onClick={() => {
                         setExam(value);
+                        if (
+                          value === "general" &&
+                          skill === "listening" &&
+                          source === "ai"
+                        )
+                          setSource("rfi");
+                        setReadingOptions((v) => ({
+                          ...v,
+                          format: value === "general" ? "passage" : v.format,
+                          focus: "everyday",
+                        }));
                         const nextTask =
-                          value === "tef"
-                            ? "sectionA"
-                            : value === "tcf"
-                              ? "task2"
-                              : skill === "speaking"
-                                ? "dialogue"
-                                : "opinion";
+                          skill === "writing"
+                            ? plannerWritingTask(value, instructions)
+                            : skill === "speaking" && plannerActivity
+                              ? plannerSpeakingTask(value, instructions)
+                              : value === "tef"
+                                ? "sectionA"
+                                : value === "tcf"
+                                  ? "task2"
+                                  : skill === "speaking"
+                                    ? "dialogue"
+                                    : "opinion";
                         setTask(nextTask);
-                        if (skill === "speaking")
-                          setTheme(speakingThemes(value, nextTask)[0]);
                       }}
                     >
                       <span>
-                        {exam === value ? <Check size={15} /> : <span />}
+                        {value === "general" ? (
+                          <Globe2 size={20} />
+                        ) : (
+                          <GraduationCap size={20} />
+                        )}
                       </span>
                       <b>{label}</b>
                       <small>{detail}</small>
@@ -810,33 +1549,58 @@ export default function LessonCreator() {
                 </div>
               </section>
               {skill === "reading" && source === "ai" && (
-                <section className="creator-choice-section">
-                  <div className="creator-choice-label">
-                    <b>Profondeur de lecture</b>
-                    <small>
-                      Une lecture plus longue permet davantage d’inférences et
-                      de vocabulaire.
-                    </small>
-                  </div>
-                  <div className="creator-length-options">
-                    {[
-                      ["standard", "Essentielle", "500–700 mots · 5 questions"],
-                      ["long", "Approfondie", "750–950 mots · analyse dense"],
-                      ["intense", "Immersion", "950–1200 mots · défi avancé"],
-                    ].map(([value, label, detail]) => (
-                      <button
-                        key={value}
-                        className={length === value ? "active" : ""}
-                        onClick={() => setLength(value)}
-                      >
-                        <b>{label}</b>
-                        <small>{detail}</small>
-                      </button>
-                    ))}
-                  </div>
+                <section
+                  className="creator-choice-section"
+                  style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
+                >
+                  <ReadingExamOptions
+                    value={readingOptions}
+                    onChange={(value) => {
+                      setReadingOptions(value);
+                      setManualPrompt("");
+                      setManualResponse("");
+                    }}
+                    exam={exam}
+                    disabled={busy}
+                  />
                 </section>
               )}
-              {skill === "writing" && (
+              {skill === "reading" &&
+                source === "ai" &&
+                readingOptions.format === "passage" && (
+                  <section className="creator-choice-section">
+                    <div className="creator-choice-label">
+                      <b>Profondeur de lecture</b>
+                      <small>
+                        Une lecture plus longue permet davantage d’inférences et
+                        de vocabulaire.
+                      </small>
+                    </div>
+                    <div className="creator-length-options">
+                      {[
+                        [
+                          "standard",
+                          "Essentielle",
+                          "500–700 mots · quiz de compréhension",
+                        ],
+                        ["long", "Approfondie", "750–950 mots · analyse dense"],
+                        ["intense", "Immersion", "950–1200 mots · défi avancé"],
+                      ].map(([value, label, detail]) => (
+                        <button
+                          key={value}
+                          aria-pressed={length === value}
+                          className={length === value ? "active" : ""}
+                          onClick={() => setLength(value)}
+                        >
+                          <BookOpen size={21} />
+                          <b>{label}</b>
+                          <small>{detail}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              {skill === "writing" && !isCompetencyExam && (
                 <section className="creator-choice-section">
                   <div className="creator-choice-label">
                     <b>Type d’exercice</b>
@@ -845,57 +1609,14 @@ export default function LessonCreator() {
                       s’adaptent automatiquement.
                     </small>
                   </div>
-                  <div className="creator-task-options">
-                    {(exam === "tcf"
-                      ? [
-                          ["task1", "Tâche 1", "Message court et précis"],
-                          [
-                            "task2",
-                            "Tâche 2",
-                            "Récit ou compte rendu structuré",
-                          ],
-                          ["task3", "Tâche 3", "Opinion argumentée"],
-                        ]
-                      : exam === "tef"
-                        ? [
-                            [
-                              "sectionA",
-                              "Section A",
-                              "Compléter un article ou un fait divers",
-                            ],
-                            [
-                              "sectionB",
-                              "Section B",
-                              "Défendre un point de vue",
-                            ],
-                          ]
-                        : [
-                            ["opinion", "Opinion", "Argumenter clairement"],
-                            [
-                              "email",
-                              "Courriel",
-                              "Écrire avec le bon registre",
-                            ],
-                            [
-                              "summary",
-                              "Synthèse",
-                              "Organiser plusieurs idées",
-                            ],
-                          ]
-                    ).map(([value, label, detail]) => (
-                      <button
-                        key={value}
-                        className={task === value ? "active" : ""}
-                        onClick={() => setTask(value)}
-                      >
-                        <b>{label}</b>
-                        <small>{detail}</small>
-                      </button>
-                    ))}
-                  </div>
+                  <WritingTaskOptions
+                    exam={exam}
+                    value={task}
+                    onChange={setTask}
+                  />
                 </section>
               )}
-              {skill === "speaking" && (
+              {skill === "speaking" && !isCompetencyExam && (
                 <section className="creator-choice-section">
                   <div className="creator-choice-label">
                     <b>Type d’épreuve orale</b>
@@ -951,13 +1672,15 @@ export default function LessonCreator() {
                     ).map(([value, label, detail]) => (
                       <button
                         key={value}
+                        aria-pressed={task === value}
                         className={task === value ? "active" : ""}
                         onClick={() => {
                           setTask(value);
-                          setTheme(speakingThemes(exam, value)[0]);
+
                           setAiThemes([]);
                         }}
                       >
+                        <Mic size={21} />
                         <b>{label}</b>
                         <small>{detail}</small>
                       </button>
@@ -967,76 +1690,105 @@ export default function LessonCreator() {
               )}
               {instructions && (
                 <label className="field">
-                  <span>Consigne de votre programme</span>
+                  <span>
+                    <CalendarDays size={16} />{" "}
+                    {isReadingExam
+                      ? "Objectif de votre programme · adaptable"
+                      : "Consigne de votre programme"}
+                  </span>
                   <textarea
                     value={instructions}
                     onChange={(event) => setInstructions(event.target.value)}
                     rows={4}
                   />
+                  {isReadingExam && (
+                    <small className="muted">
+                      Cet objectif sera adapté au format choisi : des documents
+                      originaux et des questions propres à l’examen. Une
+                      publication citée reste une référence, pas un article
+                      importé. Le thème reste facultatif ; sans sélection, les
+                      sujets seront variés.
+                    </small>
+                  )}
                 </label>
               )}
-              {source === "ai" && (
-                <section className="theme-studio">
-                  <div className="row between">
-                    <div>
-                      <span className="eyebrow">THÈME</span>
-                      <h3>
-                        {skill === "speaking"
-                          ? "Choisissez un sujet du format d’examen"
-                          : "Choisissez une situation utile"}
-                      </h3>
-                      {skill === "speaking" && (
-                        <p className="small muted">
-                          Les propositions suivent l’objectif de l’épreuve
-                          sélectionnée : entretien, interaction ou
-                          argumentation.
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      className="button small"
-                      disabled={themeBusy || provider === "manual"}
-                      onClick={() => void generateThemes()}
-                    >
-                      <WandSparkles size={14} />
-                      {themeBusy ? "Recherche…" : "Proposer avec l’IA"}
-                    </button>
-                  </div>
-                  <label className="field">
-                    <span>
-                      {skill === "speaking"
-                        ? "Sujet ou situation d’examen"
-                        : "Thème ou objectif personnalisé"}
-                    </span>
+              {source === "ai" &&
+                !isFullExam &&
+                (!isCompetencyExam || skill === "listening") && (
+                  <label className="generation-toggle">
                     <input
-                      value={theme}
-                      onChange={(e) => setTheme(e.target.value)}
-                      onBlur={(e) => rememberRecentTheme(e.target.value)}
-                      placeholder="Ex. demander un changement d’horaire au travail…"
+                      type="checkbox"
+                      checked={useTheme}
+                      onChange={(event) => setUseTheme(event.target.checked)}
                     />
+                    <span>
+                      <Globe2 size={18} />
+                      <span>
+                        <b>Choisir un thème · facultatif</b>
+                        <small>
+                          Sans sélection, l’IA invente un sujet original hors
+                          des thèmes prédéfinis.
+                        </small>
+                      </span>
+                    </span>
                   </label>
-                  <div className="theme-group">
-                    <small>Thèmes fréquents</small>
-                    <div>
-                      {(skill === "speaking"
-                        ? speakingThemes(exam, task)
-                        : commonThemes[skill]
-                      ).map((item) => (
-                        <button
-                          key={item}
-                          className={theme === item ? "active" : ""}
-                          onClick={() => selectTheme(item)}
-                        >
-                          {item}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {aiThemes.length > 0 && (
-                    <div className="theme-group ai">
-                      <small>Suggestions de l’IA</small>
+                )}
+              {isFullExam && (
+                <p className="notice">
+                  Comme à l’examen : plusieurs niveaux de difficulté et des
+                  thèmes variés. Aucun niveau ni thème unique à sélectionner.
+                </p>
+              )}
+              {source === "ai" &&
+                !isFullExam &&
+                (!isCompetencyExam || skill === "listening") &&
+                useTheme && (
+                  <section className="theme-studio">
+                    <div className="row between">
                       <div>
-                        {aiThemes.map((item) => (
+                        <span className="eyebrow">THÈME</span>
+                        <h3>
+                          {skill === "speaking"
+                            ? "Choisissez un sujet du format d’examen"
+                            : "Choisissez une situation utile"}
+                        </h3>
+                        {skill === "speaking" && (
+                          <p className="small muted">
+                            Les propositions suivent l’objectif de l’épreuve
+                            sélectionnée : entretien, interaction ou
+                            argumentation.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        className="button small"
+                        disabled={themeBusy || provider === "manual"}
+                        onClick={() => void generateThemes()}
+                      >
+                        <WandSparkles size={14} />
+                        {themeBusy ? "Recherche…" : "Proposer avec l’IA"}
+                      </button>
+                    </div>
+                    <label className="field">
+                      <span>
+                        {skill === "speaking"
+                          ? "Sujet ou situation d’examen"
+                          : "Thème ou objectif personnalisé"}
+                      </span>
+                      <input
+                        value={theme}
+                        onChange={(e) => setTheme(e.target.value)}
+                        onBlur={(e) => rememberRecentTheme(e.target.value)}
+                        placeholder="Ex. demander un changement d’horaire au travail…"
+                      />
+                    </label>
+                    <div className="theme-group">
+                      <small>Thèmes fréquents</small>
+                      <div>
+                        {(skill === "speaking"
+                          ? speakingThemes(exam, task)
+                          : commonThemes[skill]
+                        ).map((item) => (
                           <button
                             key={item}
                             className={theme === item ? "active" : ""}
@@ -1047,21 +1799,39 @@ export default function LessonCreator() {
                         ))}
                       </div>
                     </div>
-                  )}
-                  {recentThemes.length > 0 && (
-                    <div className="theme-group recent">
-                      <small>Sujets récents</small>
-                      <div>
-                        {recentThemes.slice(0, 5).map((item) => (
-                          <button key={item} onClick={() => selectTheme(item)}>
-                            {item}
-                          </button>
-                        ))}
+                    {aiThemes.length > 0 && (
+                      <div className="theme-group ai">
+                        <small>Suggestions de l’IA</small>
+                        <div>
+                          {aiThemes.map((item) => (
+                            <button
+                              key={item}
+                              className={theme === item ? "active" : ""}
+                              onClick={() => selectTheme(item)}
+                            >
+                              {item}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </section>
-              )}
+                    )}
+                    {recentThemes.length > 0 && (
+                      <div className="theme-group recent">
+                        <small>Sujets récents</small>
+                        <div>
+                          {recentThemes.slice(0, 5).map((item) => (
+                            <button
+                              key={item}
+                              onClick={() => selectTheme(item)}
+                            >
+                              {item}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
               {(source === "rfi" ||
                 source === "youtube" ||
                 source === "website") && (
@@ -1142,157 +1912,109 @@ export default function LessonCreator() {
                   </label>
                 </>
               )}
+              {skill !== "writing" &&
+                skill !== "speaking" &&
+                !isCompetencyExam &&
+                !isSourceClip &&
+                !(
+                  skill === "reading" &&
+                  source === "ai" &&
+                  readingOptions.format === "exam"
+                ) && (
+                  <>
+                    <label className="generation-toggle">
+                      <input
+                        type="checkbox"
+                        checked={
+                          skill === "reading" && source === "ai" ? true : quiz
+                        }
+                        disabled={skill === "reading" && source === "ai"}
+                        onChange={(e) => setQuiz(e.target.checked)}
+                      />
+                      <span>
+                        <Sparkles size={18} />
+                        <span>
+                          <b>Analyse et quiz complets</b>
+                          <small>
+                            Vocabulaire enrichi, connecteurs, QCM chronologiques
+                            et pièges expliqués
+                          </small>
+                        </span>
+                      </span>
+                    </label>
+                    {(quiz || (skill === "reading" && source === "ai")) && (
+                      <div className="field" style={{ marginTop: "0.5rem" }}>
+                        <span>Profondeur du quiz</span>
+                        <div className="segmented">
+                          <button
+                            type="button"
+                            className={quizDepth === "auto" ? "active" : ""}
+                            onClick={() => setQuizDepth("auto")}
+                          >
+                            Adaptée à la durée
+                          </button>
+                          <button
+                            type="button"
+                            className={quizDepth === "compact" ? "active" : ""}
+                            onClick={() => setQuizDepth("compact")}
+                          >
+                            Rapide (5 QCM)
+                          </button>
+                          <button
+                            type="button"
+                            className={quizDepth === "full" ? "active" : ""}
+                            onClick={() => setQuizDepth("full")}
+                          >
+                            Approfondi (15 QCM)
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               <ErrorMessage message={error} />
+              {skill === "reading" &&
+                source === "ai" &&
+                readingOptions.format === "exam" &&
+                !busy && (
+                  <button
+                    className="revision-text-button"
+                    type="button"
+                    onClick={() => {
+                      examGeneration.reset();
+                      setManualPrompt("");
+                      setManualResponse("");
+                      setError("");
+                    }}
+                  >
+                    Préparer une nouvelle série
+                  </button>
+                )}
             </div>
           )}
           {step === 3 && (
             <div className="creator-section creator-review">
-              <div className="creator-summary">
-                <span className="creator-icon">
-                  <Sparkles size={22} />
-                </span>
-                <div className="creator-summary-content">
-                  <span className="eyebrow">PRÊT À CRÉER</span>
-                  <h3>
-                    {labels[skill].title} · {level}
-                  </h3>
-                  {skill === "speaking" ? (
-                    <div className="creator-summary-meta">
-                      <div>
-                        <small>Examen / parcours</small>
-                        <b>{speakingExamLabel}</b>
-                      </div>
-                      <div>
-                        <small>Épreuve sélectionnée</small>
-                        <b>{speakingTaskLabel}</b>
-                      </div>
-                      <div>
-                        <small>Niveau visé</small>
-                        <b>{level}</b>
-                      </div>
-                      <div className="creator-summary-topic">
-                        <small>Sujet</small>
-                        <b>
-                          {source === "ai"
-                            ? theme
-                            : source === "upload"
-                              ? file?.name
-                              : source === "text"
-                                ? title || "Texte importé"
-                                : url}
-                        </b>
-                      </div>
-                    </div>
-                  ) : skill === "listening" ? (
-                    <div className="creator-summary-meta">
-                      <div>
-                        <small>Examen / parcours</small>
-                        <b>{examLabel}</b>
-                      </div>
-                      <div>
-                        <small>Format de cette leçon</small>
-                        <b>
-                          {quiz
-                            ? `Quiz d’écoute · ${quizDepth === "full" ? "15" : quizDepth === "compact" ? "5" : "adaptatif"} QCM`
-                            : "Écoute sans quiz"}
-                        </b>
-                      </div>
-                      <div>
-                        <small>Niveau visé</small>
-                        <b>{level}</b>
-                      </div>
-                      <div className="creator-summary-topic">
-                        <small>Document</small>
-                        <b>
-                          {source === "rfi"
-                            ? "Article RFI · titre et transcription récupérés à l’import"
-                            : source === "upload"
-                              ? file?.name || "Audio importé"
-                              : source === "text"
-                                ? title || "Transcription importée"
-                                : theme}
-                        </b>
-                      </div>
-                    </div>
-                  ) : (
-                    <p>
-                      {source === "ai"
-                        ? theme
-                        : source === "upload"
-                          ? file?.name
-                          : source === "text"
-                            ? title || "Texte importé"
-                            : url}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {skill !== "writing" && skill !== "speaking" && (
-                <>
-                  <label className="generation-toggle">
-                    <input
-                      type="checkbox"
-                      checked={quiz}
-                      onChange={(e) => setQuiz(e.target.checked)}
-                    />
-                    <span>
-                      <Sparkles size={18} />
-                      <span>
-                        <b>Analyse et quiz complets</b>
-                        <small>
-                          Vocabulaire enrichi, connecteurs, QCM chronologiques
-                          et pièges expliqués
-                        </small>
-                      </span>
-                    </span>
-                  </label>
-                  {quiz && (
-                    <div className="field" style={{ marginTop: "0.5rem" }}>
-                      <span>Profondeur du quiz</span>
-                      <div className="segmented">
-                        <button
-                          type="button"
-                          className={quizDepth === "auto" ? "active" : ""}
-                          onClick={() => setQuizDepth("auto")}
-                        >
-                          Adaptée à la durée
-                        </button>
-                        <button
-                          type="button"
-                          className={quizDepth === "compact" ? "active" : ""}
-                          onClick={() => setQuizDepth("compact")}
-                        >
-                          Rapide (5 QCM)
-                        </button>
-                        <button
-                          type="button"
-                          className={quizDepth === "full" ? "active" : ""}
-                          onClick={() => setQuizDepth("full")}
-                        >
-                          Approfondi (15 QCM)
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="creator-output-list">
-                <span>
-                  <Check size={15} /> Contenu structuré et calibré au niveau{" "}
-                  {level}
-                </span>
-                <span>
-                  <Check size={15} /> Minuteur de préparation et d’expression
-                </span>
-                <span>
-                  <Check size={15} />{" "}
-                  {skill === "speaking"
-                    ? `Simulation ${speakingExamLabel} · ${speakingTaskLabel}`
-                    : skill === "writing"
-                      ? "Correction détaillée après votre réponse"
-                      : "Quiz avec preuve et analyse des pièges"}
-                </span>
-              </div>
+              <CreationSummary
+                title={labels[skill].title}
+                level={level}
+                progressive={isFullExam}
+                choices={choices}
+                topic={summaryTopic}
+                instructions={instructions}
+                onEdit={setStep}
+                disabled={busy}
+              />
+              {skill === "reading" &&
+                source === "ai" &&
+                readingOptions.format === "exam" && (
+                  <p className="small" role="status">
+                    {examGeneration.progress
+                      ? `Questions vérifiées : ${examGeneration.progress.questionsCompleted}/${examGeneration.progress.questionsTotal} · unités de lecture : ${examGeneration.progress.completed}/${examGeneration.progress.total}. `
+                      : ""}
+                    Documents variés · quatre choix · survol et menu des mots
+                    disponibles · pratique ou simulation après création.
+                  </p>
+                )}
               {busy && (
                 <div className="creator-generation-status">
                   <LoaderCircle className="spin" size={18} />
@@ -1317,8 +2039,13 @@ export default function LessonCreator() {
           )}
         </div>
         <footer className="lesson-creator-footer">
+          <span className={wizardStyles.footerContext}>
+            <SkillIcon size={16} /> {labels[skill].title}
+            <small>{step}/3</small>
+          </span>
           <button
             className="button"
+            disabled={busy}
             onClick={() => (step === 1 ? setOpen(false) : setStep(step - 1))}
           >
             {step > 1 && <ChevronLeft size={16} />}{" "}
@@ -1345,7 +2072,11 @@ export default function LessonCreator() {
                   <LoaderCircle className="spin" size={16} /> Création en cours…
                 </>
               ) : manualPrompt ? (
-                "Valider et enregistrer"
+                skill === "reading" && readingOptions.format === "exam" ? (
+                  "Valider ce lot et continuer"
+                ) : (
+                  "Valider et enregistrer"
+                )
               ) : (
                 "Créer la leçon"
               )}

@@ -22,6 +22,7 @@ import {
   ChevronDown,
   Sun,
   Moon,
+  ScanText,
 } from "lucide-react";
 export default function Navbar() {
   const path = usePathname();
@@ -83,6 +84,7 @@ export default function Navbar() {
       <nav>
         <div className="nav-label">AUJOURD’HUI</div>
         <Link href="/" className={`nav-link ${path === "/" ? "active" : ""}`}><LayoutDashboard size={19} /><span>Tableau de bord</span><ChevronRight className="nav-arrow" size={14} /></Link>
+        <Link href="/exams" className={`nav-link ${path.startsWith("/exams") ? "active" : ""}`}><CalendarCheck size={19} /><span>Examens et résultats</span><ChevronRight className="nav-arrow" size={14} /></Link>
 
         <div className="nav-label nav-label-section">APPRENDRE</div>
         {[
@@ -91,6 +93,7 @@ export default function Navbar() {
           { href: "/daily-french", name: "Daily French", icon: MessageCircleMore },
           { href: "/vocabulary", name: "Vocabulaire", icon: Languages },
           { href: "/grammar", name: "Grammaire", icon: SpellCheck },
+          { href: "/text-analysis", name: "Analyse de texte", icon: ScanText },
         ].map(({ href, name, icon: Icon }) => (
           <Link key={href} href={href} className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}>
             <Icon size={19} /><span>{name}</span><ChevronRight className="nav-arrow" size={14} />

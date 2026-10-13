@@ -3,12 +3,17 @@ import SkillLibrary from "@/components/SkillLibrary";
 import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import { BookMarked, BrainCircuit, Quote, ScanText } from "lucide-react";
 import { examFormatFromTags } from "@/lib/library-search";
+import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 export const dynamic = "force-dynamic";
 export default async function Reading() {
   const lessons = await db.lesson.findMany({
     where: { rawText: { not: "" }, primarySkill: "reading" },
     orderBy: { createdAt: "desc" },
   });
+  const examItems = await getExamLibraryItems("reading");
+  const ordinaryLessons = lessons.filter(
+    (lesson) => !examItems.some((item) => item.id === lesson.id),
+  );
   return (
     <>
       <section className="skill-landing-hero reading-hero">
@@ -16,13 +21,14 @@ export default async function Reading() {
           <span className="eyebrow">02 · COMPRÉHENSION ÉCRITE</span>
           <h1>Lire avec une méthode.</h1>
           <p>
-            Générez ou importez un texte, puis travaillez l’idée principale, les
-            détails, les inférences et l’intention de l’auteur.
+            Explorez un texte en profondeur ou entraînez-vous au format TCF/TEF
+            avec des documents variés, des tâches ciblées et des examens
+            complets.
           </p>
           <div className="row">
             <CreateLessonButton skill="reading" />
             <span className="small muted">
-              Texte original · Article importé · RFI
+              Lecture approfondie · Format examen · Article importé
             </span>
           </div>
         </div>
@@ -42,32 +48,40 @@ export default async function Reading() {
           </div>
         </div>
       </section>
-      {lessons.length ? (
+      {lessons.length || examItems.length ? (
         <SkillLibrary
           skill="reading"
-          totalLabel={`texte${lessons.length !== 1 ? "s" : ""}`}
-          items={lessons.map((lesson) => ({
-            id: lesson.id,
-            title: lesson.title,
-            href: `/study/${lesson.id}?mode=reading`,
-            label:
-              lesson.sourceType === "text"
-                ? "Texte original"
-                : lesson.sourceType.toUpperCase(),
-            exam: examFormatFromTags(lesson.tagsJson) || "Format non indiqué",
-            level: lesson.cefrLevel,
-            detail:
-              lesson.analysisStatus === "ready"
-                ? "Prêt à étudier"
-                : "Prêt pour l’analyse",
-            createdAt: lesson.createdAt,
-          }))}
+          totalLabel="textes et épreuves"
+          items={[
+            ...examSkillItems(examItems),
+            ...ordinaryLessons.map((lesson) => ({
+              id: lesson.id,
+              title: lesson.title,
+              href: `/study/${lesson.id}?mode=reading`,
+              label:
+                lesson.sourceType === "generated-reading-exam"
+                  ? "Format examen"
+                  : lesson.sourceType === "text"
+                    ? "Texte original"
+                    : lesson.sourceType.toUpperCase(),
+              exam: examFormatFromTags(lesson.tagsJson) || "Format non indiqué",
+              level: lesson.cefrLevel,
+              detail:
+                lesson.analysisStatus === "ready"
+                  ? "Prêt à étudier"
+                  : "Prêt pour l’analyse",
+              createdAt: lesson.createdAt,
+            })),
+          ]}
         />
       ) : (
         <section className="skill-library" style={{ marginTop: 28 }}>
           <div className="empty">
             <h3>Votre bibliothèque commence ici</h3>
-            <p>Générez un texte long ou importez un article français.</p>
+            <p>
+              Créez une lecture approfondie, une série TCF/TEF ou importez un
+              article français.
+            </p>
             <CreateLessonButton skill="reading" className="button" />
           </div>
         </section>

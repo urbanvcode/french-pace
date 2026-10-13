@@ -3,22 +3,32 @@
   width: min(720px, calc(100vw - 32px));
   max-height: min(90dvh, 900px);
   padding: 0;
+  overflow: hidden;
   border: 1px solid var(--green);
   border-radius: 24px;
   background: #fff;
   color:var(--green);
   box-shadow: 0 30px 100px #132f3540;
 }
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
 .dialog::backdrop {
   background: #17342d70;
   backdrop-filter: blur(7px);
 }
 .shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   background:
     radial-gradient(ellipse at top left, #edf6ef, transparent 48%), white;
 }
 .top {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   padding: 17px 25px;
@@ -46,7 +56,32 @@
   cursor: pointer;
 }
 .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 26px 30px;
+  scrollbar-color: #b9cfc1 transparent;
+  scrollbar-width: thin;
+}
+.body::-webkit-scrollbar {
+  width: 8px;
+}
+.body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #b9cfc1;
+  background-clip: padding-box;
+}
+.body::-webkit-scrollbar-thumb:hover {
+  background: #8eae9a;
+  background-clip: padding-box;
+}
+.body::-webkit-scrollbar-button {
+  display: none;
 }
 .badges {
   display: flex;
@@ -207,8 +242,7 @@
   white-space: nowrap;
 }
 .footer {
-  position: sticky;
-  bottom: 0;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -322,6 +356,17 @@
 }
 :global(html[data-theme="dark"]) .shell {
   background: var(--paper);
+}
+:global(html[data-theme="dark"]) .body {
+  scrollbar-color: #61776a transparent;
+}
+:global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb {
+  background: #61776a;
+  background-clip: padding-box;
+}
+:global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb:hover {
+  background: #829b8b;
+  background-clip: padding-box;
 }
 :global(html[data-theme="dark"]) .top {
   border-bottom-color: var(--line);

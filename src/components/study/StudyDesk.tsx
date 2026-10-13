@@ -1,4 +1,6 @@
 "use client";
+
+import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client";
@@ -692,7 +694,7 @@ export default function StudyDesk({
                   </span>
                   <label className="row small study-speed-control">
                     Vitesse
-                    <select
+                    <VisualSelect
                       aria-label="Vitesse de lecture audio"
                       value={speed}
                       onChange={(e) => {
@@ -706,7 +708,7 @@ export default function StudyDesk({
                           {s}×
                         </option>
                       ))}
-                    </select>
+                    </VisualSelect>
                   </label>
                 </div>
               </div>
