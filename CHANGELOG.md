@@ -2,11 +2,19 @@
 
 Record every user-visible change here, newest first, under the version shown in the app footer. Give each fix or feature its own concise bullet so development builds have useful patch notes. Copy the relevant entries into GitHub release notes when publishing a release.
 
+## 1.5.3+2 — 2026-10-14
+
+- Backfill the changes bundled between the `1.1.1` and `1.5.3` Git tags from project notes and the code diff; clarify that no intermediate releases were tagged.
+
 ## 1.5.3+1 — 2026-10-14
 
 - Establish per-update patch notes and a release checklist so future changes remain visible between major releases.
 
 ## 1.5.3 — 2026-10-14
+
+The work below was delivered together in `v1.5.3`. Git has no separate release tags or commits for versions `1.2`, `1.3`, or `1.4`, so the changes cannot be attributed to those versions reliably.
+
+### Revision and activity practice
 
 - Redesign revision activity cards and list rows with consistent card sizing, compact rows, and newest activity first.
 - Show activity attempt and completion dates, missed-activity counts, and a shortcut to the latest correction report.
@@ -14,9 +22,26 @@ Record every user-visible change here, newest first, under the version shown in 
 - Give writing evaluations a clearer report layout, highlighted corrections, and stronger checks against unsupported AI feedback.
 - Add reading activities to revision with six to eight multiple-choice questions in the app's one-question-at-a-time quiz layout.
 - Improve reading quiz correction feedback, answer variation, and word actions inside options while preserving whole-option selection.
+
+### Planning and lesson creation
+
+- Rebuild schedule generation around six competencies, timed activities, progressive levels, and spaced grammar and vocabulary recall.
+- Generate schedules in validated batches, show progress, and preview regeneration before applying it while preserving completed work and notes.
+- Improve activity handoff into practice and the lesson creator, including clearer options for writing and reading tasks.
+
+### Grammar, vocabulary, and text study
+
 - Refine grammar lesson dialogs with a compact header and app-styled scrolling.
 - Open vocabulary series and word cards in a cleaner flow, without stacked dialog windows.
-- Expand schedule generation, lesson creation, vocabulary tools, and data controls, with reliability and accessibility fixes across the app.
+- Expand vocabulary cards with synonyms, antonyms, word-family previews, and explicit saving of derived words.
+- Add resumable vocabulary-card refresh, versioned content, and progress feedback without replacing saved learning status.
+- Improve vocabulary search, collection filters, table browsing, and word-form analysis.
+- Add a text-analysis workspace for working through passages, word lookups, and saved vocabulary.
+
+### Reliability and controls
+
+- Apply feature-specific AI reasoning settings and validate more generated content before saving or grading it.
+- Expand data controls and fix reliability and accessibility issues across the app.
 
 ## 1.1.1+88 — 2026-10-06
 
