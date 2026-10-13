@@ -2,6 +2,10 @@
 
 Record every user-visible change here, newest first, under the version shown in the app footer. Give each fix or feature its own concise bullet so development builds have useful patch notes. Copy the relevant entries into GitHub release notes when publishing a release.
 
+## 1.5.3+3 — 2026-10-14
+
+- Add a repository security policy with a private reporting path and a public-release security checklist.
+
 ## 1.5.3+2 — 2026-10-14
 
 - Backfill the changes bundled between the `1.1.1` and `1.5.3` Git tags from project notes and the code diff; clarify that no intermediate releases were tagged.
