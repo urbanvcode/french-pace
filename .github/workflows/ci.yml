@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx prisma db push
+      - run: npm run db:seed
       - run: npm audit --audit-level=low
       - run: npm run typecheck
       - run: npm run build

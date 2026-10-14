@@ -2,6 +2,10 @@
 
 Record every user-visible change here, newest first, under the version shown in the app footer. Give each fix or feature its own concise bullet so development builds have useful patch notes. Copy the relevant entries into GitHub release notes when publishing a release.
 
+## 1.5.6 — 2026-10-14
+
+- Seed the sample lesson in CI before API tests so clean installations exercise the same connector-saving workflow as a prepared local app.
+
 ## 1.5.5 — 2026-10-14
 
 - Fix fresh-install type checking by importing component model types from the generated FrenchPrep Prisma client, and guard a nullable hovered word in the study view.
