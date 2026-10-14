@@ -2,6 +2,13 @@
 
 Record every user-visible change here, newest first, under the version shown in the app footer. Give each fix or feature its own concise bullet so development builds have useful patch notes. Copy the relevant entries into GitHub release notes when publishing a release.
 
+## 1.5.4 — 2026-10-14
+
+- Update Next.js, the MCP SDK, Sharp, and source-map-js to patched dependency versions; the lockfile now passes `npm audit` with no known vulnerabilities.
+- Add read-only continuous integration for dependency auditing, type checking, building, and the unit/API test suite.
+- Clarify that a public source repository does not make the local, single-user server safe to host publicly.
+- Exclude local demo logs from future commits and audit tracked history for credentials before publication.
+
 ## 1.5.3+3 — 2026-10-14
 
 - Add a repository security policy with a private reporting path and a public-release security checklist.

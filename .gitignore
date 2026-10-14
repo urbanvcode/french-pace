@@ -13,6 +13,7 @@ playwright-report/
 /dev.db*
 /src/generated/prisma/
 /.codex-next-dev.*.log
+/.codex-demo.*.log
 /dictionary-popup-desktop.png
 /easy-news-digest-*-review.png
 

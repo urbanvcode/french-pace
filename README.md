@@ -4,6 +4,8 @@
 
 FrenchPrep is an independent study tool. It is not affiliated with the TCF or TEF administrators, and its practice results are not official scores or proof of immigration eligibility.
 
+This repository can be shared publicly as source code, but the app is designed to run locally for one learner. Do not expose the running server to the internet without adding authentication, per-user data isolation, request limits, and deployment-specific storage. Keep `.env.local`, SQLite databases, downloaded media, and personal study content out of Git.
+
 <p align="center"><a href="docs/media/frenchprep-feature-tour.mp4"><strong>▶ Watch the feature tour (MP4)</strong></a></p>
 
 <p align="center">
