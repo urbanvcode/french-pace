@@ -16,4 +16,4 @@ We will review reports, confirm receipt, and coordinate a fix and disclosure wit
 
 ## Before making this repository public
 
-Enable GitHub **private vulnerability reporting** in the repository's Advanced Security settings, then confirm that the **Report a vulnerability** button appears on the Advisories page. Review the repository for credentials, personal data, local files, and generated artifacts before changing its visibility.
+Review the repository for credentials, personal data, local files, and generated artifacts before changing its visibility. GitHub only offers **private vulnerability reporting** for public repositories, so enable it in Advanced Security immediately after making the repository public and confirm that the **Report a vulnerability** button appears on the Advisories page.
