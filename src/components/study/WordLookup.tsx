@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { VocabularyItem } from "@prisma/client";
+import type { VocabularyItem } from "@prisma/client-frenchprep-v4";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { ErrorMessage, post } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";

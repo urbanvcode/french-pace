@@ -2,7 +2,7 @@
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 
 import { useEffect, useRef, useState } from "react";
-import type { QuizQuestion, QuizAttempt } from "@prisma/client";
+import type { QuizQuestion, QuizAttempt } from "@prisma/client-frenchprep-v4";
 import {
   ArrowLeft,
   ArrowRight,

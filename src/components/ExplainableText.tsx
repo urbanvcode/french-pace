@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { VocabularyItem } from "@prisma/client";
+import type { VocabularyItem } from "@prisma/client-frenchprep-v4";
 import { ErrorMessage, ManualExchange, post } from "./ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { sessionAIKey, withSessionAI } from "@/lib/session-ai-cache";

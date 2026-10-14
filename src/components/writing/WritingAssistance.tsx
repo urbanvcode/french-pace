@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
-import type { WritingPrompt } from "@prisma/client";
+import type { WritingPrompt } from "@prisma/client-frenchprep-v4";
 import {
   assistResultSchema,
   assistCopyText,

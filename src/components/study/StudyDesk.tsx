@@ -3,7 +3,7 @@
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client";
+import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client-frenchprep-v4";
 import {
   AudioLines,
   BookmarkPlus,
@@ -944,7 +944,7 @@ export default function StudyDesk({
                         }
                         targetWord={
                           hoveredPassageTerm?.sentenceId === s.id
-                            ? hoveredPassageTerm.word
+                            ? hoveredPassageTerm?.word
                             : undefined
                         }
                         connectors={allMergedConnectors}
