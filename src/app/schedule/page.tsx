@@ -4,6 +4,7 @@ import ScheduleView from "@/components/schedule/ScheduleView";
 export const dynamic = "force-dynamic";
 export default async function SchedulePage() {
   const schedules = await db.studySchedule.findMany({
+    where: { track: { not: "on_demand" } },
     orderBy: { createdAt: "desc" },
     include: { days: { orderBy: { dateKey: "asc" } } },
   });

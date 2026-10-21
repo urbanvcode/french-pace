@@ -1,3 +1,5 @@
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 export type WordForm = {
   form: string;
   canonical: string;
@@ -21,7 +23,7 @@ export default function WordFormAnalysis({ analysis }: { analysis: WordForm }) {
     /(?:1re|2e|3e) personne du (?:singulier|pluriel)/g,
     (person) => `avec « ${persons[person]} »`,
   );
-  return (
+  return formatQuotedNodes((
     <div
       className="word-popover-form-analysis"
       aria-label="Analyse de la forme cliquée"
@@ -40,5 +42,5 @@ export default function WordFormAnalysis({ analysis }: { analysis: WordForm }) {
       </small>
       <small>{label.charAt(0).toLocaleUpperCase("fr") + label.slice(1)}</small>
     </div>
-  );
+  ));
 }

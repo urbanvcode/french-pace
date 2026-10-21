@@ -10,12 +10,14 @@ export default function PracticeAudioButton({
   language = "fr",
   accessibleLabel,
   large = false,
+  buttonClassName,
 }: {
   text: string;
   label?: string;
   language?: "fr" | "en";
   accessibleLabel?: string;
   large?: boolean;
+  buttonClassName?: string;
 }) {
   const [phase, setPhase] = useState<"idle" | "loading" | "playing">("idle");
   const [error, setError] = useState("");
@@ -24,7 +26,7 @@ export default function PracticeAudioButton({
     <span className={`${s.control} practice-audio-control`}>
       <button
         type="button"
-        className={`${s.button} ${large ? s.largeButton : ""}`}
+        className={buttonClassName || `${s.button} ${large ? s.largeButton : ""}`}
         aria-label={
           phase === "playing"
             ? `Arrêter : ${text}`

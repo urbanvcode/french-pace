@@ -15,7 +15,8 @@ import {
 } from "../src/lib/audioCacheManager";
 
 test("Audio settings has valid default configuration", () => {
-  assert.equal(DEFAULT_AUDIO_SETTINGS.engine, "piper");
+  assert.equal(DEFAULT_AUDIO_SETTINGS.engine, "edge");
+  assert.equal(DEFAULT_AUDIO_SETTINGS.voice, "fr-FR-RemyMultilingualNeural");
   assert.equal(DEFAULT_AUDIO_SETTINGS.speed, 1.0);
   assert.ok(DEFAULT_AUDIO_SETTINGS.voice.length > 0);
 });

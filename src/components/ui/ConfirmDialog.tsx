@@ -1,4 +1,5 @@
 "use client";
+import QuotedText from "@/components/ui/QuotedText";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -54,11 +55,19 @@ function ConfirmDialog({
         aria-describedby="app-confirm-message"
       >
         <div className="app-confirm-icon" aria-hidden="true">
-          {request.destructive ? <AlertTriangle size={21} /> : <Check size={21} />}
+          {request.destructive ? (
+            <AlertTriangle size={21} />
+          ) : (
+            <Check size={21} />
+          )}
         </div>
         <span className="eyebrow">CONFIRMATION</span>
-        <h2 id="app-confirm-title">{request.title}</h2>
-        <p id="app-confirm-message">{request.message}</p>
+        <h2 id="app-confirm-title">
+          <QuotedText text={request.title} />
+        </h2>
+        <p id="app-confirm-message">
+          <QuotedText text={request.message} />
+        </p>
         <div className="app-confirm-actions">
           <button
             ref={cancelRef}

@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import VisualOptions from "@/components/ui/VisualOptions";
 import PracticeFormatIcon from "@/components/PracticeFormatIcon";
 import { Target, Layers } from "lucide-react";
@@ -17,7 +19,7 @@ export default function PracticeTargetControls({
   onFormat: (value: string) => void;
   onFocus: (value: string) => void;
 }) {
-  return (
+  return formatQuotedNodes((
     <div className="panel stack" style={{ padding: 18 }}>
       <div className="row gap-sm">
         <Target size={18} />
@@ -54,5 +56,5 @@ export default function PracticeTargetControls({
         types. Le point ciblé s’applique à vos mots ou notions sélectionnés.
       </p>
     </div>
-  );
+  ));
 }

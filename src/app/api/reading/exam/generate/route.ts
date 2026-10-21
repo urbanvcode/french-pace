@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -16,7 +17,7 @@ import {
   type UnitPlan,
 } from "@/lib/reading-exam";
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -262,3 +263,5 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Compréhension écrite", queuedPOST);

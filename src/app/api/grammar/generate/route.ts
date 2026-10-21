@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/generated-content";
 import { failure, jsonBody } from "@/lib/http";
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -44,7 +45,8 @@ export async function POST(req: Request) {
     const attempts = b.response || b.provider === "manual" ? 1 : 2;
     for (let attempt = 0; attempt < attempts; attempt++) {
       const rawContent =
-        b.response ?? (await generate(b.provider, attemptPrompt, { task: "study-content" }));
+        b.response ??
+        (await generate(b.provider, attemptPrompt, { task: "study-content" }));
       let generatedContent: unknown;
       try {
         generatedContent = parseJson(rawContent);
@@ -118,3 +120,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Leçon de grammaire", queuedPOST);

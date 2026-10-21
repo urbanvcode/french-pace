@@ -1,5 +1,8 @@
 "use client";
+import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState, type RefObject } from "react";
+
+import WritingSuggestions from "./writing/WritingSuggestions";
 
 const letters = [
   "à",
@@ -23,6 +26,8 @@ export default function AccentKeyboard({
   scope,
   onInsert,
   disabled,
+  suggestionsKey,
+  suggestionContext,
 }: {
   scope: RefObject<HTMLElement | null>;
   onInsert: (
@@ -30,6 +35,8 @@ export default function AccentKeyboard({
     field: HTMLInputElement | HTMLTextAreaElement,
   ) => void;
   disabled?: boolean;
+  suggestionsKey?: string;
+  suggestionContext?: WritingActivityContext;
 }) {
   const active = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [uppercase, setUppercase] = useState(false);
@@ -102,6 +109,15 @@ export default function AccentKeyboard({
           </button>
         );
       })}
+      {suggestionsKey && (
+        <WritingSuggestions
+          scope={scope}
+          editorKey={suggestionsKey}
+          activity={suggestionContext}
+          disabled={disabled}
+          onInsert={onInsert}
+        />
+      )}
     </div>
   );
 }

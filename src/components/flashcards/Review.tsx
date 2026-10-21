@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Eye, Keyboard, RotateCcw } from "lucide-react";
 import { post, ErrorMessage } from "../ui";
@@ -40,7 +42,7 @@ export default function Review({ cards }: { cards: ReviewCard[] }) {
     }
   }
   if (!card)
-    return (
+    return formatQuotedNodes((
       <div className="empty review-complete">
         <CheckCircle2 size={35}/><span className="eyebrow">SESSION TERMINÉE</span>
         <h2>
@@ -57,8 +59,8 @@ export default function Review({ cards }: { cards: ReviewCard[] }) {
           Explorer les leçons
         </a>
       </div>
-    );
-  return (
+    ));
+  return formatQuotedNodes((
     <>
       <div className="review-session-head">
         <span>Rappelez-vous d’abord. Vérifiez ensuite.</span>
@@ -112,5 +114,5 @@ export default function Review({ cards }: { cards: ReviewCard[] }) {
       <ErrorMessage message={error} />
       <p className="keyboard-hint"><Keyboard size={14}/> Espace pour retourner · 1–4 pour répondre</p>
     </>
-  );
+  ));
 }

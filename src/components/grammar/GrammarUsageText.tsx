@@ -19,6 +19,33 @@ export default function GrammarUsageText({
   corrections?: string[];
   contextText?: string;
 }) {
+  const quotedParts = text.split(/(«\s*[^«»]*?\S\s*»|<<\s*[^<>]*?\S\s*>>)/u);
+  if (quotedParts.length > 1)
+    return (
+      <span className="grammar-usage-text">
+        {quotedParts.filter(Boolean).map((part, index) => {
+          const quoted = part.startsWith("«") || part.startsWith("<<");
+          const clean = quoted
+            ? part.replace(/^(?:«|<<)\s*|\s*(?:»|>>)$/g, "")
+            : part;
+          const content = (
+            <GrammarUsageText
+              text={clean}
+              highlights={highlights}
+              corrections={corrections}
+              contextText={contextText || text}
+            />
+          );
+          return quoted ? (
+            <strong key={index} className="inline-quoted-term">
+              {content}
+            </strong>
+          ) : (
+            <Fragment key={index}>{content}</Fragment>
+          );
+        })}
+      </span>
+    );
   // Legacy lessons retain useful connector emphasis without guessing sentiment
   // from arbitrary words such as "cause" or "grâce" in isolation.
   const defaults: Highlight[] = [

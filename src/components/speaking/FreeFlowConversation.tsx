@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useState, useRef, useEffect } from "react";
@@ -471,7 +473,20 @@ export default function FreeFlowConversation({
   const [isPlayingAudioId, setIsPlayingAudioId] = useState<string | null>(null);
   const [autoPlayReply, setAutoPlayReply] = useState(true);
   const [showEnglishTranslations, setShowEnglishTranslations] = useState(false);
-  const [textInput, setTextInput] = useState("");
+  const [textInput, setTextInputState] = useState("");
+  function setTextInput(value: string) {
+    setTextInputState(value);
+    if (activeSessionId) try {
+      localStorage.setItem(`${sessionStorageKey}:input:${activeSessionId}`, value);
+    } catch {}
+  }
+  useEffect(() => {
+    if (!activeSessionId) return;
+    try {
+      localStorage.setItem(`${sessionStorageKey}:active`, activeSessionId);
+      setTextInputState(localStorage.getItem(`${sessionStorageKey}:input:${activeSessionId}`) || "");
+    } catch {}
+  }, [activeSessionId, sessionStorageKey]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [practiceSuggestions, setPracticeSuggestions] = useState<
     PracticeSuggestion[]
@@ -887,7 +902,8 @@ export default function FreeFlowConversation({
         if (unique.length > 0) {
           setSessions(unique);
           localStorage.setItem(sessionStorageKey, JSON.stringify(unique));
-          const first = unique[0];
+          const selectedId = localStorage.getItem(`${sessionStorageKey}:active`);
+          const first = unique.find((session) => session.id === selectedId) || unique[0];
           setActiveSessionId(first.id);
           setLevel(first.level || targetLevel);
           setTopic(first.topic || CONVERSATION_TOPICS[0]);
@@ -1607,7 +1623,7 @@ export default function FreeFlowConversation({
             : defaultSuggestionTags(taskMode)[index],
         }));
 
-  return (
+  return formatQuotedNodes((
     <div
       suppressHydrationWarning
       className={`${styles.workspace} speaking-chat-workspace${guidedLesson ? " lesson-conversation-mode" : ""}${showConversationHistory ? " with-history" : " no-history"}${showConversationCoach ? " with-coach" : " no-coach"}`}
@@ -3463,5 +3479,5 @@ export default function FreeFlowConversation({
         </div>
       )}
     </div>
-  );
+  ));
 }

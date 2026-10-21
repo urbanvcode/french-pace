@@ -1,17 +1,26 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { parseJson } from "@/lib/schemas";
 
 const quizSchema = z.object({
-  questionType: z.enum(["phrase_completion", "collocation", "preposition_choice", "best_reply", "register_choice", "paraphrase_choice", "error_detection"]),
+  questionType: z.enum([
+    "phrase_completion",
+    "collocation",
+    "preposition_choice",
+    "best_reply",
+    "register_choice",
+    "paraphrase_choice",
+    "error_detection",
+  ]),
   question: z.string().trim().min(5),
   options: z.array(z.string().trim()).length(4),
   correctIndex: z.number().int().min(0).max(3),
   explanation: z.string().trim().min(5),
 });
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -49,3 +58,5 @@ Retourne UNIQUEMENT du JSON valide au format :
     return failure(err);
   }
 }
+
+export const POST = withAIQueue("Quiz de vocabulaire", queuedPOST);

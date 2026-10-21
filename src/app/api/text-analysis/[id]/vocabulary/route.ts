@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { providers } from "@/lib/ai/client";
@@ -14,7 +15,7 @@ import { advanceCardJob, jobView, retryCardJob } from "@/lib/vocabulary-jobs";
 import { validateComplete, CARD_CONTENT_VERSION } from "@/lib/vocabulary-cards";
 export const maxDuration = 300;
 type Context = { params: Promise<{ id: string }> };
-export async function POST(req: Request, context: Context) {
+async function queuedPOST(req: Request, context: Context) {
   try {
     const body = z
       .object({
@@ -166,3 +167,5 @@ export async function POST(req: Request, context: Context) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Analyse de texte", queuedPOST);

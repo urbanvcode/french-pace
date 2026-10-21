@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import path from "node:path";
 import { mkdir, readFile } from "node:fs/promises";
@@ -20,7 +21,7 @@ import {
   type Plan,
 } from "@/lib/competency-exam";
 export const maxDuration = 300;
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -202,3 +203,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Préparation à l’examen", queuedPOST);

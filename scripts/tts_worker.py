@@ -6,6 +6,7 @@ import sys
 from tts_engine import run_chatterbox, run_edge, run_kokoro, run_piper, run_qwen
 
 if hasattr(sys.stdout, "reconfigure"):
+    sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
 
@@ -29,7 +30,7 @@ for line in sys.stdin:
         elif engine == "piper":
             run_piper(*common, request.get("device", "gpu"))
         elif engine == "edge":
-            run_edge(*common)
+            run_edge(*common, request.get("language", "fr"))
         elif engine in ("qwen-0.6b", "qwen-1.7b"):
             run_qwen(*common, request.get("device", "gpu"), engine)
         else:

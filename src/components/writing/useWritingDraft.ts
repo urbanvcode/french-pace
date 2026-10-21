@@ -28,7 +28,11 @@ export function useWritingDraft(promptId: string) {
       try {
         localStorage.setItem(
           recoveryKey,
-          JSON.stringify({ text: value, revision: revision.current }),
+          JSON.stringify({
+            text: value,
+            revision: revision.current,
+            baseText: saved.current,
+          }),
         );
       } catch {
         setError(
@@ -74,13 +78,16 @@ export function useWritingDraft(promptId: string) {
             );
             setError("");
           }
-          if (current.current === value)
-            try {
-              localStorage.setItem(
-                recoveryKey,
-                JSON.stringify({ text: value, revision: draft.revision }),
-              );
-            } catch {}
+          try {
+            localStorage.setItem(
+              recoveryKey,
+              JSON.stringify({
+                text: current.current,
+                revision: draft.revision,
+                baseText: value,
+              }),
+            );
+          } catch {}
         });
       queue.current = job;
       return job.catch((cause) => {
@@ -108,9 +115,14 @@ export function useWritingDraft(promptId: string) {
       })
       .then(({ draft }: { draft: Draft | null }) => {
         if (!live) return;
-        let browser: { text: string; revision?: number } | null = null;
+        let browser: {
+          text: string;
+          revision?: number;
+          baseText?: string;
+        } | null = null;
         try {
           browser = JSON.parse(localStorage.getItem(recoveryKey) || "null");
+          if (browser && typeof browser.text !== "string") browser = null;
           if (!browser) {
             const legacy = localStorage.getItem(
               `frenchprep:writing:${promptId}`,
@@ -120,14 +132,26 @@ export function useWritingDraft(promptId: string) {
         } catch {}
         revision.current = draft?.revision || 0;
         saved.current = draft?.text || "";
-        const initial = draft ? draft.text : browser?.text || "";
+        const canRestore =
+          browser &&
+          (!draft ||
+            browser.revision === draft.revision ||
+            browser.baseText === draft.text);
+        const initial =
+          canRestore && browser ? browser.text : draft?.text || "";
         current.current = initial;
         setValue(initial);
         setSnapshots(JSON.parse(draft?.snapshotsJson || "[]"));
-        if (draft && browser && browser.text !== draft.text)
+        if (draft && browser && browser.text !== draft.text && !canRestore)
           setRecovery(browser.text);
         setLoaded(true);
-        setStatus(draft ? "Enregistré avec cet exercice" : "Brouillon prêt");
+        setStatus(
+          initial !== saved.current
+            ? "Brouillon récupéré · enregistrement en cours"
+            : draft
+              ? "Enregistré avec cet exercice"
+              : "Brouillon prêt",
+        );
       })
       .catch((cause) => {
         if (live) {
@@ -148,6 +172,23 @@ export function useWritingDraft(promptId: string) {
     }, 700);
     return () => clearTimeout(timer);
   }, [text, loaded, persist]);
+  useEffect(() => {
+    if (!loaded) return;
+    const flush = () => {
+      if (current.current !== saved.current && !blocked.current)
+        void persist(current.current).catch(() => {});
+    };
+    const visibility = () => {
+      if (document.hidden) flush();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [loaded, persist]);
   async function replace(value: string) {
     await persist(current.current);
     await persist(value, true);

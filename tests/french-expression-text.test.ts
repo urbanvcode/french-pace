@@ -21,6 +21,24 @@ test("copied formatting is removed while French accents and whole expressions re
   );
 });
 
+test("avoir beau stays together for vocabulary lookup", () => {
+  const text = "On peut avoir beau essayer, cela ne suffit pas.";
+  const tokens = tokenizeExpressionText(text);
+  assert.ok(tokens.includes("avoir beau"));
+  assert.equal(tokens.join(""), text);
+});
+
+test("tel que and its agreement forms stay together for vocabulary lookup", () => {
+  for (const phrase of ["tel que", "telle que", "tels que", "telles que"]) {
+    const text = `Un exemple ${phrase} dans la phrase.`;
+    const tokens = tokenizeExpressionText(text);
+    assert.ok(tokens.includes(phrase));
+    assert.equal(tokens.join(""), text);
+  }
+  assert.ok(tokenizeExpressionText("Tels\u00a0que ceux-ci.").includes("Tels\u00a0que"));
+  assert.equal(tokenizeExpressionText("tel quelquefois").includes("tel que"), false);
+});
+
 test("useful short grammar words are lookup tokens, numbers and punctuation are not", () => {
   for (const word of ["donc", "mais", "car", "plus", "à", "Grâce à"])
     assert.ok(isFrenchLookupToken(word));

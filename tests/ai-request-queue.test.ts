@@ -1,0 +1,283 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { tmpdir } from "node:os";
+
+test("universal queue persists, pauses cooperatively, reuses checkpoints and stops individual or all operations", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "frenchprep-ai-queue-"));
+  const schema = path.join(dir, "schema.prisma");
+  const url = `file:${path.join(dir, "isolated.db").replaceAll("\\", "/")}`;
+  writeFileSync(path.join(dir, "isolated.db"), "");
+  writeFileSync(
+    schema,
+    readFileSync("prisma/schema.prisma", "utf8").replace("file:./dev.db", url),
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "node_modules/prisma/build/index.js",
+      "db",
+      "push",
+      "--schema",
+      schema,
+      "--skip-generate",
+    ],
+    { stdio: "pipe" },
+  );
+  process.env.FRENCHPREP_TEST_DATABASE_URL = url;
+  const { db } = await import("../src/lib/db");
+  // Reproduce a hot reload retaining the queue object from before maps were added.
+  const { AsyncLocalStorage } = await import("node:async_hooks");
+  Object.assign(globalThis, {
+    frenchprepAIQueue: {
+      token: "old-runtime",
+      scopes: new AsyncLocalStorage(),
+      owners: new AsyncLocalStorage(),
+      running: new Map(),
+      controllers: new Map(),
+      transport: false,
+      initialized: false,
+    },
+  });
+  const q = await import("../src/lib/ai/request-queue");
+  const wait = (ms = 30) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms));
+  async function until(check: () => Promise<boolean>) {
+    for (let i = 0; i < 200; i++) {
+      if (await check()) return;
+      await wait();
+    }
+    throw new Error("Queue condition timed out");
+  }
+  const request = (name: string) =>
+    new Request(`http://127.0.0.1:3000/api/test/${name}`, {
+      method: "POST",
+      body: JSON.stringify({ provider: "test" }),
+      headers: { "content-type": "application/json" },
+    });
+  try {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let began = false;
+    let calls = 0;
+    const handler = q.withAIQueue("Leçon", async () => {
+      const result = await q.queuedGeneration(
+        "test",
+        "lesson",
+        {},
+        async () => {
+          calls++;
+          began = true;
+          await gate;
+          return "saved lesson";
+        },
+      );
+      return Response.json({ result });
+    });
+    const first = handler(request("lesson"));
+    await until(async () => began);
+    const id = (await q.listAIQueueJobs())[0].id;
+    await q.changeAIQueue("pause", id);
+    release();
+    await until(
+      async () =>
+        (await q.listAIQueueJobs()).find((j) => j.id === id)?.status ===
+        "paused",
+    );
+    let secondRan = false;
+    const other = q.withAIQueue("Quiz", async () =>
+      Response.json({
+        result: await q.queuedGeneration("test", "quiz", {}, async () => {
+          secondRan = true;
+          return "quiz";
+        }),
+      }),
+    );
+    const second = other(request("quiz"));
+    await until(async () => secondRan);
+    assert.equal((await second).status, 200);
+    assert.equal(
+      (await q.listAIQueueJobs()).find((j) => j.id === id)?.status,
+      "paused",
+    );
+    await q.changeAIQueue("resume", id);
+    assert.equal((await first).status, 200);
+    assert.equal(calls, 1, "resume must not regenerate the provider response");
+    await q.setQueueAutoClose(true);
+    await db.$disconnect();
+    assert.equal((await q.queueSettings()).autoClose, true);
+    assert.ok(
+      (await q.listAIQueueJobs()).some(
+        (j) => j.id === id && j.status === "completed",
+      ),
+    );
+
+    let attempts = 0;
+    let providerCalls = 0;
+    const repair = q.withAIQueue("Série", async () => {
+      const output = await q.queuedGeneration(
+        "test",
+        "series",
+        {},
+        async () => {
+          providerCalls++;
+          return "words";
+        },
+      );
+      if (!attempts++)
+        return Response.json({ error: "validation" }, { status: 400 });
+      return Response.json({ result: output });
+    });
+    assert.equal((await repair(request("series"))).status, 400);
+    const failed = (await q.listAIQueueJobs()).find(
+      (j) => j.label === "Série",
+    )!;
+    await q.changeAIQueue("retry", failed.id);
+    // Reattach the route, as a browser retry does; the persisted checkpoints survive connection loss.
+    assert.equal((await repair(request("series"))).status, 200);
+    assert.equal(providerCalls, 1);
+
+    const recoveredRoute = q.withAIQueue("Reprise", async () =>
+      Response.json({
+        result: await q.queuedGeneration(
+          "test",
+          "persisted",
+          {},
+          async () => "recovered",
+        ),
+      }),
+    );
+    const recoveredId = await q.enqueueAIRequest(
+      {
+        path: "/api/test/recovered",
+        method: "POST",
+        body: JSON.stringify({ provider: "test" }),
+        contentType: "application/json",
+      },
+      "Reprise",
+    );
+    await db.$disconnect();
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (url, init) =>
+        recoveredRoute(new Request(String(url), init));
+      await q.runAIQueue("http://127.0.0.1:3000");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    assert.equal(
+      (await q.listAIQueueJobs()).find((job) => job.id === recoveredId)?.status,
+      "completed",
+      "persisted requests must run without their original browser connection",
+    );
+
+    let aborted = false;
+    let stopBegan = false;
+    const stoppable = q.withAIQueue("Tuteur", async () => {
+      await q.queuedGeneration(
+        "test",
+        "stop",
+        {},
+        (signal) =>
+          new Promise<string>((resolve, reject) => {
+            stopBegan = true;
+            signal!.addEventListener(
+              "abort",
+              () => {
+                aborted = true;
+                reject(q.abortError());
+              },
+              { once: true },
+            );
+          }),
+      );
+      throw new Error("Must not continue after stop");
+    });
+    const stopped = stoppable(request("stop"));
+    await until(async () => stopBegan);
+    const stopping = (await q.listAIQueueJobs()).find(
+      (j) => j.label === "Tuteur",
+    )!;
+    await q.changeAIQueue("stop", stopping.id);
+    assert.equal((await stopped).status, 409);
+    await until(async () => aborted);
+    await q.changeAIQueue("pause");
+    const queued = other(request("paused-quiz"));
+    await until(async () =>
+      (await q.listAIQueueJobs()).some((j) => j.status === "queued"),
+    );
+    await q.changeAIQueue("stop");
+    assert.equal((await queued).status, 409);
+    await q.changeAIQueue("delete");
+    assert.equal((await q.listAIQueueJobs()).length, 0);
+    await q.changeAIQueue("resume");
+
+    const words = await import("../src/lib/server/word-add-queue");
+    const firstWord = await words.enqueueWordAdd({
+      query: "premier",
+      contextSentence: "Le premier mot.",
+      provider: "test",
+    });
+    const secondWord = await words.enqueueWordAdd({
+      query: "second",
+      contextSentence: "Le second mot.",
+      provider: "test",
+    });
+    let releaseWord!: () => void;
+    const wordGate = new Promise<void>((resolve) => {
+      releaseWord = resolve;
+    });
+    let wordStarted = false;
+    const wordCalls: string[] = [];
+    const prepareWord = q.withAIQueue("Fiche", async (request) => {
+      const { query } = await request.json();
+      await q.queuedGeneration("test", query, {}, async () => {
+        wordCalls.push(query);
+        if (query === "premier") {
+          wordStarted = true;
+          await wordGate;
+        }
+        return query;
+      });
+      return Response.json({ word: { id: `saved-${query}`, french: query } });
+    });
+    const wordWorker = words.runWordAddQueue((input) =>
+      prepareWord(
+        new Request(`http://127.0.0.1:3000/api/test/word/${input.query}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(input),
+        }),
+      ),
+    );
+    await until(async () => wordStarted);
+    await words.changeWordAddJob(firstWord.id, "pause");
+    releaseWord();
+    await until(
+      async () =>
+        (await words.listWordAddJobs()).find((job) => job.id === secondWord.id)
+          ?.status === "completed",
+    );
+    assert.equal(
+      (await words.listWordAddJobs()).find((job) => job.id === firstWord.id)
+        ?.status,
+      "paused",
+      "pausing one card must let the next card continue",
+    );
+    await words.changeWordAddJob(firstWord.id, "resume");
+    await until(
+      async () =>
+        (await words.listWordAddJobs()).find((job) => job.id === firstWord.id)
+          ?.status === "completed",
+    );
+    await wordWorker;
+    assert.deepEqual(wordCalls.sort(), ["premier", "second"]);
+  } finally {
+    await db.$disconnect();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

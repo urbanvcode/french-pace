@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
@@ -13,7 +14,7 @@ import {
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
             z.object({
               role: z.enum(["user", "assistant"]),
               text: z.string(),
-            })
+            }),
           )
           .optional(),
       })
@@ -74,14 +75,14 @@ export async function POST(request: Request) {
           category: item.category,
           badge: stripEmojis(item.badge),
           isAiGenerated: true,
-        })
+        }),
       );
 
       return Response.json({ suggestions, source: "ai" });
     } catch (aiErr) {
       console.warn(
         "AI suggestions generation encountered an issue, falling back to curated pool:",
-        aiErr
+        aiErr,
       );
       const fallback = getShuffledSuggestions(body.count, validCategory);
       return Response.json({ suggestions: fallback, source: "fallback" });
@@ -90,3 +91,5 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Tuteur", queuedPOST);

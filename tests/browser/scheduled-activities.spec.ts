@@ -68,6 +68,108 @@ async function setup(page: Page) {
   );
 }
 
+test("vocabulary activities use the shared quiz cards and restore their question and answers", async ({ page }) => {
+  await setup(page);
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition" };
+  const questions = [
+    { id: "q1", question: "Dans « Nous voulons réduire les déchets », quelle est la fonction de « réduire » ?", practiceFormat: "choice", responseType: "choice", options: ["réduire", "budget", "durable", "économiser"] },
+    { id: "q2", question: "Quelle mesure est durable ?", practiceFormat: "choice", responseType: "choice", options: ["Réutiliser les tasses", "Tout jeter", "Augmenter les déchets", "Gaspiller l’eau"] },
+  ];
+  await page.route("**/api/scheduled-activities**", (route) => {
+    if (route.request().method() === "POST") return route.fulfill({ json: { revision: 1 } });
+    return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null,
+      history: [{ id: "attempt-1", title: "Pratique du vocabulaire", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
+      attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions } },
+    } });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await expect(page.getByRole("heading", { name: "Question 1 sur 2", exact: true })).toBeVisible();
+  const prompt = page.getByRole("heading", { name: "Dans Nous voulons réduire les déchets, quelle est la fonction de réduire ?", exact: true });
+  await expect(prompt).toBeVisible();
+  const fragments = prompt.locator(".interactive-text-container");
+  for (let index = 0; index < await fragments.count(); index++)
+    await expect(fragments.nth(index)).toHaveCSS("display", "inline");
+  const prefix = await fragments.first().boundingBox();
+  const emphasized = await prompt.locator("em").first().boundingBox();
+  expect(Math.abs(prefix!.y - emphasized!.y)).toBeLessThan(12);
+  await expect(page.getByText(questions[1].question, { exact: true })).toHaveCount(0);
+  const firstOption = page.getByRole("button", { name: "A réduire", exact: true });
+  await expect(firstOption).toHaveClass(/revision-answer-option/);
+  await expect(page.getByRole("button", { name: "Écouter la question 1", exact: true })).toBeVisible();
+  for (const letter of ["A", "B", "C", "D"])
+    await expect(page.getByRole("button", { name: `Écouter la réponse ${letter}`, exact: true })).toBeVisible();
+  await page.route("**/api/vocabulary/audio?**", (route) => route.fulfill({ status: 503, json: { error: "Audio indisponible" } }));
+  await page.getByRole("button", { name: "Écouter la réponse A", exact: true }).click();
+  await expect(firstOption).toHaveAttribute("aria-pressed", "false");
+  await firstOption.click();
+  await expect(firstOption).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Suivante" }).click();
+  await expect(page.getByRole("button", { name: "Terminer le quiz et voir la correction" })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Question 2 sur 2", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "A Réutiliser les tasses", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Terminer le quiz et voir la correction" })).toBeEnabled();
+  await page.getByRole("button", { name: "Précédente" }).click();
+  await expect(firstOption).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: test.info().outputPath("vocabulary-quiz.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.locator("body *").evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width })).slice(0, 20));
+  expect(overflow).toEqual([]);
+});
+
+test("activity focus tags support expression hover and click actions", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
+    task, resources: null,
+    history: [{ id: "attempt-1", title: exercise.title, status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: true }],
+    attempt: { ...attempt(), helpUsed: true },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const tag = page.getByRole("button", { name: "bien que", exact: true });
+  await tag.hover();
+  await expect(page.locator(".interactive-word-hover-box")).toBeVisible();
+  await tag.click();
+  await expect(page.getByRole("dialog", { name: "Actions pour bien que" })).toBeVisible();
+});
+
+test("activity timer pauses, resumes and restores saved time without counting time away", async ({ page }) => {
+  await setup(page);
+  await page.clock.install();
+  await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [{ id: "attempt-1", title: exercise.title, status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }], attempt: attempt(),
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const timer = page.getByRole("timer", { name: "Temps écoulé" });
+  const pause = page.getByRole("button", { name: "Mettre le chronomètre en pause" });
+  const resume = page.getByRole("button", { name: "Reprendre le chronomètre" });
+  await expect(pause).toBeVisible();
+  await page.clock.fastForward(5000);
+  await pause.click();
+  const paused = await timer.innerText();
+  expect(paused).not.toBe("00:00");
+  await page.clock.fastForward(10000);
+  await expect(timer).toHaveText(paused);
+  await resume.click();
+  await page.clock.fastForward(5000);
+  await pause.click();
+  const saved = await timer.innerText();
+  expect(saved).not.toBe(paused);
+  await page.reload();
+  await expect(resume).toBeVisible();
+  await expect(timer).toHaveText(saved);
+  await page.clock.fastForward(10000);
+  await expect(timer).toHaveText(saved);
+  await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [{ id: "attempt-1", title: exercise.title, status: "completed", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }], attempt: { ...attempt(), status: "completed" },
+  } }));
+  await page.reload();
+  const timerGroup = page.getByRole("group", { name: "Chronomètre de l’activité" });
+  await expect(timerGroup).toContainText("Temps passé");
+  await expect(timerGroup.getByRole("button")).toHaveCount(0);
+  await page.clock.fastForward(5000);
+  await expect(timer).toHaveText(saved);
+});
+
 test("reading mission shows its two texts and quiz inside Activities", async ({ page }) => {
   await setup(page);
   const reading = {
@@ -157,11 +259,55 @@ test("reading correction separates the chosen and correct answers", async ({ pag
   await expect(page.getByText("VOTRE RÉPONSE")).toBeVisible();
   await expect(page.getByText("RÉPONSE ATTENDUE")).toBeVisible();
   await expect(page.getByText("Le texte B recommande un devis détaillé.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Demander un devis/ })).toContainText("Bonne réponse");
+  await expect(page.getByRole("button", { name: /Demander un devis/ }).getByRole("img", { name: "Bonne réponse" })).toBeVisible();
   const correctedOption = page.getByRole("button", { name: /Demander un devis/ });
   await correctedOption.locator(".interactive-word", { hasText: "devis" }).click();
   await expect(page.getByRole("dialog", { name: "Actions pour devis" })).toBeVisible();
   await expect(correctedOption).toHaveAttribute("aria-pressed", "false");
+});
+
+test("reading activity keeps its current question and unsaved answer after an immediate refresh", async ({ page }) => {
+  await setup(page);
+  const value = {
+    ...attempt(),
+    exercise: {
+      format: "reading", title: "Lecture à reprendre", instructions: "Comparez les deux textes.", hints: [],
+      passages: [{ title: "Texte A", text: "Le bus arrive à huit heures." }, { title: "Texte B", text: "Le tram arrive à neuf heures." }],
+      questions: [1, 2].map((i) => ({ id: `q${i}`, question: `Question de lecture ${i}`, practiceFormat: "choice", responseType: "choice", options: ["Le bus", "Le tram", "Le train", "Le vélo"] })),
+    },
+  };
+  await page.route("**/api/scheduled-activities**", (route) => route.request().method() === "GET"
+    ? route.fulfill({ json: { task, resources: null, history: [{ id: value.id, status: "in_progress" }], attempt: value } })
+    : route.fulfill({ status: 503, json: { error: "Offline save test" } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await expect(page.getByText("Question de lecture 1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Suivante/ }).click();
+  await page.getByRole("button", { name: /Le tram$/ }).click();
+  await page.reload();
+  await expect(page.getByText("Question de lecture 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Le tram$/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a newer local writing draft resumes automatically before the server can save it", async ({ page }) => {
+  await setup(page);
+  const prompt = {
+    id: "refresh-writing", lessonId: null, promptType: "scheduled_activity", title: "Un texte à reprendre",
+    instructions: "Décrivez votre trajet.", englishInstructions: null, examType: "general", minWords: null,
+    maxWords: null, tagsJson: "[]", generated: false, suggestedWords: 60, targetCefr: "B1", createdAt: "2026-10-14T06:00:00Z",
+  };
+  const value = { ...attempt(), exercise: { format: "writing", title: prompt.title, instructions: prompt.instructions, suggestedWords: 60, hints: [] }, writingPrompt: prompt };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task, resources: null, history: [{ id: value.id, status: "in_progress" }], attempt: value } }));
+  await page.route("**/api/writing/draft**", (route) => route.request().method() === "GET"
+    ? route.fulfill({ json: { draft: { text: "Ancien texte.", revision: 2, snapshotsJson: "[]", updatedAt: "2026-10-14T06:00:00Z" } } })
+    : route.fulfill({ status: 503, json: { error: "Offline save test" } }));
+  await page.route("**/api/writing/history**", (route) => route.fulfill({ json: { items: [], total: 0 } }));
+  await page.route("**/api/writing/learning**", (route) => route.fulfill({ json: { versions: [] } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const editor = page.getByLabel("Votre réponse", { exact: true });
+  await expect(editor).toHaveValue("Ancien texte.");
+  await editor.fill("Mon nouveau texte contient déjà des idées précises.");
+  await page.reload();
+  await expect(editor).toHaveValue("Mon nouveau texte contient déjà des idées précises.");
 });
 
 test("collection resumes the saved attempt and toggles completion from cards and lists", async ({
@@ -339,11 +485,13 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     mission.getByRole("button", { name: "Créer la leçon" }),
   ).toHaveCount(0);
   const inputs = mission.locator("textarea");
-  await inputs.nth(0).fill("sois");
-  await inputs.nth(1).fill("sois");
-  await inputs.nth(2).fill("sois");
+  await inputs.fill("sois");
+  await mission.getByRole("button", { name: "Suivante" }).click();
+  await inputs.fill("sois");
+  await mission.getByRole("button", { name: "Suivante" }).click();
+  await inputs.fill("sois");
   await mission
-    .getByRole("button", { name: "Corriger et expliquer avec l’IA" })
+    .getByRole("button", { name: "Terminer le quiz et voir la correction" })
     .click();
   await expect(
     mission.getByText("Vous avez correctement employé le subjonctif."),
@@ -746,3 +894,196 @@ test("missed activities badge filters unfinished past activities in both views",
   await collection.getByRole("button", { name: "Vue liste" }).click();
   await expect(collection.locator("tbody tr")).toHaveCount(2);
 });
+
+
+test("classification options show readable term rows without quotation marks", async ({ page }) => {
+  await setup(page);
+  const option = "« un billet » : nom ; « réserver » : verbe ; « découvrir » : verbe";
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "Classez les mots selon leur nature.", practiceFormat: "choice", responseType: "choice", options: [option, "Autre réponse"] }] } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const answer = page.getByRole("button", { name: /A un billet/ });
+  await expect(answer).toBeVisible();
+  await expect(answer).not.toContainText("«");
+  await expect(answer).not.toContainText(";");
+  const terms = answer.locator("em");
+  await expect(terms).toHaveCount(3);
+  const first = await terms.nth(0).boundingBox();
+  const next = await terms.nth(1).boundingBox();
+  expect(next!.y).toBeGreaterThan(first!.y + 5);
+  await answer.screenshot({ path: test.info().outputPath("classification-option.png") });
+});
+
+
+test("common short words have hover help without dictionary lookups or saved cards", async ({ page }) => {
+  await setup(page);
+  let lookups = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/vocabulary/search?")) lookups++; });
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "C’est sa place. Ce billet te permet de venir.", practiceFormat: "choice", responseType: "choice", options: ["Oui", "Non"] }] } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const heading = page.getByRole("heading", { name: "C’est sa place. Ce billet te permet de venir.", exact: true });
+  const tooltip = page.locator(".interactive-word-hover-tooltip");
+  for (const [word, label] of [["sa", "possessif"], ["te", "complément"], ["C’est", "pronom démonstratif"]]) {
+    await heading.locator(".interactive-word").filter({ hasText: new RegExp(`^${word}$`) }).hover();
+    await expect(tooltip).toContainText(label);
+    await expect(tooltip).not.toContainText("Cliquer pour le dictionnaire");
+  }
+  expect(lookups).toBe(0);
+});
+
+
+test("Dans cette phrase opens a saved contextual explanation inside the word menu", async ({ page }) => {
+  await setup(page);
+  let requests = 0;
+  await page.route("**/api/vocabulary/context", (route) => {
+    requests++;
+    const body = route.request().postDataJSON();
+    expect(body.word).toBe("achetant");
+    expect(body.sentence).toContain("en achetant");
+    return route.fulfill({ json: { cached: requests > 1, help: { construction: "en achetant", role: "gérondif présent", meaning: "by buying", explanation: "« en » suivi du participe présent « achetant » indique le moyen utilisé pour économiser." } } });
+  });
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "Vous économisez en achetant votre billet en ligne.", practiceFormat: "choice", responseType: "choice", options: ["Oui", "Non"] }] } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const word = page.getByRole("heading", { name: "Vous économisez en achetant votre billet en ligne.", exact: true }).locator(".interactive-word", { hasText: /^achetant$/ });
+  for (let step = 0; step < 2; step++) {
+    await word.click();
+    const menu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
+    const contextAction = menu.getByRole("button", { name: "Dans cette phrase", exact: true });
+    await expect(contextAction).toHaveCSS("display", "flex");
+    await expect(contextAction).toHaveCSS("font-size", "10.5px");
+    await contextAction.click();
+    const panel = menu.getByRole("region", { name: "Dans cette phrase", exact: true });
+    await expect(panel).toContainText("gérondif présent");
+    await expect(panel).toContainText("by buying");
+    await expect(panel).toContainText("Enregistré");
+    const panelBox = await panel.boundingBox();
+    const menuBox = await menu.boundingBox();
+    const side = await panel.getAttribute("data-side");
+    expect(side).toMatch(/left|right/);
+    if (side === "right") expect(panelBox!.x).toBeGreaterThanOrEqual(menuBox!.x + menuBox!.width);
+    else expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(menuBox!.x);
+    await expect(panel).not.toContainText("«");
+    await expect(panel).not.toContainText("»");
+    if (step === 0) await menu.screenshot({ path: test.info().outputPath("context-word-menu.png") });
+    await panel.getByRole("button", { name: "Fermer l’explication" }).click();
+    await page.getByRole("heading", { name: "Question 1 sur 1", exact: true }).click();
+  }
+  expect(requests).toBe(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await word.click();
+  const mobileMenu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
+  await mobileMenu.getByRole("button", { name: "Dans cette phrase", exact: true }).click();
+  const mobilePanel = mobileMenu.getByRole("region", { name: "Dans cette phrase", exact: true });
+  await expect(mobilePanel).toContainText("gérondif présent");
+  await expect(mobilePanel).toHaveAttribute("data-side", "overlay");
+  const box = await mobilePanel.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Escape");
+  await expect(mobilePanel).toHaveCount(0);
+  await expect(mobileMenu).toBeVisible();
+});
+
+
+test("completed quiz has a visual score, targeted review and formatted explanations", async ({ page }) => {
+  await setup(page);
+  const questions = Array.from({ length: 6 }, (_, index) => ({ id: `result-q${index}`, question: `Quelle formulation convient dans la situation ${index + 1} ?`, responseType: "choice", practiceFormat: "choice", options: ["Une première réponse", "Une autre réponse", "Une troisième réponse", "Une dernière réponse"] }));
+  const result = { summary: "Vous distinguez bien le billet, la réservation et la découverte dans les situations proposées.", nextStep: "Distinguez ce que l’on achète de ce que l’on réserve à l’avance.", answers: questions.map((q, i) => ({ questionId: q.id, verdict: i === 3 ? "incorrect" : "correct", correction: q.options[0], explanation: "« Acheter une réservation » ne convient pas : on achète un billet et on réserve une place.", alternatives: [] })) };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task, resources: null, history: [], attempt: { ...attempt(), status: "completed", exercise: { ...exercise, questions }, responses: Object.fromEntries(questions.map((q) => [q.id, q.options[1]])), feedback: result } } }));
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const results = page.getByRole("region", { name: "Bilan du quiz", exact: true });
+  await expect(results.getByRole("img", { name: "5 réponses correctes sur 6, soit 83 %" })).toBeVisible();
+  await expect(results.getByRole("button", { name: /^Revoir la question/ })).toHaveCount(6);
+  await expect(page.getByText("VOTRE AVANCEMENT", { exact: true })).toHaveCount(0);
+  await results.screenshot({ path: test.info().outputPath("quiz-results-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(results).toBeVisible();
+  expect(await results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
+  await results.screenshot({ path: test.info().outputPath("quiz-results-mobile.png") });
+  await results.getByRole("button", { name: "Revoir mes erreurs" }).click();
+  await expect(page.getByRole("heading", { name: "Question 4 sur 6", exact: true })).toBeVisible();
+  const reason = page.getByText("Pourquoi ?", { exact: true }).locator("..");
+  await expect(reason).toContainText("Acheter une réservation");
+  await expect(reason).not.toContainText("«");
+  await expect(reason.locator("em")).toHaveCount(1);
+});
+
+
+test("numbers use the shared word hover and pronunciation menu without an underline", async ({ page }) => {
+  await setup(page);
+  const reading = { ...activity, skill: "reading", id: "numeric-reading", focusItems: [] };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task: { ...task, activity: reading }, resources: null, history: [], attempt: { ...attempt(), activity: reading, exercise: { format: "reading", title: "Visite", instructions: "Lisez le texte.", passages: [{ title: "Texte A", text: "Le musée ferme à 19 h. L’entrée coûte 8 euros par personne, et 6 euros pour un groupe." }], questions: [{ id: "q1", question: "Quel tarif convient ?", responseType: "choice", practiceFormat: "choice", options: ["8 euros", "10 euros"] }], hints: [] } } } }));
+  let spoken = "";
+  await page.route("**/api/vocabulary/audio?**", (route) => { spoken = new URL(route.request().url()).searchParams.get("text") || ""; return route.fulfill({ status: 503, json: { error: "No test audio" } }); });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=numeric-reading");
+  const time = page.locator(".interactive-word", { hasText: /^19 h$/ }).first();
+  await expect(time).toHaveCSS("text-decoration-line", "none");
+  await time.hover();
+  await expect(page.locator(".interactive-word-hover-tooltip")).toContainText("dix-neuf heures");
+  await time.click();
+  const menu = page.getByRole("dialog", { name: "Actions pour 19 h", exact: true });
+  await menu.getByRole("button", { name: "Écouter dix-neuf heures", exact: true }).click();
+  await expect.poll(() => spoken).toBe("dix-neuf heures");
+  await menu.getByRole("button", { name: "Fermer les actions du mot" }).click();
+  const amount = page.locator(".interactive-word", { hasText: /^8 euros$/ }).first();
+  await amount.hover();
+  await expect(page.locator(".interactive-word-hover-tooltip")).toContainText("huit euros");
+  await amount.click();
+  await expect(page.getByRole("dialog", { name: "Actions pour 8 euros", exact: true }).getByRole("button", { name: "Écouter huit euros", exact: true })).toBeVisible();
+});
+
+
+for (const skill of ["grammar", "vocabulary", "writing"]) {
+  test(`${skill} writing activities expose the suggestions toggle in their accent toolbar`, async ({ page }) => {
+    await setup(page);
+    await page.route("**/api/ai/queue", route => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: false } } }));
+    const writing = { ...activity, skill, title: `Une mission de ${skill}` };
+    const series = { id: "size-check-series", title: "Culture et loisirs", wordCount: 10, levels: ["A1", "B1", "B2"], words: ["apprécier"] };
+    let draft = { text: "", revision: 0, snapshotsJson: "[]", updatedAt: "2026-10-21T06:00:00Z" };
+    await page.route("**/api/scheduled-activities**", route => route.fulfill({ json: { task: { ...task, activity: writing }, resources: skill === "vocabulary" ? { candidates: [series], selected: series } : null, history: [], attempt: { ...attempt(), helpUsed: skill === "vocabulary", activity: writing, exercise: { format: "writing", title: writing.title, instructions: "Rédigez quelques phrases.", suggestedWords: 80, hints: [] }, writingPrompt: { id: `activity-writing-${skill}`, lessonId: null, promptType: "scheduled_activity", title: writing.title, instructions: "Rédigez quelques phrases.", englishInstructions: null, examType: "general", minWords: null, maxWords: null, tagsJson: "[]", generated: false, suggestedWords: 80, targetCefr: "B2", createdAt: "2026-10-21T06:00:00Z" } } } }));
+    await page.route("**/api/writing/draft**", route => {
+      if (route.request().method() === "POST") draft = { ...draft, text: route.request().postDataJSON().text, revision: draft.revision+1 };
+      return route.fulfill({ json: { draft } });
+    });
+    await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+    if (skill === "vocabulary") {
+      const seriesPanel = page.getByRole("region", { name: "Série de vocabulaire", exact: true });
+      const metadata = seriesPanel.locator("li small").first();
+      await expect(metadata).toHaveText("10 mots · A1 · B1 · B2");
+      await expect(metadata).toHaveCSS("font-size", "11px");
+      await page.evaluate(() => { document.documentElement.dataset.textSize = "large"; });
+      await expect(metadata).toHaveCSS("font-size", "12px");
+      await expect(seriesPanel.locator("li strong").first()).toHaveCSS("font-size", "13px");
+      await seriesPanel.screenshot({ path: "test-results/writing-series-metadata-size.png" });
+      await page.evaluate(() => { document.documentElement.dataset.textSize = "default"; });
+    }
+    const toolbar = page.getByRole("group", { name: "Caractères accentués", exact: true });
+    const toggle = toolbar.getByRole("button", { name: "Désactiver les suggestions", exact: true });
+    await expect(toggle).toBeVisible();
+    const lastAccent = toolbar.getByRole("button", { name: "Insérer ÿ", exact: true });
+    const toggleRect = await toggle.boundingBox(), accentRect = await lastAccent.boundingBox();
+    if (Math.abs(toggleRect!.y - accentRect!.y) < 2) expect(toggleRect!.x - accentRect!.x - accentRect!.width).toBeLessThan(40);
+    await toggle.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Désactiver les suggestions");
+    await toggle.click();
+    const enable = toolbar.getByRole("button", { name: "Activer les suggestions", exact: true });
+    await expect(enable).toHaveAttribute("aria-pressed", "false");
+    await enable.click();
+    const editor = page.getByRole("textbox", { name: "Votre réponse", exact: true });
+    const suggestionRequest = page.waitForRequest(request => request.url().includes("/api/writing/suggestions") && request.method() === "POST");
+    await editor.fill("j’ai bes");
+    const context = (await suggestionRequest).postDataJSON().activity;
+    expect(context.title).toBe(writing.title);
+    expect(context.instructions).toContain("Rédigez quelques phrases.");
+    expect(context.focusItems).toEqual(writing.focusItems);
+    await expect(page.getByRole("listbox", { name: "Suggestions de mots et expressions" })).toBeVisible();
+    await editor.press("Escape");
+    await page.screenshot({ path: `test-results/activity-toggle-${skill}.png`, fullPage: true });
+  });
+}

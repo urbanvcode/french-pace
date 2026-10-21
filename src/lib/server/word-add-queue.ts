@@ -1,0 +1,348 @@
+import { createHash } from "node:crypto";
+import { db } from "@/lib/db";
+import { normalizeWord } from "@/lib/vocabulary";
+import {
+  withWordQueueOwner,
+  changeOwnerAIJobs,
+  queueSettings,
+} from "@/lib/ai/request-queue";
+
+export type WordAddRequest = {
+  query: string;
+  contextSentence: string;
+  provider: string;
+  response?: string;
+};
+export type WordAddJob = {
+  id: string;
+  word: string;
+  status: string;
+  createdAt: string;
+  startedAt?: number;
+  prompt?: string;
+  error?: string;
+  saved?: { id: string; french: string };
+};
+type Meta = {
+  startedAt?: number;
+  prompt?: string;
+  error?: string;
+  saved?: { id: string; french: string };
+};
+const kind = "word_add_queue";
+const wordTasks = new Map<string, Promise<void>>();
+const releaseWord = new Map<string, () => void>();
+const leaseMs = 15 * 60_000;
+const metadata = (raw: string | null): Meta => {
+  try {
+    return JSON.parse(raw || "{}");
+  } catch {
+    return {};
+  }
+};
+const view = (row: {
+  id: string;
+  status: string;
+  createdAt: Date;
+  questionsJson: string;
+  metaJson: string | null;
+}): WordAddJob => ({
+  id: row.id,
+  word: (JSON.parse(row.questionsJson) as WordAddRequest).query,
+  status: row.status,
+  createdAt: row.createdAt.toISOString(),
+  ...metadata(row.metaJson),
+});
+export async function listWordAddJobs() {
+  const active = await db.practiceSession.findMany({
+    where: { kind, status: "processing" },
+  });
+  if (active.some((row) => !wordTasks.has(row.id))) {
+    const children = await db.practiceSession.findMany({
+      where: {
+        kind: "ai_request_queue",
+        status: { in: ["completed", "failed", "stopped"] },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    for (const row of active) {
+      if (wordTasks.has(row.id)) continue;
+      const child = children.find(
+        (item) => JSON.parse(item.questionsJson).owner === row.id,
+      );
+      if (!child) continue;
+      const response = JSON.parse(child.metaJson || "{}");
+      let result: { word?: { id: string; french: string }; prompt?: string } =
+        {};
+      try {
+        result = JSON.parse(response.response || "{}");
+      } catch {}
+      await db.practiceSession.updateMany({
+        where: { id: row.id, status: "processing", metaJson: row.metaJson },
+        data: {
+          status:
+            child.status === "completed" && result.word?.id
+              ? "completed"
+              : child.status === "completed" && result.prompt
+                ? "waiting_input"
+                : "failed",
+          metaJson: JSON.stringify(
+            result.word?.id
+              ? { saved: { id: result.word.id, french: result.word.french } }
+              : result.prompt
+                ? { prompt: result.prompt }
+                : {
+                    error:
+                      response.error ||
+                      "Préparation interrompue. Réessayez pour reprendre les étapes enregistrées.",
+                  },
+          ),
+        },
+      });
+    }
+  }
+  return (
+    await db.practiceSession.findMany({
+      where: { kind, status: { notIn: ["dismissed", "cancelled"] } },
+      orderBy: { createdAt: "asc" },
+    })
+  ).map(view);
+}
+export async function enqueueWordAdd(input: WordAddRequest) {
+  const reference = createHash("sha256")
+    .update(
+      JSON.stringify([
+        normalizeWord(input.query),
+        input.contextSentence.normalize("NFC").replace(/\s+/g, " ").trim(),
+      ]),
+    )
+    .digest("hex");
+  const id = `word-add-${reference}`;
+  const row = await db.practiceSession.upsert({
+    where: { id },
+    create: {
+      id,
+      kind,
+      reference,
+      status: "queued",
+      questionsJson: JSON.stringify(input),
+    },
+    update: {},
+  });
+  if (["dismissed", "cancelled"].includes(row.status)) {
+    const saved = metadata(row.metaJson).saved;
+    await db.practiceSession.updateMany({
+      where: { id, status: row.status },
+      data: {
+        status: saved ? "completed" : "queued",
+        questionsJson: JSON.stringify(input),
+        metaJson: saved ? JSON.stringify({ saved }) : "{}",
+      },
+    });
+    return view(await db.practiceSession.findUniqueOrThrow({ where: { id } }));
+  }
+  return view(row);
+}
+export async function changeWordAddJob(
+  id: string,
+  action:
+    | "retry"
+    | "cancel"
+    | "dismiss"
+    | "respond"
+    | "stop"
+    | "pause"
+    | "resume"
+    | "delete",
+  response?: string,
+) {
+  const row = await db.practiceSession.findFirstOrThrow({
+    where: { id, kind },
+  });
+  const seed: WordAddRequest = JSON.parse(row.questionsJson);
+  if (["stop", "pause", "resume", "delete"].includes(action)) {
+    if (action === "resume" && row.status !== "paused") return;
+    if (action === "pause" && !["queued", "processing"].includes(row.status))
+      return;
+    if (
+      action === "stop" &&
+      !["queued", "processing", "paused", "waiting_input"].includes(row.status)
+    )
+      return;
+    const status =
+      action === "delete"
+        ? "dismissed"
+        : action === "stop"
+          ? "stopped"
+          : action === "pause"
+            ? "paused"
+            : "queued";
+    await changeOwnerAIJobs(
+      id,
+      action as "stop" | "pause" | "resume" | "delete",
+    );
+    await db.practiceSession.updateMany({
+      where: { id, status: row.status },
+      data: { status },
+    });
+    if (["pause", "stop", "delete"].includes(action)) releaseWord.get(id)?.();
+    return;
+  }
+  if (row.status === "processing")
+    throw new Error(
+      "La fiche est en préparation. Réduisez la file pour continuer à lire; le traitement reste actif.",
+    );
+  if (action === "cancel" && row.status !== "queued")
+    throw new Error("Seule une fiche en attente peut être annulée.");
+  if (action === "dismiss" && row.status === "queued")
+    throw new Error("Annulez cette fiche en attente avant de la retirer.");
+  if (
+    action === "respond" &&
+    (row.status !== "waiting_input" || !response?.trim())
+  )
+    throw new Error("Collez la réponse de l’IA pour cette fiche.");
+  if (action === "retry" && !["failed", "stopped"].includes(row.status))
+    throw new Error("Cette fiche n’a pas besoin d’être relancée.");
+  if (action === "respond") seed.response = response;
+  if (action === "retry") delete seed.response;
+  if (action === "retry") await changeOwnerAIJobs(id, "retry");
+  const status =
+    action === "cancel"
+      ? "cancelled"
+      : action === "dismiss"
+        ? "dismissed"
+        : "queued";
+  await db.practiceSession.updateMany({
+    where: { id, status: row.status },
+    data: {
+      status,
+      questionsJson: JSON.stringify(seed),
+      ...(status === "queued" ? { metaJson: "{}" } : {}),
+    },
+  });
+}
+export async function dismissFinishedWordJobs() {
+  await db.practiceSession.updateMany({
+    where: { kind, status: { in: ["completed", "failed", "stopped"] } },
+    data: { status: "dismissed" },
+  });
+}
+let running: Promise<void> | null = null;
+async function prepare(input: WordAddRequest) {
+  const { POST } = await import("@/app/api/vocabulary/search/route");
+  return POST(
+    new Request("http://localhost/api/vocabulary/search", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...input, requireFullDetails: true }),
+    }),
+  );
+}
+export function runWordAddQueue(
+  process: (input: WordAddRequest) => Promise<Response> = prepare,
+) {
+  if (running) return running;
+  running = (async () => {
+    while (true) {
+      if ((await queueSettings()).paused) break;
+      const claimed = await db.$transaction(async (tx) => {
+        const active = await tx.practiceSession.findFirst({
+          where: { kind, status: "processing" },
+        });
+        if (active) {
+          if ((metadata(active.metaJson).startedAt || 0) + leaseMs > Date.now())
+            return null;
+          await tx.practiceSession.update({
+            where: { id: active.id },
+            data: {
+              status: "failed",
+              metaJson: JSON.stringify({
+                error:
+                  "Préparation interrompue. Réessayez : les fiches déjà enregistrées seront retrouvées.",
+              }),
+            },
+          });
+        }
+        const next = await tx.practiceSession.findFirst({
+          where: {
+            kind,
+            status: "queued",
+            id: { notIn: [...wordTasks.keys()] },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+        if (!next) return null;
+        const claim = await tx.practiceSession.updateMany({
+          where: { id: next.id, status: "queued" },
+          data: {
+            status: "processing",
+            metaJson: JSON.stringify({ startedAt: Date.now() }),
+          },
+        });
+        return claim.count ? next : null;
+      });
+      if (!claimed) break;
+      const claimMeta = (
+        await db.practiceSession.findUniqueOrThrow({
+          where: { id: claimed.id },
+        })
+      ).metaJson;
+      const detached = new Promise<void>((resolve) =>
+        releaseWord.set(claimed.id, resolve),
+      );
+      const task = (async () => {
+        try {
+          const result = await withWordQueueOwner(claimed.id, () =>
+            process(JSON.parse(claimed.questionsJson)),
+          );
+          const body = await result.json();
+          if (!result.ok)
+            throw new Error(body.error || "La fiche n’a pas pu être préparée.");
+          if (!body.prompt && !body.word?.id)
+            throw new Error("La fiche n’a pas été enregistrée.");
+          await db.practiceSession.updateMany({
+            where: {
+              id: claimed.id,
+              metaJson: claimMeta,
+              status: { in: ["processing", "paused", "queued"] },
+            },
+            data: {
+              status: body.prompt ? "waiting_input" : "completed",
+              completedAt: body.prompt ? null : new Date(),
+              metaJson: JSON.stringify(
+                body.prompt
+                  ? { prompt: body.prompt }
+                  : { saved: { id: body.word.id, french: body.word.french } },
+              ),
+            },
+          });
+        } catch (error) {
+          await db.practiceSession.updateMany({
+            where: {
+              id: claimed.id,
+              metaJson: claimMeta,
+              status: { in: ["processing", "paused", "queued"] },
+            },
+            data: {
+              status: "failed",
+              metaJson: JSON.stringify({
+                error:
+                  error instanceof Error
+                    ? error.message
+                    : "Préparation impossible.",
+              }),
+            },
+          });
+        }
+      })().finally(() => {
+        wordTasks.delete(claimed.id);
+        releaseWord.delete(claimed.id);
+      });
+      wordTasks.set(claimed.id, task);
+      await Promise.race([task, detached]);
+    }
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}

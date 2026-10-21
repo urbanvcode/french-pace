@@ -52,3 +52,105 @@ test("saved example translations survive API retrieval without generating again"
  const reused = await assist.POST(request({ promptId, action: "model_answer", provider: "manual" }));
  assert.equal((await reused.json()).id, saved.id);
 });
+
+
+test("free writing saves validated manual feedback separately and reuses identical submissions", async () => {
+  const free = await import("../src/app/api/writing/free/route");
+  const userText = "Je suis aller au marché.";
+  const result = { estimatedCefr: "A2", estimatedNclc: 4, scoreGrammar: 65, scoreVocabulary: 75, scoreCoherence: 80, taskAchievement: "Le sens est clair.", summary: "Revoyez le participe passé.", connectorAudit: "Aucun connecteur nécessaire.", nextSteps: ["Accordez le participe passé."], rewrite: "Je suis allé au marché.", levelEvidence: "Une phrase courte ne permet qu’une estimation provisoire.", corrections: [{ original: "suis aller", corrected: "suis allé", explanation: "Il faut le participe passé.", kind: "error" }] };
+  const invoke = (body: unknown) => free.POST(new Request("http://localhost/api/writing/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+  const manual = await (await invoke({ provider: "manual", userText })).json();
+  assert.ok(manual.prompt.includes("sans sujet imposé"));
+  const saved = await (await invoke({ provider: "manual", userText, response: JSON.stringify(result) })).json();
+  assert.ok(saved.id);
+  const reused = await (await invoke({ provider: "manual", userText })).json();
+  assert.equal(reused.id, saved.id);
+  const history = await (await free.GET()).json();
+  assert.equal(history.items.length, 1);
+  assert.equal(history.items[0].result.corrections[0].kind, "error");
+  assert.equal(history.items[0].text, userText);
+  const invalid = await invoke({ provider: "manual", userText: "Un nouveau texte.", response: JSON.stringify(result) });
+  assert.equal(invalid.status, 400);
+  assert.equal(await db.writingSubmission.count({ where: { prompt: { promptType: "free-writing" } } }), 1);
+});
+
+
+test("writing suggestions include user-added vocabulary and refresh added or removed cards", async () => {
+  const suggestions = await import("../src/app/api/writing/suggestions/route");
+  const invoke = async (before: string, refreshVocabulary = false) => {
+    const response = await suggestions.POST(new Request("http://localhost/api/writing/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ before, refreshVocabulary }) }));
+    assert.equal(response.status, 200);
+    return (await response.json()).suggestions as Array<{ text: string; kind: string }>;
+  };
+  await invoke("un mot"); // Prime the saved-vocabulary cache.
+  const word = await db.vocabularyItem.create({ data: { french: "la microforêt", english: "small urban forest", partOfSpeech: "nom", saved: true, favorite: true, status: "learning", detailsJson: JSON.stringify({ gender: "féminin", tags: ["environnement"], collocations: ["préserver la microforêt"] }) } });
+  assert.ok((await invoke("la microfor", true)).some(item => item.text === "microforêt" && item.kind === "saved"));
+  assert.ok((await invoke("préserver la microfor")).some(item => item.text === "microforêt" && item.kind === "saved"));
+  await db.vocabularyItem.update({ where: { id: word.id }, data: { saved: false } });
+  assert.ok(!(await invoke("la microfor", true)).some(item => item.kind === "saved" && item.text === "microforêt"));
+  const rejected = await suggestions.POST(new Request("http://localhost/api/writing/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ before: "a".repeat(501) }) }));
+  assert.equal(rejected.status, 400);
+});
+
+
+test("personal grammar continuations reach the API as selectable saved phrases", async () => {
+  await db.vocabularyItem.create({ data: { french: "le dossier", english: "file", saved: true, partOfSpeech: "nom", detailsJson: JSON.stringify({ collocations: ["transmettre un dossier"] }) } });
+  const endpoint = await import("../src/app/api/writing/suggestions/route");
+  const response = await endpoint.POST(new Request("http://localhost/api/writing/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ before: "Il faut que nous transmett", refreshVocabulary: true }) }));
+  assert.equal(response.status,200);
+  const { suggestions } = await response.json();
+  const item = suggestions.find((entry: { text: string }) => entry.text === "transmettions un dossier");
+  assert.ok(item, JSON.stringify(suggestions));
+  assert.equal(item.kind,"saved");
+  assert.match(item.hint,/subjonctif/i);
+  assert.ok(suggestions.length <= 5);
+});
+
+test("activity instructions guide the suggestions API with bounded input", async () => {
+  const endpoint = await import("../src/app/api/writing/suggestions/route");
+  const invoke = (activity: unknown) => endpoint.POST(new Request("http://localhost/api/writing/suggestions", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ before: "Nous organis", activity }),
+  }));
+  const response = await invoke({ instructions: "Employez le futur simple.", focusItems: ["organiser une exposition"] });
+  assert.equal(response.status, 200);
+  const { suggestions } = await response.json();
+  assert.ok(suggestions.some((item: { text: string }) => item.text === "organiserons une exposition"), JSON.stringify(suggestions));
+  assert.equal((await invoke({ instructions: "a".repeat(4001) })).status, 400);
+});
+
+test("paragraph suggestions and grammar formulas reach the API without rewriting completed text", async () => {
+  const endpoint = await import("../src/app/api/writing/suggestions/route");
+  for (const [before, expected] of [
+    ["Le festival était intéressant, mais ", "son organisation pourrait être améliorée"],
+    ["si nous avions le temps, nous pour", "pourrions"],
+  ]) {
+    const response = await endpoint.POST(new Request("http://localhost/api/writing/suggestions", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ before }),
+    }));
+    assert.equal(response.status, 200);
+    const { suggestions } = await response.json();
+    const item = suggestions.find((item: { text: string }) => item.text === expected);
+    assert.ok(item, JSON.stringify(suggestions));
+    assert.ok(item.deleteBefore <= (before.match(/[\p{L}\p{M}-]+$/u)?.[0].length || 0));
+  }
+});
+
+test("suggestion type filtering happens before selection and accepts an all-off choice", async () => {
+  const endpoint = await import("../src/app/api/writing/suggestions/route");
+  for (const [before, types, category] of [
+    ["Nous transmett", { word: false, expression: false, construction: true }, "construction"],
+    ["Le festival était intéressant, mais ", { word: false, expression: true, construction: false }, "expression"],
+    ["une mais", { word: true, expression: false, construction: false }, "word"],
+    ["Nous transmett", { word: false, expression: false, construction: false }, null],
+  ] as const) {
+    const response = await endpoint.POST(new Request("http://localhost/api/writing/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ before, types }) }));
+    assert.equal(response.status, 200);
+    const { suggestions } = await response.json();
+    if (!category) assert.equal(suggestions.length, 0);
+    else {
+      assert.ok(suggestions.length > 0);
+      assert.ok(suggestions.every((item: { text: string; category?: string }) => (item.category || (/\s/.test(item.text) ? "expression" : "word")) === category), JSON.stringify(suggestions));
+    }
+  }
+});

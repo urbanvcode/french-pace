@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/generated-content";
 import { failure, jsonBody } from "@/lib/http";
 
-export async function POST(
+async function queuedPOST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -48,7 +49,10 @@ export async function POST(
       return Response.json({ prompt });
 
     const generated = newGeneratedGrammarSchema.parse(
-      parseJson(body.response ?? (await generate(body.provider, prompt, { task: "study-content" }))),
+      parseJson(
+        body.response ??
+          (await generate(body.provider, prompt, { task: "study-content" })),
+      ),
     );
     const result = { ...generated, level: lesson.level };
     await db.grammarLesson.update({
@@ -68,3 +72,5 @@ export async function POST(
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Grammaire", queuedPOST);

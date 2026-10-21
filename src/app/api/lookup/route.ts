@@ -1,10 +1,11 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { cefr, parseJson } from "@/lib/schemas";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { addVocabularyThemeTags } from "@/lib/vocabulary-themes";
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -51,7 +52,10 @@ export async function POST(req: Request) {
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
     const result = schema.parse(
-      parseJson(b.response ?? (await generate(b.provider, prompt, { task: "vocabulary-card" }))),
+      parseJson(
+        b.response ??
+          (await generate(b.provider, prompt, { task: "vocabulary-card" })),
+      ),
     );
     const details = addVocabularyThemeTags({ french: b.french, ...result }, [
       b.context,
@@ -73,3 +77,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Recherche de vocabulaire", queuedPOST);

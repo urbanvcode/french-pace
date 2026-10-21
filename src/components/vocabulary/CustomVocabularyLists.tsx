@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import {
@@ -396,7 +398,7 @@ export default function CustomVocabularyLists({
     selectedWordIds.includes(word.id),
   );
 
-  return (
+  return formatQuotedNodes((
     <div className="custom-lists-library" aria-label="Listes personnelles">
       {
         <>
@@ -1137,5 +1139,5 @@ export default function CustomVocabularyLists({
       )}
       {confirmDialog}
     </div>
-  );
+  ));
 }

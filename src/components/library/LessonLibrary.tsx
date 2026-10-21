@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import Link from "next/link";
 import {
   BookOpen,
@@ -224,7 +226,7 @@ export default function LessonLibrary({
     }
   }
 
-  return (
+  return formatQuotedNodes((
     <section className="lesson-library" aria-label="Bibliothèque de leçons">
       {showOverview && (
         <div className="lesson-library-overview">
@@ -681,5 +683,5 @@ export default function LessonLibrary({
       </div>
       {confirmDialog}
     </section>
-  );
+  ));
 }

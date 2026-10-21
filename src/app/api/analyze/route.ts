@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -12,7 +13,7 @@ import {
 import { saveAnalysis } from "@/lib/lessons";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -49,7 +50,9 @@ export async function POST(req: Request) {
         );
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
-    const response = b.response ?? (await generate(b.provider, prompt, { task: "study-content" }));
+    const response =
+      b.response ??
+      (await generate(b.provider, prompt, { task: "study-content" }));
     let candidate: unknown;
     let jsonError: unknown;
     try {
@@ -66,7 +69,9 @@ export async function POST(req: Request) {
       const repairPrompt = `Répare cette analyse de leçon. Retourne uniquement le JSON complet conforme au schéma. Ne change jamais le texte source ni les limites des segments. Chaque question exige quatre options, un targetSkill parmi main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence ou claim_evidence, une citation exacte dans evidence et quatre distractorNotes. Erreur JSON éventuelle : ${String(jsonError ?? "aucune")}. Erreurs de schéma : ${JSON.stringify(parsed.error.issues)}\nConsigne initiale (y compris le format d’examen) : ${prompt}\nSchéma : ${JSON.stringify(z.toJSONSchema(analysisSchema))}\nTexte source : ${JSON.stringify(lesson.rawText)}\nRéponse à réparer : ${JSON.stringify(candidate ?? response)}`;
       try {
         candidate = normalizeAnalysisInput(
-          parseJson(await generate(b.provider, repairPrompt, { task: "study-content" })),
+          parseJson(
+            await generate(b.provider, repairPrompt, { task: "study-content" }),
+          ),
         );
         parsed = analysisSchema.safeParse(candidate);
       } catch {
@@ -100,3 +105,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Analyse de leçon", queuedPOST);

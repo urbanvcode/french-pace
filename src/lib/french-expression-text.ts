@@ -17,6 +17,7 @@ export const commonFrenchExpressions = [
   ...COMMON_FRENCH_CONNECTORS.map((item) => item.connector),
   "tout à fait",
   "avoir besoin de",
+  "avoir beau",
   "prendre en compte",
   "avoir envie de",
   "avoir hâte de",
@@ -56,6 +57,10 @@ export const commonFrenchExpressions = [
   "en général",
   "en fait",
   "par exemple",
+  "tel que",
+  "telle que",
+  "tels que",
+  "telles que",
   "quant à",
   "point de vue",
   "cadre de vie",
@@ -73,6 +78,7 @@ export const commonFrenchExpressions = [
 
 /** Short, stable glosses make the hover useful before a learner saves a phrase. */
 export const commonFrenchExpressionGlosses: Record<string, string> = {
+  "avoir beau": "to do something in vain / even though · avoir beau + infinitif exprime un effort sans résultat ou une concession",
   "avoir besoin de": "to need · exprime un besoin nécessaire",
   "avoir envie de": "to feel like · exprime un souhait",
   "avoir hâte de":
@@ -115,6 +121,10 @@ export const commonFrenchExpressionGlosses: Record<string, string> = {
   "en général": "generally · décrit ce qui est habituel",
   "en fait": "actually / in fact · précise ou corrige une idée",
   "par exemple": "for example · introduit un cas concret",
+  "tel que": "such as / as · introduit un exemple ou une comparaison ; tel s’accorde avec le nom",
+  "telle que": "such as / as · forme féminine singulière de tel que",
+  "tels que": "such as / as · forme masculine plurielle de tel que",
+  "telles que": "such as / as · forme féminine plurielle de tel que",
   "quant à": "as for · annonce le sujet suivant",
   "point de vue": "point of view · manière de considérer un sujet",
   "cadre de vie":

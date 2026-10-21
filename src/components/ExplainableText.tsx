@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useState } from "react";
 import type { VocabularyItem } from "@prisma/client-frenchprep-v4";
 import { ErrorMessage, ManualExchange, post } from "./ui";
@@ -36,7 +38,7 @@ export default function ExplainableText({ text, className = "" }: { text: string
     const value = window.getSelection()?.toString().replace(/\s+/g, " ").trim() || "";
     if (value && value.length <= 200 && text.includes(value)) { event.preventDefault(); void explain(value); }
   }
-  return <div className={`explainable-block ${className}`} onContextMenu={selection}>
+  return formatQuotedNodes(<div className={`explainable-block ${className}`} onContextMenu={selection}>
     <p lang="fr">{text.split(/([\p{L}]+(?:[’'-][\p{L}]+)*)/gu).map((part, index) => index % 2 ? <button type="button" className="lexical plain-word" key={index} onClick={() => void explain(part)}>{part}</button> : part)}</p>
     {(busy || selected) && <div className="lexical-explanation">
       {busy && <span className="small muted">Explication de « {selected} »…</span>}
@@ -44,5 +46,5 @@ export default function ExplainableText({ text, className = "" }: { text: string
       {prompt && <><ManualExchange prompt={prompt} response={response} setResponse={setResponse} /><button className="button small primary" disabled={!response || busy} onClick={validateManual}>Valider l’explication</button></>}
       <ErrorMessage message={error} />
     </div>}
-  </div>;
+  </div>);
 }

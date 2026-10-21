@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { parseJson } from "@/lib/schemas";
@@ -16,7 +17,7 @@ const deepAnalysisSchema = z.object({
       title: z.string(),
       explanation: z.string(),
       quote: z.string().optional(),
-    })
+    }),
   ),
   connectors: z.array(
     z.object({
@@ -24,7 +25,7 @@ const deepAnalysisSchema = z.object({
       category: z.string(),
       role: z.string(),
       quote: z.string(),
-    })
+    }),
   ),
   grammarPoints: z.array(
     z.object({
@@ -32,7 +33,7 @@ const deepAnalysisSchema = z.object({
       formula: z.string().optional(),
       explanation: z.string(),
       exampleFromText: z.string(),
-    })
+    }),
   ),
   keyVocabulary: z.array(
     z.object({
@@ -41,7 +42,7 @@ const deepAnalysisSchema = z.object({
       definition: z.string(),
       context: z.string(),
       cefrLevel: z.string().optional(),
-    })
+    }),
   ),
   trapsAndNuances: z.array(
     z.object({
@@ -49,7 +50,7 @@ const deepAnalysisSchema = z.object({
       title: z.string(),
       warning: z.string(),
       remedy: z.string(),
-    })
+    }),
   ),
   examTip: z.string(),
 });
@@ -63,7 +64,7 @@ function buildHeuristicAnalysis(
   rawText: string,
   level: string,
   skill: "listening" | "reading",
-  title?: string
+  title?: string,
 ): DeepAnalysisResult {
   const sentences = rawText
     .split(/(?<=[.!?])\s+/)
@@ -95,7 +96,8 @@ function buildHeuristicAnalysis(
     progression.push({
       step: "1. Introduction",
       title: "Accroche & Contexte",
-      explanation: "Présente le sujet général et pose le cadre thématique du document.",
+      explanation:
+        "Présente le sujet général et pose le cadre thématique du document.",
       quote: sentences[0] || "",
     });
   }
@@ -103,7 +105,8 @@ function buildHeuristicAnalysis(
     progression.push({
       step: "2. Développement",
       title: "Faits & Enjeux",
-      explanation: "Apporte des données factuelles, des témoignages ou des perspectives d'analyse.",
+      explanation:
+        "Apporte des données factuelles, des témoignages ou des perspectives d'analyse.",
       quote: sentences[Math.floor(total / 2)] || "",
     });
   }
@@ -111,7 +114,8 @@ function buildHeuristicAnalysis(
     progression.push({
       step: "3. Conclusion / Perspectives",
       title: "Aboutissement & Ouverture",
-      explanation: "Résume les conséquences ou ouvre vers l'évolution future de la situation.",
+      explanation:
+        "Résume les conséquences ou ouvre vers l'évolution future de la situation.",
       quote: sentences[total - 1] || "",
     });
   }
@@ -137,7 +141,8 @@ function buildHeuristicAnalysis(
     grammarPoints: [
       {
         structure: "Passé composé vs Imparfait",
-        formula: "Auxiliaire + Participe passé / Radical + terminaisons imparfait",
+        formula:
+          "Auxiliaire + Participe passé / Radical + terminaisons imparfait",
         explanation:
           "Le texte articule les actions ponctuelles terminées (faits marquants) et les descriptions de fond ou situations continues.",
         exampleFromText: sentences[0] || "Exemple tiré du texte",
@@ -157,7 +162,8 @@ function buildHeuristicAnalysis(
       {
         word: "enjeu",
         pos: "nom masculin",
-        definition: "Ce que l'on peut gagner ou perdre dans une action entreprise.",
+        definition:
+          "Ce que l'on peut gagner ou perdre dans une action entreprise.",
         context: "Crucial pour comprendre la portée des débats.",
         cefrLevel: level || "B2",
       },
@@ -206,7 +212,7 @@ function buildHeuristicAnalysis(
   };
 }
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = z
       .object({
@@ -220,7 +226,9 @@ export async function POST(req: Request) {
       .parse(await jsonBody(req));
 
     const skillLabel =
-      body.skill === "listening" ? "Compréhension orale" : "Compréhension écrite";
+      body.skill === "listening"
+        ? "Compréhension orale"
+        : "Compréhension écrite";
 
     // If manual or no external keys configured, return fast high-quality heuristic analysis
     if (body.provider === "manual") {
@@ -228,7 +236,7 @@ export async function POST(req: Request) {
         body.rawText,
         body.level,
         body.skill,
-        body.title
+        body.title,
       );
       return Response.json(fallback);
     }
@@ -291,7 +299,9 @@ ${body.rawText}
 `;
 
     try {
-      const rawAiResponse = await generate(body.provider, prompt, { task: "lesson-analysis" });
+      const rawAiResponse = await generate(body.provider, prompt, {
+        task: "lesson-analysis",
+      });
       const parsedAiJson = parseJson(rawAiResponse);
       const validated = deepAnalysisSchema.parse(parsedAiJson);
       return Response.json(validated);
@@ -301,7 +311,7 @@ ${body.rawText}
         body.rawText,
         body.level,
         body.skill,
-        body.title
+        body.title,
       );
       return Response.json(fallback);
     }
@@ -309,3 +319,5 @@ ${body.rawText}
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Analyse approfondie de leçon", queuedPOST);

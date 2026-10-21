@@ -1,10 +1,9 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { parseJson, cefr } from "@/lib/schemas";
-import {
-  inferGrammarClassification,
-} from "@/lib/grammar-topics";
+import { inferGrammarClassification } from "@/lib/grammar-topics";
 
 export const analyzedTopicSchema = z.object({
   didYouMean: z.string().trim().min(2).max(300),
@@ -12,15 +11,36 @@ export const analyzedTopicSchema = z.object({
   concept: z.string().trim().min(2).max(300),
   level: cefr,
   levelRationale: z.string().trim().min(5).max(400),
-  category: z.enum(["temps", "modes", "verbes", "pronoms", "accords", "phrases"]),
+  category: z.enum([
+    "temps",
+    "modes",
+    "verbes",
+    "pronoms",
+    "accords",
+    "phrases",
+  ]),
   categoryTitle: z.string().trim().min(2).max(80),
-  lessonType: z.enum(["tense", "mood", "verb", "pronoun", "structure", "determiner", "agreement", "preposition", "other"]),
+  lessonType: z.enum([
+    "tense",
+    "mood",
+    "verb",
+    "pronoun",
+    "structure",
+    "determiner",
+    "agreement",
+    "preposition",
+    "other",
+  ]),
   scopeSummary: z.string().trim().min(5).max(400),
 });
 
 export type AnalyzedTopic = z.infer<typeof analyzedTopicSchema>;
 
-export function topicAnalysisPrompt(query: string, context?: string, currentLevel?: string) {
+export function topicAnalysisPrompt(
+  query: string,
+  context?: string,
+  currentLevel?: string,
+) {
   return `Tu es un didacticien expert du français langue étrangère (FLE) et du Cadre Européen Commun de Référence (CECR).
 Un apprenant souhaite travailler une notion de grammaire et a saisi la requête suivante : ${JSON.stringify(query)}.
 ${context ? `Contexte ou difficulté exprimée par l'apprenant : ${JSON.stringify(context)}.\n` : ""}${currentLevel ? `Niveau indicatif actuel de l'utilisateur : ${JSON.stringify(currentLevel)}.\n` : ""}
@@ -44,7 +64,7 @@ Ta mission :
 Retourne uniquement un objet JSON valide conforme à ce schéma : ${JSON.stringify(z.toJSONSchema(analyzedTopicSchema))}.`;
 }
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -67,7 +87,9 @@ export async function POST(req: Request) {
     }
 
     try {
-      const raw = b.response ?? (await generate(b.provider, prompt, { task: "grammar-analysis" }));
+      const raw =
+        b.response ??
+        (await generate(b.provider, prompt, { task: "grammar-analysis" }));
       const parsed = analyzedTopicSchema.safeParse(parseJson(raw));
       if (parsed.success) {
         return Response.json(parsed.data);
@@ -80,3 +102,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Analyse du thème", queuedPOST);

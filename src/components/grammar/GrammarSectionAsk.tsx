@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useState } from "react";
 import { MessageCircleQuestion, Send, Sparkles, X } from "lucide-react";
@@ -70,7 +72,7 @@ export default function GrammarSectionAsk({
     }
   }
 
-  return (
+  return formatQuotedNodes((
     <div className="grammar-v3-section-ask">
       <TooltipButton
         type="button"
@@ -162,5 +164,5 @@ export default function GrammarSectionAsk({
         </div>
       )}
     </div>
-  );
+  ));
 }

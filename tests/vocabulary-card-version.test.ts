@@ -22,14 +22,14 @@ test("complete cards require relation explanations and matching non-recursive fa
     () => validateCore({ ...parent, antonymsNote: "" }),
     /antonyms/,
   );
-  assert.throws(
-    () =>
-      validateCore({
-        ...parent,
-        synonyms: [{ ...parent.synonyms[0], form: parent.french }],
-      }),
-    /Relation répétée/,
-  );
+  const selfSynonym = validateCore({
+    ...parent,
+    synonyms: [
+      { ...parent.synonyms[0], form: ` ${parent.french.toUpperCase()} ` },
+    ],
+  });
+  assert.deepEqual(selfSynonym.synonyms, []);
+  assert.match(selfSynonym.synonymsNote, /Aucun synonyme distinct/);
   const related = {
     ...parent,
     wordFamilyRelations: [
@@ -55,6 +55,25 @@ test("complete cards require relation explanations and matching non-recursive fa
   assert.doesNotThrow(() => validateComplete(complete));
   assert.equal(normalizeWord("L’optimisation"), normalizeWord("optimisation"));
 });
+test("core validation removes repeated relations while preserving the first entry and input", () => {
+  const input = card();
+  const first = input.synonyms[0];
+  input.synonyms = [first, { ...first, form: ` ${first.form.toUpperCase()} ` }];
+  input.antonyms = [
+    { ...first, form: "différent" },
+    { ...first, form: "DIFFÉRENT" },
+  ];
+  const result = validateCore(input);
+  assert.deepEqual(result.synonyms, [first]);
+  assert.equal(result.antonyms.length, 1);
+  assert.equal(input.synonyms.length, 2);
+  assert.equal(input.antonyms.length, 2);
+  assert.throws(
+    () => validateCore({ ...input, antonyms: [first] }),
+    /synonyme et antonyme/,
+  );
+});
+
 test("automatic core generation retries once and manual validation never calls an AI", async () => {
   let calls = 0;
   const result = await generatedCore(
@@ -195,4 +214,86 @@ test("older valid cards request only missing sections and preserve their existin
   assert.deepEqual(updated.examples, original.examples);
   assert.deepEqual(updated.exercise, original.exercise);
   assert.equal(coreUpgradePlan({ french: "broken" }), undefined);
+});
+
+test("lookup preserves the main card and prepares only an omitted family card", async () => {
+  const { completeLookupFamily } = await import("../src/lib/vocabulary-cards");
+  const word = {
+    ...card("aider", "verbe"),
+    wordFamilyRelations: [
+      {
+        form: "aidant",
+        partOfSpeech: "adjectif",
+        relationType: "related",
+        note: "Qui aide.",
+      },
+    ],
+  };
+  const calls: string[] = [];
+  const entries = await completeLookupFamily(
+    wordDetailsSchema.parse(word),
+    [],
+    "gemini",
+    async (_provider, prompt) => {
+      calls.push(prompt);
+      return JSON.stringify({ words: [card("aidant", "adjectif")] });
+    },
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(entries[0].french, "aidant");
+  assert.equal(word.french, "aider");
+  await completeLookupFamily(
+    wordDetailsSchema.parse(word),
+    entries,
+    "gemini",
+    async () => {
+      throw new Error("Existing family must be reused");
+    },
+  );
+});
+
+test("lookup repairs missing family notes without regenerating valid definitions", async () => {
+  const { completeLookupFamily } = await import("../src/lib/vocabulary-cards");
+  const word = wordDetailsSchema.parse({
+    ...card("grandement", "adverbe"),
+    wordFamilyRelations: [
+      {
+        form: "grandeur",
+        partOfSpeech: "nom",
+        relationType: "related",
+        note: "Nom associé.",
+      },
+    ],
+  });
+  const entry = wordDetailsSchema.parse({
+    ...card("grandeur", "nom"),
+    familyNote: "",
+    wordFamilyRelations: [],
+    wordFamily: [],
+  });
+  let calls = 0;
+  const result = await completeLookupFamily(
+    word,
+    [entry],
+    "gemini",
+    async (_provider, prompt) => {
+      calls++;
+      assert.match(prompt, /onlyFields/);
+      return JSON.stringify({
+        words: [
+          {
+            french: "grandeur",
+            familyNote:
+              "Les autres mots de cette famille sont présentés dans la fiche principale.",
+          },
+        ],
+      });
+    },
+  );
+  assert.equal(calls, 1);
+  assert.equal(result[0].definitionFrench, entry.definitionFrench);
+  assert.equal(
+    result[0].familyNote,
+    "Les autres mots de cette famille sont présentés dans la fiche principale.",
+  );
 });

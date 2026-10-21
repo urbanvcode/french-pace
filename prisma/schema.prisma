@@ -306,6 +306,7 @@ model DailyWordSet {
   dateKey     String   @unique
   cefrLevel   String
   theme       String
+  title       String?
   wordIdsJson String
   createdAt   DateTime @default(now())
 }

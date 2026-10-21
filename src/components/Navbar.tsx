@@ -114,7 +114,7 @@ export default function Navbar() {
         <div className="nav-label nav-label-section">VOTRE ESPACE</div>
         {[
           { href: "/lessons", name: "Mes leçons", icon: Library },
-          { href: "/flashcards", name: "Révision du jour", icon: Layers },
+          { href: "/flashcards", name: "Activités & révision", icon: Layers },
           { href: "/schedule", name: "Planifier", icon: CalendarCheck },
         ].map(({ href, name, icon: Icon }) => (
           <Link key={href} href={href} className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}>

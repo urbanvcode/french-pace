@@ -37,15 +37,37 @@ type Entry = {
 };
 
 export async function retryCardJob(jobId: string) {
-  const job = await db.practiceSession.findUniqueOrThrow({ where: { id: jobId } });
-  if (job.kind !== "vocabulary_update_job") throw new Error("Tâche incompatible.");
+  const job = await db.practiceSession.findUniqueOrThrow({
+    where: { id: jobId },
+  });
+  if (job.kind !== "vocabulary_update_job")
+    throw new Error("Tâche incompatible.");
   const meta: Meta = JSON.parse(job.metaJson!);
-  if (job.status === "processing" && (meta.leaseUntil || 0) > Date.now()) throw new Error("Une fiche est déjà en préparation.");
+  if (job.status === "processing" && (meta.leaseUntil || 0) > Date.now())
+    throw new Error("Une fiche est déjà en préparation.");
   const queue: Entry[] = JSON.parse(job.questionsJson);
-  queue.forEach(entry => { if (entry.state === "failed") { entry.state = "pending"; delete entry.error; } });
-  const next = await db.practiceSession.updateMany({ where: { id: jobId, metaJson: job.metaJson, questionsJson: job.questionsJson }, data: { status: "paused", questionsJson: JSON.stringify(queue), metaJson: JSON.stringify({ ...meta, cursor: 0, leaseUntil: undefined }) } });
+  queue.forEach((entry) => {
+    if (entry.state === "failed") {
+      entry.state = "pending";
+      delete entry.error;
+    }
+  });
+  const next = await db.practiceSession.updateMany({
+    where: {
+      id: jobId,
+      metaJson: job.metaJson,
+      questionsJson: job.questionsJson,
+    },
+    data: {
+      status: "paused",
+      questionsJson: JSON.stringify(queue),
+      metaJson: JSON.stringify({ ...meta, cursor: 0, leaseUntil: undefined }),
+    },
+  });
   if (!next.count) throw new Error("Cette tâche a changé.");
-  return jobView(await db.practiceSession.findUniqueOrThrow({ where: { id: jobId } }));
+  return jobView(
+    await db.practiceSession.findUniqueOrThrow({ where: { id: jobId } }),
+  );
 }
 type Meta = {
   mode: "series" | "update";
@@ -58,6 +80,7 @@ type Meta = {
   seed?: {
     count: number;
     theme: string;
+    requiredWords?: string[];
     focus?: Parameters<typeof import("./vocabulary").vocabularyPrompt>[2];
   };
 };
@@ -218,12 +241,60 @@ export async function advanceCardJob(
   };
   try {
     if (meta.seed && queue.length < meta.seed.count) {
+      const required = meta.seed.requiredWords?.find(
+        (word) =>
+          !queue.some(
+            (entry) =>
+              entry.word &&
+              normalizeWord(entry.word.french) === normalizeWord(word),
+          ),
+      );
+      if (required) {
+        const known = await db.vocabularyItem.findMany({
+          select: { french: true, detailsJson: true },
+        });
+        let word: WordDetails | undefined;
+        const saved = known.find(
+          (item) => normalizeWord(item.french) === normalizeWord(required),
+        );
+        if (saved?.detailsJson)
+          try {
+            word = validateCore(JSON.parse(saved.detailsJson));
+          } catch {}
+        if (!word && provider === "manual" && !response)
+          prompt = cardPrompt(required);
+        else {
+          word ||= await generatedCore(
+            required,
+            undefined,
+            provider,
+            response,
+            call,
+          );
+          queue.push({ word, state: "pending" });
+        }
+        const next = await db.practiceSession.update({
+          where: { id: jobId },
+          data: {
+            status: "paused",
+            questionsJson: JSON.stringify(queue),
+            metaJson: JSON.stringify({
+              ...meta,
+              provider,
+              leaseUntil: undefined,
+              elapsedMs: (meta.elapsedMs || 0) + Date.now() - startedAt,
+            }),
+          },
+        });
+        return jobView(next, prompt);
+      }
       const {
         vocabularyPrompt,
         dailyWordsSchema,
         findDuplicateVocabularyWords,
       } = await import("./vocabulary");
-      const count = Math.min(4, meta.seed.count - queue.length);
+      const targetLength =
+        queue.length + Math.min(4, meta.seed.count - queue.length);
       const known = await db.vocabularyItem.findMany({
         select: { french: true },
       });
@@ -231,42 +302,59 @@ export async function advanceCardJob(
         ...known.map((item) => item.french),
         ...queue.map((item) => item.word!.french),
       ];
-      const seedPrompt = await vocabularyPrompt(
-        meta.seed.theme,
-        count,
-        meta.seed.focus,
-        excluded,
-      );
-      const instructions = seedPrompt;
-      if (provider === "manual" && !response) prompt = instructions;
+      const replacementPrompt = () =>
+        vocabularyPrompt(
+          meta.seed!.theme,
+          targetLength - queue.length,
+          meta.seed!.focus,
+          excluded,
+        );
+      if (provider === "manual" && !response)
+        prompt = await replacementPrompt();
       else {
         let correction = "";
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const count = targetLength - queue.length;
           const output =
-            response ?? (await call(provider, instructions + correction));
+            response ??
+            (await call(provider, (await replacementPrompt()) + correction));
           try {
             const batch = dailyWordsSchema.parse(parseJson(output));
             if (batch.words.length !== count)
               throw new Error(`Il faut exactement ${count} mots dans ce lot.`);
-            const duplicates = findDuplicateVocabularyWords(
-              batch.words.map((word) => word.french),
-              excluded,
-            );
-            if (duplicates.length)
-              throw new Error(`Mots répétés : ${duplicates.join(", ")}.`);
-            for (const word of batch.words) validateCore(word);
-            for (const word of batch.words)
+            const duplicates: string[] = [];
+            for (const word of batch.words) {
+              if (
+                findDuplicateVocabularyWords([word.french], excluded).length
+              ) {
+                duplicates.push(word.french);
+                continue;
+              }
+              validateCore(word);
               queue.push({
                 word: await addFrenchInflections(word),
                 state: "pending",
               });
-            break;
+              excluded.push(word.french);
+            }
+            response = undefined;
+            if (queue.length >= targetLength) break;
+            if (provider === "manual") {
+              prompt = await replacementPrompt();
+              break;
+            }
+            correction = `\nRemplace uniquement les mots répétés (${duplicates.join(", ")}). Les mots valides sont conservés : ne les renvoie pas.`;
+            if (attempt === 2)
+              throw new Error(
+                `Il manque ${targetLength - queue.length} mots inédits après plusieurs propositions répétées. Reprenez la préparation.`,
+              );
           } catch (error) {
-            if (response || attempt) throw error;
+            if (response || attempt === 2 || provider === "manual") throw error;
             correction = `\nCorrige ce lot : ${error instanceof Error ? error.message : String(error)}`;
           }
         }
       }
+      meta.elapsedMs = (meta.elapsedMs || 0) + Date.now() - startedAt;
       const next = await db.practiceSession.update({
         where: { id: jobId },
         data: {
@@ -295,7 +383,8 @@ export async function advanceCardJob(
             validateComplete(JSON.parse(item.detailsJson || "null"));
             if (
               job.kind === "vocabulary_update_job" &&
-              metadata?.cardContentVersion === CARD_CONTENT_VERSION && !meta.force
+              metadata?.cardContentVersion === CARD_CONTENT_VERSION &&
+              !meta.force
             ) {
               entry.state = "skipped";
               meta.cursor++;
@@ -310,11 +399,15 @@ export async function advanceCardJob(
             const corePrompt = cardPrompt(item.french, item.partOfSpeech, item);
             let upgrade: ReturnType<typeof coreUpgradePlan>;
             try {
-              if (!meta.force) upgrade = coreUpgradePlan(JSON.parse(item.detailsJson || "null"));
+              if (!meta.force)
+                upgrade = coreUpgradePlan(
+                  JSON.parse(item.detailsJson || "null"),
+                );
             } catch {}
-            const prepared = !meta.force && item.partOfSpeech
-              ? cachedCore(item.french, item.partOfSpeech)
-              : undefined;
+            const prepared =
+              !meta.force && item.partOfSpeech
+                ? cachedCore(item.french, item.partOfSpeech)
+                : undefined;
             if (
               prepared &&
               prepared.english.trim().toLocaleLowerCase("en") ===

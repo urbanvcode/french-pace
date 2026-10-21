@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import GenerationProgress from "./GenerationProgress";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useState } from "react";
@@ -93,7 +95,7 @@ export default function ScheduleRegenerate({
     }
   }
   const dates = [...new Set(preview?.activities?.map((a) => a.dateKey))];
-  return (
+  return formatQuotedNodes((
     <>
       <TooltipButton
         className={
@@ -224,5 +226,5 @@ export default function ScheduleRegenerate({
         </PlannerDialog>
       )}
     </>
-  );
+  ));
 }

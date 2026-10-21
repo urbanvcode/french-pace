@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { writingRequest } from "@/lib/writing/requests";
 import { finalizeEvaluation, readEvaluation } from "@/lib/writing/evaluation";
@@ -14,7 +15,7 @@ import {
   finalizeActivityEvaluation,
   repairActivityEvaluationPrompt,
 } from "@/lib/writing/activity-evaluation";
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -100,7 +101,11 @@ export async function POST(req: Request) {
                   return (value: unknown) => {
                     validationAttempt++;
                     try {
-                      return finalizeActivityEvaluation(value, b.userText, activity.skill);
+                      return finalizeActivityEvaluation(
+                        value,
+                        b.userText,
+                        activity.skill,
+                      );
                     } catch (error) {
                       if (validationAttempt < 3) throw error;
                       return finalizeActivityEvaluation(
@@ -166,3 +171,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Expression écrite", queuedPOST);

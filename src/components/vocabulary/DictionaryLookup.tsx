@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -157,7 +159,7 @@ export default function DictionaryLookup({
     }
   }
   const rank = preview ? frequencyRank(preview.french) : undefined;
-  return (
+  return formatQuotedNodes((
     <section className="dictionary-lookup panel">
       <div className="dictionary-lookup-copy">
         <div className="lookup-icon">
@@ -402,5 +404,5 @@ export default function DictionaryLookup({
         </div>
       </dialog>
     </section>
-  );
+  ));
 }

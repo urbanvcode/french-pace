@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -45,7 +46,7 @@ export async function GET(
   }
 }
 
-export async function POST(
+async function queuedPOST(
   request: Request,
   { params }: { params: Promise<{ storyId: string }> },
 ) {
@@ -175,3 +176,5 @@ export async function POST(
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Actualité en français", queuedPOST);

@@ -1218,3 +1218,70 @@
   margin-top: 24px;
   padding-top: 24px;
 }
+
+.modeTabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.modeTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--muted);
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.modeTabs button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 1px 3px #0000000a;
+}
+.writingHistory {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.writingHistory button {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.writingHistory small {
+  color: var(--muted);
+}
+.freeResult {
+  margin-top: 24px;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.levelEvidence {
+  padding: 16px;
+  line-height: 1.7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.draftComposer > :global(.accent-keyboard) {
+  margin-top: 16px;
+  margin-bottom: 8px;
+}

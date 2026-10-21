@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -26,7 +27,7 @@ const taskSchema = z.object({
   summary: z.string(),
 });
 export const maxDuration = 300;
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -116,7 +117,10 @@ export async function POST(req: Request) {
       tasks = z
         .object({ tasks: z.array(taskSchema).length(units.length) })
         .parse(
-          parseJson(b.response ?? (await generate(b.provider, prompt, { task: "assessment" }))),
+          parseJson(
+            b.response ??
+              (await generate(b.provider, prompt, { task: "assessment" })),
+          ),
         ).tasks;
     if (
       new Set(tasks.map((t) => t.id)).size !== units.length ||
@@ -168,3 +172,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Préparation à l’examen", queuedPOST);

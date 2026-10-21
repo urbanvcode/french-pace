@@ -27,6 +27,10 @@ import {
   validateNewReadingQuiz,
 } from "@/lib/schedule/activity-content";
 import { studentActivityCopy } from "@/lib/schedule/student-copy";
+import { vocabularySeriesSummaries } from "./vocabulary-series";
+import { normalizeWord } from "@/lib/vocabulary";
+import { validateQuizQuality } from "@/lib/quiz-quality";
+import { getFrenchInflections } from "@/lib/french-morphology";
 
 export async function findScheduledActivity(
   scheduleId: string,
@@ -41,7 +45,7 @@ export async function findScheduledActivity(
 }
 export async function listScheduledActivities(scheduleId?: string) {
   const schedules = await db.studySchedule.findMany({
-    where: scheduleId ? { id: scheduleId } : { active: true },
+    where: scheduleId ? { id: scheduleId } : { OR: [{ active: true }, { track: "on_demand" }] },
     orderBy: { createdAt: "desc" },
     include: { days: { orderBy: { dateKey: "asc" } } },
   });
@@ -93,6 +97,7 @@ export async function listScheduledActivities(scheduleId?: string) {
             .map((activity) => ({
               scheduleId: schedule.id,
               scheduleTitle: schedule.title,
+              custom: schedule.track === "on_demand",
               dateKey: day.dateKey,
               activity,
               resumeAttemptId:
@@ -128,7 +133,7 @@ export async function activityResources(
     topic?.concept,
     topic?.title,
     studentActivityCopy(activity).heading,
-  ]
+    ]
     .filter(Boolean)
     .map((v) => normalizeTopic(v!));
   const candidates =
@@ -136,7 +141,7 @@ export async function activityResources(
       ? (
           await db.grammarLesson.findMany({
             orderBy: { createdAt: "desc" },
-            select: { id: true, concept: true, titleFrench: true },
+            select: { id: true, concept: true, titleFrench: true, level: true, createdAt: true },
           })
         )
           .filter(
@@ -149,23 +154,19 @@ export async function activityResources(
             id: l.id,
             title: l.titleFrench,
             href: `/grammar/${l.id}`,
+            createdAt: l.createdAt.toISOString(), levels: [l.level], words: [] as string[], wordCount: undefined as number | undefined,
           }))
       : (
-          await db.dailyWordSet.findMany({
-            orderBy: { createdAt: "desc" },
-            select: { id: true, theme: true },
-          })
+          await vocabularySeriesSummaries()
         )
-          .filter(
-            (l) =>
-              normalizeTopic(l.theme) ===
-                normalizeTopic(vocabularyDraftFor(activity).theme) ||
-              l.id === remembered?.resourceId,
-          )
+          .filter((series) => activity.focusItems?.length
+            ? activity.focusItems.some((word) => series.words.some((member) => normalizeWord(member) === normalizeWord(word)))
+            : normalizeTopic(series.theme.split(". Mots et objectif du programme :")[0]) === normalizeTopic(vocabularyDraftFor(activity).theme))
           .map((l) => ({
             id: l.id,
-            title: l.theme,
+            title: l.title,
             href: `/vocabulary?mode=daily&set=${l.id}`,
+            theme: l.theme, createdAt: l.createdAt, levels: l.levels, words: l.words, wordCount: l.wordCount,
           }));
   const selected =
     candidates.find((c) => c.id === remembered?.resourceId) ||
@@ -361,12 +362,16 @@ export async function generateActivityAttempt(
   const token = await claimAttempt(attempt.id, "generating");
   try {
     const activity: Activity = JSON.parse(attempt.activityJson);
-    const validateFreshExercise = (value: unknown) => {
-      const exercise = validateNewReadingQuiz(validateActivityExercise(value));
+    const validateFreshExercise = async (value: unknown) => {
+      const exercise = validateNewReadingQuiz(validateActivityExercise(value), activity.readingPassageCount || 2);
+      if (activity.requestedFormat && exercise.format !== activity.requestedFormat)
+        throw new Error(`Le format demandé est ${activity.requestedFormat}. Respectez ce choix.`);
       if (activity.skill === "reading" && exercise.format !== "reading")
-        throw new Error("Cette mission de lecture exige deux textes et un quiz de compréhension.");
+        throw new Error("Cette mission de lecture exige un texte ou deux textes selon le choix demandé, avec un quiz de compréhension.");
       if (activity.skill !== "reading" && exercise.format === "reading")
         throw new Error("Ce quiz de lecture ne correspond pas à la mission.");
+      if (exercise.format !== "writing")
+        await validateQuizQuality(exercise.questions, activity.focusItems, async (word) => (await getFrenchInflections(word, "verbe")).map((item) => item.form));
       const signature = activityExerciseSignature(exercise);
       if (
         recent.some(
@@ -382,7 +387,7 @@ export async function generateActivityAttempt(
       return exercise;
     };
     const exercise = input.response
-      ? validateFreshExercise(parseGeneratedJson(input.response))
+      ? await validateFreshExercise(parseGeneratedJson(input.response))
       : await generateValidatedJson(
           prompt,
           generator ||

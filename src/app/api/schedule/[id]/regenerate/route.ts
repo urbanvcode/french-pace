@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { randomUUID } from "node:crypto";
 import { providers } from "@/lib/ai/client";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ import {
   type GenerationMeta,
 } from "@/lib/schedule/generation";
 export const maxDuration = 300;
-export async function POST(
+async function queuedPOST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -217,3 +218,5 @@ export async function POST(
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Programme d’apprentissage", queuedPOST);

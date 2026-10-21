@@ -1,0 +1,576 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash, randomUUID } from "node:crypto";
+import { db } from "@/lib/db";
+import { localGenerationStatus } from "./local-cli";
+import { codexReasoningFor, type GenerationTask } from "./generation-policy";
+
+const kind = "ai_request_queue";
+const settingId = "ai-queue-settings";
+type Seed = {
+  path: string;
+  method: string;
+  body: string;
+  contentType: string;
+  owner?: string;
+};
+type Meta = {
+  label: string;
+  provider?: string;
+  startedAt?: number;
+  error?: string;
+  response?: string;
+  responseStatus?: number;
+  model?: string;
+  reasoning?: string;
+  href?: string;
+};
+export type AIQueueJob = Meta & {
+  id: string;
+  status: string;
+  createdAt: string;
+  owner?: string;
+};
+type Scope = { id: string; cursor: number; controller: AbortController };
+type Runtime = {
+  token: string;
+  scopes: AsyncLocalStorage<Scope>;
+  owners: AsyncLocalStorage<string>;
+  running: Map<string, Promise<void>>;
+  controllers: Map<string, AbortController>;
+  handlers: Map<string, () => Promise<Response>>;
+  enqueues: Map<string, Promise<string>>;
+  transport: boolean;
+  initialized: boolean;
+};
+const globalQueue = globalThis as typeof globalThis & {
+  frenchprepAIQueue?: Runtime;
+};
+const runtime = (globalQueue.frenchprepAIQueue ??= {
+  token: randomUUID(),
+  scopes: new AsyncLocalStorage(),
+  owners: new AsyncLocalStorage(),
+  running: new Map(),
+  controllers: new Map(),
+  handlers: new Map(),
+  enqueues: new Map(),
+  transport: false,
+  initialized: false,
+});
+// Development hot reload retains the worker and controllers across module revisions.
+runtime.enqueues ??= new Map();
+runtime.handlers ??= new Map();
+runtime.controllers ??= new Map();
+runtime.running ??= new Map();
+runtime.scopes ??= new AsyncLocalStorage();
+runtime.owners ??= new AsyncLocalStorage();
+runtime.transport ??= false;
+runtime.token ??= randomUUID();
+runtime.initialized ??= false;
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+const parse = <T>(value: string | null): T => JSON.parse(value || "{}");
+const terminal = ["completed", "failed", "stopped", "deleted"];
+export const abortError = () =>
+  Object.assign(new Error("Génération arrêtée."), { name: "AbortError" });
+export const withWordQueueOwner = <T>(id: string, fn: () => Promise<T>) =>
+  runtime.owners.run(id, fn);
+export async function queueSettings() {
+  const row = await db.practiceSession.findUnique({ where: { id: settingId } });
+  return {
+    paused: false,
+    autoClose: false,
+    ...parse<{ paused?: boolean; autoClose?: boolean }>(row?.metaJson || null),
+  };
+}
+async function settings(update: { paused?: boolean; autoClose?: boolean }) {
+  const value = { ...(await queueSettings()), ...update };
+  await db.practiceSession.upsert({
+    where: { id: settingId },
+    create: {
+      id: settingId,
+      kind: "ai_queue_settings",
+      questionsJson: "{}",
+      metaJson: JSON.stringify(value),
+    },
+    update: { metaJson: JSON.stringify(value) },
+  });
+}
+export async function listAIQueueJobs(): Promise<AIQueueJob[]> {
+  const rows = await db.practiceSession.findMany({
+    where: { kind, status: { not: "deleted" } },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.map((row) => {
+    const { response: _response, ...meta } = parse<Meta>(row.metaJson);
+    return {
+      ...meta,
+      id: row.id,
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+      owner: parse<Seed>(row.questionsJson).owner,
+    };
+  });
+}
+export async function enqueueAIRequest(seed: Seed, label: string) {
+  // Only concurrent identical requests are coalesced. Completed requests are never silently reused.
+  const reference = createHash("sha256")
+    .update(JSON.stringify(seed))
+    .digest("hex");
+  const pending = runtime.enqueues.get(reference);
+  if (pending) return pending;
+  const created = createRequest(seed, label, reference).finally(() =>
+    runtime.enqueues.delete(reference),
+  );
+  runtime.enqueues.set(reference, created);
+  return created;
+}
+async function createRequest(seed: Seed, label: string, reference: string) {
+  const existing = await db.practiceSession.findFirst({
+    where: {
+      kind,
+      reference,
+      status: { in: ["queued", "processing", "paused", "pausing"] },
+    },
+  });
+  if (existing) return existing.id;
+  const id = `ai-${randomUUID()}`;
+  let provider: string | undefined;
+  try {
+    provider = JSON.parse(seed.body).provider;
+  } catch {}
+  await db.practiceSession.create({
+    data: {
+      id,
+      kind,
+      reference,
+      status: "queued",
+      questionsJson: JSON.stringify(seed),
+      metaJson: JSON.stringify({ label, provider }),
+    },
+  });
+  if (seed.owner) {
+    const owner = await db.practiceSession.findUnique({
+      where: { id: seed.owner },
+    });
+    if (owner?.status === "paused") await changeAIQueue("pause", id);
+    else if (
+      owner &&
+      ["stopped", "dismissed", "cancelled"].includes(owner.status)
+    )
+      await changeAIQueue("stop", id);
+  }
+  return id;
+}
+export async function changeAIQueue(
+  action: "stop" | "pause" | "resume" | "delete" | "retry",
+  id?: string,
+) {
+  if (!id && action === "delete") await settings({ paused: false });
+  if (!id && (action === "pause" || action === "resume"))
+    await settings({ paused: action === "pause" });
+  const rows = await db.practiceSession.findMany({
+    where: { kind, ...(id ? { id } : { status: { not: "deleted" } }) },
+  });
+  for (const row of rows) {
+    let status = row.status;
+    if (action === "delete") status = "deleted";
+    else if (action === "stop" && !terminal.includes(status))
+      status = "stopped";
+    else if (action === "pause" && ["queued", "processing"].includes(status))
+      status = status === "processing" ? "pausing" : "paused";
+    else if (action === "resume" && ["paused", "pausing"].includes(status))
+      status = runtime.controllers.has(row.id) ? "processing" : "queued";
+    else if (action === "retry" && ["failed", "stopped"].includes(status))
+      status = "queued";
+    if (status === row.status) continue;
+    await db.practiceSession.updateMany({
+      where: { id: row.id, status: row.status },
+      data: { status, ...(status === "queued" ? { completedAt: null } : {}) },
+    });
+    if (status === "stopped" || status === "deleted")
+      runtime.controllers.get(row.id)?.abort();
+  }
+}
+export async function setQueueAutoClose(autoClose: boolean) {
+  await settings({ autoClose });
+}
+export async function changeOwnerAIJobs(
+  owner: string,
+  action: "stop" | "pause" | "resume" | "delete" | "retry",
+) {
+  const rows = await listAIQueueJobs();
+  for (const row of rows.filter((item) => item.owner === owner))
+    await changeAIQueue(action, row.id);
+}
+async function gate(scope: Scope) {
+  while (true) {
+    const row = await db.practiceSession.findUnique({
+      where: { id: scope.id },
+    });
+    if (
+      !row ||
+      ["stopped", "deleted", "failed"].includes(row.status) ||
+      scope.controller.signal.aborted
+    )
+      throw abortError();
+    const config = await queueSettings();
+    const owner = parse<Seed>(row.questionsJson).owner;
+    const parent = owner
+      ? await db.practiceSession.findUnique({ where: { id: owner } })
+      : null;
+    if (parent && ["stopped", "dismissed", "cancelled"].includes(parent.status))
+      throw abortError();
+    if (
+      !config.paused &&
+      parent?.status !== "paused" &&
+      !["paused", "pausing"].includes(row.status)
+    )
+      return;
+    if (row.status === "pausing")
+      await db.practiceSession.updateMany({
+        where: { id: row.id, status: "pausing" },
+        data: { status: "paused" },
+      });
+    await sleep(200);
+  }
+}
+/** All provider calls use this gate, including repairs and multi-stage generation. */
+export async function queuedGeneration<T extends string>(
+  provider: string,
+  prompt: string,
+  options: object,
+  execute: (signal?: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const scope = runtime.scopes.getStore();
+  if (!scope) {
+    // Non-HTTP callers still receive persistence and controls at the provider boundary.
+    const id = await enqueueAIRequest(
+      {
+        path: "",
+        method: "DIRECT",
+        body: JSON.stringify({ provider, prompt, options }),
+        contentType: "application/json",
+      },
+      "Génération IA",
+    );
+    return runtime.scopes.run(
+      { id, cursor: 0, controller: new AbortController() },
+      async () => {
+        const current = runtime.scopes.getStore()!;
+        runtime.controllers.set(id, current.controller);
+        await db.practiceSession.update({
+          where: { id },
+          data: { status: "processing" },
+        });
+        try {
+          const result = await queuedGeneration(
+            provider,
+            prompt,
+            options,
+            execute,
+          );
+          await finish(id, Response.json({ result }));
+          return result;
+        } catch (error) {
+          await fail(id, error);
+          throw error;
+        } finally {
+          runtime.controllers.delete(id);
+        }
+      },
+    );
+  }
+  await gate(scope);
+  const slot = scope.cursor++;
+  const hash = createHash("sha256")
+    .update(JSON.stringify([provider, prompt, options]))
+    .digest("hex");
+  const checkpoint = `${scope.id}-call-${slot}-${hash}`;
+  const saved = await db.practiceSession.findUnique({
+    where: { id: checkpoint },
+  });
+  if (saved) return parse<{ output: T }>(saved.metaJson).output;
+  // One provider call at a time; a paused operation releases the provider for other jobs.
+  while (true) {
+    await gate(scope);
+    if (!runtime.transport) {
+      runtime.transport = true;
+      break;
+    }
+    await sleep(100);
+  }
+  try {
+    const pending = execute(scope.controller.signal);
+    const engine = localGenerationStatus();
+    const row = await db.practiceSession.findUniqueOrThrow({
+      where: { id: scope.id },
+    });
+    await db.practiceSession.update({
+      where: { id: row.id },
+      data: {
+        metaJson: JSON.stringify({
+          ...parse<Meta>(row.metaJson),
+          provider,
+          model:
+            engine.model ||
+            (provider === "codex-cli"
+              ? process.env.FRENCHPREP_CODEX_MODEL || "gpt-6-luna"
+              : undefined),
+          reasoning:
+            engine.reasoning ||
+            (provider === "codex-cli"
+              ? codexReasoningFor((options as { task?: GenerationTask }).task)
+              : undefined),
+          startedAt: engine.startedAt || Date.now(),
+        }),
+      },
+    });
+    const output = await pending;
+    await db.practiceSession.upsert({
+      where: { id: checkpoint },
+      create: {
+        id: checkpoint,
+        kind: "ai_queue_checkpoint",
+        reference: scope.id,
+        questionsJson: "{}",
+        metaJson: JSON.stringify({ output }),
+        status: "completed",
+      },
+      update: {},
+    });
+    return output;
+  } finally {
+    runtime.transport = false;
+    await gate(scope);
+  }
+}
+async function finish(id: string, response: Response) {
+  const body = await response.text();
+  const row = await db.practiceSession.findUniqueOrThrow({ where: { id } });
+  const meta = parse<Meta>(row.metaJson);
+  let href: string | undefined;
+  try {
+    const data = JSON.parse(body);
+    const seed = parse<Seed>(row.questionsJson);
+    if (data.word?.id)
+      href = `/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(data.word.id)}`;
+    else if (seed.path.includes("/grammar") && data.id)
+      href = `/grammar/${encodeURIComponent(data.id)}`;
+    else if (seed.path.includes("/analyze") && data.id)
+      href = `/study/${encodeURIComponent(data.id)}`;
+    else if (seed.path.includes("/quiz") && JSON.parse(seed.body).lessonId)
+      href = `/study/${encodeURIComponent(JSON.parse(seed.body).lessonId)}`;
+    else if (seed.path === "/api/writing/free" && data.id)
+      href = `/text-analysis?mode=writing&submission=${encodeURIComponent(data.id)}`;
+    else if (seed.path.includes("/schedule")) href = "/schedule";
+    else if (seed.path.includes("/vocabulary")) href = "/vocabulary";
+    meta.error = response.ok
+      ? undefined
+      : data.error || "Génération interrompue.";
+  } catch {}
+  await db.practiceSession.updateMany({
+    where: { id, status: { notIn: ["stopped", "deleted"] } },
+    data: {
+      status: response.ok ? "completed" : "failed",
+      completedAt: new Date(),
+      metaJson: JSON.stringify({
+        ...meta,
+        response: body,
+        responseStatus: response.status,
+        href,
+      }),
+    },
+  });
+}
+async function fail(id: string, error: unknown) {
+  const row = await db.practiceSession.findUnique({ where: { id } });
+  if (!row) return;
+  await db.practiceSession.updateMany({
+    where: { id, status: { notIn: ["stopped", "deleted"] } },
+    data: {
+      status: "failed",
+      metaJson: JSON.stringify({
+        ...parse<Meta>(row.metaJson),
+        error:
+          error instanceof Error ? error.message : "Génération impossible.",
+      }),
+    },
+  });
+}
+export async function runAIQueue(origin: string) {
+  if (!runtime.initialized) {
+    runtime.initialized = true;
+    // A provider cannot survive a server restart. Keep its checkpoints for explicit retry.
+    await db.practiceSession.updateMany({
+      where: {
+        kind,
+        id: { notIn: [...runtime.controllers.keys()] },
+        status: { in: ["processing", "pausing"] },
+      },
+      data: { status: "failed" },
+    });
+  }
+  if ((await queueSettings()).paused) return;
+  const rows = await db.practiceSession.findMany({
+    where: { kind, status: "queued" },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const row of rows) {
+    if (runtime.running.size >= 8) break;
+    if (runtime.running.has(row.id) || runtime.controllers.has(row.id))
+      continue;
+    const seed = parse<Seed>(row.questionsJson);
+    const claim = await db.practiceSession.updateMany({
+      where: { id: row.id, status: "queued" },
+      data: { status: "processing" },
+    });
+    if (!claim.count) continue;
+    const controller = new AbortController();
+    runtime.controllers.set(row.id, controller);
+    const task = (async () => {
+      try {
+        if (seed.method === "DIRECT") {
+          const input = JSON.parse(seed.body);
+          const { generate } = await import("./client");
+          const output = await runtime.scopes.run(
+            { id: row.id, cursor: 0, controller },
+            () => generate(input.provider, input.prompt, input.options),
+          );
+          await finish(row.id, Response.json({ result: output }));
+        } else if (runtime.handlers.has(row.id)) {
+          const result = await runtime.scopes.run(
+            { id: row.id, cursor: 0, controller },
+            async () => {
+              await gate(runtime.scopes.getStore()!);
+              return runtime.handlers.get(row.id)!();
+            },
+          );
+          await finish(row.id, result);
+        } else {
+          // Stored targets are relative local API paths, never arbitrary remote URLs.
+          if (!seed.path.startsWith("/api/") || seed.path.startsWith("//"))
+            throw new Error("Cible de génération invalide.");
+          const result = await fetch(new URL(seed.path, origin), {
+            method: seed.method,
+            headers: {
+              "content-type": seed.contentType,
+              "x-frenchprep-ai-job": row.id,
+              "x-frenchprep-ai-token": runtime.token,
+            },
+            body: seed.body,
+            signal: controller.signal,
+          });
+          // The internal route runs all writes and validation before publishing its result.
+          await finish(row.id, result);
+        }
+      } catch (error) {
+        await fail(row.id, error);
+      } finally {
+        runtime.running.delete(row.id);
+        runtime.controllers.delete(row.id);
+        runtime.handlers.delete(row.id);
+      }
+    })();
+    runtime.running.set(row.id, task);
+  }
+  await Promise.all([...runtime.running.values()]);
+}
+type Handler<A extends unknown[]> = (
+  request: Request,
+  ...args: A
+) => Promise<Response>;
+export function withAIQueue<A extends unknown[]>(
+  label: string,
+  handler: Handler<A>,
+): Handler<A> {
+  return async (request, ...args) => {
+    if (runtime.scopes.getStore()) return handler(request, ...args);
+    const id = request.headers.get("x-frenchprep-ai-job");
+    if (id && request.headers.get("x-frenchprep-ai-token") === runtime.token) {
+      const controller = runtime.controllers.get(id);
+      if (!controller || controller.signal.aborted)
+        return Response.json({ error: "Génération arrêtée." }, { status: 409 });
+      return runtime.scopes.run({ id, cursor: 0, controller }, async () => {
+        try {
+          await gate(runtime.scopes.getStore()!);
+          return await handler(request, ...args);
+        } catch (error) {
+          return Response.json(
+            {
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "Génération impossible.",
+            },
+            { status: 409 },
+          );
+        }
+      });
+    }
+    const body = await request.clone().text();
+    // Manual exchanges, saved reads and edits must remain immediate.
+    let input: Record<string, unknown>;
+    try {
+      input = JSON.parse(body);
+    } catch {
+      return handler(request, ...args);
+    }
+    if (
+      input.provider === "manual" ||
+      input.response ||
+      input.aiResponse ||
+      ["save", "resource", "repeat"].includes(String(input.action))
+    )
+      return handler(request, ...args);
+    if (body.length > 2_000_000)
+      return Response.json({ error: "Request too large." }, { status: 413 });
+    const url = new URL(request.url);
+    const jobId = await enqueueAIRequest(
+      {
+        path: url.pathname + url.search,
+        method: request.method,
+        body,
+        contentType: request.headers.get("content-type") || "application/json",
+        owner: runtime.owners.getStore(),
+      },
+      label,
+    );
+    runtime.handlers.set(jobId, () =>
+      handler(
+        new Request(request.url, {
+          method: request.method,
+          headers: {
+            "content-type":
+              request.headers.get("content-type") || "application/json",
+          },
+          body,
+        }),
+        ...args,
+      ),
+    );
+    void runAIQueue(url.origin).catch(console.error);
+    while (true) {
+      const row = await db.practiceSession.findUniqueOrThrow({
+        where: { id: jobId },
+      });
+      const meta = parse<Meta>(row.metaJson);
+      if (["stopped", "deleted"].includes(row.status))
+        return Response.json({ error: "Génération arrêtée." }, { status: 409 });
+      if (terminal.includes(row.status))
+        return new Response(
+          meta.response ||
+            JSON.stringify({
+              error:
+                meta.error ||
+                "Génération interrompue. Réessayez depuis la file.",
+            }),
+          {
+            status:
+              meta.responseStatus || (row.status === "completed" ? 200 : 400),
+            headers: { "content-type": "application/json" },
+          },
+        );
+      await sleep(250);
+    }
+  };
+}

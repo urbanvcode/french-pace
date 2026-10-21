@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Check,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   type Evaluation,
 } from "@/lib/writing/evaluation";
 import s from "./WritingWorkspace.module.css";
+import AccentKeyboard from "@/components/AccentKeyboard";
 import CorrectionHighlight from "./CorrectionHighlight";
 
 export default function WritingEvaluation({
@@ -25,13 +26,16 @@ export default function WritingEvaluation({
   onUse,
   onEvaluate,
   busy = false,
+  freeWriting = false,
 }: {
   result: Evaluation;
   sourceText: string;
   onUse: (text: string) => void;
   onEvaluate?: (text: string) => void;
   busy?: boolean;
+  freeWriting?: boolean;
 }) {
+  const rewriteScope = useRef<HTMLElement>(null);
   const [tab, setTab] = useState("review"),
     [selected, setSelected] = useState<number | null>(null),
     [revision, setRevision] = useState(sourceText),
@@ -60,7 +64,13 @@ export default function WritingEvaluation({
   let cursor = 0;
   for (const item of annotations) {
     if (item.start < cursor) continue;
-    parts.push(sourceText.slice(cursor, item.start));
+    parts.push(
+      <InteractiveText
+        key={`text-${cursor}`}
+        text={sourceText.slice(cursor, item.start)}
+        contextText={sourceText}
+      />,
+    );
     parts.push(
       <CorrectionHighlight
         key={item.index}
@@ -71,7 +81,13 @@ export default function WritingEvaluation({
     );
     cursor = item.end;
   }
-  parts.push(sourceText.slice(cursor));
+  parts.push(
+    <InteractiveText
+      key={`text-${cursor}`}
+      text={sourceText.slice(cursor)}
+      contextText={sourceText}
+    />,
+  );
   return (
     <div className={s.evaluation}>
       <header className={s.resultHeader}>
@@ -88,11 +104,15 @@ export default function WritingEvaluation({
           <small>
             {result.schemaVersion === 2
               ? "5 critères évalués"
-              : "Ancien barème"}
+              : freeWriting
+                ? "Moyenne des 3 dimensions"
+                : "Ancien barème"}
           </small>
         </div>
       </header>
-      <p className={s.diagnosis}>{result.summary}</p>
+      <p className={s.diagnosis}>
+        <InteractiveText text={result.summary} />
+      </p>
       <div className={s.scores}>
         {result.criteria
           ? criterionKeys.map((key) => (
@@ -112,8 +132,15 @@ export default function WritingEvaluation({
                   />
                   <small>Voir la justification</small>
                 </summary>
-                <p>{result.criteria![key].explanation}</p>
-                <blockquote>{result.criteria![key].evidence}</blockquote>
+                <p>
+                  <InteractiveText text={result.criteria![key].explanation} />
+                </p>
+                <blockquote>
+                  <InteractiveText
+                    text={result.criteria![key].evidence}
+                    contextText={sourceText}
+                  />
+                </blockquote>
               </details>
             ))
           : [
@@ -127,7 +154,11 @@ export default function WritingEvaluation({
                   {score}
                   <small>/100</small>
                 </strong>
-                <small>Évaluation enregistrée avec l’ancien barème</small>
+                <small>
+                  {freeWriting
+                    ? "Dimension de votre écriture"
+                    : "Évaluation enregistrée avec l’ancien barème"}
+                </small>
               </div>
             ))}
       </div>
@@ -186,7 +217,11 @@ export default function WritingEvaluation({
       {tab === "review" ? (
         <div className={s.reviewBody}>
           <section>
-            <h3>Respect de la consigne</h3>
+            <h3>
+              {freeWriting
+                ? "Clarté de votre intention"
+                : "Respect de la consigne"}
+            </h3>
             {result.requirements ? (
               <ul className={s.requirements}>
                 {result.requirements.map((item, index) => (
@@ -199,14 +234,23 @@ export default function WritingEvaluation({
                           : "Manquant"}
                     </span>
                     <div>
-                      <strong>{item.requirement}</strong>
-                      <p>{item.evidence}</p>
+                      <strong>
+                        <InteractiveText text={item.requirement} />
+                      </strong>
+                      <p>
+                        <InteractiveText
+                          text={item.evidence}
+                          contextText={sourceText}
+                        />
+                      </p>
                     </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>{result.taskAchievement}</p>
+              <p>
+                <InteractiveText text={result.taskAchievement} />
+              </p>
             )}
           </section>
           <section>
@@ -255,12 +299,21 @@ export default function WritingEvaluation({
                   <span>{selected === index ? "−" : "+"}</span>
                 </button>
                 <div className={s.beforeAfter}>
-                  <del>{item.original}</del>
+                  <del>
+                    <InteractiveText
+                      text={item.original}
+                      contextText={sourceText}
+                    />
+                  </del>
                   <ArrowRight size={16} />
-                  <ins>{item.corrected}</ins>
+                  <ins>
+                    <InteractiveText text={item.corrected} />
+                  </ins>
                 </div>
                 {(selected === index || result.corrections.length <= 3) && (
-                  <p>{item.explanation}</p>
+                  <p>
+                    <InteractiveText text={item.explanation} />
+                  </p>
                 )}
                 <button
                   className={s.textButton}
@@ -290,7 +343,9 @@ export default function WritingEvaluation({
           </section>
           <section>
             <h3>Organisation et connecteurs</h3>
-            <p>{result.connectorAudit}</p>
+            <p>
+              <InteractiveText text={result.connectorAudit} />
+            </p>
           </section>
           <section className={s.priorities}>
             <h3>Vos prochaines priorités</h3>
@@ -298,7 +353,7 @@ export default function WritingEvaluation({
               {result.nextSteps.slice(0, 3).map((step, index) => (
                 <li key={index}>
                   <span className={s.number}>{index + 1}</span>
-                  {step}
+                  <InteractiveText text={step} />
                 </li>
               ))}
             </ol>
@@ -340,7 +395,7 @@ export default function WritingEvaluation({
           </div>
         </section>
       ) : (
-        <section className={s.reviewBody}>
+        <section ref={rewriteScope} className={s.reviewBody}>
           <h3>Votre atelier de réécriture</h3>
           <p className={s.helpText}>
             L’essai évalué reste intact. Votre nouvelle version sera enregistrée
@@ -353,6 +408,14 @@ export default function WritingEvaluation({
             maxLength={20000}
             value={revision}
             onChange={(event) => setRevision(event.target.value)}
+          />
+          <AccentKeyboard
+            scope={rewriteScope}
+            suggestionsKey={
+              freeWriting ? "free-writing-rewrite" : "writing-rewrite"
+            }
+            disabled={busy}
+            onInsert={(value) => setRevision(value)}
           />
           <div className={s.actions}>
             <button

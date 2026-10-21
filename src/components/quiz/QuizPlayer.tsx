@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -814,14 +816,14 @@ export default function QuizPlayer({
   }
 
   if (!activeQuestions.length) {
-    return (
+    return formatQuotedNodes((
       <section className="panel empty">
         <h3>Aucune question pour cette leçon.</h3>
       </section>
-    );
+    ));
   }
 
-  return (
+  return formatQuotedNodes((
     <>
       <section className="quiz-shell revision-quiz panel lesson-quiz">
         <div className="quiz-head lesson-quiz-header">
@@ -1244,5 +1246,5 @@ export default function QuizPlayer({
         )}
       </section>
     </>
-  );
+  ));
 }

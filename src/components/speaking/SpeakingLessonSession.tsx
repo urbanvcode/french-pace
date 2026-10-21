@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -162,7 +164,7 @@ export default function SpeakingLessonSession({
     });
   }
 
-  return (
+  return formatQuotedNodes((
     <main className="speaking-lesson-workspace">
       <header className="speaking-lesson-heading">
         <div>
@@ -506,5 +508,5 @@ export default function SpeakingLessonSession({
         </aside>
       </div>
     </main>
-  );
+  ));
 }

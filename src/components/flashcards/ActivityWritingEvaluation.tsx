@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import {
   ArrowRight,
   Check,
@@ -87,7 +89,7 @@ export default function ActivityWritingEvaluation({
     return parts;
   };
 
-  return (
+  return formatQuotedNodes((
     <div className={s.activityEvaluation}>
       <header className={s.evaluationHero}>
         <div className={s.evaluationHeroTop}>
@@ -268,5 +270,5 @@ export default function ActivityWritingEvaluation({
         </details>
       </div>
     </div>
-  );
+  ));
 }

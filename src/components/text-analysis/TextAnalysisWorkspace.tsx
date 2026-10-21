@@ -57,6 +57,8 @@ import {
 } from "@/lib/text-analysis";
 import s from "./TextAnalysisWorkspace.module.css";
 import AnchoredPopover from "./AnchoredPopover";
+import FreeWriting from "./FreeWriting";
+import AccentKeyboard from "@/components/AccentKeyboard";
 
 type HistoryItem = Pick<
   AnalysisRecord,
@@ -221,6 +223,12 @@ function pointLabel(feature: SentenceResult["features"][number]) {
 }
 
 export default function TextAnalysisWorkspace() {
+  const [workspaceMode, setWorkspaceMode] = useState("reading");
+  const composerScope = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "writing")
+      setWorkspaceMode("writing");
+  }, []);
   const { provider, ready } = useAIProvider(),
     { confirm, confirmDialog } = useConfirmDialog();
   const [draft, setDraft] = useState(""),
@@ -1195,654 +1203,695 @@ export default function TextAnalysisWorkspace() {
       <header className={s.hero}>
         <div>
           <span className="eyebrow">
-            <T text="ATELIER DE LECTURE" />
+            <T text="ATELIER DE TEXTE" />
           </span>
           <h1>
             <T text="Analyse de texte" />
           </h1>
           <p>
-            <T text="Un texte. Son sens. Les mots et les structures qui le composent." />
+            <T text="Comprenez un texte existant ou écrivez librement pour progresser." />
           </p>
         </div>
       </header>
-      <div className={s.toolbar}>
-        <div className="row">
-          <Icon
-            label="Nouvelle analyse"
-            disabled={generating || cardBusy}
-            onClick={() => {
-              run.current++;
-              cardRun.current++;
-              recordId.current = null;
-              setRecord(null);
-              setJob(null);
-              setPrompt("");
-              setCardPrompt("");
-              setError("");
-              window.history.replaceState(null, "", "/text-analysis");
-            }}
-          >
-            <Plus size={19} />
-          </Icon>
-          <Icon
-            label="Afficher ou masquer l’historique"
-            buttonRef={historyAnchor}
-            aria-expanded={historyOpen}
-            aria-pressed={historyOpen}
-            onClick={() => {
-              setVocabularyOpen(false);
-              setHistoryOpen(!historyOpen);
-            }}
-          >
-            <History size={19} />
-          </Icon>
-        </div>
-        <div className={s.language}>
-          <Languages size={16} />
-          <span>
-            <T text="Langue d’aide" />
-          </span>
-          {(["en", "fr"] as const).map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              aria-pressed={language === lang}
-              className={language === lang ? s.chosen : ""}
-              onClick={() => setLanguage(lang)}
-            >
-              {lang === "en" ? "EN" : "FR"}
-            </button>
-          ))}
-        </div>
-      </div>
-      <ErrorMessage message={error || record?.error || ""} />
-      {notice && <p role="status">{notice}</p>}
-      {historyOpen && (
-        <AnchoredPopover
-          anchor={historyAnchor}
-          label="Historique des analyses"
-          onClose={() => setHistoryOpen(false)}
+      <nav className={s.modeTabs} aria-label="Mode de texte">
+        <button
+          aria-pressed={workspaceMode === "reading"}
+          onClick={() => setWorkspaceMode("reading")}
         >
-          <div className={s.popoverHeading}>
-            <h2>Historique</h2>
+          <ScanText size={17} /> Comprendre un texte
+        </button>
+        <button
+          aria-pressed={workspaceMode === "writing"}
+          onClick={() => {
+            setWorkspaceMode("writing");
+            setHistoryOpen(false);
+            setVocabularyOpen(false);
+          }}
+        >
+          <Pencil size={17} /> Écriture libre
+        </button>
+      </nav>
+      <div hidden={workspaceMode !== "writing"}>
+        <FreeWriting />
+      </div>
+      <div hidden={workspaceMode !== "reading"}>
+        <div className={s.toolbar}>
+          <div className="row">
             <Icon
-              label="Fermer l’historique"
-              onClick={() => setHistoryOpen(false)}
+              label="Nouvelle analyse"
+              disabled={generating || cardBusy}
+              onClick={() => {
+                run.current++;
+                cardRun.current++;
+                recordId.current = null;
+                setRecord(null);
+                setJob(null);
+                setPrompt("");
+                setCardPrompt("");
+                setError("");
+                window.history.replaceState(null, "", "/text-analysis");
+              }}
             >
-              <X size={15} />
+              <Plus size={19} />
+            </Icon>
+            <Icon
+              label="Afficher ou masquer l’historique"
+              buttonRef={historyAnchor}
+              aria-expanded={historyOpen}
+              aria-pressed={historyOpen}
+              onClick={() => {
+                setVocabularyOpen(false);
+                setHistoryOpen(!historyOpen);
+              }}
+            >
+              <History size={19} />
             </Icon>
           </div>
-          <label className={s.search}>
-            <Search size={15} />
-            <input
-              aria-label="Rechercher les analyses"
-              placeholder="Rechercher un titre…"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <div className={s.compactHistory}>
-            {history.length ? (
-              history.map((item) => (
-                <div
-                  key={item.id}
-                  className={`${s.compactHistoryRow} ${record?.id === item.id ? s.currentHistory : ""}`}
-                >
-                  <TooltipButton
-                    tooltip={item.title}
-                    className={s.historyTitle}
-                    onClick={() => {
-                      setHistoryOpen(false);
-                      void open(item.id);
-                    }}
-                  >
-                    {item.title}
-                  </TooltipButton>
-                  <Icon
-                    label="Supprimer cette analyse"
-                    onClick={() => {
-                      setHistoryOpen(false);
-                      void remove(item.id);
-                    }}
-                  >
-                    <Trash2 size={13} />
-                  </Icon>
-                </div>
-              ))
-            ) : (
-              <p className={s.popoverEmpty}>
-                {query
-                  ? "Aucune analyse trouvée."
-                  : "Vos analyses apparaîtront ici."}
-              </p>
-            )}
+          <div className={s.language}>
+            <Languages size={16} />
+            <span>
+              <T text="Langue d’aide" />
+            </span>
+            {(["en", "fr"] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                aria-pressed={language === lang}
+                className={language === lang ? s.chosen : ""}
+                onClick={() => setLanguage(lang)}
+              >
+                {lang === "en" ? "EN" : "FR"}
+              </button>
+            ))}
           </div>
-          <div className={s.popoverFooter}>
-            <small>{total} analyses</small>
-            <div className="row">
+        </div>
+        <ErrorMessage message={error || record?.error || ""} />
+        {notice && <p role="status">{notice}</p>}
+        {historyOpen && (
+          <AnchoredPopover
+            anchor={historyAnchor}
+            label="Historique des analyses"
+            onClose={() => setHistoryOpen(false)}
+          >
+            <div className={s.popoverHeading}>
+              <h2>Historique</h2>
               <Icon
-                label="Page précédente"
-                disabled={page === 1}
-                onClick={() => setPage(page - 1)}
+                label="Fermer l’historique"
+                onClick={() => setHistoryOpen(false)}
               >
-                <ChevronLeft size={14} />
-              </Icon>
-              <span>
-                {page} / {Math.max(1, Math.ceil(total / 20))}
-              </span>
-              <Icon
-                label="Page suivante"
-                disabled={page * 20 >= total}
-                onClick={() => setPage(page + 1)}
-              >
-                <ChevronRight size={14} />
+                <X size={15} />
               </Icon>
             </div>
-          </div>
-        </AnchoredPopover>
-      )}
-      {vocabularyOpen && record && (
-        <AnchoredPopover
-          anchor={vocabularyAnchor}
-          label="Vocabulaire à retenir"
-          onClose={() => setVocabularyOpen(false)}
-        >
-          <div className={s.popoverHeading}>
-            <h2>
-              À retenir <small>{vocabulary.length}</small>
-            </h2>
-            <Icon
-              label="Fermer le vocabulaire"
-              onClick={() => setVocabularyOpen(false)}
-            >
-              <X size={15} />
-            </Icon>
-          </div>
-          <div className={s.compactVocabulary}>
-            {vocabulary.map((word) => (
-              <div key={word.lemma} className={s.compactVocabularyRow}>
-                <input
-                  type="checkbox"
-                  aria-label={`Sélectionner ${word.lemma}`}
-                  checked={vocabSelected.includes(word.lemma)}
-                  onChange={(event) =>
-                    setVocabSelected(
-                      event.target.checked
-                        ? [...vocabSelected, word.lemma]
-                        : vocabSelected.filter((value) => value !== word.lemma),
-                    )
-                  }
-                />
-                <div>
-                  <strong>
-                    <T text={word.lemma} words={[word]} />
-                  </strong>
-                  <small>
-                    <T text={meaning(word.meaning)} lang={language} />
-                  </small>
-                </div>
+            <label className={s.search}>
+              <Search size={15} />
+              <input
+                aria-label="Rechercher les analyses"
+                placeholder="Rechercher un titre…"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <div className={s.compactHistory}>
+              {history.length ? (
+                history.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`${s.compactHistoryRow} ${record?.id === item.id ? s.currentHistory : ""}`}
+                  >
+                    <TooltipButton
+                      tooltip={item.title}
+                      className={s.historyTitle}
+                      onClick={() => {
+                        setHistoryOpen(false);
+                        void open(item.id);
+                      }}
+                    >
+                      {item.title}
+                    </TooltipButton>
+                    <Icon
+                      label="Supprimer cette analyse"
+                      onClick={() => {
+                        setHistoryOpen(false);
+                        void remove(item.id);
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </Icon>
+                  </div>
+                ))
+              ) : (
+                <p className={s.popoverEmpty}>
+                  {query
+                    ? "Aucune analyse trouvée."
+                    : "Vos analyses apparaîtront ici."}
+                </p>
+              )}
+            </div>
+            <div className={s.popoverFooter}>
+              <small>{total} analyses</small>
+              <div className="row">
                 <Icon
-                  label={`Ajouter ${word.lemma}`}
+                  label="Page précédente"
+                  disabled={page === 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  <ChevronLeft size={14} />
+                </Icon>
+                <span>
+                  {page} / {Math.max(1, Math.ceil(total / 20))}
+                </span>
+                <Icon
+                  label="Page suivante"
+                  disabled={page * 20 >= total}
+                  onClick={() => setPage(page + 1)}
+                >
+                  <ChevronRight size={14} />
+                </Icon>
+              </div>
+            </div>
+          </AnchoredPopover>
+        )}
+        {vocabularyOpen && record && (
+          <AnchoredPopover
+            anchor={vocabularyAnchor}
+            label="Vocabulaire à retenir"
+            onClose={() => setVocabularyOpen(false)}
+          >
+            <div className={s.popoverHeading}>
+              <h2>
+                À retenir <small>{vocabulary.length}</small>
+              </h2>
+              <Icon
+                label="Fermer le vocabulaire"
+                onClick={() => setVocabularyOpen(false)}
+              >
+                <X size={15} />
+              </Icon>
+            </div>
+            <div className={s.compactVocabulary}>
+              {vocabulary.map((word) => (
+                <div key={word.lemma} className={s.compactVocabularyRow}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Sélectionner ${word.lemma}`}
+                    checked={vocabSelected.includes(word.lemma)}
+                    onChange={(event) =>
+                      setVocabSelected(
+                        event.target.checked
+                          ? [...vocabSelected, word.lemma]
+                          : vocabSelected.filter(
+                              (value) => value !== word.lemma,
+                            ),
+                      )
+                    }
+                  />
+                  <div>
+                    <strong>
+                      <T text={word.lemma} words={[word]} />
+                    </strong>
+                    <small>
+                      <T text={meaning(word.meaning)} lang={language} />
+                    </small>
+                  </div>
+                  <Icon
+                    label={`Ajouter ${word.lemma}`}
+                    disabled={generating || cardBusy}
+                    onClick={() => {
+                      setVocabularyOpen(false);
+                      void safe(() => addWords([word.lemma]));
+                    }}
+                  >
+                    <BookPlus size={14} />
+                  </Icon>
+                </div>
+              ))}
+            </div>
+            <div className={s.popoverFooter}>
+              <small>{vocabSelected.length} sélectionnés</small>
+              <div className="row">
+                <Icon
+                  label="Ajouter les mots sélectionnés"
+                  disabled={!vocabSelected.length || generating || cardBusy}
+                  onClick={() => {
+                    setVocabularyOpen(false);
+                    void safe(() => addWords(vocabSelected));
+                  }}
+                >
+                  <BookPlus size={16} />
+                </Icon>
+                <Icon
+                  label="Ajouter tout le vocabulaire"
                   disabled={generating || cardBusy}
                   onClick={() => {
                     setVocabularyOpen(false);
-                    void safe(() => addWords([word.lemma]));
+                    void safe(() => addWords());
                   }}
                 >
-                  <BookPlus size={14} />
+                  <Plus size={16} />
                 </Icon>
               </div>
-            ))}
-          </div>
-          <div className={s.popoverFooter}>
-            <small>{vocabSelected.length} sélectionnés</small>
-            <div className="row">
-              <Icon
-                label="Ajouter les mots sélectionnés"
-                disabled={!vocabSelected.length || generating || cardBusy}
-                onClick={() => {
-                  setVocabularyOpen(false);
-                  void safe(() => addWords(vocabSelected));
-                }}
-              >
-                <BookPlus size={16} />
-              </Icon>
-              <Icon
-                label="Ajouter tout le vocabulaire"
-                disabled={generating || cardBusy}
-                onClick={() => {
-                  setVocabularyOpen(false);
-                  void safe(() => addWords());
-                }}
-              >
-                <Plus size={16} />
-              </Icon>
             </div>
-          </div>
-        </AnchoredPopover>
-      )}
-      <div className={`${s.main} ${s.noHistory}`}>
-        <div className={s.content}>
-          {!record ? (
-            <section className={`${s.composer} ${s.draftComposer}`}>
-              <h2>
-                <T text="Que souhaitez-vous comprendre ?" />
-              </h2>
-              <p className="muted">
-                <T text="Une expression, une phrase ou plusieurs paragraphes — jusqu’à 3 000 mots." />
-              </p>
-              <textarea
-                aria-label="Texte français à analyser"
-                placeholder="Collez votre texte ici…"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={120000}
-              />
-              <div className={s.composeFooter}>
-                <span
-                  className={analysisWordCount(draft) > 3000 ? s.invalid : ""}
-                >
-                  {analysisWordCount(draft)} / 3 000 <T text="mots" />
-                </span>
-                <div className="row">
-                  <Icon
-                    label="Effacer le brouillon"
-                    disabled={!draft || busy}
-                    onClick={() => setDraft("")}
+          </AnchoredPopover>
+        )}
+        <div className={`${s.main} ${s.noHistory}`}>
+          <div className={s.content}>
+            {!record ? (
+              <section
+                ref={composerScope}
+                className={`${s.composer} ${s.draftComposer}`}
+              >
+                <h2>
+                  <T text="Que souhaitez-vous comprendre ?" />
+                </h2>
+                <p className="muted">
+                  <T text="Une expression, une phrase ou plusieurs paragraphes — jusqu’à 3 000 mots." />
+                </p>
+                <textarea
+                  aria-label="Texte français à analyser"
+                  placeholder="Collez votre texte ici…"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  maxLength={120000}
+                />
+                <AccentKeyboard
+                  scope={composerScope}
+                  suggestionsKey="text-analysis"
+                  onInsert={(value) => setDraft(value)}
+                  disabled={busy}
+                />
+                <div className={s.composeFooter}>
+                  <span
+                    className={analysisWordCount(draft) > 3000 ? s.invalid : ""}
                   >
-                    <X size={18} />
-                  </Icon>
-                  <Icon
-                    label="Analyser le texte"
-                    disabled={
-                      !loaded ||
-                      !ready ||
-                      busy ||
-                      !draft.trim() ||
-                      analysisWordCount(draft) > 3000
-                    }
-                    onClick={() => void create()}
-                  >
-                    {generating ? (
-                      <LoaderCircle size={20} className="spin" />
-                    ) : (
-                      <ScanText size={20} />
-                    )}
-                  </Icon>
-                </div>
-              </div>
-            </section>
-          ) : (
-            <>
-              <header className={s.recordHeader}>
-                {renaming ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void safe(async () => {
-                        const next = await patch<AnalysisRecord>(
-                          `/api/text-analysis/${record.id}`,
-                          { action: "rename", title },
-                        );
-                        setRecord(next);
-                        setRenaming(false);
-                        await refreshHistory();
-                      });
-                    }}
-                  >
-                    <input
-                      aria-label="Titre de l’analyse"
-                      maxLength={100}
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      autoFocus
-                    />
-                    <Icon label="Enregistrer le titre" type="submit">
-                      <Check size={16} />
-                    </Icon>
-                    <Icon label="Annuler" onClick={() => setRenaming(false)}>
-                      <X size={16} />
-                    </Icon>
-                  </form>
-                ) : (
-                  <div>
-                    <span className="eyebrow">
-                      <T text="VOTRE TEXTE" />
-                    </span>
-                    <h2>
-                      <T
-                        text={
-                          record.title.length > 65
-                            ? record.title.slice(0, 62).replace(/\s+\S*$/, "") +
-                              "…"
-                            : record.title
-                        }
-                      />
-                    </h2>
-                  </div>
-                )}
-                <div className="row">
-                  <Icon
-                    label="Renommer"
-                    onClick={() => {
-                      setTitle(record.title);
-                      setRenaming(true);
-                    }}
-                  >
-                    <Pencil size={16} />
-                  </Icon>
-                  <Icon
-                    label="Copier le texte"
-                    onClick={() =>
-                      void safe(async () => {
-                        await navigator.clipboard.writeText(record.source);
-                        setNotice("Texte copié.");
-                      })
-                    }
-                  >
-                    <ClipboardCopy size={16} />
-                  </Icon>
-                  <Icon
-                    label="Créer une nouvelle analyse de ce texte"
-                    disabled={generating || cardBusy}
-                    onClick={() => void create(record.source)}
-                  >
-                    <RefreshCw size={16} />
-                  </Icon>
-                  <Icon
-                    label="Supprimer"
-                    onClick={() => void remove(record.id)}
-                  >
-                    <Trash2 size={16} />
-                  </Icon>
-                </div>
-              </header>
-              {record.status !== "complete" && (
-                <div className={s.progress} role="status">
-                  <span>
-                    {generating ? (
-                      <LoaderCircle size={15} className="spin" />
-                    ) : (
-                      <Check size={15} />
-                    )}{" "}
-                    <T
-                      text={
-                        busy
-                          ? "Analyse en cours"
-                          : statuses[record.status] || record.status
-                      }
-                    />{" "}
-                    · {completed}/{record.chunks.length}{" "}
-                    <T text="sections enregistrées" />
+                    {analysisWordCount(draft)} / 3 000 <T text="mots" />
                   </span>
-                  <progress value={completed} max={record.chunks.length} />
-                  {generating ? (
-                    <Icon label="Arrêter l’analyse" onClick={() => void stop()}>
-                      <Square size={16} />
+                  <div className="row">
+                    <Icon
+                      label="Effacer le brouillon"
+                      disabled={!draft || busy}
+                      onClick={() => setDraft("")}
+                    >
+                      <X size={18} />
                     </Icon>
-                  ) : (
-                    record.status !== "complete" && (
-                      <Icon
-                        label="Reprendre l’analyse"
-                        disabled={cardBusy}
-                        onClick={() => void advance(record)}
-                      >
-                        <Play size={16} />
-                      </Icon>
-                    )
-                  )}
-                </div>
-              )}
-              {prompt && (
-                <section className={s.composer}>
-                  <ManualExchange
-                    renderText={(text) => <T text={text} />}
-                    prompt={prompt}
-                    response={manual}
-                    setResponse={setManual}
-                  />
-                  <Icon
-                    label="Valider la réponse JSON"
-                    disabled={!manual.trim() || busy}
-                    onClick={() => {
-                      setManual("");
-                      void advance(record, manual);
-                    }}
-                  >
-                    <Check size={18} />
-                  </Icon>
-                </section>
-              )}
-              {summary && sources.length > 1 && (
-                <section className={s.overview}>
-                  <h3>
-                    <T text="Le sens du passage" />
-                  </h3>
-                  <p>
-                    <T text={meaning(summary.meaning)} lang={language} />
-                  </p>
-                  <Disclosure
-                    title={<T text="Traduction complète en anglais" />}
-                  >
-                    <p className={s.translation}>
-                      <T text={summary.translation} lang="en" />
-                    </p>
-                  </Disclosure>
-                </section>
-              )}
-              <div className={s.filters}>
-                <TooltipButton
-                  tooltip="Toutes les catégories"
-                  aria-label="Surligner : Tout"
-                  aria-pressed={combined}
-                  className={`${s.filter} ${combined ? s.chosen : ""}`}
-                  onClick={() => {
-                    setCombined(true);
-                    setOverlap(null);
-                    setSelectedWord(null);
-                    setFeatureIndex(null);
-                    setReveal(true);
-                    setDetailTab("points");
-                  }}
-                >
-                  Tout
-                </TooltipButton>
-                {(Object.keys(labels) as Category[]).map((key) => (
-                  <TooltipButton
-                    key={key}
-                    tooltip={labels[key]}
-                    aria-label={`Surligner : ${labels[key]}`}
-                    aria-pressed={!combined && category === key}
-                    className={`${s.filter} ${!combined && category === key ? s.chosen : ""}`}
-                    onClick={() => {
-                      setCombined(false);
-                      setOverlap(null);
-                      setCategory(key);
-                      setSelectedWord(null);
-                      setDetailTab("points");
-                      setPointPage(0);
-                      setFeatureIndex(null);
-                      setReveal(false);
-                    }}
-                  >
-                    {key === "vocabulary" ? (
-                      <BookOpen size={15} />
-                    ) : key === "grammar" ? (
-                      <SpellCheck size={15} />
-                    ) : key === "connectors" ? (
-                      <Link2 size={15} />
-                    ) : (
-                      <Quote size={15} />
-                    )}
-                    {labels[key]}
-                  </TooltipButton>
-                ))}
-                {!!vocabulary.length && (
-                  <Icon
-                    label={`Vocabulaire à retenir (${vocabulary.length})`}
-                    buttonRef={vocabularyAnchor}
-                    aria-expanded={vocabularyOpen}
-                    onClick={() => {
-                      setHistoryOpen(false);
-                      setVocabularyOpen(!vocabularyOpen);
-                    }}
-                  >
-                    <BookPlus size={17} />
-                    <span className={s.countBadge}>{vocabulary.length}</span>
-                  </Icon>
-                )}
-              </div>
-              <div className={s.reading}>
-                <section className={s.passage}>
-                  <h3>
-                    <T text="Texte original" />
-                  </h3>
-                  <p className={s.readingHint}>
-                    <T text="Cliquez sur un surlignage pour son explication. Survolez les mots ; clic droit pour leurs options." />
-                  </p>
-                  <div className={s.original}>
-                    {sources.map((source, i) => (
-                      <div key={source.id}>
-                        {record.source.slice(
-                          i ? sources[i - 1].end : 0,
-                          source.start,
-                        )}
-                        {passage(source)}
-                      </div>
-                    ))}
-                    {record.source.slice(sources.at(-1)?.end || 0)}
-                  </div>
-                </section>
-                <section className={s.details} aria-label="Détail de l’analyse">
-                  {activeResult ? (
-                    paragraphDetail(activeResult)
-                  ) : (
-                    <div className={s.detailEmpty}>
+                    <Icon
+                      label="Analyser le texte"
+                      disabled={
+                        !loaded ||
+                        !ready ||
+                        busy ||
+                        !draft.trim() ||
+                        analysisWordCount(draft) > 3000
+                      }
+                      onClick={() => void create()}
+                    >
                       {generating ? (
-                        <LoaderCircle size={28} className="spin" />
+                        <LoaderCircle size={20} className="spin" />
                       ) : (
-                        <ScanText size={28} />
+                        <ScanText size={20} />
                       )}
-                      <h3>
+                    </Icon>
+                  </div>
+                </div>
+              </section>
+            ) : (
+              <>
+                <header className={s.recordHeader}>
+                  {renaming ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void safe(async () => {
+                          const next = await patch<AnalysisRecord>(
+                            `/api/text-analysis/${record.id}`,
+                            { action: "rename", title },
+                          );
+                          setRecord(next);
+                          setRenaming(false);
+                          await refreshHistory();
+                        });
+                      }}
+                    >
+                      <input
+                        aria-label="Titre de l’analyse"
+                        maxLength={100}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        autoFocus
+                      />
+                      <Icon label="Enregistrer le titre" type="submit">
+                        <Check size={16} />
+                      </Icon>
+                      <Icon label="Annuler" onClick={() => setRenaming(false)}>
+                        <X size={16} />
+                      </Icon>
+                    </form>
+                  ) : (
+                    <div>
+                      <span className="eyebrow">
+                        <T text="VOTRE TEXTE" />
+                      </span>
+                      <h2>
                         <T
                           text={
-                            busy
-                              ? "Votre première explication arrive"
-                              : "Choisissez un paragraphe"
+                            record.title.length > 65
+                              ? record.title
+                                  .slice(0, 62)
+                                  .replace(/\s+\S*$/, "") + "…"
+                              : record.title
                           }
                         />
-                      </h3>
-                      <p>
-                        <T
-                          text={
-                            busy
-                              ? "Le sens, la traduction et la grammaire apparaîtront ici, section par section."
-                              : selected
-                                ? "Ce paragraphe n’a pas encore été analysé. Reprenez la génération pour découvrir son sens."
-                                : "Les numéros du texte ouvrent les points utiles de chaque paragraphe."
-                          }
-                        />
-                      </p>
-                      {record.status !== "complete" && !busy && (
-                        <Icon
-                          label="Reprendre l’analyse"
-                          disabled={cardBusy}
-                          onClick={() => void advance(record)}
-                        >
-                          <Play size={18} />
-                        </Icon>
-                      )}
+                      </h2>
                     </div>
                   )}
-                </section>
-              </div>
-              {job && (
-                <section className={s.cardJob} role="status">
-                  <div className="row between">
-                    <h3>
-                      <T text="Fiches de vocabulaire" />
-                    </h3>
-                    {cardBusy ? (
+                  <div className="row">
+                    <Icon
+                      label="Renommer"
+                      onClick={() => {
+                        setTitle(record.title);
+                        setRenaming(true);
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </Icon>
+                    <Icon
+                      label="Copier le texte"
+                      onClick={() =>
+                        void safe(async () => {
+                          await navigator.clipboard.writeText(record.source);
+                          setNotice("Texte copié.");
+                        })
+                      }
+                    >
+                      <ClipboardCopy size={16} />
+                    </Icon>
+                    <Icon
+                      label="Créer une nouvelle analyse de ce texte"
+                      disabled={generating || cardBusy}
+                      onClick={() => void create(record.source)}
+                    >
+                      <RefreshCw size={16} />
+                    </Icon>
+                    <Icon
+                      label="Supprimer"
+                      onClick={() => void remove(record.id)}
+                    >
+                      <Trash2 size={16} />
+                    </Icon>
+                  </div>
+                </header>
+                {record.status !== "complete" && (
+                  <div className={s.progress} role="status">
+                    <span>
+                      {generating ? (
+                        <LoaderCircle size={15} className="spin" />
+                      ) : (
+                        <Check size={15} />
+                      )}{" "}
+                      <T
+                        text={
+                          busy
+                            ? "Analyse en cours"
+                            : statuses[record.status] || record.status
+                        }
+                      />{" "}
+                      · {completed}/{record.chunks.length}{" "}
+                      <T text="sections enregistrées" />
+                    </span>
+                    <progress value={completed} max={record.chunks.length} />
+                    {generating ? (
                       <Icon
-                        label="Mettre les fiches en pause après la section actuelle"
-                        onClick={() => {
-                          cardRun.current++;
-                          setCardBusy(false);
-                        }}
+                        label="Arrêter l’analyse"
+                        onClick={() => void stop()}
                       >
                         <Square size={16} />
                       </Icon>
                     ) : (
-                      !job.ready && (
+                      record.status !== "complete" && (
                         <Icon
-                          label="Reprendre les fiches"
-                          disabled={busy}
-                          onClick={() => void advanceCards(job, record.id)}
+                          label="Reprendre l’analyse"
+                          disabled={cardBusy}
+                          onClick={() => void advance(record)}
                         >
                           <Play size={16} />
                         </Icon>
                       )
                     )}
                   </div>
-                  <p>
-                    {job.completed + job.skipped}/{job.total}{" "}
-                    <T text="fiches préparées" />{" "}
-                    {job.currentWord && <T text={job.currentWord} />}
-                  </p>
-                  <progress
-                    value={job.completed + job.skipped}
-                    max={Math.max(1, job.total)}
-                  />
-                  {job.failures.map((f, i) => (
-                    <p key={i}>
-                      <T text={f.word || "Mot"} /> · {f.error}
-                    </p>
-                  ))}
-                  {!!job.failed && (
+                )}
+                {prompt && (
+                  <section className={s.composer}>
+                    <ManualExchange
+                      renderText={(text) => <T text={text} />}
+                      prompt={prompt}
+                      response={manual}
+                      setResponse={setManual}
+                    />
                     <Icon
-                      label="Réessayer les fiches échouées"
-                      disabled={cardBusy || generating}
-                      onClick={() =>
-                        void safe(async () => {
-                          const next = await post<CardJob>(
-                            `/api/text-analysis/${record.id}/vocabulary`,
-                            { action: "retry", provider },
-                          );
-                          setJob(next);
-                          await advanceCards(next, record.id);
-                        })
-                      }
+                      label="Valider la réponse JSON"
+                      disabled={!manual.trim() || busy}
+                      onClick={() => {
+                        setManual("");
+                        void advance(record, manual);
+                      }}
                     >
-                      <RefreshCw size={17} />
+                      <Check size={18} />
+                    </Icon>
+                  </section>
+                )}
+                {summary && sources.length > 1 && (
+                  <section className={s.overview}>
+                    <h3>
+                      <T text="Le sens du passage" />
+                    </h3>
+                    <p>
+                      <T text={meaning(summary.meaning)} lang={language} />
+                    </p>
+                    <Disclosure
+                      title={<T text="Traduction complète en anglais" />}
+                    >
+                      <p className={s.translation}>
+                        <T text={summary.translation} lang="en" />
+                      </p>
+                    </Disclosure>
+                  </section>
+                )}
+                <div className={s.filters}>
+                  <TooltipButton
+                    tooltip="Toutes les catégories"
+                    aria-label="Surligner : Tout"
+                    aria-pressed={combined}
+                    className={`${s.filter} ${combined ? s.chosen : ""}`}
+                    onClick={() => {
+                      setCombined(true);
+                      setOverlap(null);
+                      setSelectedWord(null);
+                      setFeatureIndex(null);
+                      setReveal(true);
+                      setDetailTab("points");
+                    }}
+                  >
+                    Tout
+                  </TooltipButton>
+                  {(Object.keys(labels) as Category[]).map((key) => (
+                    <TooltipButton
+                      key={key}
+                      tooltip={labels[key]}
+                      aria-label={`Surligner : ${labels[key]}`}
+                      aria-pressed={!combined && category === key}
+                      className={`${s.filter} ${!combined && category === key ? s.chosen : ""}`}
+                      onClick={() => {
+                        setCombined(false);
+                        setOverlap(null);
+                        setCategory(key);
+                        setSelectedWord(null);
+                        setDetailTab("points");
+                        setPointPage(0);
+                        setFeatureIndex(null);
+                        setReveal(false);
+                      }}
+                    >
+                      {key === "vocabulary" ? (
+                        <BookOpen size={15} />
+                      ) : key === "grammar" ? (
+                        <SpellCheck size={15} />
+                      ) : key === "connectors" ? (
+                        <Link2 size={15} />
+                      ) : (
+                        <Quote size={15} />
+                      )}
+                      {labels[key]}
+                    </TooltipButton>
+                  ))}
+                  {!!vocabulary.length && (
+                    <Icon
+                      label={`Vocabulaire à retenir (${vocabulary.length})`}
+                      buttonRef={vocabularyAnchor}
+                      aria-expanded={vocabularyOpen}
+                      onClick={() => {
+                        setHistoryOpen(false);
+                        setVocabularyOpen(!vocabularyOpen);
+                      }}
+                    >
+                      <BookPlus size={17} />
+                      <span className={s.countBadge}>{vocabulary.length}</span>
                     </Icon>
                   )}
-                  {cardPrompt && (
-                    <>
-                      <ManualExchange
-                        renderText={(text) => <T text={text} />}
-                        prompt={cardPrompt}
-                        response={cardResponse}
-                        setResponse={setCardResponse}
-                      />
+                </div>
+                <div className={s.reading}>
+                  <section className={s.passage}>
+                    <h3>
+                      <T text="Texte original" />
+                    </h3>
+                    <p className={s.readingHint}>
+                      <T text="Cliquez sur un surlignage pour son explication. Survolez les mots ; clic droit pour leurs options." />
+                    </p>
+                    <div className={s.original}>
+                      {sources.map((source, i) => (
+                        <div key={source.id}>
+                          {record.source.slice(
+                            i ? sources[i - 1].end : 0,
+                            source.start,
+                          )}
+                          {passage(source)}
+                        </div>
+                      ))}
+                      {record.source.slice(sources.at(-1)?.end || 0)}
+                    </div>
+                  </section>
+                  <section
+                    className={s.details}
+                    aria-label="Détail de l’analyse"
+                  >
+                    {activeResult ? (
+                      paragraphDetail(activeResult)
+                    ) : (
+                      <div className={s.detailEmpty}>
+                        {generating ? (
+                          <LoaderCircle size={28} className="spin" />
+                        ) : (
+                          <ScanText size={28} />
+                        )}
+                        <h3>
+                          <T
+                            text={
+                              busy
+                                ? "Votre première explication arrive"
+                                : "Choisissez un paragraphe"
+                            }
+                          />
+                        </h3>
+                        <p>
+                          <T
+                            text={
+                              busy
+                                ? "Le sens, la traduction et la grammaire apparaîtront ici, section par section."
+                                : selected
+                                  ? "Ce paragraphe n’a pas encore été analysé. Reprenez la génération pour découvrir son sens."
+                                  : "Les numéros du texte ouvrent les points utiles de chaque paragraphe."
+                            }
+                          />
+                        </p>
+                        {record.status !== "complete" && !busy && (
+                          <Icon
+                            label="Reprendre l’analyse"
+                            disabled={cardBusy}
+                            onClick={() => void advance(record)}
+                          >
+                            <Play size={18} />
+                          </Icon>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                </div>
+                {job && (
+                  <section className={s.cardJob} role="status">
+                    <div className="row between">
+                      <h3>
+                        <T text="Fiches de vocabulaire" />
+                      </h3>
+                      {cardBusy ? (
+                        <Icon
+                          label="Mettre les fiches en pause après la section actuelle"
+                          onClick={() => {
+                            cardRun.current++;
+                            setCardBusy(false);
+                          }}
+                        >
+                          <Square size={16} />
+                        </Icon>
+                      ) : (
+                        !job.ready && (
+                          <Icon
+                            label="Reprendre les fiches"
+                            disabled={busy}
+                            onClick={() => void advanceCards(job, record.id)}
+                          >
+                            <Play size={16} />
+                          </Icon>
+                        )
+                      )}
+                    </div>
+                    <p>
+                      {job.completed + job.skipped}/{job.total}{" "}
+                      <T text="fiches préparées" />{" "}
+                      {job.currentWord && <T text={job.currentWord} />}
+                    </p>
+                    <progress
+                      value={job.completed + job.skipped}
+                      max={Math.max(1, job.total)}
+                    />
+                    {job.failures.map((f, i) => (
+                      <p key={i}>
+                        <T text={f.word || "Mot"} /> · {f.error}
+                      </p>
+                    ))}
+                    {!!job.failed && (
                       <Icon
-                        label="Valider la fiche"
-                        disabled={cardBusy || !cardResponse.trim()}
-                        onClick={() => {
-                          setCardResponse("");
-                          void advanceCards(job, record.id, cardResponse);
-                        }}
+                        label="Réessayer les fiches échouées"
+                        disabled={cardBusy || generating}
+                        onClick={() =>
+                          void safe(async () => {
+                            const next = await post<CardJob>(
+                              `/api/text-analysis/${record.id}/vocabulary`,
+                              { action: "retry", provider },
+                            );
+                            setJob(next);
+                            await advanceCards(next, record.id);
+                          })
+                        }
                       >
-                        <Check size={17} />
+                        <RefreshCw size={17} />
                       </Icon>
-                    </>
-                  )}
-                </section>
-              )}
-            </>
-          )}
+                    )}
+                    {cardPrompt && (
+                      <>
+                        <ManualExchange
+                          renderText={(text) => <T text={text} />}
+                          prompt={cardPrompt}
+                          response={cardResponse}
+                          setResponse={setCardResponse}
+                        />
+                        <Icon
+                          label="Valider la fiche"
+                          disabled={cardBusy || !cardResponse.trim()}
+                          onClick={() => {
+                            setCardResponse("");
+                            void advanceCards(job, record.id, cardResponse);
+                          }}
+                        >
+                          <Check size={17} />
+                        </Icon>
+                      </>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
       {confirmDialog}

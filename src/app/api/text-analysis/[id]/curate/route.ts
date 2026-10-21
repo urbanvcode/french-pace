@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, type Provider } from "@/lib/ai/client";
@@ -6,7 +7,7 @@ import { summarySchema, vocabularyFromAnalysis } from "@/lib/text-analysis";
 import { parseGeneratedJson } from "@/lib/ai/validated-json";
 import { failure } from "@/lib/http";
 
-export async function POST(
+async function queuedPOST(
   _: Request,
   context: { params: Promise<{ id: string }> },
 ) {
@@ -55,3 +56,5 @@ export async function POST(
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Analyse de texte", queuedPOST);

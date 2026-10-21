@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -681,7 +683,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
     },
   ];
 
-  return (
+  return formatQuotedNodes((
     <div className="easy-news-study-page">
       <Link href="/easy-news" className="easy-news-back">
         <ArrowLeft size={15} /> Toutes les actualités
@@ -1451,5 +1453,5 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
         </aside>
       </div>
     </div>
-  );
+  ));
 }

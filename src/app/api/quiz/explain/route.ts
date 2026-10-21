@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
@@ -12,7 +13,7 @@ const explainSchema = z.object({
   detailedExplanation: z.string(),
 });
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = z
       .object({
@@ -80,3 +81,5 @@ Réponds UNIQUEMENT sous forme d'un objet JSON strict respectant ce format :
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Quiz", queuedPOST);

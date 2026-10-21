@@ -1,23 +1,128 @@
 "use client";
-
+import WordQueuePanel, { type QueueItem } from "./WordQueuePanel";
+import queueStyles from "./WordQueuePanel.module.css";
+import type { WordAddJob } from "@/lib/server/word-add-queue";
+import type { AIQueueJob } from "@/lib/ai/request-queue";
 import { createPortal } from "react-dom";
-import { LoaderCircle, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Job = {
-  running: boolean;
-  provider: string | null;
-  model: string | null;
-  reasoning?: "low" | "medium" | "high" | null;
-  startedAt: number | null;
+type Snapshot = {
+  jobs: AIQueueJob[];
+  words: WordAddJob[];
+  settings: { paused: boolean; autoClose: boolean };
 };
-
 export default function AIJobBar() {
-  const [job, setJob] = useState<Job | null>(null);
-  const [stopping, setStopping] = useState(false);
+  const [data, setData] = useState<Snapshot>({
+    jobs: [],
+    words: [],
+    settings: { paused: false, autoClose: false },
+  });
+  const [expanded, setExpanded] = useState(true);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-
+  const polling = useRef(false);
+  const knownCompleted = useRef<Set<string> | null>(null);
+  const apply = useCallback((next: Snapshot) => {
+    const completed = new Set(
+      next.words
+        .filter((job) => job.status === "completed")
+        .map((job) => job.id),
+    );
+    if (
+      knownCompleted.current &&
+      [...completed].some((id) => !knownCompleted.current!.has(id))
+    )
+      window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
+    knownCompleted.current = completed;
+    setData(next);
+  }, []);
+  const refresh = useCallback(async () => {
+    if (polling.current || document.hidden) return;
+    polling.current = true;
+    try {
+      const response = await fetch("/api/ai/queue", { cache: "no-store" });
+      if (response.ok) apply(await response.json());
+    } catch {
+      /* retry on the next poll */
+    } finally {
+      polling.current = false;
+    }
+  }, [apply]);
+  useEffect(() => {
+    void refresh();
+    const added = () => {
+      setExpanded(true);
+      void refresh();
+    };
+    const focused = () => {
+      void refresh();
+    };
+    window.addEventListener("frenchprep:word-queued", added);
+    window.addEventListener("focus", focused);
+    document.addEventListener("visibilitychange", focused);
+    const timer = window.setInterval(refresh, 1800);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("frenchprep:word-queued", added);
+      window.removeEventListener("focus", focused);
+      document.removeEventListener("visibilitychange", focused);
+    };
+  }, [refresh]);
+  const wordIds = new Set(data.words.map((job) => job.id));
+  const items: QueueItem[] = data.words.map((word) => {
+    const child = [...data.jobs]
+      .reverse()
+      .find(
+        (job) =>
+          job.owner === word.id &&
+          !["deleted", "completed"].includes(job.status),
+      );
+    return {
+      id: word.id,
+      target: "word",
+      title: word.saved?.french || word.word,
+      status:
+        word.status === "processing" && child ? child.status : word.status,
+      createdAt: word.createdAt,
+      detail: child?.model
+        ? `${child.model}${child.reasoning ? ` · ${child.reasoning}` : ""}${child.startedAt ? ` · ${Math.max(0, Math.floor((Date.now() - child.startedAt) / 1000))} s` : ""}`
+        : undefined,
+      error: word.error || child?.error,
+      prompt: word.prompt,
+      href: word.saved
+        ? `/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(word.saved.id)}`
+        : undefined,
+    };
+  });
+  for (const job of data.jobs) {
+    if (job.owner && wordIds.has(job.owner)) continue;
+    // Child jobs belonging to removed word cards stay hidden with their owner.
+    if (job.owner) continue;
+    items.push({
+      id: job.id,
+      target: "ai",
+      title: job.label,
+      status: job.status,
+      createdAt: job.createdAt,
+      error: job.error,
+      href: job.href,
+      detail: [
+        job.model || job.provider,
+        job.reasoning,
+        job.startedAt && job.status === "processing"
+          ? `${Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000))} s`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
+  }
+  const visible =
+    items.length > 0 &&
+    !(
+      data.settings.autoClose &&
+      items.every((job) => job.status === "completed")
+    );
   useEffect(() => {
     // Modal dialogs make the rest of the document inert. Portal into the active
     // modal, then use a manual popover to sit above its backdrop and clipping.
@@ -55,7 +160,7 @@ export default function AIJobBar() {
   useEffect(() => {
     const element = panel.current;
     if (
-      job?.running &&
+      visible &&
       element &&
       typeof element.showPopover === "function" &&
       !element.matches(":popover-open")
@@ -64,65 +169,23 @@ export default function AIJobBar() {
     return () => {
       if (element?.matches(":popover-open")) element.hidePopover();
     };
-  }, [job?.running, host]);
+  }, [visible, host]);
 
-  const refresh = useCallback(async () => {
-    try {
-      const response = await fetch("/api/providers/local-request", {
-        cache: "no-store",
-      });
-      if (response.ok) setJob(await response.json());
-    } catch {
-      // The development server may be restarting; the next poll will recover.
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(refresh, 1200);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
-
-  async function stop() {
-    setStopping(true);
-    try {
-      await fetch("/api/providers/local-request", { method: "DELETE" });
-      await refresh();
-    } finally {
-      setStopping(false);
-    }
-  }
-
-  if (!job?.running || !host) return null;
-  const seconds = job.startedAt
-    ? Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000))
-    : 0;
-
+  if (!visible || !host) return null;
   return createPortal(
     <div
       ref={panel}
       popover="manual"
-      className="ai-job-bar"
-      role="status"
-      aria-live="polite"
+      className={`ai-job-bar ${queueStyles.dock}`}
     >
-      <span className="ai-job-copy">
-        <LoaderCircle className="spin" size={16} />
-        <span>
-          <b>Génération en cours</b>
-          <small>
-            {job.model || job.provider}{job.reasoning ? ` · ${job.reasoning}` : ""} · {seconds} s
-          </small>
-        </span>
-      </span>
-      <button
-        className="button small danger"
-        onClick={stop}
-        disabled={stopping}
-      >
-        <Square size={12} fill="currentColor" />
-        {stopping ? "Arrêt…" : "Arrêter"}
-      </button>
+      <WordQueuePanel
+        jobs={items}
+        expanded={expanded}
+        onExpand={() => setExpanded(!expanded)}
+        settings={data.settings}
+        onChange={refresh}
+        onSnapshot={apply}
+      />
     </div>,
     host,
   );

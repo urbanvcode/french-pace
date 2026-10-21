@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/generated-content";
 import { failure, jsonBody } from "@/lib/http";
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -23,8 +24,14 @@ export async function POST(req: Request) {
         response: z.string().max(200000).optional(),
       })
       .parse(await jsonBody(req));
-    const allowed = b.exam === "tcf" ? ["task1", "task2", "task3"] : b.exam === "tef" ? ["sectionA", "sectionB"] : ["opinion", "email", "summary"];
-    if (!allowed.includes(b.task)) throw new Error("Cette tâche ne correspond pas au parcours choisi.");
+    const allowed =
+      b.exam === "tcf"
+        ? ["task1", "task2", "task3"]
+        : b.exam === "tef"
+          ? ["sectionA", "sectionB"]
+          : ["opinion", "email", "summary"];
+    if (!allowed.includes(b.task))
+      throw new Error("Cette tâche ne correspond pas au parcours choisi.");
     const source = b.lessonId
       ? await db.lesson.findUniqueOrThrow({ where: { id: b.lessonId } })
       : null;
@@ -39,7 +46,10 @@ export async function POST(req: Request) {
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
     const result = generatedWritingSchema.parse(
-      parseJson(b.response ?? (await generate(b.provider, prompt, { task: "writing-assistance" }))),
+      parseJson(
+        b.response ??
+          (await generate(b.provider, prompt, { task: "writing-assistance" })),
+      ),
     );
     const bounds = writingBounds(b.exam, b.task);
     const saved = await db.writingPrompt.create({
@@ -63,3 +73,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Expression écrite", queuedPOST);

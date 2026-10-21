@@ -5,8 +5,8 @@
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--soft);
-  color: var(--green);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 13px;
 }
 .heading {

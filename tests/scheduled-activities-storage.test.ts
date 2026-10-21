@@ -431,12 +431,13 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       ).status,
       "in_progress",
     );
+    const activityWord = await db.vocabularyItem.create({ data: { french: activity.focusItems![0], english: "renewable" } });
     const series1 = await db.dailyWordSet.create({
       data: {
         dateKey: "2026-10-13",
         cefrLevel: "B1",
         theme: "Mobilité et environnement",
-        wordIdsJson: "[]",
+        wordIdsJson: JSON.stringify([activityWord.id]),
       },
     });
     const series2 = await db.dailyWordSet.create({
@@ -444,7 +445,7 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
         dateKey: "2026-10-14",
         cefrLevel: "B1",
         theme: "Mobilité et environnement",
-        wordIdsJson: "[]",
+        wordIdsJson: JSON.stringify([activityWord.id]),
       },
     });
     assert.equal(

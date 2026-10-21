@@ -265,3 +265,22 @@ test("French accent keys insert at the cursor, replace selections and save the d
  await page.screenshot({path:"test-results/writing-lookup-spacing.png"});
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:"test-results/writing-lookup-spacing-mobile.png",fullPage:true});
  });
+
+test("saved writing ideas render quoted expressions as interactive emphasis", async ({ page }) => {
+  await fixture(page);
+  await page.route("**/api/writing/assist**", async route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { versions: [] } });
+    return route.fulfill({ json: { id: "quoted-ideas", action: "ideas", provider: "test", sourceText: text, createdAt: new Date().toISOString(), result: { ...example, ideas: [{ title: "Relier les priorités", proposal: "Expliquez les priorités de l’association.", benefit: "Réemployez « y penser », « y accorder » et <<en dépendre>>.", example: "La date en dépend." }] } } });
+  });
+  await page.getByRole("tab",{name:"Idées",exact:true}).click();
+  await page.getByRole("button",{name:"Générer des idées",exact:true}).click();
+  const ideas = page.getByRole("tabpanel",{name:"Idées",exact:true});
+  await expect(ideas).toContainText("Réemployez y penser, y accorder et en dépendre.");
+  await expect(ideas).not.toContainText("«"); await expect(ideas).not.toContainText(">>");
+  expect(await ideas.locator(".inline-quoted-term").count()).toBeGreaterThanOrEqual(3);
+  const term = ideas.locator(".interactive-word").filter({hasText:/penser/}).first();
+  await expect(term).toBeVisible();
+  await term.click();
+  await expect(page.getByRole("dialog",{name:"Actions pour penser",exact:true})).toBeVisible();
+  await page.screenshot({path:"test-results/writing-quoted-emphasis.png",fullPage:true});
+});

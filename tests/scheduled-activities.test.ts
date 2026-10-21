@@ -84,12 +84,15 @@ test("reading missions require two passages and an answerable quiz", () => {
     title: "Deux avis sur le transport",
     instructions: "Lisez les deux textes puis répondez au quiz en vous appuyant sur les passages.",
     passages: [
-      { title: "Texte A — Un trajet partagé", text: "Les habitants discutent d'un trajet partagé. ".repeat(9) },
-      { title: "Texte B — Un autre avis", text: "Une association présente un autre point de vue. ".repeat(9) },
+      { title: "Texte A — Un trajet partagé", englishTranslation: "Residents discuss a shared journey.", text: "Les habitants discutent d'un trajet partagé. ".repeat(9) },
+      { title: "Texte B — Un autre avis", englishTranslation: "An association presents another point of view.", text: "Une association présente un autre point de vue. ".repeat(9) },
     ],
     questions: [q("1"), q("2"), q("3"), q("4"), q("5"), q("6")],
   };
   assert.equal(validateActivityExercise(exercise).format, "reading");
+  const legacy = { ...exercise, passages: exercise.passages.map(({ englishTranslation, ...passage }) => passage) };
+  assert.equal(validateActivityExercise(legacy).format, "reading");
+  assert.throws(() => validateNewReadingQuiz(validateActivityExercise(legacy)), /englishTranslation/);
   assert.equal(validateNewReadingQuiz(validateActivityExercise(exercise)).format, "reading");
   assert.throws(() => validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: exercise.questions.slice(0, 4) })), /six à huit QCM/);
   const eightQuestionQuiz = validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: [...exercise.questions, q("7"), q("8")] }));
@@ -109,7 +112,13 @@ test("reading missions require two passages and an answerable quiz", () => {
     );
     assert.deepEqual(balanceReadingChoices(validateActivityExercise(exercise), "attempt-123"), balanced);
   }
-  assert.throws(() => validateActivityExercise({ ...exercise, passages: exercise.passages.slice(0, 1) }));
+  const single = validateActivityExercise({ ...exercise, passages: exercise.passages.slice(0, 1) });
+  assert.equal(validateNewReadingQuiz(single, 1).format, "reading");
+  assert.throws(() => validateNewReadingQuiz(single, 2), /exactement 2/);
+  const singlePrompt = activityGenerationPrompt({ ...reading, readingPassageCount: 1 }, [], "single");
+  assert.match(singlePrompt, /exactement UN passage/);
+  assert.ok(!singlePrompt.includes('"title":"Texte B'));
+
   assert.throws(() => validateActivityExercise({ ...exercise, questions: [q("1"), q("1"), q("3"), q("4")] }), /dupliqués/);
 });
 test("generated exercises reject duplicated questions and unsupported formats", () => {

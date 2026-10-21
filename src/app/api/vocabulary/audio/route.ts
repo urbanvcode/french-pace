@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { synthesizeWithWorker } from "@/lib/server/ttsWorker";
+import { frenchPronunciationVoice, normalizeSpeechText, speechInputText } from "@/lib/speech-text";
 import {
   determineCacheTier,
   enforceDynamicQuota,
@@ -80,17 +81,19 @@ async function generateGoogleTTS(text: string, filePath: string): Promise<Buffer
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const text = searchParams.get("text")?.trim();
+    const originalText = normalizeSpeechText(searchParams.get("text") || "");
+    const text = speechInputText(originalText, searchParams.get("lang") || "fr");
     if (!text || text.length > 3000) {
       return new Response("Missing or text too long (max 3000 chars)", { status: 400 });
     }
 
-    const engine = (searchParams.get("engine") || "piper").toLowerCase();
-    const voice = searchParams.get("voice") || "";
+    const engine = (searchParams.get("engine") || "edge").toLowerCase();
+    const requestedVoice = searchParams.get("voice") || (engine === "edge" ? "fr-FR-RemyMultilingualNeural" : "");
+    const language = searchParams.get("lang") || "fr";
+    const voice = engine === "edge" ? frenchPronunciationVoice(requestedVoice, text, language) : requestedVoice;
     const speed = parseFloat(searchParams.get("speed") || "1.0") || 1.0;
     const device = (searchParams.get("device") || "auto").toLowerCase();
     const isVocab = searchParams.get("vocab") === "true";
-    const language = searchParams.get("lang") || "fr";
     const exaggeration = searchParams.has("exaggeration")
       ? parseFloat(searchParams.get("exaggeration")!)
       : undefined;
@@ -113,7 +116,9 @@ export async function GET(req: Request) {
     // 2. Generate deterministic cache key
     const hash = generateCacheHash({
       engine,
-      voice: voice === "chatterbox-fr-celine" ? `${voice}:fr-reference-v2` : voice,
+      // Older Windows workers decoded accented UTF-8 text as the system code
+      // page. Regenerate those entries rather than replaying corrupted speech.
+      voice: `${voice === "chatterbox-fr-celine" ? `${voice}:fr-reference-v2` : voice}:utf8-v1${engine === "edge" ? ":locale-v1" : ""}`,
       speed,
       device,
       language,
@@ -219,7 +224,7 @@ export async function GET(req: Request) {
           "Content-Type": "audio/mpeg",
           "Content-Length": String(fallbackBuffer.byteLength),
           "Accept-Ranges": "bytes",
-          "Cache-Control": "public, max-age=31536000, immutable",
+          "Cache-Control": "no-store",
           "X-TTS-Engine": "google-fallback",
           "X-TTS-Tier": tier,
           "X-TTS-Cached": "false",

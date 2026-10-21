@@ -1,7 +1,7 @@
 import "server-only";
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { randomUUID } from "node:crypto";
@@ -13,7 +13,18 @@ const globalForTts = globalThis as typeof globalThis & { __frenchPrepTtsWorkers?
 const workers = globalForTts.__frenchPrepTtsWorkers ?? new Map<string, WorkerState>();
 globalForTts.__frenchPrepTtsWorkers = workers;
 
+function speechEnv(name: string) {
+  try {
+    const text = readFileSync(path.join(process.cwd(), ".env.local"), "utf8");
+    const value = text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1].trim();
+    if (value) return value.replace(/^(["'])(.*)\1$/, "$2");
+  } catch {}
+  return process.env[name];
+}
+
 function pythonExecutable(engine: string) {
+  const dedicated = speechEnv(`${engine.toUpperCase().replace(/-/g, "_")}_TTS_PYTHON_PATH`);
+  if (dedicated && existsSync(dedicated)) return dedicated;
   if (engine.startsWith("qwen-")) {
     const configured = process.env.QWEN_TTS_PYTHON_PATH;
     if (configured && existsSync(configured)) return configured;
@@ -24,7 +35,7 @@ function pythonExecutable(engine: string) {
     const configured = process.env.KOKORO_TTS_PYTHON_PATH;
     if (configured && existsSync(configured)) return configured;
   }
-  const configured = process.env.TTS_PYTHON_PATH;
+  const configured = speechEnv("TTS_PYTHON_PATH");
   if (configured && existsSync(configured)) return configured;
   if (engine === "kokoro" && process.env.LOCALAPPDATA) {
     // The configured GPU environment is Python 3.13, while the installed
@@ -36,8 +47,16 @@ function pythonExecutable(engine: string) {
 }
 
 function ensureWorker(engine: string) {
+  // Development reloads keep globals alive. Retire idle workers from the old
+  // protocol so the encoding repair also releases their resident GPU models.
+  for (const [oldKey, oldState] of workers) {
+    if (!oldKey.startsWith("utf8-v2:") && oldState.pending.size === 0) {
+      workers.delete(oldKey);
+      oldState.process?.kill();
+    }
+  }
   const executable = pythonExecutable(engine);
-  const key = `${engine.startsWith("qwen-") ? "qwen" : "default"}:${executable}`;
+  const key = `utf8-v2:${engine}:${executable}`;
   const state = workers.get(key) ?? { process: null, pending: new Map<string, Pending>(), stderr: [] };
   workers.set(key, state);
   if (state.process && state.process.exitCode === null && !state.process.killed && state.process.stdin.writable) return { worker: state.process, state };
@@ -48,6 +67,7 @@ function ensureWorker(engine: string) {
     env: {
       ...process.env,
       PYTHONUNBUFFERED: "1",
+      PYTHONIOENCODING: "utf-8",
       ...(engine.startsWith("qwen-") ? { HF_HOME: modelCache, HUGGINGFACE_HUB_CACHE: path.join(modelCache, "hub") } : {}),
     },
   });

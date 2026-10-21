@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import type { TutorTask } from "@/lib/ai/generation-policy";
 
 
@@ -459,7 +461,7 @@ export default function TutorChatView() {
     }, 2000);
   };
 
-  return (
+  return formatQuotedNodes((
     <div
       className={`tutor-container tutor-text-size-${textScale} ${
         isDragging ? "tutor-dragging" : ""
@@ -1090,5 +1092,5 @@ export default function TutorChatView() {
         </div>
       </footer>
     </div>
-  );
+  ));
 }

@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import { plannerPreview, localDate } from "@/lib/schedule/planner";
 import { failure, jsonBody } from "@/lib/http";
@@ -23,7 +24,7 @@ const priorityEnum = z.enum([
   "balanced",
 ]);
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -98,7 +99,9 @@ export async function POST(req: Request) {
     }
 
     try {
-      const raw = b.response ?? (await generate(b.provider, prompt, { task: "schedule-analysis" }));
+      const raw =
+        b.response ??
+        (await generate(b.provider, prompt, { task: "schedule-analysis" }));
       const parsed = parseJson(raw);
       if (parsed && parsed.pillars && parsed.phases) {
         return Response.json({
@@ -126,3 +129,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Programme d’apprentissage", queuedPOST);

@@ -270,8 +270,22 @@ export default function CompetencyExamPlayer({
       } catch {}
   }, [session?.sessionId, setId]);
   useEffect(() => {
-    setDraft(state?.drafts[u.id] ?? "");
+    const savedDraft = state?.drafts[u.id] ?? "";
+    let recovered = savedDraft;
+    if (session) try {
+      const local = JSON.parse(localStorage.getItem(`frenchprep:exam-draft:${session.sessionId}:${u.id}`) || "null");
+      if (local && local.baseText === savedDraft && typeof local.text === "string") recovered = local.text;
+    } catch {}
+    setDraft(recovered);
   }, [u.id, session?.sessionId]);
+  function rememberDraft(value: string) {
+    setDraft(value);
+    if (session) try {
+      localStorage.setItem(`frenchprep:exam-draft:${session.sessionId}:${u.id}`, JSON.stringify({
+        text: value, baseText: latest.current?.state.drafts[u.id] ?? "",
+      }));
+    } catch {}
+  }
   useEffect(() => {
     if (config.skill !== "writing" || !session || finished) return;
     const sequence = ++saveCounter.current;
@@ -1047,7 +1061,7 @@ export default function CompetencyExamPlayer({
                           if (!el) return;
                           const pos = el.selectionStart,
                             end = el.selectionEnd;
-                          setDraft(
+                          rememberDraft(
                             draft.slice(0, pos) + char + draft.slice(end),
                           );
                           requestAnimationFrame(() => {
@@ -1064,7 +1078,7 @@ export default function CompetencyExamPlayer({
                     ref={textArea}
                     value={draft}
                     spellCheck={state!.mode === "practice"}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => rememberDraft(e.target.value)}
                     aria-label="Votre rédaction"
                     maxLength={20000}
                   />

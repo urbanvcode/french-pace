@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useState } from "react";
@@ -309,7 +311,7 @@ export default function PronunciationLab() {
     }
   };
 
-  return (
+  return formatQuotedNodes((
     <div className="speaking-pronunciation-lab" style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       {/* Category Pills Bar */}
       <div
@@ -760,5 +762,5 @@ export default function PronunciationLab() {
         </div>
       </div>
     </div>
-  );
+  ));
 }

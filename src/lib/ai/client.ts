@@ -1,3 +1,4 @@
+import { queuedGeneration } from "./request-queue";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
@@ -54,7 +55,7 @@ export function providerStatus() {
           },
   );
 }
-export async function generate(
+async function executeGeneration(
   provider: Provider,
   prompt: string,
   options: {
@@ -127,7 +128,8 @@ export async function generate(
                 httpOptions: { timeout: 120000 },
               },
             });
-            if (abortController.signal.aborted) throw new Error("Génération annulée.");
+            if (abortController.signal.aborted)
+              throw new Error("Génération annulée.");
             return r.text || "";
           } catch (err) {
             lastError = err;
@@ -231,4 +233,23 @@ export async function generate(
     options.signal?.removeEventListener("abort", abort);
     endJob();
   }
+}
+
+export async function generate(
+  provider: Provider,
+  prompt: string,
+  options: Parameters<typeof executeGeneration>[2] = { json: true },
+): Promise<string> {
+  if (provider === "manual")
+    return executeGeneration(provider, prompt, options);
+  const { signal, ...storedOptions } = options;
+  return queuedGeneration(provider, prompt, storedOptions, (queueSignal) =>
+    executeGeneration(provider, prompt, {
+      ...options,
+      signal:
+        signal && queueSignal
+          ? AbortSignal.any([signal, queueSignal])
+          : queueSignal || signal,
+    }),
+  );
 }

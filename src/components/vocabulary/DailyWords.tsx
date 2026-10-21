@@ -1,5 +1,10 @@
 "use client";
-import VocabularyProgress from "./VocabularyProgress";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import VocabularyProgressDialog from "./VocabularyProgressDialog";
+import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
+import libraryStyles from "./DailySeriesLibrary.module.css";
+import activityStyles from "./ActivitySeriesCreator.module.css";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -26,6 +31,7 @@ import {
   List,
   MessageCircleHeart,
   Plane,
+  PencilLine,
   Search,
   Radio,
   Smile,
@@ -37,6 +43,8 @@ import {
   UsersRound,
   WandSparkles,
   X,
+  Languages,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 import { ErrorMessage, post } from "../ui";
@@ -44,13 +52,17 @@ import CardUpdates from "./CardUpdates";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { ALL_PRESET_TOPICS } from "@/components/TopicPicker";
-import type { WordDetails } from "@/lib/vocabulary";
+import { normalizeWord, type WordDetails } from "@/lib/vocabulary";
 import CustomVocabularyLists from "./CustomVocabularyLists";
 import InteractiveText from "./InteractiveText";
 
 type SeriesSummary = {
   id: string;
   theme: string;
+  title?: string;
+  words?: string[];
+  levels?: string[];
+  searchText?: string;
   createdAt: string;
   wordCount: number;
   seriesNumber: number;
@@ -929,9 +941,13 @@ export function localDateKey() {
 export default function DailyWords({
   series: initialSeries,
   themeCounts,
+  activityDraft,
+  onCreated,
 }: {
   series: SeriesSummary[];
   themeCounts: Record<string, number>;
+  activityDraft?: { theme: string; instructions: string; words: string[] };
+  onCreated?: (id: string) => void | Promise<void>;
 }) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
@@ -943,6 +959,13 @@ export default function DailyWords({
   const [theme, setTheme] = useState("");
   const [useTheme, setUseTheme] = useState(false);
   useEffect(() => {
+    if (activityDraft) {
+      setTheme(activityDraft.theme);
+      setUseTheme(true);
+      setInstructions(activityDraft.instructions);
+      setCount(Math.max(1, activityDraft.words.length));
+      return;
+    }
     const plannedTheme = new URLSearchParams(window.location.search).get(
       "theme",
     );
@@ -979,6 +1002,10 @@ export default function DailyWords({
   const [selected, setSelected] = useState<string[]>([]);
   const [topicSearch, setTopicSearch] = useState("");
   const [seriesSearch, setSeriesSearch] = useState("");
+  const [renaming, setRenaming] = useState<SeriesSummary | null>(null);
+  const [seriesName, setSeriesName] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState("");
   const [libraryView, setLibraryView] = useState<LibraryView>("cards");
   const [visibleSeriesCount, setVisibleSeriesCount] = useState(8);
   const [customListCount, setCustomListCount] = useState(0);
@@ -1010,9 +1037,9 @@ export default function DailyWords({
   const topics = showAllTopics ? matchingTopics : matchingTopics.slice(0, 8);
 
   const matchingSeries = useMemo(() => {
-    const query = seriesSearch.trim().toLocaleLowerCase("fr");
+    const query = normalizeTopicSearch(seriesSearch.trim());
     return series.filter((item) =>
-      item.theme.toLocaleLowerCase("fr").includes(query),
+      normalizeTopicSearch([item.title, item.theme, item.searchText, ...(item.words || [])].filter(Boolean).join(" ")).includes(query),
     );
   }, [series, seriesSearch]);
   const visibleSeries = matchingSeries.slice(0, visibleSeriesCount);
@@ -1061,6 +1088,8 @@ export default function DailyWords({
     : "";
 
   const [draftId, setDraftId] = useState<string | undefined>();
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [generationPhase, setGenerationPhase] = useState<"words" | "families">("words");
   const [generationProgress, setGenerationProgress] = useState({
     completed: 0,
     total: 0,
@@ -1078,9 +1107,15 @@ export default function DailyWords({
   }, [count, focus, generationTheme, instructions]);
   async function generate() {
     setBusy(true);
+    setProgressOpen(true);
     setError("");
     setPreview([]);
     setSelected([]);
+    let activeDraftId = draftId;
+    if (!draftId) {
+      setGenerationPhase("words");
+      setGenerationProgress({ completed: 0, total: count, preparedWords: 0, preparedFamilies: 0 });
+    }
     try {
       let result = await post<{
         prompt?: string;
@@ -1091,19 +1126,25 @@ export default function DailyWords({
         total?: number;
         preparedWords?: number;
         preparedFamilies?: number;
+        phase?: "words" | "families";
       }>("/api/vocabulary/daily", {
         dateKey: localDateKey(),
         focus,
         theme: generationTheme,
         instructions,
+        requiredWords: activityDraft?.words,
         count,
         provider: configuredProvider,
         response: response || undefined,
         previewOnly: true,
         draftId,
       });
+      activeDraftId = result.draftId;
+      if (result.phase) setGenerationPhase(result.phase);
       while (result.draftId && !result.ready && !result.prompt) {
+        activeDraftId = result.draftId;
         setDraftId(result.draftId);
+        if (result.phase) setGenerationPhase(result.phase);
         setGenerationProgress({
           completed: result.completed || 0,
           total: result.total || count,
@@ -1118,6 +1159,7 @@ export default function DailyWords({
         });
       }
       if (result.draftId) setDraftId(result.draftId);
+      if (result.phase) setGenerationPhase(result.phase);
       setGenerationProgress({
         completed: result.completed || 0,
         total: result.total || count,
@@ -1149,6 +1191,15 @@ export default function DailyWords({
           ? cause.message
           : "Impossible de générer cette série.",
       );
+      if (activeDraftId) try {
+        const checkpoint = await fetch(`/api/vocabulary/daily?draftId=${encodeURIComponent(activeDraftId)}`, { cache: "no-store" });
+        if (checkpoint.ok) {
+          const latest = await checkpoint.json();
+          setDraftId(activeDraftId);
+          setGenerationProgress({ completed: latest.completed || 0, total: latest.total || count, preparedWords: latest.preparedWords || 0, preparedFamilies: latest.preparedFamilies || 0 });
+          if (latest.phase) setGenerationPhase(latest.phase);
+        }
+      } catch {}
     } finally {
       setBusy(false);
     }
@@ -1164,11 +1215,13 @@ export default function DailyWords({
         dateKey: localDateKey(),
         theme: generationTheme,
         instructions,
+        requiredWords: activityDraft?.words,
         count: words.length,
         provider: configuredProvider,
         words: { words },
       });
       setPreview([]);
+      if (onCreated) { await onCreated(result.id); return; }
       router.push(
         `/vocabulary?mode=daily&set=${encodeURIComponent(result.id)}`,
         { scroll: false },
@@ -1217,6 +1270,19 @@ export default function DailyWords({
     }
   }
 
+  async function renameSeries() {
+    if (!renaming || !seriesName.trim()) return;
+    setRenameBusy(true); setRenameError("");
+    try {
+      const response = await fetch("/api/vocabulary/daily", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: renaming.id, title: seriesName.trim() }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Impossible de renommer cette série.");
+      setSeries((current) => current.map((item) => item.id === renaming.id ? { ...item, title: result.title } : item));
+      setRenaming(null); router.refresh();
+    } catch (cause) { setRenameError((cause as Error).message); }
+    finally { setRenameBusy(false); }
+  }
+
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -1244,10 +1310,10 @@ export default function DailyWords({
         ) || "manual"
       : provider;
 
-  return (
-    <div className="vocab-series-page">
+  return formatQuotedNodes((
+    <div className={`vocab-series-page ${activityDraft ? activityStyles.activity : ""}`}>
       <section className="series-create" aria-labelledby="series-builder-title">
-        <header className="series-create-header">
+        {!activityDraft && <header className="series-create-header">
           <div className="series-create-title">
             <span className="series-create-mark">
               <WandSparkles size={20} />
@@ -1267,9 +1333,16 @@ export default function DailyWords({
             <Sparkles size={14} />
             Généré par l’IA
           </span>
-        </header>
+        </header>}
 
         <div className="series-topic-section">
+          {activityDraft ? <div className={activityStyles.context}>
+            <span className={activityStyles.label}><Languages size={15} /> THÈME DE L’ACTIVITÉ</span>
+            <h3>{activityDraft.theme}</h3>
+            <div className={activityStyles.words} aria-label="Mots de l’activité">{activityDraft.words.map((word) => <span key={word}>{word}</span>)}</div>
+            <p>Les fiches déjà enregistrées seront réutilisées.</p>
+            {activityDraft.instructions && <details><summary><Target size={14} /> Objectif de l’activité</summary><p>{activityDraft.instructions}</p></details>}
+          </div> : <>
           <label className="generation-toggle">
             <input
               type="checkbox"
@@ -1442,10 +1515,11 @@ export default function DailyWords({
               )}
             </>
           )}
+          </>}
         </div>
 
         <div className="series-controls">
-          <fieldset className="series-focus">
+          {!activityDraft && <fieldset className="series-focus">
             <legend>
               Type de vocabulaire{" "}
               <span className="series-focus-hint">
@@ -1473,9 +1547,9 @@ export default function DailyWords({
                 </button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           <fieldset className="series-count">
-            <legend>Nombre de mots</legend>
+            <legend>{activityDraft ? <><Layers3 size={14} /> Taille de la série</> : "Nombre de mots"}</legend>
             <div>
               {[...new Set([...SIZES, count])]
                 .sort((a, b) => a - b)
@@ -1483,6 +1557,7 @@ export default function DailyWords({
                   <button
                     type="button"
                     key={size}
+                    disabled={!!activityDraft && size < activityDraft.words.length}
                     className={count === size ? "active" : ""}
                     aria-pressed={count === size}
                     onClick={() => {
@@ -1495,12 +1570,12 @@ export default function DailyWords({
                 ))}
             </div>
           </fieldset>
+          {activityDraft && <p className={activityStyles.hint}>Les mots de l’activité sont toujours inclus. Une série plus grande ajoute des mots du même thème.</p>}
         </div>
 
         <div className="series-create-footer">
           <p>
-            <Check size={14} /> Niveau attribué mot par mot <span>·</span> vous
-            pourrez choisir quoi enregistrer
+            <Check size={14} /> {activityDraft ? "Fiches existantes réutilisées · aucun doublon" : <>Niveau attribué mot par mot <span>·</span> vous pourrez choisir quoi enregistrer</>}
           </p>
           <button
             type="button"
@@ -1516,6 +1591,8 @@ export default function DailyWords({
             <Sparkles size={17} />
             {busy
               ? "Préparation de la série…"
+              : draftId
+                ? "Reprendre la préparation"
               : configuredProvider === "manual"
                 ? "Préparer ma demande IA"
                 : "Générer les mots"}
@@ -1576,18 +1653,21 @@ export default function DailyWords({
           </section>
         )}
 
-        {(busy || draftId) && (
-          <VocabularyProgress
+        {(busy || draftId) && !progressOpen && (
+          <button type="button" className="button small" onClick={() => setProgressOpen(true)}>Voir la progression</button>
+        )}
+        {progressOpen && (
+          <VocabularyProgressDialog
             busy={busy}
-            label={
-              busy
-                ? "Préparation des mots et des familles…"
-                : "En attente de votre réponse IA"
-            }
+            error={error}
+            waiting={!!prompt && configuredProvider === "manual"}
             completed={generationProgress.completed}
             total={generationProgress.total || count}
             words={generationProgress.preparedWords}
             families={generationProgress.preparedFamilies}
+            phase={generationPhase}
+            onClose={() => setProgressOpen(false)}
+            onResume={() => void generate()}
           />
         )}
         {!!preview.length && (
@@ -1632,6 +1712,7 @@ export default function DailyWords({
                   <input
                     type="checkbox"
                     checked={selected.includes(word.french)}
+                    disabled={activityDraft?.words.some((item) => normalizeWord(item) === normalizeWord(word.french))}
                     onChange={(event) =>
                       setSelected((current) =>
                         event.target.checked
@@ -1696,8 +1777,9 @@ export default function DailyWords({
         )}
       </section>
 
+      {!activityDraft && <>
       <section
-        className="series-library"
+        className={`series-library ${libraryStyles.library}`}
         aria-labelledby="series-library-title"
       >
         <header className="series-library-header">
@@ -1720,8 +1802,8 @@ export default function DailyWords({
                 setSeriesSearch(event.target.value);
                 setVisibleSeriesCount(8);
               }}
-              placeholder="Rechercher par thème…"
-              aria-label="Rechercher une série par thème"
+              placeholder="Rechercher par nom, thème ou mot…"
+              aria-label="Rechercher une série par nom, thème ou mot"
             />
             {seriesSearch && (
               <button
@@ -1797,7 +1879,8 @@ export default function DailyWords({
                     <BookOpen size={17} />
                   </span>
                   <span className="series-library-copy">
-                    <strong>{item.theme}</strong>
+                    <strong title={item.title || item.theme}>{item.title || item.theme}</strong>
+                    {!!item.words?.length && <small className={libraryStyles.preview}>{item.words.slice(0, 5).join(" · ")}</small>}
                     <span className="series-library-meta">
                       <span>
                         <CalendarDays size={13} />
@@ -1816,6 +1899,7 @@ export default function DailyWords({
                 </Link>
                 <div className="series-collection-actions">
                 <CardUpdates count={item.wordCount} seriesId={item.id} iconOnly />
+                <button type="button" className={`series-delete-button app-tooltip-trigger ${libraryStyles.rename}`} data-tooltip="Renommer cette série" aria-label={`Renommer la série ${item.title || item.theme}`} onClick={() => { setRenaming(item); setSeriesName(item.title || item.theme); setRenameError(""); }}><PencilLine size={15} /></button>
                 <button
                   type="button"
                   className="series-delete-button app-tooltip-trigger"
@@ -1885,7 +1969,14 @@ export default function DailyWords({
           onCountChange={setCustomListCount}
         />
       </section>
+      </>}
       {confirmDialog}
+      {renaming && <PlannerDialog title="Renommer la série" onClose={() => { if (!renameBusy) setRenaming(null); }}>
+        <label className="field">Nom de la série<input autoFocus value={seriesName} maxLength={120} onChange={(event) => setSeriesName(event.target.value)} /></label>
+        <p className="small muted">Le thème « {renaming.theme} » est conservé pour retrouver cette série dans votre programme.</p>
+        <ErrorMessage message={renameError} />
+        <div className="row gap-sm"><button type="button" className="button" disabled={renameBusy} onClick={() => setRenaming(null)}>Annuler</button><button type="button" className="button primary" disabled={renameBusy || !seriesName.trim()} onClick={() => void renameSeries()}>{renameBusy ? "Enregistrement…" : "Enregistrer le nom"}</button></div>
+      </PlannerDialog>}
     </div>
-  );
+  ));
 }

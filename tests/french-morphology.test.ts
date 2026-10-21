@@ -56,6 +56,10 @@ test("hover labels distinguish a gerund from the same present participle form", 
     frenchFormLabel(presentParticiple.features, "en "),
     "gérondif présent",
   );
+  const features = presentParticiple.features;
+  assert.equal(frenchFormLabel(features, "Vous économisez en achetant votre billet en ligne.", "achetant"), "gérondif présent");
+  assert.equal(frenchFormLabel(features, "Il passe en ne l’achetant pas.", "achetant"), "gérondif présent");
+  assert.equal(frenchFormLabel(features, "Une personne achetant un billet attend en silence.", "achetant"), "participe présent");
 });
 
 test("hover labels identify the conjugated person from its sentence context", async () => {

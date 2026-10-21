@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -596,7 +598,7 @@ export default function StudyDesk({
     nodes.push(...plain(text.slice(last), text, last));
     return nodes;
   }
-  return (
+  return formatQuotedNodes((
     <div className="adaptive-workspace">
       <div className="workspace-toolbar">
         <div className="workspace-mode">
@@ -1881,5 +1883,5 @@ export default function StudyDesk({
         )}
       </div>
     </div>
-  );
+  ));
 }

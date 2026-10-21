@@ -20,19 +20,24 @@ export function GrammarInline({
     <>
       {text
         .split(
-          /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|(?<![\p{L}'’])'[^'\n]+''?(?![\p{L}'’])|«[^»]+»)/gu,
+          /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|(?<![\p{L}'’])'[^'\n]+''?(?![\p{L}'’])|«[^»]+»|<<[^<>]+>>)/gu,
         )
         .filter(Boolean)
         .map((part, i) => {
           const bold = /^(\*\*|__)/.test(part);
           const code = part.startsWith("`");
           const italic = !bold && part.startsWith("*");
-          const quoted = part.startsWith("'") || part.startsWith("«");
-          const clean = bold
-            ? part.slice(2, -2)
-            : code || italic || quoted
-              ? part.slice(1, -1)
-              : part;
+          const quoted =
+            part.startsWith("'") ||
+            part.startsWith("«") ||
+            part.startsWith("<<");
+          const clean = part.startsWith("<<")
+            ? part.slice(2, -2).trim()
+            : bold
+              ? part.slice(2, -2)
+              : code || italic || quoted
+                ? part.slice(1, -1)
+                : part;
           const content = english ? (
             clean
           ) : highlights ? (

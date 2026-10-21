@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";
@@ -34,7 +35,7 @@ const input = z.object({
     .optional(),
   thematicFocus: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
 });
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const raw = await jsonBody(req);
     const exchange = z
@@ -160,3 +161,5 @@ export async function POST(req: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Programme d’apprentissage", queuedPOST);

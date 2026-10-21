@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import {
   findSavedLexicalMatches,
@@ -7,6 +8,7 @@ import { z } from "zod";
 import { compactVocabularySchema } from "@/lib/vocabulary-generation-schema";
 import {
   validateCore,
+  completeLookupFamily,
   validateComplete,
   CARD_CONTENT_VERSION,
 } from "@/lib/vocabulary-cards";
@@ -264,6 +266,8 @@ export async function GET(request: Request) {
     const savedMatches = await findSavedLexicalMatches(
       query,
       new URL(request.url).searchParams.get("partOfSpeech") || undefined,
+      false,
+      new URL(request.url).searchParams.get("fresh") !== "1",
     );
     const matches = contextualVerb
       ? savedMatches.filter(
@@ -313,7 +317,11 @@ export async function GET(request: Request) {
         form: query,
         canonical: selectedWord?.french || lexicalAnalysis.lemma,
         partOfSpeech: lexicalAnalysis.partOfSpeech,
-        label: frenchFormLabel(lexicalAnalysis.features, labelContext),
+        label: frenchFormLabel(
+          lexicalAnalysis.features,
+          labelContext,
+          formQuery,
+        ),
         kind: "inflection",
       };
     } else if (
@@ -384,7 +392,7 @@ export async function GET(request: Request) {
     return failure(error);
   }
 }
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -512,36 +520,14 @@ export async function POST(request: Request) {
     const sourceAnalyses = await analyzeFrenchForm(withoutArticle(body.query));
     const generationSchema = resultSchema.superRefine((result, context) => {
       if (body.provider !== "manual" && !body.response) {
-        for (const [index, word] of [
-          result.word,
-          ...result.familyEntries,
-        ].entries()) {
-          try {
-            validateCore(word);
-          } catch (error) {
-            context.addIssue({
-              code: "custom",
-              path: index ? ["familyEntries", index - 1] : ["word"],
-              message:
-                error instanceof Error ? error.message : "Fiche incomplète.",
-            });
-          }
-        }
         try {
-          validateComplete({
-            ...result.word,
-            familyPreviews: result.familyEntries.map((details) => ({
-              french: details.french,
-              partOfSpeech: details.partOfSpeech,
-              details,
-            })),
-          });
+          validateCore(result.word);
         } catch (error) {
           context.addIssue({
             code: "custom",
             path: ["word"],
             message:
-              error instanceof Error ? error.message : "Famille incomplète.",
+              error instanceof Error ? error.message : "Fiche incomplète.",
           });
         }
       }
@@ -569,7 +555,9 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
     }
     let raw =
       body.response ??
-      (await generate(body.provider, `${prompt}\n${verbInstructions}`, { task: "vocabulary-card" }));
+      (await generate(body.provider, `${prompt}\n${verbInstructions}`, {
+        task: "vocabulary-card",
+      }));
     const decode = (text: string) => {
       try {
         return generationSchema.safeParse(parseJson(text));
@@ -582,20 +570,38 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
     for (
       let attempt = 0;
       !parsed.success &&
-      attempt < 1 &&
+      attempt < 2 &&
       body.provider !== "manual" &&
       !body.response;
       attempt++
     ) {
+      const attestationIssue = parsed.error.issues.some(
+        (issue) =>
+          issue.message ===
+          "The main entry must match the requested word's attested lemma and grammatical category; related words belong in familyEntries.",
+      );
+      // A second repair is useful only for an attested lemma/category mismatch.
+      // Other validation failures keep the existing single repair attempt.
+      if (attempt > 0 && !attestationIssue) break;
+      const repairInstruction = attestationIssue
+        ? `La fiche ne respecte pas l'entrée lexicale demandée. Le champ word doit reprendre exactement le lemme ET la catégorie grammaticale d'une analyse autorisée ci-dessous. Choisis l'analyse correspondant au contexte de la phrase; ne remplace pas le mot principal par un mot apparenté. Les autres catégories ou dérivés vont dans familyEntries. Mot saisi : ${JSON.stringify(body.query)}. Analyses autorisées : ${JSON.stringify(sourceAnalyses.filter((analysis) => !body.partOfSpeech || analysis.partOfSpeech === body.partOfSpeech))}. Catégorie explicitement demandée : ${JSON.stringify(body.partOfSpeech || null)}. Phrase de contexte : ${JSON.stringify(body.contextSentence || "")}. Retourne la fiche JSON complète, avec toutes les informations cohérentes avec l'analyse choisie.`
+        : "Corrige cette fiche incomplète et retourne le JSON complet.";
       raw = await generate(
         body.provider,
-        `${prompt}\n${verbInstructions}\nCorrige cette fiche incomplète et retourne le JSON complet. Erreurs de validation : ${JSON.stringify(parsed.error.issues)}. Fiche à corriger : ${raw}`,
+        `${prompt}\n${verbInstructions}\n${repairInstruction} Erreurs de validation : ${JSON.stringify(parsed.error.issues)}. Fiche à corriger : ${raw}`,
         { task: "vocabulary-card" },
       );
       parsed = decode(raw);
     }
     if (!parsed.success) throw parsed.error;
     const result = parsed.data;
+    if (body.provider !== "manual" && !body.response) {
+      result.familyEntries = await completeLookupFamily(
+        result.word,
+        result.familyEntries,
+        body.provider,
+      );
+    }
     const w = withLookupForm(
       await addFrenchInflections(
         addLearningContext(
@@ -668,3 +674,5 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Fiche de vocabulaire", queuedPOST);

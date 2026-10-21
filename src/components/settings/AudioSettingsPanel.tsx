@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useState } from "react";
@@ -325,7 +327,7 @@ export default function AudioSettingsPanel() {
     return defaultDesc;
   };
 
-  return (
+  return formatQuotedNodes((
     <div className="panel stack audio-settings-panel" style={{ gap: "1.75rem" }}>
       {/* Header */}
       <div className="row between align-center audio-settings-heading" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
@@ -1447,5 +1449,5 @@ export default function AudioSettingsPanel() {
         </div>
       )}
     </div>
-  );
+  ));
 }

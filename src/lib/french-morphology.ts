@@ -1,3 +1,4 @@
+import { COMMON_WRITING_WORDS } from "./writing/suggestion-phrases";
 type LefffAnalysis = { type: string; lemma: string; mode: string };
 type LefffApi = {
   getLefffMlex: () => Record<string, LefffAnalysis[]>;
@@ -122,12 +123,18 @@ function featuresFor(api: LefffApi, mode: string) {
     .map(([feature]) => modeLabels[feature] || feature);
 }
 
-let lefffPromise: Promise<LefffApi> | undefined;
+const lexicalRuntime = globalThis as typeof globalThis & {
+  frenchprepLefff?: Promise<LefffApi>;
+};
 let inflectionsPromise: Promise<Map<string, WordInflection[]>> | undefined;
 
 function loadLefff() {
-  lefffPromise ??= nodeLefff.load();
-  return lefffPromise;
+  lexicalRuntime.frenchprepLefff ??= nodeLefff.load();
+  return lexicalRuntime.frenchprepLefff;
+}
+/** Load the local lexicon while the application is idle, before the first hover. */
+export async function warmFrenchLexicon() {
+  await loadLefff();
 }
 
 async function inflectionsByLemma() {
@@ -919,14 +926,26 @@ export async function analyzeFrenchForm(form: string) {
 }
 
 /** Describe a clicked surface form, using its immediate context to separate a gerund from a participle. */
-export function frenchFormLabel(features: string[], context = "") {
+export function frenchFormLabel(
+  features: string[],
+  context = "",
+  surfaceForm = "",
+) {
   const featureSet = new Set(features);
   let label = "forme attestée";
   if (featureSet.has("infinitif")) label = "infinitif";
   else if (featureSet.has("participe") && featureSet.has("présent")) {
-    label = /(?:^|\s)en\s*$/i.test(context)
-      ? "gérondif présent"
-      : "participe présent";
+    const escaped = surfaceForm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const gerundInSentence =
+      !!escaped &&
+      new RegExp(
+        `(?:^|[^\\p{L}])en\\s+(?:(?:ne|me|te|se|nous|vous|le|la|les|lui|leur|y|en)\\s+|[nmlts]['’])*${escaped}(?![\\p{L}])`,
+        "iu",
+      ).test(context);
+    label =
+      /(?:^|\s)en\s*$/i.test(context) || gerundInSentence
+        ? "gérondif présent"
+        : "participe présent";
   } else if (featureSet.has("participe") && featureSet.has("passé"))
     label = "participe passé";
   else if (featureSet.has("impératif")) label = "impératif présent";
@@ -988,4 +1007,29 @@ export function frenchFormLabel(features: string[], context = "") {
     ["masculin", "féminin", "singulier", "pluriel"].includes(feature),
   );
   return `${label}${personLabel || (agreement.length ? ` · ${agreement.join(" ")}` : "")}`;
+}
+
+// Build a sorted prefix index once, while retaining LEFFF's existing shared load.
+let writingIndex: Promise<Array<{ key: string; form: string }>> | undefined;
+export async function frenchWritingCandidates(prefix: string) {
+  const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+  const query = fold(prefix);
+  if (query.length < 2) return [];
+  const api = await loadLefff();
+  writingIndex ??= Promise.resolve(Object.keys(api.getLefffMlex())
+    .filter(form => /^[\p{L}\p{M}-]+$/u.test(form) && form.length < 45)
+    .map(form => ({ key: fold(form), form }))
+    .sort((a,b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const index = await writingIndex;
+  let low = 0, high = index.length;
+  while (low < high) { const middle = (low + high) >>> 1; if (index[middle].key < query) low = middle + 1; else high = middle; }
+  const candidates: Array<{ key: string; form: string }> = [];
+  for (let i = low; i < index.length && index[i].key.startsWith(query); i++) candidates.push(index[i]);
+  candidates.sort((a,b) => Number(COMMON_WRITING_WORDS.has(b.key)) - Number(COMMON_WRITING_WORDS.has(a.key)) || a.form.length-b.form.length || a.form.localeCompare(b.form,"fr"));
+  const matches = [];
+  for (const { form } of candidates.slice(0,800)) {
+    const analyses = (api.infos(form) || []).filter(analysis => analysis.type !== "np" && partOfSpeechMap[analysis.type]);
+    if (analyses.length) matches.push({ form, analyses: analyses.map(analysis => ({ part: partOfSpeechMap[analysis.type], lemma: analysis.lemma, features: featuresFor(api, analysis.mode) })) });
+  }
+  return matches;
 }

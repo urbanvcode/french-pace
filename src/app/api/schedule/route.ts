@@ -4,6 +4,7 @@ import { failure } from "@/lib/http";
 export async function GET() {
   try {
     const schedules = await db.studySchedule.findMany({
+      where: { track: { not: "on_demand" } },
       orderBy: { createdAt: "desc" },
       include: {
         days: {

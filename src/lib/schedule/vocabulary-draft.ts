@@ -68,5 +68,5 @@ export function vocabularyLaunchLink(activity: {
     .filter(Boolean)
     .join("\n")
     .slice(0, 4000);
-  return `/vocabulary?${new URLSearchParams({ mode: "daily", schedule: "1", stage: activity.learningStage || "discovery", theme: draft.theme, focus: draft.focus, count: String(draft.count), instructions })}`;
+  return `/vocabulary?${new URLSearchParams({ mode: "daily", schedule: "1", stage: activity.learningStage || "discovery", theme: draft.theme, focus: draft.focus, count: String(draft.count), instructions, activityWords: (activity.focusItems || []).join("|") })}`;
 }

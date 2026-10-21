@@ -1,10 +1,11 @@
 "use client";
-import { Target, BookOpen, Plus, Lightbulb } from "lucide-react";
+import { Target, BookOpen, Plus, Lightbulb, ChevronDown } from "lucide-react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { instructionParagraphs } from "@/lib/schedule/student-copy";
 import type { Activity } from "@/lib/schedule/planner";
 import s from "./ScheduledActivities.module.css";
+import type { ReactNode } from "react";
 
 export default function ActivityBrief({
   activity,
@@ -15,15 +16,17 @@ export default function ActivityBrief({
   resource,
   onResource,
   onHelp,
+  vocabularySeries,
 }: {
   activity: Activity;
   instructions: string;
   suggestedWords?: number;
   helpVisible: boolean;
   hints?: string[];
-  resource?: { title: string; exists: boolean } | null;
+  resource?: { title: string; exists: boolean; choose?: boolean } | null;
   onResource: () => void;
   onHelp: () => void;
+  vocabularySeries?: ReactNode;
 }) {
   return (
     <div className={s.brief}>
@@ -63,10 +66,12 @@ export default function ActivityBrief({
         <>
           <div className={s.focusChips}>
             {activity.focusItems?.map((item) => (
-              <span key={item}>{item}</span>
+              <span key={item}>
+                <InteractiveText text={item} contextText={instructions} />
+              </span>
             ))}
           </div>
-          {resource && (
+          {vocabularySeries || (resource && (
             <div className={s.resourceRow}>
               <BookOpen size={18} />
               <div>
@@ -80,7 +85,7 @@ export default function ActivityBrief({
               <TooltipButton
                 className={s.icon}
                 tooltip={
-                  resource.exists
+                  resource.choose ? "Choisir un support" : resource.exists
                     ? activity.skill === "grammar"
                       ? "Ouvrir la leçon"
                       : "Ouvrir la série"
@@ -89,7 +94,7 @@ export default function ActivityBrief({
                       : "Créer une série"
                 }
                 aria-label={
-                  resource.exists
+                  resource.choose ? "Choisir un support" : resource.exists
                     ? activity.skill === "grammar"
                       ? "Ouvrir la leçon"
                       : "Ouvrir la série"
@@ -102,15 +107,16 @@ export default function ActivityBrief({
                 {resource.exists ? <BookOpen size={18} /> : <Plus size={18} />}
               </TooltipButton>
             </div>
-          )}
+          ))}
           {!!hints?.length && (
-            <details className={s.missionDetails}>
+            <details className={`${s.missionDetails} ${s.helpDetails}`}>
               <summary>
                 <Lightbulb size={15} /> Pistes pour vous aider
+                <ChevronDown size={16} className={s.helpChevron} />
               </summary>
               <ul>
                 {hints.map((hint, i) => (
-                  <li key={i}>{hint}</li>
+                  <li key={i}><span className={s.hintNumber}>{String(i + 1).padStart(2, "0")}</span><span><InteractiveText text={hint} /></span></li>
                 ))}
               </ul>
             </details>

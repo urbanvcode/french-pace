@@ -1,6 +1,7 @@
 "use client";
 import { LoaderCircle, CheckCircle2, PauseCircle } from "lucide-react";
 import s from "./VocabularyProgress.module.css";
+import { vocabularyProgressPercent } from "@/lib/vocabulary-progress";
 
 export default function VocabularyProgress({
   busy,
@@ -9,6 +10,7 @@ export default function VocabularyProgress({
   words,
   families,
   label = "Préparation de la fiche…",
+  twoPhase = false,
 }: {
   busy: boolean;
   completed?: number;
@@ -16,11 +18,14 @@ export default function VocabularyProgress({
   words?: number;
   families?: number;
   label?: string;
+  twoPhase?: boolean;
 }) {
   const determinate = total !== undefined && total > 0;
-  const percent = determinate
-    ? Math.min(100, Math.round((completed / total) * 100))
-    : undefined;
+  const percent = vocabularyProgressPercent(
+    completed,
+    total,
+    twoPhase ? words : undefined,
+  );
   const Icon = busy
     ? LoaderCircle
     : percent === 100

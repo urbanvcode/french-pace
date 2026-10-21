@@ -43,14 +43,23 @@ export async function findFamilyEntry(french: string, category: string) {
 export function validateCore(input: unknown) {
   const details = wordDetailsSchema.parse(input);
   for (const name of ["synonyms", "antonyms"] as const) {
-    if (!details[name].length && !details[`${name}Note`].trim())
-      throw new Error(`Expliquez pourquoi la section ${name} est vide.`);
-    const keys = details[name].map((item) => normalizeWord(item.form));
-    if (
-      keys.includes(normalizeWord(details.french)) ||
-      new Set(keys).size !== keys.length
-    )
-      throw new Error(`Relation répétée dans ${name}.`);
+    const seen = new Set<string>();
+    const ownKey = normalizeWord(details.french);
+    const hasSelfRelation = details[name].some(
+      (item) => normalizeWord(item.form) === ownKey,
+    );
+    details[name] = details[name].filter((item) => {
+      const key = normalizeWord(item.form);
+      if (key === ownKey || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (!details[name].length && !details[`${name}Note`].trim()) {
+      if (hasSelfRelation)
+        details[`${name}Note`] =
+          `Aucun ${name === "synonyms" ? "synonyme" : "antonyme"} distinct n’a été retenu pour ce sens.`;
+      else throw new Error(`Expliquez pourquoi la section ${name} est vide.`);
+    }
   }
   if (
     details.synonyms.some((item) =>
@@ -377,6 +386,81 @@ export async function generatedFamilyBatch(
     throw new Error(
       `Fiches de famille manquantes ou invalides : ${[...pending.values()].map((target) => target.form).join(", ")}. ${problem}`,
     );
+}
+
+/** Preserve a valid lookup response and generate only omitted family cards. */
+export async function completeLookupFamily(
+  word: WordDetails,
+  entries: WordDetails[],
+  provider: Provider,
+  call: CardGenerator = generateVocabularyCard,
+) {
+  const targets = familyTargets(validateCore(word));
+  const missing = targets.filter(
+    (target) =>
+      !entries.some(
+        (entry) =>
+          normalizeWord(entry.french) === normalizeWord(target.form) &&
+          entry.partOfSpeech === target.partOfSpeech,
+      ),
+  );
+  const completed = [...entries];
+  const repairs = completed.flatMap((entry) => {
+    try {
+      validateCore(entry);
+      return [];
+    } catch {
+      const upgrade = coreUpgradePlan(entry);
+      return [
+        {
+          form: entry.french,
+          partOfSpeech: entry.partOfSpeech,
+          ...(upgrade ? { upgrade } : {}),
+        },
+      ];
+    }
+  });
+  if (repairs.length)
+    await generatedFamilyBatch(repairs, provider, call, (details) => {
+      const index = completed.findIndex(
+        (entry) =>
+          normalizeWord(entry.french) === normalizeWord(details.french) &&
+          entry.partOfSpeech === details.partOfSpeech,
+      );
+      completed[index] = details;
+    });
+  if (missing.length)
+    await generatedFamilyBatch(
+      missing.map((target) => ({
+        form: target.form,
+        partOfSpeech: target.partOfSpeech!,
+      })),
+      provider,
+      call,
+      (details) => {
+        completed.push(details);
+      },
+    );
+  // Required previews take priority over optional extra family suggestions.
+  completed.sort(
+    (a, b) =>
+      Number(
+        targets.some((t) => normalizeWord(t.form) === normalizeWord(b.french)),
+      ) -
+      Number(
+        targets.some((t) => normalizeWord(t.form) === normalizeWord(a.french)),
+      ),
+  );
+  const selected = completed.slice(0, 3);
+  validateComplete({
+    ...word,
+    familyPreviews: selected.map((details) => ({
+      french: details.french,
+      partOfSpeech: details.partOfSpeech,
+      details,
+    })),
+  });
+  return selected;
 }
 
 export async function contentMetadata(id: string) {

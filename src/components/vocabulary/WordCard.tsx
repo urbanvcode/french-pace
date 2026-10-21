@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1442,7 +1444,7 @@ export default function WordCard({
   const tileSentence = tileExample?.french || rootWord.contextSentence;
   if (deleted) return null;
 
-  return (
+  return formatQuotedNodes((
     <>
       {!modalOnly && (
         <article
@@ -3700,5 +3702,5 @@ export default function WordCard({
       )}
       {confirmDialog}
     </>
-  );
+  ));
 }

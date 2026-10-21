@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { cefr, parseJson } from "@/lib/schemas";
@@ -8,11 +9,50 @@ import {
   findDuplicateVocabularyWords,
   saveDailyWords,
   vocabularyPrompt,
+  normalizeWord,
 } from "@/lib/vocabulary";
 import { failure, jsonBody } from "@/lib/http";
 import { addFrenchInflections } from "@/lib/french-morphology";
 import { createCardJob, advanceCardJob, jobView } from "@/lib/vocabulary-jobs";
 import { validateComplete } from "@/lib/vocabulary-cards";
+
+async function queuedPATCH(req: Request) {
+  try {
+    const { id, title } = z
+      .object({
+        id: z.string().min(1),
+        title: z.string().trim().min(1).max(120),
+      })
+      .parse(await jsonBody(req));
+    const changed =
+      await db.$executeRaw`UPDATE DailyWordSet SET title=${title} WHERE id=${id}`;
+    if (!changed)
+      return Response.json({ error: "Série introuvable." }, { status: 404 });
+    return Response.json({ id, title });
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function GET(req: Request) {
+  try {
+    const id = z
+      .string()
+      .min(1)
+      .parse(new URL(req.url).searchParams.get("draftId"));
+    const draft = await db.practiceSession.findUniqueOrThrow({ where: { id } });
+    if (draft.kind !== "vocabulary_series_draft")
+      throw new Error("Aperçu incompatible.");
+    const result = jobView(draft);
+    return Response.json({
+      ...result,
+      draftId: id,
+      words: result.ready ? result.words : undefined,
+    });
+  } catch (error) {
+    return failure(error);
+  }
+}
 
 export async function DELETE(req: Request) {
   try {
@@ -24,7 +64,7 @@ export async function DELETE(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -50,8 +90,19 @@ export async function POST(req: Request) {
         previewOnly: z.boolean().default(false),
         words: dailyWordsSchema.optional(),
         draftId: z.string().optional(),
+        requiredWords: z
+          .array(z.string().trim().min(1).max(150))
+          .max(20)
+          .default([])
+          .transform((words) => [
+            ...new Map(
+              words.map((word) => [normalizeWord(word), word]),
+            ).values(),
+          ]),
       })
       .parse(await jsonBody(req));
+    if (b.requiredWords.length > b.count)
+      throw new Error("Incluez tous les mots de l’activité dans la série.");
     if (b.draftId) {
       const draft = await db.practiceSession.findUniqueOrThrow({
         where: { id: b.draftId },
@@ -69,30 +120,39 @@ export async function POST(req: Request) {
       ? `${b.theme}. Mots et objectif du programme : ${b.instructions}`
       : b.theme;
     if (b.previewOnly && !b.words) {
-      const initial = b.response
-        ? dailyWordsSchema.parse(parseJson(b.response)).words
-        : [];
-      if (initial.length && initial.length !== Math.min(4, b.count))
-        throw new Error(
-          `Ce premier lot doit contenir ${Math.min(4, b.count)} mots.`,
-        );
-      const known = await db.vocabularyItem.findMany({
-        select: { french: true },
+      const recent = await db.practiceSession.findMany({
+        where: {
+          kind: "vocabulary_series_draft",
+          status: { in: ["paused", "processing"] },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 30,
       });
-      const duplicates = findDuplicateVocabularyWords(
-        initial.map((word) => word.french),
-        known.map((word) => word.french),
-      );
-      if (duplicates.length)
-        throw new Error(`Mots déjà présents : ${duplicates.join(", ")}.`);
-      const draft = await createCardJob("series", b.provider, initial, {
-        count: b.count,
-        theme: studyTheme,
-        focus: b.focus,
+      const resumable = recent.find((job) => {
+        try {
+          const meta = JSON.parse(job.metaJson || "{}");
+          return (
+            meta.seed?.count === b.count &&
+            meta.seed?.theme === studyTheme &&
+            (meta.seed?.focus || null) === (b.focus || null) &&
+            JSON.stringify(meta.seed?.requiredWords || []) ===
+              JSON.stringify(b.requiredWords)
+          );
+        } catch {
+          return false;
+        }
       });
+      const draft =
+        resumable ||
+        (await createCardJob("series", b.provider, [], {
+          count: b.count,
+          theme: studyTheme,
+          requiredWords: b.requiredWords,
+          focus: b.focus,
+        }));
       const result =
-        b.provider === "manual" && !initial.length
-          ? await advanceCardJob(draft.id, b.provider)
+        b.provider === "manual" || b.response
+          ? await advanceCardJob(draft.id, b.provider, b.response)
           : jobView(draft);
       return Response.json({ ...result, words: undefined, draftId: draft.id });
     }
@@ -131,12 +191,31 @@ export async function POST(req: Request) {
               known.map((word) => word.french),
             )
           : dailyWordsSchema.parse(
-              parseJson(await generate(b.provider, prompt, { task: "vocabulary-series" })),
+              parseJson(
+                await generate(b.provider, prompt, {
+                  task: "vocabulary-series",
+                }),
+              ),
             ));
     let duplicates = findDuplicateVocabularyWords(
       generated.words.map((word) => word.french),
       known.map((word) => word.french),
     );
+    if (b.requiredWords.length) {
+      const missing = b.requiredWords.filter(
+        (required) =>
+          !generated.words.some(
+            (word) => normalizeWord(word.french) === normalizeWord(required),
+          ),
+      );
+      if (missing.length)
+        throw new Error(
+          `Mots de l’activité manquants : ${missing.join(", ")}.`,
+        );
+      duplicates = findDuplicateVocabularyWords(
+        generated.words.map((word) => word.french),
+      );
+    }
     if (
       duplicates.length &&
       !b.words &&
@@ -145,7 +224,9 @@ export async function POST(req: Request) {
     ) {
       prompt += `\n\nREMPLACEMENT OBLIGATOIRE : les termes suivants sont déjà dans le dictionnaire ou répétés dans une proposition précédente : ${JSON.stringify(duplicates)}. Remplace chacun par un terme différent, courant et directement utile pour le même thème. Ne retourne aucun terme de cette liste.`;
       generated = dailyWordsSchema.parse(
-        parseJson(await generate(b.provider, prompt, { task: "vocabulary-series" })),
+        parseJson(
+          await generate(b.provider, prompt, { task: "vocabulary-series" }),
+        ),
       );
       duplicates = findDuplicateVocabularyWords(
         generated.words.map((word) => word.french),
@@ -173,6 +254,7 @@ export async function POST(req: Request) {
       b.theme || "Série surprise",
       b.count,
       generated,
+      b.requiredWords.length > 0,
     );
     return Response.json({ id: set.id, dateKey: set.dateKey });
   } catch (e) {
@@ -210,7 +292,9 @@ async function generateDailyWordsInBatches(
       batchPrompt += `\n\nMots déjà proposés ou à éviter : ${JSON.stringify(excludedWords)}. Ne les répète pas.`;
     }
 
-    const rawBatch = await generate(provider, batchPrompt, { task: "vocabulary-series" });
+    const rawBatch = await generate(provider, batchPrompt, {
+      task: "vocabulary-series",
+    });
     let batch: z.infer<typeof dailyWordsSchema>;
     try {
       batch = dailyWordsSchema.parse(parseJson(rawBatch));
@@ -244,3 +328,7 @@ async function generateDailyWordsInBatches(
   }
   return { words };
 }
+
+export const PATCH = withAIQueue("Série de vocabulaire", queuedPATCH);
+
+export const POST = withAIQueue("Série de vocabulaire", queuedPOST);

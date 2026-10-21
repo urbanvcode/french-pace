@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -168,7 +170,7 @@ export default function DailyFrenchConversation({ conversation, initialAttempt, 
     finally { setBusy(false); }
   }
 
-  return <div className="daily-french-conversation-page">
+  return formatQuotedNodes(<div className="daily-french-conversation-page">
     <Link href="/daily-french" className="daily-french-back"><ArrowLeft size={15} /> Toutes les conversations</Link>
     <header className="daily-french-conversation-header"><div><div className="daily-french-history-tags"><span>{conversation.level}</span><span>{conversation.category}</span><span>Version {conversation.version}</span></div><h1>{conversation.titleFrench}</h1><p>{conversation.settingFrench}</p></div><div className="daily-french-conversation-controls"><button type="button" onClick={() => void startFresh()} disabled={busy}><RotateCcw size={14} /> Mêmes lignes</button><button type="button" onClick={() => void makeNewVersion()} disabled={busy}><WandSparkles size={14} /> Nouvelle version</button></div></header>
     {showNewVersion && manualPrompt && <div className="daily-french-version-manual"><ManualExchange prompt={manualPrompt} response={manualResponse} setResponse={setManualResponse} placeholder={'{"titleFrench":"…","turns":[…]}'} /><button type="button" className="daily-french-primary-cta" disabled={busy || !manualResponse.trim()} onClick={() => void makeNewVersion(manualResponse)}>{busy ? "Création…" : "Créer cette variante"}</button></div>}
@@ -189,5 +191,5 @@ export default function DailyFrenchConversation({ conversation, initialAttempt, 
       </aside>
     </div>
     <footer className="daily-french-conversation-footer"><Link href="/daily-french#historique"><ArrowLeft size={14} /> Enregistrer et quitter</Link><span>Votre progression est enregistrée automatiquement.</span></footer>
-  </div>;
+  </div>);
 }

@@ -295,7 +295,7 @@ export const resetGroups = [
   },
   {
     id: "revision",
-    fr: "Révision du jour",
+    fr: "Activités & révision",
     en: "Daily revision",
     actions: [
       [

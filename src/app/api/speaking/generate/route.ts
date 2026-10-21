@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -69,7 +70,7 @@ const generatedSpeakingSchema = generatedSpeakingCoreSchema.extend(
   generatedOpeningPracticeSchema.shape,
 );
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -91,8 +92,14 @@ export async function POST(req: Request) {
         response: z.string().max(200000).optional(),
       })
       .parse(await jsonBody(req));
-    const allowed = b.exam === "tcf" ? ["task1", "task2", "task3"] : b.exam === "tef" ? ["sectionA", "sectionB"] : ["dialogue", "opinion"];
-    if (!allowed.includes(b.task)) throw new Error("Cette tâche ne correspond pas au parcours choisi.");
+    const allowed =
+      b.exam === "tcf"
+        ? ["task1", "task2", "task3"]
+        : b.exam === "tef"
+          ? ["sectionA", "sectionB"]
+          : ["dialogue", "opinion"];
+    if (!allowed.includes(b.task))
+      throw new Error("Cette tâche ne correspond pas au parcours choisi.");
 
     const prompt = `Tu es un concepteur pédagogique d'expression orale pour ${b.exam === "tcf" ? "le TCF Canada" : b.exam === "tef" ? "le TEF Canada" : "le français général"}.
 Génère une séance orale complète, réaliste et calibrée précisément au niveau demandé. Respecte le format sélectionné sans le mélanger avec celui d'un autre examen.
@@ -188,7 +195,16 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
       }
     }
 
-    const timings = b.exam === "tcf" ? b.task === "task1" ? [0, 2] : b.task === "task2" ? [2, 3.5] : [0, 4.5] : b.exam === "tef" ? [0, b.task === "sectionA" ? 5 : 10] : [1, b.task === "dialogue" ? 3 : 4];
+    const timings =
+      b.exam === "tcf"
+        ? b.task === "task1"
+          ? [0, 2]
+          : b.task === "task2"
+            ? [2, 3.5]
+            : [0, 4.5]
+        : b.exam === "tef"
+          ? [0, b.task === "sectionA" ? 5 : 10]
+          : [1, b.task === "dialogue" ? 3 : 4];
     result.prepMinutes = timings[0];
     result.speakMinutes = timings[1];
     const coachPack = {
@@ -243,3 +259,5 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Expression orale", queuedPOST);

@@ -1,8 +1,10 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useSettingsLanguage } from "./settings/useSettingsLanguage";
 export default function AccountConnections() {
   const language=useSettingsLanguage(); const en=language==="en";
-  return (
+  return formatQuotedNodes((
     <section className="panel stack" style={{ marginBottom: 22 }}>
       <span className="eyebrow">{en?"AUTOMATIC · NO API KEY":"AUTOMATIQUE · SANS CLÉ API"}</span>
       <h2>{en?"Use a local AI account":"Utiliser un compte IA local"}</h2>
@@ -51,5 +53,5 @@ export default function AccountConnections() {
         {en?"Local connections are optional. FrenchPrep does not read sign-in tokens. API keys are removed from CLI processes to prevent unintended API billing.":"Connexions locales facultatives. FrenchPrep ne lit pas les jetons de connexion. Les clés API sont retirées des processus CLI pour éviter une facturation API involontaire."}
       </p>
     </section>
-  );
+  ));
 }

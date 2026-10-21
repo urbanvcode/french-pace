@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import { useState, useEffect } from "react";
 import {
   Clock,
@@ -255,7 +257,7 @@ export default function GuidedSpeakingLesson({
     return `${m}:${s.toString().padStart(2, "0")}`;
   };
 
-  return (
+  return formatQuotedNodes((
     <div
       style={{
         display: "grid",
@@ -731,5 +733,5 @@ export default function GuidedSpeakingLesson({
         )}
       </div>
     </div>
-  );
+  ));
 }

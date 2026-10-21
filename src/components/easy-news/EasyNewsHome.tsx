@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -540,7 +542,7 @@ export default function EasyNewsHome({
     setCalendarOpen(false);
   }
 
-  return (
+  return formatQuotedNodes((
     <div className="easy-news-page">
       <header className="easy-news-hero">
         <div className="easy-news-hero-copy">
@@ -1361,5 +1363,5 @@ export default function EasyNewsHome({
         </div>
       )}
     </div>
-  );
+  ));
 }

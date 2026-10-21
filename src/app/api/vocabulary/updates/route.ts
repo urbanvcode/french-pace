@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { providers } from "@/lib/ai/client";
@@ -11,26 +12,45 @@ import {
 async function resolveScope(seriesId?: string, listId?: string) {
   if (seriesId && listId) throw new Error("Choisissez une seule collection.");
   if (seriesId) {
-    const series = await db.dailyWordSet.findUniqueOrThrow({ where: { id: seriesId } });
-    return { key: `series:${seriesId}`, ids: z.array(z.string()).parse(JSON.parse(series.wordIdsJson)) };
+    const series = await db.dailyWordSet.findUniqueOrThrow({
+      where: { id: seriesId },
+    });
+    return {
+      key: `series:${seriesId}`,
+      ids: z.array(z.string()).parse(JSON.parse(series.wordIdsJson)),
+    };
   }
   if (listId) {
-    const list = await db.vocabularyList.findUniqueOrThrow({ where: { id: listId }, include: { words: true } });
-    return { key: `list:${listId}`, ids: list.words.map((word) => word.wordId) };
+    const list = await db.vocabularyList.findUniqueOrThrow({
+      where: { id: listId },
+      include: { words: true },
+    });
+    return {
+      key: `list:${listId}`,
+      ids: list.words.map((word) => word.wordId),
+    };
   }
   return undefined;
 }
 async function latestJob(scopeKey?: string, activeOnly = false) {
   const jobs = await db.practiceSession.findMany({
-    where: { kind: "vocabulary_update_job", ...(activeOnly ? { status: { not: "complete" } } : {}) },
+    where: {
+      kind: "vocabulary_update_job",
+      ...(activeOnly ? { status: { not: "complete" } } : {}),
+    },
     orderBy: { createdAt: "desc" },
   });
-  return jobs.find((job) => JSON.parse(job.metaJson || "{}").scopeKey === scopeKey);
+  return jobs.find(
+    (job) => JSON.parse(job.metaJson || "{}").scopeKey === scopeKey,
+  );
 }
 export async function GET(req: Request) {
   try {
     const query = new URL(req.url).searchParams;
-    const scope = await resolveScope(query.get("seriesId") || undefined, query.get("listId") || undefined);
+    const scope = await resolveScope(
+      query.get("seriesId") || undefined,
+      query.get("listId") || undefined,
+    );
     const words = await db.vocabularyItem.findMany({
       where: { saved: true, ...(scope ? { id: { in: scope.ids } } : {}) },
       select: { id: true, detailsJson: true },
@@ -49,12 +69,15 @@ export async function GET(req: Request) {
       }
     }
     const job = await latestJob(scope?.key);
-    return Response.json({ outdated: scope ? words.length : outdated, job: job ? jobView(job) : null });
+    return Response.json({
+      outdated: scope ? words.length : outdated,
+      job: job ? jobView(job) : null,
+    });
   } catch (error) {
     return failure(error);
   }
 }
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -70,7 +93,16 @@ export async function POST(req: Request) {
       const scope = await resolveScope(b.seriesId, b.listId);
       const existing = await latestJob(scope?.key, true);
       return Response.json(
-        jobView(existing || (await createCardJob("update", b.provider, undefined, undefined, scope))),
+        jobView(
+          existing ||
+            (await createCardJob(
+              "update",
+              b.provider,
+              undefined,
+              undefined,
+              scope,
+            )),
+        ),
       );
     }
     if (!b.jobId) throw new Error("Tâche manquante.");
@@ -120,3 +152,5 @@ export async function POST(req: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Vocabulaire", queuedPOST);

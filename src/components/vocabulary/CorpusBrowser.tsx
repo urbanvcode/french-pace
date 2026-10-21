@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useState } from "react";
@@ -132,7 +134,7 @@ export default function CorpusBrowser({
     },
   ];
 
-  return (
+  return formatQuotedNodes((
     <div className="panel stack" style={{ gap: "1.25rem" }}>
       <div className="row between align-center" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
         <div>
@@ -402,5 +404,5 @@ export default function CorpusBrowser({
       </div>
       {previewWord&&<WordCard key={previewWord.id} word={previewWord} initialOpen onClose={()=>setPreviewWord(null)}/>}
     </div>
-  );
+  ));
 }

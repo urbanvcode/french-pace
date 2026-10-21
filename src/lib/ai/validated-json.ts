@@ -49,7 +49,7 @@ export function parseGeneratedJson(text: string): unknown {
 export async function generateValidatedJson<T>(
   prompt: string,
   generate: (prompt: string) => Promise<string>,
-  validate: (value: unknown) => T,
+  validate: (value: unknown) => T | Promise<T>,
   repairPrompt?: (issue: string, previousResponse: string) => string,
 ): Promise<T> {
   let issue = "";
@@ -64,7 +64,7 @@ export async function generateValidatedJson<T>(
     );
     previousResponse = response;
     try {
-      return validate(parseGeneratedJson(response));
+      return await validate(parseGeneratedJson(response));
     } catch (error) {
       issue =
         error instanceof SyntaxError

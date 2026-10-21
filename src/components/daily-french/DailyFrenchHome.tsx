@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -191,7 +193,7 @@ export default function DailyFrenchHome({ history, page, pageCount, totalCount, 
     } finally { setBulkDeleting(false); }
   }
 
-  return <div className="daily-french-page">
+  return formatQuotedNodes(<div className="daily-french-page">
     <header className="daily-french-hero">
       <div className="daily-french-hero-copy"><span className="daily-french-kicker"><Sparkles size={14} /> FRANÇAIS EN SITUATION</span><h1>Daily French</h1><p>Entrez dans une conversation, faites vos choix et découvrez les mots et les tournures au moment où ils servent.</p></div>
       <div className="daily-french-hero-art" aria-hidden="true"><span className="daily-french-art-bubble bubble-one">Bonjour !</span><span className="daily-french-art-bubble bubble-two">Ça te dit ?</span><MessageCircle size={46} strokeWidth={1.4} /></div>
@@ -222,5 +224,5 @@ export default function DailyFrenchHome({ history, page, pageCount, totalCount, 
       {pageCount > 1 && <nav className="daily-french-pagination" aria-label="Pages de conversations">{page > 1 ? <Link href={historyUrl({ page: page - 1 })}><ArrowLeft size={14} /> Plus récent</Link> : <span />}{<span>Page {page} sur {pageCount}</span>}{page < pageCount ? <Link href={historyUrl({ page: page + 1 })}>Plus ancien <ArrowRight size={14} /></Link> : <span />}</nav>}
     </section>
     {confirmDialog}
-  </div>;
+  </div>);
 }

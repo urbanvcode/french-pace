@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { cefr, parseJson } from "@/lib/schemas";
@@ -7,7 +8,7 @@ const resultSchema = z.object({
   themes: z.array(z.string().trim().min(3).max(100)).min(4).max(8),
 });
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -51,3 +52,5 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Thèmes de leçon", queuedPOST);

@@ -1,9 +1,10 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { parseJson } from "@/lib/schemas";
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -20,3 +21,5 @@ export async function POST(req: Request) {
     return failure(err);
   }
 }
+
+export const POST = withAIQueue("Traduction", queuedPOST);

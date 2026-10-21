@@ -8,6 +8,8 @@ import {
 export const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 export const DEFAULT_WEEKDAYS = [1, 2, 3, 4, 5];
 export type Activity = {
+  requestedFormat?: "interactive" | "writing" | "reading";
+  readingPassageCount?: 1 | 2;
   id: string;
   objective?: string;
   conceptId?: string;

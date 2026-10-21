@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -321,7 +323,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
     </section>;
   }
 
-  return (
+  return formatQuotedNodes((
     <section className="panel grammar-generator grammar-explorer">
       <header className="grammar-generator-heading">
         <span className="grammar-ai-icon"><BookOpenText size={19} /></span>
@@ -501,5 +503,5 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
         </div>
       )}
     </section>
-  );
+  ));
 }

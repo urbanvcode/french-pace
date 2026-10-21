@@ -28,7 +28,9 @@ import {
 import { playFrenchAudio } from "@/lib/audioSettings";
 import Link from "next/link";
 import WordCollectionAction from "@/components/vocabulary/WordCollectionAction";
-import WordCard, { type CollectionWord } from "@/components/vocabulary/WordCard";
+import WordCard, {
+  type CollectionWord,
+} from "@/components/vocabulary/WordCard";
 import WordFrequencyIndicator from "@/components/vocabulary/WordFrequencyIndicator";
 import { frequencyRank } from "@/lib/frequency";
 import { cleanPronunciation, simplifyIpa } from "@/lib/simple-pronunciation";
@@ -194,19 +196,21 @@ const WORD_REGEX = /([A-Za-zÀ-ÖØ-öø-ÿŒœ'-]{2,})/g;
  */
 function cleanFieldValue(text: string): string {
   if (!text) return "";
-  return text
-    // Strip leading bullets/asterisks/dashes: "* text", "• text", "- text"
-    .replace(/^[\s*•\-–—]+\s*/, "")
-    // Strip trailing lone asterisks/dashes
-    .replace(/\s*[*•\-–—]+$/, "")
-    // Strip leading asterisk inside quotes: "« * text" -> "« text"
-    .replace(/^[«"']\s*[*•\-–—]+\s*/, "")
-    // If the entire text was wrapped in italics or quotes, unwrap cleanly
-    .replace(/^\*([^*]+)\*$/, "$1")
-    .replace(/^"([^"]+)"$/, "$1")
-    .replace(/^«\s*([^»]+)\s*»$/, "$1")
-    .replace(/^[\s*•\-–—]+\s*/, "")
-    .trim();
+  return (
+    text
+      // Strip leading bullets/asterisks/dashes: "* text", "• text", "- text"
+      .replace(/^[\s*•\-–—]+\s*/, "")
+      // Strip trailing lone asterisks/dashes
+      .replace(/\s*[*•\-–—]+$/, "")
+      // Strip leading asterisk inside quotes: "« * text" -> "« text"
+      .replace(/^[«"']\s*[*•\-–—]+\s*/, "")
+      // If the entire text was wrapped in italics or quotes, unwrap cleanly
+      .replace(/^\*([^*]+)\*$/, "$1")
+      .replace(/^"([^"]+)"$/, "$1")
+      .replace(/^«\s*([^»]+)\s*»$/, "$1")
+      .replace(/^[\s*•\-–—]+\s*/, "")
+      .trim()
+  );
 }
 
 function cleanString(val: string): string {
@@ -216,13 +220,15 @@ function cleanString(val: string): string {
       .replace(/\*{4,}/g, "")
       .replace(/_{4,}/g, "")
       .replace(/^[-–—]{2,}\s*$/, "")
-      .replace(/`/g, "")
+      .replace(/`/g, ""),
   );
 }
 
-function parseSingleLineTransformation(line: string): TransformationItem | null {
+function parseSingleLineTransformation(
+  line: string,
+): TransformationItem | null {
   const match = line.match(
-    /^(?:(\d+)[.)]\s*)?(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Direct|Avant)(?:\*{1,2}|_{1,2})?\s*:\s*(.+?)\s*(?:->|→|=>|—|-)?\s*(?:\*{1,2}|_{1,2})?(Indirect|Après)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+    /^(?:(\d+)[.)]\s*)?(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Direct|Avant)(?:\*{1,2}|_{1,2})?\s*:\s*(.+?)\s*(?:->|→|=>|—|-)?\s*(?:\*{1,2}|_{1,2})?(Indirect|Après)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
   );
   if (!match) return null;
   const index = match[1];
@@ -249,13 +255,16 @@ function parseSingleLineTransformation(line: string): TransformationItem | null 
   };
 }
 
-function parseTwoLineTransformation(line1: string, line2: string): TransformationItem | null {
+function parseTwoLineTransformation(
+  line1: string,
+  line2: string,
+): TransformationItem | null {
   const m1 = line1.match(
-    /^(?:(\d+)[.)]\s*)?(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Direct|Avant)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+    /^(?:(\d+)[.)]\s*)?(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Direct|Avant)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
   );
   if (!m1) return null;
   const m2 = line2.match(
-    /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Indirect|Après)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+    /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Indirect|Après)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
   );
   if (!m2) return null;
 
@@ -291,7 +300,7 @@ function isQuizQuestionLine(line: string): boolean {
   const cleaned = cleanFieldValue(line);
   return (
     /^(?:Question(?:\s*\d+)?\s*:|Quiz(?:\s*\d+)?\s*:|Défi(?:\s*d'application)?\s*:)/i.test(
-      cleaned
+      cleaned,
     ) ||
     /^(?:\d+[.)]\s+).*\?$/i.test(cleaned) ||
     (cleaned.endsWith("?") && cleaned.length > 10)
@@ -302,7 +311,7 @@ function isQuizEvalStart(line: string): boolean {
   const cleaned = cleanFieldValue(line);
   return (
     /^(?:#{1,4}\s*)?Évaluation(?:\s+du\s+quiz|\s+des\s+réponses)?\s*:?/i.test(
-      cleaned
+      cleaned,
     ) || /^(?:Score|Résultat)\s*:\s*\d+\s*\/\s*\d+/i.test(cleaned)
   );
 }
@@ -319,16 +328,22 @@ function parseBlocks(rawText: string): ParsedBlock[] {
   let i = 0;
 
   function isCardHeader(line: string) {
-    const cleaned = line.replace(/^[•*-]\s*/, "").replace(/^[*_]+|[*_]+$/g, "").trim();
+    const cleaned = line
+      .replace(/^[•*-]\s*/, "")
+      .replace(/^[*_]+|[*_]+$/g, "")
+      .trim();
     return cleaned.match(
-      /^(?:(\d+)[.)]\s*)?(?:\*\*)?([A-Za-zÀ-ÖØ-öø-ÿŒœ'’ -]{2,35})(?:\*\*)?(?:\s*\(([^)]+)\))?$/
+      /^(?:(\d+)[.)]\s*)?(?:\*\*)?([A-Za-zÀ-ÖØ-öø-ÿŒœ'’ -]{2,35})(?:\*\*)?(?:\s*\(([^)]+)\))?$/,
     );
   }
 
   function parseFieldLabel(line: string) {
-    const cleaned = line.replace(/^[•*-]\s*/, "").replace(/^[*_]+|[*_]+$/g, "").trim();
+    const cleaned = line
+      .replace(/^[•*-]\s*/, "")
+      .replace(/^[*_]+|[*_]+$/g, "")
+      .trim();
     const match = cleaned.match(
-      /^(sens(?:\s*(?:&|et)\s*traduction)?|traduction|english meaning|meaning|définition|definition|usage(?:\s*(?:&|et)\s*précision)?|précision|nuance|remarque|note(?:\s*grammaticale)?|grammar note|attention|piège|exemple(?:\s*en contexte)?|exemples?|ex)\s*:?\s*(.*)$/i
+      /^(sens(?:\s*(?:&|et)\s*traduction)?|traduction|english meaning|meaning|définition|definition|usage(?:\s*(?:&|et)\s*précision)?|précision|nuance|remarque|note(?:\s*grammaticale)?|grammar note|attention|piège|exemple(?:\s*en contexte)?|exemples?|ex)\s*:?\s*(.*)$/i,
     );
     if (!match) return null;
     return {
@@ -391,7 +406,10 @@ function parseBlocks(rawText: string): ParsedBlock[] {
           continue;
         }
         if (i + 1 < lines.length) {
-          const nextTwo = parseTwoLineTransformation(cLine, lines[i + 1].trim());
+          const nextTwo = parseTwoLineTransformation(
+            cLine,
+            lines[i + 1].trim(),
+          );
           if (nextTwo) {
             items.push(nextTwo);
             i += 2;
@@ -450,7 +468,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
         }
 
         const ruleMatch = cLine.match(
-          /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Règle\s*d'or(?:\s*à\s*retenir)?(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+          /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Règle\s*d'or(?:\s*à\s*retenir)?(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
         );
         if (ruleMatch) {
           keyRule = cleanFieldValue(ruleMatch[1]);
@@ -459,7 +477,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
         }
 
         const qHeaderMatch = cLine.match(
-          /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Question\s*(\d+)\s*:\s*(.+)$/i
+          /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Question\s*(\d+)\s*:\s*(.+)$/i,
         );
         if (qHeaderMatch) {
           const qNum = qHeaderMatch[1];
@@ -481,7 +499,9 @@ function parseBlocks(rawText: string): ParsedBlock[] {
               continue;
             }
             if (
-              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Question\s*\d+\s*:/i.test(dLine) ||
+              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Question\s*\d+\s*:/i.test(
+                dLine,
+              ) ||
               /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?Règle\s*d'or/i.test(dLine) ||
               /^#{1,4}\s+/.test(dLine) ||
               isQuizEvalStart(dLine)
@@ -490,7 +510,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
             }
 
             const userMatch = dLine.match(
-              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Votre\s*choix|Votre\s*réponse)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Votre\s*choix|Votre\s*réponse)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
             );
             if (userMatch) {
               userChoice = cleanFieldValue(userMatch[1]);
@@ -499,7 +519,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
             }
 
             const correctMatch = dLine.match(
-              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Bonne\s*réponse|Réponse\s*attendue)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Bonne\s*réponse|Réponse\s*attendue)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
             );
             if (correctMatch) {
               correctChoice = cleanFieldValue(correctMatch[1]);
@@ -508,7 +528,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
             }
 
             const explMatch = dLine.match(
-              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Explication|Règle|Remarque)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+              /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Explication|Règle|Remarque)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
             );
             if (explMatch) {
               explanation = cleanFieldValue(explMatch[1]);
@@ -569,8 +589,8 @@ function parseBlocks(rawText: string): ParsedBlock[] {
         const qCleaned = cleanFieldValue(
           qLine.replace(
             /^(?:Question(?:\s*\d+)?\s*:|Quiz(?:\s*\d+)?\s*:|Défi(?:\s*d'application)?\s*:)\s*/i,
-            ""
-          )
+            "",
+          ),
         );
         i++;
         const options: QuizOption[] = [];
@@ -636,7 +656,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
 
     // 1d. Syntax Formula Box (e.g. "Formule : Sujet + verbe introducteur...")
     const formulaMatch = line.match(
-      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Formule(?:\s*syntaxique)?|Structure(?:\s*syntaxique)?|Règle(?:\s*syntaxique)?)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Formule(?:\s*syntaxique)?|Structure(?:\s*syntaxique)?|Règle(?:\s*syntaxique)?)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
     );
     if (formulaMatch) {
       blocks.push({
@@ -650,7 +670,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
 
     // 1e. Trap / Common Error Warning (e.g. "Piège fréquent : ne pas inverser...")
     const trapMatch = line.match(
-      /^(?:>|[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Piège(?:\s*fréquent)?|Attention\s*au\s*piège|Erreur\s*courante)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+      /^(?:>|[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Piège(?:\s*fréquent)?|Attention\s*au\s*piège|Erreur\s*courante)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
     );
     if (trapMatch) {
       blocks.push({
@@ -665,7 +685,10 @@ function parseBlocks(rawText: string): ParsedBlock[] {
     // 2. Lexical Card Header (Word + POS + Index)
     const headerMatch = isCardHeader(line);
     const peekNext =
-      lines.slice(i + 1, i + 4).map((l) => l.trim()).filter(Boolean)[0] || "";
+      lines
+        .slice(i + 1, i + 4)
+        .map((l) => l.trim())
+        .filter(Boolean)[0] || "";
     const isFollowedByField =
       Boolean(parseFieldLabel(peekNext)) || /^[*•-]\s+/.test(peekNext);
 
@@ -719,7 +742,11 @@ function parseBlocks(rawText: string): ParsedBlock[] {
           // If label was on its own line (e.g. "SENS & TRADUCTION"), take next line as value
           if (!value && i + 1 < lines.length) {
             const nextVal = lines[i + 1].trim();
-            if (nextVal && !parseFieldLabel(nextVal) && !isCardHeader(nextVal)) {
+            if (
+              nextVal &&
+              !parseFieldLabel(nextVal) &&
+              !isCardHeader(nextVal)
+            ) {
               value = nextVal;
               i++;
             }
@@ -728,11 +755,17 @@ function parseBlocks(rawText: string): ParsedBlock[] {
           const cleanedVal = cleanFieldValue(value);
           const lowerLabel = fieldInfo.label.toLowerCase();
 
-          if (/sens|traduction|meaning|définition|definition/.test(lowerLabel)) {
+          if (
+            /sens|traduction|meaning|définition|definition/.test(lowerLabel)
+          ) {
             meaning = meaning ? `${meaning} · ${cleanedVal}` : cleanedVal;
           } else if (/grammar|grammaire/.test(lowerLabel)) {
-            grammarNote = grammarNote ? `${grammarNote} ${cleanedVal}` : cleanedVal;
-          } else if (/usage|précision|nuance|remarque|attention|piège/.test(lowerLabel)) {
+            grammarNote = grammarNote
+              ? `${grammarNote} ${cleanedVal}`
+              : cleanedVal;
+          } else if (
+            /usage|précision|nuance|remarque|attention|piège/.test(lowerLabel)
+          ) {
             usage = usage ? `${usage} ${cleanedVal}` : cleanedVal;
           } else if (/exemple|ex/.test(lowerLabel)) {
             example = example ? `${example} ${cleanedVal}` : cleanedVal;
@@ -773,7 +806,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
 
     // 3. Suggested Phrase Callout (e.g. "Phrase suggérée : Pourriez-vous...")
     const suggestionMatch = line.match(
-      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Phrase suggérée|Suggestion|Formulation recommandée)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Phrase suggérée|Suggestion|Formulation recommandée)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
     );
     if (suggestionMatch) {
       blocks.push({
@@ -787,7 +820,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
 
     // 4. Standalone Example Callout
     const exampleMatch = line.match(
-      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Exemple|Ex)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+      /^(?:[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Exemple|Ex)(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
     );
     if (exampleMatch) {
       blocks.push({
@@ -800,7 +833,7 @@ function parseBlocks(rawText: string): ParsedBlock[] {
 
     // 5. Tip / Note / Rule Callout
     const tipMatch = line.match(
-      /^(?:>|[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Note|Attention|Astuce|Règle|Important|À retenir)(?:\s+importante)?(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i
+      /^(?:>|[•*-]\s*)?(?:\*{1,2}|_{1,2})?(Note|Attention|Astuce|Règle|Important|À retenir)(?:\s+importante)?(?:\*{1,2}|_{1,2})?\s*:\s*(.+)$/i,
     );
     if (tipMatch) {
       blocks.push({
@@ -854,16 +887,17 @@ function parseBlocks(rawText: string): ParsedBlock[] {
       !parseSingleLineTransformation(lines[i].trim()) &&
       !parseTwoLineTransformation(
         lines[i].trim(),
-        lines.slice(i + 1, i + 2)[0]?.trim() || ""
+        lines.slice(i + 1, i + 2)[0]?.trim() || "",
       ) &&
       !parseQuizOption(lines[i].trim()) &&
       !isQuizEvalStart(lines[i].trim()) &&
       !(
-        (isQuizQuestionLine(lines[i].trim()) || lines[i].trim().endsWith("?")) &&
+        (isQuizQuestionLine(lines[i].trim()) ||
+          lines[i].trim().endsWith("?")) &&
         Boolean(parseQuizOption(lines.slice(i + 1, i + 2)[0]?.trim() || ""))
       ) &&
       !/^(?:>|[•*-]\s*)?(?:\*{1,2}|_{1,2})?(?:Exemple|Ex|Note|Attention|Astuce|Règle|Important|À retenir|Phrase suggérée|Formule|Structure|Piège|Erreur courante)\s*:/i.test(
-        lines[i].trim()
+        lines[i].trim(),
       )
     ) {
       pLines.push(lines[i].trim());
@@ -975,11 +1009,11 @@ export default function FormattedText({
 
   const openWord = (
     event: React.MouseEvent<HTMLButtonElement>,
-    word: string
+    word: string,
   ) => {
     event.stopPropagation();
     window.dispatchEvent(
-      new CustomEvent("frenchprep:close-word-menus", { detail: instanceId })
+      new CustomEvent("frenchprep:close-word-menus", { detail: instanceId }),
     );
     const rect = event.currentTarget.getBoundingClientRect();
     const width = 316;
@@ -997,9 +1031,18 @@ export default function FormattedText({
     setChecking(true);
     fetch(`/api/vocabulary/search?query=${encodeURIComponent(word)}`)
       .then((response) => response.json())
-      .then((result) => { if (version === lookupVersion.current) { setMeaning(result.word || null); setMatches(result.matches || []); } })
-      .catch(() => { if (version === lookupVersion.current) setMeaning(null); })
-      .finally(() => { if (version === lookupVersion.current) setChecking(false); });
+      .then((result) => {
+        if (version === lookupVersion.current) {
+          setMeaning(result.word || null);
+          setMatches(result.matches || []);
+        }
+      })
+      .catch(() => {
+        if (version === lookupVersion.current) setMeaning(null);
+      })
+      .finally(() => {
+        if (version === lookupVersion.current) setChecking(false);
+      });
   };
 
   const renderWords = (text: string) =>
@@ -1010,23 +1053,32 @@ export default function FormattedText({
           key={index}
           className="tutor-word"
           onClick={(event) => openWord(event, part)}
-          title={`Explorer « ${part} »`}
+          title={`Explorer ${part}`}
         >
           {part}
         </button>
       ) : (
         <React.Fragment key={index}>{part}</React.Fragment>
-      )
+      ),
     );
 
-  const renderInline = (text: string) => {
+  const renderInline = (text: string): React.ReactNode => {
     const parts = text
       .split(
-        /(`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*]+\*(?!\*)|__[^_]+__|(?<!_)_[^_]+_(?!_))/g
+        /(«[^«»]+»|<<[^<>]+>>|`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*]+\*(?!\*)|__[^_]+__|(?<!_)_[^_]+_(?!_))/g,
       )
       .filter(Boolean);
 
     return parts.map((part, index) => {
+      if (
+        (part.startsWith("«") && part.endsWith("»")) ||
+        (part.startsWith("<<") && part.endsWith(">>"))
+      )
+        return (
+          <strong key={index}>
+            {renderInline(part.replace(/^(?:«|<<)\s*|\s*(?:»|>>)$/g, ""))}
+          </strong>
+        );
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
           <strong key={index}>
@@ -1120,7 +1172,7 @@ export default function FormattedText({
                       type="button"
                       className="tutor-word-title-btn"
                       onClick={(e) => openWord(e, block.term)}
-                      title={`Consulter « ${block.term} » dans le lexique`}
+                      title={`Consulter ${block.term} dans le lexique`}
                     >
                       {block.term}
                     </button>
@@ -1247,7 +1299,7 @@ export default function FormattedText({
                       </button>
                     </div>
                     <blockquote className="tutor-example-text">
-                      « {renderInline(block.example)} »
+                      {renderInline(block.example)}
                     </blockquote>
                   </div>
                 )}
@@ -1264,7 +1316,7 @@ export default function FormattedText({
                 <span>{block.label}</span>
               </div>
               <div className="tutor-suggestion-text">
-                « {renderInline(block.text)} »
+                {renderInline(block.text)}
               </div>
             </div>
           );
@@ -1310,7 +1362,7 @@ export default function FormattedText({
                 </button>
               </div>
               <blockquote className="tutor-example-text">
-                « {renderInline(block.text)} »
+                {renderInline(block.text)}
               </blockquote>
             </div>
           );
@@ -1323,7 +1375,9 @@ export default function FormattedText({
                 <Lightbulb size={15} />
                 <span>{block.label}</span>
               </div>
-              <div className="tutor-tip-content">{renderInline(block.text)}</div>
+              <div className="tutor-tip-content">
+                {renderInline(block.text)}
+              </div>
             </div>
           );
         }
@@ -1350,7 +1404,7 @@ export default function FormattedText({
           const isComparison = block.items.some(
             (it) =>
               it.sourceLabel.toLowerCase().includes("avant") ||
-              it.targetLabel.toLowerCase().includes("après")
+              it.targetLabel.toLowerCase().includes("après"),
           );
 
           return (
@@ -1379,14 +1433,16 @@ export default function FormattedText({
                       <div className="tutor-trans-step source">
                         <div className="tutor-trans-meta">
                           {item.index && (
-                            <span className="tutor-trans-badge">{item.index}</span>
+                            <span className="tutor-trans-badge">
+                              {item.index}
+                            </span>
                           )}
                           <span className="tutor-trans-label source">
                             {item.sourceLabel}
                           </span>
                         </div>
                         <div className="tutor-trans-text source-text">
-                          « {renderInline(item.sourceText)} »
+                          {renderInline(item.sourceText)}
                         </div>
                       </div>
 
@@ -1425,11 +1481,13 @@ export default function FormattedText({
                             ) : (
                               <Volume2 size={11} />
                             )}
-                            <span>{isAudioPlaying ? "Arrêter" : "Écouter"}</span>
+                            <span>
+                              {isAudioPlaying ? "Arrêter" : "Écouter"}
+                            </span>
                           </button>
                         </div>
                         <div className="tutor-trans-text target-text">
-                          « {renderInline(item.targetText)} »
+                          {renderInline(item.targetText)}
                         </div>
                       </div>
                     </div>
@@ -1470,7 +1528,7 @@ export default function FormattedText({
 
         if (block.type === "quiz") {
           const isSubmitted = Boolean(
-            submittedQuizzes[`${messageIndex}-${idx}`]
+            submittedQuizzes[`${messageIndex}-${idx}`],
           );
           const answeredCount = block.items.filter((item, itemIdx) => {
             const qKey = `${messageIndex}-${idx}-${itemIdx}`;
@@ -1489,8 +1547,8 @@ export default function FormattedText({
                   {totalCount > 1
                     ? `${answeredCount}/${totalCount} répondues`
                     : answeredCount === 1
-                    ? "Réponse prête"
-                    : "Choisissez votre réponse"}
+                      ? "Réponse prête"
+                      : "Choisissez votre réponse"}
                 </span>
               </div>
 
@@ -1537,11 +1595,7 @@ export default function FormattedText({
                               title={`Sélectionner l'option ${opt.letter}`}
                             >
                               <span className="tutor-quiz-letter">
-                                {isSelected ? (
-                                  <Check size={12} />
-                                ) : (
-                                  opt.letter
-                                )}
+                                {isSelected ? <Check size={12} /> : opt.letter}
                               </span>
                               <span className="tutor-quiz-text">
                                 {renderInline(opt.text)}
@@ -1561,7 +1615,8 @@ export default function FormattedText({
                   <div className="tutor-quiz-submitted-badge">
                     <CheckCircle2 size={14} color="#059669" />
                     <span>
-                      Réponses envoyées au Tuteur IA. Analyse et correction en cours...
+                      Réponses envoyées au Tuteur IA. Analyse et correction en
+                      cours...
                     </span>
                   </div>
                 ) : (
@@ -1726,225 +1781,254 @@ export default function FormattedText({
       })}
 
       {/* Floating Word Popover */}
-      {selected && (() => {
-        let wordDetails: WordDetails | null = null;
-        if (meaning?.detailsJson) {
-          try {
-            wordDetails = JSON.parse(meaning.detailsJson);
-          } catch {}
-        }
-
-        const pronunciationText = (() => {
-          if (wordDetails?.pronunciationSimple?.trim()) {
-            return cleanPronunciation(wordDetails.pronunciationSimple).toUpperCase();
+      {selected &&
+        (() => {
+          let wordDetails: WordDetails | null = null;
+          if (meaning?.detailsJson) {
+            try {
+              wordDetails = JSON.parse(meaning.detailsJson);
+            } catch {}
           }
-          if (wordDetails?.pronunciation?.trim()) {
-            const simplified = simplifyIpa(wordDetails.pronunciation);
-            if (simplified) return simplified.toUpperCase();
-            return cleanPronunciation(wordDetails.pronunciation).toUpperCase();
-          }
-          return "";
-        })();
 
-        const wordLevel = meaning?.cefrLevel || wordDetails?.cefrLevel;
-        const wordRank = frequencyRank(meaning?.french || word || "");
+          const pronunciationText = (() => {
+            if (wordDetails?.pronunciationSimple?.trim()) {
+              return cleanPronunciation(
+                wordDetails.pronunciationSimple,
+              ).toUpperCase();
+            }
+            if (wordDetails?.pronunciation?.trim()) {
+              const simplified = simplifyIpa(wordDetails.pronunciation);
+              if (simplified) return simplified.toUpperCase();
+              return cleanPronunciation(
+                wordDetails.pronunciation,
+              ).toUpperCase();
+            }
+            return "";
+          })();
 
-        return (
-          <div
-            ref={menuRef}
-            className="tutor-word-menu global-word-menu"
-            style={{ left: selected.x, top: selected.y }}
-            role="dialog"
-            aria-label={`Actions pour ${word}`}
-          >
-            <div className="word-popover-header">
-              <div className="word-popover-top-bar">
-                <div className="word-popover-badges">
-                  {wordLevel && (
-                    <span className="word-popover-badge-cefr">{wordLevel}</span>
-                  )}
-                  <WordFrequencyIndicator rank={wordRank} estimate={wordDetails?.usageFrequency} />
-                  {meaning?.partOfSpeech && (
-                    <span className="word-popover-pos">{meaning.partOfSpeech}</span>
-                  )}
-                  {wordDetails?.register && (
-                    <span className="word-popover-register">{wordDetails.register}</span>
-                  )}
-                  {!meaning && !checking && (
-                    <span className="word-popover-status-tag">Nouveau</span>
+          const wordLevel = meaning?.cefrLevel || wordDetails?.cefrLevel;
+          const wordRank = frequencyRank(meaning?.french || word || "");
+
+          return (
+            <div
+              ref={menuRef}
+              className="tutor-word-menu global-word-menu"
+              style={{ left: selected.x, top: selected.y }}
+              role="dialog"
+              aria-label={`Actions pour ${word}`}
+            >
+              <div className="word-popover-header">
+                <div className="word-popover-top-bar">
+                  <div className="word-popover-badges">
+                    {wordLevel && (
+                      <span className="word-popover-badge-cefr">
+                        {wordLevel}
+                      </span>
+                    )}
+                    <WordFrequencyIndicator
+                      rank={wordRank}
+                      estimate={wordDetails?.usageFrequency}
+                    />
+                    {meaning?.partOfSpeech && (
+                      <span className="word-popover-pos">
+                        {meaning.partOfSpeech}
+                      </span>
+                    )}
+                    {wordDetails?.register && (
+                      <span className="word-popover-register">
+                        {wordDetails.register}
+                      </span>
+                    )}
+                    {!meaning && !checking && (
+                      <span className="word-popover-status-tag">Nouveau</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="word-popover-close"
+                    onClick={() => setSelected(null)}
+                    aria-label="Fermer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="word-popover-body">
+                  <h3 className="word-popover-title" lang="fr">
+                    {meaning?.french || word}
+                  </h3>
+
+                  {pronunciationText ? (
+                    <div
+                      className="word-popover-pronunciation"
+                      aria-label="Prononciation"
+                    >
+                      {pronunciationText}
+                    </div>
+                  ) : null}
+
+                  {checking ? (
+                    <div className="word-popover-checking" role="status">
+                      <Loader2 size={13} className="spin" />
+                      <span>Recherche dans votre collection…</span>
+                    </div>
+                  ) : meaning?.english ? (
+                    <div className="word-popover-translation" lang="en">
+                      {meaning.english}
+                    </div>
+                  ) : !meaning && !checking ? (
+                    <div className="word-popover-empty-card">
+                      <p className="word-popover-empty-lead">
+                        {matches.length
+                          ? "Plusieurs sens dans votre collection"
+                          : "Pas encore dans votre dictionnaire"}
+                      </p>
+                      <p className="word-popover-empty-sub">
+                        {matches.length
+                          ? "Sélectionnez le sens adéquat ci-dessous."
+                          : "Cliquez sur Ajouter pour préparer la fiche complète."}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {meaning?.definitionFrench && (
+                    <div className="word-popover-definition">
+                      <p>{meaning.definitionFrench}</p>
+                    </div>
                   )}
                 </div>
+              </div>
+
+              <div className="tutor-word-actions">
+                {matches.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="word-menu-match-button"
+                    onClick={() => {
+                      setMeaning(item);
+                      setMatches([]);
+                    }}
+                  >
+                    <BookOpenText size={13} />
+                    <span>
+                      {item.french} · {item.partOfSpeech} · {item.english}
+                    </span>
+                  </button>
+                ))}
+
                 <button
                   type="button"
-                  className="word-popover-close"
-                  onClick={() => setSelected(null)}
-                  aria-label="Fermer"
+                  onClick={() => void playFrenchAudio(word)}
                 >
-                  <X size={15} />
+                  <Volume2 size={14} />
+                  Écouter
                 </button>
-              </div>
 
-              <div className="word-popover-body">
-                <h3 className="word-popover-title" lang="fr">
-                  {meaning?.french || word}
-                </h3>
-
-                {pronunciationText ? (
-                  <div className="word-popover-pronunciation" aria-label="Prononciation">
-                    {pronunciationText}
-                  </div>
-                ) : null}
-
-                {checking ? (
-                  <div className="word-popover-checking" role="status">
-                    <Loader2 size={13} className="spin" />
-                    <span>Recherche dans votre collection…</span>
-                  </div>
-                ) : meaning?.english ? (
-                  <div className="word-popover-translation" lang="en">
-                    {meaning.english}
-                  </div>
-                ) : !meaning && !checking ? (
-                  <div className="word-popover-empty-card">
-                    <p className="word-popover-empty-lead">
-                      {matches.length ? "Plusieurs sens dans votre collection" : "Pas encore dans votre dictionnaire"}
-                    </p>
-                    <p className="word-popover-empty-sub">
-                      {matches.length ? "Sélectionnez le sens adéquat ci-dessous." : "Cliquez sur « Ajouter » pour préparer la fiche complète."}
-                    </p>
-                  </div>
-                ) : null}
-
-                {meaning?.definitionFrench && (
-                  <div className="word-popover-definition">
-                    <p>{meaning.definitionFrench}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="tutor-word-actions">
-              {matches.map((item) => (
                 <button
-                  key={item.id}
                   type="button"
-                  className="word-menu-match-button"
                   onClick={() => {
-                    setMeaning(item);
-                    setMatches([]);
+                    void navigator.clipboard.writeText(word);
+                    setCopiedText(true);
+                    setTimeout(() => setCopiedText(false), 1500);
                   }}
                 >
-                  <BookOpenText size={13} />
-                  <span>{item.french} · {item.partOfSpeech} · {item.english}</span>
+                  {copiedText ? (
+                    <>
+                      <Check size={14} color="var(--green)" />
+                      Copié
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} />
+                      Copier
+                    </>
+                  )}
                 </button>
-              ))}
 
-              <button type="button" onClick={() => void playFrenchAudio(word)}>
-                <Volume2 size={14} />
-                Écouter
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(word);
-                  setCopiedText(true);
-                  setTimeout(() => setCopiedText(false), 1500);
-                }}
-              >
-                {copiedText ? (
+                {onAskWord && (
                   <>
-                    <Check size={14} color="var(--green)" />
-                    Copié
-                  </>
-                ) : (
-                  <>
-                    <Copy size={14} />
-                    Copier
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAskWord(word, "explain");
+                        setSelected(null);
+                      }}
+                    >
+                      <MessageCircleQuestion size={14} />
+                      Expliquer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAskWord(word, "examples");
+                        setSelected(null);
+                      }}
+                    >
+                      <Sparkles size={14} />
+                      Exemples
+                    </button>
                   </>
                 )}
-              </button>
 
-              {onAskWord && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAskWord(word, "explain");
-                      setSelected(null);
-                    }}
-                  >
-                    <MessageCircleQuestion size={14} />
-                    Expliquer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAskWord(word, "examples");
-                      setSelected(null);
-                    }}
-                  >
-                    <Sparkles size={14} />
-                    Exemples
-                  </button>
-                </>
+                {meaning ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardOpen(true);
+                        setSelected(null);
+                      }}
+                    >
+                      <BookOpenText size={14} />
+                      Ouvrir la fiche
+                    </button>
+                    <Link
+                      href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
+                        meaning.id,
+                      )}`}
+                    >
+                      <ExternalLink size={14} />
+                      Voir dans Vocabulaire
+                    </Link>
+                  </>
+                ) : (
+                  matches.length === 0 && (
+                    <WordCollectionAction
+                      key={word}
+                      word={word}
+                      context={content}
+                      disabled={checking}
+                      onAdd={onSaveWord}
+                      onBusyChange={setIsAddingWord}
+                      onErrorChange={setAddWordError}
+                      onQueued={() => setSelected(null)}
+                      onSaved={(savedWord) => {
+                        setMeaning(savedWord);
+                        setCardOpen(true);
+                        setSelected(null);
+                      }}
+                    />
+                  )
+                )}
+              </div>
+
+              {isAddingWord && (
+                <div className="word-collection-feedback-banner" role="status">
+                  <Loader2 size={13} className="spin" />
+                  <span>
+                    Préparation du sens, des exemples et de la grammaire…
+                  </span>
+                </div>
               )}
-
-              {meaning ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCardOpen(true);
-                      setSelected(null);
-                    }}
-                  >
-                    <BookOpenText size={14} />
-                    Ouvrir la fiche
-                  </button>
-                  <Link
-                    href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
-                      meaning.id
-                    )}`}
-                  >
-                    <ExternalLink size={14} />
-                    Voir dans Vocabulaire
-                  </Link>
-                </>
-              ) : (
-                matches.length === 0 && (
-                  <WordCollectionAction
-                    key={word}
-                    word={word}
-                    context={content}
-                    disabled={checking}
-                    onAdd={onSaveWord}
-                    onBusyChange={setIsAddingWord}
-                    onErrorChange={setAddWordError}
-                    onSaved={(savedWord) => {
-                      setMeaning(savedWord);
-                      setCardOpen(true);
-                      setSelected(null);
-                    }}
-                  />
-                )
+              {addWordError && (
+                <div className="word-collection-error-banner" role="alert">
+                  <ErrorMessage message={addWordError} />
+                </div>
               )}
             </div>
-
-            {isAddingWord && (
-              <div className="word-collection-feedback-banner" role="status">
-                <Loader2 size={13} className="spin" />
-                <span>Préparation du sens, des exemples et de la grammaire…</span>
-              </div>
-            )}
-            {addWordError && (
-              <div className="word-collection-error-banner" role="alert">
-                <ErrorMessage message={addWordError} />
-              </div>
-            )}
-          </div>
-        );
-      })()}
+          );
+        })()}
 
       {/* Word Card Modal if opened */}
       {cardOpen && cardWord && (

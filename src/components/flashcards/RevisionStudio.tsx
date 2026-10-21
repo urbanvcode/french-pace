@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ScheduledActivities from "./ScheduledActivities";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import { CircleAlert } from "lucide-react";
@@ -296,7 +298,16 @@ export default function RevisionStudio({
   const { provider, ready } = useAIProvider();
   const [view, setView] = useState<
     "setup" | "quiz" | "results" | "history" | "detail" | "activities"
-  >(initialTab === "activities" ? "activities" : "setup");
+  >(
+    initialTab === "history"
+      ? "history"
+      : initialTab === "revision" ||
+          initialSeriesId ||
+          initialTopicId ||
+          initialFocus
+        ? "setup"
+        : "activities",
+  );
   const [overview, setOverview] = useState<Overview | null>(null);
   const [session, setSession] = useState<RevisionSession | null>(null);
   const [history, setHistory] = useState<HistoryPage | null>(null);
@@ -312,7 +323,9 @@ export default function RevisionStudio({
   const [vocabularyThemeSearch, setVocabularyThemeSearch] = useState("");
   const [topicSearch, setTopicSearch] = useState("");
   const [topicLevel, setTopicLevel] = useState("Tous");
-  const [selectedTopics, setSelectedTopics] = useState<string[]>(initialTopicId ? [initialTopicId] : []);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>(
+    initialTopicId ? [initialTopicId] : [],
+  );
   const [manualPrompt, setManualPrompt] = useState("");
   const [manualResponse, setManualResponse] = useState("");
   const [historyQuery, setHistoryQuery] = useState("");
@@ -845,15 +858,15 @@ export default function RevisionStudio({
     setHistoryPage(1);
   }
 
-  return (
+  return formatQuotedNodes((
     <div className="revision-studio">
       <header className="revision-heading">
         <div>
           <span className="revision-eyebrow">VOTRE ESPACE D’APPRENTISSAGE</span>
-          <h1>Révision du jour</h1>
+          <h1>Activités & révision</h1>
           <p>
-            Une séance claire, adaptée à ce que vous avez appris et à ce qui
-            mérite encore de l’attention.
+            Vos activités quotidiennes et vos séances de révision, réunies au
+            même endroit.
           </p>
         </div>
         <div className="revision-heading-stats">
@@ -868,41 +881,65 @@ export default function RevisionStudio({
         </div>
       </header>
 
-      <nav className="revision-tabs" aria-label="Révision">
+      <nav className="revision-tabs" aria-label="Activités et révision">
         <button
           type="button"
-          className={view !== "history" && view !== "detail" && view !== "activities" ? "active" : ""}
+          className={view === "activities" ? "active" : ""}
+          onClick={() => {
+            setView("activities");
+            setError("");
+          }}
+        >
+          <ClipboardList size={16} /> Activités du jour
+        </button>
+        <button
+          type="button"
+          className={view !== "activities" ? "active" : ""}
           onClick={() => {
             setView(session?.status === "in_progress" ? "quiz" : "setup");
             setError("");
           }}
         >
-          <Sparkles size={16} /> Ma séance
-        </button>
-        <button type="button" className={view === "activities" ? "active" : ""} onClick={() => { setView("activities"); setError(""); }}>
-          <ClipboardList size={16} /> Activités
-        </button>
-        <button
-          type="button"
-          className={view === "history" || view === "detail" ? "active" : ""}
-          onClick={() => {
-            setView("history");
-            setHistoryPage(1);
-            setError("");
-          }}
-        >
-          <History size={16} /> Historique{" "}
-          <span>
-            {view === "history" && historyKind === "all" && !historyQuery
-              ? (history?.total ?? overview?.history.total ?? "—")
-              : (overview?.history.total ?? "—")}
-          </span>
+          <Sparkles size={16} /> Révision
         </button>
       </nav>
+      {view !== "activities" && (
+        <nav className="revision-tabs" aria-label="Séances de révision">
+          <button
+            type="button"
+            className={view !== "history" && view !== "detail" ? "active" : ""}
+            onClick={() => {
+              setView(session?.status === "in_progress" ? "quiz" : "setup");
+              setError("");
+            }}
+          >
+            <Play size={16} /> Ma séance
+          </button>
+          <button
+            type="button"
+            className={view === "history" || view === "detail" ? "active" : ""}
+            onClick={() => {
+              setView("history");
+              setHistoryPage(1);
+              setError("");
+            }}
+          >
+            <History size={16} /> Historique{" "}
+            <span>{overview?.history.total ?? "—"}</span>
+          </button>
+        </nav>
+      )}
 
       <ErrorMessage message={error} />
 
-      {view === "activities" && <ScheduledActivities scheduleId={initialScheduleId} activityId={initialActivityId} initialAttemptId={initialAttemptId} initialReport={initialReport} />}
+      {view === "activities" && (
+        <ScheduledActivities
+          scheduleId={initialScheduleId}
+          activityId={initialActivityId}
+          initialAttemptId={initialAttemptId}
+          initialReport={initialReport}
+        />
+      )}
 
       {view === "setup" && (
         <section className="revision-setup panel">
@@ -2212,7 +2249,7 @@ export default function RevisionStudio({
         </div>
       )}
     </div>
-  );
+  ));
 }
 
 function formatSavedResponse(question: Question) {

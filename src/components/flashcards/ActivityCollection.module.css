@@ -335,6 +335,19 @@
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--ink) 18%, var(--line));
 }
+.activityCard.customCard {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--ink) 2%, var(--paper));
+}
+.cardLabels {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.customIcon { justify-content: center; min-width: 24px; min-height: 24px; }
+.tableScroll .customRow { background: color-mix(in srgb, var(--ink) 2%, var(--paper)); }
 .cardTop {
   display: flex;
   align-items: center;

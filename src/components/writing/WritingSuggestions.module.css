@@ -1,0 +1,153 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  flex-shrink: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.options {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 30px #00000020;
+}
+.options .heading {
+  font-size: 12px;
+  padding: 0;
+}
+.options .heading button {
+  width: 28px;
+  height: 28px;
+}
+.optionsNote {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 8px 0 12px;
+}
+.optionsList {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.optionsList button {
+  padding: 11px;
+}
+.popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(320px, calc(100vw - 16px));
+  max-height: min(285px, 48dvh);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 30px #00000020;
+  font-size: 12px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.heading small {
+  font-size: 10px;
+}
+.popup button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  text-align: left;
+  gap: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  padding: 6px 7px;
+  cursor: pointer;
+  font: inherit;
+}
+.popup button span {
+  overflow-wrap: anywhere;
+}
+.popup button small {
+  color: var(--muted);
+  font-size: 10px;
+  align-self: center;
+}
+.popup button em {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.5;
+}
+.popup button:hover,
+.popup button[aria-selected="true"] {
+  background: var(--bg);
+  outline: 1px solid var(--line);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.popupTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.popup .heading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+.popup .heading button[aria-pressed="true"] {
+  background: var(--bg);
+}
+
+.category {
+  padding: 6px 7px 3px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.savedIcon {
+  align-self: center;
+  color: var(--muted);
+  opacity: 0.7;
+}
+.explanation {
+  border-top: 1px solid var(--line);
+  padding: 7px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}

@@ -21,6 +21,7 @@ export default function WordCollectionAction({
   onSaved,
   onBusyChange,
   onErrorChange,
+  onQueued,
 }: {
   word: string;
   context: string;
@@ -30,6 +31,7 @@ export default function WordCollectionAction({
   onSaved: (word: SavedWord) => void;
   onBusyChange?: (busy: boolean) => void;
   onErrorChange?: (error: string) => void;
+  onQueued?: () => void;
 }) {
   const { provider, ready } = useAIProvider();
   const router = useRouter();
@@ -40,10 +42,16 @@ export default function WordCollectionAction({
   async function add(submit = false) {
     if (busy) return;
     setBusy(true);
-    onBusyChange?.(true);
+    if (onAdd) onBusyChange?.(true);
     setError("");
     onErrorChange?.("");
     try {
+      if (!onAdd && !submit) {
+        await post("/api/vocabulary/queue", { query: word, contextSentence: context.slice(0, 2000), provider });
+        window.dispatchEvent(new Event("frenchprep:word-queued"));
+        onQueued?.();
+        return;
+      }
       let result;
       if (onAdd && !submit) {
         await onAdd(word, context);
@@ -74,6 +82,7 @@ export default function WordCollectionAction({
       setPrompt("");
       setResponse("");
       onSaved(result.word);
+      window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
       router.refresh();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Impossible de créer la fiche.";
@@ -96,7 +105,7 @@ export default function WordCollectionAction({
       >
         {busy ? <Loader2 size={15} className="spin" /> : <BookPlus size={15} />}
         {busy
-          ? "Création de la fiche…"
+          ? onAdd ? "Création de la fiche…" : "Ajout à la file…"
           : existing
             ? "Compléter la fiche"
             : "Ajouter"}

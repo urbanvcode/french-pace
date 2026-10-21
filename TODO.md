@@ -1,5 +1,20 @@
 # FrenchPrep — next work
 
+## Local writing suggestions — discussion saved 2026-10-21
+
+User constraint (2026-10-21): improve grammar-aware phrase continuations and optional learning explanations, but **do not add a grammar-checking layer**. Version 1.6.1+6 adds verified conjugated phrase continuations, personal collocation reuse and a remembered explanation toggle.
+
+Status: user authorised implementation on 2026-10-21. The deterministic local foundation is implemented in 1.6.1+3: dictionary/phrase/saved-vocabulary ranking, basic agreement/register cues, global and editor controls, caret suggestions, bounded typo recovery and resettable local acceptance/dismissal preferences. The notes below retain the original direction. Version 1.6.1+4 deepens grammatical constructions, agreement, topic/register ranking and personal vocabulary metadata, adds saved-verb forms and collocations, removes the saved-card cap and adds a representative ranking benchmark. Full semantic modelling and a small local language model remain future possibilities, not completed features.
+
+- Start with local word and multiword phrase completion using the existing LEFFF dictionary, a richer curated French phrase/collocation collection, grammar cues and saved expressions. A larger dictionary alone is insufficient; rank suggestions using nearby words and appropriate register.
+- Offer up to five useful suggestions near the cursor, from individual words to short phrases. Support accents, apostrophes and keyboard/click selection; Escape dismisses suggestions. Never insert or replace text automatically.
+- Provide a universal default in Settings → Writing assistance and an individual icon toggle at the right end of each editor's accent toolbar, separated with appropriate spacing/divider. Use the app's tooltip component, accessible labels and a visible pressed state; do not place the icon alone. Proposed tooltips: “Activer les suggestions” / “Désactiver les suggestions”.
+- Editors follow the global default unless locally overridden; local changes affect only that editor. Remember preferences. Cover free writing, writing exercises and activity responses; proposed exam behavior is assistance disabled.
+- Deepen contextual ranking first: meaningful constructions, suitable conjugations, gender/number cues and everyday versus formal register. Grammar-aware ranking should not promise grammatical correctness.
+- Then personalise locally using accepted/dismissed suggestions and vocabulary being practised, with resettable learning history.
+- Consider optional short explanations of constructions, followed by gentle recovery from typos, missing accents and incomplete expressions, without silent corrections.
+- Only later assess a small local language model for more flexible continuations, based on measured usefulness and the computer's resources. It is an optional future exploration, not a dependency or a committed implementation.
+
 ## Highest priority
 
 - Finish the shared vocabulary experience in every context: use the compact hover preview and full lexical modal in lesson transcripts, grammar lessons, writing feedback, quiz explanations, and tutor replies.

@@ -1,4 +1,5 @@
 "use client";
+import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -64,6 +65,7 @@ export default function WritingEditor({
   onEvaluated,
   onRegisterSave,
   activityBrief,
+  suggestionContext,
   initialEvaluation = false,
 }: {
   prompts: WritingPrompt[];
@@ -74,6 +76,7 @@ export default function WritingEditor({
   assistanceHidden?: boolean;
   onEvaluated?: () => void;
   onRegisterSave?: (save: (() => Promise<void>) | null) => void;
+  suggestionContext?: WritingActivityContext;
   activityBrief?: import("react").ReactNode;
   initialEvaluation?: boolean;
 }) {
@@ -89,7 +92,9 @@ export default function WritingEditor({
     [count, setCount] = useState(total),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [view, setView] = useState<"write" | "evaluation">(initialEvaluation && history.length ? "evaluation" : "write"),
+    [view, setView] = useState<"write" | "evaluation">(
+      initialEvaluation && history.length ? "evaluation" : "write",
+    ),
     [current, setCurrent] = useState<Attempt | null>(history[0] || null),
     [expanded, setExpanded] = useState<string | null>(null),
     [selected, setSelected] = useState<string[]>([]),
@@ -479,6 +484,20 @@ export default function WritingEditor({
               <div className={s.accentToolbar}>
                 <AccentKeyboard
                   scope={accentScope}
+                  suggestionsKey={`writing:${task.id}`}
+                  suggestionContext={{
+                    title: (suggestionContext?.title || task.title).slice(0, 500),
+                    instructions: [
+                      task.instructions,
+                      suggestionContext?.instructions,
+                    ]
+                      .filter(Boolean)
+                      .join("\n")
+                      .slice(0, 4000),
+                    focusItems: suggestionContext?.focusItems
+                      ?.slice(0, 20)
+                      .map((item) => item.slice(0, 180)),
+                  }}
                   disabled={!draft.loaded || busy}
                   onInsert={(value) => {
                     draft.setText(value);

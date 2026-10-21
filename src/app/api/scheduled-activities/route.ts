@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
@@ -42,9 +43,10 @@ export async function GET(request: Request) {
         task: found
           ? { scheduleId, dateKey: found.day.dateKey, activity: found.activity }
           : null,
-        resources: found && found.activity.skill !== "reading"
-          ? await activityResources(scheduleId, found.activity)
-          : null,
+        resources:
+          found && found.activity.skill !== "reading"
+            ? await activityResources(scheduleId, found.activity)
+            : null,
         history,
         attempt: latest ? await activityAttemptView(latest.id) : null,
       });
@@ -56,17 +58,19 @@ export async function GET(request: Request) {
     return failure(error);
   }
 }
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = await jsonBody(request);
     const action = z
       .enum(["generate", "repeat", "evaluate", "save", "help", "resource"])
       .parse(body.action);
     if (action === "repeat") {
-      const input = z.object({
-        sourceId: z.string().min(1),
-        requestId: z.string().uuid(),
-      }).parse(body);
+      const input = z
+        .object({
+          sourceId: z.string().min(1),
+          requestId: z.string().uuid(),
+        })
+        .parse(body);
       return Response.json(await repeatActivityAttempt(input));
     }
     if (action === "generate") {
@@ -166,3 +170,5 @@ export async function DELETE(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Activité de pratique", queuedPOST);

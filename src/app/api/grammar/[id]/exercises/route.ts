@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import {
   assertNovelExerciseSentences,
   exerciseSentenceKeys,
@@ -32,7 +33,7 @@ const requestSchema = z.object({
   response: z.string().max(250000).optional(),
 });
 
-export async function POST(
+async function queuedPOST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -100,9 +101,13 @@ export async function POST(
             ? "transform"
             : input.format;
     const validate = (value: unknown) => {
-      const normalized = normalizeGeneratedQuizForSelection(value, input.format);
+      const normalized = normalizeGeneratedQuizForSelection(
+        value,
+        input.format,
+      );
       const rawQuestions =
-        normalized && typeof normalized === "object" &&
+        normalized &&
+        typeof normalized === "object" &&
         Array.isArray((normalized as { questions?: unknown }).questions)
           ? (normalized as { questions: unknown[] }).questions
           : [];
@@ -118,20 +123,27 @@ export async function POST(
           `tokens=${Array.isArray(item.tokens) ? item.tokens.length : 0}`,
           `pairs=${Array.isArray(item.pairs) ? item.pairs.length : 0}`,
         ];
-        return [`question ${index + 1}: ${details.join(", ")} ne correspond à aucun format sélectionné (${input.format})`];
+        return [
+          `question ${index + 1}: ${details.join(", ")} ne correspond à aucun format sélectionné (${input.format})`,
+        ];
       });
       if (formatMismatches.length)
-        throw new Error(`Formats demandés : ${input.format}. ${formatMismatches.join("; ")}.`);
-      const generated = grammarExerciseSetSchema.parse(
-        normalized,
-      );
+        throw new Error(
+          `Formats demandés : ${input.format}. ${formatMismatches.join("; ")}.`,
+        );
+      const generated = grammarExerciseSetSchema.parse(normalized);
       if (generated.questions.length !== input.count)
         throw new Error(
           `La série doit contenir exactement ${input.count} questions.`,
         );
-      const unbalancedFormats = unbalancedRequestedFormats(generated.questions, input.format);
+      const unbalancedFormats = unbalancedRequestedFormats(
+        generated.questions,
+        input.format,
+      );
       if (unbalancedFormats.length)
-        throw new Error(`La série ne répartit pas équitablement les formats sélectionnés : ${unbalancedFormats.join(", ")}.`);
+        throw new Error(
+          `La série ne répartit pas équitablement les formats sélectionnés : ${unbalancedFormats.join(", ")}.`,
+        );
       assertNovelExerciseSentences(generated.questions, avoidSentences);
       return generated;
     };
@@ -204,3 +216,5 @@ export async function DELETE(
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Grammaire", queuedPOST);

@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { formatSelectionSchema } from "@/lib/interactive-practice";
 import { z } from "zod";
 import {
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = await jsonBody(request);
     const action = z.string().parse(body?.action);
@@ -176,3 +177,5 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Exercices de pratique", queuedPOST);

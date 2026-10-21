@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -34,7 +35,7 @@ function digestSources(
   }));
 }
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -137,3 +138,5 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Actualité en français", queuedPOST);

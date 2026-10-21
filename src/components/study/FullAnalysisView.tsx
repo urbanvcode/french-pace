@@ -1,5 +1,7 @@
 "use client";
 
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+
 import React, { useState } from "react";
 import {
   Sparkles,
@@ -49,7 +51,7 @@ export default function FullAnalysisView({
   };
 
   if (loading) {
-    return (
+    return formatQuotedNodes((
       <div className="panel full-analysis-loading">
         <RefreshCw size={24} className="spin-icon" color="var(--green)" />
         <h4>Génération de l&apos;analyse approfondie…</h4>
@@ -57,11 +59,11 @@ export default function FullAnalysisView({
           Exploration de la structure argumentative, des connecteurs et des pièges de compréhension.
         </p>
       </div>
-    );
+    ));
   }
 
   if (!analysis) {
-    return (
+    return formatQuotedNodes((
       <div className="panel full-analysis-empty">
         <Sparkles size={28} color="var(--green)" />
         <h4>Analyse pédagogique complète</h4>
@@ -73,14 +75,14 @@ export default function FullAnalysisView({
           Lancer l&apos;analyse du texte
         </button>
       </div>
-    );
+    ));
   }
 
   const summaryPreview = analysis.summary.length > 190
     ? `${analysis.summary.slice(0, 190).replace(/\s+\S*$/, "")}…`
     : analysis.summary;
 
-  return (
+  return formatQuotedNodes((
     <div className="panel full-analysis-container">
       {/* Header Banner */}
       <header className="full-analysis-header">
@@ -427,5 +429,5 @@ export default function FullAnalysisView({
         </details>
       </footer>
     </div>
-  );
+  ));
 }

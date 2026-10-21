@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { parseJson } from "@/lib/schemas";
@@ -9,7 +10,7 @@ const explanationSchema = z.object({
   english: z.string().min(1).max(1200),
 });
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = z
       .object({
@@ -41,3 +42,5 @@ export async function POST(req: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Explication de phrase", queuedPOST);

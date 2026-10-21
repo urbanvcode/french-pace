@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ScheduleRegenerate from "./ScheduleRegenerate";
 import ScheduleActivityList from "./ScheduleActivityList";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -333,7 +335,7 @@ export default function ScheduleView({
       )}
     </div>
   );
-  return (
+  return formatQuotedNodes((
     <div className="planner">
       {!schedule || setup ? (
         <>
@@ -1049,5 +1051,5 @@ export default function ScheduleView({
       )}
       {confirmDialog}
     </div>
-  );
+  ));
 }

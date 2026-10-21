@@ -1,14 +1,19 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { scheduledActivityLink } from "@/lib/schedule/activity-launch";
+import {
+  rememberPlannerActivity,
+  usePlannerProgress,
+} from "@/lib/schedule/activity-progress";
 import {
   Check,
   CheckCircle2,
   Clock3,
   Info,
   Play,
+  RotateCw,
   RotateCcw,
   Target,
   ListChecks,
@@ -51,6 +56,7 @@ export default function ActivityBoard({
   onDetailClose,
 }: ActivityBoardProps) {
   const router = useRouter();
+  const progress = usePlannerProgress(preview ? undefined : scheduleId);
   const [selected, setSelected] = useState<string | null>(
     detailOnly ? activities[0]?.id || null : null,
   );
@@ -61,12 +67,33 @@ export default function ActivityBoard({
   const remaining = activities
     .filter((a) => !a.checked)
     .reduce((sum, a) => sum + a.minutes, 0);
+  const orderedActivities = preview
+    ? activities
+    : [
+        ...activities.filter((a) => !a.checked),
+        ...activities.filter((a) => a.checked),
+      ];
+  const firstCompleted = preview
+    ? -1
+    : orderedActivities.findIndex((a) => a.checked);
   function launch(a: Activity) {
+    const previous = progress[a.id];
+    if (scheduleId) rememberPlannerActivity(scheduleId, a.id);
+    if (previous?.href?.startsWith("/") && !previous.href.startsWith("//")) {
+      setSelected(null);
+      onDetailClose?.();
+      router.push(previous.href);
+      return;
+    }
     const activityLink = scheduledActivityLink(a, scheduleId);
     if (activityLink) {
       setSelected(null);
       onDetailClose?.();
-      router.push(activityLink);
+      router.push(
+        previous?.resumeAttemptId
+          ? `${activityLink}&attempt=${encodeURIComponent(previous.resumeAttemptId)}`
+          : activityLink,
+      );
       return;
     }
     if (a.lessonDraft || a.appLink?.startsWith("/")) {
@@ -76,7 +103,11 @@ export default function ActivityBoard({
     if (a.lessonDraft)
       window.dispatchEvent(
         new CustomEvent("frenchprep:create-lesson", {
-          detail: preparePlannerLesson(a.lessonDraft, a),
+          detail: {
+            ...preparePlannerLesson(a.lessonDraft, a),
+            scheduleId,
+            activityId: a.id,
+          },
         }),
       );
     else if (a.appLink?.startsWith("/"))
@@ -86,7 +117,12 @@ export default function ActivityBoard({
     else setSelected(a.id);
   }
   function actions(a: Activity, withInfo = true) {
-    const label = scheduledActivityLink(a, scheduleId) ? "Ouvrir l’activité" : a.appLinkLabel || "Préparer l’activité";
+    const resumed = !!progress[a.id] && !a.checked;
+    const label = resumed
+      ? "Reprendre l’activité"
+      : scheduledActivityLink(a, scheduleId)
+        ? "Ouvrir l’activité"
+        : a.appLinkLabel || "Préparer l’activité";
     return (
       <div className={s.actions}>
         {withInfo && (
@@ -101,12 +137,19 @@ export default function ActivityBoard({
         )}
         {!preview && (
           <TooltipButton
-            className={`${s.icon} ${s.launch}`}
+            className={`${s.icon} ${s.launch} ${resumed ? s.resume : ""}`}
             tooltip={label}
             aria-label={label}
             onClick={() => launch(a)}
           >
-            <Play size={17} />
+            {resumed ? (
+              <>
+                <RotateCw size={17} />
+                <span>Reprendre</span>
+              </>
+            ) : (
+              <Play size={17} />
+            )}
           </TooltipButton>
         )}
         {!preview && onToggle && (
@@ -143,81 +186,86 @@ export default function ActivityBoard({
       )}
       {!detailOnly && (
         <div className={s.grid} aria-label="Activités de la séance">
-          {activities.map((a, index) => {
+          {orderedActivities.map((a, index) => {
             const copy = studentActivityCopy(a);
             const skill = skills[a.skill] || skills.reading;
             const Icon = skill.icon;
             return (
-              <article
-                onClick={(event) => {
-                  if (
-                    (event.target as Element).closest(
-                      "button,a,.interactive-word,.global-word-menu,.selection-tutor-popover",
-                    )
-                  )
-                    return;
-                  if (window.getSelection()?.toString().trim()) return;
-                  setSelected(a.id);
-                }}
-                key={a.id}
-                id={`task-${a.id}`}
-                className={`${s.tile} ${a.checked ? s.done : ""}`}
-                style={{ "--activity-color": skill.color } as CSSProperties}
-              >
-                <div className={s.meta}>
-                  <span className={s.skill}>
-                    <Icon size={17} /> {skill.label}
-                  </span>
-                  <span>
-                    <Clock3 size={13} /> {formatMinutes(a.minutes)}
-                  </span>
-                </div>
-                <button
-                  className={s.title}
-                  aria-label={`Voir les consignes : ${a.title}`}
+              <Fragment key={a.id}>
+                {index === firstCompleted && (
+                  <div className={s.completedDivider}>Activités terminées</div>
+                )}
+                <article
                   onClick={(event) => {
                     if (
                       (event.target as Element).closest(
-                        ".global-word-menu,.interactive-word",
+                        "button,a,.interactive-word,.global-word-menu,.selection-tutor-popover",
                       )
                     )
                       return;
+                    if (window.getSelection()?.toString().trim()) return;
                     setSelected(a.id);
                   }}
+                  key={a.id}
+                  id={`task-${a.id}`}
+                  className={`${s.tile} ${a.checked ? s.done : ""}`}
+                  style={{ "--activity-color": skill.color } as CSSProperties}
                 >
-                  <span className={s.number}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <strong>
-                    <InteractiveText text={copy.heading} />
-                  </strong>
-                </button>
-                <p className={s.summary}>
-                  <InteractiveText
-                    text={
-                      copy.context ||
-                      copy.objective ||
-                      instructionParagraphs(a.guidance || "")[0] ||
-                      ""
-                    }
-                  />
-                </p>
-                <div className={s.bottom}>
-                  <span className={s.stage}>
-                    {a.checked ? (
-                      <>
-                        <CheckCircle2 size={13} /> Validée
-                      </>
-                    ) : (
-                      <>
-                        <StageLabel stage={a.learningStage} size={13} />
-                        {a.cefrLevel ? ` · ${a.cefrLevel}` : ""}
-                      </>
-                    )}
-                  </span>
-                  {actions(a)}
-                </div>
-              </article>
+                  <div className={s.meta}>
+                    <span className={s.skill}>
+                      <Icon size={17} /> {skill.label}
+                    </span>
+                    <span>
+                      <Clock3 size={13} /> {formatMinutes(a.minutes)}
+                    </span>
+                  </div>
+                  <button
+                    className={s.title}
+                    aria-label={`Voir les consignes : ${a.title}`}
+                    onClick={(event) => {
+                      if (
+                        (event.target as Element).closest(
+                          ".global-word-menu,.interactive-word",
+                        )
+                      )
+                        return;
+                      setSelected(a.id);
+                    }}
+                  >
+                    <span className={s.number}>
+                      {String(activities.indexOf(a) + 1).padStart(2, "0")}
+                    </span>
+                    <strong>
+                      <InteractiveText text={copy.heading} />
+                    </strong>
+                  </button>
+                  <p className={s.summary}>
+                    <InteractiveText
+                      text={
+                        copy.context ||
+                        copy.objective ||
+                        instructionParagraphs(a.guidance || "")[0] ||
+                        ""
+                      }
+                    />
+                  </p>
+                  <div className={s.bottom}>
+                    <span className={s.stage}>
+                      {a.checked ? (
+                        <>
+                          <CheckCircle2 size={13} /> Validée
+                        </>
+                      ) : (
+                        <>
+                          <StageLabel stage={a.learningStage} size={13} />
+                          {a.cefrLevel ? ` · ${a.cefrLevel}` : ""}
+                        </>
+                      )}
+                    </span>
+                    {actions(a)}
+                  </div>
+                </article>
+              </Fragment>
             );
           })}
         </div>
@@ -249,11 +297,13 @@ export default function ActivityBoard({
               <span>{skills[activity.skill]?.label}</span>
               <span>{formatMinutes(activity.minutes)}</span>
               <span>
-                <StageLabel
-                  stage={activity.learningStage}
-                  level={activity.cefrLevel}
-                />
+                <StageLabel stage={activity.learningStage} />
               </span>
+              {activity.cefrLevel && (
+                <span aria-label={`Niveau ${activity.cefrLevel}`}>
+                  {activity.cefrLevel}
+                </span>
+              )}
             </div>
             {detailCopy!.context && (
               <p className={s.context}>

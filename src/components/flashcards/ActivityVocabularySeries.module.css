@@ -1,0 +1,149 @@
+.series {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+.heading {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.heading strong {
+  font-size: 13px;
+}
+.heading strong small {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.heading > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11px;
+}
+.mark {
+  flex-shrink: 0;
+  color: var(--skill);
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--skill);
+  cursor: pointer;
+}
+.icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.body {
+  border-top: 1px solid var(--line);
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover,
+.icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.row:focus-visible,
+.icon:focus-visible {
+  outline: 2px solid var(--skill);
+  outline-offset: -2px;
+}
+.copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.copy strong {
+  font-size: 12px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.series .copy small,
+.series .footer small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+:global(html[data-text-size="large"]) .copy small,
+:global(html[data-text-size="large"]) .footer small,
+:global(html[data-text-size="large"]) .heading strong small {
+  font-size: 12px;
+}
+:global(html[data-text-size="large"]) .copy strong {
+  font-size: 13px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+}
+.footer small {
+  margin-right: auto;
+}
+.empty {
+  padding: 10px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}

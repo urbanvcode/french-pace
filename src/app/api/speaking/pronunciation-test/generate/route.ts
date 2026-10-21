@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { parseJson, cefr } from "@/lib/schemas";
@@ -15,12 +16,18 @@ const testSchema = z.object({
   articulatoryTip: z.string().trim(),
 });
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
         type: z
-          .enum(["shadowing", "virelangue", "liaison", "minimal_pair", "custom"])
+          .enum([
+            "shadowing",
+            "virelangue",
+            "liaison",
+            "minimal_pair",
+            "custom",
+          ])
           .default("shadowing"),
         level: cefr.default("B2"),
         targetSound: z.string().trim().optional(),
@@ -73,3 +80,5 @@ Réponds UNIQUEMENT par un objet JSON valide.`;
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Expression orale", queuedPOST);

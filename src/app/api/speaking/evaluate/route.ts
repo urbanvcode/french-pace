@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
@@ -35,7 +36,7 @@ const oralEvaluationSchema = z.object({
 
 import { db } from "@/lib/db";
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = z
       .object({
@@ -78,11 +79,20 @@ Fournis un retour formatif, constructif et rigoureux en JSON :
 
 Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
 
-    const raw = await generate(body.provider, prompt, { json: true, task: "assessment" });
+    const raw = await generate(body.provider, prompt, {
+      json: true,
+      task: "assessment",
+    });
     const parsed = oralEvaluationSchema.parse(parseJson(raw));
 
-    const wordCount = body.transcript.trim().split(/\s+/).filter(Boolean).length;
-    const wpm = body.durationSec > 0 ? Math.round((wordCount / body.durationSec) * 60) : 0;
+    const wordCount = body.transcript
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const wpm =
+      body.durationSec > 0
+        ? Math.round((wordCount / body.durationSec) * 60)
+        : 0;
 
     let submissionId: string | undefined;
     try {
@@ -109,3 +119,5 @@ Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Expression orale", queuedPOST);

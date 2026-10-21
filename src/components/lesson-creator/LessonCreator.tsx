@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { rememberPlannerActivity } from "@/lib/schedule/activity-progress";
 import {
   BookOpen,
   Check,
@@ -217,6 +218,7 @@ export default function LessonCreator() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const [plannerActivity, setPlannerActivity] = useState("");
+  const [plannerIdentity, setPlannerIdentity] = useState<{ scheduleId: string; activityId: string } | null>(null);
   const [skill, setSkill] = useState<LessonSkill>("listening");
   const [step, setStep] = useState(1);
   const [source, setSource] = useState<Source>("rfi");
@@ -256,6 +258,20 @@ export default function LessonCreator() {
   const [aiThemes, setAiThemes] = useState<string[]>([]);
   const [themeBusy, setThemeBusy] = useState(false);
   const [generationStage, setGenerationStage] = useState("");
+  useEffect(() => {
+    if (!open || !plannerIdentity) return;
+    try {
+      localStorage.setItem(`frenchprep:planner-lesson:${plannerIdentity.scheduleId}:${plannerIdentity.activityId}`, JSON.stringify({
+        step, source, level, exam, task, theme, instructions, title, url, text,
+        useTheme, manualPrompt, manualResponse, savedLessonId, examFormat, listeningScope,
+        length, quiz, quizDepth, readingOptions, useSourceClip, clipStart, clipEnd,
+      }));
+    } catch {}
+  }, [open, plannerIdentity, step, source, level, exam, task, theme, instructions, title, url, text, useTheme, manualPrompt, manualResponse, savedLessonId, examFormat, listeningScope, length, quiz, quizDepth, readingOptions, useSourceClip, clipStart, clipEnd]);
+  function openCreated(href: string) {
+    if (plannerIdentity) rememberPlannerActivity(plannerIdentity.scheduleId, plannerIdentity.activityId, href);
+    router.push(href);
+  }
 
   useEffect(() => {
     const listener = (event: Event) => {
@@ -263,6 +279,8 @@ export default function LessonCreator() {
         event as CustomEvent<{
           origin?: "planner";
           activityTitle?: string;
+          scheduleId?: string;
+          activityId?: string;
           skill?: LessonSkill;
           theme?: string;
           instructions?: string;
@@ -279,6 +297,8 @@ export default function LessonCreator() {
       ).detail;
       const next = detail?.skill || "listening";
       const nextExam = detail?.exam || "tcf";
+      const identity = detail?.scheduleId && detail.activityId ? { scheduleId: detail.scheduleId, activityId: detail.activityId } : null;
+      setPlannerIdentity(identity);
       setPlannerActivity(
         detail?.origin === "planner"
           ? detail.activityTitle ||
@@ -336,6 +356,34 @@ export default function LessonCreator() {
       setManualPrompt("");
       setManualResponse("");
       setSavedLessonId("");
+      if (identity) try {
+        const saved = JSON.parse(localStorage.getItem(`frenchprep:planner-lesson:${identity.scheduleId}:${identity.activityId}`) || "null");
+        if (saved) {
+          setStep([1, 2, 3].includes(saved.step) ? saved.step : 1);
+          if (typeof saved.theme === "string") setTheme(saved.theme);
+          if (typeof saved.instructions === "string") setInstructions(saved.instructions);
+          if (typeof saved.title === "string") setTitle(saved.title);
+          if (typeof saved.url === "string") setUrl(saved.url);
+          if (typeof saved.text === "string") setText(saved.text);
+          if (typeof saved.manualPrompt === "string") setManualPrompt(saved.manualPrompt);
+          if (typeof saved.manualResponse === "string") setManualResponse(saved.manualResponse);
+          if (typeof saved.savedLessonId === "string") setSavedLessonId(saved.savedLessonId);
+          if (typeof saved.useTheme === "boolean") setUseTheme(saved.useTheme);
+          if (["ai", "rfi", "text", "youtube", "website", "upload"].includes(saved.source)) setSource(saved.source);
+          if (typeof saved.level === "string") setLevel(saved.level);
+          if (typeof saved.exam === "string") setExam(saved.exam);
+          if (typeof saved.task === "string") setTask(saved.task);
+          if (typeof saved.examFormat === "boolean") setExamFormat(saved.examFormat);
+          if (saved.listeningScope === "short" || saved.listeningScope === "full") setListeningScope(saved.listeningScope);
+          if (["short", "standard", "long"].includes(saved.length)) setLength(saved.length);
+          if (typeof saved.quiz === "boolean") setQuiz(saved.quiz);
+          if (["auto", "compact", "full"].includes(saved.quizDepth)) setQuizDepth(saved.quizDepth);
+          if (saved.readingOptions?.format && saved.readingOptions?.scope && saved.readingOptions?.focus) setReadingOptions(saved.readingOptions);
+          if (typeof saved.useSourceClip === "boolean") setUseSourceClip(saved.useSourceClip);
+          if (typeof saved.clipStart === "number") setClipStart(saved.clipStart);
+          if (typeof saved.clipEnd === "number") setClipEnd(saved.clipEnd);
+        }
+      } catch {}
       setOpen(true);
       try {
         setRecentThemes(
@@ -675,7 +723,7 @@ export default function LessonCreator() {
           if (result.id) {
             localStorage.removeItem(key);
             setOpen(false);
-            router.push(`/exams/${result.id}`);
+            openCreated(`/exams/${result.id}`);
             router.refresh();
             return;
           }
@@ -713,7 +761,7 @@ export default function LessonCreator() {
           setManualResponse("");
           return;
         }
-        router.push(`/exams/${result.id}`);
+        openCreated(`/exams/${result.id}`);
         setOpen(false);
         router.refresh();
         return;
@@ -741,7 +789,7 @@ export default function LessonCreator() {
           if (!result.id)
             throw new Error("La série n'est pas encore complète.");
           rememberTheme();
-          router.push(`/study/${result.id}?mode=reading`);
+          openCreated(`/study/${result.id}?mode=reading`);
           setOpen(false);
           router.refresh();
           return;
@@ -780,7 +828,7 @@ export default function LessonCreator() {
           return;
         }
         rememberTheme();
-        router.push(`/writing?prompt=${result.id}`);
+        openCreated(`/writing?prompt=${result.id}`);
         setOpen(false);
         router.refresh();
         return;
@@ -803,7 +851,7 @@ export default function LessonCreator() {
           return;
         }
         rememberTheme();
-        router.push(`/speaking?mode=lesson&promptId=${result.id}`);
+        openCreated(`/speaking?mode=lesson&promptId=${result.id}`);
         setOpen(false);
         router.refresh();
         return;
@@ -821,7 +869,7 @@ export default function LessonCreator() {
       } else id = await ingest();
       if (!id) return;
       rememberTheme();
-      router.push(`/study/${id}?mode=${skill}`);
+      openCreated(`/study/${id}?mode=${skill}`);
       setOpen(false);
       router.refresh();
     } catch (cause) {

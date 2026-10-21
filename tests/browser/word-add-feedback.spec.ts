@@ -1,0 +1,231 @@
+import { test, expect } from "@playwright/test";
+
+test("adding multiple words leaves reading free and exposes queue status, retry, cancellation and dismissal", async ({
+  page,
+}) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "gemini", configured: true }] }),
+  );
+  await page.route("**/api/practice?**", (route) =>
+    route.fulfill({
+      json: { savedCount: 0, dueCount: 0, active: null, history: { total: 0 } },
+    }),
+  );
+  await page.route("**/api/vocabulary/search?**", (route) =>
+    route.fulfill({ json: { word: null, matches: [] } }),
+  );
+  const activity = {
+    id: "queue-mission",
+    skill: "reading",
+    title: "Une visite au musée",
+    minutes: 20,
+    learningStage: "discovery",
+  };
+  await page.route("**/api/scheduled-activities**", (route) =>
+    route.fulfill({
+      json: {
+        task: { scheduleId: "queue-test", activity },
+        resources: null,
+        history: [],
+        attempt: {
+          id: "queue-attempt",
+          scheduleId: "queue-test",
+          activityId: "queue-mission",
+          revision: 0,
+          feedback: null,
+          writingPrompt: null,
+          submissions: [],
+          activity,
+          status: "in_progress",
+          responses: {},
+          exercise: {
+            format: "reading",
+            title: "Une visite",
+            instructions: "Lisez le texte.",
+            passages: [
+              {
+                title: "Texte A",
+                text: "Karim juge la visite du musée intéressante.",
+              },
+            ],
+            questions: [
+              {
+                id: "q1",
+                question: "Quel lieu visitent-ils ?",
+                practiceFormat: "choice",
+                responseType: "choice",
+                options: ["Le musée", "Le théâtre"],
+              },
+            ],
+            hints: [],
+          },
+        },
+      },
+    }),
+  );
+  type Job = {
+    id: string;
+    word: string;
+    status: string;
+    createdAt: string;
+    error?: string;
+    saved?: { id: string; french: string };
+  };
+  let jobs: Job[] = [];
+  let stopped = false;
+  const settings = { paused: false, autoClose: false };
+  await page.route("**/api/vocabulary/queue", (route) => {
+    const body = route.request().postDataJSON();
+    const job = {
+      id: `job-${jobs.length}`,
+      word: body.query,
+      status: jobs.length ? "queued" : "processing",
+      createdAt: new Date().toISOString(),
+    };
+    jobs.push(job);
+    return route.fulfill({ json: { job } });
+  });
+  await page.route("**/api/ai/queue", (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON();
+      if (body.action === "auto_close") settings.autoClose = body.enabled;
+      else {
+        const affected = jobs.filter((job) => !body.id || job.id === body.id);
+        for (const job of affected) {
+          if (body.action === "retry") {
+            job.status = "processing";
+            delete job.error;
+          } else if (body.action === "stop") {
+            stopped = true;
+            job.status = "stopped";
+          } else if (body.action === "pause") job.status = "paused";
+          else if (body.action === "resume") job.status = "queued";
+        }
+        if (!body.id && ["pause", "resume"].includes(body.action))
+          settings.paused = body.action === "pause";
+        if (body.action === "delete")
+          jobs = jobs.filter((job) => body.id && job.id !== body.id);
+      }
+    }
+    return route.fulfill({
+      json: {
+        words: jobs,
+        jobs: jobs
+          .filter((word) => word.status === "processing")
+          .map((word) => ({
+            id: `ai-${word.id}`,
+            owner: word.id,
+            label: "Fiche",
+            status: "processing",
+            model: "test-model",
+            createdAt: word.createdAt,
+          })),
+        settings,
+      },
+    });
+  });
+  await page.goto(
+    "/flashcards?tab=activities&schedule=queue-test&activity=queue-mission",
+  );
+  for (const word of ["juge", "visite", "musée"]) {
+    await page
+      .locator(".interactive-word", { hasText: new RegExp(`^${word}$`) })
+      .first()
+      .click();
+    const menu = page.getByRole("dialog", {
+      name: `Actions pour ${word}`,
+      exact: true,
+    });
+    await menu.getByRole("button", { name: "Ajouter à ma collection" }).click();
+    await expect(menu).toHaveCount(0);
+  }
+  const queue = page.getByRole("region", {
+    name: "File des générations IA",
+  });
+  await expect(queue).toContainText("test-model");
+  await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
+  await queue
+    .getByRole("button", { name: "Actions pour juge", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Arrêter juge", exact: true })
+    .click();
+  expect(stopped).toBe(true);
+  await expect(queue).toContainText("juge");
+  await expect(queue).toContainText("visite");
+  await expect(queue).toContainText("musée");
+  await queue
+    .getByRole("button", { name: "Actions pour musée", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Retirer musée", exact: true })
+    .click();
+  await expect(queue.getByText("musée", { exact: true })).toHaveCount(0);
+  await queue.getByRole("button", { name: "Réduire la file" }).click();
+  await page.getByRole("button", { name: "A Le musée", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "A Le musée", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await queue.getByRole("button", { name: "Afficher la file" }).click();
+  jobs[0].status = "failed";
+  jobs[0].error = "La famille n’a pas pu être préparée.";
+  await expect(queue).toContainText("La famille n’a pas pu être préparée");
+  await queue
+    .getByRole("button", { name: "Réessayer juge", exact: true })
+    .click();
+  await expect(queue).not.toContainText("La famille n’a pas pu être préparée");
+  jobs[0].status = "completed";
+  jobs[0].saved = { id: "saved-judge", french: "juger" };
+  await expect(
+    queue.getByRole("link", { name: "Ouvrir juger" }),
+  ).toHaveAttribute("href", /open=saved-judge/);
+  await page.reload();
+  await expect(queue).toContainText("visite");
+  await expect(queue).toContainText("juger");
+  await queue
+    .getByRole("button", { name: "Actions de la file", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Tout mettre en pause", exact: true })
+    .click();
+  await expect(queue).toContainText("File en pause");
+  await queue
+    .getByRole("button", { name: "Actions de la file", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Tout reprendre", exact: true })
+    .click();
+  const autoClose = queue.getByRole("button", {
+    name: "Fermer automatiquement une fois terminé",
+  });
+  await autoClose.click();
+  await expect(autoClose).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(autoClose).toHaveAttribute("aria-pressed", "true");
+  await autoClose.click();
+  await queue.screenshot({
+    path: test.info().outputPath("word-queue-desktop.png"),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await queue.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  ).toBe(false);
+  await queue.screenshot({
+    path: test.info().outputPath("word-queue-mobile.png"),
+  });
+  await queue
+    .getByRole("button", { name: "Actions pour juger", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Retirer juger", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Actions pour visite", exact: true })
+    .click();
+  await queue
+    .getByRole("button", { name: "Retirer visite", exact: true })
+    .click();
+  await expect(queue).toHaveCount(0);
+});

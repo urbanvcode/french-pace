@@ -8,12 +8,17 @@
 }
 .headerActions {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
 }
 .headerActions .actions {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 10px;
   padding: 0;
   border: 0;
@@ -78,7 +83,7 @@
   flex-wrap: wrap;
   gap: 7px;
 }
-.focusChips span {
+.focusChips > span {
   padding: 5px 8px;
   font-size: 11px;
   color: var(--skill);
@@ -656,6 +661,9 @@
   line-height: 1.75;
 }
 .readingPassage h3 { margin: 8px 0 16px; }
+.passageHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.passageActions { display: flex; align-items: center; gap: 6px; }
+.passageActions svg { width: 18px; height: 18px; }
 .readingPassage p { margin: 0 0 14px; }
 .readingQuiz {
   display: grid;
@@ -701,6 +709,12 @@
   color: var(--skill);
 }
 .quizQuestion { border: 0; padding: 8px 0 4px; }
+.quizOptionRow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.quizOptionRow > :global(.revision-answer-option) { flex: 1; min-width: 0; grid-template-columns: 31px minmax(0, 1fr) auto; }
+.quizOptionRow > :global(.revision-answer-option.correct) { border: 1px solid var(--green); box-shadow: none; }
+.quizOptionRow > :global(.revision-answer-option.selected.wrong) { border: 1px solid #c98576; box-shadow: none; }
+.quizOptionRow > :global(.revision-answer-option.correct) > span { color: #fff; background: var(--green); }
+.quizOptionRow > :global(.practice-audio-control) { flex-shrink: 0; }
 .quizQuestion h4 {
   max-width: 920px;
   margin: 0 0 26px;
@@ -728,7 +742,13 @@
   line-height: 1.45;
 }
 .quizChoiceText { display: grid; gap: 5px; flex: 1; }
-.quizChoiceText small { color: var(--muted); font-size: 11px; font-weight: 650; }
+.quizPrompt.quizPrompt :global(.interactive-text-container) { display: inline; }
+.quizPrompt em { font-weight: 500; }
+.quizOptionContent { display: grid; gap: 4px; }
+.quizOptionContent :global(.interactive-text-container) { display: inline; }
+.quizOptionPair { display: block; line-height: 1.5; }
+.quizOptionContent em { font-style: normal; font-weight: 650; }
+.quizStatusIcon { flex-shrink: 0; margin-left: auto; }
 .quizLetter {
   display: grid;
   place-items: center;
@@ -823,3 +843,23 @@
     padding: 18px;
   }
 }
+.loadingPopup { display: grid; justify-items: center; gap: 16px; padding: 24px 12px; text-align: center; }
+.loadingPopup > svg { color: var(--muted); }
+.loadingPopup p { margin: 0; line-height: 1.6; }
+.loadingPopup small { color: var(--muted); }
+.loadingTrack { width: 100%; height: 5px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.loadingTrack span { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--muted); animation: activityLoading 1.5s ease-in-out infinite alternate; }
+@keyframes activityLoading { from { transform: translateX(0); } to { transform: translateX(185%); } }
+@media (prefers-reduced-motion: reduce) { .loadingTrack span { animation: none; width: 100%; } }
+.activityIntro { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+.activityIntro .heading { border: 0; background: transparent; }
+.introBrief { margin: 0 24px; padding: 22px 0 24px; border-top: 1px solid var(--line); }
+.helpDetails { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.helpDetails summary { padding: 14px 16px; font-weight: 600; color: var(--ink); list-style: none; }
+.helpDetails summary::-webkit-details-marker { display: none; }
+.helpChevron { margin-left: auto; }
+.helpDetails[open] .helpChevron { transform: rotate(180deg); }
+.helpDetails ul { padding: 0 16px 16px; margin: 0; list-style: none; gap: 0; }
+.helpDetails li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
+.hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: 11px; }
+.stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: 12px; line-height: 1.4; }

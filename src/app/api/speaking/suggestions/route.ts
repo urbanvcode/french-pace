@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
@@ -45,7 +46,7 @@ const topicIdeasSchema = z.object({
     .length(6),
 });
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = z
       .object({
@@ -234,3 +235,5 @@ Réponds UNIQUEMENT en JSON valide avec cette structure :
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Expression orale", queuedPOST);

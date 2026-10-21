@@ -1,5 +1,7 @@
 "use client";
 
+import { frenchPronunciationVoice, normalizeSpeechText, speechInputText } from "./speech-text";
+
 export type AudioEngine =
   | "chatterbox"
   | "kokoro"
@@ -95,17 +97,17 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
     name: "Vivienne Studio",
     gender: "female",
     accent: "France (Studio)",
-    description: "Qualité Microsoft Studio • Expressive et chaleureuse",
+    description: "Expressive pour les textes • Mots courts lus en français par Denise",
     engine: "edge",
-    recommended: true,
   },
   {
     id: "fr-FR-RemyMultilingualNeural",
     name: "Rémy Studio",
     gender: "male",
     accent: "France (Studio)",
-    description: "Qualité Microsoft Studio • Voix masculine dynamique",
+    description: "Voix masculine pour les textes • Mots courts lus en français par Henri",
     engine: "edge",
+    recommended: true,
   },
   {
     id: "fr-FR-DeniseNeural",
@@ -164,8 +166,8 @@ export const SPEED_OPTIONS = [
 ];
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
-  engine: "piper",
-  voice: "fr_FR-siwis-medium",
+  engine: "edge",
+  voice: "fr-FR-RemyMultilingualNeural",
   speed: 1.0,
   device: "auto",
   exaggeration: 0.5,
@@ -397,6 +399,7 @@ export function resolveLanguageVoice(
   engine: AudioEngine,
   voiceId: string,
   language = "fr",
+  text = "",
 ): { engine: AudioEngine; voice: string } {
   const voice = AVAILABLE_VOICES.find((item) => item.id === voiceId);
   const languageCode = language.toLowerCase().split(/[-_]/)[0];
@@ -408,7 +411,7 @@ export function resolveLanguageVoice(
   };
 
   if (voice && voice.engine === engine && isVoiceForLanguage(voice))
-    return { engine, voice: voice.id };
+    return { engine, voice: engine === "edge" ? frenchPronunciationVoice(voice.id, text, language) : voice.id };
 
   const sameEngineVoice = AVAILABLE_VOICES.filter(
     (item) => item.engine === engine && isVoiceForLanguage(item),
@@ -512,7 +515,7 @@ export function buildAudioUrl(
   const cfgWeight = custom?.cfgWeight ?? current.cfgWeight ?? 0.5;
 
   const params = new URLSearchParams({
-    text: text.trim(),
+    text: speechInputText(text, custom?.language || "fr"),
     engine,
     voice,
     speed: String(speed),
@@ -648,7 +651,7 @@ export async function playFrenchAudio(
   text: string,
   options?: PlayAudioOptions,
 ): Promise<HTMLAudioElement> {
-  const clean = text.trim();
+  const clean = normalizeSpeechText(text);
   if (!clean) throw new Error("Empty text provided to playFrenchAudio");
   if (examAudioLocks.size) {
     return new Promise<HTMLAudioElement>((resolve, reject) => {
@@ -669,6 +672,7 @@ export async function playFrenchAudio(
     requestedEngine,
     requestedVoice,
     requestedLanguage,
+    clean,
   );
   let activeEngine = resolvedVoice.engine;
   const activeVoice = resolvedVoice.voice;
@@ -894,7 +898,7 @@ export async function playFrenchAudio(
         typeof window !== "undefined" &&
         "speechSynthesis" in window
       ) {
-        const u = new SpeechSynthesisUtterance(clean);
+        const u = new SpeechSynthesisUtterance(speechInputText(clean, requestedLanguage));
         u.lang = requestedLanguage.toLowerCase().startsWith("fr")
           ? "fr-FR"
           : requestedLanguage;
@@ -923,7 +927,9 @@ export async function playFrenchAudio(
 
     const startPlayback = async () => {
       try {
-        const response = await fetch(url);
+        // Recheck the requested engine after a repair; old browser entries may
+        // contain fallback audio. Successful audio is still cached on disk.
+        const response = await fetch(url, { cache: "no-store" });
         if (!response.ok) {
           let detail = `${activeEngine.toUpperCase()} speech service failed (${response.status}).`;
           try {

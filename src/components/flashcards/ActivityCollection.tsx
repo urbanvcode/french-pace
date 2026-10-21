@@ -30,10 +30,14 @@ import {
   GraduationCap,
   FileCheck2,
   BookOpenText,
+  Trash2,
+  Plus,
 } from "lucide-react";
 import { ErrorMessage } from "@/components/ui";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ActivityFilterSelect from "./ActivityFilterSelect";
+import OnDemandActivity from "./OnDemandActivity";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import StageLabel, { stageIcons } from "@/components/schedule/StageLabel";
 import { stageLabels } from "@/lib/schedule/engine";
@@ -52,6 +56,7 @@ import { studentActivityCopy } from "@/lib/schedule/student-copy";
 import s from "./ActivityCollection.module.css";
 
 type Task = {
+  custom?: boolean;
   scheduleId: string;
   scheduleTitle?: string;
   dateKey: string;
@@ -71,7 +76,7 @@ const statusLabels: Record<string, string> = {
   planned: "Planifiée",
 };
 const ranges = [
-  { id: "due", label: "Aujourd’hui et à rattraper", icon: CalendarClock },
+  { id: "due", label: "Activités d’aujourd’hui", icon: CalendarClock },
   { id: "overdue", label: "Activités manquées et non terminées", icon: CalendarX2 },
   { id: "future", label: "À venir", icon: CalendarDays },
   { id: "done", label: "Validées", icon: CheckCheck },
@@ -87,11 +92,14 @@ const competencies = [
 export default function ActivityCollection({
   tasks,
   onToggle,
+  onDelete,
 }: {
   tasks: Task[];
   onToggle: (task: Task) => Promise<void>;
+  onDelete: (task: Task) => Promise<void>;
 }) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [view, setView] = useState<"cards" | "list">("cards");
   const [range, setRange] = useState("due"),
     [skill, setSkill] = useState("all"),
@@ -150,7 +158,7 @@ export default function ActivityCollection({
         (range === "done" && t.activity.checked) ||
         (range === "overdue" && t.dateKey < today && !t.activity.checked) ||
         (range === "future" && t.dateKey > today && !t.activity.checked) ||
-        (range === "due" && t.dateKey <= today && !t.activity.checked)) &&
+        (range === "due" && t.dateKey === today && !t.activity.checked)) &&
       (!stage || t.activity.learningStage === stage) &&
       (!level || t.activity.cefrLevel === level) &&
       (!status || state(t) === status) &&
@@ -295,11 +303,17 @@ export default function ActivityCollection({
             <Check size={18} />
           )}
         </TooltipButton>
+        {task.custom && <TooltipButton className={s.icon} tooltip="Supprimer l’activité personnalisée" aria-label={`Supprimer l’activité personnalisée : ${title}`} disabled={pending !== null} onClick={async () => {
+          if (!await confirm({ title: "Supprimer cette activité ?", message: "Cette activité personnalisée, ses réponses et ses corrections seront supprimées.", confirmLabel: "Supprimer", destructive: true })) return;
+          setPending(`${task.scheduleId}:${task.activity.id}`); setError("");
+          try { await onDelete(task); } catch (cause) { setError(cause instanceof Error ? cause.message : "Suppression impossible."); } finally { setPending(null); }
+        }}><Trash2 size={17} /></TooltipButton>}
       </div>
     );
   }
   return (
     <section className={s.collection} aria-label="Activités planifiées">
+      {confirmDialog}
       <ErrorMessage message={error} />
       <header className={s.heading}>
         <div>
@@ -320,6 +334,7 @@ export default function ActivityCollection({
           >
             <CalendarDays size={19} />
           </TooltipButton>
+          <OnDemandActivity buttonClass={s.icon} />
         </div>
       </header>
       <div className={s.toolbar}>
@@ -401,16 +416,15 @@ export default function ActivityCollection({
           >
             <SlidersHorizontal size={19} />
           </TooltipButton>
-          {hasFilters && (
             <TooltipButton
               className={s.icon}
               tooltip="Réinitialiser les filtres"
               aria-label="Réinitialiser les filtres"
+              disabled={!hasFilters}
               onClick={reset}
             >
               <RotateCcw size={18} />
             </TooltipButton>
-          )}
           <div className={s.iconGroup} role="group" aria-label="Affichage">
             <TooltipButton
               className={s.icon}
@@ -558,7 +572,7 @@ export default function ActivityCollection({
             return (
               <article
                 key={`${t.scheduleId}:${a.id}`}
-                className={s.activityCard}
+                className={`${s.activityCard} ${t.custom ? s.customCard : ""}`}
                 style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
                 onClick={(e) => {
                   if (
@@ -581,12 +595,15 @@ export default function ActivityCollection({
                     </span>
                     <small>{a.cefrLevel || "Français général"}</small>
                   </div>
+                  <div className={s.cardLabels}>
+                  {t.custom && <span className={`${s.status} ${s.customIcon}`} role="img" aria-label="Activité à la demande" title="Activité à la demande"><Plus size={12} aria-hidden="true" /></span>}
                   <span
                     className={`${s.status} ${state(t) === "done" ? s.done : ""}`}
                   >
                     {state(t) === "done" && <Check size={12} />}
                     {statusLabels[state(t)]}
                   </span>
+                  </div>
                 </div>
                 <h3>
                   <Link href={scheduledActivityLink(a, t.scheduleId)!}>
@@ -697,6 +714,7 @@ export default function ActivityCollection({
                 return (
                   <tr
                     key={`${t.scheduleId}:${a.id}`}
+                    className={t.custom ? s.customRow : undefined}
                     style={
                       { "--skill": skillColorFor(a.skill) } as CSSProperties
                     }

@@ -224,8 +224,9 @@ def run_piper(text: str, voice: str, speed: float, output_path: str, device: str
         raise RuntimeError(f"Piper failed to produce audio: {err_msg}")
 
 
-def run_edge(text: str, voice: str, speed: float, output_path: str):
+def run_edge(text: str, voice: str, speed: float, output_path: str, language: str = "fr"):
     import edge_tts
+    import edge_tts.communicate as edge_communicate
 
     edge_voice = voice if voice and "Neural" in voice else "fr-FR-VivienneMultilingualNeural"
 
@@ -237,7 +238,17 @@ def run_edge(text: str, voice: str, speed: float, output_path: str):
         communicate = edge_tts.Communicate(text, edge_voice, rate=rate_str)
         await communicate.save(output_path)
 
-    asyncio.run(_synth())
+    # edge-tts defaults the SSML document to en-US even for French voices.
+    # Keep its supported single-voice/prosody structure but declare French.
+    original_ssml = edge_communicate.mkssml
+    locale = "fr-FR" if language.lower().startswith("fr") else "-".join(edge_voice.split("-")[:2])
+    def localized_ssml(config, escaped_text):
+        return original_ssml(config, escaped_text).replace("xml:lang='en-US'", f"xml:lang='{locale}'", 1)
+    edge_communicate.mkssml = localized_ssml
+    try:
+        asyncio.run(_synth())
+    finally:
+        edge_communicate.mkssml = original_ssml
     if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
         raise RuntimeError("Edge-TTS failed to produce audio.")
 
@@ -290,7 +301,7 @@ def main():
         elif args.engine == "piper":
             run_piper(text, args.voice, args.speed, args.output, args.device)
         elif args.engine == "edge":
-            run_edge(text, args.voice, args.speed, args.output)
+            run_edge(text, args.voice, args.speed, args.output, args.language)
         elif args.engine in ("qwen-0.6b", "qwen-1.7b"):
             run_qwen(text, args.voice, args.speed, args.output, args.device, args.engine)
         else:

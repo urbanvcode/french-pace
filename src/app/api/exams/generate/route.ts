@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -25,7 +26,9 @@ export const maxDuration = 300;
 async function generate(provider: Provider, prompt: string): Promise<string> {
   let request = prompt;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const response = await generateRaw(provider, request, { task: "study-content" });
+    const response = await generateRaw(provider, request, {
+      task: "study-content",
+    });
     try {
       parseJson(response);
       return response;
@@ -36,7 +39,7 @@ async function generate(provider: Provider, prompt: string): Promise<string> {
   }
   throw new Error("Invalid AI response.");
 }
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -418,3 +421,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Préparation à l’examen", queuedPOST);

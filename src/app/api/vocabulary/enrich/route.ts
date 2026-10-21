@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { providers } from "@/lib/ai/client";
@@ -8,7 +9,7 @@ import {
   validateComplete,
   CARD_CONTENT_VERSION,
 } from "@/lib/vocabulary-cards";
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const b = z
       .object({
@@ -73,3 +74,5 @@ export async function POST(req: Request) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Vocabulaire", queuedPOST);

@@ -1,4 +1,5 @@
 "use client";
+import QuotedText from "@/components/ui/QuotedText";
 
 import {
   forwardRef,
@@ -114,7 +115,7 @@ const TooltipButton = forwardRef<
             popover="manual"
             className={s.tooltip}
           >
-            {tooltip}
+            <QuotedText text={tooltip} />
           </div>,
           button.current?.closest("dialog[open]") || document.body,
         )}

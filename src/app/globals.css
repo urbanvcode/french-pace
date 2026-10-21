@@ -52127,3 +52127,6 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
   padding: 2px 8px 2px 12px;
   white-space: nowrap;
 }
+
+/* Quoted learning terms use semantic emphasis rather than visible delimiters. */
+.inline-quoted-term { font-weight: 650; color: inherit; }

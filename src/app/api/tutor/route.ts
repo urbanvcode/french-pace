@@ -1,10 +1,11 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
-export async function POST(request: Request) {
+async function queuedPOST(request: Request) {
   try {
     const body = z
       .object({
@@ -12,7 +13,9 @@ export async function POST(request: Request) {
         level: z.enum(CEFR_LEVELS).optional().default("B1"),
         immersion: z.boolean().optional().default(true),
         compact: z.boolean().optional().default(false),
-        task: z.enum(["tutor", "grammar-analysis", "simple-examples", "translation"]).default("tutor"),
+        task: z
+          .enum(["tutor", "grammar-analysis", "simple-examples", "translation"])
+          .default("tutor"),
         image: z
           .object({
             mimeType: z.string().trim().min(3),
@@ -24,7 +27,7 @@ export async function POST(request: Request) {
             z.object({
               role: z.enum(["user", "assistant"]),
               text: z.string().trim().min(1).max(32000),
-            })
+            }),
           )
           .min(1)
           .max(16),
@@ -46,10 +49,15 @@ export async function POST(request: Request) {
       ? `\nIMAGE / CAPTURE D'ÉCRAN JOINTE : L'apprenant a joint une capture d'écran ou une image à son message. Analyse attentivement son contenu visuel (texte français, exercice, document ou manuscrit), retranscris ou corrige les éléments pertinents, et réponds précisément à sa demande en t'appuyant sur l'image.`
       : "";
 
-    if(body.compact){
-      const compactPrompt=`Tu es le mini-tuteur contextuel de FrenchPrep. Réponds en français, de façon immédiate et utile, en 90 mots maximum. Une réponse doit tenir dans une petite fenêtre. Ne reproduis pas le long protocole du tuteur complet. Utilise au maximum trois blocs courts parmi : **Réponse**, **Correction**, **Exemple**, **À retenir**. Corrige seulement si cela aide directement. Pas de séparateurs --- et pas de préambule. Une liste ne doit pas dépasser trois éléments. Si la demande porte sur un mot, donne le sens en une phrase, un exemple naturel et un piège. Niveau d'explication : ${body.level}.${imageInstruction}\n\nConversation :\n${conversationHistory}\n\nRéponds maintenant avec du Markdown propre.`;
-      const answer=await generate(body.provider,compactPrompt,{json:false, image: body.image ? { mimeType: body.image.mimeType, data: body.image.base64 } : undefined });
-      return Response.json({answer:answer.trim()});
+    if (body.compact) {
+      const compactPrompt = `Tu es le mini-tuteur contextuel de FrenchPrep. Réponds en français, de façon immédiate et utile, en 90 mots maximum. Une réponse doit tenir dans une petite fenêtre. Ne reproduis pas le long protocole du tuteur complet. Utilise au maximum trois blocs courts parmi : **Réponse**, **Correction**, **Exemple**, **À retenir**. Corrige seulement si cela aide directement. Pas de séparateurs --- et pas de préambule. Une liste ne doit pas dépasser trois éléments. Si la demande porte sur un mot, donne le sens en une phrase, un exemple naturel et un piège. Niveau d'explication : ${body.level}.${imageInstruction}\n\nConversation :\n${conversationHistory}\n\nRéponds maintenant avec du Markdown propre.`;
+      const answer = await generate(body.provider, compactPrompt, {
+        json: false,
+        image: body.image
+          ? { mimeType: body.image.mimeType, data: body.image.base64 }
+          : undefined,
+      });
+      return Response.json({ answer: answer.trim() });
     }
 
     const prompt = `Tu agis EXCLUSIVEMENT en tant que tuteur d'élite de langue française, spécialisé dans l'accompagnement pédagogique et la préparation linguistique.
@@ -73,10 +81,10 @@ RÈGLES DE RÉPONSE ET DE FORMATAGE STRICTES (À RESPECTER SANS FAUTE) :
 [Traduis le message anglais de l'apprenant en un français naturel, idiomatique et élégant adapté au niveau visé]
 
 - Ensuite, fournis ta réponse pédagogique et conversationnelle. ${
-  body.immersion
-    ? "Rédige l'intégralité de ton explication et de ta conversation EXCLUSIVEMENT en français (immersion 100% français, sans aucun mot d'anglais)."
-    : "Rédige l'échange principalement en français, mais intègre l'anglais pour les explications grammaticales complexes, les décompositions de concepts ou les définitions de vocabulaire (vise une proportion d'environ 75% français / 25% anglais)."
-}
+      body.immersion
+        ? "Rédige l'intégralité de ton explication et de ta conversation EXCLUSIVEMENT en français (immersion 100% français, sans aucun mot d'anglais)."
+        : "Rédige l'échange principalement en français, mais intègre l'anglais pour les explications grammaticales complexes, les décompositions de concepts ou les définitions de vocabulaire (vise une proportion d'environ 75% français / 25% anglais)."
+    }
 
 3. SI LE MESSAGE DE L'APPRENANT EST EN FRANÇAIS :
 - Tu DOIS IMPÉRATIVEMENT commencer ta réponse par cet en-tête exact et cette section :
@@ -84,10 +92,10 @@ RÈGLES DE RÉPONSE ET DE FORMATAGE STRICTES (À RESPECTER SANS FAUTE) :
 [Analyse rigoureusement le texte de l'apprenant. Identifie, corrige et explique brièvement mais clairement chaque erreur de grammaire, d'orthographe, de syntaxe, d'accord ou de choix de mot. Si le français de l'apprenant est irréprochable et ne contient aucune erreur, écris exactement : "Félicitations, aucune erreur !"]
 
 - Ensuite, fournis ta réponse conversationnelle naturelle EXCLUSIVEMENT en français. ${
-  body.immersion
-    ? "(100% en français sans exception)."
-    : "(N'utilise l'anglais qu'avec une parcimonie extrême — moins de 10% — et seulement si nécessaire pour élucider une règle grammaticale subtile)."
-}
+      body.immersion
+        ? "(100% en français sans exception)."
+        : "(N'utilise l'anglais qu'avec une parcimonie extrême — moins de 10% — et seulement si nécessaire pour élucider une règle grammaticale subtile)."
+    }
 
 DIRECTIVES PÉDAGOGIQUES ET STRUCTURATION PAR DOMAINE :
 - Ton : Encourageant, stimulant intellectuellement, immersif, élégant et rigoureux.
@@ -160,7 +168,9 @@ Fournis maintenant ta réponse pédagogique selon ces directives :`;
     let answer = await generate(body.provider, prompt, {
       json: false,
       task: body.task,
-      image: body.image ? { mimeType: body.image.mimeType, data: body.image.base64 } : undefined,
+      image: body.image
+        ? { mimeType: body.image.mimeType, data: body.image.base64 }
+        : undefined,
     });
     try {
       const parsed = JSON.parse(answer);
@@ -177,3 +187,5 @@ Fournis maintenant ta réponse pédagogique selon ces directives :`;
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Tuteur", queuedPOST);

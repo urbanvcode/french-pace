@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -104,7 +105,7 @@ const request = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   try {
     const body = request.parse(await jsonBody(req));
     if (body.action === "generate") {
@@ -205,7 +206,12 @@ export async function POST(req: Request) {
       if (body.provider === "manual" && !body.response)
         return Response.json({ prompt: fullPrompt });
       const item = exercise.parse(
-        parseJson(body.response ?? (await generate(body.provider, fullPrompt, { task: "study-content" }))),
+        parseJson(
+          body.response ??
+            (await generate(body.provider, fullPrompt, {
+              task: "study-content",
+            })),
+        ),
       );
       if (
         [
@@ -334,10 +340,15 @@ export async function POST(req: Request) {
       return Response.json({ prompt });
     return Response.json({
       correction: correction.parse(
-        parseJson(body.response ?? (await generate(body.provider, prompt, { task: "study-content" }))),
+        parseJson(
+          body.response ??
+            (await generate(body.provider, prompt, { task: "study-content" })),
+        ),
       ),
     });
   } catch (error) {
     return failure(error);
   }
 }
+
+export const POST = withAIQueue("Vocabulaire", queuedPOST);

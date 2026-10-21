@@ -1,4 +1,5 @@
 "use client";
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useState } from "react";
 import { BookOpen, Info, Languages } from "lucide-react";
 import type { AssistContent } from "@/lib/writing/assistance";
@@ -21,7 +22,7 @@ export default function WritingExample({
   const label = annotated
     ? "Masquer les repères linguistiques"
     : "Afficher les repères linguistiques";
-  return (
+  return formatQuotedNodes(
     <div className={s.learningDeck}>
       <div className={s.exampleControls}>
         <div>
@@ -156,6 +157,6 @@ export default function WritingExample({
           )}
         </>
       )}
-    </div>
+    </div>,
   );
 }

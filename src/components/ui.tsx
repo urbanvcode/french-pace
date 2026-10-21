@@ -1,4 +1,5 @@
 "use client";
+import QuotedText from "@/components/ui/QuotedText";
 
 import { serviceError } from "@/lib/service-error";
 import VisualSelect from "@/components/ui/VisualSelect";
@@ -155,7 +156,7 @@ export function ManualExchange({
 export function ErrorMessage({ message }: { message: string }) {
   return message ? (
     <div role="alert" className="error">
-      {message}
+      <QuotedText text={message} />
     </div>
   ) : null;
 }

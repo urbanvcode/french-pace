@@ -123,6 +123,22 @@ export function sanitizeWordInput(raw: any): any {
     w.wordFamily = [];
   }
   if (!Array.isArray(w.wordFamilyRelations)) w.wordFamilyRelations = [];
+  else w.wordFamilyRelations = w.wordFamilyRelations.map((relation: unknown) => {
+    if (!relation || typeof relation !== "object" || Array.isArray(relation)) return relation;
+    const entry = relation as Record<string, unknown>;
+    if (typeof entry.relationType !== "string") return relation;
+    const label = entry.relationType.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const aliases: Record<string, string> = {
+      nominalization: "nominalisation", noun: "nominalisation", nom_derive: "nominalisation",
+      adjective: "adjectif_derive", adjectival: "adjectif_derive", adjectif: "adjectif_derive", derived_adjective: "adjectif_derive",
+      adverb: "adverbe_derive", adverbial: "adverbe_derive", adverbe: "adverbe_derive", derived_adverb: "adverbe_derive",
+      feminine: "forme_feminine", feminin: "forme_feminine", masculine: "forme_masculine", masculin: "forme_masculine",
+    };
+    const canonical = aliases[label] || label;
+    const allowed = ["nominalisation", "adjectif_derive", "adverbe_derive", "forme_feminine", "forme_masculine", "related"];
+    // Unknown derivation labels must not block an otherwise valid whole entry.
+    return { ...entry, relationType: allowed.includes(canonical) ? canonical : "related" };
+  });
   if (!Array.isArray(w.inflections)) w.inflections = [];
 
   // Examples
@@ -487,6 +503,7 @@ export async function saveDailyWords(
   theme: string,
   count: number,
   input: unknown,
+  reuseExisting = false,
 ) {
   const parsed = dailyWordsSchema.parse(input);
   const words = parsed.words.map((word) =>
@@ -505,18 +522,24 @@ export async function saveDailyWords(
     const existing = await tx.dailyWordSet.findUnique({ where: { dateKey } });
     if (existing) return existing;
     const known = await tx.vocabularyItem.findMany({
-      select: { french: true },
+      select: { id: true, french: true },
     });
     const duplicates = findDuplicateVocabularyWords(
       words.map((word) => word.french),
       known.map((word) => word.french),
     );
-    if (duplicates.length)
+    if (duplicates.length && !reuseExisting)
       throw new Error(
         `Ces mots existent déjà dans votre dictionnaire : ${duplicates.join(", ")}. Générez une nouvelle proposition.`,
       );
     const ids: string[] = [];
     for (const w of words) {
+      const existingWord = reuseExisting && known.find((item) => findDuplicateVocabularyWords([w.french], [item.french]).length > 0);
+      if (existingWord) {
+        await tx.vocabularyItem.update({ where: { id: existingWord.id }, data: { saved: true } });
+        ids.push(existingWord.id);
+        continue;
+      }
       const relationSectionsComplete =
         (w.synonyms.length > 0 || !!w.synonymsNote.trim()) &&
         (w.antonyms.length > 0 || !!w.antonymsNote.trim());

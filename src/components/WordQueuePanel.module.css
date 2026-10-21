@@ -1,0 +1,245 @@
+.dock.dock {
+  display: block;
+  padding: 0;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+.queue {
+  min-width: 0;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+}
+.header > svg {
+  flex-shrink: 0;
+  color: #bd607f;
+}
+.header > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.header strong {
+  font-size: 12px;
+}
+.header small,
+.copy small {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.queue button,
+.queue a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.queue button:disabled {
+  opacity: 0.4;
+}
+.groups {
+  max-height: min(45dvh, 340px);
+  overflow: auto;
+}
+.group + .group {
+  border-top: 1px solid var(--line);
+}
+.groupTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 12px 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.groupTitle span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.state {
+  color: #bd607f;
+  flex-shrink: 0;
+}
+.copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.copy strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.error {
+  font-size: 11px;
+  color: var(--danger) !important;
+  padding: 0 12px;
+}
+.copy .error {
+  padding: 0;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.footer small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.footer button {
+  font-size: 10px;
+}
+.manual {
+  padding: 12px;
+  max-height: 40dvh;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.copy .engineDetail {
+  font-size: 9px;
+  opacity: 0.8;
+}
+.queue .stop {
+  color: var(--danger);
+}
+.queue .stop:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.queue button,
+.queue a {
+  border-color: transparent;
+}
+.queue button:hover,
+.queue a:hover {
+  background: var(--surface, color-mix(in srgb, var(--ink) 6%, transparent));
+}
+.queue button:focus-visible,
+.queue a:focus-visible {
+  outline: 2px solid #bd607f;
+  outline-offset: 1px;
+}
+.queue .selected {
+  color: #bd607f;
+  background: color-mix(in srgb, #bd607f 12%, transparent);
+}
+.row {
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+.header {
+  padding: 11px 12px;
+  gap: 7px;
+}
+.header > span {
+  gap: 2px;
+}
+.copy {
+  gap: 2px;
+}
+.copy .error {
+  font-size: 10px;
+  line-height: 1.4;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.menu,
+.rowMenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  animation: queue-menu-in 120ms ease-out;
+}
+.menu {
+  margin: 0 12px 8px;
+}
+.rowMenu {
+  flex-basis: 100%;
+  margin-left: 25px;
+  justify-content: flex-start;
+}
+.menu button,
+.rowMenu button {
+  font-size: 11px;
+  padding: 8px 9px;
+  justify-content: flex-start;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.failed {
+  color: var(--danger);
+}
+@keyframes queue-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .rowMenu {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .header {
+    gap: 4px;
+    padding: 9px;
+  }
+  .header > svg {
+    width: 16px;
+  }
+}
+
+.rowMenu button {
+  flex: 1 1 auto;
+}
+.queue button:disabled {
+  cursor: not-allowed;
+}

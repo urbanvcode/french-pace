@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import s from "./ExerciseStudio.module.css";
 import VisualOptions from "@/components/ui/VisualOptions";
@@ -323,7 +325,7 @@ export default function ExerciseStudio({
       parts.push(<InteractiveText key="tail" text={value.slice(cursor)} />);
     return parts;
   }
-  return (
+  return formatQuotedNodes((
     <div className="exercise-studio stack">
       <div className="exercise-summary">
         <span>
@@ -814,5 +816,5 @@ export default function ExerciseStudio({
       )}
       <ErrorMessage message={error} />
     </div>
-  );
+  ));
 }

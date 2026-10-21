@@ -1,4 +1,9 @@
 "use client";
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import { frenchFunctionGloss } from "@/lib/french-function-gloss";
+import WordContextHelp from "./WordContextHelp";
+import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
+import { frenchQuantity, splitFrenchQuantities } from "@/lib/french-quantities";
 import {
   cleanLexicalText,
   commonFrenchExpressions,
@@ -225,11 +230,31 @@ export default function InteractiveText({
         }
       : null;
   };
-  async function lookupWord(word: string, context: string) {
+  async function lookupWord(word: string, context: string, fresh = false) {
+    const quantity = language === "fr" ? frenchQuantity(word) : null;
+    if (quantity)
+      return {
+        word: {
+          french: quantity.spoken,
+          english: quantity.spoken,
+          definitionFrench: quantity.label,
+        },
+        matches: [],
+        formAnalysis: null,
+        contextualWord: null,
+      };
     if (language === "en") {
-      const result = await fetch(
-        `/api/text-analysis/word?${new URLSearchParams({ word, language })}`,
-      ).then((r) => r.json());
+      const result = await cachedHoverLookup(
+        hoverLookupKey(language, word, context),
+        async () => {
+          const response = await fetch(
+            `/api/text-analysis/word?${new URLSearchParams({ word, language })}`,
+          );
+          if (!response.ok) throw new Error("Recherche indisponible.");
+          return response.json();
+        },
+        fresh,
+      );
       return {
         word: result.gloss
           ? {
@@ -254,9 +279,17 @@ export default function InteractiveText({
         formAnalysis: null,
         contextualWord: hint,
       };
-    return fetch(
-      `/api/vocabulary/search?${new URLSearchParams({ query: word, context: context.slice(0, 1200) })}`,
-    ).then((r) => r.json());
+    return cachedHoverLookup(
+      hoverLookupKey(language, word, context),
+      async () => {
+        const response = await fetch(
+          `/api/vocabulary/search?${new URLSearchParams({ query: word, context: context.slice(0, 1200), ...(fresh ? { fresh: "1" } : {}) })}`,
+        );
+        if (!response.ok) throw new Error("Recherche indisponible.");
+        return response.json();
+      },
+      fresh,
+    );
   }
 
   const instanceId = useId();
@@ -267,6 +300,8 @@ export default function InteractiveText({
     y: number;
     context?: string;
   } | null>(null);
+  const menuQuantity =
+    menu && language === "fr" ? frenchQuantity(menu.word) : null;
   const [meaning, setMeaning] = useState<{
     id?: string;
     french?: string;
@@ -451,6 +486,33 @@ export default function InteractiveText({
       ];
     hoverTimeoutRef.current = setTimeout(async () => {
       if (hoverVersion.current !== version) return;
+      const number = language === "fr" ? frenchQuantity(word) : null;
+      if (number) {
+        setHoverTooltip({
+          word,
+          ...position,
+          canonical: number.text,
+          translation: number.spoken,
+          contextLabel: number.label,
+          loading: false,
+        });
+        return;
+      }
+      const builtIn =
+        language === "fr"
+          ? frenchFunctionGloss(word, lexicalContext)
+          : undefined;
+      if (builtIn) {
+        setHoverTooltip({
+          word,
+          ...position,
+          canonical: builtIn.canonical,
+          translation: builtIn.english,
+          formLabel: builtIn.label,
+          loading: false,
+        });
+        return;
+      }
       setHoverTooltip({
         word,
         ...position,
@@ -476,11 +538,13 @@ export default function InteractiveText({
             ? {
                 ...prev,
                 translation: tr || staticGloss,
-                contextLabel: data.contextualWord
-                  ? "Sens probable dans cette phrase"
-                  : staticGloss
-                    ? "Sens de l'expression"
-                    : undefined,
+                contextLabel: formLabel?.startsWith("gérondif")
+                  ? "En + participe présent : moyen, manière ou simultanéité"
+                  : data.contextualWord
+                    ? "Sens probable dans cette phrase"
+                    : staticGloss
+                      ? "Sens de l'expression"
+                      : undefined,
                 formLabel,
                 canonical:
                   data.formAnalysis?.canonical ||
@@ -523,9 +587,11 @@ export default function InteractiveText({
 
   useEffect(() => {
     const close = (event: Event) => {
+      if (isAddingWord) return;
       if ((event as CustomEvent<string>).detail !== instanceId) setMenu(null);
     };
     const outside = (event: PointerEvent) => {
+      if (isAddingWord) return;
       const target = event.target as Node;
       if (
         menuRef.current?.contains(target) ||
@@ -543,13 +609,14 @@ export default function InteractiveText({
       window.removeEventListener("frenchprep:close-word-menus", close);
       document.removeEventListener("pointerdown", outside);
     };
-  }, [instanceId]);
+  }, [instanceId, isAddingWord]);
 
   const openMenu = (
     event: React.MouseEvent | React.KeyboardEvent | HTMLElement,
     word: string,
     context = "",
   ) => {
+    if (isAddingWord) return;
     window.dispatchEvent(
       new CustomEvent("frenchprep:close-word-menus", { detail: instanceId }),
     );
@@ -577,7 +644,7 @@ export default function InteractiveText({
     setAddWordError("");
     setChecking(true);
     const version = ++lookupVersion.current;
-    lookupWord(word, context || contextText || text)
+    lookupWord(word, context || contextText || text, true)
       .then((result) => {
         if (lookupVersion.current === version) {
           setFormAnalysis(result.formAnalysis || null);
@@ -601,6 +668,7 @@ export default function InteractiveText({
   };
 
   const askTutor = (word: string, examples = false) => {
+    if (isAddingWord) return;
     window.dispatchEvent(
       new CustomEvent("frenchprep:ask-tutor", {
         detail: {
@@ -618,6 +686,7 @@ export default function InteractiveText({
   };
 
   const translate = async (word: string) => {
+    if (isAddingWord) return;
     if (provider === "manual") {
       window.dispatchEvent(
         new CustomEvent("frenchprep:ask-tutor", {
@@ -1048,10 +1117,17 @@ export default function InteractiveText({
 
   const renderPlainTokens = (chunk: string, keyPrefix: string) => {
     if (!chunk) return null;
-    const tokens = tokenizeRecognizedText(chunk);
+    const tokens =
+      language === "fr"
+        ? splitFrenchQuantities(chunk).flatMap((part) =>
+            part.quantity ? [part.text] : tokenizeRecognizedText(part.text),
+          )
+        : tokenizeRecognizedText(chunk);
 
     return tokens.map((token, idx) => {
+      const quantity = language === "fr" ? frenchQuantity(token) : null;
       const isWord =
+        !!quantity ||
         /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) {
         return (
@@ -1079,14 +1155,18 @@ export default function InteractiveText({
         }
       }
 
-      const cleaned = cleanLexicalText(token)
-        .toLocaleLowerCase("fr")
-        .replace(/^(?:l|d)['’]/, "")
-        .replace(/['’]$/, "")
-        .trim();
+      const cleaned = quantity
+        ? token.trim()
+        : cleanLexicalText(token)
+            .toLocaleLowerCase("fr")
+            .replace(/^(?:l|d)['’]/, "")
+            .replace(/['’]$/, "")
+            .trim();
 
       const isInteractive =
-        language === "en" ? !!cleaned : isFrenchLookupToken(cleaned);
+        language === "en"
+          ? !!cleaned
+          : !!quantity || isFrenchLookupToken(cleaned);
 
       if (isInteractive) {
         return (
@@ -1172,7 +1252,7 @@ export default function InteractiveText({
         lang={language}
         className={`interactive-text-container ${effectiveIsKaraokeActive ? "karaoke-active" : ""} ${className}`.trim()}
       >
-        {renderPlainTokens(text, "plain")}
+        {formatQuotedNodes(renderPlainTokens(text, "plain"))}
         {renderPopoverMenu()}
       </span>
     );
@@ -1350,6 +1430,12 @@ export default function InteractiveText({
         </mark>,
       );
     } else if (span.type === "number") {
+      const quantity = language === "fr" ? frenchQuantity(matchedText) : null;
+      if (quantity) {
+        elements.push(renderPlainTokens(matchedText, `num-${span.start}`));
+        cursor = span.end;
+        return;
+      }
       elements.push(
         <mark
           key={`num-${span.start}`}
@@ -1483,251 +1569,318 @@ export default function InteractiveText({
             aria-label={`Actions pour ${menu.word}`}
             style={{ inset: "auto", margin: 0, left: menu.x, top: menu.y }}
           >
-            {/\s/.test(menu.word) && (
-              <div className="word-expression-context">
-                <b>Expression complète</b>
-                <span>Consulter un mot séparément :</span>
-                {[...new Set(tokenizeExpressionTextForParts(menu.word))].map(
-                  (part) => (
+            {menuQuantity ? (
+              <>
+                <div className="word-popover-header">
+                  <div className="word-popover-top-bar">
+                    <span className="word-popover-pos">
+                      {menuQuantity.label}
+                    </span>
                     <button
                       type="button"
-                      key={part}
-                      onClick={(event) => openMenu(event, part, menu.context)}
+                      className="word-popover-close"
+                      aria-label="Fermer les actions du mot"
+                      onClick={() => setMenu(null)}
                     >
-                      {part}
+                      <X size={15} />
                     </button>
-                  ),
-                )}
-              </div>
-            )}
-            <div className="word-popover-header">
-              <div className="word-popover-top-bar">
-                <div className="word-popover-badges">
-                  {wordLevel && (
-                    <span className="word-popover-badge-cefr">{wordLevel}</span>
-                  )}
-                  <WordFrequencyIndicator
-                    rank={wordRank}
-                    estimate={wordDetails?.usageFrequency}
-                  />
-                  {meaning?.partOfSpeech && (
-                    <span className="word-popover-pos">
-                      {meaning.partOfSpeech}
-                    </span>
-                  )}
-                  {wordDetails?.register && (
-                    <span className="word-popover-register">
-                      {wordDetails.register}
-                    </span>
-                  )}
-                  {!meaning && !checking && (
-                    <span className="word-popover-status-tag">Nouveau</span>
-                  )}
+                  </div>
+                  <div className="word-popover-title-row">
+                    <h3 className="word-popover-title">{menuQuantity.text}</h3>
+                  </div>
+                  <div className="word-popover-translation" lang="fr">
+                    {menuQuantity.spoken}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="word-popover-close"
-                  aria-label="Fermer les actions du mot"
-                  onClick={() => setMenu(null)}
-                >
-                  <X size={15} />
-                </button>
-              </div>
-
-              <div className="word-popover-body">
-                <h3 className="word-popover-title" lang="fr">
-                  {meaning?.french || menu.word}
-                </h3>
-                {formAnalysis && <WordFormAnalysis analysis={formAnalysis} />}
-
-                {pronunciationText ? (
-                  <div
-                    className="word-popover-pronunciation"
-                    aria-label="Prononciation"
-                  >
-                    {pronunciationText}
-                  </div>
-                ) : null}
-
-                {checking ? (
-                  <div className="word-popover-checking" role="status">
-                    <Loader2 size={13} className="spin" />
-                    <span>Recherche dans votre collection…</span>
-                  </div>
-                ) : meaning?.english ? (
-                  <div className="word-popover-translation" lang="en">
-                    {meaning.english}
-                  </div>
-                ) : !meaning && !checking ? (
-                  <div className="word-popover-empty-card">
-                    <p className="word-popover-empty-lead">
-                      {matches.length
-                        ? "Plusieurs sens dans votre collection"
-                        : "Pas encore dans votre dictionnaire"}
-                    </p>
-                    <p className="word-popover-empty-sub">
-                      {matches.length
-                        ? "Sélectionnez le sens adéquat ci-dessous."
-                        : "Cliquez sur « Ajouter » pour préparer la fiche complète."}
-                    </p>
-                  </div>
-                ) : null}
-
-                {meaning?.definitionFrench && (
-                  <div className="word-popover-definition">
-                    <p>{meaning.definitionFrench}</p>
-                  </div>
-                )}
-
-                {quickTranslation && (
-                  <div className="word-popover-quick-tr">
-                    <span className="quick-tr-tag">Traduction rapide</span>
-                    <strong lang="en">{quickTranslation}</strong>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="tutor-word-actions">
-              {matches.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="word-menu-match-button"
-                  onClick={() => {
-                    setMeaning(item);
-                    setMatches([]);
-                  }}
-                >
-                  <BookOpen size={13} />
-                  <span>
-                    {item.french} · {item.partOfSpeech} · {item.english}
-                  </span>
-                </button>
-              ))}
-
-              <button
-                type="button"
-                disabled={language === "en" && !meaning?.french}
-                onClick={() =>
-                  void playFrenchAudio(meaning?.french || menu.word)
-                }
-              >
-                <Volume2 size={14} />
-                Écouter
-              </button>
-              <button type="button" onClick={() => void translate(menu.word)}>
-                <Languages size={14} />
-                Traduire
-              </button>
-              <button type="button" onClick={() => askTutor(menu.word)}>
-                <BotMessageSquare size={14} />
-                Expliquer
-              </button>
-              <button type="button" onClick={() => askTutor(menu.word, true)}>
-                <Sparkles size={14} />
-                Exemples
-              </button>
-
-              {meaning?.id ? (
-                <>
+                <div className="tutor-word-actions">
                   <button
                     type="button"
-                    onClick={() => {
-                      setCardOpen(true);
-                      setMenu(null);
-                    }}
+                    className="word-menu-full-span"
+                    onClick={() => void playFrenchAudio(menuQuantity.spoken)}
                   >
-                    <BookOpen size={14} />
-                    Ouvrir la fiche
+                    <Volume2 size={14} /> Écouter {menuQuantity.spoken}
                   </button>
-                  {showVocabularyLink ? (
-                    <Link
-                      href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
-                        meaning.id,
-                      )}`}
+                </div>
+              </>
+            ) : (
+              <>
+                {/\s/.test(menu.word) && (
+                  <div className="word-expression-context">
+                    <b>Expression complète</b>
+                    <span>Consulter un mot séparément :</span>
+                    {[
+                      ...new Set(tokenizeExpressionTextForParts(menu.word)),
+                    ].map((part) => (
+                      <button
+                        type="button"
+                        key={part}
+                        onClick={(event) => openMenu(event, part, menu.context)}
+                      >
+                        {part}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="word-popover-header">
+                  <div className="word-popover-top-bar">
+                    <div className="word-popover-badges">
+                      {wordLevel && (
+                        <span className="word-popover-badge-cefr">
+                          {wordLevel}
+                        </span>
+                      )}
+                      <WordFrequencyIndicator
+                        rank={wordRank}
+                        estimate={wordDetails?.usageFrequency}
+                      />
+                      {meaning?.partOfSpeech && (
+                        <span className="word-popover-pos">
+                          {meaning.partOfSpeech}
+                        </span>
+                      )}
+                      {wordDetails?.register && (
+                        <span className="word-popover-register">
+                          {wordDetails.register}
+                        </span>
+                      )}
+                      {!meaning && !checking && (
+                        <span className="word-popover-status-tag">Nouveau</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="word-popover-close"
+                      aria-label="Fermer les actions du mot"
+                      disabled={isAddingWord}
+                      onClick={() => setMenu(null)}
                     >
-                      <ExternalLink size={14} />
-                      Voir dans Vocabulaire
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/tutor"
-                      onClick={() =>
-                        localStorage.setItem(
-                          "frenchprep:tutor-draft",
-                          `Explique-moi « ${menu.word} » en détail.`,
-                        )
-                      }
-                    >
-                      <ExternalLink size={14} />
-                      Tuteur complet
-                    </Link>
+                      <X size={15} />
+                    </button>
+                  </div>
+
+                  <div className="word-popover-body">
+                    <h3 className="word-popover-title" lang="fr">
+                      {meaning?.french || menu.word}
+                    </h3>
+                    {formAnalysis && (
+                      <WordFormAnalysis analysis={formAnalysis} />
+                    )}
+
+                    {pronunciationText ? (
+                      <div
+                        className="word-popover-pronunciation"
+                        aria-label="Prononciation"
+                      >
+                        {pronunciationText}
+                      </div>
+                    ) : null}
+
+                    {checking ? (
+                      <div className="word-popover-checking" role="status">
+                        <Loader2 size={13} className="spin" />
+                        <span>Recherche dans votre collection…</span>
+                      </div>
+                    ) : meaning?.english ? (
+                      <div className="word-popover-translation" lang="en">
+                        {meaning.english}
+                      </div>
+                    ) : !meaning && !checking ? (
+                      <div className="word-popover-empty-card">
+                        <p className="word-popover-empty-lead">
+                          {matches.length
+                            ? "Plusieurs sens dans votre collection"
+                            : "Pas encore dans votre dictionnaire"}
+                        </p>
+                        <p className="word-popover-empty-sub">
+                          {matches.length
+                            ? "Sélectionnez le sens adéquat ci-dessous."
+                            : "Cliquez sur Ajouter pour préparer la fiche complète."}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {meaning?.definitionFrench && (
+                      <div className="word-popover-definition">
+                        <p>{meaning.definitionFrench}</p>
+                      </div>
+                    )}
+
+                    {quickTranslation && (
+                      <div className="word-popover-quick-tr">
+                        <span className="quick-tr-tag">Traduction rapide</span>
+                        <strong lang="en">{quickTranslation}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="tutor-word-actions">
+                  {language === "fr" && (
+                    <WordContextHelp
+                      key={`${menu.word}:${menu.context || contextText || text}`}
+                      word={menu.word}
+                      sentence={sentenceContext(
+                        menu.context || contextText || text,
+                        menu.word,
+                      ).slice(0, 4000)}
+                      provider={provider}
+                    />
                   )}
-                  {showVocabularyLink && (
-                    <Link
-                      className="word-menu-full-span"
-                      href="/tutor"
-                      onClick={() =>
-                        localStorage.setItem(
-                          "frenchprep:tutor-draft",
-                          `Explique-moi « ${menu.word} » en détail.`,
-                        )
-                      }
+                  {matches.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="word-menu-match-button"
+                      onClick={() => {
+                        setMeaning(item);
+                        setMatches([]);
+                      }}
                     >
-                      <ExternalLink size={14} />
-                      Tuteur complet
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <>
-                  {matches.length === 0 &&
-                    (language === "fr" || !!meaning?.french) && (
-                      <WordCollectionAction
-                        key={menu.word}
-                        word={meaning?.french || menu.word}
-                        context={contextText || text}
-                        existing={false}
-                        disabled={checking}
-                        onAdd={onAddToVocabulary}
-                        onBusyChange={setIsAddingWord}
-                        onErrorChange={setAddWordError}
-                        onSaved={(saved) => {
-                          setMeaning(saved);
+                      <BookOpen size={13} />
+                      <span>
+                        {item.french} · {item.partOfSpeech} · {item.english}
+                      </span>
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    disabled={language === "en" && !meaning?.french}
+                    onClick={() =>
+                      void playFrenchAudio(meaning?.french || menu.word)
+                    }
+                  >
+                    <Volume2 size={14} />
+                    Écouter
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void translate(menu.word)}
+                  >
+                    <Languages size={14} />
+                    Traduire
+                  </button>
+                  <button type="button" onClick={() => askTutor(menu.word)}>
+                    <BotMessageSquare size={14} />
+                    Expliquer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => askTutor(menu.word, true)}
+                  >
+                    <Sparkles size={14} />
+                    Exemples
+                  </button>
+
+                  {meaning?.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
                           setCardOpen(true);
                           setMenu(null);
                         }}
-                      />
-                    )}
-                  <Link
-                    href="/tutor"
-                    onClick={() =>
-                      localStorage.setItem(
-                        "frenchprep:tutor-draft",
-                        `Explique-moi « ${menu.word} » en détail.`,
-                      )
-                    }
-                  >
-                    <ExternalLink size={14} />
-                    Tuteur complet
-                  </Link>
-                </>
-              )}
-            </div>
+                      >
+                        <BookOpen size={14} />
+                        Ouvrir la fiche
+                      </button>
+                      {showVocabularyLink ? (
+                        <Link
+                          href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
+                            meaning.id,
+                          )}`}
+                        >
+                          <ExternalLink size={14} />
+                          Voir dans Vocabulaire
+                        </Link>
+                      ) : (
+                        <Link
+                          href="/tutor"
+                          onClick={() =>
+                            localStorage.setItem(
+                              "frenchprep:tutor-draft",
+                              `Explique-moi « ${menu.word} » en détail.`,
+                            )
+                          }
+                        >
+                          <ExternalLink size={14} />
+                          Tuteur complet
+                        </Link>
+                      )}
+                      {showVocabularyLink && (
+                        <Link
+                          className="word-menu-full-span"
+                          href="/tutor"
+                          onClick={() =>
+                            localStorage.setItem(
+                              "frenchprep:tutor-draft",
+                              `Explique-moi « ${menu.word} » en détail.`,
+                            )
+                          }
+                        >
+                          <ExternalLink size={14} />
+                          Tuteur complet
+                        </Link>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {matches.length === 0 &&
+                        (language === "fr" || !!meaning?.french) && (
+                          <WordCollectionAction
+                            key={menu.word}
+                            word={meaning?.french || menu.word}
+                            context={sentenceContext(
+                              menu.context || contextText || text,
+                              menu.word,
+                            )}
+                            existing={false}
+                            disabled={checking}
+                            onAdd={onAddToVocabulary}
+                            onBusyChange={setIsAddingWord}
+                            onErrorChange={setAddWordError}
+                            onQueued={() => setMenu(null)}
+                            onSaved={(saved) => {
+                              setMeaning(saved);
+                              setCardOpen(true);
+                              setMenu(null);
+                            }}
+                          />
+                        )}
+                      <Link
+                        href="/tutor"
+                        onClick={() =>
+                          localStorage.setItem(
+                            "frenchprep:tutor-draft",
+                            `Explique-moi « ${menu.word} » en détail.`,
+                          )
+                        }
+                      >
+                        <ExternalLink size={14} />
+                        Tuteur complet
+                      </Link>
+                    </>
+                  )}
+                </div>
 
-            {isAddingWord && (
-              <div className="word-collection-feedback-banner" role="status">
-                <Loader2 size={13} className="spin" />
-                <span>
-                  Préparation du sens, des exemples et de la grammaire…
-                </span>
-              </div>
-            )}
-            {addWordError && (
-              <div className="word-collection-error-banner" role="alert">
-                <ErrorMessage message={addWordError} />
-              </div>
+                {isAddingWord && (
+                  <div
+                    className="word-collection-feedback-banner"
+                    role="status"
+                  >
+                    <Loader2 size={13} className="spin" />
+                    <span>
+                      Préparation et enregistrement de la fiche… Le résultat
+                      s’ouvrira ici.
+                    </span>
+                  </div>
+                )}
+                {addWordError && (
+                  <div className="word-collection-error-banner" role="alert">
+                    <ErrorMessage message={addWordError} />
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -1788,7 +1941,7 @@ export default function InteractiveText({
       lang={language}
       className={`interactive-text-container ${effectiveIsKaraokeActive ? "karaoke-active" : ""} ${className}`.trim()}
     >
-      {elements}
+      {formatQuotedNodes(elements)}
       {renderPopoverMenu()}
     </span>
   );

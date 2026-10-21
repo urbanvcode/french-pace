@@ -7,12 +7,34 @@ import {
 import { analyzeFrenchForm } from "./french-morphology";
 import { lexicalKey } from "./lexical-match";
 import { searchLexicalMatches } from "./vocabulary-search";
+let hoverSnapshot:
+  | { until: number; words: Awaited<ReturnType<typeof readSavedWords>> }
+  | undefined;
+let hoverRead: Promise<Awaited<ReturnType<typeof readSavedWords>>> | undefined;
+function readSavedWords() {
+  return db.vocabularyItem.findMany({ where: { saved: true } });
+}
+async function savedWords(cached: boolean) {
+  if (!cached) return readSavedWords();
+  if (hoverSnapshot && hoverSnapshot.until > Date.now())
+    return hoverSnapshot.words;
+  hoverRead ??= readSavedWords()
+    .then((words) => {
+      hoverSnapshot = { words, until: Date.now() + 2000 };
+      return words;
+    })
+    .finally(() => {
+      hoverRead = undefined;
+    });
+  return hoverRead;
+}
 export async function findSavedLexicalMatches(
   query: string,
   partOfSpeech?: string,
   tolerant = false,
+  cached = false,
 ) {
-  const words = await db.vocabularyItem.findMany({ where: { saved: true } });
+  const words = await savedWords(cached);
   const direct = lexicalMatches(query, words, partOfSpeech);
   const queryKey = lexicalKey(query);
   const exact = direct.filter(

@@ -1,4 +1,6 @@
 "use client";
+
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -55,7 +57,7 @@ export default function WordSentences({
       setBusy(false);
     }
   }
-  return (
+  return formatQuotedNodes((
     <div className={styles.studio}>
       <div className={styles.banner}>
         <div className={styles.emblem}>
@@ -166,5 +168,5 @@ export default function WordSentences({
       </div>
       <ErrorMessage message={error} />
     </div>
-  );
+  ));
 }

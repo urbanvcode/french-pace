@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("dictionary preview words create and open a full collection card", async ({
+test("dictionary preview words queue cards without trapping the preview dialog", async ({
   page,
 }) => {
   let creation: Record<string, unknown> | undefined;
@@ -40,6 +40,37 @@ test("dictionary preview words create and open a full collection card", async ({
       },
     });
   });
+  let jobs: {
+    id: string;
+    word: string;
+    status: string;
+    createdAt: string;
+    saved: { id: string; french: string };
+  }[] = [];
+  await page.route("**/api/vocabulary/queue", (route) => {
+    if (route.request().method() === "POST") {
+      creation = route.request().postDataJSON();
+      const job = {
+        id: "preview-queue-job",
+        word: String(creation!.query),
+        status: "completed",
+        createdAt: new Date().toISOString(),
+        saved: { id: "word-popup-test", french: "égale" },
+      };
+      jobs = [job];
+      return route.fulfill({ json: { job } });
+    }
+    return route.fulfill({ json: { jobs } });
+  });
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [],
+        words: jobs,
+        settings: { paused: false, autoClose: false },
+      },
+    }),
+  );
   await page.goto("/vocabulary?mode=dictionary");
   await page
     .getByRole("textbox", { name: "Mot à chercher", exact: true })
@@ -51,8 +82,12 @@ test("dictionary preview words create and open a full collection card", async ({
     .click();
   const menu = page.getByRole("dialog", { name: "Actions pour égale" });
   await menu.getByRole("button", { name: "Ajouter à ma collection" }).click();
-  await expect(page.locator("#lexical-word-title")).toHaveText("égale");
+  await expect(menu).toHaveCount(0);
+  const queue = page.getByRole("region", { name: "File des générations IA" });
+  await expect(
+    queue.getByRole("link", { name: "Ouvrir égale" }),
+  ).toHaveAttribute("href", /open=word-popup-test/);
   expect(creation?.query).toBe("égale");
-  expect(creation?.requireFullDetails).toBe(true);
-  expect(creation?.contextSentence).toBeUndefined();
+  expect(creation?.provider).toBeTruthy();
+  expect(creation?.contextSentence).toContain("À distance égale");
 });

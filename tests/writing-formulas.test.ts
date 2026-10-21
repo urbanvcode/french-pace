@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { generateValidatedJson } from "../src/lib/ai/validated-json";
 import {
   assistResultSchema,
   validateAssistResult,
@@ -30,6 +31,29 @@ const cards = {
     },
   ],
 };
+test("formula generation recovers from truncated and incomplete replies before accepting wrapped JSON", async () => {
+  const replies = ['{"formulas":[', JSON.stringify(old), `Voici les formules :\n\`\`\`json\n${JSON.stringify(cards)}\n\`\`\``];
+  let calls = 0;
+  const result = await generateValidatedJson(
+    "Génère des formules pour cette pratique.",
+    async () => replies[calls++],
+    (value) => validateAssistResult("formulas", value),
+    (issue) => `Répare cette aide : ${issue}`,
+  );
+  assert.equal(calls, 3);
+  assert.equal(result.formulas[0].template, cards.formulas[0].template);
+});
+
+test("formula provider failures propagate without launching repair generations", async () => {
+  let calls = 0;
+  await assert.rejects(generateValidatedJson(
+    "Génère des formules.",
+    async () => { calls++; throw new Error("Connexion indisponible"); },
+    (value) => validateAssistResult("formulas", value),
+  ), /Connexion indisponible/);
+  assert.equal(calls, 1);
+});
+
 test("legacy saved aids remain readable and incomplete formula aids cannot be saved", () => {
   assert.deepEqual(assistResultSchema.parse(old).formulas, []);
   assert.throws(() => validateAssistResult("formulas", old), /incomplète/);

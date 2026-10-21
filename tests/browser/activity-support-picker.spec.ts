@@ -1,0 +1,105 @@
+import { test, expect } from "@playwright/test";
+
+test("activity vocabulary series stay compact inside the brief and support search, pages and icon creation", async ({
+  page,
+}) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "manual", configured: true }] }),
+  );
+  await page.route("**/api/practice?**", (route) =>
+    route.fulfill({
+      json: { savedCount: 0, dueCount: 0, active: null, history: { total: 0 } },
+    }),
+  );
+  const candidates = Array.from({ length: 19 }, (_, i) => ({
+    id: `support-${i}`,
+    title: `Mobilité — Collection ${i + 1}`,
+    href: `/vocabulary?mode=daily&set=support-${i}`,
+    createdAt: "2026-10-14T08:00:00Z",
+    levels: ["B1"],
+    wordCount: 15,
+    words: [`expression-${i}`, i === 17 ? "emprunter" : "circuler"],
+  }));
+  await page.route("**/api/scheduled-activities**", (route) =>
+    route.fulfill({
+      json: {
+        task: {
+          scheduleId: "support-test",
+          activity: {
+            id: "support-mission",
+            skill: "vocabulary",
+            title: "Découvrir les expressions",
+            guidance: "Découvrez les expressions de mobilité.",
+            minutes: 20,
+            learningStage: "discovery",
+            focusItems: ["un billet", "réserver", "découvrir"],
+          },
+        },
+        resources: { candidates, selected: null, createHref: "/vocabulary" },
+        history: [],
+        attempt: null,
+      },
+    }),
+  );
+  await page.goto(
+    "/flashcards?tab=activities&schedule=support-test&activity=support-mission",
+  );
+  const picker = page.getByRole("region", {
+    name: "Série de vocabulaire",
+    exact: true,
+  });
+  await expect(picker.getByRole("button", { name: /^Ouvrir :/ })).toHaveCount(
+    5,
+  );
+  await picker.getByRole("button", { name: "Séries suivantes" }).click();
+  await expect(picker).toContainText("6–10 sur 19");
+  await picker.getByRole("searchbox").fill("emprunter");
+  await expect(picker.getByRole("button", { name: /^Ouvrir :/ })).toHaveCount(
+    1,
+  );
+  await expect(picker).toContainText("Collection 18");
+  await expect(picker).toContainText("15 mots");
+  await picker.screenshot({
+    path: test.info().outputPath("support-picker-search.png"),
+  });
+  await picker.getByRole("searchbox").fill("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await picker.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  ).toBe(false);
+  await picker.screenshot({
+    path: test.info().outputPath("support-picker-mobile.png"),
+  });
+  await expect(
+    page.getByRole("heading", { name: "Choisir le support de cette notion" }),
+  ).toHaveCount(0);
+  await expect(
+    picker.getByRole("button", { name: "Créer une autre série" }),
+  ).toHaveText("");
+  await picker.getByRole("button", { name: "Créer une autre série" }).click();
+  const creator = page.getByRole("dialog", {
+    name: "Créer une série pour cette activité",
+    exact: true,
+  });
+  await expect(creator.getByLabel("Mots de l’activité")).toContainText("un billet");
+  await expect(creator.getByLabel("Mots de l’activité").locator(":scope > span")).toHaveCount(3);
+  await expect(creator.getByRole("group", { name: "Catégories de thèmes" })).toHaveCount(0);
+  await expect(creator.getByRole("heading", { name: "Quels mots voulez-vous apprendre ?" })).toHaveCount(0);
+  await expect(creator.getByRole("button", { name: /Préparer ma demande IA|Générer les mots/ })).toBeInViewport();
+  await expect(creator).toContainText(
+    "Les fiches déjà enregistrées seront réutilisées.",
+  );
+  await expect(
+    creator.getByRole("heading", { name: "Vos séries", exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await creator.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    ),
+  ).toBe(false);
+  await creator.screenshot({
+    path: test.info().outputPath("activity-series-creator-mobile.png"),
+  });
+});

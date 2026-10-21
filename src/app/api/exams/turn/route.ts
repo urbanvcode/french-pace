@@ -1,3 +1,4 @@
+import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -5,7 +6,7 @@ import { failure, jsonBody } from "@/lib/http";
 import { parseJson } from "@/lib/schemas";
 import { configSchema, type Unit } from "@/lib/competency-exam";
 import type { AttemptState } from "@/lib/exam-attempt";
-export async function POST(req: Request) {
+async function queuedPOST(req: Request) {
   const serviceStart = Date.now();
   try {
     const b = z
@@ -83,3 +84,5 @@ export async function POST(req: Request) {
     return failure(e);
   }
 }
+
+export const POST = withAIQueue("Préparation à l’examen", queuedPOST);

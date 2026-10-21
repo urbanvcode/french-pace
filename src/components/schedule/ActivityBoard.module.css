@@ -42,7 +42,25 @@
   box-shadow: var(--shadow-md);
 }
 .done {
-  background: color-mix(in srgb, var(--soft) 45%, var(--paper));
+  background: color-mix(in srgb, var(--muted) 8%, var(--paper));
+  box-shadow: none;
+  --activity-color: var(--muted) !important;
+}
+.done .title,
+.done .launch,
+.done .validated {
+  color: var(--muted);
+}
+.done .launch {
+  background: color-mix(in srgb, var(--muted) 6%, var(--paper));
+}
+.completedDivider {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
 }
 .meta {
   display: flex;
@@ -79,7 +97,9 @@
   overflow: hidden;
   font-size: 14px;
 }
-.tile { cursor:pointer; }
+.tile {
+  cursor: pointer;
+}
 .tile:has(.title:focus-visible) {
   outline: 2px solid var(--green);
   outline-offset: 3px;
@@ -106,6 +126,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .stage {
   display: flex;
@@ -120,6 +141,13 @@
   display: flex;
   gap: 5px;
   flex-shrink: 0;
+  margin-left: auto;
+}
+.resume {
+  width: auto !important;
+  padding: 0 9px !important;
+  gap: 5px;
+  font-size: 11px;
 }
 .icon {
   width: 34px;
@@ -183,14 +211,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
 }
-.detailMeta span,
+.detailMeta > span,
 .chips li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  box-sizing: border-box;
   padding: 4px 10px;
   border-radius: 8px;
   background: var(--soft);
   color: var(--green);
   font-size: 12px;
+  line-height: 1.4;
+}
+.detailMeta > span {
+  height: 32px;
+  white-space: nowrap;
 }
 .chips {
   display: flex;
@@ -198,6 +237,7 @@
   gap: 6px;
   padding: 0;
   list-style: none;
+  margin: 10px 0 0;
 }
 .detail ol {
   padding: 0;
@@ -205,16 +245,19 @@
   counter-reset: method;
   display: grid;
   gap: 9px;
+  margin: 10px 0 16px;
 }
 .detail ol li {
   counter-increment: method;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
+  min-height: 54px;
+  box-sizing: border-box;
 }
 .detail ol li::before {
   content: counter(method, decimal-leading-zero);
@@ -242,18 +285,16 @@
   color: var(--activity-color);
   flex-shrink: 0;
 }
-.detailMeta span,
+.detailMeta > span,
 .chips li {
   background: color-mix(in srgb, var(--activity-color) 9%, var(--paper));
   color: var(--activity-color);
 }
-.detail li {
-  margin-bottom: 8px;
-}
 .outcome {
   padding: 16px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--activity-color) 9%, var(--paper));
+  border: 1px solid var(--line);
+  background: var(--paper);
 }
 .outcome h3 {
   margin-top: 0;

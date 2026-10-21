@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { vocabularySeriesSummaries } from "@/lib/server/vocabulary-series";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import WordCard from "@/components/vocabulary/WordCard";
-import { wordDetailsSchema } from "@/lib/vocabulary";
+import { wordDetailsSchema, normalizeWord } from "@/lib/vocabulary";
 import { searchVocabulary } from "@/lib/vocabulary-search";
 import ModeSelector from "@/components/ModeSelector";
 import {
@@ -117,9 +118,11 @@ export default async function Vocabulary({
     instructions?: string;
     focus?: string;
     returnTo?: string;
+    activityWords?: string;
   }>;
 }) {
   const search = await searchParams;
+  const activityWords = [...new Map((search.activityWords || "").split("|").map((word) => word.trim()).filter(Boolean).map((word) => [normalizeWord(word), word])).values()];
   const activeMode = search.pack
     ? "daily"
     : ["daily", "dictionary", "shortcuts", "essentials"].includes(
@@ -155,11 +158,12 @@ export default async function Vocabulary({
       try { return JSON.parse(item.wordIdsJson).length > 0; } catch { return false; }
     });
     const ids = candidates.flatMap((item) => JSON.parse(item.wordIdsJson) as string[]);
-    const words = ids.length ? await db.vocabularyItem.findMany({ where: { id: { in: ids } }, select: { id: true, detailsJson: true } }) : [];
+    const words = ids.length ? await db.vocabularyItem.findMany({ where: { id: { in: ids } }, select: { id: true, french: true, detailsJson: true } }) : [];
     const categories: Record<string, string> = { nouns: "nom", verbs: "verbe", adjectives: "adjectif", adverbs: "adverbe", connectors: "locution", expressions: "locution" };
     const category = categories[search.focus || ""];
     const existing = candidates.find((item) => {
       const wordIds = JSON.parse(item.wordIdsJson) as string[];
+      if (!activityWords.every((required) => words.some((word) => wordIds.includes(word.id) && normalizeWord(word.french) === normalizeWord(required)))) return false;
       return wordIds.some((id) => words.some((word) => {
         if (word.id !== id) return false;
         if (!category) return true;
@@ -171,28 +175,7 @@ export default async function Vocabulary({
       redirect(`/flashcards?${new URLSearchParams({ mode: "vocabulary", series: existing.id, focus: search.instructions || "" })}`);
     }
   }
-  const series = seriesRecords.map((item) => ({
-    id: item.id,
-    theme: item.theme,
-    createdAt: item.createdAt.toISOString(),
-    seriesNumber: (() => {
-      const sameTheme = seriesRecords.filter(
-        (candidate) =>
-          seriesThemeKey(candidate.theme) === seriesThemeKey(item.theme),
-      );
-      return (
-        sameTheme.length -
-        sameTheme.findIndex((candidate) => candidate.id === item.id)
-      );
-    })(),
-    wordCount: (() => {
-      try {
-        return (JSON.parse(item.wordIdsJson) as string[]).length;
-      } catch {
-        return 0;
-      }
-    })(),
-  }));
+  const series = await vocabularySeriesSummaries(seriesRecords);
   const selectedSeriesNumber = set
     ? series.find((item) => item.id === set.id)?.seriesNumber
     : undefined;
@@ -474,7 +457,7 @@ export default async function Vocabulary({
                 <span className="eyebrow">
                   SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
                 </span>
-                <h2 id="vocabulary-series-title">{set.theme}</h2>
+                <h2 id="vocabulary-series-title">{series.find((item) => item.id === set.id)?.title || set.theme}</h2>
                 <p>
                   Créée le{" "}
                   {set.createdAt.toLocaleString("fr-FR", {
@@ -586,7 +569,7 @@ export default async function Vocabulary({
 
       {/* MODE 1: DAILY WORDS */}
       {activeMode === "daily" && (
-        <DailyWords series={series} themeCounts={vocabularyThemeCounts} />
+        <DailyWords series={series} themeCounts={vocabularyThemeCounts} activityDraft={activityWords.length ? { theme: search.theme || "", instructions: search.instructions || "", words: activityWords } : undefined} />
       )}
       {selectedSeriesView}
       {activeMode === "daily" && pack && (

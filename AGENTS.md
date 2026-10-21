@@ -23,3 +23,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Learning filter controls must be clickable across their whole label and surface, not just the icon.
 
 - Do not use coloured side borders on learning-point cards. Use small coloured category icons instead.
+
+- Display cited learning terms with semantic inline emphasis instead of visible French guillemets or double-angle markers. Use the shared QuotedText/formatQuotedNodes presentation helper or the existing rich-text renderer, preserving source data and word interactions.
