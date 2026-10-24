@@ -14,7 +14,7 @@ A personal French-learning workspace for **A1–C2**. Listen, read, write, speak
 
 FrenchPrep brings authentic material, guided practice, a personal dictionary and a study planner into one local app. Build a routine around your level and interests, practise independently for **TCF Canada or TEF Canada**, and return to your saved work whenever you want.
 
-**New in 1.7:** a complete listening activity workspace, animated conversations, retained audio interpretations, Audio Lab, contextual word cards and a home screen built around discovery. [Explore the release](CHANGELOG.md#171--2026-10-24).
+**New in 1.7:** a complete listening activity workspace, animated conversations, retained audio interpretations, Audio Lab, contextual word cards and a home screen built around discovery. AI connections now work automatically, with saved manual selections migrated to an available connection. [Latest update](CHANGELOG.md#172--2026-10-24).
 
 ## Watch the tour
 
