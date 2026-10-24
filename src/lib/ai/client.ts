@@ -6,15 +6,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { cliEntrypoint, generateWithCli, startJob, endJob } from "./local-cli";
 import type { GenerationTask } from "./generation-policy";
-export const providers = [
-  "manual",
-  "gemini-cli",
-  "codex-cli",
-  "gemini",
-  "anthropic",
-  "openai",
-  "openrouter",
-] as const;
+import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
+// Preserve old validated imports and saved records; availability and the UI
+// expose only automatic connections.
+export const providers = ["manual", ...AUTOMATIC_PROVIDERS] as const;
 export type Provider = (typeof providers)[number];
 const names = {
   gemini: "GEMINI",
@@ -37,22 +32,19 @@ function getEnv(name: string): string {
 }
 
 export function providerStatus() {
-  return providers.map((id) =>
-    id === "manual"
-      ? { id, configured: true, model: "Your web account" }
-      : id === "gemini-cli" || id === "codex-cli"
-        ? {
-            id,
-            configured: !!cliEntrypoint(id),
-            model: "Local account · sign-in required",
-          }
-        : {
-            id,
-            configured:
-              !!getEnv(`${names[id]}_API_KEY`) &&
-              !!getEnv(`${names[id]}_MODEL`),
-            model: getEnv(`${names[id]}_MODEL`) || "",
-          },
+  return AUTOMATIC_PROVIDERS.map((id) =>
+    id === "gemini-cli" || id === "codex-cli"
+      ? {
+          id,
+          configured: !!cliEntrypoint(id),
+          model: "Local account · sign-in required",
+        }
+      : {
+          id,
+          configured:
+            !!getEnv(`${names[id]}_API_KEY`) && !!getEnv(`${names[id]}_MODEL`),
+          model: getEnv(`${names[id]}_MODEL`) || "",
+        },
   );
 }
 async function executeGeneration(
@@ -69,7 +61,7 @@ async function executeGeneration(
   const isJson = options?.json ?? true;
   if (provider === "manual")
     throw new Error(
-      "Copy the prompt to your AI account, then paste its JSON response.",
+      "Choose an account or API connection in IA et réglages to use AI features.",
     );
   if (provider === "gemini-cli" || provider === "codex-cli")
     return generateWithCli(provider, prompt, options.task, options.signal);
@@ -219,7 +211,7 @@ async function executeGeneration(
     if (error instanceof Error) {
       if (/429|quota|rate.limit/i.test(error.message)) {
         throw new Error(
-          "Provider quota or rate limit reached. Retry later, choose another provider, or use manual mode.",
+          "Provider quota or rate limit reached. Retry later or choose another connection in IA et réglages.",
         );
       }
       if (error.message) {
@@ -227,7 +219,7 @@ async function executeGeneration(
       }
     }
     throw new Error(
-      "The AI provider could not complete this request. Check the configured model and key, or use manual mode.",
+      "The AI provider could not complete this request. Check your account connection or the configured API model and key in IA et réglages.",
     );
   } finally {
     options.signal?.removeEventListener("abort", abort);

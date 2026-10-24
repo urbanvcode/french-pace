@@ -56,7 +56,7 @@ export default function AnalysisPanel({
         </h2>
         <p className="muted small">
           {hasText
-            ? "Choose automatic analysis or bring a response from your own AI chat."
+            ? "Analyse the lesson using your selected AI connection."
             : "Paste a transcript, or ask Gemini to transcribe your uploaded audio."}
         </p>
       </div>

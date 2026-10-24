@@ -1348,7 +1348,7 @@ export default function WordCard({
       }
       if (result.prompt)
         throw new Error(
-          "Utilisez Actualiser la fiche pour terminer l’échange manuel.",
+          "Réessayez d’actualiser la fiche avec votre connexion IA.",
         );
       if (result.details) applyEnrichedDetails(result.details);
     } catch (cause) {

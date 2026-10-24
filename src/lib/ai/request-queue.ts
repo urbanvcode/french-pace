@@ -549,6 +549,8 @@ export function withAIQueue<A extends unknown[]>(
     }
     if (
       input.provider === "manual" ||
+      (input.cacheOnly === true &&
+        new URL(request.url).pathname === "/api/lookup") ||
       input.response ||
       input.aiResponse ||
       ["save", "resource", "repeat"].includes(String(input.action))

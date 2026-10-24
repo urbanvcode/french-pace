@@ -1,23 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  AUTOMATIC_PROVIDERS,
+  isAutomaticProvider,
+  preferredAutomaticProvider,
+} from "./ai/automatic-providers";
 
 const storageKey = "frenchprep:ai-provider";
 let cachedProvider: string | null = null;
 let pending: Promise<string> | null = null;
 const listeners = new Set<(value: string) => void>();
-const providerIds = new Set([
-  "manual",
-  "gemini-cli",
-  "codex-cli",
-  "gemini",
-  "anthropic",
-  "openai",
-  "openrouter",
-]);
+const providerIds = new Set<string>(AUTOMATIC_PROVIDERS);
 function savedProvider() {
   try {
     const value = localStorage.getItem(storageKey);
-    return value && providerIds.has(value) ? value : null;
+    if (value && !isAutomaticProvider(value)) {
+      localStorage.removeItem(storageKey);
+      return null;
+    }
+    return value;
   } catch {
     return null;
   }
@@ -28,34 +29,25 @@ function resolveProvider() {
     pending = fetch("/api/providers")
       .then((response) => response.json())
       .then((items: { id: string; configured: boolean }[]) => {
+        let migrate = false;
+        try {
+          migrate = localStorage.getItem(storageKey) === "manual";
+        } catch {}
         const saved = savedProvider();
-        // Explicit choices include CLI accounts and survive temporary outages.
-        if (saved) return saved;
-
-        // Automatically default to the best configured real API provider (e.g. Gemini with API key)
-        const geminiApi = items.find(
-          (item) => item.id === "gemini" && item.configured,
-        );
-        if (geminiApi) return "gemini";
-
-        const otherApi = items.find(
-          (item) =>
-            item.configured &&
-            !["manual", "gemini-cli", "codex-cli"].includes(item.id),
-        );
-        if (otherApi) return otherApi.id;
-
-        return (
-          items.find((item) => item.configured && item.id !== "manual")?.id ||
-          "gemini"
-        );
+        const selected = preferredAutomaticProvider(items, saved);
+        if (migrate) {
+          try {
+            localStorage.setItem(storageKey, selected);
+          } catch {}
+        }
+        return selected;
       })
       .catch(() => savedProvider() || "gemini");
   return pending;
 }
 
 export function useAIProvider() {
-  const [provider, setValue] = useState("manual");
+  const [provider, setValue] = useState("gemini");
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const listener = (value: string) => {

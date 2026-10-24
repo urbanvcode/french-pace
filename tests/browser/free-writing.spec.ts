@@ -23,18 +23,15 @@ const result = {
 test("free writing preserves drafts, inserts accents and shows tailored feedback and history", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "manual"),
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "codex-cli", configured: true }] }),
   );
   const entries: unknown[] = [];
   await page.route("**/api/writing/free", async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({ json: { items: entries } });
     const body = route.request().postDataJSON();
-    if (!body.response)
-      return route.fulfill({
-        json: { prompt: "Évaluez cette écriture libre." },
-      });
+    expect(body.provider).toBe("codex-cli");
     entries.push({
       id: "free-one",
       text: body.userText,
@@ -75,12 +72,6 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
   await expect(editor).toHaveValue("Je suis aller au marché.");
   await page
     .getByRole("button", { name: "Évaluer mon texte", exact: true })
-    .click();
-  await page
-    .getByPlaceholder('{ "cefrLevel": ... }')
-    .fill(JSON.stringify(result));
-  await page
-    .getByRole("button", { name: "Valider le bilan", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Niveau estimé A2" }),

@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.1+1 — 2026-10-24
+
+- Remove manual copy-and-paste AI from connection cards, provider selectors and availability status; migrate saved manual choices to an available automatic connection.
+- Replace prompt/JSON exchange screens with retry and connection guidance when an automatic request cannot return a usable result; preserve explicit account/API selections during outages.
+- Update setup instructions and the README to describe automatic accounts, APIs and desktop MCP connections.
+
 ## 1.7.1 — 2026-10-24
 
 ### Listening becomes a complete workspace

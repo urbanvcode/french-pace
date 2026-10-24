@@ -52,12 +52,12 @@ export default function WordLookup({
     if (!cacheLoaded || (prompt && !complete) || restoredResult.current) return;
     restoredResult.current = true;
     setBusy(true);
-    void post("/api/lookup", { lessonId, french, context, provider: "manual" })
+    void post("/api/lookup", { lessonId, french, context, cacheOnly: true })
       .then((result) => {
         if (result.word) {
           markComplete();
           onResult(result.word);
-        } else if (result.prompt) setPrompt(result.prompt);
+        }
       })
       .catch((reason) =>
         setError(

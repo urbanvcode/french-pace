@@ -21,7 +21,7 @@ export function failure(error: unknown) {
     {
       error:
         error instanceof SyntaxError
-          ? "Invalid JSON. Paste the complete JSON response."
+          ? "Invalid JSON. Retry the request or check your AI connection in settings."
           : error instanceof Error
             ? error.message
             : "Something went wrong.",

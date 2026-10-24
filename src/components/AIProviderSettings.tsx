@@ -5,7 +5,6 @@ import {
   Sparkles,
   KeyRound,
   Network,
-  Globe,
   Check,
   Save,
   Terminal,
@@ -83,10 +82,9 @@ export default function AIProviderSettings() {
       live = false;
     };
   }, []);
-  function card(item: (typeof accounts)[number], manual = false) {
+  function card(item: (typeof accounts)[number]) {
     const selected = ready && provider === item.id;
-    const configured =
-      manual || items?.find((value) => value.id === item.id)?.configured;
+    const configured = items?.find((value) => value.id === item.id)?.configured;
     const Icon = item.icon;
     return (
       <button
@@ -110,21 +108,17 @@ export default function AIProviderSettings() {
         </span>
         <span className={s.status}>
           {configured ? <CircleCheck size={13} /> : <CircleDashed size={13} />}
-          {manual
+          {!items
             ? en
-              ? "Copy and paste"
-              : "Copier-coller"
-            : !items
+              ? "Checking availability…"
+              : "Vérification…"
+            : configured
               ? en
-                ? "Checking availability…"
-                : "Vérification…"
-              : configured
-                ? en
-                  ? "Available"
-                  : "Disponible"
-                : en
-                  ? "Setup required"
-                  : "À configurer"}
+                ? "Available"
+                : "Disponible"
+              : en
+                ? "Setup required"
+                : "À configurer"}
         </span>
       </button>
     );
@@ -169,18 +163,6 @@ export default function AIProviderSettings() {
             <small>{en ? "Personal API key" : "Clé personnelle"}</small>
           </div>
           <div className={s.apis}>{apis.map((item) => card(item))}</div>
-        </div>
-        <div className={s.manual}>
-          {card(
-            {
-              id: "manual",
-              name: "Mon compte web",
-              english: "My web account",
-              detail: en ? "Manual exchange" : "Échange manuel",
-              icon: Globe,
-            },
-            true,
-          )}
         </div>
       </div>
       <footer className={s.footer}>

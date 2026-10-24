@@ -133,12 +133,6 @@
 .status svg {
   flex-shrink: 0;
 }
-.manual .card {
-  width: 100%;
-}
-.manual .status {
-  grid-column: 2;
-}
 .footer {
   display: flex;
   align-items: flex-start;

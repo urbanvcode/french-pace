@@ -44,7 +44,7 @@ npm run build
 npm start
 ```
 
-Manual AI mode needs no API keys. Optional connections can be set up in **IA et réglages** or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
+Choose an automatic account or API connection in **IA et réglages**. Local CLI accounts and desktop MCP connections do not require a FrenchPrep API key. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
 
 ## Your learning workspace
 
@@ -164,7 +164,6 @@ FrenchPrep is **not affiliated with either exam administrator**. Scores and CEFR
 
 | Connection | Setup | Where the model runs |
 | :--- | :--- | :--- |
-| **Manual copy and paste** | Copy a prompt to your chosen AI service and paste the returned JSON into FrenchPrep. | Your chosen service. |
 | **Gemini CLI account** | Install the official CLI, sign in, then select it in settings. | Through the CLI's authenticated account. |
 | **Codex CLI account** | Install the official CLI, run `codex login`, then select it in settings. | Through the CLI's authenticated account. |
 | **Desktop MCP client** | Connect the local FrenchPrep stdio server to a compatible AI client. | The connected client supplies inference. |
