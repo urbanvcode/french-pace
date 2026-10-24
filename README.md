@@ -20,7 +20,7 @@ FrenchPrep brings authentic material, guided practice, a personal dictionary and
 
 [![Watch the new FrenchPrep feature tour](docs/media/tour-poster.png)](docs/media/frenchprep-feature-tour.mp4)
 
-A motion-graphics tour with animated typography, smooth transitions and live interface recordings: the new home screen, planning, listening, activity creation, dictionary, word cards, grammar, quizzes, news, writing and speaking. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Screens and chapter guide](docs/media/README.md). Screens show saved example study content; they are not bundled learner data.
+A motion-graphics tour with animated typography, smooth transitions, live interface recordings and an original ElevenLabs soundtrack: the new home screen, planning, listening, activity creation, dictionary, word cards, grammar, quizzes, news, writing and speaking. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Screens and chapter guide](docs/media/README.md). Screens show saved example study content; they are not bundled learner data.
 
 ## Get started
 

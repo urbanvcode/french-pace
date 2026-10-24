@@ -30,6 +30,8 @@ Shared editorial standards and bounded repair flows check coherence, genre, diff
 
 The README now covers the current workspaces, AI connections, MCP, audio engines, local storage and setup. New screenshots and a motion-graphics tour with live interface recordings show the updated app, including listening, reading and vocabulary activities, planning, news, the mini-card dictionary, saved-word hover and contextual actions, grammar, comprehension assessments and the writing assistance tabs, with the development indicator excluded. Packaged MP3 ambience loops replace large WAV masters in the release while preserving calibrated playback gain; source masters remain local and ignored.
 
+The finished tour includes an original ElevenLabs instrumental score and two reusable sound effects, with music lowered during the French dialogue and soft transitions at chapter changes. The soundtrack's reported generation cost is 1,057.33 credits, within the authorized 4,000-credit ceiling; its source assets and a credential-free provenance receipt are included with the media.
+
 ### Release checks and upgrade notes
 
 API credentials, SQLite databases, downloaded media and private recordings remain excluded from Git. This release checks both existing history and release files for secrets, and matches configured local key values without printing them. Next.js is updated to 16.4.3 alongside patched dependencies; the dependency audit reports no known vulnerabilities. Regression fixtures have been updated for the current listening controls, measured ambience gains and independent editorial review.

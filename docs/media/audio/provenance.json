@@ -1,0 +1,27 @@
+{
+  "provider": "ElevenLabs",
+  "flow": "https://elevenlabs.io/app/flows/6C9aC9PV0mL64p5F1tWh",
+  "budgetCredits": 4000,
+  "estimatedCredits": 1772,
+  "chargedCredits": 1057.3333333333333,
+  "assets": [
+    {
+      "file": "frenchprep-score.mp3",
+      "model": "eleven_music_v2",
+      "durationSeconds": 70,
+      "credits": 1050
+    },
+    {
+      "file": "transition-whoosh.mp3",
+      "model": "eleven_text_to_sound_v2",
+      "durationSeconds": 1.2,
+      "credits": 4
+    },
+    {
+      "file": "confirmation-chime.mp3",
+      "model": "eleven_text_to_sound_v2",
+      "durationSeconds": 1,
+      "credits": 3.3333333333333335
+    }
+  ]
+}

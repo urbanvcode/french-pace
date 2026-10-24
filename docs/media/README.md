@@ -1,6 +1,6 @@
 # FrenchPrep media · 1.7.1
 
-A motion-graphics feature tour made from real interface recordings, with animated typography, chapter transitions and live interactions. The listening chapter includes an excerpt of its existing generated French dialogue. There is no AI-generated imitation of the interface.
+A motion-graphics feature tour made from real interface recordings, with animated typography, chapter transitions, live interactions and an original ElevenLabs score. The listening chapter includes an excerpt of its existing generated French dialogue; the music lowers during that passage. Two generated sound effects provide gentle chapter transitions and opening/closing chimes. See [soundtrack assets and provenance](audio/README.md).
 
 [Watch the MP4](frenchprep-feature-tour.mp4)
 
@@ -34,4 +34,4 @@ Screens were captured from the local production build. They show intentional dem
 
 ## Publishing media
 
-Only curated screenshots, the poster and finished MP4 are included here. Raw recordings and render intermediates live in ignored `tmp/`. Audio in the film is a short intentional demonstration excerpt; the private recording library in `data/` is excluded. The app remains a local single-user workspace.
+Only curated screenshots, the poster, finished MP4 and its three original soundtrack assets are included here. Raw recordings and render intermediates live in ignored `tmp/`. The spoken audio in the film is a short intentional demonstration excerpt; the private recording library in `data/` is excluded. The app remains a local single-user workspace.
