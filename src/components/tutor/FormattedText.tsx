@@ -1029,7 +1029,7 @@ export default function FormattedText({
     setAddWordError("");
     setSelected({ word, x, y });
     setChecking(true);
-    fetch(`/api/vocabulary/search?query=${encodeURIComponent(word)}`)
+    fetch(`/api/vocabulary/search?${new URLSearchParams({ query: word, context: content.slice(0, 1200) })}`)
       .then((response) => response.json())
       .then((result) => {
         if (version === lookupVersion.current) {
@@ -1989,7 +1989,7 @@ export default function FormattedText({
                       )}`}
                     >
                       <ExternalLink size={14} />
-                      Voir dans Vocabulaire
+                      Consulter la fiche
                     </Link>
                   </>
                 ) : (

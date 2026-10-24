@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
+import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
 import SmartTutor from "@/components/SmartTutor";
 import SelectionTutorActions from "@/components/SelectionTutorActions";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
@@ -27,6 +28,7 @@ export default function RootLayout({
         <DevIndicatorToggle />
         <Navbar />
         <AIJobBar />
+        <WordCardOverlay />
         <SmartTutor />
         <SelectionTutorActions />
         <GlobalAudioControl />

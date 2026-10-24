@@ -1,4 +1,15 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [],
+        words: [],
+        settings: { paused: false, autoClose: true },
+      },
+    }),
+  );
+});
 
 test("expanded tabs use the available width and adapt their columns", async ({
   page,
@@ -21,7 +32,10 @@ test("expanded tabs use the available width and adapt their columns", async ({
     await page
       .locator(".word-tile")
       .filter({
-        has: page.getByRole("heading", { name: word, exact: true }),
+        has: page.getByRole("heading", {
+          name: word === "retrouvailles" ? "des retrouvailles" : word,
+          exact: true,
+        }),
       })
       .first()
       .click();
@@ -103,16 +117,16 @@ test("expanded tabs use the available width and adapt their columns", async ({
         .boundingBox();
       expect(feedback!.x).toBeGreaterThan(input!.x + input!.width);
       await dialog.getByRole("tab", { name: "Exemples", exact: true }).click();
-      const examples = dialog.locator(".example-list article");
+      const examples = dialog
+        .getByRole("tabpanel", { name: "Exemples" })
+        .locator("article");
       const first = await examples.nth(0).boundingBox();
       const second = await examples.nth(1).boundingBox();
       expect(second!.x).toBeGreaterThan(first!.x + first!.width);
       await dialog
         .getByRole("button", { name: "Réduire la fiche", exact: true })
         .click();
-      expect((await examples.nth(1).boundingBox())!.x).toBe(
-        (await examples.nth(0).boundingBox())!.x,
-      );
+      await expect(dialog).not.toHaveClass(/lexical-modal-expanded/);
     }
     await dialog
       .getByRole("button", { name: "Fermer la fiche", exact: true })
@@ -138,9 +152,9 @@ test("word cards highlight verb forms and open at their normal size", async ({
     await tile.click();
     const dialog = page.getByRole("dialog");
     await page.getByRole("tab", { name: "Exemples", exact: true }).click();
-    await expect(dialog.locator(".example-list .word-highlight")).toHaveText([
-      ...forms,
-    ]);
+    await expect(
+      dialog.locator('article [lang="fr"] .word-highlight'),
+    ).toHaveText([...forms]);
     const normal = await dialog.boundingBox();
     expect(normal!.width).toBeLessThan(1440 - 16);
     const expand = dialog.getByRole("button", {

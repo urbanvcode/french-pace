@@ -2,7 +2,7 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useId, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { openWordCard } from "@/lib/open-word-card";
 import {
   ArrowRight,
   BookOpen,
@@ -46,7 +46,6 @@ export default function DictionaryLookup({
 }: {
   initialQuery?: string;
 }) {
-  const router = useRouter();
   const { provider, ready } = useAIProvider();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -118,8 +117,8 @@ export default function DictionaryLookup({
       setResponse("");
       if (result.word?.id) {
         dialog.current?.close();
-        router.push(`/vocabulary?mode=dictionary&open=${result.word.id}`);
-        router.refresh();
+        openWordCard(result.word.id);
+        window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
         return;
       }
       if (
@@ -148,8 +147,8 @@ export default function DictionaryLookup({
         familyEntries,
       });
       dialog.current?.close();
-      router.push(`/vocabulary?mode=dictionary&open=${result.word.id}`);
-      router.refresh();
+      openWordCard(result.word.id);
+      window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Impossible d'enregistrer ce mot.",
@@ -159,7 +158,7 @@ export default function DictionaryLookup({
     }
   }
   const rank = preview ? frequencyRank(preview.french) : undefined;
-  return formatQuotedNodes((
+  return formatQuotedNodes(
     <section className="dictionary-lookup panel">
       <div className="dictionary-lookup-copy">
         <div className="lookup-icon">
@@ -403,6 +402,6 @@ export default function DictionaryLookup({
           )}
         </div>
       </dialog>
-    </section>
-  ));
+    </section>,
+  );
 }

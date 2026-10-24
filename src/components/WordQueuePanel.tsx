@@ -29,6 +29,7 @@ export type QueueItem = {
   detail?: string;
   error?: string;
   href?: string;
+  onOpen?: () => void;
   prompt?: string;
   createdAt?: string;
 };
@@ -342,6 +343,15 @@ export default function WordQueuePanel({
                             }}
                           >
                             <MessageSquareText size={15} />
+                          </button>
+                        ) : job.onOpen ? (
+                          <button
+                            type="button"
+                            title="Ouvrir"
+                            aria-label={`Ouvrir ${job.title}`}
+                            onClick={job.onOpen}
+                          >
+                            <BookOpen size={16} />
                           </button>
                         ) : job.href ? (
                           <Link

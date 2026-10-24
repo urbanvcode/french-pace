@@ -1,13 +1,12 @@
 .frame {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
   margin-top: 0;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--paper);
 }
 .summary {
@@ -27,19 +26,19 @@
 .jump {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
 }
 .circle,
 .arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 8px;
   color: var(--green);
   background: var(--paper);
   font-size: 12px;
@@ -67,23 +66,51 @@
   color: var(--muted);
   padding: 0 2px;
 }
-.jump label {
-  color: var(--muted);
-  font-size: 11px;
-}
-.jump input {
-  width: 52px;
-  height: 36px;
-  text-align: center;
-  padding: 5px;
+/* Explicit sizing overrides the shared full-width form input styles. */
+.frame .jump {
+  justify-self: end;
+  width: max-content;
+  padding: 3px 4px 3px 10px;
+  gap: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg);
+}
+.jump label,
+.total {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.frame .jump input {
+  flex: 0 0 36px;
+  width: 36px;
+  min-width: 0;
+  max-width: 36px;
+  height: 28px;
+  margin: 0;
+  text-align: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--paper);
   color: var(--ink);
   font-size: 12px;
 }
+.jump .arrow {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+}
+.circle:focus-visible,
+.arrow:focus-visible,
+.frame .jump input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
 .error {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--danger);
   font-size: 12px;
@@ -91,37 +118,38 @@
 :global(#dictionary-collection-title) {
   scroll-margin-top: 110px;
 }
-@media (max-width: 650px) {
+@media (max-width: 1000px) {
   .frame {
-    justify-content: center;
-    padding: 15px;
-    gap: 13px;
-  }
-  .summary {
-    flex-basis: 100%;
-    text-align: center;
-  }
-  .summary small {
-    display: inline;
-    margin-left: 8px;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
   }
   .pages {
-    gap: 4px;
-    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: 2;
     justify-content: center;
   }
+  .frame .jump {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 420px) {
+  .frame {
+    padding: 8px;
+  }
+  .pages,
   .item {
-    gap: 4px;
+    gap: 3px;
   }
   .circle,
   .arrow {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
-  .jump {
-    justify-content: center;
-    flex-basis: 100%;
+  .summary {
+    font-size: 11px;
   }
 }
-
-.top { margin-bottom: 0; }
+.top {
+  margin-bottom: 0;
+}

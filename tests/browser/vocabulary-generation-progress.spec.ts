@@ -4,6 +4,9 @@ import { card } from "../fixtures/vocabulary-card";
 test("series progress is a popup, counts prepared roots, and resumes after an API error", async ({
   page,
 }) => {
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
+  );
   await page.route("**/api/providers", (route) =>
     route.fulfill({ json: [{ id: "gemini", configured: true }] }),
   );
@@ -102,4 +105,7 @@ test("series progress is a popup, counts prepared roots, and resumes after an AP
   await expect(
     page.getByRole("heading", { name: "Choisissez vos fiches" }),
   ).toBeVisible();
+  await expect(page.locator(".daily-series-preview, .daily-series-preview-grid, .series-controls")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Générer les mots", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enregistrer et ouvrir", exact: true })).toBeVisible();
 });

@@ -217,7 +217,7 @@ test("French accent keys insert at the cursor, replace selections and save the d
 
  test("formula cards paginate and aid actions share a compact icon toolbar",async({page})=>{
  await page.setViewportSize({width:1440,height:1000});await fixture(page);
- const content={...example,title:"Une fiche claire",content:"Adaptez les formules à votre destinataire.",formulas:[{label:"Commencer",template:"Je vous écris pour [votre demande].",usage:"Pour annoncer votre demande.",example:"Je vous écris pour demander un rendez-vous.",caution:"Adaptez le registre."},{label:"Terminer",template:"Bien cordialement.",usage:"Pour terminer un message professionnel.",example:"Bien cordialement, Julie.",caution:"Pour une lettre très formelle, adaptez la formule."}],structures:[{title:"Une demande claire",mnemonic:"Contexte → demande",steps:["Présentez le contexte.","Exprimez votre demande."]}]};
+ const content={...example,title:"Une fiche claire",content:"Adaptez les formules à votre destinataire.",formulas:[{label:"Commencer",template:"Je vous écris pour [votre demande].",usage:"Pour présenter l’événement principal. « Assister à » met l’accent sur le fait d’être spectateur ; « participer à » indique une implication active.",example:"Je vous écris pour demander un rendez-vous.",caution:"On dit « assister à un festival », mais <<participer à un festival>>. Un festival peut durer plusieurs jours."},{label:"Terminer",template:"Bien cordialement.",usage:"Pour terminer un message professionnel.",example:"Bien cordialement, Julie.",caution:"Pour une lettre très formelle, adaptez la formule."}],structures:[{title:"Une demande claire",mnemonic:"Contexte → demande",steps:["Présentez le contexte.","Exprimez votre demande."]}]};
  let versions:any[]=[];let calls=0;
  await page.route("**/api/writing/assist**",async route=>{if(route.request().method()==="GET")return route.fulfill({json:{versions}});calls++;const body=route.request().postDataJSON();const version={id:`compact-${calls}`,action:body.action,sourceText:text,provider:"test",createdAt:new Date().toISOString(),result:content};versions.unshift(version);return route.fulfill({json:version});});
  await page.getByRole("tab",{name:"Formules",exact:true}).click();await page.getByRole("button",{name:"Générer des formules",exact:true}).click();
@@ -232,6 +232,13 @@ test("French accent keys insert at the cursor, replace selections and save the d
  await toolbar.getByRole("button",{name:"Aide enregistrée",exact:true}).click();await expect(panel.getByRole("heading",{name:"2 versions enregistrées",exact:true})).toBeVisible();
  await toolbar.getByRole("button",{name:"Aide enregistrée",exact:true}).click();
  await panel.getByRole("button",{name:"Quand l’utiliser · exemple",exact:true}).click();
+ const terms=panel.locator("p .inline-quoted-term");
+ expect(await terms.count()).toBeGreaterThan(0);
+ for (const term of await terms.all()) {
+   await expect(term).toHaveCSS("display","inline");
+   const paragraph=term.locator("xpath=ancestor::p");
+   await expect(term).toHaveCSS("font-size",await paragraph.evaluate(el=>getComputedStyle(el).fontSize));
+ }
  await panel.getByRole("button",{name:"Structures à retenir",exact:true}).click();
  expect(await panel.getByRole("button",{name:"Formule 1 : Commencer",exact:true}).evaluate(el=>getComputedStyle(el).boxShadow)).toBe("none");
  await page.screenshot({path:"test-results/writing-formulas-compact.png",fullPage:true});

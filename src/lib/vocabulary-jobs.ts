@@ -1,4 +1,6 @@
 import { db } from "./db";
+import { findCatalogEntry, readVocabularyCatalog, matchingCatalogEntry } from "./vocabulary-catalog";
+import { lexicalMatches } from "./lexical-match";
 import type { Provider } from "./ai/client";
 import { parseJson } from "./schemas";
 import {
@@ -246,17 +248,12 @@ export async function advanceCardJob(
           !queue.some(
             (entry) =>
               entry.word &&
-              normalizeWord(entry.word.french) === normalizeWord(word),
+              lexicalMatches(word, [{ ...entry.word, detailsJson: JSON.stringify(entry.word) }]).length > 0,
           ),
       );
       if (required) {
-        const known = await db.vocabularyItem.findMany({
-          select: { french: true, detailsJson: true },
-        });
         let word: WordDetails | undefined;
-        const saved = known.find(
-          (item) => normalizeWord(item.french) === normalizeWord(required),
-        );
+        const saved = await findCatalogEntry(required);
         if (saved?.detailsJson)
           try {
             word = validateCore(JSON.parse(saved.detailsJson));
@@ -295,12 +292,10 @@ export async function advanceCardJob(
       } = await import("./vocabulary");
       const targetLength =
         queue.length + Math.min(4, meta.seed.count - queue.length);
-      const known = await db.vocabularyItem.findMany({
-        select: { french: true },
-      });
+      const known = await readVocabularyCatalog();
       const excluded = [
         ...known.map((item) => item.french),
-        ...queue.map((item) => item.word!.french),
+        ...queue.flatMap((item) => [item.word!.french, ...item.word!.familyPreviews.map((preview) => preview.french)]),
       ];
       const replacementPrompt = () =>
         vocabularyPrompt(
@@ -325,7 +320,7 @@ export async function advanceCardJob(
             const duplicates: string[] = [];
             for (const word of batch.words) {
               if (
-                findDuplicateVocabularyWords([word.french], excluded).length
+                findDuplicateVocabularyWords([word.french], excluded).length || matchingCatalogEntry(known, word.french, word.partOfSpeech)
               ) {
                 duplicates.push(word.french);
                 continue;
@@ -477,9 +472,7 @@ export async function advanceCardJob(
               let details = cachedCore(member.form, member.partOfSpeech!);
               if (
                 !details &&
-                existing?.detailsJson &&
-                (await contentMetadata(existing.id))?.cardContentVersion ===
-                  CARD_CONTENT_VERSION
+                existing?.detailsJson
               ) {
                 try {
                   details = validateCore(JSON.parse(existing.detailsJson));
@@ -551,9 +544,7 @@ export async function advanceCardJob(
             let details: WordDetails | undefined;
             details = cachedCore(target.form, target.partOfSpeech!);
             if (
-              existing?.detailsJson &&
-              (await contentMetadata(existing.id))?.cardContentVersion ===
-                CARD_CONTENT_VERSION
+              existing?.detailsJson
             )
               try {
                 details ||= validateCore(JSON.parse(existing.detailsJson));

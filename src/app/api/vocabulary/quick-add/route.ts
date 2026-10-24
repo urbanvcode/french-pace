@@ -1,6 +1,7 @@
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { reuseVocabularyCard, linkVocabularyFamilies } from "@/lib/vocabulary-catalog";
 import { failure, jsonBody } from "@/lib/http";
 import { normalizeWord } from "@/lib/vocabulary";
 import { addFrenchInflections } from "@/lib/french-morphology";
@@ -26,6 +27,8 @@ const quickAddSchema = z.object({
 export async function POST(req: Request) {
   try {
     const body = quickAddSchema.parse(await jsonBody(req));
+    const existing = await reuseVocabularyCard(body.french, body.partOfSpeech === "mot" ? undefined : body.partOfSpeech, true);
+    if (existing) return Response.json({ success: true, existing: true, details: existing.detailsJson ? JSON.parse(existing.detailsJson) : null, item: { id: existing.id, french: existing.french, english: existing.english, status: existing.status, saved: existing.saved } });
     const normalizedKey = normalizeWord(body.french);
 
     const details = await addFrenchInflections(
@@ -99,6 +102,7 @@ export async function POST(req: Request) {
         saved: true,
       },
     });
+    await linkVocabularyFamilies(db, item.id);
 
     return Response.json({
       success: true,

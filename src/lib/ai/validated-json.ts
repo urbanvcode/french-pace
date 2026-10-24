@@ -29,12 +29,14 @@ export function parseGeneratedJson(text: string): unknown {
       }
       if (char === "{" || char === "[") stack.push(char);
       if (char === "}" || char === "]") {
-        if (stack.pop() !== (char === "}" ? "{" : "[")) break;
+        if (stack.pop() !== (char === "}" ? "{" : "["))
+          throw new SyntaxError("Invalid generated JSON");
         if (!stack.length) {
           try {
             return JSON.parse(clean.slice(start, end + 1));
           } catch {
-            break;
+            // Never accept a nested plan/question from a malformed outer answer.
+            throw new SyntaxError("Invalid generated JSON");
           }
         }
       }
@@ -51,10 +53,12 @@ export async function generateValidatedJson<T>(
   generate: (prompt: string) => Promise<string>,
   validate: (value: unknown) => T | Promise<T>,
   repairPrompt?: (issue: string, previousResponse: string) => string,
+  options: { maxAttempts?: number } = {},
 ): Promise<T> {
   let issue = "";
   let previousResponse = "";
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const maxAttempts = Math.min(6, Math.max(1, options.maxAttempts || 3));
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const response = await generate(
       attempt === 0
         ? prompt
@@ -85,6 +89,6 @@ export async function generateValidatedJson<T>(
     }
   }
   throw new Error(
-    `L’IA a renvoyé une série invalide ou incomplète après trois essais. Détail : ${issue}`,
+    `L’IA a renvoyé une série invalide ou incomplète après ${maxAttempts === 3 ? "trois" : maxAttempts} essais. Détail : ${issue}`,
   );
 }

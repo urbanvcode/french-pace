@@ -276,6 +276,50 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
     );
     await wordWorker;
     assert.deepEqual(wordCalls.sort(), ["premier", "second"]);
+    const help = {
+      construction: "ajouter une idée",
+      role: "Verbe au présent.",
+      meaning: "to add an idea",
+      explanation: "Elle apporte une idée supplémentaire.",
+    };
+    const contextJob = await db.practiceSession.create({
+      data: {
+        kind: "ai_request_queue",
+        status: "completed",
+        questionsJson: JSON.stringify({
+          path: "/api/vocabulary/context",
+          body: JSON.stringify({
+            word: "ajoute",
+            sentence: "Elle ajoute une idée.",
+          }),
+        }),
+        metaJson: JSON.stringify({
+          label: "Dans cette phrase",
+          href: "/vocabulary",
+          response: JSON.stringify({ help, cached: true }),
+        }),
+      },
+    });
+    const savedContext = (await q.listAIQueueJobs()).find(
+      (job) => job.id === contextJob.id,
+    )!;
+    assert.equal(
+      savedContext.href,
+      undefined,
+      "legacy sentence results must not navigate to vocabulary",
+    );
+    assert.deepEqual(savedContext.contextResult, {
+      word: "ajoute",
+      sentence: "Elle ajoute une idée.",
+      help,
+    });
+    const rejected = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/scheduled-activities",body:JSON.stringify({action:"generate"})}),metaJson:JSON.stringify({label:"Rejected activity",error:"Série invalide après trois essais",response:"old failure",responseStatus:400})}});
+    await db.practiceSession.create({data:{kind:"ai_queue_checkpoint",reference:rejected.id,questionsJson:"{}",metaJson:JSON.stringify({output:"invalid draft"})}});
+    await q.changeAIQueue("retry",rejected.id);
+    assert.equal(await db.practiceSession.count({where:{kind:"ai_queue_checkpoint",reference:rejected.id}}),0,"Explicit retry must not replay rejected activity drafts");
+    const retried=(await q.listAIQueueJobs()).find(job=>job.id===rejected.id)!;
+    assert.equal(retried.status,"queued");
+    assert.equal(retried.error,undefined,"The previous failure must disappear while retrying");
   } finally {
     await db.$disconnect();
     rmSync(dir, { recursive: true, force: true });

@@ -52130,3 +52130,18 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
 
 /* Quoted learning terms use semantic emphasis rather than visible delimiters. */
 .inline-quoted-term { font-weight: 650; color: inherit; }
+/* Keep saved-word cards above the current activity, including native dialogs. */
+.word-card-overlay-host {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+}
+.word-card-overlay-host > .panel { margin: 15vh auto; width: min(90vw, 32rem); }
+.word-card-overlay-host::backdrop { background: rgb(25 39 35 / 35%); }

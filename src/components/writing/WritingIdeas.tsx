@@ -66,9 +66,12 @@ export default function WritingIdeas({ content }: { content: AssistContent }) {
             <InteractiveText text="UNE PISTE POSSIBLE" />
           </span>
           {card.title && (
-            <h3>
-              <InteractiveText text={card.title} />
-            </h3>
+            <>
+              <h3>
+                <InteractiveText text={card.title} />
+              </h3>
+              <div className={s.ideaDivider} aria-hidden="true" />
+            </>
           )}
           <p>
             <InteractiveText text={card.proposal} />

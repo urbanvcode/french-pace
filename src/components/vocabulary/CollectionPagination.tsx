@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
@@ -39,9 +45,14 @@ export default function CollectionPagination({
       if (saved.page !== page || typeof saved.y !== "number") return;
       // Let the new result grid commit before restoring the previous viewport.
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.scrollTo({ top: saved.y, behavior: "instant" }));
+        requestAnimationFrame(() =>
+          window.scrollTo({ top: saved.y, behavior: "instant" }),
+        );
       });
-      window.setTimeout(() => sessionStorage.removeItem("dictionary-page-scroll"), 500);
+      window.setTimeout(
+        () => sessionStorage.removeItem("dictionary-page-scroll"),
+        500,
+      );
     } catch {
       sessionStorage.removeItem("dictionary-page-scroll");
     }
@@ -54,9 +65,7 @@ export default function CollectionPagination({
       "dictionary-page-scroll",
       JSON.stringify({ page: next, y: window.scrollY }),
     );
-    startTransition(() =>
-      router.push(`${path}?${params}`, { scroll: false }),
-    );
+    startTransition(() => router.push(`${path}?${params}`, { scroll: false }));
   }
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,13 +83,13 @@ export default function CollectionPagination({
     go(next);
   }
   const selected =
-    totalPages <= 9
+    totalPages <= 7
       ? Array.from({ length: totalPages }, (_, i) => i + 1)
       : [
           ...new Set([
             1,
             totalPages,
-            ...Array.from({ length: 5 }, (_, i) => page + i - 2).filter(
+            ...Array.from({ length: 3 }, (_, i) => page + i - 1).filter(
               (n) => n > 1 && n < totalPages,
             ),
           ]),
@@ -139,11 +148,12 @@ export default function CollectionPagination({
         </TooltipButton>
       </div>
       <form className={s.jump} onSubmit={submit} noValidate>
-        <label htmlFor={fieldId}>Aller à la page</label>
+        <label htmlFor={fieldId}>Page</label>
         <input
           id={fieldId}
           type="text"
           inputMode="numeric"
+          aria-label="Aller à la page"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
@@ -153,6 +163,7 @@ export default function CollectionPagination({
           aria-describedby={error ? errorId : undefined}
           disabled={pending}
         />
+        <span className={s.total}>/ {totalPages}</span>
         <TooltipButton
           type="submit"
           className={s.arrow}

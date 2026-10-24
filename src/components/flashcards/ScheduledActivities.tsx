@@ -13,6 +13,11 @@ import ActivityTimer from "./ActivityTimer";
 import ActivityResourcePreview from "./ActivityResourcePreview";
 import ActivitySupportPicker from "./ActivitySupportPicker";
 import ActivityVocabularySeries from "./ActivityVocabularySeries";
+import ActivityPreparationProgress from "./ActivityPreparationProgress";
+import type { ActivityPreparation } from "@/lib/activity-preparation";
+import ActivityListeningPlayer from "./ActivityListeningPlayer";
+import ListeningTaskAnswer from "./ListeningTaskAnswer";
+import { listeningAnswerComplete, listeningResponseText } from "@/lib/listening-tasks";
 import QuizQuestionText from "./QuizQuestionText";
 import QuizResults from "./QuizResults";
 import QuizOptionText from "./QuizOptionText";
@@ -31,6 +36,7 @@ import {
   BookOpenText,
   Check,
   CheckCircle2,
+  ChevronDown,
   CopyPlus,
   History,
   Languages,
@@ -43,6 +49,7 @@ import {
   Send,
   Trash2,
   XCircle,
+  Headphones,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
@@ -109,6 +116,8 @@ export default function ScheduledActivities({
     [detail, setDetail] = useState<Detail | null>(null),
     [attempt, setAttempt] = useState<Attempt | null>(null);
   const [loadingTitle, setLoadingTitle] = useState("");
+  const [preparationRequest, setPreparationRequest] = useState<string | null>(null);
+  const [jobPreparation, setJobPreparation] = useState<ActivityPreparation>({ stage: "queued", startedAt: Date.now() });
   const [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
@@ -140,13 +149,14 @@ export default function ScheduledActivities({
     inFlight = useRef(false),
     autoStarted = useRef(false),
     requestId = useRef("");
+  const [expandedBriefId, setExpandedBriefId] = useState<string | null>(null);
   const currentActivity = detail?.task?.activity || attempt?.activity;
   useEffect(() => {
     if (
       initialReport &&
       attempt?.status === "completed" &&
       (attempt.exercise?.format === "interactive" ||
-        attempt.exercise?.format === "reading")
+        attempt.exercise?.format === "reading" || attempt.exercise?.format === "listening")
     ) {
       requestAnimationFrame(() =>
         feedbackRef.current?.scrollIntoView({ block: "start" }),
@@ -198,7 +208,7 @@ export default function ScheduledActivities({
           Math.max(
             0,
             (value?.exercise?.format === "reading" ||
-            value?.exercise?.format === "interactive"
+            value?.exercise?.format === "interactive" || value?.exercise?.format === "listening"
               ? value.exercise.questions.length
               : 1) - 1,
           ),
@@ -206,7 +216,7 @@ export default function ScheduledActivities({
     } catch {}
     setReadingIndex(
       (value?.exercise?.format === "reading" ||
-        value?.exercise?.format === "interactive") &&
+        value?.exercise?.format === "interactive" || value?.exercise?.format === "listening") &&
         value.feedback
         ? value.exercise.questions.length
         : restoredIndex,
@@ -224,7 +234,7 @@ export default function ScheduledActivities({
       !id ||
       attemptRef.current?.status !== "in_progress" ||
       (attemptRef.current.exercise?.format !== "interactive" &&
-        attemptRef.current.exercise?.format !== "reading")
+        attemptRef.current.exercise?.format !== "reading" && attemptRef.current.exercise?.format !== "listening")
     )
       return Promise.resolve();
     const job = queue.current
@@ -358,16 +368,36 @@ export default function ScheduledActivities({
       clearInterval(timer);
     };
   }, [attempt?.id, attempt?.status, install, refreshHistory]);
+  useEffect(() => {
+    if (!busy || loadingTitle !== "Préparation de votre activité" || !preparationRequest) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const result = await fetch(`${endpoint}?progress=${encodeURIComponent(preparationRequest)}`, { cache: "no-store", signal: controller.signal });
+        if (result.ok) {
+          const value = await result.json();
+          if (!controller.signal.aborted && value.preparation) setJobPreparation(value.preparation);
+        }
+      } catch {}
+      if (!controller.signal.aborted) timer = setTimeout(poll, 1500);
+    };
+    void poll();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [busy, loadingTitle, preparationRequest]);
   async function generateAttempt(fresh = false, manualResponse?: string) {
     if (inFlight.current || !ready || !detail?.task) return;
     inFlight.current = true;
     setLoadingTitle("Préparation de votre activité");
+    setPreparationRequest(null);
+    setJobPreparation({ stage: "queued", startedAt: Date.now() });
     setBusy(true);
     setError("");
     try {
       await persist();
       await writingSave.current?.();
       if (fresh || !requestId.current) requestId.current = crypto.randomUUID();
+      setPreparationRequest(requestId.current);
       const result = await post<{ attempt: Attempt; prompt?: string }>(
         endpoint,
         {
@@ -666,7 +696,7 @@ export default function ScheduledActivities({
       alternatives: string[];
     }[];
   } | null;
-  const showQuizResults = !!feedback && (exercise?.format === "interactive" || exercise?.format === "reading") && readingIndex === exercise.questions.length;
+  const showQuizResults = !!feedback && (exercise?.format === "interactive" || exercise?.format === "reading" || exercise?.format === "listening") && readingIndex === exercise.questions.length;
   const brief = (
     <ActivityBrief
       activity={a}
@@ -707,8 +737,9 @@ export default function ScheduledActivities({
   return (
     <section
       className={s.studio}
+      data-skill={a.skill}
       aria-label="Mission planifiée"
-      style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
+      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 80%, var(--ink))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
     >
       <div className={s.back}>
         <TooltipButton
@@ -723,22 +754,43 @@ export default function ScheduledActivities({
       </div>
       <ErrorMessage message={error} />
       <div className={s.activityIntro}>
-        <header className={s.heading}>
+        <header
+          className={`${s.heading} ${!attempt?.writingPrompt && !showQuizResults ? s.collapsibleHeading : ""}`}
+          onClick={(event) => {
+            if (attempt?.writingPrompt || showQuizResults) return;
+            const target = event.target as HTMLElement;
+            if (target.closest("button, a, input, select, textarea, [role=button], [data-header-actions]")) return;
+            setExpandedBriefId(expandedBriefId === a.id ? null : a.id);
+          }}
+        >
+          {!attempt?.writingPrompt && !showQuizResults && (
+            <button
+              type="button"
+              className={s.briefSurfaceToggle}
+              aria-label="Consigne et objectifs"
+              aria-expanded={expandedBriefId === a.id}
+              aria-controls={`activity-brief-${a.id}`}
+              onClick={() => setExpandedBriefId(expandedBriefId === a.id ? null : a.id)}
+            />
+          )}
           <div>
             <div className={s.meta}>
               {a.skill === "grammar" ? (
                 <SpellCheck size={22} />
-              ) : a.skill === "reading" ? (
+              ) : a.skill === "listening" ? (<Headphones size={22} />) : a.skill === "reading" ? (
                 <BookOpenText size={22} />
               ) : (
                 <Languages size={22} />
               )}{" "}
               {a.skill === "grammar"
                 ? "Grammaire"
-                : a.skill === "reading"
+                : a.skill === "listening" ? "Écoute" : a.skill === "reading"
                   ? "Lecture"
                   : "Vocabulaire"}{" "}
               · {a.cefrLevel} · {formatMinutes(a.minutes)}
+              {!attempt?.writingPrompt && !showQuizResults && (
+                <ChevronDown aria-hidden="true" size={16} className={expandedBriefId === a.id ? s.briefChevronOpen : undefined} />
+              )}
             </div>
             <h2>
               <InteractiveText
@@ -749,7 +801,7 @@ export default function ScheduledActivities({
               <StageLabel stage={a.learningStage} />
             </span>
           </div>
-          <div className={s.headerActions}>
+          <div className={s.headerActions} data-header-actions>
             {attempt && (
               <ActivityTimer
                 key={attempt.id}
@@ -918,7 +970,11 @@ export default function ScheduledActivities({
             </div>
           </div>
         </header>
-        {!attempt?.writingPrompt && !showQuizResults && <div className={s.introBrief}>{brief}</div>}
+        {!attempt?.writingPrompt && !showQuizResults && (
+          <div id={`activity-brief-${a.id}`} className={s.introBrief} hidden={expandedBriefId !== a.id}>
+            {brief}
+          </div>
+        )}
       </div>
       {confirmDialog}
 
@@ -940,7 +996,9 @@ export default function ScheduledActivities({
           }}
         >
           <div className={s.loadingPopup}>
-            {busy ? (
+            {busy && loadingTitle === "Préparation de votre activité" ? (
+              <ActivityPreparationProgress preparation={jobPreparation} listening={currentActivity?.skill === "listening"} />
+            ) : busy ? (
               <>
                 <LoaderCircle size={36} className="spin" />
                 <p role="status">
@@ -1001,7 +1059,7 @@ export default function ScheduledActivities({
         />
       )}
       {createSeries && a.skill === "vocabulary" && (
-        <PlannerDialog title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
+        <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
           <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); await openResource(id); }} />
         </PlannerDialog>
       )}
@@ -1033,6 +1091,27 @@ export default function ScheduledActivities({
           }}
           onRegisterSave={registerWritingSave}
         />
+      )}
+      {exercise?.format === "listening" && attempt && (
+        <ActivityListeningPlayer key={attempt.id} objectives={a.listeningObjectives} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
+          await post(endpoint, { action: "help", attemptId: attempt.id });
+          setHelp(true);
+        }} />
+      )}
+      {exercise?.format === "listening" && attempt && !feedback && exercise.questions.some(q => q.responseType !== "choice" && !q.task) && (
+        <div className={s.card}>
+          <p>Préférez des réponses par clic : QCM, remise en ordre et classement. Remplacez les anciennes questions à rédiger par des QCM sur le même dialogue.</p>
+          <button type="button" disabled={busy || !ready} onClick={async () => {
+            setBusy(true); setError("");
+            try {
+              await persist();
+              await post("/api/scheduled-activities/audio/versions", { action: "choice-questions", attemptId: attempt.id, aiProvider: provider });
+              const result = await get<{ attempt: Attempt }>(`${endpoint}?attempt=${encodeURIComponent(attempt.id)}`);
+              install(result.attempt);
+            } catch (cause) { setError(cause instanceof Error ? cause.message : "Conversion impossible."); }
+            finally { setBusy(false); }
+          }}>Passer les questions à rédiger en QCM</button>
+        </div>
       )}
       {exercise?.format === "reading" && !showQuizResults && (
         <div className={s.card}>
@@ -1074,13 +1153,13 @@ export default function ScheduledActivities({
         </div>
       )}
       {(exercise?.format === "interactive" ||
-        exercise?.format === "reading") && (
+        exercise?.format === "reading" || exercise?.format === "listening") && (
         <div className={`${s.card} ${s.readingQuiz} lesson-quiz revision-quiz`}>
           {showQuizResults && feedback ? <div ref={feedbackRef}><QuizResults questions={exercise.questions} feedback={feedback} onReview={moveReading} /></div> : <>
           <div className={s.quizHeader}>
             <div>
               <span className={s.eyebrow}>
-                {exercise.format === "reading"
+                {exercise.format === "listening" ? "COMPRÉHENSION ORALE" : exercise.format === "reading"
                   ? "COMPRÉHENSION DES TEXTES"
                   : "VOTRE PRATIQUE"}
               </span>
@@ -1091,7 +1170,7 @@ export default function ScheduledActivities({
               </h3>
             </div>
             <span className={s.quizCount}>
-              {exercise.questions.filter((q) => responses[q.id]?.trim()).length}{" "}
+              {exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id])).length}{" "}
               / {exercise.questions.length} réponses
             </span>
           </div>
@@ -1126,12 +1205,12 @@ export default function ScheduledActivities({
                   >
                     <div className="revision-question-meta">
                       <span className="revision-kind-pill">
-                        {exercise.format === "reading" ? (
+                        {exercise.format === "listening" ? <Headphones size={14} /> : exercise.format === "reading" ? (
                           <BookOpen size={14} />
                         ) : (
                           <SpellCheck size={14} />
                         )}
-                        {exercise.format === "reading"
+                        {exercise.format === "listening" ? "Écoute" : exercise.format === "reading"
                           ? "Lecture"
                           : a.skill === "grammar"
                             ? "Grammaire"
@@ -1150,7 +1229,7 @@ export default function ScheduledActivities({
                     <h2 className={s.quizPrompt}>
                       <QuizQuestionText text={question.question} />
                     </h2>
-                    {question.responseType === "choice" ? (
+                    {question.task ? <ListeningTaskAnswer task={question.task} value={responses[question.id] || ""} onChange={value => changeAnswer(question.id, value)} disabled={busy || !!feedback} /> : question.responseType === "choice" ? (
                       <div
                         className="revision-answer-options"
                         role="group"
@@ -1253,7 +1332,7 @@ export default function ScheduledActivities({
                               <small>VOTRE RÉPONSE</small>
                               <strong>
                                 <InteractiveText
-                                  text={responses[question.id] || ""}
+                                  text={listeningResponseText(question, responses[question.id] || "")}
                                 />
                               </strong>
                             </div>
@@ -1305,8 +1384,8 @@ export default function ScheduledActivities({
                     <button
                       type="button"
                       key={question.id}
-                      className={`${index === readingIndex ? "current" : ""} ${feedback?.answers.find((answer) => answer.questionId === question.id)?.verdict || (responses[question.id]?.trim() ? "attempted" : "unattempted")}`}
-                      aria-label={`Question ${index + 1}${responses[question.id]?.trim() ? ", répondue" : ""}`}
+                      className={`${index === readingIndex ? "current" : ""} ${feedback?.answers.find((answer) => answer.questionId === question.id)?.verdict || (listeningAnswerComplete(question, responses[question.id]) ? "attempted" : "unattempted")}`}
+                      aria-label={`Question ${index + 1}${listeningAnswerComplete(question, responses[question.id]) ? ", répondue" : ""}`}
                       aria-current={index === readingIndex ? "step" : undefined}
                       onClick={() => moveReading(index)}
                     >
@@ -1348,7 +1427,7 @@ export default function ScheduledActivities({
                       busy ||
                       !ready ||
                       exercise.questions.some(
-                        (question) => !responses[question.id]?.trim(),
+                        (question) => !listeningAnswerComplete(question, responses[question.id]),
                       )
                     }
                     onClick={() => void evaluate()}
@@ -1363,7 +1442,7 @@ export default function ScheduledActivities({
               <span className="revision-eyebrow">VOTRE AVANCEMENT</span>
               <strong>
                 {
-                  exercise.questions.filter((q) => responses[q.id]?.trim())
+                  exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id]))
                     .length
                 }
                 <small> / {exercise.questions.length}</small>
@@ -1374,7 +1453,7 @@ export default function ScheduledActivities({
                   Traitées{" "}
                   <b>
                     {
-                      exercise.questions.filter((q) => responses[q.id]?.trim())
+                      exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id]))
                         .length
                     }
                   </b>
@@ -1383,7 +1462,7 @@ export default function ScheduledActivities({
                   Restantes{" "}
                   <b>
                     {
-                      exercise.questions.filter((q) => !responses[q.id]?.trim())
+                      exercise.questions.filter((q) => !listeningAnswerComplete(q, responses[q.id]))
                         .length
                     }
                   </b>
@@ -1392,7 +1471,7 @@ export default function ScheduledActivities({
               <div className="revision-aside-note">
                 <BookOpen size={16} />
                 <span>
-                  {exercise.format === "reading"
+                  {exercise.format === "listening" ? "Réécoutez le document pour vérifier vos réponses. La transcription est disponible comme aide." : exercise.format === "reading"
                     ? (exercise.passages.length === 1 ? "Relisez le texte pour vérifier chaque choix." : "Relisez les deux textes pour vérifier chaque choix.")
                     : "Avancez à votre rythme et revenez aux questions avant de corriger le quiz."}
                 </span>

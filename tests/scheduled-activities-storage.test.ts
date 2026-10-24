@@ -29,7 +29,26 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
   );
   process.env.FRENCHPREP_TEST_DATABASE_URL = url;
   const { db } = await import("../src/lib/db");
-  const service = await import("../src/lib/server/scheduled-activities");
+  const actualService = await import("../src/lib/server/scheduled-activities");
+  // Storage scenarios supply authoring fixtures; the independent reviewer has
+  // its own response contract, covered separately by activity-generation tests.
+  const service = {
+    ...actualService,
+    generateActivityAttempt(
+      input: Parameters<typeof actualService.generateActivityAttempt>[0],
+      generate?: Parameters<typeof actualService.generateActivityAttempt>[1],
+    ) {
+      return actualService.generateActivityAttempt(
+        input,
+        generate
+          ? async (prompt) =>
+              prompt.startsWith("REVUE RÉDACTIONNELLE INDÉPENDANTE")
+                ? JSON.stringify({ approved: true, issues: [] })
+                : generate(prompt)
+          : undefined,
+      );
+    },
+  };
   try {
     const activity: Activity = {
       id: "mission1",
@@ -117,16 +136,27 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
     });
     assert.notEqual(repeated.attempt.id, first.attempt.id);
     assert.deepEqual(repeated.attempt.exercise, first.attempt.exercise);
-    assert.notEqual(repeated.attempt.writingPrompt?.id, first.attempt.writingPrompt?.id);
+    assert.notEqual(
+      repeated.attempt.writingPrompt?.id,
+      first.attempt.writingPrompt?.id,
+    );
     assert.equal(repeated.attempt.submissions.length, 0);
     assert.equal(repeated.attempt.status, "in_progress");
-    assert.equal(await db.writingDraft.findUnique({
-      where: { promptId: repeated.attempt.writingPrompt!.id },
-    }), null);
-    assert.equal((await service.repeatActivityAttempt({
-      sourceId: first.attempt.id,
-      requestId: repeatRequestId,
-    })).attempt.id, repeated.attempt.id);
+    assert.equal(
+      await db.writingDraft.findUnique({
+        where: { promptId: repeated.attempt.writingPrompt!.id },
+      }),
+      null,
+    );
+    assert.equal(
+      (
+        await service.repeatActivityAttempt({
+          sourceId: first.attempt.id,
+          requestId: repeatRequestId,
+        })
+      ).attempt.id,
+      repeated.attempt.id,
+    );
     const same = await service.generateActivityAttempt(input, async () => {
       throw new Error("Do not regenerate");
     });
@@ -401,7 +431,11 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       ),
       /répète une pratique récente/,
     );
-    assert.equal(duplicateCalls, 3);
+    assert.equal(
+      duplicateCalls,
+      6,
+      "Invalid repeated variants exhaust the bounded automatic repair budget",
+    );
     await db.scheduledActivityAttempt.updateMany({
       where: { scheduleId: schedule.id },
       data: { status: "completed" },
@@ -431,7 +465,9 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       ).status,
       "in_progress",
     );
-    const activityWord = await db.vocabularyItem.create({ data: { french: activity.focusItems![0], english: "renewable" } });
+    const activityWord = await db.vocabularyItem.create({
+      data: { french: activity.focusItems![0], english: "renewable" },
+    });
     const series1 = await db.dailyWordSet.create({
       data: {
         dateKey: "2026-10-13",

@@ -86,7 +86,13 @@ export async function POST(req: Request) {
     const { segments, warning, ...lessonData } = data;
     const lesson = await db.lesson.create({
       data: {
-        ...lessonData,
+        title: lessonData.title,
+        rawText: lessonData.rawText,
+        sourceType: lessonData.sourceType,
+        sourceUrl: lessonData.sourceUrl,
+        audioUrl: lessonData.audioUrl,
+        durationSeconds: lessonData.durationSeconds,
+        timingSource: lessonData.timingSource,
         cefrLevel: level,
         primarySkill,
         ...(exam && primarySkill !== "writing"

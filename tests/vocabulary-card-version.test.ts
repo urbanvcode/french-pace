@@ -297,3 +297,37 @@ test("lookup repairs missing family notes without regenerating valid definitions
     "Les autres mots de cette famille sont présentés dans la fiche principale.",
   );
 });
+
+
+test("lookup replaces a conflicting family category instead of appending a repeated headword", async () => {
+  const { completeLookupFamily } = await import("../src/lib/vocabulary-cards");
+  const word = wordDetailsSchema.parse({
+    ...card("provoquer", "verbe"),
+    wordFamilyRelations: ["provocation", "provocateur"].map((form) => ({ form, partOfSpeech: "nom", relationType: "related", note: "Nom de la même famille." })),
+  });
+  const source = [card("provocation"), card("provocateur", "adjectif")];
+  let calls = 0;
+  const entries = await completeLookupFamily(word, source, "gemini", async (_provider, prompt) => {
+    calls++;
+    assert.match(prompt, /provocateur/);
+    assert.ok(!prompt.includes('"form":"provocation"'));
+    return JSON.stringify({ words: [card("provocateur", "nom")] });
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(entries.map((entry) => [entry.french, entry.partOfSpeech]), [["provocation", "nom"], ["provocateur", "nom"]]);
+  assert.equal(source[1].partOfSpeech, "adjectif");
+  const cached = await completeLookupFamily(word, [...source, card("provocateur", "nom")], "gemini", async () => { throw new Error("Valid family must be reused"); });
+  assert.deepEqual(cached.map((entry) => [entry.french, entry.partOfSpeech]), entries.map((entry) => [entry.french, entry.partOfSpeech]));
+});
+
+test("lookup deduplicates family variants and prefers a complete card without another AI request", async () => {
+  const { completeLookupFamily } = await import("../src/lib/vocabulary-cards");
+  const word = card("provoquer", "verbe");
+  const incomplete = { ...card("provocation"), familyNote: "" };
+  const valid = card("LA PROVOCATION");
+  const entries = await completeLookupFamily(word, [incomplete, valid, card("provocation"), word], "gemini", async () => { throw new Error("Duplicates must not trigger generation"); });
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].french, valid.french);
+  assert.equal(entries[0].familyNote, valid.familyNote);
+  assert.equal(incomplete.familyNote, "");
+});

@@ -2,6 +2,7 @@ import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { writingRequest } from "@/lib/writing/requests";
 import { finalizeEvaluation, readEvaluation } from "@/lib/writing/evaluation";
+import { generateWritingEvaluation } from "@/lib/writing/generate-evaluation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { writingPrompt } from "@/lib/ai/prompts";
@@ -123,10 +124,11 @@ async function queuedPOST(req: Request) {
                     previousResponse,
                   ),
               )
-            : parseJson(
-                await generate(b.provider, prompt, {
-                  task: "writing-correction",
-                }),
+            : await generateWritingEvaluation(
+                prompt,
+                b.userText,
+                task,
+                (p) => generate(b.provider, p, { task: "writing-correction" }),
               );
         // Preserve manual exchanges made with the previous rubric.
         const result = activity

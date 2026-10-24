@@ -1,6 +1,7 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import { vocabularyHeadword } from "@/lib/vocabulary-headword";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -86,6 +87,7 @@ export type CollectionWord = {
   notes: string | null;
   contextSentence: string | null;
   learned: boolean;
+  saved?: boolean;
   status?: string | null;
   difficulty?: string | null;
   favorite?: boolean | null;
@@ -562,7 +564,7 @@ export default function WordCard({
     preparedFamilies?: number;
   }>({});
   const [error, setError] = useState("");
-  const unsavedFamily = activeWord.id.startsWith("family-preview:");
+  const unsavedFamily = activeWord.saved === false || activeWord.id.startsWith("family-preview:");
   async function saveFamilyPreview() {
     setBusy(true);
     try {
@@ -953,6 +955,8 @@ export default function WordCard({
   }
 
   const d = activeWord.details;
+  const activeHeadword = vocabularyHeadword(activeWord.french, activeWord.partOfSpeech, d?.gender, d?.grammarFrench);
+  const rootHeadword = vocabularyHeadword(rootWord.french, rootWord.partOfSpeech, rootWord.details?.gender, rootWord.details?.grammarFrench);
   const isVerb =
     activeWord.partOfSpeech === "verbe" || d?.partOfSpeech === "verbe";
   const visibleConjugations = isVerb ? buildVisibleConjugations(d) : [];
@@ -1158,7 +1162,7 @@ export default function WordCard({
         );
         if (r.ok) {
           const saved = await r.json();
-          if (saved.saved) {
+          if (saved.id) {
             setActiveWord({
               ...saved,
               learned: !!saved.learnedAt,
@@ -1533,7 +1537,7 @@ export default function WordCard({
           </div>
 
           <div className="word-tile-title">
-            <h2 lang="fr">{rootWord.french}</h2>
+            <h2 lang="fr">{rootHeadword}</h2>
           </div>
 
           <div className="word-tile-pronunciation" aria-label="Prononciation">
@@ -1663,7 +1667,7 @@ export default function WordCard({
                 <div className="lexical-title lexical-hero-row">
                   <div className="lexical-title-copy">
                     <h2 id="lexical-word-title" lang="fr">
-                      {activeWord.french}
+                      {activeHeadword}
                     </h2>
                     <div
                       className="lexical-pronunciation"
@@ -1706,7 +1710,7 @@ export default function WordCard({
                         void inspectWord(entry.french, entry.partOfSpeech, true)
                       }
                     >
-                      {entry.french}
+                      {vocabularyHeadword(entry.french, entry.partOfSpeech, entry.french === rootWord.french ? rootWord.details?.gender : rootWord.details?.familyPreviews?.find((preview) => preview.french === entry.french && preview.partOfSpeech === entry.partOfSpeech)?.details.gender)}
                       <small>{entry.partOfSpeech}</small>
                     </button>
                   ))}
@@ -1726,6 +1730,9 @@ export default function WordCard({
                   </button>
                 </div>
 
+                {d?.familyNote && !d.familyPreviews.length && (d.familyCards?.length || 0) <= 1 && (
+                  <p className="small muted word-family-empty-note">{formatQuotedNodes(d.familyNote)}</p>
+                )}
                 {generatingFamily && (
                   <VocabularyProgress
                     busy

@@ -5,6 +5,7 @@ import VocabularyProgressDialog from "./VocabularyProgressDialog";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import libraryStyles from "./DailySeriesLibrary.module.css";
 import activityStyles from "./ActivitySeriesCreator.module.css";
+import ActivitySeriesPreview from "./ActivitySeriesPreview";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -1183,6 +1184,7 @@ export default function DailyWords({
       setPrompt("");
       setResponse("");
       setPreview(words);
+      if (activityDraft) setProgressOpen(false);
       setDraftId(undefined);
       setSelected(words.map((word) => word.french));
     } catch (cause) {
@@ -1220,8 +1222,8 @@ export default function DailyWords({
         provider: configuredProvider,
         words: { words },
       });
-      setPreview([]);
       if (onCreated) { await onCreated(result.id); return; }
+      setPreview([]);
       router.push(
         `/vocabulary?mode=daily&set=${encodeURIComponent(result.id)}`,
         { scroll: false },
@@ -1313,7 +1315,7 @@ export default function DailyWords({
   return formatQuotedNodes((
     <div className={`vocab-series-page ${activityDraft ? activityStyles.activity : ""}`}>
       <section className="series-create" aria-labelledby="series-builder-title">
-        {!activityDraft && <header className="series-create-header">
+        {!activityDraft && !preview.length && <header className="series-create-header">
           <div className="series-create-title">
             <span className="series-create-mark">
               <WandSparkles size={20} />
@@ -1335,6 +1337,7 @@ export default function DailyWords({
           </span>
         </header>}
 
+        {!preview.length && <>
         <div className="series-topic-section">
           {activityDraft ? <div className={activityStyles.context}>
             <span className={activityStyles.label}><Languages size={15} /> THÈME DE L’ACTIVITÉ</span>
@@ -1551,7 +1554,7 @@ export default function DailyWords({
           <fieldset className="series-count">
             <legend>{activityDraft ? <><Layers3 size={14} /> Taille de la série</> : "Nombre de mots"}</legend>
             <div>
-              {[...new Set([...SIZES, count])]
+              {[...new Set([...SIZES, ...(activityDraft ? [Math.max(1, activityDraft.words.length)] : []), count])]
                 .sort((a, b) => a - b)
                 .map((size) => (
                   <button
@@ -1605,6 +1608,7 @@ export default function DailyWords({
             votre assistant habituel en copiant la demande générée.
           </p>
         )}
+        </>}
         <ErrorMessage message={error} />
 
         {prompt && (
@@ -1670,111 +1674,11 @@ export default function DailyWords({
             onResume={() => void generate()}
           />
         )}
-        {!!preview.length && (
-          <section
-            className="daily-series-preview"
-            aria-labelledby="series-preview-title"
-          >
-            <header>
-              <div>
-                <span className="series-kicker">
-                  PROPOSITION · {preview.length} MOTS
-                </span>
-                <h3 id="series-preview-title">Choisissez vos fiches</h3>
-                <p>
-                  {selected.length} sélectionné
-                  {selected.length === 1 ? "" : "s"} · Les niveaux sont propres
-                  à chaque mot.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="button small ghost"
-                onClick={() =>
-                  setSelected(
-                    selected.length === preview.length
-                      ? []
-                      : preview.map((word) => word.french),
-                  )
-                }
-              >
-                {selected.length === preview.length
-                  ? "Tout retirer"
-                  : "Tout garder"}
-              </button>
-            </header>
-            <div className="daily-series-preview-grid">
-              {preview.map((word) => (
-                <label
-                  key={word.french}
-                  className={`daily-series-word ${selected.includes(word.french) ? "selected" : ""}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(word.french)}
-                    disabled={activityDraft?.words.some((item) => normalizeWord(item) === normalizeWord(word.french))}
-                    onChange={(event) =>
-                      setSelected((current) =>
-                        event.target.checked
-                          ? [...current, word.french]
-                          : current.filter((value) => value !== word.french),
-                      )
-                    }
-                  />
-                  <span className="daily-series-word-copy">
-                    <span className="daily-series-word-meta">
-                      <b>{word.cefrLevel}</b>
-                      <small>{word.partOfSpeech}</small>
-                    </span>
-                    <strong lang="fr">{word.french}</strong>
-                    <span>{word.english}</span>
-                    <p>{word.definitionFrench}</p>
-                    {word.examples[0] && (
-                      <small className="daily-series-example">
-                        «{" "}
-                        <InteractiveText
-                          text={word.examples[0].french}
-                          targetWord={word.french}
-                          targetWordForms={[
-                            ...(word.inflections || []).map(
-                              (entry) => entry.form,
-                            ),
-                            ...(word.conjugations || []).flatMap((table) =>
-                              table.forms.map((form) => form.form),
-                            ),
-                          ]}
-                          clickToOpen={false}
-                        />{" "}
-                        »
-                      </small>
-                    )}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <footer>
-              <button
-                type="button"
-                className="button ghost"
-                disabled={busy}
-                onClick={() => void generate()}
-              >
-                <WandSparkles size={14} />
-                Nouvelle proposition
-              </button>
-              <button
-                type="button"
-                className="button primary"
-                disabled={busy || !selected.length}
-                onClick={() => void savePreview()}
-              >
-                <BookOpen size={15} />
-                Enregistrer {selected.length} mot
-                {selected.length === 1 ? "" : "s"}
-              </button>
-            </footer>
-          </section>
-        )}
+        {!!preview.length && <ActivitySeriesPreview
+          words={preview} selected={selected} requiredWords={activityDraft?.words || []} theme={activityDraft?.theme || generationTheme} busy={busy}
+          activity={!!activityDraft} onSelect={setSelected} onGenerate={() => void generate()} onSave={() => void savePreview()}
+        />}
+
       </section>
 
       {!activityDraft && <>

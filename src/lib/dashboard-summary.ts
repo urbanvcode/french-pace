@@ -63,7 +63,13 @@ export type HomeActivity = {
 export type DashboardSummary = {
   dueWords: number;
   savedWords: number;
+  grammarLessons: number;
   completedThisWeek: number;
+  weeklyActivityTypes: Array<{
+    kind: "activity" | "conversation" | "writing" | "speaking";
+    label: string;
+    count: number;
+  }>;
   resumable: HomeResumeItem[];
   plan: HomePlanPreview;
   recent: HomeActivity[];
@@ -118,10 +124,23 @@ export async function getDashboardSummary(
   // Conversation turns are grouped in their conversation or lesson history;
   // they should not appear as separate activities in the global dashboard feed.
   const speakingActivityWhere = { kind: { not: "conversation" } };
+  const scheduled = await db.scheduledActivityAttempt.findMany({
+    where: { completedAt: { gte: since, lte: now } },
+    select: { practiceSessionId: true, submissionId: true },
+  });
+  // A guided activity can also save a practice session or a production.
+  // Count that completion once, in the guided category.
+  const practiceIds = scheduled.flatMap((item) =>
+    item.practiceSessionId ? [item.practiceSessionId] : [],
+  );
+  const submissionIds = scheduled.flatMap((item) =>
+    item.submissionId ? [item.submissionId] : [],
+  );
 
   const [
     dueWords,
     savedWords,
+    grammarLessons,
     activeRevision,
     activeConversations,
     today,
@@ -137,6 +156,7 @@ export async function getDashboardSummary(
       where: { saved: true, nextReviewDate: { lte: now } },
     }),
     db.vocabularyItem.count({ where: { saved: true } }),
+    db.grammarLesson.count(),
     db.practiceSession.findFirst({
       where: { reference: revisionReference, status: "in_progress" },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -181,16 +201,36 @@ export async function getDashboardSummary(
         where: {
           reference: revisionReference,
           status: "completed",
-          completedAt: { gte: since },
+          completedAt: { gte: since, lte: now },
+          id: { notIn: practiceIds },
         },
       }),
       db.dailyConversationAttempt.count({
-        where: { completedAt: { gte: since } },
+        where: { completedAt: { gte: since, lte: now } },
       }),
-      db.quizAttempt.count({ where: { createdAt: { gte: since } } }),
-      db.writingSubmission.count({ where: { submittedAt: { gte: since } } }),
+      db.quizAttempt.count({ where: { createdAt: { gte: since, lte: now } } }),
+      db.writingSubmission.count({
+        where: {
+          submittedAt: { gte: since, lte: now },
+          id: { notIn: submissionIds },
+        },
+      }),
       db.speakingSubmission.count({
-        where: { ...speakingActivityWhere, submittedAt: { gte: since } },
+        where: {
+          ...speakingActivityWhere,
+          submittedAt: { gte: since, lte: now },
+          id: { notIn: submissionIds },
+        },
+      }),
+      Promise.resolve(scheduled.length),
+      db.practiceSession.count({
+        where: {
+          grammarExerciseSetId: { not: null },
+          OR: [{ reference: null }, { reference: { not: revisionReference } }],
+          status: "completed",
+          completedAt: { gte: since, lte: now },
+          id: { notIn: practiceIds },
+        },
       }),
     ]),
     db.practiceSession.findMany({
@@ -255,7 +295,7 @@ export async function getDashboardSummary(
       kind: "revision",
       title: frenchKind(activeRevision.kind),
       description: `${activeRevision.answers.length} réponse${activeRevision.answers.length === 1 ? "" : "s"} sur ${activeRevision.questionCount || activeRevision.answers.length} · ${topic || "Séance en cours"}`,
-      href: "/flashcards",
+      href: "/flashcards?tab=revision",
       updatedAt: activityDate(activeRevision.createdAt),
     });
   }
@@ -373,7 +413,7 @@ export async function getDashboardSummary(
                   .join(" · ") ||
                 "Séance de révision",
               detail: `${item.score}/${item.questionCount} bonnes réponses`,
-              href: "/flashcards",
+              href: "/flashcards?tab=revision",
               occurredAt: activityDate(item.completedAt),
             },
           ]
@@ -462,7 +502,18 @@ export async function getDashboardSummary(
   return {
     dueWords,
     savedWords,
+    grammarLessons,
     completedThisWeek: weekCounts.reduce((sum, count) => sum + count, 0),
+    weeklyActivityTypes: [
+      {
+        kind: "activity",
+        label: "Activités & révisions",
+        count: weekCounts[0] + weekCounts[2] + weekCounts[5] + weekCounts[6],
+      },
+      { kind: "conversation", label: "Conversations", count: weekCounts[1] },
+      { kind: "writing", label: "Écrits", count: weekCounts[3] },
+      { kind: "speaking", label: "Oral", count: weekCounts[4] },
+    ],
     resumable: resumable.slice(0, 4),
     plan,
     recent,

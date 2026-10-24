@@ -6,6 +6,7 @@ import { compactVocabularySchema } from "./vocabulary-generation-schema";
 import { db } from "./db";
 import { cefr } from "./schemas";
 import { addVocabularyThemeTags } from "./vocabulary-themes";
+import { VOCABULARY_HEADWORD_INSTRUCTION } from "./vocabulary-headword";
 const text = z.string().trim().min(1).max(2500);
 export const tenses = [
   "présent",
@@ -113,7 +114,9 @@ export function sanitizeWordInput(raw: any): any {
   }
 
   // Tags
-  if (!Array.isArray(w.tags)) w.tags = [];
+  w.tags = Array.isArray(w.tags)
+    ? [...new Set(w.tags.filter((tag: unknown): tag is string => typeof tag === "string").map((tag: string) => tag.trim().slice(0, 150)).filter(Boolean))]
+    : [];
 
   // Collocations & WordFamily
   if (!Array.isArray(w.collocations) || w.collocations.length === 0) {
@@ -256,7 +259,7 @@ export const rawWordDetailsSchema = z
           ]),
         }),
       )
-      .max(4)
+      .max(20)
       .default([]),
     wordFamilyRelations: z
       .array(
@@ -330,7 +333,9 @@ export const rawWordDetailsSchema = z
       .default([]),
     commonMistake: text,
     commonMistakeEnglish: z.string().trim().default(""),
-    tags: z.array(z.string().trim().max(50)).default([]),
+    // Saved series historically appended their title (up to 150 characters)
+    // as a tag. Read it without discarding all other card details.
+    tags: z.array(z.string().trim().max(150)).default([]),
     conjugations: z
       .array(
         z.object({
@@ -394,7 +399,7 @@ export const completeWordShape = rawWordDetailsSchema.safeExtend({
         details: z.preprocess(sanitizeWordInput, rawWordDetailsSchema),
       }),
     )
-    .max(3)
+    .max(20)
     .default([]),
 });
 export const wordDetailsSchema = z.preprocess(
@@ -473,13 +478,10 @@ export async function vocabularyPrompt(
     | null = null,
   knownWords?: string[],
 ) {
+  const { readVocabularyCatalog } = await import("./vocabulary-catalog");
   const known = knownWords
     ? knownWords.map((french) => ({ french }))
-    : await db.vocabularyItem.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 200,
-        select: { french: true },
-      });
+    : await readVocabularyCatalog();
   const focusInstruction =
     focus === "nouns"
       ? "Choisis exclusivement des noms français concrets et utiles sur ce thème : exactement un nom par entrée, aucun verbe, adjectif, adverbe, connecteur, expression ou phrase. Pour un thème d'objets comme les vêtements, couvre des objets distincts et courants (par exemple une chaussure, une robe), et donne chaque nom sous sa forme canonique au singulier avec son article correct; renseigne son pluriel dans le champ grammatical prévu. Ne transforme pas chaque nom en phrase ou en collocation."
@@ -496,7 +498,7 @@ export async function vocabularyPrompt(
                 : focus === "balanced"
                   ? "Crée un mélange équilibré de noms, verbes, adjectifs, adverbes et expressions utiles."
                   : "Aucun type grammatical n'est imposé : choisis librement les mots ou expressions les plus utiles et naturels pour ce thème, et varie les catégories grammaticales selon le sujet.";
-  return `Tu es un lexicographe et professeur de français précis. Retourne uniquement du JSON. Génère exactement ${count} mots ou expressions français NOUVEAUX et directement utiles dans une conversation réelle ${lessonThemeInstruction(theme)} ${focusInstruction} Priorité au français oral courant et aux mots fréquents qu'un apprenant peut réutiliser immédiatement. Évite le vocabulaire rare, littéraire, administratif ou technique sauf si le thème le demande précisément. Pour une situation personnelle ou familiale, privilégie les mots et expressions qui servent à se présenter, parler de ses proches, décrire sa vie et poser des questions simples. Chaque entrée reçoit son propre niveau CECR A1, A2, B1, B2, C1 ou C2 selon sa fréquence et sa difficulté réelles. Renseigne aussi usageFrequency pour chaque mot selon son usage réel au quotidien : very_common (très fréquent), common (courant), occasional (occasionnel) ou rare. Évalue une locution dans son ensemble. C’est une estimation qualitative, pas un rang de corpus; ne classe pas automatiquement un terme spécialisé comme rare. Varie naturellement les niveaux quand le vocabulaire du thème le justifie; ne donne jamais un seul niveau à toute la série. Utilise la forme canonique (infinitif pour un verbe, article avec un nom). Évite tous les mots déjà enregistrés ci-dessous, y compris les variantes d'article et de casse. Le français est la langue principale : définition courte et concrète en français, grammaire, notes, erreurs, questions et explications en français; english et les traductions anglaises sont une aide secondaire. Pour chaque mot, donne pronunciation en API IPA ET pronunciationSimple comme une approximation facile à lire pour un anglophone, sans symbole IPA; utilise des lettres ordinaires, minuscules et des tirets entre syllabes quand ils aident. Garde chaque son et chaque syllabe, sans concaténer les mots ni ajouter de sons (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Pour synonyms et antonyms, fournis 0 à 4 relations pertinentes avec form, partOfSpeech, english et distinction française; une liste vide doit être expliquée dans synonymsNote ou antonymsNote. Pour une famille sans dérivé utile, fournis familyNote. familyPreviews doit rester vide : l’application prépare les fiches dérivées séparément. Le sens anglais, le genre, le pluriel, le registre, deux exemples naturels et faciles à comprendre avec traduction anglaise, les collocations, la famille de mots, une erreur fréquente en français et sa traduction anglaise, des notes d'usage précises, et 2 à 4 tags pertinents. Dans wordFamilyRelations, donne les dérivés réellement apparentés avec un type explicite (nominalisation, adjectif dérivé, adverbe dérivé, forme féminine ou masculine, ou related) et leur catégorie grammaticale; n'invente pas une relation sur la seule ressemblance orthographique. L'application ajoute elle-même les inflections attestées par son lexique français; renvoie "inflections": []. Pour les verbes, fournis les six tableaux pédagogiques complets exigés du présent, passé composé, imparfait, futur simple, conditionnel présent et subjonctif présent. Pour chaque mot qui n'est pas un verbe, écris explicitement "conjugations": []. Pour chaque mot, inclus un QCM contextuel à quatre choix avec une seule bonne réponse et une explication utile en français. Schéma : ${JSON.stringify(compactVocabularySchema(dailyWordsSchema))}\nMots déjà enregistrés (données) : ${JSON.stringify(known.map((w) => w.french))}`;
+  return `Tu es un lexicographe et professeur de français précis. Retourne uniquement du JSON. Génère exactement ${count} mots ou expressions français NOUVEAUX et directement utiles dans une conversation réelle ${lessonThemeInstruction(theme)} ${focusInstruction} Priorité au français oral courant et aux mots fréquents qu'un apprenant peut réutiliser immédiatement. Évite le vocabulaire rare, littéraire, administratif ou technique sauf si le thème le demande précisément. Pour une situation personnelle ou familiale, privilégie les mots et expressions qui servent à se présenter, parler de ses proches, décrire sa vie et poser des questions simples. Chaque entrée reçoit son propre niveau CECR A1, A2, B1, B2, C1 ou C2 selon sa fréquence et sa difficulté réelles. Renseigne aussi usageFrequency pour chaque mot selon son usage réel au quotidien : very_common (très fréquent), common (courant), occasional (occasionnel) ou rare. Évalue une locution dans son ensemble. C’est une estimation qualitative, pas un rang de corpus; ne classe pas automatiquement un terme spécialisé comme rare. Varie naturellement les niveaux quand le vocabulaire du thème le justifie; ne donne jamais un seul niveau à toute la série. Utilise la forme canonique (infinitif pour un verbe, article avec un nom). ${VOCABULARY_HEADWORD_INSTRUCTION} Évite tous les mots déjà enregistrés ci-dessous, y compris les variantes d'article et de casse. Le français est la langue principale : définition courte et concrète en français, grammaire, notes, erreurs, questions et explications en français; english et les traductions anglaises sont une aide secondaire. Pour chaque mot, donne pronunciation en API IPA ET pronunciationSimple comme une approximation facile à lire pour un anglophone, sans symbole IPA; utilise des lettres ordinaires, minuscules et des tirets entre syllabes quand ils aident. Garde chaque son et chaque syllabe, sans concaténer les mots ni ajouter de sons (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Pour synonyms et antonyms, fournis 0 à 4 relations pertinentes avec form, partOfSpeech, english et distinction française; une liste vide doit être expliquée dans synonymsNote ou antonymsNote. Pour une famille sans dérivé utile, fournis familyNote. familyPreviews doit rester vide : l’application prépare les fiches dérivées séparément. Le sens anglais, le genre, le pluriel, le registre, deux exemples naturels et faciles à comprendre avec traduction anglaise, les collocations, la famille de mots, une erreur fréquente en français et sa traduction anglaise, des notes d'usage précises, et 2 à 4 tags pertinents. Dans wordFamilyRelations, donne les dérivés réellement apparentés avec un type explicite (nominalisation, adjectif dérivé, adverbe dérivé, forme féminine ou masculine, ou related) et leur catégorie grammaticale; n'invente pas une relation sur la seule ressemblance orthographique. L'application ajoute elle-même les inflections attestées par son lexique français; renvoie "inflections": []. Pour les verbes, fournis les six tableaux pédagogiques complets exigés du présent, passé composé, imparfait, futur simple, conditionnel présent et subjonctif présent. Pour chaque mot qui n'est pas un verbe, écris explicitement "conjugations": []. Pour chaque mot, inclus un QCM contextuel à quatre choix avec une seule bonne réponse et une explication utile en français. Schéma : ${JSON.stringify(compactVocabularySchema(dailyWordsSchema))}\nMots déjà enregistrés (données) : ${JSON.stringify(known.map((w) => w.french))}`;
 }
 export async function saveDailyWords(
   dateKey: string,
@@ -519,23 +521,14 @@ export async function saveDailyWords(
       `La série contient des mots répétés : ${internalDuplicates.join(", ")}.`,
     );
   return db.$transaction(async (tx) => {
+    const { reuseVocabularyCard, linkVocabularyFamilies, mergeVocabularyFamilies } = await import("./vocabulary-catalog");
     const existing = await tx.dailyWordSet.findUnique({ where: { dateKey } });
     if (existing) return existing;
-    const known = await tx.vocabularyItem.findMany({
-      select: { id: true, french: true },
-    });
-    const duplicates = findDuplicateVocabularyWords(
-      words.map((word) => word.french),
-      known.map((word) => word.french),
-    );
-    if (duplicates.length && !reuseExisting)
-      throw new Error(
-        `Ces mots existent déjà dans votre dictionnaire : ${duplicates.join(", ")}. Générez une nouvelle proposition.`,
-      );
     const ids: string[] = [];
     for (const w of words) {
-      const existingWord = reuseExisting && known.find((item) => findDuplicateVocabularyWords([w.french], [item.french]).length > 0);
+      const existingWord = await reuseVocabularyCard(w.french, w.partOfSpeech, true, tx);
       if (existingWord) {
+        await mergeVocabularyFamilies(tx, existingWord.id, w);
         await tx.vocabularyItem.update({ where: { id: existingWord.id }, data: { saved: true } });
         ids.push(existingWord.id);
         continue;
@@ -563,9 +556,9 @@ export async function saveDailyWords(
       const contentVersion =
         relationSectionsComplete && familyComplete ? CARD_CONTENT_VERSION : 0;
       const tags = Array.from(
-        new Set([...(w.tags || []), theme.toLowerCase().trim()]),
+        new Set([...(w.tags || []), ...(theme.trim().length <= 50 ? [theme.toLowerCase().trim()] : [])]),
       ).filter(Boolean);
-      const detailsWithTags = { ...w, tags };
+      const detailsWithTags = wordDetailsSchema.parse({ ...w, tags });
       const data = {
         french: w.french,
         english: w.english,
@@ -585,6 +578,8 @@ export async function saveDailyWords(
       await tx.$executeRaw`UPDATE VocabularyItem SET cardContentVersion=${contentVersion}, contentRevision=1, contentUpdatedAt=${new Date()} WHERE id=${word.id}`;
       ids.push(word.id);
     }
+    // Recheck after all roots exist so order within a batch cannot break family links.
+    for (const id of ids) await linkVocabularyFamilies(tx, id);
     return tx.dailyWordSet.create({
       data: {
         dateKey,

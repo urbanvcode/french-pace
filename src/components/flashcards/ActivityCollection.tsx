@@ -32,6 +32,7 @@ import {
   BookOpenText,
   Trash2,
   Plus,
+  Headphones,
 } from "lucide-react";
 import { ErrorMessage } from "@/components/ui";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -87,6 +88,7 @@ const competencies = [
   { id: "grammar", label: "Grammaire", icon: SpellCheck },
   { id: "vocabulary", label: "Vocabulaire", icon: Languages },
   { id: "reading", label: "Lecture", icon: BookOpenText },
+  { id: "listening", label: "Écoute", icon: Headphones },
 ];
 
 export default function ActivityCollection({
@@ -549,7 +551,7 @@ export default function ActivityCollection({
           <span className={s.selectionDot} />
           {ranges.find((r) => r.id === range)?.label}
           {skill !== "all" &&
-            ` · ${skill === "grammar" ? "Grammaire" : skill === "reading" ? "Lecture" : "Vocabulaire"}`}
+            ` · ${skill === "grammar" ? "Grammaire" : skill === "listening" ? "Écoute" : skill === "reading" ? "Lecture" : "Vocabulaire"}`}
         </span>
         <span role="status">
           {filtered.length} / {tasks.length} activités ·{" "}
@@ -563,7 +565,7 @@ export default function ActivityCollection({
           {rows.map((t) => {
             const a = t.activity,
               copy = studentActivityCopy(a),
-              Icon = a.skill === "grammar" ? SpellCheck : a.skill === "reading" ? BookOpenText : Languages;
+              Icon = a.skill === "grammar" ? SpellCheck : a.skill === "listening" ? Headphones : a.skill === "reading" ? BookOpenText : Languages;
             const summary =
               copy.objective ||
               (a.guidance !== copy.heading && a.guidance !== copy.context
@@ -591,7 +593,7 @@ export default function ActivityCollection({
                   </span>
                   <div className={s.cardCategory}>
                     <span>
-                      {a.skill === "grammar" ? "Grammaire" : a.skill === "reading" ? "Lecture" : "Vocabulaire"}
+                      {a.skill === "grammar" ? "Grammaire" : a.skill === "listening" ? "Écoute" : a.skill === "reading" ? "Lecture" : "Vocabulaire"}
                     </span>
                     <small>{a.cefrLevel || "Français général"}</small>
                   </div>
@@ -707,7 +709,7 @@ export default function ActivityCollection({
             <tbody>
               {rows.map((t) => {
                 const a = t.activity,
-                  Icon = a.skill === "grammar" ? SpellCheck : a.skill === "reading" ? BookOpenText : Languages,
+                  Icon = a.skill === "grammar" ? SpellCheck : a.skill === "listening" ? Headphones : a.skill === "reading" ? BookOpenText : Languages,
                   StageIcon = a.learningStage
                     ? stageIcons[a.learningStage]
                     : Play;
@@ -745,7 +747,7 @@ export default function ActivityCollection({
                     <td>
                       <span className={s.skillText}>
                         <Icon size={16} />
-                        {a.skill === "grammar" ? "Grammaire" : a.skill === "reading" ? "Lecture" : "Vocabulaire"}
+                        {a.skill === "grammar" ? "Grammaire" : a.skill === "listening" ? "Écoute" : a.skill === "reading" ? "Lecture" : "Vocabulaire"}
                       </span>
                     </td>
                     <td>

@@ -1,4 +1,6 @@
 "use client";
+import WordContextResultDialog from "./vocabulary/WordContextResultDialog";
+import type { WordContextResult } from "@/lib/word-context-result";
 import WordQueuePanel, { type QueueItem } from "./WordQueuePanel";
 import queueStyles from "./WordQueuePanel.module.css";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
@@ -17,6 +19,9 @@ export default function AIJobBar() {
     words: [],
     settings: { paused: false, autoClose: false },
   });
+  const [contextResult, setContextResult] = useState<WordContextResult | null>(
+    null,
+  );
   const [expanded, setExpanded] = useState(true);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -106,6 +111,12 @@ export default function AIJobBar() {
       createdAt: job.createdAt,
       error: job.error,
       href: job.href,
+      onOpen: job.contextResult
+        ? () => {
+            setContextResult(job.contextResult!);
+            setExpanded(false);
+          }
+        : undefined,
       detail: [
         job.model || job.provider,
         job.reasoning,
@@ -171,22 +182,33 @@ export default function AIJobBar() {
     };
   }, [visible, host]);
 
-  if (!visible || !host) return null;
-  return createPortal(
-    <div
-      ref={panel}
-      popover="manual"
-      className={`ai-job-bar ${queueStyles.dock}`}
-    >
-      <WordQueuePanel
-        jobs={items}
-        expanded={expanded}
-        onExpand={() => setExpanded(!expanded)}
-        settings={data.settings}
-        onChange={refresh}
-        onSnapshot={apply}
-      />
-    </div>,
-    host,
+  return (
+    <>
+      {contextResult && (
+        <WordContextResultDialog
+          result={contextResult}
+          onClose={() => setContextResult(null)}
+        />
+      )}
+      {visible &&
+        host &&
+        createPortal(
+          <div
+            ref={panel}
+            popover="manual"
+            className={`ai-job-bar ${queueStyles.dock}`}
+          >
+            <WordQueuePanel
+              jobs={items}
+              expanded={expanded}
+              onExpand={() => setExpanded(!expanded)}
+              settings={data.settings}
+              onChange={refresh}
+              onSnapshot={apply}
+            />
+          </div>,
+          host,
+        )}
+    </>
   );
 }

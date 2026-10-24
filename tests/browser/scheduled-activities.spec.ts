@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { card } from "../fixtures/vocabulary-card";
 
 const activity = {
   id: "browser-mission",
@@ -75,11 +76,17 @@ test("vocabulary activities use the shared quiz cards and restore their question
     { id: "q1", question: "Dans « Nous voulons réduire les déchets », quelle est la fonction de « réduire » ?", practiceFormat: "choice", responseType: "choice", options: ["réduire", "budget", "durable", "économiser"] },
     { id: "q2", question: "Quelle mesure est durable ?", practiceFormat: "choice", responseType: "choice", options: ["Réutiliser les tasses", "Tout jeter", "Augmenter les déchets", "Gaspiller l’eau"] },
   ];
+  let savedResponses: Record<string, string> = {};
+  let savedRevision = 0;
   await page.route("**/api/scheduled-activities**", (route) => {
-    if (route.request().method() === "POST") return route.fulfill({ json: { revision: 1 } });
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      if (body.action === "save") { savedResponses = body.responses; savedRevision++; }
+      return route.fulfill({ json: { revision: savedRevision } });
+    }
     return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null,
       history: [{ id: "attempt-1", title: "Pratique du vocabulaire", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
-      attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions } },
+      attempt: { ...attempt(), activity: vocabulary, responses: savedResponses, revision: savedRevision, exercise: { ...exercise, questions } },
     } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
@@ -1087,3 +1094,186 @@ for (const skill of ["grammar", "vocabulary", "writing"]) {
     await page.screenshot({ path: `test-results/activity-toggle-${skill}.png`, fullPage: true });
   });
 }
+
+
+test("activity word-series review is compact, keeps required words and opens the saved series", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/ai/queue", route => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition", focusItems: ["un festival", "la francophonie"] };
+  const words = ["un festival", "la francophonie", "séance", "une projection", "une exposition", "un spectacle", "une association", "un atelier"].map((word) => ({
+    ...card(word), english: `Meaning of ${word}`, definitionFrench: `Une définition de ${word}.`, examples: [{ french: `Voici ${word} dans une phrase.`, english: "Here is an example." }],
+  }));
+  let saved: any;
+  let opened = "";
+  await page.route("**/api/scheduled-activities**", async (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      if (body.action === "resource") {
+        opened = body.resourceId;
+        return route.fulfill({ json: { resource: { href: "/vocabulary?mode=daily", title: "Culture et loisirs" } } });
+      }
+      return route.fulfill({ json: { revision: 1 } });
+    }
+    return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: { candidates: [], selected: null }, history: [{ id: "attempt-1", title: exercise.title, status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: true }], attempt: { ...attempt(), activity: vocabulary, helpUsed: true } } });
+  });
+  await page.route("**/api/vocabulary/daily**", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.previewOnly) return route.fulfill({ json: { words, ready: true, total: 8, completed: 8 } });
+    saved = body;
+    return route.fulfill({ json: { id: "activity-series-saved" } });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await page.getByRole("button", { name: "Créer une autre série", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Créer une série pour cette activité", exact: true });
+  const requiredSize = dialog.getByRole("button", { name: "2", exact: true });
+  for (const size of ["5", "10", "8"]) {
+    await dialog.getByRole("button", { name: size, exact: true }).click();
+    await expect(requiredSize).toBeVisible();
+    await expect(requiredSize).toBeEnabled();
+    await requiredSize.click();
+    await expect(requiredSize).toHaveAttribute("aria-pressed", "true");
+  }
+  await dialog.getByRole("button", { name: "8", exact: true }).click();
+  await dialog.getByRole("button", { name: "Générer les mots", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: "Vos fiches sont prêtes" })).toBeVisible();
+  expect((await dialog.boundingBox())!.width).toBeGreaterThan(700);
+  await expect(dialog.locator(".daily-series-preview, .daily-series-preview-grid, .series-controls")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Préparation des fiches", exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Générer les mots", exact: true })).toHaveCount(0);
+  const list = dialog.getByRole("list", { name: "Mots proposés" });
+  await expect(list.getByRole("listitem")).toHaveCount(8);
+  await expect(list.getByRole("checkbox")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: "un festival · mot de l’activité", exact: true })).toBeDisabled();
+  await expect(list.getByRole("button", { name: "séance", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Retirer les ajouts", exact: true }).click();
+  await expect(dialog).toContainText("2 / 8 mots sélectionnés");
+  await expect(list.getByRole("button", { name: "un festival · mot de l’activité", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Tout garder", exact: true }).click();
+  await list.getByRole("button", { name: "séance", exact: true }).click();
+  await expect(dialog).toContainText("7 / 8 mots sélectionnés");
+  await list.getByRole("button", { name: "Voir les détails : un festival", exact: true }).click();
+  await expect(list).toContainText("Une définition de un festival.");
+  await expect(list).toContainText("Voici un festival dans une phrase.");
+  await list.getByRole("button", { name: "Masquer les détails : un festival", exact: true }).click();
+  await list.evaluate((element) => { element.scrollTop = 0; });
+  const save = dialog.getByRole("button", { name: "Enregistrer et ouvrir", exact: true });
+  await expect(save).toBeInViewport();
+  await dialog.screenshot({ path: test.info().outputPath("activity-series-review-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(save).toBeInViewport();
+  expect(await dialog.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
+  await page.evaluate(() => document.documentElement.dataset.textSize = "large");
+  await expect(save).toBeInViewport();
+  await dialog.screenshot({ path: test.info().outputPath("activity-series-review-mobile.png") });
+  await save.click();
+  await expect.poll(() => opened).toBe("activity-series-saved");
+  expect(saved.words.words.map((word: any) => word.french)).toEqual(words.filter((word) => word.french !== "séance").map((word) => word.french));
+  expect(saved.requiredWords).toEqual(vocabulary.focusItems);
+  await expect(dialog).toHaveCount(0);
+});
+
+
+test("queue word cards preserve the current quiz and also open above an existing dialog", async ({ page }) => {
+  await setup(page);
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition" };
+  const questions = [{ id: "q1", question: "Quelle mesure est durable ?", practiceFormat: "choice", responseType: "choice", options: ["Réutiliser les tasses", "Tout jeter", "Augmenter les déchets", "Gaspiller l’eau"] }];
+  await page.route("**/api/scheduled-activities**", route => route.fulfill({ json: route.request().method() === "POST" ? { revision: 1 } : {
+    task: { ...task, activity: vocabulary }, resources: null, history: [{ id: "attempt-1", status: "in_progress", format: "interactive", createdAt: "2026-10-22T06:00:00Z" }],
+    attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions } },
+  } }));
+  const details = card("ajouter", "verbe");
+  await page.route("**/api/vocabulary/overlay-word", route => route.fulfill({ json: {
+    id: "overlay-word", ...details, saved: true, repetitions: 0, detailsJson: JSON.stringify(details),
+  } }));
+  await page.route("**/api/ai/queue", route => route.fulfill({ json: {
+    jobs: [{ id: "context-result-job", label: "Dans cette phrase", status: "completed", createdAt: new Date().toISOString(), contextResult: { word: "ajoute", sentence: "Elle ajoute une idée.", help: { construction: "ajouter quelque chose", role: "Verbe conjugué au présent.", meaning: "She adds an idea.", explanation: "Elle apporte une idée supplémentaire." } } }], words: [{ id: "overlay-job", word: "ajoute", status: "completed", createdAt: new Date().toISOString(), saved: { id: "overlay-word", french: "ajouter" } }], settings: { paused: false, autoClose: false },
+  } }));
+  const url = "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission";
+  await page.goto(url);
+  const answer = page.getByRole("button", { name: "A Réutiliser les tasses", exact: true });
+  await answer.click();
+  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  const position = await page.evaluate(() => scrollY);
+  await page.getByRole("link", { name: "Ouvrir ajouter", exact: true }).click();
+  const full = page.locator(".word-card-overlay-host .lexical-modal");
+  await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(url);
+  await full.getByRole("button", { name: "Fermer la fiche", exact: true }).click();
+  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => scrollY)).toBe(position);
+  await expect(page).toHaveURL(url);
+  await page.getByRole("button", { name: "Ouvrir Dans cette phrase", exact: true }).click();
+  const explanation = page.getByRole("dialog", { name: "Dans cette phrase", exact: true });
+  await expect(explanation).toContainText("Elle apporte une idée supplémentaire.");
+  await expect(explanation).toContainText("Elle ajoute une idée.");
+  await expect(page).toHaveURL(url);
+  await explanation.getByRole("button", { name: "Fermer l’explication", exact: true }).click();
+  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  // Older feature links must use the same overlay even inside native quiz dialogs.
+  await page.evaluate(() => {
+    const parent = document.createElement("dialog"); parent.id = "parent-quiz";
+    parent.innerHTML = '<input aria-label="Quiz draft" value="Ma réponse"><a href="/vocabulary?mode=dictionary&open=overlay-word">Saved card</a>';
+    document.body.append(parent); parent.showModal();
+  });
+  await page.getByRole("link", { name: "Saved card", exact: true }).click();
+  await expect(full).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(full).not.toBeVisible();
+  await expect(page.locator("#parent-quiz")).toHaveAttribute("open", "");
+  await expect(page.getByRole("textbox", { name: "Quiz draft" })).toHaveValue("Ma réponse");
+  await expect(page).toHaveURL(url);
+});
+
+
+test("expense hover chooses the noun from its determiner without a meaning chooser", async ({ page }) => {
+  await setup(page);
+  const reading = { ...activity, skill: "reading" };
+  await page.route("**/api/scheduled-activities**", route => route.fulfill({ json: {
+    task: { ...task, activity: reading }, resources: null, history: [{ id: "attempt-1", status: "in_progress", format: "reading", createdAt: "2026-10-22T06:00:00Z" }],
+    attempt: { ...attempt(), activity: reading, exercise: { format: "reading", title: "Organiser autrement", instructions: "Lisez le texte.", passages: [{ title: "Texte B", text: "Pour éviter des dépenses trop importantes, Marc propose de partager la salle." }], questions: [{ id: "q1", question: "Que propose Marc ?", practiceFormat: "choice", responseType: "choice", options: ["Partager la salle", "Fermer la salle"] }], hints: [] } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const term = page.locator(".interactive-word").filter({ hasText: /^dépenses$/ }).first();
+  await term.hover();
+  const tooltip = page.locator(".interactive-word-hover-box");
+  await expect(tooltip).toContainText(/expense|spending/i);
+  await expect(tooltip).toContainText("féminin pluriel");
+  await expect(tooltip).not.toContainText("choisir le sens");
+  await term.click();
+  const menu = page.getByRole("dialog", { name: "Actions pour dépenses", exact: true });
+  await expect(menu).not.toContainText("Plusieurs sens");
+  await expect(menu.getByRole("button", { name: "Ouvrir la fiche", exact: true })).toBeVisible();
+  await expect(menu).toContainText("nom");
+});
+
+
+test("question punctuation stays on the same line as its preceding word at narrow widths", async ({ page }) => {
+  await setup(page);
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition" };
+  const question = "Quelle est la thèse principale de Nadia au sujet du projet ?";
+  await page.route("**/api/scheduled-activities**", route => route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [{ id: "attempt-1", status: "in_progress", format: "interactive", createdAt: "2026-10-22T06:00:00Z" }], attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions: [{ id: "q1", question, practiceFormat: "choice", responseType: "choice", options: ["Le projet est utile", "Le projet est inutile"] }] } } } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const heading = page.getByRole("heading", { name: question, exact: true });
+  await expect(heading).toBeVisible();
+  const orphanWidths = await heading.evaluate(element => {
+    const original = element.getAttribute("style");
+    const bad: number[] = [];
+    for(let width = 220; width <= 1200; width += 10) {
+      (element as HTMLElement).style.width = width + "px";
+      const word = [...element.querySelectorAll(".interactive-word")].find(node => node.textContent === "projet")!;
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while(node = walker.nextNode()) {
+        const index = node.textContent!.indexOf("?");
+        if(index < 0) continue;
+        const range = document.createRange(); range.setStart(node,index); range.setEnd(node,index+1);
+        if(Math.abs(range.getBoundingClientRect().top - word.getBoundingClientRect().top) > 3) bad.push(width);
+      }
+    }
+    if(original === null) element.removeAttribute("style"); else element.setAttribute("style",original);
+    return bad;
+  });
+  expect(orphanWidths).toEqual([]);
+  await heading.locator(".interactive-word").filter({ hasText: /^projet$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Actions pour projet", exact: true })).toBeVisible();
+});

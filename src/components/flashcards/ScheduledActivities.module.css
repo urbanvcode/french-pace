@@ -863,3 +863,30 @@
 .helpDetails li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
 .hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: 11px; }
 .stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+
+.preparationFlow { display: grid; gap: 18px; width: 100%; text-align: left; }
+.preparationSteps { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
+.preparationSteps li { display: grid; justify-items: center; gap: 8px; padding: 12px 4px; color: var(--muted); background: var(--surface, var(--paper)); border: 1px solid var(--line); border-radius: 12px; font-size: .7rem; }
+.preparationSteps li[aria-current="step"] { color: var(--accent, #4b7cd4); background: color-mix(in srgb, #4b7cd4 7%, var(--paper)); }
+.preparationSteps li[data-complete="true"] { color: var(--ink); }
+.preparationFlow > p { font-weight: 600; }
+.preparationFlow > small { line-height: 1.6; }
+
+/* Calendar options compare the same days in parallel columns. */
+.scheduleOption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 18px; padding: 4px 0; text-align: left; }
+.scheduleColumn { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 8px; }
+.scheduleColumn + .scheduleColumn { border-left: 1px solid var(--line); padding-left: 18px; }
+.scheduleDay { display: inline-block; font-size: .7rem; line-height: 1.3; font-weight: 650; text-transform: capitalize; letter-spacing: .03em; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); padding: 4px 8px; border-radius: 6px; }
+.scheduleTask { font-size: .88rem; line-height: 1.6; font-weight: 400; color: var(--ink); }
+@media (max-width: 600px) { .scheduleOption { grid-template-columns: 1fr; gap: 12px; } .scheduleColumn + .scheduleColumn { border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; } }
+
+.introBrief[hidden] { display: none; }
+.briefChevronOpen { transform: rotate(180deg); }
+
+.collapsibleHeading { position: relative; cursor: pointer; isolation: isolate; }
+.briefSurfaceToggle { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; border-radius: 17px; background: transparent; cursor: pointer; }
+.briefSurfaceToggle:focus-visible { outline: 2px solid var(--skill); outline-offset: -4px; }
+.collapsibleHeading > div { position: relative; z-index: 1; pointer-events: none; }
+.collapsibleHeading > div h2, .collapsibleHeading > .headerActions { pointer-events: auto; }
+.collapsibleHeading:hover { background: color-mix(in srgb, var(--muted) 3%, var(--paper)); }

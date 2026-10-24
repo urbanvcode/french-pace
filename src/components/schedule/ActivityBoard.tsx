@@ -43,6 +43,8 @@ export type ActivityBoardProps = {
   compact?: boolean;
   detailOnly?: boolean;
   onDetailClose?: () => void;
+  dashboard?: boolean;
+  showOverview?: boolean;
 };
 
 export default function ActivityBoard({
@@ -54,6 +56,8 @@ export default function ActivityBoard({
   compact = false,
   detailOnly = false,
   onDetailClose,
+  dashboard = false,
+  showOverview = true,
 }: ActivityBoardProps) {
   const router = useRouter();
   const progress = usePlannerProgress(preview ? undefined : scheduleId);
@@ -79,13 +83,13 @@ export default function ActivityBoard({
   function launch(a: Activity) {
     const previous = progress[a.id];
     if (scheduleId) rememberPlannerActivity(scheduleId, a.id);
-    if (previous?.href?.startsWith("/") && !previous.href.startsWith("//")) {
+    const activityLink = scheduledActivityLink(a, scheduleId);
+    if ((!activityLink || a.skill !== "listening") && previous?.href?.startsWith("/") && !previous.href.startsWith("//")) {
       setSelected(null);
       onDetailClose?.();
       router.push(previous.href);
       return;
     }
-    const activityLink = scheduledActivityLink(a, scheduleId);
     if (activityLink) {
       setSelected(null);
       onDetailClose?.();
@@ -172,8 +176,10 @@ export default function ActivityBoard({
     );
   }
   return (
-    <div className={`${s.board} ${compact ? s.compact : ""}`}>
-      {!preview && !detailOnly && (
+    <div
+      className={`${s.board} ${compact ? s.compact : ""} ${dashboard ? s.dashboard : ""}`}
+    >
+      {!preview && !detailOnly && showOverview && (
         <div className={s.overview}>
           <span>
             {activities.filter((a) => a.checked).length} / {activities.length}{" "}
@@ -211,59 +217,90 @@ export default function ActivityBoard({
                   className={`${s.tile} ${a.checked ? s.done : ""}`}
                   style={{ "--activity-color": skill.color } as CSSProperties}
                 >
-                  <div className={s.meta}>
-                    <span className={s.skill}>
-                      <Icon size={17} /> {skill.label}
-                    </span>
-                    <span>
-                      <Clock3 size={13} /> {formatMinutes(a.minutes)}
-                    </span>
-                  </div>
-                  <button
-                    className={s.title}
-                    aria-label={`Voir les consignes : ${a.title}`}
-                    onClick={(event) => {
-                      if (
-                        (event.target as Element).closest(
-                          ".global-word-menu,.interactive-word",
-                        )
-                      )
-                        return;
-                      setSelected(a.id);
-                    }}
-                  >
-                    <span className={s.number}>
-                      {String(activities.indexOf(a) + 1).padStart(2, "0")}
-                    </span>
-                    <strong>
-                      <InteractiveText text={copy.heading} />
-                    </strong>
-                  </button>
-                  <p className={s.summary}>
-                    <InteractiveText
-                      text={
-                        copy.context ||
-                        copy.objective ||
-                        instructionParagraphs(a.guidance || "")[0] ||
-                        ""
-                      }
-                    />
-                  </p>
-                  <div className={s.bottom}>
-                    <span className={s.stage}>
-                      {a.checked ? (
-                        <>
-                          <CheckCircle2 size={13} /> Validée
-                        </>
-                      ) : (
-                        <>
-                          <StageLabel stage={a.learningStage} size={13} />
-                          {a.cefrLevel ? ` · ${a.cefrLevel}` : ""}
-                        </>
-                      )}
-                    </span>
-                    {actions(a)}
-                  </div>
+                  {dashboard ? (
+                    <>
+                      <span className={s.dashboardSkill} aria-hidden="true">
+                        <Icon size={20} />
+                      </span>
+                      <div className={s.dashboardCopy}>
+                        <button
+                          className={s.title}
+                          aria-label={`Voir les consignes : ${a.title}`}
+                          title={a.title}
+                          onClick={() => setSelected(a.id)}
+                        >
+                          <strong>
+                            <InteractiveText text={copy.heading} />
+                          </strong>
+                        </button>
+                        <small>
+                          {skill.label} · {formatMinutes(a.minutes)}
+                          {a.checked
+                            ? " · Terminée"
+                            : a.cefrLevel
+                              ? ` · ${a.cefrLevel}`
+                              : ""}
+                        </small>
+                      </div>
+                      {actions(a, false)}
+                    </>
+                  ) : (
+                    <>
+                      <div className={s.meta}>
+                        <span className={s.skill}>
+                          <Icon size={17} /> {skill.label}
+                        </span>
+                        <span>
+                          <Clock3 size={13} /> {formatMinutes(a.minutes)}
+                        </span>
+                      </div>
+                      <button
+                        className={s.title}
+                        aria-label={`Voir les consignes : ${a.title}`}
+                        onClick={(event) => {
+                          if (
+                            (event.target as Element).closest(
+                              ".global-word-menu,.interactive-word",
+                            )
+                          )
+                            return;
+                          setSelected(a.id);
+                        }}
+                      >
+                        <span className={s.number}>
+                          {String(activities.indexOf(a) + 1).padStart(2, "0")}
+                        </span>
+                        <strong>
+                          <InteractiveText text={copy.heading} />
+                        </strong>
+                      </button>
+                      <p className={s.summary}>
+                        <InteractiveText
+                          text={
+                            copy.context ||
+                            copy.objective ||
+                            instructionParagraphs(a.guidance || "")[0] ||
+                            ""
+                          }
+                        />
+                      </p>
+                      <div className={s.bottom}>
+                        <span className={s.stage}>
+                          {a.checked ? (
+                            <>
+                              <CheckCircle2 size={13} /> Validée
+                            </>
+                          ) : (
+                            <>
+                              <StageLabel stage={a.learningStage} size={13} />
+                              {a.cefrLevel ? ` · ${a.cefrLevel}` : ""}
+                            </>
+                          )}
+                        </span>
+                        {actions(a)}
+                      </div>
+                    </>
+                  )}
                 </article>
               </Fragment>
             );

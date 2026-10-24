@@ -1,7 +1,14 @@
 import { withAIQueue } from "@/lib/ai/request-queue";
+import {
+  reuseVocabularyCard,
+  linkVocabularyFamilies,
+  readVocabularyCatalog,
+  mergeVocabularyFamilies,
+} from "@/lib/vocabulary-catalog";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import {
   findSavedLexicalMatches,
+  contextualFrenchVerb,
   vocabularyStorageKey,
 } from "@/lib/lexical-lookup";
 import { z } from "zod";
@@ -10,6 +17,8 @@ import {
   validateCore,
   completeLookupFamily,
   validateComplete,
+  familyTargets,
+  findFamilyEntry,
   CARD_CONTENT_VERSION,
 } from "@/lib/vocabulary-cards";
 import { db } from "@/lib/db";
@@ -32,7 +41,9 @@ import {
 } from "@/lib/french-morphology";
 import { addVocabularyThemeTags } from "@/lib/vocabulary-themes";
 import { vocabularySearchKey } from "@/lib/vocabulary-search";
+import { VOCABULARY_HEADWORD_INSTRUCTION } from "@/lib/vocabulary-headword";
 import { withoutArticle } from "@/lib/lexical-match";
+import { contextualPartOfSpeech } from "@/lib/lexical-context";
 const resultSchema = z.object({
   didYouMean: z.string().trim().max(100).nullable(),
   word: wordDetailsSchema,
@@ -56,12 +67,20 @@ async function linkFamily<
     await db.$executeRaw`UPDATE VocabularyItem SET cardContentVersion=${CARD_CONTENT_VERSION}, contentRevision=contentRevision+1, contentUpdatedAt=${new Date()} WHERE id=${word.id} AND detailsJson IS ${word.detailsJson} AND cardContentVersion<>${CARD_CONTENT_VERSION}`;
     return word;
   };
-  if (!drafts.length) return stamp(primary);
+  if (!drafts.length) {
+    const linked = await linkVocabularyFamilies(db, primary.id);
+    return stamp({ ...primary, detailsJson: linked.detailsJson });
+  }
   const entries = await Promise.all(
     drafts.map((draft) => addFrenchInflections(draft)),
   );
+  let details: Record<string, unknown> = {};
+  try {
+    details = JSON.parse(primary.detailsJson || "{}");
+  } catch {}
   const references = [
     { french: primary.french, partOfSpeech: primary.partOfSpeech },
+    ...(Array.isArray(details.familyCards) ? details.familyCards : []),
     ...entries.map(({ french, partOfSpeech }) => ({ french, partOfSpeech })),
   ];
   const familyCards = Array.from(
@@ -71,23 +90,31 @@ async function linkFamily<
         entry,
       ]),
     ).values(),
-  ).slice(0, 4);
+  ).slice(0, 20);
   if (familyCards.length < 2) return primary;
-  let details: Record<string, unknown> = {};
-  try {
-    details = JSON.parse(primary.detailsJson || "{}");
-  } catch {}
-  const familyPreviews = entries
+  const newPreviews = entries
     .filter(
       (entry) =>
         withoutArticle(entry.french) !== withoutArticle(primary.french),
     )
-    .slice(0, 3)
     .map((entry) => ({
       french: entry.french,
       partOfSpeech: entry.partOfSpeech,
       details: rawWordDetailsSchema.parse(entry),
     }));
+  const familyPreviews = [
+    ...new Map(
+      [
+        ...newPreviews,
+        ...(Array.isArray(details.familyPreviews)
+          ? details.familyPreviews
+          : []),
+      ].map((preview) => [
+        `${normalizeWord(preview.french)}::${preview.partOfSpeech}`,
+        preview,
+      ]),
+    ).values(),
+  ].slice(0, 20);
   const detailsJson = JSON.stringify({
     ...details,
     familyCards,
@@ -97,7 +124,8 @@ async function linkFamily<
     where: { id: primary.id },
     data: { detailsJson },
   });
-  return stamp({ ...primary, detailsJson });
+  const linked = await linkVocabularyFamilies(db, primary.id);
+  return stamp({ ...primary, detailsJson: linked.detailsJson });
 }
 
 const COMMON_LEVELS: Record<string, "A1" | "A2" | "B1" | "B2" | "C1"> = {
@@ -251,23 +279,18 @@ export async function GET(request: Request) {
       "",
     );
     const analyses = await analyzeFrenchForm(formQuery);
-    const escapedForm = formQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const subjectCue = new RegExp(
-      `\\b(?:je|tu|il|elle|on|nous|vous|ils|elles)\\s+${escapedForm}\\b|\\bj['’]${escapedForm}\\b`,
-      "iu",
-    ).test(context);
-    const contextualVerb = subjectCue
-      ? analyses.find(
-          (entry) =>
-            entry.partOfSpeech === "verbe" &&
-            entry.features.includes("indicatif"),
-        )
-      : undefined;
+    const requestedPartOfSpeech =
+      new URL(request.url).searchParams.get("partOfSpeech") || undefined;
+    const contextualVerb =
+      !requestedPartOfSpeech || requestedPartOfSpeech === "verbe"
+        ? await contextualFrenchVerb(query, context)
+        : undefined;
     const savedMatches = await findSavedLexicalMatches(
       query,
-      new URL(request.url).searchParams.get("partOfSpeech") || undefined,
+      requestedPartOfSpeech,
       false,
       new URL(request.url).searchParams.get("fresh") !== "1",
+      context,
     );
     const matches = contextualVerb
       ? savedMatches.filter(
@@ -300,8 +323,8 @@ export async function GET(request: Request) {
     const candidates = analyses.filter(
       (analysis) =>
         (!selectedWord ||
-          normalizeWord(analysis.lemma) ===
-            normalizeWord(selectedWord.french)) &&
+          withoutArticle(analysis.lemma) ===
+            withoutArticle(selectedWord.french)) &&
         (!selectedWord || analysis.partOfSpeech === selectedWord.partOfSpeech),
     );
     const lexicalAnalysis =
@@ -427,6 +450,18 @@ async function queuedPOST(request: Request) {
         w.french,
         w.partOfSpeech,
       );
+      const reused = await reuseVocabularyCard(w.french, w.partOfSpeech, true);
+      if (reused)
+        return Response.json({
+          word: await linkFamily(
+            await rememberSavedLookupForm(
+              await mergeVocabularyFamilies(db, reused.id, w),
+              body.query,
+            ),
+            body.familyEntries,
+          ),
+          existing: true,
+        });
       if (savedMatches.length === 1)
         return Response.json({
           word: await linkFamily(
@@ -466,12 +501,31 @@ async function queuedPOST(request: Request) {
       });
     }
 
+    body.partOfSpeech ||= await contextualPartOfSpeech(
+      body.query,
+      body.contextSentence || "",
+    );
     const matches = await findSavedLexicalMatches(
       body.query,
       body.partOfSpeech,
       body.previewOnly,
+      false,
+      body.contextSentence,
     );
-    const existing = matches.length === 1 ? matches[0] : null;
+    let existing =
+      matches.length === 1
+        ? matches[0]
+        : await reuseVocabularyCard(
+            body.query,
+            body.partOfSpeech,
+            !body.previewOnly,
+          );
+
+    if (existing && !body.previewOnly && !existing.saved)
+      existing = await db.vocabularyItem.update({
+        where: { id: existing.id },
+        data: { saved: true },
+      });
 
     if (existing && !body.requireFullDetails && !body.completeFamily) {
       return Response.json({
@@ -515,8 +569,9 @@ async function queuedPOST(request: Request) {
       }
     }
 
-    const prompt = `Tu es lexicographe français. Une locution de plusieurs mots (par exemple grâce à, à cause de, si bien que) est une entrée complète : conserve tous ses mots et explique son sens global, sa construction, son registre et sa nuance. Ne la réduis jamais à un mot isolé et ne confonds pas grâce (nom) avec grâce à (locution). L'apprenant a saisi ${JSON.stringify(body.query)} et peut avoir fait une faute, utilisé une forme conjuguée ou décrit phonétiquement un mot. Identifie le mot français canonique le plus probable (infinitif pour un verbe, singulier pour un nom). Crée des exemples courts et autonomes (une phrase chacun), sans reprendre de passage source. Catégorie demandée : ${JSON.stringify(body.partOfSpeech || "à déterminer")}. Si tu corriges réellement la saisie, mets cette forme dans didYouMean, sinon null. Explique le mot dans un français clair, avec des phrases courtes et utiles, et une traduction anglaise concise. Attribue cefrLevel selon la fréquence et la difficulté intrinsèques réelles du mot, indépendamment du niveau de l'apprenant : un mot courant A1/A2 ne devient jamais C2 parce que la personne qui le consulte est avancée. La définition definitionFrench doit être une explication simple et précise d'une seule phrase courte (20 mots maximum), jamais un résumé vague; grammarFrench tient en une ligne utile. Les notes et l'erreur fréquente sont en français; l'anglais est secondaire mais indispensable pour english, les traductions des exemples (examples[].english) et la traduction de l'erreur fréquente (commonMistakeEnglish). Donne pronunciation en IPA et pronunciationSimple comme approximation de lecture destinée à un anglophone : lettres ordinaires, minuscules, aucun symbole IPA, tirets entre syllabes quand utile, chaque son conservé et aucun son ajouté (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Ajoute aussi genre/pluriel si nom, registre, exemples naturels avec traduction, collocations, famille de mots, une erreur fréquente en français (commonMistake) ET sa traduction/explication en anglais (commonMistakeEnglish), 2 à 4 tags pertinents et six tableaux complets si verbe. Dans wordFamilyRelations, indique seulement les dérivés lexicaux réellement apparentés (par exemple verbe → nom en -ment) avec leur type, catégorie grammaticale et une courte nuance; ne mets jamais de temps, participes ou pluriels dans cette liste. L'application calcule les formes fléchies à partir d'un lexique morphologique; retourne "inflections": []. Retourne uniquement JSON conforme à ${JSON.stringify(compactVocabularySchema(resultSchema))}.`;
+    const prompt = `Tu es lexicographe français. ${VOCABULARY_HEADWORD_INSTRUCTION} Une locution de plusieurs mots (par exemple grâce à, à cause de, si bien que) est une entrée complète : conserve tous ses mots et explique son sens global, sa construction, son registre et sa nuance. Ne la réduis jamais à un mot isolé et ne confonds pas grâce (nom) avec grâce à (locution). L'apprenant a saisi ${JSON.stringify(body.query)} et peut avoir fait une faute, utilisé une forme conjuguée ou décrit phonétiquement un mot. Identifie le mot français canonique le plus probable (infinitif pour un verbe, singulier pour un nom). Crée des exemples courts et autonomes (une phrase chacun), sans reprendre de passage source. Catégorie demandée : ${JSON.stringify(body.partOfSpeech || "à déterminer")}. Si tu corriges réellement la saisie, mets cette forme dans didYouMean, sinon null. Explique le mot dans un français clair, avec des phrases courtes et utiles, et une traduction anglaise concise. Attribue cefrLevel selon la fréquence et la difficulté intrinsèques réelles du mot, indépendamment du niveau de l'apprenant : un mot courant A1/A2 ne devient jamais C2 parce que la personne qui le consulte est avancée. La définition definitionFrench doit être une explication simple et précise d'une seule phrase courte (20 mots maximum), jamais un résumé vague; grammarFrench tient en une ligne utile. Les notes et l'erreur fréquente sont en français; l'anglais est secondaire mais indispensable pour english, les traductions des exemples (examples[].english) et la traduction de l'erreur fréquente (commonMistakeEnglish). Donne pronunciation en IPA et pronunciationSimple comme approximation de lecture destinée à un anglophone : lettres ordinaires, minuscules, aucun symbole IPA, tirets entre syllabes quand utile, chaque son conservé et aucun son ajouté (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Ajoute aussi genre/pluriel si nom, registre, exemples naturels avec traduction, collocations, famille de mots, une erreur fréquente en français (commonMistake) ET sa traduction/explication en anglais (commonMistakeEnglish), 2 à 4 tags pertinents et six tableaux complets si verbe. Dans wordFamilyRelations, indique seulement les dérivés lexicaux réellement apparentés (par exemple verbe → nom en -ment) avec leur type, catégorie grammaticale et une courte nuance; ne mets jamais de temps, participes ou pluriels dans cette liste. L'application calcule les formes fléchies à partir d'un lexique morphologique; retourne "inflections": []. Retourne uniquement JSON conforme à ${JSON.stringify(compactVocabularySchema(resultSchema))}.`;
 
+    const knownFamilyCards = await readVocabularyCatalog();
     const sourceAnalyses = await analyzeFrenchForm(withoutArticle(body.query));
     const generationSchema = resultSchema.superRefine((result, context) => {
       if (body.provider !== "manual" && !body.response) {
@@ -549,7 +604,7 @@ async function queuedPOST(request: Request) {
         });
     });
     const verbInstructions = `Chaque entrée doit contenir synonyms et antonyms (0 à 4 termes avec form, partOfSpeech, english, distinction). Explique toute liste vide dans synonymsNote ou antonymsNote; si aucun dérivé utile, ajoute familyNote. Pour un verbe, conjugations contient exactement les six temps ${JSON.stringify(tenses)}. Chaque tableau contient exactement les six pronoms ${JSON.stringify(pronouns)}, avec des formes correctes, y compris le bon auxiliaire au passé composé. Une forme conjuguée comme « doit » donne une fiche pour l'infinitif « devoir ». Contexte du mot : ${JSON.stringify(body.contextSentence || "")}. Analyses exactes du lexique pour le mot saisi : ${JSON.stringify(sourceAnalyses)}. Respecte le lemme et la catégorie du mot demandé; ne remplace jamais un nom par son verbe apparenté ou inversement.
-Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEntries contient jusqu'à trois autres entrées complètes de sa famille (nom, verbe, adjectif, adverbe), y compris les différentes catégories d'un même mot si elles existent. Exemple : soutien reste un nom, soutenir est une autre entrée verbale avec ses conjugaisons. Chaque entrée possède son propre sens, ses exemples et sa grammaire. Inclure seulement des dérivés réels, courants et pédagogiquement utiles; ne pas inventer un adjectif ou un adverbe pour remplir une catégorie. Les pluriels, accords et conjugaisons restent des formes de leur entrée, pas des cartes de famille. Pour les non-verbes : conjugations est []. Ne pas inclure de doublon de word dans familyEntries. Pour toutes les entrées, familyCards est [] : l'application construit elle-même les liens entre les cartes.`;
+Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEntries contient jusqu'à trois autres entrées complètes de sa famille (nom, verbe, adjectif, adverbe), y compris les différentes catégories d'un même mot si elles existent. Exemple : soutien reste un nom, soutenir est une autre entrée verbale avec ses conjugaisons. Chaque entrée possède son propre sens, ses exemples et sa grammaire. Inclure seulement des dérivés réels, courants et pédagogiquement utiles; ne pas inventer un adjectif ou un adverbe pour remplir une catégorie. Les pluriels, accords et conjugaisons restent des formes de leur entrée, pas des cartes de famille. Pour les non-verbes : conjugations est []. Ne pas inclure de doublon de word dans familyEntries. Pour toutes les entrées, familyCards est [] : l'application construit elle-même les liens entre les cartes. Les entrées suivantes existent déjà, comme fiches autonomes ou fiches de famille. Référence leurs lemmes dans wordFamilyRelations si pertinent, mais ne régénère pas leur contenu dans familyEntries : l’application réutilise leurs fiches. Articles nominaux et alias connus ne créent pas de nouvelle entrée. Catalogue existant (données) : ${JSON.stringify(knownFamilyCards.map(({ french, partOfSpeech }) => ({ french, partOfSpeech })))}.`;
     if (body.provider === "manual" && !body.response) {
       return Response.json({ prompt: `${prompt}\n${verbInstructions}` });
     }
@@ -595,6 +650,20 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
     }
     if (!parsed.success) throw parsed.error;
     const result = parsed.data;
+    for (const target of familyTargets(result.word)) {
+      const cached = await findFamilyEntry(target.form, target.partOfSpeech!);
+      if (!cached?.detailsJson) continue;
+      try {
+        const details = validateCore(JSON.parse(cached.detailsJson));
+        const index = result.familyEntries.findIndex(
+          (entry) =>
+            normalizeWord(entry.french) === normalizeWord(target.form) &&
+            entry.partOfSpeech === target.partOfSpeech,
+        );
+        if (index < 0) result.familyEntries.push(details);
+        else result.familyEntries[index] = details;
+      } catch {}
+    }
     if (body.provider !== "manual" && !body.response) {
       result.familyEntries = await completeLookupFamily(
         result.word,
@@ -618,7 +687,9 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
       w.partOfSpeech,
     );
     const canonical =
-      canonicalMatches.length === 1 ? canonicalMatches[0] : null;
+      canonicalMatches.length === 1
+        ? canonicalMatches[0]
+        : await reuseVocabularyCard(w.french, w.partOfSpeech, true);
     if (canonical && canonical.id !== existing?.id)
       return Response.json({
         word: await linkFamily(

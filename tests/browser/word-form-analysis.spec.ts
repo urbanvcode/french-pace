@@ -54,7 +54,7 @@ test("small and full cards explain the clicked conjugation consistently", async 
   const analysis = small.getByLabel("Analyse de la forme cliquée");
   await expect(analysis).toContainText("tenons");
   await expect(analysis).toContainText("Infinitif : tenir");
-  await expect(analysis).toContainText("avec « nous »");
+  await expect(analysis).toContainText("avec nous");
   await expect(analysis).not.toContainText("apparenté");
   await small
     .getByRole("button", { name: "Ouvrir la fiche", exact: true })
@@ -64,6 +64,6 @@ test("small and full cards explain the clicked conjugation consistently", async 
     .getByLabel("Analyse de la forme cliquée");
   await expect(full).toContainText("tenons");
   await expect(full).toContainText("Infinitif : tenir");
-  await expect(full).toContainText("avec « nous »");
+  await expect(full).toContainText("avec nous");
   await page.screenshot({ path: "test-results/tenons-full-card.png" });
 });

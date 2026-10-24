@@ -5,6 +5,7 @@ import { failure, jsonBody } from "@/lib/http";
 import { providers } from "@/lib/ai/client";
 import {
   activityAttemptView,
+  activityGenerationProgress,
   activityHistory,
   activityResources,
   chooseActivityResource,
@@ -20,6 +21,10 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
+    if (params.get("progress")) {
+      const requestId = z.string().uuid().parse(params.get("progress"));
+      return Response.json({ preparation: await activityGenerationProgress(requestId) }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (params.get("attempt"))
       return Response.json({
         attempt: await activityAttemptView(params.get("attempt")!),
@@ -44,7 +49,7 @@ export async function GET(request: Request) {
           ? { scheduleId, dateKey: found.day.dateKey, activity: found.activity }
           : null,
         resources:
-          found && found.activity.skill !== "reading"
+          found && ["grammar", "vocabulary"].includes(found.activity.skill)
             ? await activityResources(scheduleId, found.activity)
             : null,
         history,

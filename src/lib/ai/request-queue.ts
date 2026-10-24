@@ -1,6 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import {
+  savedWordContextResult,
+  type WordContextResult,
+} from "@/lib/word-context-result";
 import { localGenerationStatus } from "./local-cli";
 import { codexReasoningFor, type GenerationTask } from "./generation-policy";
 
@@ -25,6 +29,7 @@ type Meta = {
   href?: string;
 };
 export type AIQueueJob = Meta & {
+  contextResult?: WordContextResult;
   id: string;
   status: string;
   createdAt: string;
@@ -102,12 +107,21 @@ export async function listAIQueueJobs(): Promise<AIQueueJob[]> {
   });
   return rows.map((row) => {
     const { response: _response, ...meta } = parse<Meta>(row.metaJson);
+    const seed = parse<Seed>(row.questionsJson);
+    const contextResult =
+      row.status === "completed"
+        ? savedWordContextResult(seed.path, seed.body, _response)
+        : undefined;
     return {
       ...meta,
+      // Context explanations are not vocabulary cards. Repair old generic links
+      // while reading so already completed results also open in place.
+      ...(seed.path === "/api/vocabulary/context" ? { href: undefined } : {}),
+      contextResult,
       id: row.id,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
-      owner: parse<Seed>(row.questionsJson).owner,
+      owner: seed.owner,
     };
   });
 }
@@ -183,9 +197,23 @@ export async function changeAIQueue(
     else if (action === "retry" && ["failed", "stopped"].includes(status))
       status = "queued";
     if (status === row.status) continue;
+    const meta = parse<Meta>(row.metaJson);
+    const seed = parse<Seed>(row.questionsJson);
+    let freshActivityDraft = false;
+    if (action === "retry" && row.status === "failed" && seed.path === "/api/scheduled-activities" && /après (?:trois|\d+) essais/u.test(meta.error || "")) {
+      try { freshActivityDraft = JSON.parse(seed.body).action === "generate"; } catch {}
+    }
+    if (freshActivityDraft) {
+      // These are rejected drafts, not resumable accepted work. Replaying them
+      // makes every explicit retry fail identically without calling the model.
+      await db.practiceSession.deleteMany({ where: { kind: "ai_queue_checkpoint", reference: row.id } });
+    }
+    if (action === "retry") {
+      delete meta.error; delete meta.response; delete meta.responseStatus;
+    }
     await db.practiceSession.updateMany({
       where: { id: row.id, status: row.status },
-      data: { status, ...(status === "queued" ? { completedAt: null } : {}) },
+      data: { status, ...(status === "queued" ? { completedAt: null } : {}), ...(action === "retry" ? {metaJson: JSON.stringify(meta)} : {}) },
     });
     if (status === "stopped" || status === "deleted")
       runtime.controllers.get(row.id)?.abort();
@@ -363,7 +391,11 @@ async function finish(id: string, response: Response) {
     else if (seed.path === "/api/writing/free" && data.id)
       href = `/text-analysis?mode=writing&submission=${encodeURIComponent(data.id)}`;
     else if (seed.path.includes("/schedule")) href = "/schedule";
-    else if (seed.path.includes("/vocabulary")) href = "/vocabulary";
+    else if (
+      seed.path.includes("/vocabulary") &&
+      seed.path !== "/api/vocabulary/context"
+    )
+      href = "/vocabulary";
     meta.error = response.ok
       ? undefined
       : data.error || "Génération interrompue.";

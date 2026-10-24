@@ -1,6 +1,52 @@
 # Changelog
 
-Record every user-visible change here, newest first, under the version shown in the app footer. Give each fix or feature its own concise bullet so development builds have useful patch notes. Copy the relevant entries into GitHub release notes when publishing a release.
+Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
+
+## 1.7.1 — 2026-10-24
+
+### Listening becomes a complete workspace
+
+Create multi-speaker conversations or solo news briefings, factual explanations and argued viewpoints. Combine six listening goals and practise with choices, chronology, classification and other interactive tasks. Factual solo material keeps its source links and dates, with independent factual and editorial review before saving.
+
+The player now pairs animated characters with a waveform, focused replay, timed transcript bubbles, selectable French voices and separate ambience controls. Prepared audio and paused playback position survive navigation and refreshes. Audio Studio retains interpretations so earlier takes remain available for comparison.
+
+### A place to compare voices
+
+Audio Lab brings fixed French scripts, engine availability, saved recordings and human listening reviews together. Compare Edge and installed local engines, inspect scene-motivated performance directions, and explore experimental voice modes. Optional ElevenLabs support includes French voice search and existing previews, credit estimates and ceilings, explicit paid generation, and retained takes without automatic paid retries.
+
+### A more useful home and daily routine
+
+The new dashboard combines recent study totals, a word-of-the-day spotlight, news suggestions and direct routes into the day's programme. Activities connect planned missions, on-demand practice, saved attempts and corrections; generated titles and missions reflect their actual content. Collapsible instructions and clearer progress states keep the work itself in view.
+
+### Your dictionary stays with you
+
+Word cards and sentence explanations open over the current activity, preserving answers and scroll position. Context-aware lookup better resolves conjugated forms and noun/verb ambiguities, and includes previously generated word-family cards. Collection pagination, metadata sizing, word-series previews and French punctuation receive focused improvements.
+
+### Better generated practice and writing feedback
+
+Shared editorial standards and bounded repair flows check coherence, genre, difficulty, evidence and answer support across activity formats. Writing evaluations recover from incomplete or malformed provider output while preserving structured feedback. Generation policies and queue reporting better distinguish waiting work, content checks, rendering and completed results.
+
+### Refreshed documentation and lighter media
+
+The README now covers the current workspaces, AI connections, MCP, audio engines, local storage and setup. New screenshots and a motion-graphics tour with live interface recordings show the updated app, including listening, reading and vocabulary activities, planning, news, the mini-card dictionary, saved-word hover and contextual actions, grammar, comprehension assessments and the writing assistance tabs, with the development indicator excluded. Packaged MP3 ambience loops replace large WAV masters in the release while preserving calibrated playback gain; source masters remain local and ignored.
+
+### Release checks and upgrade notes
+
+API credentials, SQLite databases, downloaded media and private recordings remain excluded from Git. This release checks both existing history and release files for secrets, and matches configured local key values without printing them. Next.js is updated to 16.4.3 alongside patched dependencies; the dependency audit reports no known vulnerabilities. Regression fixtures have been updated for the current listening controls, measured ambience gains and independent editorial review.
+
+Existing users should install updated dependencies, run `npx prisma db push`, and restart the app. Optional local speech models and interpreters need their own setup; a basic install does not download them. Back up the database and `data/` before updating. TCF/TEF results remain independent formative practice estimates.
+
+<details>
+<summary>Detailed development notes</summary>
+
+Every dated feature, fix and UI adjustment from the development builds is preserved in the [1.7 development history](docs/development-history/1.7.md), including changes prepared after 1.6.1. Earlier published releases follow below.
+
+</details>
+
+## Earlier releases
+
+<details>
+<summary>1.6.1 and earlier — full release history</summary>
 
 ## 1.6.1 — 2026-10-21
 
@@ -228,3 +274,5 @@ The work below was delivered together in `v1.5.3`. Git has no separate release t
 ## 1.1.1+85 — 2026-10-06
 
 - Baseline app version at the start of the GitHub backup.
+
+</details>

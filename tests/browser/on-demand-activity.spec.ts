@@ -1,5 +1,17 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [],
+        words: [],
+        settings: { paused: false, autoClose: false },
+      },
+    }),
+  );
+});
+
 test("custom activities can be deleted from cards and lists, while planned activities have no delete action", async ({
   page,
 }) => {
@@ -80,7 +92,7 @@ test("custom activities can be deleted from cards and lists, while planned activ
   expect(deleted).toBe(2);
 });
 
-test("on-demand popup offers the three current skills and opens today's chosen practice", async ({
+test("on-demand popup offers the four current skills and opens today's chosen practice", async ({
   page,
 }) => {
   await page.route("**/api/providers", (route) =>
@@ -184,7 +196,7 @@ test("on-demand popup offers the three current skills and opens today's chosen p
     dialog
       .getByRole("group", { name: "Compétence", exact: true })
       .getByRole("button"),
-  ).toHaveCount(3);
+  ).toHaveCount(4);
   await expect(
     dialog.getByRole("button", { name: "Créer et commencer" }),
   ).toBeEnabled();
@@ -242,4 +254,52 @@ test("on-demand popup offers the three current skills and opens today's chosen p
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     }),
   );
+});
+
+test("listening generator offers solo news, explanation and argument without forcing a topic", async ({
+  page,
+}) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "gemini", configured: true }] }),
+  );
+  await page.route("**/api/practice?**", (route) =>
+    route.fulfill({
+      json: { savedCount: 0, dueCount: 0, active: null, history: { total: 0 } },
+    }),
+  );
+  await page.route(/\/api\/scheduled-activities(?:\?|$)/, (route) =>
+    route.fulfill({ json: { tasks: [] } }),
+  );
+  await page.goto("/flashcards?tab=activities");
+  await page
+    .getByRole("button", { name: "Créer une activité pour aujourd’hui" })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Une activité pour aujourd’hui",
+  });
+  await dialog
+    .getByRole("group", { name: "Compétence", exact: true })
+    .getByRole("button")
+    .filter({ hasText: "Écoute" })
+    .click();
+  const modes = dialog.getByRole("group", {
+    name: "Document à écouter",
+    exact: true,
+  });
+  await expect(modes.getByRole("button")).toHaveCount(4);
+  for (const label of [
+    "Bulletin d’actualité",
+    "Comprendre un sujet",
+    "Point de vue argumenté",
+  ]) {
+    await modes.getByRole("button", { name: new RegExp(label) }).click();
+    await expect(
+      modes.getByRole("button", { name: new RegExp(label) }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(dialog.getByLabel("Sujet ou notion")).toHaveValue("");
+  await expect(dialog.getByText(/Un seul locuteur/)).toBeVisible();
+  await dialog.screenshot({
+    path: test.info().outputPath("solo-listening-generator.png"),
+  });
 });

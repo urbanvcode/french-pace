@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { db } from "./db";
+import { findCatalogEntry, reuseVocabularyCard } from "./vocabulary-catalog";
+import { lexicalKey } from "./lexical-match";
 import { generate, type Provider } from "./ai/client";
 import { parseJson } from "./schemas";
 import { addFrenchInflections } from "./french-morphology";
@@ -12,6 +14,7 @@ import {
 
 import { CARD_CONTENT_VERSION } from "./vocabulary-content-version";
 import { compactVocabularySchema } from "./vocabulary-generation-schema";
+import { VOCABULARY_HEADWORD_INSTRUCTION } from "./vocabulary-headword";
 export { CARD_CONTENT_VERSION } from "./vocabulary-content-version";
 export type CardGenerator = (
   provider: Provider,
@@ -20,24 +23,21 @@ export type CardGenerator = (
 export const generateVocabularyCard: CardGenerator = (provider, prompt) =>
   generate(provider, prompt, { task: "vocabulary-card" });
 export async function findFamilyEntry(french: string, category: string) {
-  const key = normalizeWord(french);
-  const candidates = await db.vocabularyItem.findMany({
-    where: {
-      OR: [
-        { normalizedKey: key },
-        { normalizedKey: { startsWith: `${key}::` } },
-        { normalizedKey: null },
-      ],
-    },
-  });
-  const matches = candidates.filter(
-    (item) => normalizeWord(item.french) === key,
-  );
-  const compatible = matches.find((item) => item.partOfSpeech === category);
-  if (!compatible && matches.length)
-    throw new Error(
-      `Catégorie incompatible pour ${french}. La fiche existante est conservée.`,
-    );
+  const compatible = await reuseVocabularyCard(french, category);
+  if (!compatible) {
+    // A different part of speech can be a valid homograph (e.g. a noun and
+    // verb with the same spelling). Only reject an exact headword collision;
+    // article-stripped and inflected matches belong to lexical lookup.
+    const other = await findCatalogEntry(french);
+    if (
+      other?.partOfSpeech &&
+      other.partOfSpeech !== category &&
+      lexicalKey(other.french) === lexicalKey(french)
+    )
+      throw new Error(
+        `Catégorie incompatible pour ${french}. La fiche existante est conservée.`,
+      );
+  }
   return compatible;
 }
 export function validateCore(input: unknown) {
@@ -134,7 +134,7 @@ export function cardPrompt(
   reference?: { english: string; definitionFrench: string | null },
 ) {
   return (
-    baseCardPrompt(french, category) +
+    baseCardPrompt(french, category) + "\n" + VOCABULARY_HEADWORD_INSTRUCTION +
     (reference
       ? `\nSens à conserver dans cette fiche : ${JSON.stringify({ english: reference.english, definitionFrench: reference.definitionFrench })}. Actualise les explications de ce sens; ne change pas de sens.`
       : "")
@@ -396,15 +396,30 @@ export async function completeLookupFamily(
   call: CardGenerator = generateVocabularyCard,
 ) {
   const targets = familyTargets(validateCore(word));
+  // A provider may supply a different category for the same family word.
+  // Keep the category requested by the root card before repairing omissions;
+  // otherwise the repair appends a second preview for that same headword.
+  const unique = new Map<string, WordDetails>();
+  const usable = (entry: WordDetails) => {
+    try { validateCore(entry); return true; } catch { return false; }
+  };
+  for (const entry of entries) {
+    const key = normalizeWord(entry.french);
+    if (key === normalizeWord(word.french)) continue;
+    const target = targets.find((item) => normalizeWord(item.form) === key);
+    if (target && entry.partOfSpeech !== target.partOfSpeech) continue;
+    const previous = unique.get(key);
+    if (!previous || (!usable(previous) && usable(entry))) unique.set(key, entry);
+  }
+  const completed = [...unique.values()];
   const missing = targets.filter(
     (target) =>
-      !entries.some(
+      !completed.some(
         (entry) =>
           normalizeWord(entry.french) === normalizeWord(target.form) &&
           entry.partOfSpeech === target.partOfSpeech,
       ),
   );
-  const completed = [...entries];
   const repairs = completed.flatMap((entry) => {
     try {
       validateCore(entry);

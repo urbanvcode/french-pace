@@ -4,6 +4,7 @@ export const CODEX_TASK_REASONING = {
   "vocabulary-card": "medium",
   "vocabulary-series": "medium",
   "study-content": "medium",
+  "activity-content": "high",
   "schedule-content": "medium",
   "writing-assistance": "medium",
   tutor: "medium",

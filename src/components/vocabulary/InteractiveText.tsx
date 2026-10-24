@@ -1072,6 +1072,8 @@ export default function InteractiveText({
   // Helper to render plain text tokens with interactive dictionary lookup and karaoke tracking
   let wordCounter = 0;
 
+  const displayToken = (token: string) => language === "fr" ? token.replace(/\s+(?=[?!;:])/gu, "\u00a0") : token;
+
   const renderKaraokeTokens = (chunk: string, keyPrefix: string) => {
     const regex =
       /([a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*|[^a-zA-ZÀ-ÿ0-9'’-]+)/g;
@@ -1081,7 +1083,9 @@ export default function InteractiveText({
       const isWord = /^[a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*$/.test(token);
       if (!isWord) {
         return (
-          <React.Fragment key={`${keyPrefix}-${idx}`}>{token}</React.Fragment>
+          <React.Fragment key={`${keyPrefix}-${idx}`}>
+            {displayToken(token)}
+          </React.Fragment>
         );
       }
 
@@ -1110,7 +1114,7 @@ export default function InteractiveText({
           {token}
         </span>
       ) : (
-        <React.Fragment key={`${keyPrefix}-${idx}`}>{token}</React.Fragment>
+        <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
       );
     });
   };
@@ -1131,7 +1135,7 @@ export default function InteractiveText({
         /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) {
         return (
-          <React.Fragment key={`${keyPrefix}-${idx}`}>{token}</React.Fragment>
+          <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
         );
       }
 
@@ -1228,7 +1232,7 @@ export default function InteractiveText({
       }
 
       return (
-        <React.Fragment key={`${keyPrefix}-${idx}`}>{token}</React.Fragment>
+        <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
       );
     });
   };
@@ -1791,7 +1795,7 @@ export default function InteractiveText({
                           )}`}
                         >
                           <ExternalLink size={14} />
-                          Voir dans Vocabulaire
+                          Consulter la fiche
                         </Link>
                       ) : (
                         <Link

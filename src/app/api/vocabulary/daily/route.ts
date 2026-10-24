@@ -233,7 +233,7 @@ async function queuedPOST(req: Request) {
         known.map((word) => word.french),
       );
     }
-    if (duplicates.length)
+    if (duplicates.length && !b.words)
       throw new Error(
         `Mots déjà présents ou répétés : ${duplicates.join(", ")}. Choisissez une nouvelle proposition.`,
       );

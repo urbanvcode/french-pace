@@ -7,12 +7,8 @@ import {
   parseGeneratedJson,
 } from "@/lib/ai/validated-json";
 
-export const contextHelpSchema = z.object({
-  construction: z.string().trim().min(1).max(250),
-  role: z.string().trim().min(1).max(500),
-  meaning: z.string().trim().min(1).max(500),
-  explanation: z.string().trim().min(1).max(1200),
-});
+import { contextHelpSchema } from "@/lib/word-context-result";
+export { contextHelpSchema } from "@/lib/word-context-result";
 const normalized = (text: string) =>
   text.normalize("NFC").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
 export function contextHelpKey(word: string, sentence: string) {

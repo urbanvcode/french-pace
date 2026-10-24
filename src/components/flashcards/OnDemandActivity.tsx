@@ -14,12 +14,24 @@ import {
   Check,
   ArrowRight,
   Sparkles,
+  Headphones,
+  MessageCircle,
+  Newspaper,
+  Search,
+  ListOrdered,
+  GitCompare,
+  Brain,
+  Megaphone,
 } from "lucide-react";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { ErrorMessage } from "@/components/ui";
 import { localDate, formatDate } from "@/lib/schedule/planner";
 import { skillColorFor } from "@/lib/skill-appearance";
+import {
+  listeningTypes,
+  listeningTypeLabels,
+} from "@/lib/schedule/listening-content";
 import s from "./OnDemandActivity.module.css";
 
 export default function OnDemandActivity({
@@ -32,6 +44,11 @@ export default function OnDemandActivity({
   const [skill, setSkill] = useState("grammar");
   const [format, setFormat] = useState("interactive");
   const [readingCount, setReadingCount] = useState(2);
+  const [listeningObjectives, setListeningObjectives] = useState<string[]>([
+    "details",
+  ]);
+  const [listeningPresentation, setListeningPresentation] =
+    useState("dialogue");
   const [level, setLevel] = useState("B1");
   const [minutes, setMinutes] = useState(15);
   const [topic, setTopic] = useState("");
@@ -52,6 +69,7 @@ export default function OnDemandActivity({
       </TooltipButton>
       {open && (
         <PlannerDialog
+          wide
           title="Une activité pour aujourd’hui"
           titleIcon={<Plus size={20} />}
           onClose={() => {
@@ -63,6 +81,9 @@ export default function OnDemandActivity({
         >
           <form
             className={s.form}
+            style={
+              { "--activity-color": skillColorFor(skill) } as CSSProperties
+            }
             onChange={() => {
               requestId.current = null;
             }}
@@ -83,7 +104,18 @@ export default function OnDemandActivity({
                       requestId: requestId.current,
                       dateKey: today,
                       skill,
-                      format: skill === "reading" ? "reading" : format,
+                      format:
+                        skill === "listening"
+                          ? "listening"
+                          : skill === "reading"
+                            ? "reading"
+                            : format,
+                      listeningType:
+                        listeningObjectives.find((id) => id !== "dictation") ||
+                        "dictation",
+                      ...(skill === "listening" ? { listeningObjectives } : {}),
+                      listeningQuestionMode: "mixed",
+                      listeningPresentation,
                       readingPassageCount: readingCount,
                       level,
                       minutes,
@@ -152,6 +184,12 @@ export default function OnDemandActivity({
                       hint: "Lire et comprendre",
                       icon: BookOpenText,
                     },
+                    {
+                      id: "listening",
+                      label: "Écoute",
+                      hint: "Écouter et comprendre",
+                      icon: Headphones,
+                    },
                   ].map(({ id, label, hint, icon: Icon }) => (
                     <button
                       type="button"
@@ -177,54 +215,93 @@ export default function OnDemandActivity({
                 className={s.group}
               >
                 <span className={s.sectionLabel}>
-                  02 <b>Votre façon de pratiquer</b>
+                  02{" "}
+                  <b>
+                    {skill === "listening"
+                      ? "Vos objectifs d’écoute · plusieurs choix possibles"
+                      : "Votre façon de pratiquer"}
+                  </b>
                 </span>
-                <div className={s.formats}>
-                  {(skill === "reading"
-                    ? [
-                        {
-                          id: "reading-single",
-                          label: "Un texte et quiz",
-                          hint: "Comprenez un document",
-                          icon: BookOpenText,
-                          count: 1,
-                        },
-                        {
-                          id: "reading-pair",
-                          count: 2,
-                          label: "Deux textes et quiz",
-                          hint: "Comparez, repérez, déduisez",
-                          icon: BookOpenText,
-                        },
-                      ]
-                    : [
-                        {
-                          id: "interactive",
-                          label: "Quiz ciblé",
-                          hint: "Des questions pour s’entraîner",
-                          icon: ListChecks,
-                          count: 0,
-                        },
-                        {
-                          id: "writing",
-                          label: "Production écrite",
-                          hint: "Vos idées, vos propres phrases",
-                          icon: PenLine,
-                          count: 0,
-                        },
-                      ]
+                <div
+                  className={`${s.formats} ${skill === "listening" ? s.listeningFormats : ""}`}
+                >
+                  {(skill === "listening"
+                    ? listeningTypes.map((id) => ({
+                        id,
+                        label: listeningTypeLabels[id],
+                        hint: {
+                          details: "Qui, où, quand et combien",
+                          chronology: "Retrouvez l’ordre des étapes",
+                          comparison: "Repérez les différences",
+                          inference: "Déduisez ce qui est sous-entendu",
+                          announcement: "Horaires, lieux et consignes",
+                          dictation: "Choisissez la transcription exacte",
+                        }[id],
+                        icon: {
+                          details: Search,
+                          chronology: ListOrdered,
+                          comparison: GitCompare,
+                          inference: Brain,
+                          announcement: Megaphone,
+                          dictation: PenLine,
+                        }[id],
+                        count: 0,
+                      }))
+                    : skill === "reading"
+                      ? [
+                          {
+                            id: "reading-single",
+                            label: "Un texte et quiz",
+                            hint: "Comprenez un document",
+                            icon: BookOpenText,
+                            count: 1,
+                          },
+                          {
+                            id: "reading-pair",
+                            count: 2,
+                            label: "Deux textes et quiz",
+                            hint: "Comparez, repérez, déduisez",
+                            icon: BookOpenText,
+                          },
+                        ]
+                      : [
+                          {
+                            id: "interactive",
+                            label: "Quiz ciblé",
+                            hint: "Des questions pour s’entraîner",
+                            icon: ListChecks,
+                            count: 0,
+                          },
+                          {
+                            id: "writing",
+                            label: "Production écrite",
+                            hint: "Vos idées, vos propres phrases",
+                            icon: PenLine,
+                            count: 0,
+                          },
+                        ]
                   ).map(({ id, label, hint, icon: Icon, count }) => (
                     <button
                       key={id}
                       type="button"
-                      className={`${s.format} ${(skill === "reading" ? readingCount === count : format === id) ? s.formatSelected : ""}`}
+                      className={`${s.format} ${(skill === "listening" ? listeningObjectives.includes(id) : skill === "reading" ? readingCount === count : format === id) ? s.formatSelected : ""}`}
                       aria-pressed={
-                        skill === "reading"
-                          ? readingCount === count
-                          : format === id
+                        skill === "listening"
+                          ? listeningObjectives.includes(id)
+                          : skill === "reading"
+                            ? readingCount === count
+                            : format === id
                       }
                       onClick={() => {
-                        if (skill === "reading") setReadingCount(count);
+                        if (skill === "listening") {
+                          setListeningObjectives((previous) =>
+                            previous.includes(id)
+                              ? previous.length > 1
+                                ? previous.filter((value) => value !== id)
+                                : previous
+                              : [...previous, id],
+                          );
+                        } else if (skill === "reading") setReadingCount(count);
                         else setFormat(id);
                       }}
                     >
@@ -233,13 +310,78 @@ export default function OnDemandActivity({
                         <strong>{label}</strong>
                         <small>{hint}</small>
                       </span>
-                      {(skill === "reading"
-                        ? readingCount === count
-                        : format === id) && <Check size={15} />}
+                      {(skill === "listening"
+                        ? listeningObjectives.includes(id)
+                        : skill === "reading"
+                          ? readingCount === count
+                          : format === id) && <Check size={15} />}
                     </button>
                   ))}
                 </div>
               </div>
+              {skill === "listening" && (
+                <div
+                  className={s.group}
+                  role="group"
+                  aria-label="Document à écouter"
+                >
+                  <span className={s.sectionLabel}>
+                    <b>Document à écouter</b>
+                  </span>
+                  <div className={s.documentFormats}>
+                    {[
+                      {
+                        id: "dialogue",
+                        Icon: MessageCircle,
+                        label: "Conversation",
+                        hint: "Un échange entre plusieurs personnes",
+                      },
+                      {
+                        id: "news",
+                        Icon: Newspaper,
+                        label: "Bulletin d’actualité",
+                        hint: "Une voix présente un fait réel, récent ou archivé",
+                      },
+                      {
+                        id: "explainer",
+                        Icon: BookOpenText,
+                        label: "Comprendre un sujet",
+                        hint: "Une voix explique un sujet réel à partir de sources",
+                      },
+                      {
+                        id: "argument",
+                        Icon: Megaphone,
+                        label: "Point de vue argumenté",
+                        hint: "Une thèse, ses raisons et ses objections",
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`${s.format} ${listeningPresentation === item.id ? s.formatSelected : ""}`}
+                        aria-pressed={listeningPresentation === item.id}
+                        onClick={() => setListeningPresentation(item.id)}
+                      >
+                        <item.Icon size={20} />
+                        <span>
+                          <strong>{item.label}</strong>
+                          <small>{item.hint}</small>
+                        </span>
+                        {listeningPresentation === item.id && (
+                          <Check size={20} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  {listeningPresentation !== "dialogue" && (
+                    <small className={s.topicHint}>
+                      Un seul locuteur · faits sourcés · sujet facultatif. Sans
+                      sujet, l’IA choisit parmi des publications réelles. Une
+                      archive conserve sa date d’origine.
+                    </small>
+                  )}
+                </div>
+              )}
               <label className={s.topic}>
                 <span className={s.sectionLabel}>
                   03 <b>Sujet ou notion · facultatif</b>
@@ -259,43 +401,45 @@ export default function OnDemandActivity({
                   Laissez vide pour découvrir un sujet choisi au hasard.
                 </small>
               </label>
-              <div role="group" aria-label="Niveau" className={s.group}>
-                <span className={s.sectionLabel}>
-                  <Sparkles size={14} />
-                  <b>Votre niveau</b>
-                </span>
-                <div className={s.levels}>
-                  {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      aria-pressed={level === value}
-                      className={level === value ? s.chipSelected : ""}
-                      onClick={() => setLevel(value)}
-                    >
-                      {value}
-                    </button>
-                  ))}
+              <div className={s.parameters}>
+                <div role="group" aria-label="Niveau" className={s.group}>
+                  <span className={s.sectionLabel}>
+                    <Sparkles size={14} />
+                    <b>Votre niveau</b>
+                  </span>
+                  <div className={s.levels}>
+                    {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
+                      <button
+                        type="button"
+                        key={value}
+                        aria-pressed={level === value}
+                        className={level === value ? s.chipSelected : ""}
+                        onClick={() => setLevel(value)}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div role="group" aria-label="Durée" className={s.group}>
-                <span className={s.sectionLabel}>
-                  <Clock3 size={14} />
-                  <b>Le temps dont vous disposez</b>
-                </span>
-                <div className={s.durations}>
-                  {[5, 10, 15, 20, 30, 45, 60].map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      aria-pressed={minutes === value}
-                      className={minutes === value ? s.chipSelected : ""}
-                      onClick={() => setMinutes(value)}
-                    >
-                      {value}
-                      <small>min</small>
-                    </button>
-                  ))}
+                <div role="group" aria-label="Durée" className={s.group}>
+                  <span className={s.sectionLabel}>
+                    <Clock3 size={14} />
+                    <b>Le temps dont vous disposez</b>
+                  </span>
+                  <div className={s.durations}>
+                    {[5, 10, 15, 20, 30, 45, 60].map((value) => (
+                      <button
+                        type="button"
+                        key={value}
+                        aria-pressed={minutes === value}
+                        className={minutes === value ? s.chipSelected : ""}
+                        onClick={() => setMinutes(value)}
+                      >
+                        {value}
+                        <small>min</small>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </fieldset>

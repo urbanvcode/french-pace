@@ -30,7 +30,7 @@ test("activity series require their exact words and reuse saved cards without du
   const { db } = await import("../src/lib/db");
   const { createCardJob, advanceCardJob } =
     await import("../src/lib/vocabulary-jobs");
-  const { saveDailyWords } = await import("../src/lib/vocabulary");
+  const { saveDailyWords, wordDetailsSchema } = await import("../src/lib/vocabulary");
   const { POST } = await import("../src/app/api/vocabulary/daily/route");
   const { card } = await import("./fixtures/vocabulary-card");
   try {
@@ -68,12 +68,17 @@ test("activity series require their exact words and reuse saved cards without du
     assert.ok(requests[0].includes("découvrir"));
     const set = await saveDailyWords(
       "2099-10-20",
-      "Culture",
+      "Rappel espacé · Culture et loisirs : un trajet, les émissions",
       2,
       { words: result.words },
       true,
     );
     assert.ok(JSON.parse(set.wordIdsJson).includes(existing.id));
+    const stored = await db.vocabularyItem.findMany({ where: { id: { in: JSON.parse(set.wordIdsJson) } } });
+    for (const word of stored) {
+      const parsed = wordDetailsSchema.parse(JSON.parse(word.detailsJson!));
+      assert.ok(parsed.tags.every((tag) => tag.length <= 50), "a full activity title must not be appended as a new topic tag");
+    }
     assert.equal(await db.vocabularyItem.count(), 2);
     const unrelated = await db.vocabularyItem.create({ data: { french: "un vélo", english: "bicycle" } });
     await db.dailyWordSet.create({ data: { dateKey: "2099-10-23", cefrLevel: "B1", theme: "Culture", wordIdsJson: JSON.stringify([unrelated.id]) } });

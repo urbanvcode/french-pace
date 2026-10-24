@@ -4,7 +4,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { cefr, parseJson } from "@/lib/schemas";
-import { dailyWordsSchema, normalizeWord } from "@/lib/vocabulary";
+import { dailyWordsSchema, normalizeWord, findDuplicateVocabularyWords } from "@/lib/vocabulary";
+import { readVocabularyCatalog, reuseVocabularyCard, linkVocabularyFamilies, mergeVocabularyFamilies } from "@/lib/vocabulary-catalog";
 import { failure, jsonBody } from "@/lib/http";
 import { addFrenchInflections } from "@/lib/french-morphology";
 import { addVocabularyThemeTags } from "@/lib/vocabulary-themes";
@@ -21,10 +22,7 @@ async function queuedPOST(request: Request) {
         response: z.string().max(350000).optional(),
       })
       .parse(await jsonBody(request));
-    const known = await db.vocabularyItem.findMany({
-      where: { saved: true },
-      select: { french: true },
-    });
+    const known = await readVocabularyCatalog();
     const focusInstruction =
       body.focus === "verbs"
         ? "Tous les éléments sont des verbes fréquents et utiles."
@@ -58,14 +56,19 @@ async function queuedPOST(request: Request) {
       throw new Error(
         `La série doit contenir exactement ${body.count} éléments.`,
       );
-    const knownKeys = new Set(known.map((item) => normalizeWord(item.french)));
-    if (words.some((word) => knownKeys.has(normalizeWord(word.french))))
+    if (findDuplicateVocabularyWords(words.map((word) => word.french)).length)
       throw new Error(
-        "La réponse contient un mot déjà enregistré. Régénérez la série.",
+        "La réponse contient des mots répétés. Choisissez une seule entrée par mot.",
       );
     const pack = await db.$transaction(async (tx) => {
       const ids: string[] = [];
       for (const word of words) {
+        const existing = await reuseVocabularyCard(word.french, word.partOfSpeech, true, tx);
+        if (existing) {
+          await mergeVocabularyFamilies(tx, existing.id, word);
+          ids.push(existing.id);
+          continue;
+        }
         const normalizedKey = normalizeWord(word.french);
         const saved = await tx.vocabularyItem.upsert({
           where: { normalizedKey },
@@ -82,20 +85,11 @@ async function queuedPOST(request: Request) {
             detailsJson: JSON.stringify(word),
             saved: true,
           },
-          update: {
-            english: word.english,
-            definitionFrench: word.definitionFrench,
-            grammarFrench: word.grammarFrench,
-            partOfSpeech: word.partOfSpeech,
-            cefrLevel: word.cefrLevel,
-            contextSentence: word.examples[0].french,
-            notes: word.notes,
-            detailsJson: JSON.stringify(word),
-            saved: true,
-          },
+          update: { saved: true },
         });
         ids.push(saved.id);
       }
+      for (const id of ids) await linkVocabularyFamilies(tx, id);
       return tx.vocabularyPack.create({
         data: {
           title:

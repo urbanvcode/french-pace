@@ -68,6 +68,33 @@ test("model notes follow exact quoted passages even when metadata order differs"
     /paragraphes/,
   );
 });
+test("a single paragraph can carry several distinct, verified explanation notes", () => {
+  const oneParagraph = assistResultSchema.parse({
+    ...old,
+    content: "Nous avons visité le festival. Ensuite, nous avons partagé nos impressions.",
+    englishTranslation:
+      "We visited the festival. Afterwards, we shared our impressions.",
+    analysis: {
+      sections: [
+        {
+          label: "La sortie",
+          purpose: "Présenter l’activité de la journée.",
+          excerpt: "Nous avons visité le festival.",
+        },
+        {
+          label: "Le bilan",
+          purpose: "Terminer en évoquant les échanges du groupe.",
+          excerpt: "nous avons partagé nos impressions.",
+        },
+      ],
+    },
+  });
+  assert.equal(exampleParagraphs(oneParagraph).length, 1);
+  assert.equal(exampleParagraphs(oneParagraph)[0].notes.length, 2);
+  assert.doesNotThrow(() =>
+    validateGeneratedAid("model_answer", oneParagraph),
+  );
+});
 test("new models reject ambiguous or unmatched annotations before saving", () => {
   assert.throws(
     () =>

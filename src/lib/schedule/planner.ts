@@ -8,7 +8,13 @@ import {
 export const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 export const DEFAULT_WEEKDAYS = [1, 2, 3, 4, 5];
 export type Activity = {
-  requestedFormat?: "interactive" | "writing" | "reading";
+  customTopic?: string;
+  requestedFormat?: "interactive" | "writing" | "reading" | "listening";
+  listeningObjectives?: import("./listening-content").ListeningExercise["listeningType"][];
+  listeningPresentation?: "dialogue" | "news" | "explainer" | "argument";
+  listeningReferenceDate?: string;
+  listeningQuestionMode?: "mcq" | "mixed";
+  listeningType?: import("./listening-content").ListeningExercise["listeningType"];
   readingPassageCount?: 1 | 2;
   id: string;
   objective?: string;
@@ -291,11 +297,15 @@ export function updateCompletion(
     const found = activities.find((a) => a.id === change.activityId);
     if (!found)
       throw new Error("Activité introuvable. Actualisez le programme.");
-    found.checkedAt = change.checked ? (found.checkedAt || new Date().toISOString()) : undefined;
+    found.checkedAt = change.checked
+      ? found.checkedAt || new Date().toISOString()
+      : undefined;
     found.checked = !!change.checked;
   } else if (change.completed !== undefined)
     activities.forEach((a) => {
-      a.checkedAt = change.completed ? (a.checkedAt || new Date().toISOString()) : undefined;
+      a.checkedAt = change.completed
+        ? a.checkedAt || new Date().toISOString()
+        : undefined;
       a.checked = change.completed;
     });
   return {

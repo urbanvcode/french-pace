@@ -1785,9 +1785,9 @@
 .formulaContext {
   padding: 15px 0 12px;
 }
-.formulaContext strong,
-.formulaExample strong,
-.formulaCaution strong {
+.formulaContext > strong,
+.formulaExample > strong,
+.formulaCaution > div > strong {
   display: block;
   font-size: 11px;
   font-weight: 750;
@@ -2240,12 +2240,16 @@
   font-weight: 500;
 }
 .ideaBenefit {
-  margin-bottom: 14px;
+  margin: 14px 0 14px;
   padding: 12px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--paper) 92%, #d9ae55);
 }
-.ideaBenefit strong {
+.ideaDivider {
+  margin: 0 0 10px;
+  border-top: 1px solid var(--line);
+}
+.ideaBenefit > strong {
   display: block;
   font-size: 11px;
   font-weight: 750;

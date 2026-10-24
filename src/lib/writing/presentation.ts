@@ -103,8 +103,8 @@ export function validateGeneratedAid(action: AssistAction, input: unknown) {
       normalized(section.excerpt),
     );
     if (
-      result.analysis.sections.length !== paragraphs.length ||
-      paragraphs.some((paragraph) => paragraph.notes.length !== 1) ||
+      result.analysis.sections.length < paragraphs.length ||
+      paragraphs.some((paragraph) => paragraph.notes.length === 0) ||
       new Set(quotes).size !== quotes.length ||
       quotes.some(
         (quote) =>

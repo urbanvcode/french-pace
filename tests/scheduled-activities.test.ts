@@ -37,7 +37,8 @@ test("schedule launch carries identity, preserves other skills and detects recal
     "activities",
   );
   assert.equal(scheduledActivityLink({ ...mission, skill: "reading", category: "input" }, "schedule-1"), null);
-  for (const skill of ["listening", "speaking", "writing"])
+  assert.match(scheduledActivityLink({ ...mission, skill: "listening" }, "schedule-1")!, /tab=activities/);
+  for (const skill of ["speaking", "writing"])
     assert.equal(
       scheduledActivityLink({ ...mission, skill }, "schedule-1"),
       null,

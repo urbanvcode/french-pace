@@ -1,6 +1,7 @@
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { reuseVocabularyCard, linkVocabularyFamilies } from "@/lib/vocabulary-catalog";
 import { failure, jsonBody } from "@/lib/http";
 import { normalizeWord, wordDetailsSchema } from "@/lib/vocabulary";
 import {
@@ -16,6 +17,7 @@ async function queuedPOST(req: Request) {
     const details = validateCore(b.details),
       key = normalizeWord(details.french);
     const word = await db.$transaction(async (tx) => {
+      const reused = await reuseVocabularyCard(details.french, details.partOfSpeech, true, tx);
       const candidates = await tx.vocabularyItem.findMany({
         where: {
           OR: [
@@ -29,6 +31,7 @@ async function queuedPOST(req: Request) {
         (item) => normalizeWord(item.french) === key,
       );
       const existing =
+        reused ||
         matches.find((item) => item.partOfSpeech === details.partOfSpeech) ||
         matches[0];
       if (
@@ -37,14 +40,6 @@ async function queuedPOST(req: Request) {
       )
         throw new Error(
           "Une autre catégorie existe déjà pour ce mot. Aucun doublon n’a été créé.",
-        );
-      if (
-        existing &&
-        existing.english.trim().toLocaleLowerCase("en") !==
-          details.english.trim().toLocaleLowerCase("en")
-      )
-        throw new Error(
-          "Une fiche de ce mot existe avec un autre sens. Vérifiez-la avant de l’associer; elle est conservée.",
         );
       const word = existing
         ? await tx.vocabularyItem.update({
@@ -95,7 +90,7 @@ async function queuedPOST(req: Request) {
         preview.entryId = word.id;
         await tx.$executeRaw`UPDATE VocabularyItem SET detailsJson=${JSON.stringify(parsed)}, contentRevision=contentRevision+1 WHERE id=${parent.id}`;
       }
-      return word;
+      return linkVocabularyFamilies(tx, word.id);
     });
     return Response.json({ word });
   } catch (error) {

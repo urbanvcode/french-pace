@@ -1,0 +1,191 @@
+.keyForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+}
+.keyLabel {
+  display: grid;
+  gap: 8px;
+  font-size: 0.85rem;
+  flex: 1;
+  min-width: 180px;
+}
+.keyLabel input,
+.search input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.secret {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.help {
+  width: 100%;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.status {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.balance {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 18px 0;
+}
+.balance svg {
+  color: var(--accent);
+}
+.balance span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-left: auto;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 18px;
+}
+.cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 22px;
+}
+.cast h3,
+.settings h3 {
+  font-size: 0.95rem;
+  margin: 8px 0 14px;
+}
+.cast h3 small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.voice {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.voice strong {
+  display: block;
+  font-size: 0.85rem;
+}
+.voice small {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 22px;
+}
+.settings label {
+  flex: 0 1 230px;
+}
+.pill {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.quote {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin-top: 20px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.quote p {
+  margin: 8px 0;
+}
+.quote summary {
+  cursor: pointer;
+}
+.reason {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.voiceRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.voiceRow .voice {
+  margin-bottom: 0;
+  min-width: 0;
+  flex: 1;
+}
+.browser {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  margin-top: 22px;
+  background: var(--paper);
+}
+.libraryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.libraryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+.libraryCard small,
+.libraryCard p {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.libraryCard p {
+  flex: 1;
+  margin: 0;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}

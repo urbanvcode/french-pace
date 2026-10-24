@@ -2,6 +2,7 @@ import { withAIQueue } from "@/lib/ai/request-queue";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { readVocabularyCatalog } from "@/lib/vocabulary-catalog";
 import { providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { FREQUENCY_WORDS, normalizeCatalogueWord } from "@/lib/frequency";
@@ -13,9 +14,7 @@ import {
 import { advanceCardJob, createCardJob } from "@/lib/vocabulary-jobs";
 
 async function availableWords() {
-  const entries = await db.vocabularyItem.findMany({
-    select: { french: true },
-  });
+  const entries = await readVocabularyCatalog();
   const existing = new Set(
     entries.map((entry) => normalizeCatalogueWord(entry.french)),
   );
