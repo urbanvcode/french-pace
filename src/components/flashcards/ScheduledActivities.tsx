@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import ActivityCollection from "./ActivityCollection";
 import ActivityBrief from "./ActivityBrief";
+import StoryPassage from "./StoryPassage";
 import ActivityTimer from "./ActivityTimer";
 import ActivityResourcePreview from "./ActivityResourcePreview";
 import ActivityGrammarReference from "./ActivityGrammarReference";
@@ -104,11 +105,14 @@ type Detail = {
   attempt: Attempt | null;
 };
 const endpoint = "/api/scheduled-activities";
+class MissingError extends Error {}
 async function get<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" });
   const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error || "Impossible de charger les activités.");
+  if (!response.ok) {
+    const message = data.error || "Impossible de charger les activités.";
+    throw response.status === 404 ? new MissingError(message) : new Error(message);
+  }
   return data;
 }
 
@@ -295,12 +299,18 @@ export default function ScheduledActivities({
           );
           if (!active) return;
           setDetail(result);
+          // A link may name a version deleted from the history since; open
+          // the activity's current version instead of failing.
           const value = initialAttemptId
-            ? (
-                await get<{ attempt: Attempt }>(
-                  `${endpoint}?attempt=${encodeURIComponent(initialAttemptId)}`,
-                )
-              ).attempt
+            ? await get<{ attempt: Attempt }>(
+                `${endpoint}?attempt=${encodeURIComponent(initialAttemptId)}`,
+              ).then(
+                (found) => found.attempt,
+                (cause) => {
+                  if (cause instanceof MissingError) return result.attempt;
+                  throw cause;
+                },
+              )
             : result.attempt;
           if (!active) return;
           if (
@@ -730,7 +740,6 @@ export default function ScheduledActivities({
       }
       helpVisible={helpVisible}
       hints={exercise?.hints}
-      story={exercise?.format === "interactive" ? exercise.story : undefined}
       vocabularySeries={a.skill === "vocabulary" && resources ? <ActivityVocabularySeries series={resources.candidates} selectedId={resources.selected?.id} context={vocabularyDraftFor(a).theme} busy={busy} onOpen={(id) => void openResource(id)} onCreate={() => setCreateSeries(true)} /> : undefined}
       resource={
         resources
@@ -1211,6 +1220,14 @@ export default function ScheduledActivities({
             )}
           </article>
         </div>
+      )}
+      {exercise?.format === "interactive" && exercise.story && !showQuizResults && (
+        // The questions are about the story, so it sits beside them rather
+        // than inside the folded brief.
+        <StoryPassage
+          story={exercise.story}
+          words={a.brief?.targets.words || a.focusItems || []}
+        />
       )}
       {(exercise?.format === "interactive" ||
         exercise?.format === "reading" || exercise?.format === "listening") && (

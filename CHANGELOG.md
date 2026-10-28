@@ -2,6 +2,21 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+52 — 2026-10-28
+
+- Redesign the story card: one flat reading surface with a comfortable line length, short paragraphs, the reading time, and the day's words quietly underlined in the vocabulary colour and listed below the story.
+- Use round icon-only buttons with tooltips to listen to or hide the story.
+- Keep numbers with their units (“8 h”, “690 euros”) on the same line in stories.
+
+## 1.7.6+51 — 2026-10-28
+
+- Opening an activity from a link to a version that was deleted from its history now opens the current version instead of showing a database error.
+- Show a readable French message instead of raw database text when something requested no longer exists.
+
+## 1.7.6+50 — 2026-10-28
+
+- Show a vocabulary practice's story right above its questions, with a listen button and a hide toggle, instead of inside the folded activity brief where it was easy to miss.
+
 ## 1.7.6+49 — 2026-10-28
 
 - Each new practice of a vocabulary step moves the day's words one step further: matching the meaning (once a day), understanding them in a short story, choosing the right word in a new situation, building a sentence, then hearing a sentence and rebuilding it.

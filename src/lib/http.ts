@@ -28,6 +28,13 @@ export function failure(error: unknown) {
       { status: 400 },
     );
   }
+  // Prisma's "record not found" (P2025) is a stale link, not a crash: never
+  // show the learner its raw invocation text.
+  if (error && typeof error === "object" && "code" in error && error.code === "P2025")
+    return Response.json(
+      { error: "Cet élément n’existe plus. Il a peut-être été supprimé ; rechargez la page." },
+      { status: 404 },
+    );
   return Response.json(
     {
       error:

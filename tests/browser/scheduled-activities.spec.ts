@@ -1449,26 +1449,46 @@ test("all five vocabulary formats stay compact and matching supports dragging an
   await expect(page.getByLabel("Votre phrase", { exact: true })).toHaveText("L’électricité");
 });
 
-test("a vocabulary story appears in its own Le récit block, apart from the consigne", async ({ page }) => {
+test("a vocabulary story sits beside its questions in its own Le récit block, without opening the brief", async ({ page }) => {
   await setup(page);
   const vocabulary = { ...activity, skill: "vocabulary", id: "story-vocabulary", grammarTopicId: undefined, focusItems: ["un bail", "un loyer"] };
   const storyExercise = {
     ...exercise,
     instructions: "Lisez le récit, puis répondez aux questions.",
-    story: { title: "Le nouvel appartement", text: "Karim a signé le bail en juin.\nLe loyer est de 690 euros par mois." },
+    story: { title: "Un jour de déménagement compliqué", text: "Quand j’ai quitté mon T2 de Dijon pour Besançon, j’avais signé le bail du nouvel appartement en mars et donné mon préavis. Le loyer était de 690 euros, et 75 euros de charges couvraient l’eau et l’entretien des parties communes. La semaine précédente, j’avais préparé les cartons et réservé le camion pour samedi, de 8 h à 15 h. Mais la rue était fermée pour le marché : le camion s’est arrêté à 200 mètres et, à 15 h, il restait deux meubles. J’ai appelé pour décaler l’état des lieux de trente minutes ; si je recommençais, je vérifierais le calendrier du quartier avant de choisir le jour." },
     questions: [0, 1, 2].map((i) => ({ id: `s${i}`, question: `Question sur le récit (${i + 1}) ?`, practiceFormat: "choice", responseType: "choice", options: ["le bail", "le loyer", "les charges", "la caution"] })),
   };
   await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [], attempt: { ...attempt(), activityId: vocabulary.id, activity: vocabulary, exercise: storyExercise } } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=story-vocabulary");
-  await openBrief(page);
   const story = page.getByRole("region", { name: "Le récit" });
-  await expect(story).toContainText("Le nouvel appartement");
-  await expect(story).toContainText("Karim a signé le bail en juin.");
-  await expect(story.locator("p")).toHaveCount(2);
-  await expect(page.getByText("Lisez le récit, puis répondez aux questions.")).toBeVisible();
+  await expect(story).toBeVisible();
+  await expect(page.getByRole("button", { name: "Consigne et objectifs" })).toHaveAttribute("aria-expanded", "false");
+  await expect(story).toContainText("Un jour de déménagement compliqué");
+  await expect(story).toContainText("j’avais signé le bail du nouvel appartement");
+  // One long paragraph is split into short reading paragraphs.
+  await expect(story.locator("p")).toHaveCount(3);
+  await expect(story.locator(".word-highlight", { hasText: /^bail$/ })).toBeVisible();
+  // Icon-only actions, named for assistive technology.
+  await expect(story.getByRole("button", { name: "Écouter le récit" })).toHaveText("");
+  await expect(story.getByRole("button", { name: "Masquer le récit" })).toHaveText("");
   await story.getByRole("button", { name: "Masquer le récit" }).click();
   await expect(story).toContainText("Récit masqué : répondez de mémoire.");
   await story.getByRole("button", { name: "Afficher le récit" }).click();
-  await expect(story).toContainText("Le loyer est de 690 euros par mois.");
+  await expect(story).toContainText("Le loyer était de 690 euros");
+  await story.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: process.env.FRENCHPREP_TEST_ROOT + "/story-block.png", fullPage: false });
+});
+
+test("a link to a deleted version opens the activity's current version instead of an error", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/scheduled-activities**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("attempt") === "deleted-attempt")
+      return route.fulfill({ status: 404, json: { error: "Cet élément n’existe plus. Il a peut-être été supprimé ; rechargez la page." } });
+    return route.fulfill({ json: { task, resources: null, history: [], attempt: attempt() } });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission&attempt=deleted-attempt");
+  await expect(page.getByRole("heading", { name: "Question 1 sur 3", exact: true })).toBeVisible();
+  await expect(page.getByText(/n’existe plus|prisma/i)).toHaveCount(0);
 });
