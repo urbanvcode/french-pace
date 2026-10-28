@@ -32,6 +32,30 @@ test("word queue persists, serializes work, deduplicates, cancels pending jobs a
   const { setQueueConcurrency } = await import("../src/lib/ai/request-queue");
   await setQueueConcurrency(1);
   try {
+    await setQueueConcurrency(2);
+    await queue.enqueueWordAdd({ query: "late-first", contextSentence: "Late arrival test.", provider: "gemini" });
+    const lateReleases: (() => void)[] = [];
+    const lateRun = queue.runWordAddQueue(async (input) => {
+      await new Promise<void>((resolve) => lateReleases.push(resolve));
+      return Response.json({ word: { id: input.query, french: input.query } });
+    });
+    const waitForStarts = async (count: number) => {
+      const deadline = Date.now() + 5000;
+      while (lateReleases.length < count && Date.now() < deadline)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.equal(lateReleases.length, count);
+    };
+    await waitForStarts(1);
+    // Let the worker reach its idle wait while the first generation is blocked.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await queue.enqueueWordAdd({ query: "late-second", contextSentence: "Late arrival test.", provider: "gemini" });
+    try {
+      await waitForStarts(2);
+    } finally {
+      lateReleases.forEach((release) => release());
+    }
+    await lateRun;
+    await db.practiceSession.deleteMany({ where: { kind: "word_add_queue", questionsJson: { contains: "late-" } } });
     await setQueueConcurrency(3);
     for (const query of ["concurrent-a", "concurrent-b", "concurrent-c", "concurrent-d"])
       await queue.enqueueWordAdd({ query, contextSentence: "Concurrency test.", provider: "gemini" });

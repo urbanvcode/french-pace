@@ -41,6 +41,18 @@ export function quizPromptLayout(question: {
       source: quotation[2].trim(),
     };
   }
+  // Saved scenario questions often concatenate several context sentences and
+  // a final interrogative. Keep the original wording, but give each its role.
+  if (!question.instruction && !question.sourceText) {
+    const scenario = question.question.match(
+      /^([\s\S]+[.!])\s+((?:Quelle?s?|Quels?|Quel|Comment|Pourquoi|Que|À quoi|Dans quel)[^?]*\?)$/u,
+    );
+    if (scenario) return {
+      context: scenario[1].trim(),
+      instruction: scenario[2].trim(),
+      source: "",
+    };
+  }
   const lines = quizQuestionLines(question.question);
   const source =
     question.sourceText?.trim() || (lines.length === 2 ? lines[1].trim() : "");
@@ -53,6 +65,11 @@ export function quizPromptLayout(question: {
     instruction,
     source: source.replace(/^(?:«|<<)\s*|\s*(?:»|>>)$/gu, ""),
   };
+}
+
+/** Two parallel rules stay within one selectable answer, with a readable break. */
+export function quizOptionLines(text: string) {
+  return text.split(/(?<=;)\s+(?=\S)/u);
 }
 
 export function vocabularyPromptLayout(question: {

@@ -15,9 +15,32 @@
 .prompt .standalone {
   margin: 0;
   max-width: 60ch;
-  font-size: clamp(21px, 2vw, 27px);
+  font-size: clamp(20px, 1.8vw, 24px);
   font-weight: 550;
   line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.context {
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted) 3%, var(--paper));
+}
+.contextLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.context p {
+  margin: 0;
+  max-width: 75ch;
+  font-size: 16px;
+  line-height: 1.7;
   color: var(--ink);
   text-wrap: pretty;
 }

@@ -1,0 +1,96 @@
+[
+  {
+    "practiceFormat": "matching",
+    "responseType": "matching",
+    "pairs": [
+      {
+        "left": "Si le propriétaire confirme la date, nous déménagerons samedi.",
+        "right": "La date peut encore être confirmée ; le déménagement est envisagé."
+      },
+      {
+        "left": "Si le propriétaire confirmait la date, nous déménagerions samedi.",
+        "right": "On imagine une confirmation qui n’est pas encore réelle."
+      },
+      {
+        "left": "Si nous avions plus de cartons, nous finirions plus vite.",
+        "right": "On imagine avoir davantage de cartons pour déménager."
+      }
+    ],
+    "id": "q1-association",
+    "question": "Associez chaque hypothèse à l’interprétation qui lui correspond.",
+    "questionEnglish": "Match each hypothesis with its corresponding interpretation.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Dans la première phrase, le présent après si présente une condition possible et le futur annonce son résultat. Dans les deux autres, l’imparfait après si et le conditionnel dans le résultat présentent une situation imaginée.",
+    "explanationEnglish": ""
+  },
+  {
+    "practiceFormat": "choice",
+    "responseType": "choice",
+    "id": "q2-potentiel",
+    "question": "Le propriétaire n’a pas encore confirmé la date, mais il peut le faire aujourd’hui. Vous prévoyez de déménager samedi si elle est confirmée. Quelle phrase exprime cette possibilité ?",
+    "questionEnglish": "The landlord has not confirmed the date yet, but may do so today. You plan to move on Saturday if it is confirmed. Which sentence expresses this possibility?",
+    "options": [
+      "Si le propriétaire confirmerait la date, nous déménagerons samedi.",
+      "Si le propriétaire confirmait la date, nous déménagerons samedi.",
+      "Si le propriétaire confirme la date, nous déménagerons samedi.",
+      "Si le propriétaire confirmera la date, nous déménagerons samedi."
+    ],
+    "correctIndex": 2,
+    "explanation": "La condition est encore réalisable : on emploie le présent après si, puis le futur pour le résultat. Le conditionnel après si est incorrect ici ; l’imparfait avec un résultat au futur mélange les deux constructions ; le futur ne s’emploie pas après si dans cette hypothèse.",
+    "explanationEnglish": ""
+  },
+  {
+    "practiceFormat": "choice",
+    "responseType": "choice",
+    "id": "q3-imaginaire",
+    "question": "Le propriétaire refuse de confirmer la date. Vous imaginez une autre situation où il la confirmerait et où vous pourriez déménager samedi. Quelle phrase exprime cette hypothèse imaginaire au présent ?",
+    "questionEnglish": "The landlord refuses to confirm the date. You imagine a different situation in which they would confirm it and you could move on Saturday. Which sentence expresses this imaginary present hypothesis?",
+    "options": [
+      "Si le propriétaire confirmait la date, nous déménagerions samedi.",
+      "Si le propriétaire confirme la date, nous déménagerions samedi.",
+      "Si le propriétaire confirmerait la date, nous déménagerions samedi.",
+      "Si le propriétaire confirmait la date, nous déménagerons samedi."
+    ],
+    "correctIndex": 0,
+    "explanation": "La situation est imaginée au présent : on emploie l’imparfait après si et le conditionnel dans le résultat. Le présent avec le conditionnel ne forme pas la construction attendue ; le conditionnel après si est incorrect ; l’imparfait suivi du futur mélange les deux constructions.",
+    "explanationEnglish": ""
+  },
+  {
+    "practiceFormat": "sentence_builder",
+    "responseType": "tiles",
+    "tokens": [
+      "partirions.",
+      "signé,",
+      "nous",
+      "bail",
+      "Si",
+      "le",
+      "était"
+    ],
+    "expectedAnswer": "Si le bail était signé, nous partirions.",
+    "id": "q4-ordre",
+    "question": "Remettez les mots dans l’ordre pour exprimer une condition imaginée concernant la signature du bail et son résultat.",
+    "questionEnglish": "Put the words in order to express an imagined condition about signing the lease and its result.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La phrase correcte est Si le bail était signé, nous partirions. Après si, était est à l’imparfait ; partirions, le résultat imaginé, est au conditionnel.",
+    "explanationEnglish": ""
+  },
+  {
+    "practiceFormat": "choice",
+    "responseType": "choice",
+    "id": "q5-regle",
+    "question": "Quelle règle décrit correctement les deux sens étudiés pour conseiller votre ami sur son déménagement ?",
+    "questionEnglish": "Which rule correctly describes the two meanings studied for advising your friend about their move?",
+    "options": [
+      "Une condition réalisable se forme avec si suivi du futur, puis un résultat au présent ; une condition imaginée se forme avec si suivi du conditionnel, puis un résultat à l’imparfait.",
+      "Une condition réalisable se forme avec si suivi du présent, puis un résultat au futur ; une condition imaginée se forme avec si suivi de l’imparfait, puis un résultat au conditionnel.",
+      "Une condition réalisable se forme avec si suivi de l’imparfait, puis un résultat au futur ; une condition imaginée se forme avec si suivi du présent, puis un résultat au conditionnel.",
+      "Une condition réalisable se forme avec si suivi du présent, puis un résultat à l’imparfait ; une condition imaginée se forme avec si suivi du futur, puis un résultat au conditionnel."
+    ],
+    "correctIndex": 1,
+    "explanation": "Pour une possibilité réelle ou réalisable, on emploie si + présent, puis le futur dans le résultat. Pour une situation imaginée au présent, on emploie si + imparfait, puis le conditionnel. Le futur et le conditionnel ne se placent pas après si dans ces constructions.",
+    "explanationEnglish": ""
+  }
+]

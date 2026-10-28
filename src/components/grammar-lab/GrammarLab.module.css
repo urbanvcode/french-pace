@@ -981,6 +981,60 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* Legend focus: other forms read as plain text. */
+.highlightFaded {
+  color: inherit;
+  background: transparent;
+  font-weight: inherit;
+}
+/* Clauses carry no colour: a neutral underline, one line style per clause. */
+.clauseGroup {
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 42%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.clauseGroup[data-line="dashed"] {
+  border-bottom-style: dashed;
+}
+.clauseGroup[data-line="dotted"] {
+  border-bottom-style: dotted;
+  border-bottom-width: 2px;
+}
+.clauseGroup[data-line="none"] {
+  border-bottom-color: transparent;
+}
+.clauseFocused {
+  border-bottom-color: var(--concept);
+  background: color-mix(in srgb, var(--concept) 8%, transparent);
+  border-radius: 3px 3px 0 0;
+}
+.meaningTags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.meaningTag {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.meaningFocused {
+  border-color: var(--concept);
+  color: var(--concept);
+  background: color-mix(in srgb, var(--concept) 8%, transparent);
+}
 .comparisonGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

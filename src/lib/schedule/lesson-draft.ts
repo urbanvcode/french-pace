@@ -1,3 +1,5 @@
+import { GRAMMAR_TOPICS } from "../grammar-topics";
+
 type Draft = {
   skill: string;
   theme?: string;
@@ -103,5 +105,10 @@ export function grammarLaunchLink(activity: {
   guidance?: string;
   deliverable?: string;
 }) {
-  return `/grammar?${new URLSearchParams({ topic: activity.grammarTopicId || "" })}`;
+  const topic = GRAMMAR_TOPICS.find((item) => item.id === activity.grammarTopicId);
+  return `/grammar?${new URLSearchParams({
+    create: "1",
+    topic: topic?.concept || activity.grammarTopicId || "",
+    ...(topic ? { topicId: topic.id, level: topic.level } : {}),
+  })}`;
 }

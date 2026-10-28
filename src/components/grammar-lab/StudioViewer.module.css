@@ -3279,17 +3279,41 @@
   font-size: 11px;
   color: var(--muted);
 }
-.legend > span:first-child {
+.legendGroup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.legendGroup > span {
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   font-size: 10px;
+  margin-right: 2px;
 }
 .legendItem {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.legendItem:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.legendActive {
+  border-color: var(--concept);
+  background: color-mix(in srgb, var(--concept) 8%, transparent);
 }
 .legendItem i {
   width: 10px;
@@ -3297,6 +3321,29 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--concept) 30%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--concept) 70%, transparent);
+}
+/* Clauses show the underline they wear in the sentences. */
+.legendItem[data-role="clause"] i {
+  width: 16px;
+  height: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.legendItem[data-line="dashed"] i {
+  border-bottom-style: dashed;
+}
+.legendItem[data-line="dotted"] i {
+  border-bottom-style: dotted;
+  border-bottom-width: 2px;
+}
+.legendItem[data-role="meaning"] i {
+  width: 14px;
+  height: 9px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
 }
 .constructionNote > div {
   flex: 1;

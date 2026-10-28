@@ -807,6 +807,19 @@
   line-height: 1.45;
 }
 .quizChoiceText { display: grid; gap: 5px; flex: 1; }
+.grammarOptions.grammarOptions :global(.revision-answer-option) {
+  min-height: 66px;
+  padding: 16px 18px;
+  font-size: 16px;
+  line-height: 1.65;
+  border-radius: 12px;
+  align-items: start;
+}
+.grammarOptions.grammarOptions :global(.revision-answer-option) > b {
+  font: inherit;
+  font-weight: 450;
+  gap: 10px;
+}
 .quizPrompt.quizPrompt :global(.interactive-text-container) { display: inline; }
 .quizPrompt em { font-weight: 500; }
 .quizOptionContent { display: grid; gap: 4px; }

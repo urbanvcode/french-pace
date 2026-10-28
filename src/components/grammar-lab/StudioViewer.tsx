@@ -3,6 +3,7 @@
 import {
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -39,7 +40,14 @@ import {
   type StudioGraphic,
   type StudioLesson,
 } from "@/lib/grammar-lab/studio-fixtures";
-import Sentence, { conceptColour } from "./LabSentence";
+import Sentence, {
+  ConceptDisplay,
+  MeaningTags,
+  clauseStyle,
+  conceptColour,
+  conceptRoles,
+  type ConceptRole,
+} from "./LabSentence";
 import type { LabSentence } from "@/lib/grammar-lab/schema";
 import { skillColors } from "@/lib/skill-appearance";
 import s from "./StudioViewer.module.css";
@@ -278,36 +286,68 @@ function slideSentences(lesson: StudioLesson, slide: number): LabSentence[] {
       return [];
   }
 }
-/** What each highlight colour on this screen means. */
+/**
+ * What each mark on this screen means: coloured verb forms, underlined clauses
+ * and meaning tags. Clicking a notion keeps only it visible.
+ */
 function SlideLegend({
   lesson,
   sentences,
+  roles,
+  focus,
+  onFocus,
 }: {
   lesson: StudioLesson;
   sentences: LabSentence[];
+  roles: Map<string, ConceptRole>;
+  focus: string | null;
+  onFocus: (id: string | null) => void;
 }) {
   const used = new Set(
     sentences.flatMap((sentence) => sentence.annotations.map((a) => a.conceptId)),
   );
   const concepts = lesson.concepts.filter((concept) => used.has(concept.id));
   if (!concepts.length) return null;
+  const groups = [
+    { role: "form", title: "Formes" },
+    { role: "clause", title: "Parties de la phrase" },
+    { role: "meaning", title: "Sens" },
+  ] as const;
   return (
-    <div className={s.legend} aria-label="Signification des couleurs">
-      <span>Couleurs</span>
-      {concepts.map((concept) => (
-        <span
-          key={concept.id}
-          className={s.legendItem}
-          style={
-            {
-              "--concept": conceptColour(lesson.concepts, concept.id),
-            } as CSSProperties
-          }
-        >
-          <i aria-hidden="true" />
-          {concept.label}
-        </span>
-      ))}
+    <div className={s.legend} aria-label="Repères de la phrase">
+      {groups.map(({ role, title }) => {
+        const items = concepts.filter((c) => (roles.get(c.id) || "form") === role);
+        if (!items.length) return null;
+        return (
+          <div key={role} className={s.legendGroup} role="group" aria-label={title}>
+            <span>{title}</span>
+            {items.map((concept) => (
+              <button
+                type="button"
+                key={concept.id}
+                className={`${s.legendItem} ${focus === concept.id ? s.legendActive : ""}`}
+                aria-pressed={focus === concept.id}
+                data-role={role}
+                data-line={role === "clause" ? clauseStyle(roles, lesson.concepts, concept.id) : undefined}
+                title={
+                  focus === concept.id
+                    ? "Tout réafficher"
+                    : "Afficher seulement cette notion"
+                }
+                onClick={() => onFocus(focus === concept.id ? null : concept.id)}
+                style={
+                  {
+                    "--concept": conceptColour(lesson.concepts, concept.id),
+                  } as CSSProperties
+                }
+              >
+                <i aria-hidden="true" />
+                {concept.label}
+              </button>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -626,6 +666,17 @@ function LessonViewer({
     Icon = slide < 0 ? BookOpen : icons[slide],
     pillar =
       slide < 0 ? { subtitle: "Découvrir la notion" } : STUDIO_PILLARS[slide];
+  // Roles are decided over the whole lesson so a notion keeps one look.
+  const roles = useMemo(
+    () =>
+      conceptRoles(
+        [0, 1, 2, 3, 4, 5].flatMap((n) => slideSentences(lesson, n)),
+        lesson.concepts,
+      ),
+    [lesson],
+  );
+  const [focus, setFocus] = useState<{ slide: number; id: string } | null>(null);
+  const focusId = focus?.slide === draft.slide ? focus.id : null;
   const titles = [
     lesson.situation.title,
     lesson.construction.title,
@@ -637,6 +688,7 @@ function LessonViewer({
     "La règle, dans trois situations.",
   ];
   return (
+    <ConceptDisplay.Provider value={{ roles, focus: focusId }}>
     <div
       className={s.viewer}
       data-studio-lesson={lesson.id}
@@ -733,7 +785,13 @@ function LessonViewer({
               {slide < 0 ? lesson.introduction.title : titles[slide]}
             </h2>
           </header>
-          <SlideLegend lesson={lesson} sentences={slideSentences(lesson, slide)} />
+          <SlideLegend
+            lesson={lesson}
+            sentences={slideSentences(lesson, slide)}
+            roles={roles}
+            focus={focusId}
+            onFocus={(id) => setFocus(id ? { slide, id } : null)}
+          />
           {slide === -1 && (
             <div className={s.introduction}>
               <p className={s.introDefinition}>
@@ -1001,6 +1059,11 @@ function LessonViewer({
                     <div className={s.compareLabel}>
                       <Concept lesson={lesson} id={item.concept} />
                       <h3>{item.label}</h3>
+                      <MeaningTags
+                        sentence={item.sentence}
+                        concepts={lesson.concepts}
+                        exclude={item.concept}
+                      />
                     </div>
                     <Example lesson={lesson} sentence={item.sentence} />
                     <p className={s.compareMeaning}>
@@ -1208,6 +1271,7 @@ function LessonViewer({
         </button>
       </div>
     </div>
+    </ConceptDisplay.Provider>
   );
 }
 

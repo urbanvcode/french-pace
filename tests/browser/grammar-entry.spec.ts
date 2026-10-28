@@ -1,4 +1,16 @@
 import { test, expect } from "./fixtures";
+import { grammarLaunchLink } from "../../src/lib/schedule/lesson-draft";
+
+test("activity creation link prefills both si patterns and selects the B1 catalogue topic", async ({ page }) => {
+  await page.goto(grammarLaunchLink({ grammarTopicId: "si-hypotheses-1-2" }));
+  await expect(page.getByRole("heading", {
+    name: "Si + présent / futur et Si + imparfait / conditionnel", exact: true,
+  })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Niveau de la leçon" })
+    .getByRole("button", { name: "B1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Exprimer une hypothèse réalisable ou imaginaire dans le présent.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer ma leçon", exact: true })).toBeEnabled();
+});
 
 test("Grammar opens the library, then a chosen lesson without prototype controls", async ({
   page,

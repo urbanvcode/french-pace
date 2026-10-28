@@ -2,6 +2,26 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+59 — 2026-10-28
+
+- Grammar lessons no longer stack several highlight colours on the same words: only verb forms are coloured (for example présent, imparfait, conditionnel), clauses such as the « si » clause and the result clause are underlined with their own line style, and meanings such as « hypothèse » or « condition ouverte » appear as a tag on the comparison row.
+- The legend groups notions into Formes, Parties de la phrase and Sens, and clicking a notion shows only that notion in the sentences; clicking it again shows everything.
+- Existing lessons get the new presentation without being regenerated; lessons that only mark verb forms look as before.
+
+## 1.7.6+58 — 2026-10-28
+
+- Grammar scenario questions separate the situation into a neutral panel and show the actual task underneath, keeping saved question wording and word interactions.
+- Grammar answer options have more readable text and spacing; parallel rules separated by a semicolon appear on separate lines within the same selectable option.
+- Standalone grammar prompts use a more compact size across matching, sentence-building and rule questions.
+
+## 1.7.6+57 — 2026-10-28
+
+- Words added while another word card is generating now start in available slots immediately, respecting the saved concurrency setting instead of waiting for the current card to finish.
+
+## 1.7.6+56 — 2026-10-28
+
+- The reference-lesson create button now opens the grammar creation form with the full activity concept, catalogue topic and level prefilled, including both si hypothesis patterns.
+
 ## 1.7.6+55 — 2026-10-28
 
 - Hovering a verb with an attached pronoun now shows the verb's meaning: « pense-t-elle » → penser, « va-t-il » → aller, « pouvez-vous » → pouvoir, with the correct person and a short plain note (« pense-t-elle » = « Elle pense », the « t » only helps pronunciation).

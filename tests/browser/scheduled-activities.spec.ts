@@ -1,4 +1,5 @@
 import vocabularyFive from "../fixtures/vocabulary-five-formats.json";
+import grammarFive from "../fixtures/grammar-si-five-formats.json";
 import { test, expect, type Page } from "./fixtures";
 import { card } from "../fixtures/vocabulary-card";
 import { db } from "../../src/lib/db";
@@ -27,6 +28,37 @@ const task = {
   dateKey: "2026-10-13",
   activity,
 };
+
+test("all five grammar questions separate scenarios, tasks and long answer clauses", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [],
+    attempt: { ...attempt(), exercise: { ...exercise, questions: grammarFive } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await page.getByRole("button", { name: "Masquer la barre latérale", exact: true }).click();
+  for (let i = 0; i < 5; i++) {
+    await expect(page.getByRole("heading", { name: `Question ${i + 1} sur 5`, exact: true })).toBeVisible();
+    if (i === 1 || i === 2) {
+      const context = page.getByLabel("La situation", { exact: true });
+      await expect(context).toBeVisible();
+      await expect(context.locator("p")).toHaveCSS("font-size", "16px");
+      await expect(context).not.toContainText("Quelle phrase");
+      await page.screenshot({ path: test.info().outputPath(`grammar-question-${i + 1}.png`), fullPage: true });
+    }
+    if (i === 4) {
+      const option = page.locator(".revision-answer-option").first();
+      await expect(option.locator("b > span")).toHaveCount(2);
+      await expect(option).toHaveCSS("font-size", "16px");
+      await option.click({ position: { x: 10, y: 10 } });
+      await expect(option).toHaveAttribute("aria-pressed", "true");
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: test.info().outputPath("grammar-rules-mobile.png"), fullPage: true });
+    } else await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  }
+});
 const exercise = {
   format: "interactive",
   title: "Préparer une sortie",

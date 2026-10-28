@@ -289,7 +289,17 @@ export function runWordAddQueue(
       });
       if (!claimed) {
         if (!pending.size) break;
-        await Promise.race(pending);
+        // New words and concurrency-setting changes can arrive while a card
+        // is generating. Refill free slots without waiting for it to finish.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            ...pending,
+            new Promise<void>((resolve) => { timer = setTimeout(resolve, 250); }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
         continue;
       }
       const claimMeta = (

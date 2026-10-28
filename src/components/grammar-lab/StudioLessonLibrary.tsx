@@ -123,6 +123,10 @@ export default function StudioLessonLibrary({
     if (params.get("create") === "1") {
       setComposer(true);
       setTopic(params.get("topic") || "");
+      const requestedTopic = GRAMMAR_TOPICS.find(
+        (item) => item.id === params.get("topicId"),
+      );
+      setTopicId(requestedTopic?.id);
       const requestedLevel = params.get("level");
       if (
         requestedLevel &&

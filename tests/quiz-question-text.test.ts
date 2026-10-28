@@ -1,4 +1,5 @@
 import vocabularyFive from "./fixtures/vocabulary-five-formats.json";
+import grammarFive from "./fixtures/grammar-si-five-formats.json";
 import { vocabularyPromptLayout } from "../src/lib/quiz-question-text";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +7,24 @@ import {
   quizQuestionParts,
   quizQuestionLines,
   quizPromptLayout,
+  quizOptionLines,
 } from "../src/lib/quiz-question-text";
+
+test("all five saved si questions keep their wording while separating scenarios and parallel rules", () => {
+  for (const [index, question] of grammarFive.entries()) {
+    const layout = quizPromptLayout(question);
+    if (index === 1 || index === 2) {
+      assert.ok(layout.context);
+      assert.match(layout.instruction, /^Quelle phrase/);
+      assert.equal(`${layout.context} ${layout.instruction}`, question.question);
+    } else assert.equal(layout.instruction, question.question);
+  }
+  for (const option of grammarFive[4].options) {
+    const lines = quizOptionLines(option);
+    assert.equal(lines.length, 2);
+    assert.equal(lines.join(" "), option);
+  }
+});
 
 test("an instruction colon starts the example on a new line without splitting quoted punctuation", () => {
   assert.deepEqual(

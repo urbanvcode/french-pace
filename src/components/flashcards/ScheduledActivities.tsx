@@ -22,6 +22,7 @@ import ListeningTaskAnswer from "./ListeningTaskAnswer";
 import { listeningAnswerComplete, listeningResponseText } from "@/lib/listening-tasks";
 import QuizQuestionText from "./QuizQuestionText";
 import GrammarQuestionPrompt from "./GrammarQuestionPrompt";
+import { quizOptionLines } from "@/lib/quiz-question-text";
 import VocabularyQuestionPrompt from "./VocabularyQuestionPrompt";
 import QuizResults from "./QuizResults";
 import QuizOptionText from "./QuizOptionText";
@@ -1310,7 +1311,7 @@ export default function ScheduledActivities({
                     )}
                     {question.task ? <ListeningTaskAnswer task={question.task} value={responses[question.id] || ""} onChange={value => changeAnswer(question.id, value)} disabled={busy || !!feedback} /> : question.responseType === "choice" ? (
                       <div
-                        className={`revision-answer-options ${a.skill === "vocabulary" && question.options.every((option) => option.length < 60) ? s.vocabularyOptions : ""}`}
+                        className={`revision-answer-options ${a.skill === "grammar" ? s.grammarOptions : ""} ${a.skill === "vocabulary" && question.options.every((option) => option.length < 60) ? s.vocabularyOptions : ""}`}
                         role="group"
                         aria-label={`Réponse ${i + 1}`}
                       >
@@ -1353,10 +1354,11 @@ export default function ScheduledActivities({
                             >
                               <span>{String.fromCharCode(65 + index)}</span>
                               <b className={s.quizChoiceText}>
-                                <QuizOptionText
-                                  text={option}
-                                  context={`${question.question} ${option}`}
-                                />
+                                {(a.skill === "grammar" ? quizOptionLines(option) : [option]).map((line, lineIndex) => (
+                                  <span key={lineIndex}>
+                                    <QuizOptionText text={line} context={`${question.question} ${option}`} />
+                                  </span>
+                                ))}
                               </b>
                               {result &&
                                   (result.correction.trim() ===
