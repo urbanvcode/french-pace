@@ -477,3 +477,14 @@
 .sparkles[data-variant="task"] .animation {
   inset: -28px;
 }
+.errorDetail {
+  margin-top: 4px;
+  color: var(--muted, #777986);
+}
+.errorDetail summary {
+  color: #8a8c99;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

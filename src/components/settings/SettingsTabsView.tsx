@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AccountConnections from "@/components/AccountConnections";
+import AIConcurrencySettings from "@/components/settings/AIConcurrencySettings";
 import AIProviderSettings from "@/components/AIProviderSettings";
 import APIKeyVault from "@/components/settings/APIKeyVault";
 import AudioSettingsPanel from "@/components/settings/AudioSettingsPanel";
@@ -181,6 +182,7 @@ export default function SettingsTabsView({
             </p>
           </section>
           <AIProviderSettings />
+          <AIConcurrencySettings />
           <AccountConnections />
           <MCPWizard />
           <APIKeyVault />

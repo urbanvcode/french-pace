@@ -142,3 +142,22 @@ test("read-aloud text of a typed question never speaks a target word", () => {
   assert.equal(exercise.questions[0].promptAudioText, undefined);
   assert.equal(exercise.questions[1].promptAudioText, "Le montant mensuel.");
 });
+
+
+test("grammar recall rejects answer assembly and lexical matching, while allowing varied decisions in QCM", () => {
+  const grammar: Activity = { ...byRole("grammar"), skill: "grammar" };
+  for (const practiceFormat of ["matching", "sentence_builder"]) {
+    assert.throws(() => validateBriefExercise(grammar, {
+      format: "interactive", questions: [{ question: "Choisissez", practiceFormat }],
+    }), /décision réelle/);
+  }
+  assert.doesNotThrow(() => validateBriefExercise(grammar, {
+    format: "interactive", questions: Array.from({ length: 6 }, (_, i) => ({ question: `Contexte ${i}`, practiceFormat: "choice", responseType: "choice" })),
+  }));
+  assert.match(briefFormatRules(grammar), /même verbe/);
+  assert.match(briefFormatRules(grammar), /format choice uniquement/);
+  assert.doesNotMatch(briefFormatRules(grammar), /au moins deux formats/);
+  assert.throws(() => validateBriefExercise({ ...grammar, brief: undefined }, {
+    format: "interactive", questions: [{ question: "Assemblez", responseType: "tiles" }],
+  }), /décision réelle/);
+});

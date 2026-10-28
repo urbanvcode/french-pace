@@ -5,7 +5,7 @@ import {
   savedWordContextResult,
   type WordContextResult,
 } from "@/lib/word-context-result";
-import { localGenerationStatus } from "./local-cli";
+import { localGenerationStatus, withGenerationTracking } from "./local-cli";
 import { codexReasoningFor, type GenerationTask } from "./generation-policy";
 
 const kind = "ai_request_queue";
@@ -41,6 +41,8 @@ type Scope = {
   cursor: number;
   controller: AbortController;
   background?: boolean;
+  /** First call slot of the validated block in progress (see checkpointGroup). */
+  group?: number;
 };
 type Waiter = { background: boolean; ticket: number; ready: boolean };
 type Runtime = {
@@ -51,7 +53,7 @@ type Runtime = {
   controllers: Map<string, AbortController>;
   handlers: Map<string, () => Promise<Response>>;
   enqueues: Map<string, Promise<string>>;
-  transport: boolean;
+  transport: number;
   waiters: Set<Waiter>;
   tickets: number;
   initialized: boolean;
@@ -67,7 +69,7 @@ const runtime = (globalQueue.frenchprepAIQueue ??= {
   controllers: new Map(),
   handlers: new Map(),
   enqueues: new Map(),
-  transport: false,
+  transport: 0,
   waiters: new Set(),
   tickets: 0,
   initialized: false,
@@ -79,7 +81,7 @@ runtime.controllers ??= new Map();
 runtime.running ??= new Map();
 runtime.scopes ??= new AsyncLocalStorage();
 runtime.owners ??= new AsyncLocalStorage();
-runtime.transport ??= false;
+runtime.transport = Number(runtime.transport || 0);
 runtime.waiters ??= new Set();
 runtime.tickets ??= 0;
 runtime.token ??= randomUUID();
@@ -94,13 +96,15 @@ export const withWordQueueOwner = <T>(id: string, fn: () => Promise<T>) =>
   runtime.owners.run(id, fn);
 export async function queueSettings() {
   const row = await db.practiceSession.findUnique({ where: { id: settingId } });
+  const saved = parse<{ paused?: boolean; autoClose?: boolean; maxConcurrent?: number }>(row?.metaJson || null);
   return {
     paused: false,
     autoClose: false,
-    ...parse<{ paused?: boolean; autoClose?: boolean }>(row?.metaJson || null),
+    ...saved,
+    maxConcurrent: Number.isSafeInteger(saved.maxConcurrent) && saved.maxConcurrent! >= 1 ? saved.maxConcurrent! : 3,
   };
 }
-async function settings(update: { paused?: boolean; autoClose?: boolean }) {
+async function settings(update: { paused?: boolean; autoClose?: boolean; maxConcurrent?: number }) {
   const value = { ...(await queueSettings()), ...update };
   await db.practiceSession.upsert({
     where: { id: settingId },
@@ -218,9 +222,8 @@ export async function changeAIQueue(
     }
     const freshStudioDraft = action === "retry" && row.status === "failed" && seed.path.startsWith("/api/grammar-lab/studio/") && /après (?:trois|\d+) essais|Relecture Studio/u.test(meta.error || "");
     if (freshActivityDraft || freshStudioDraft) {
-      // These are rejected drafts, not resumable accepted work. Replaying them
-      // makes every explicit retry fail identically without calling the model.
-      await db.practiceSession.deleteMany({ where: { kind: "ai_queue_checkpoint", reference: row.id } });
+      // The rejected block would replay identically; accepted stages before it resume.
+      await discardRejectedBlock(row.id);
     }
     if (action === "retry") {
       // Reload the route on retry instead of retaining an obsolete development handler.
@@ -234,6 +237,39 @@ export async function changeAIQueue(
     if (status === "stopped" || status === "deleted")
       runtime.controllers.get(row.id)?.abort();
   }
+}
+/** Run one validated generation (all its attempts and nested repairs) as a block. */
+export async function checkpointGroup<T>(run: () => Promise<T>): Promise<T> {
+  const scope = runtime.scopes.getStore();
+  if (!scope || scope.group !== undefined) return run();
+  scope.group = scope.cursor;
+  try {
+    return await run();
+  } finally {
+    scope.group = undefined;
+  }
+}
+/** Delete the checkpoints of the last block a job started, keeping earlier stages. */
+async function discardRejectedBlock(id: string) {
+  const rows = await db.practiceSession.findMany({
+    where: { kind: "ai_queue_checkpoint", reference: id },
+    select: { id: true, metaJson: true },
+  });
+  const slot = (row: { id: string }) =>
+    Number(row.id.slice(id.length).match(/^-call-(\d+)-/)?.[1] ?? -1);
+  const groups = rows
+    .map((row) => parse<{ group?: number | null }>(row.metaJson).group)
+    .filter((group): group is number => typeof group === "number");
+  // Checkpoints from before blocks were recorded cannot be told apart.
+  const start = groups.length ? Math.max(...groups) : -Infinity;
+  await db.practiceSession.deleteMany({
+    where: { id: { in: rows.filter((row) => slot(row) >= start).map((row) => row.id) } },
+  });
+}
+export async function setQueueConcurrency(maxConcurrent: number) {
+  if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1)
+    throw new Error("Le nombre de requêtes simultanées doit être un entier positif.");
+  await settings({ maxConcurrent });
 }
 export async function setQueueAutoClose(autoClose: boolean) {
   await settings({ autoClose });
@@ -334,7 +370,7 @@ export async function queuedGeneration<T extends string>(
     where: { id: checkpoint },
   });
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
-  // One provider call at a time, granted in turn: learner jobs first, then
+  // Provider slots are granted in turn: learner jobs first, then
   // arrival order. Polling races let a stream of background preparation
   // starve a long learner generation indefinitely.
   const waiter: Waiter = {
@@ -349,8 +385,9 @@ export async function queuedGeneration<T extends string>(
       waiter.ready = false;
       await gate(scope);
       waiter.ready = true;
-      if (!runtime.transport && nextWaiter() === waiter) {
-        runtime.transport = true;
+      const { maxConcurrent } = await queueSettings();
+      if (runtime.transport < maxConcurrent && nextWaiter() === waiter) {
+        runtime.transport++;
         break;
       }
       await sleep(100);
@@ -359,8 +396,10 @@ export async function queuedGeneration<T extends string>(
     runtime.waiters.delete(waiter);
   }
   try {
-    const pending = execute(scope.controller.signal);
-    const engine = localGenerationStatus();
+    const { pending, engine } = withGenerationTracking(() => {
+      const pending = execute(scope.controller.signal);
+      return { pending, engine: localGenerationStatus() };
+    });
     const row = await db.practiceSession.findUniqueOrThrow({
       where: { id: scope.id },
     });
@@ -392,14 +431,14 @@ export async function queuedGeneration<T extends string>(
         kind: "ai_queue_checkpoint",
         reference: scope.id,
         questionsJson: "{}",
-        metaJson: JSON.stringify({ output }),
+        metaJson: JSON.stringify({ output, group: scope.group ?? null }),
         status: "completed",
       },
       update: {},
     });
     return output;
   } finally {
-    runtime.transport = false;
+    runtime.transport--;
     await gate(scope);
   }
 }
@@ -508,7 +547,8 @@ export async function runAIQueue(origin: string) {
     orderBy: { createdAt: "asc" },
   });
   for (const row of rows) {
-    if (runtime.running.size >= 8) break;
+    const config = await queueSettings();
+    if (config.paused || runtime.running.size >= config.maxConcurrent) break;
     if (runtime.running.has(row.id) || runtime.controllers.has(row.id))
       continue;
     const seed = parse<Seed>(row.questionsJson);

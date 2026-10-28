@@ -85,6 +85,8 @@ test("dictionary preview words queue cards without trapping the preview dialog",
   await expect(menu).toBeVisible();
   const queue = page.getByRole("region", { name: "File des générations IA" });
   await queue.getByRole("button", { name: "Afficher la file" }).click();
+  // Finished generations sit in the collapsed "Terminées" group.
+  await queue.locator("summary").filter({ hasText: "Terminées" }).click();
   await expect(
     queue.getByRole("link", { name: "Ouvrir égale" }),
   ).toHaveAttribute("href", /open=word-popup-test/);

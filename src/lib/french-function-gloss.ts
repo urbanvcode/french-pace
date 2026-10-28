@@ -93,6 +93,7 @@ export function frenchFunctionGloss(word: string, context = ""): Gloss | undefin
   let canonical = word.normalize("NFC").toLocaleLowerCase("fr").replace(/[’‘]/g, "'").trim();
   const aliases: Record<string, string> = { ca: "ça", "cést": "c'est", "cest": "c'est", "m'": "me", "t'": "te", "s'": "se", "n'": "ne", "j'": "je", "qu'": "que" };
   canonical = aliases[canonical] || canonical;
+  if (canonical === "l'") return { canonical: "l’", label: "forme élidée de le ou la · article ou pronom selon la phrase", english: "the / him / her / it (depends on the sentence)" };
   const entry = entries[canonical];
   if (!entry) return undefined;
   if (canonical === "vers") {

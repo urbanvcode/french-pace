@@ -44,6 +44,14 @@ export function validateStudioExamples(
       ...part,
       ...studioSourceSpan(example.sentence, part),
     }));
+    // A fragment is explained once: a repeated span keeps its first role.
+    const seen = new Set<string>();
+    example.breakdown = example.breakdown.filter((part) => {
+      const key = `${part.text.trim().toLowerCase()}#${part.occurrence}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
   const shown = new Set(
     examples.flatMap((e) => [

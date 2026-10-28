@@ -1,8 +1,11 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import { frenchHoverParts } from "@/lib/french-elision";
 import { frenchFunctionGloss } from "@/lib/french-function-gloss";
 import WordContextHelp from "./WordContextHelp";
 import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
+import WordMeaningCheck from "./WordMeaningCheck";
+import type { WordContextResult } from "@/lib/word-context-result";
 import { frenchQuantity, splitFrenchQuantities } from "@/lib/french-quantities";
 import {
   cleanLexicalText,
@@ -232,6 +235,7 @@ export default function InteractiveText({
       : null;
   };
   async function lookupWord(word: string, context: string, fresh = false) {
+    context = sentenceContext(context, word).slice(0, 1200);
     const quantity = language === "fr" ? frenchQuantity(word) : null;
     if (quantity)
       return {
@@ -244,14 +248,18 @@ export default function InteractiveText({
         formAnalysis: null,
         contextualWord: null,
       };
-    if (language === "fr" && cleanLexicalText(word).toLocaleLowerCase("fr") === "vers") {
+    if (
+      language === "fr" &&
+      cleanLexicalText(word).toLocaleLowerCase("fr") === "vers"
+    ) {
       const gloss = frenchFunctionGloss(word, context);
       if (gloss?.label === "préposition") {
         return {
           word: {
             french: gloss.canonical,
             english: gloss.english,
-            definitionFrench: "Préposition qui indique une direction ou une approximation dans le temps.",
+            definitionFrench:
+              "Préposition qui indique une direction ou une approximation dans le temps.",
             partOfSpeech: "préposition",
             saved: false,
           },
@@ -311,7 +319,9 @@ export default function InteractiveText({
       },
       fresh,
     );
-    return hint && !result.word && !result.matches?.length &&
+    return hint &&
+      !result.word &&
+      !result.matches?.length &&
       (!result.formAnalysis ||
         result.formAnalysis.partOfSpeech === hint.partOfSpeech)
       ? { ...result, word: hint }
@@ -330,6 +340,9 @@ export default function InteractiveText({
     sequence: number;
     context?: string;
   } | null>(null);
+  const [checkedMeaning, setCheckedMeaning] = useState<
+    WordContextResult["help"] | null
+  >(null);
   const menuQuantity =
     menu && language === "fr" ? frenchQuantity(menu.word) : null;
   const [meaning, setMeaning] = useState<{
@@ -640,13 +653,26 @@ export default function InteractiveText({
       try {
         const data = await lookupWord(word, lexicalContext);
         const tr =
+          data.contextHelp?.meaning ||
           (language === "en" ? data.word?.french : undefined) ||
           data.contextualWord?.english ||
           data.word?.english ||
           data.word?.definitionFrench ||
-          (data.matches?.length
-            ? "Plusieurs fiches : cliquez pour choisir le sens."
-            : "");
+          [
+            ...new Set(
+              (data.matches || [])
+                .filter(
+                  (item: { french: string; partOfSpeech?: string }) =>
+                    !data.formAnalysis ||
+                    (normalizeWord(item.french) ===
+                      normalizeWord(data.formAnalysis.canonical) &&
+                      item.partOfSpeech === data.formAnalysis.partOfSpeech),
+                )
+                .map((item: { english?: string }) => item.english)
+                .filter(Boolean),
+            ),
+          ].join(" / ") ||
+          "";
         const formLabel = data.formAnalysis
           ? data.formAnalysis.label
           : undefined;
@@ -654,14 +680,21 @@ export default function InteractiveText({
           hoverVersion.current === version && prev && prev.word === word
             ? {
                 ...prev,
-                translation: tr || staticGloss,
-                contextLabel: formLabel?.startsWith("gérondif")
-                  ? "En + participe présent : moyen, manière ou simultanéité."
-                  : data.contextualWord
-                    ? "Sens probable dans cette phrase"
-                    : staticGloss
-                      ? "Sens de l'expression"
-                      : undefined,
+                translation:
+                  tr ||
+                  staticGloss ||
+                  "Sens non disponible dans le dictionnaire local.",
+                contextLabel:
+                  data.contextHelp?.explanation ||
+                  (formLabel?.startsWith("gérondif")
+                    ? "En + participe présent : moyen, manière ou simultanéité."
+                    : data.contextualWord
+                      ? "Sens probable dans cette phrase"
+                      : staticGloss
+                        ? "Sens de l'expression"
+                        : data.matches?.length > 1
+                          ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot."
+                          : undefined),
                 formLabel,
                 partOfSpeech:
                   data.formAnalysis?.partOfSpeech ||
@@ -784,6 +817,7 @@ export default function InteractiveText({
       y: rect.top - 16,
     });
     setMeaning(null);
+    setCheckedMeaning(null);
     setFormAnalysis(null);
     setMatches([]);
     setQuickTranslation("");
@@ -794,6 +828,7 @@ export default function InteractiveText({
     lookupWord(word, context || contextText || text, true)
       .then((result) => {
         if (lookupVersion.current === version) {
+          setCheckedMeaning(result.contextHelp || null);
           setFormAnalysis(result.formAnalysis || null);
           setMeaning(
             result.word
@@ -1252,9 +1287,15 @@ export default function InteractiveText({
           )
         : tokenizeRecognizedText(chunk);
 
-    return tokens.map((token, idx) => {
+    const parts = tokens.flatMap((token) =>
+      language === "fr"
+        ? frenchHoverParts(token)
+        : [{ text: token, lookup: undefined, elided: false }],
+    );
+    return parts.map(({ text: token, lookup, elided }, idx) => {
       const quantity = language === "fr" ? frenchQuantity(token) : null;
       const isWord =
+        !!lookup ||
         !!quantity ||
         /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) {
@@ -1267,7 +1308,7 @@ export default function InteractiveText({
 
       const currentWordIdx = wordCounter;
       const tokenWordCount = token.trim().split(/\s+/).length;
-      wordCounter += tokenWordCount;
+      if (!elided) wordCounter += tokenWordCount;
       let karaokeClass = "";
       if (
         effectiveIsKaraokeActive &&
@@ -1285,18 +1326,20 @@ export default function InteractiveText({
         }
       }
 
-      const cleaned = quantity
-        ? token.trim()
-        : cleanLexicalText(token)
-            .toLocaleLowerCase("fr")
-            .replace(/^(?:l|d)['’]/, "")
-            .replace(/['’]$/, "")
-            .trim();
+      const cleaned =
+        lookup ||
+        (quantity
+          ? token.trim()
+          : cleanLexicalText(token)
+              .toLocaleLowerCase("fr")
+              .replace(/^(?:l|d)['’]/, "")
+              .replace(/['’]$/, "")
+              .trim());
 
       const isInteractive =
         language === "en"
           ? !!cleaned
-          : !!quantity || isFrenchLookupToken(cleaned);
+          : !!lookup || !!quantity || isFrenchLookupToken(cleaned);
 
       if (isInteractive) {
         return (
@@ -1838,9 +1881,9 @@ export default function InteractiveText({
                         <Loader2 size={13} className="spin" />
                         <span>Recherche dans votre collection…</span>
                       </div>
-                    ) : englishMeaning ? (
+                    ) : checkedMeaning || englishMeaning ? (
                       <div className="word-popover-translation" lang="en">
-                        {englishMeaning}
+                        {checkedMeaning?.meaning || englishMeaning}
                       </div>
                     ) : !meaning && !checking && matches.length > 0 ? (
                       <div className="word-popover-empty-card">
@@ -1848,10 +1891,21 @@ export default function InteractiveText({
                           Plusieurs sens dans votre collection
                         </p>
                         <p className="word-popover-empty-sub">
-                          Sélectionnez le sens adéquat ci-dessous.
+                          Consultez les sens enregistrés ou vérifiez le sens
+                          dans cette phrase.
                         </p>
                       </div>
                     ) : null}
+
+                    {checkedMeaning && (
+                      <div
+                        className="word-popover-definition"
+                        data-context-check-result="true"
+                      >
+                        <p>{checkedMeaning.role}</p>
+                        <p>{checkedMeaning.explanation}</p>
+                      </div>
+                    )}
 
                     {meaning?.definitionFrench && (
                       <div className="word-popover-definition">
@@ -1964,6 +2018,22 @@ export default function InteractiveText({
                 </div>
 
                 <div className="tutor-word-actions">
+                  {language === "fr" && (
+                    <WordMeaningCheck
+                      key={`verify:${menu.sequence}`}
+                      word={menu.word}
+                      sentence={sentenceContext(
+                        menu.context || contextText || text,
+                        menu.word,
+                      ).slice(0, 1200)}
+                      provider={provider}
+                      ready={ready}
+                      onResolved={(help) => {
+                        if (menuSequence.current === menu.sequence)
+                          setCheckedMeaning(help);
+                      }}
+                    />
+                  )}
                   {language === "fr" && (
                     <WordContextHelp
                       key={`${menu.word}:${menu.context || contextText || text}`}
@@ -2122,37 +2192,36 @@ export default function InteractiveText({
                     </>
                   ) : (
                     <>
-                      {matches.length === 0 &&
-                        (language === "fr" || !!meaning?.french) && (
-                          <WordCollectionAction
-                            key={menu.word}
-                            word={meaning?.french || menu.word}
-                            context={sentenceContext(
-                              menu.context || contextText || text,
-                              menu.word,
-                            )}
-                            existing={false}
-                            keepOpen
-                            pending={generationPending}
-                            retryJobId={
-                              job && ["failed", "stopped"].includes(job.status)
-                                ? job.id
-                                : undefined
-                            }
-                            disabled={checking}
-                            onAdd={onAddToVocabulary}
-                            onBusyChange={(busy) => {
-                              if (menuSequence.current === menu.sequence)
-                                setIsAddingWord(busy);
-                            }}
-                            onErrorChange={(error) => {
-                              if (menuSequence.current === menu.sequence)
-                                setAddWordError(error);
-                            }}
-                            onQueued={trackQueued}
-                            onSaved={showSavedWord}
-                          />
-                        )}
+                      {(language === "fr" || !!meaning?.french) && (
+                        <WordCollectionAction
+                          key={menu.word}
+                          word={meaning?.french || menu.word}
+                          context={sentenceContext(
+                            menu.context || contextText || text,
+                            menu.word,
+                          )}
+                          existing={false}
+                          keepOpen
+                          pending={generationPending}
+                          retryJobId={
+                            job && ["failed", "stopped"].includes(job.status)
+                              ? job.id
+                              : undefined
+                          }
+                          disabled={checking}
+                          onAdd={onAddToVocabulary}
+                          onBusyChange={(busy) => {
+                            if (menuSequence.current === menu.sequence)
+                              setIsAddingWord(busy);
+                          }}
+                          onErrorChange={(error) => {
+                            if (menuSequence.current === menu.sequence)
+                              setAddWordError(error);
+                          }}
+                          onQueued={trackQueued}
+                          onSaved={showSavedWord}
+                        />
+                      )}
                       <Link
                         data-word-action="secondary"
                         href="/tutor"

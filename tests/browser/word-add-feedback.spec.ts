@@ -146,11 +146,12 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     name: "File des générations IA",
   });
   await queue.getByRole("button", { name: "Afficher la file" }).click();
-  await expect(queue).toContainText("test-model");
   await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
+  // The engine detail lives in the row's actions menu.
   await queue
     .getByRole("button", { name: "Actions pour juge", exact: true })
     .click();
+  await expect(queue).toContainText("test-model");
   await queue
     .getByRole("button", { name: "Arrêter juge", exact: true })
     .click();
@@ -180,6 +181,10 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await expect(queue).not.toContainText("La famille n’a pas pu être préparée");
   jobs[0].status = "completed";
   jobs[0].saved = { id: "saved-judge", french: "juger" };
+  // Finished generations sit in the collapsed "Terminées" group.
+  const finished = queue.locator("summary").filter({ hasText: "Terminées" });
+  if (!(await finished.evaluate((summary) => (summary.parentElement as HTMLDetailsElement).open)))
+    await finished.click();
   await expect(
     queue.getByRole("link", { name: "Ouvrir juger" }),
   ).toHaveAttribute("href", /open=saved-judge/);

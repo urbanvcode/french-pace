@@ -5,7 +5,8 @@ import {
   activityPreparationLabels,
   type ActivityPreparation,
 } from "@/lib/activity-preparation";
-import s from "./ScheduledActivities.module.css";
+import GenerationSparkles from "@/components/GenerationSparkles";
+import s from "./ActivityPreparationProgress.module.css";
 
 export default function ActivityPreparationProgress({
   preparation,
@@ -38,38 +39,79 @@ export default function ActivityPreparationProgress({
     { label: "Contrôles", Icon: ShieldCheck },
     { label: "Prêt", Icon: CheckCircle2 },
   ];
+  const finished = preparation.stage === "ready";
+  const failed = preparation.stage === "failed";
+  const queued = preparation.stage === "queued";
+  const label = activityPreparationLabels[preparation.stage];
   return (
     <section
-      className={s.preparationFlow}
+      className={s.panel}
       aria-label="Progression de votre activité"
+      aria-busy={!finished && !failed}
     >
-      <ol
-        className={s.preparationSteps}
-        style={{
-          gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {steps.map(({ label, Icon }, step) => (
-          <li
-            key={label}
-            aria-current={step === index ? "step" : undefined}
-            data-complete={step < index}
-          >
-            {step < index ? <Check size={19} /> : <Icon size={19} />}
-            <span>{label}</span>
-          </li>
-        ))}
+      <div className={s.hero} aria-hidden="true">
+        <div className={s.halo} />
+        {finished ? (
+          <CheckCircle2 className={s.ready} size={48} />
+        ) : (
+          <GenerationSparkles
+            variant={queued ? "queue" : "task"}
+            active={!failed}
+          />
+        )}
+      </div>
+      <div className={s.copy} role="status" aria-live="polite">
+        <span className={s.eyebrow}>
+          {queued
+            ? "DANS UN INSTANT"
+            : finished
+              ? "TOUT EST PRÊT"
+              : failed
+                ? "PRÉPARATION INTERROMPUE"
+                : "UN INSTANT POUR APPRENDRE"}
+        </span>
+        <h3>{label}</h3>
+        <p>
+          {queued
+            ? "Votre activité démarre dès qu’une place se libère."
+            : failed
+              ? "Vous pourrez relancer la préparation depuis votre activité."
+              : finished
+                ? "Votre prochaine pratique vous attend."
+                : "Une pratique à votre niveau, des consignes claires et des réponses vérifiées."}
+        </p>
+      </div>
+      <ol className={s.steps}>
+        {steps.map(({ label, Icon }, step) => {
+          const complete = finished || step < index;
+          return (
+            <li
+              key={label}
+              aria-current={!finished && step === index ? "step" : undefined}
+              data-complete={complete}
+            >
+              <span className={s.stepIcon}>
+                {complete ? <Check size={16} /> : <Icon size={16} />}
+              </span>
+              <span>{label}</span>
+            </li>
+          );
+        })}
       </ol>
-      <p role="status">
-        {preparation.stage === "audio"
-          ? activityPreparationLabels.ready
-          : activityPreparationLabels[preparation.stage]}
-      </p>
-      <small>
-        {preparation.stage === "queued"
-          ? "La demande attend son tour. Aucun nouvel essai n’est nécessaire."
-          : `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")} écoulées · Les étapes se mettent à jour automatiquement.`}
-      </small>
+      <div className={s.footer}>
+        <span className={s.clock}>
+          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+        </span>
+        <span>
+          {queued
+            ? "En attente"
+            : finished
+              ? "Préparation terminée"
+              : failed
+                ? "Préparation arrêtée"
+                : "Chaque étape se met à jour automatiquement."}
+        </span>
+      </div>
     </section>
   );
 }

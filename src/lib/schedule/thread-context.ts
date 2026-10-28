@@ -45,10 +45,12 @@ function mentions(text: string, word: string) {
   return text.toLocaleLowerCase("fr").includes(w);
 }
 
+export const grammarDecisionRules = `GRAMMAIRE : exige une décision sur la notion, pas une manipulation de réponses déjà fournies. N’utilise ni matching ni sentence_builder : associer sortir à sortis ou assembler les seuls mots disponibles ne vérifie pas le choix du temps ou de la forme. Utilise des QCM en contexte. Pour un choix de forme, propose quatre choix plausibles avec le même verbe, le même sujet et la même personne, qui diffèrent par le temps, l’auxiliaire, l’accord ou la construction réellement ciblée. Le contexte doit rendre une seule réponse défendable. Pour les temps du passé, distingue un événement achevé d’une action en cours et précise le point de vue du récit. Imparfait et passé composé peuvent tous deux décrire un même fait selon le cadrage : ne les oppose pas comme vrai/faux sur la seule base d’une heure ou de quand. Si la consigne teste la chronologie, chaque distracteur doit contredire explicitement l’ordre des faits, et pas seulement proposer un autre aspect compatible. Si elle teste une forme imposée, annonce cette contrainte sans donner la forme conjuguée. Varie les opérations : interpréter la chronologie, compléter, choisir la correction, comparer le sens de deux formulations. Ne recopie pas la réponse dans la consigne et ne fais pas éliminer les distracteurs par un détail sans rapport avec la notion. Respecte le CECR : B1/B2 doivent raisonner sur le sens ou la construction, sans piège artificiel. La variété des opérations compte davantage que la variété des widgets.`;
+
 /** Response operations allowed for each step of the day. */
 export function briefFormatRules(activity: Activity) {
   const brief = activity.brief;
-  if (!brief) return "";
+  if (!brief) return activity.skill === "grammar" ? grammarDecisionRules : "";
   const words = brief.targets.words.join(", ");
   const grammar = brief.targets.grammarTitle;
   const lines = [
@@ -75,7 +77,7 @@ export function briefFormatRules(activity: Activity) {
       "FORMAT OBLIGATOIRE : interactive (questions). Pas de production libre longue : l’objectif est la langue ciblée, pas une rédaction.",
     );
     lines.push(
-      `AUCUNE RÉPONSE À SAISIR (comme à l’examen) : n’utilise jamais typed_gap, transform, translation, repair, dialogue ni conversation_gaps. Formats autorisés : choice (practiceFormat="choice", responseType="choice", quatre options, correctIndex) ; matching (practiceFormat="matching", responseType="matching", pairs [{left,right}] de 3 à 6 paires, options=[] et correctIndex=0) ; sentence_builder (practiceFormat="sentence_builder", responseType="tiles", expectedAnswer = phrase courte de 4 à 10 mots, tokens = ses mots, options=[] et correctIndex=0). ${FORMAT_BY_OPERATION[brief.operation] || ""}`,
+      activity.skill === "grammar" ? `${grammarDecisionRules} AUCUNE RÉPONSE À SAISIR : format choice uniquement (practiceFormat="choice", responseType="choice", quatre options, correctIndex).` : `AUCUNE RÉPONSE À SAISIR (comme à l’examen) : n’utilise jamais typed_gap, transform, translation, repair, dialogue ni conversation_gaps. Formats autorisés : choice (practiceFormat="choice", responseType="choice", quatre options, correctIndex) ; matching (practiceFormat="matching", responseType="matching", pairs [{left,right}] de 3 à 6 paires, options=[] et correctIndex=0) ; sentence_builder (practiceFormat="sentence_builder", responseType="tiles", expectedAnswer = phrase courte de 4 à 10 mots, tokens = ses mots, options=[] et correctIndex=0). ${FORMAT_BY_OPERATION[brief.operation] || ""}`,
     );
     if (brief.operation === "retrieve")
       lines.push(
@@ -90,6 +92,9 @@ export function briefFormatRules(activity: Activity) {
 
 /** Deterministic checks that a generated exercise respects its brief. */
 export function validateBriefExercise(activity: Activity, exercise: Exercise) {
+  if (activity.skill === "grammar" && exercise.format === "interactive" &&
+      exercise.questions?.some((q) => ["matching", "sentence_builder"].includes(q.practiceFormat || "") || ["matching", "tiles"].includes(q.responseType || "")))
+    throw new Error("missionFit : la grammaire exige une décision réelle ; remplacez matching et sentence_builder par des QCM en contexte avec le même verbe et la même personne, et des formes concurrentes plausibles.");
   const brief = activity.brief;
   if (!brief || !LANGUAGE_ROLES.includes(brief.dayRole)) return;
   if (exercise.format !== "interactive")
@@ -111,7 +116,7 @@ export function validateBriefExercise(activity: Activity, exercise: Exercise) {
       "missionFit : aucune réponse à saisir ; remplacez typed_gap, transform, translation, repair, dialogue ou conversation_gaps par choice, matching ou sentence_builder.",
     );
   const formats = new Set(questions.map((q) => q.practiceFormat || "choice"));
-  if (brief.operation !== "discover" && questions.length >= 4 && formats.size < 2)
+  if (activity.skill !== "grammar" && brief.operation !== "discover" && questions.length >= 4 && formats.size < 2)
     throw new Error(
       "missionFit : variez au moins deux formats (choice, matching, sentence_builder).",
     );

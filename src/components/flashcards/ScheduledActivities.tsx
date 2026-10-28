@@ -11,14 +11,17 @@ import ActivityCollection from "./ActivityCollection";
 import ActivityBrief from "./ActivityBrief";
 import ActivityTimer from "./ActivityTimer";
 import ActivityResourcePreview from "./ActivityResourcePreview";
-import ActivitySupportPicker from "./ActivitySupportPicker";
+import ActivityGrammarReference from "./ActivityGrammarReference";
 import ActivityVocabularySeries from "./ActivityVocabularySeries";
 import ActivityPreparationProgress from "./ActivityPreparationProgress";
+import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
 import ListeningTaskAnswer from "./ListeningTaskAnswer";
 import { listeningAnswerComplete, listeningResponseText } from "@/lib/listening-tasks";
 import QuizQuestionText from "./QuizQuestionText";
+import GrammarQuestionPrompt from "./GrammarQuestionPrompt";
+import VocabularyQuestionPrompt from "./VocabularyQuestionPrompt";
 import QuizResults from "./QuizResults";
 import QuizOptionText from "./QuizOptionText";
 import DailyWords from "@/components/vocabulary/DailyWords";
@@ -132,7 +135,6 @@ export default function ScheduledActivities({
   const [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
-  const [resourcePicker, setResourcePicker] = useState(false);
   const [createSeries, setCreateSeries] = useState(false);
   const [resourcePreview, setResourcePreview] = useState<{
     href: string;
@@ -744,13 +746,11 @@ export default function ScheduledActivities({
           : null
       }
       onHelp={() => void revealHelp()}
+      grammarReference={a.skill === "grammar" && resources?.candidates.length ? (
+        <ActivityGrammarReference key={a.id} lessons={resources.candidates} selectedId={resources.selected?.id} busy={busy} onOpen={(id) => void openResource(id)} />
+      ) : undefined}
       onResource={() => {
-        if (a.skill === "vocabulary") { setResourcePicker(true); return; }
-        if (resources && resources.candidates.length > 1)
-          setResourcePicker(true);
-        else if (resources?.selected) void openResource(resources.selected.id);
-        else if (resources?.candidates.length) setResourcePicker(true);
-        else if (resources) router.push(resources.createHref);
+        if (resources) router.push(resources.createHref);
       }}
     />
   );
@@ -1019,20 +1019,7 @@ export default function ScheduledActivities({
             {busy && loadingTitle === "Préparation de votre activité" ? (
               <ActivityPreparationProgress preparation={jobPreparation} listening={currentActivity?.skill === "listening"} />
             ) : busy ? (
-              <>
-                <LoaderCircle size={36} className="spin" />
-                <p role="status">
-                  {loadingTitle === "Correction de vos réponses"
-                    ? "Analyse des réponses et préparation de votre bilan…"
-                    : "Préparation du contenu et enregistrement de votre progression…"}
-                </p>
-                <small>
-                  Vous retrouverez le résultat ici dès qu’il sera prêt.
-                </small>
-                <div className={s.loadingTrack}>
-                  <span />
-                </div>
-              </>
+              <ActivityProcessingProgress key={loadingTitle} correction={loadingTitle === "Correction de vos réponses"} />
             ) : (
               <>
                 {isQualityRejection(error) ? (
@@ -1087,14 +1074,6 @@ export default function ScheduledActivities({
             <Send size={20} />
           </TooltipButton>
         </div>
-      )}
-      {resourcePicker && a.skill !== "vocabulary" && resources && (
-        <ActivitySupportPicker
-          resources={resources.candidates}
-          selectedId={resources.selected?.id}
-          busy={busy}
-          onOpen={(id) => void openResource(id)}
-        />
       )}
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
@@ -1306,12 +1285,14 @@ export default function ScheduledActivities({
                         accessibleLabel={`Écouter la question ${i + 1}`}
                       />
                     </div>
-                    <h2 className={s.quizPrompt}>
-                      <QuizQuestionText text={question.question} />
-                    </h2>
+                    {a.skill === "grammar" ? <GrammarQuestionPrompt question={question} /> : a.skill === "vocabulary" ? <VocabularyQuestionPrompt question={question} /> : (
+                      <h2 className={s.quizPrompt}>
+                        <QuizQuestionText text={question.question} />
+                      </h2>
+                    )}
                     {question.task ? <ListeningTaskAnswer task={question.task} value={responses[question.id] || ""} onChange={value => changeAnswer(question.id, value)} disabled={busy || !!feedback} /> : question.responseType === "choice" ? (
                       <div
-                        className="revision-answer-options"
+                        className={`revision-answer-options ${a.skill === "vocabulary" && question.options.every((option) => option.length < 60) ? s.vocabularyOptions : ""}`}
                         role="group"
                         aria-label={`Réponse ${i + 1}`}
                       >

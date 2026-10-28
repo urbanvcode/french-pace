@@ -103,6 +103,5 @@ export function grammarLaunchLink(activity: {
   guidance?: string;
   deliverable?: string;
 }) {
-  // The Studio at /grammar ignores planner context; the lesson page keeps topic, stage and focus.
-  return `/grammar/legacy?${new URLSearchParams({ topic: activity.grammarTopicId || "", stage: activity.learningStage || "application", practiceFocus: [activity.guidance?.slice(0, 390), `Résultat attendu : ${(activity.deliverable || "").slice(0, 180)}`].filter(Boolean).join("\n").slice(0, 600) })}`;
+  return `/grammar?${new URLSearchParams({ topic: activity.grammarTopicId || "" })}`;
 }

@@ -186,6 +186,22 @@ export default function WordQueuePanel({
         ),
     }))
     .filter((group) => group.jobs.length > 0);
+  /** A learner-facing sentence first; validation details stay available. */
+  function plainError(message: string): { summary: string; detail?: string } {
+    if (/série invalide ou incomplète|Relecture Studio|JSON invalide/u.test(message))
+      return {
+        summary:
+          "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.",
+        detail: message,
+      };
+    if (/^Codex n’a pas pu terminer la demande|Local AI timed out/u.test(message))
+      return {
+        summary:
+          "La connexion à l’IA s’est interrompue. Réessayez dans un instant; le travail déjà validé est conservé.",
+        detail: message,
+      };
+    return { summary: friendlyError(message) };
+  }
   function friendlyError(message: string) {
     return /Cannot read properties of undefined \(reading '(?:get|set)'\)/.test(
       message,
@@ -362,7 +378,13 @@ export default function WordQueuePanel({
                         <small>{labels[job.status] || job.status}</small>
                         {job.error && (
                           <small className={s.error}>
-                            {friendlyError(job.error)}
+                            {plainError(job.error).summary}
+                            {plainError(job.error).detail && (
+                              <details className={s.errorDetail}>
+                                <summary>Détail technique</summary>
+                                {plainError(job.error).detail}
+                              </details>
+                            )}
                           </small>
                         )}
                       </span>

@@ -63,6 +63,19 @@ export async function generateValidatedJson<T>(
   repairPrompt?: (issue: string, previousResponse: string) => string,
   options: { maxAttempts?: number } = {},
 ): Promise<T> {
+  // A retry after rejection discards this block's calls and resumes before it.
+  const { checkpointGroup } = await import("./request-queue");
+  return checkpointGroup(() =>
+    validatedAttempts(prompt, generate, validate, repairPrompt, options),
+  );
+}
+async function validatedAttempts<T>(
+  prompt: string,
+  generate: (prompt: string) => Promise<string>,
+  validate: (value: unknown) => T | Promise<T>,
+  repairPrompt: ((issue: string, previousResponse: string) => string) | undefined,
+  options: { maxAttempts?: number },
+): Promise<T> {
   let issue = "";
   let previousResponse = "";
   const maxAttempts = Math.min(6, Math.max(1, options.maxAttempts || 3));

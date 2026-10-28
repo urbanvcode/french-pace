@@ -15,6 +15,7 @@ test("automatic reasoning has a medium fallback and accepts an explicit global o
   assert.equal(codexReasoningFor("translation", "auto"), "low");
   assert.equal(codexReasoningFor("vocabulary-card", "auto"), "medium");
   assert.equal(codexReasoningFor("activity-content", "auto"), "high");
+  assert.equal(codexReasoningFor("grammar-exercise", "auto"), "medium");
   assert.equal(codexReasoningFor("writing-correction", "auto"), "high");
   assert.equal(codexReasoningFor("translation", "high"), "high");
   assert.equal(codexReasoningFor("grammar-analysis", "typo"), "high");

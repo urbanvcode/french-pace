@@ -320,6 +320,54 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
     const retried=(await q.listAIQueueJobs()).find(job=>job.id===rejected.id)!;
     assert.equal(retried.status,"queued");
     assert.equal(retried.error,undefined,"The previous failure must disappear while retrying");
+    // A rejected Studio lesson resumes after its accepted plan: only the
+    // failed authoring block (slots from its group start) is discarded.
+    const lesson = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/grammar-lab/studio/lessons/generate",body:"{}"}),metaJson:JSON.stringify({label:"Studio",error:"Série invalide après 2 essais"})}});
+    for (const [slot, group] of [[0, 0], [1, 1], [2, 1]])
+      await db.practiceSession.create({data:{id:`${lesson.id}-call-${slot}-h${slot}`,kind:"ai_queue_checkpoint",reference:lesson.id,questionsJson:"{}",metaJson:JSON.stringify({output:`call ${slot}`,group})}});
+    await q.changeAIQueue("retry",lesson.id);
+    assert.deepEqual(
+      (await db.practiceSession.findMany({where:{kind:"ai_queue_checkpoint",reference:lesson.id}})).map(row=>row.id),
+      [`${lesson.id}-call-0-h0`],
+      "Retry keeps the accepted plan and discards the rejected block",
+    );
+    assert.equal((await q.queueSettings()).maxConcurrent, 3);
+    for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
+      await assert.rejects(() => q.setQueueConcurrency(invalid));
+    for (const limit of [1, 3, 9]) {
+      await q.setQueueConcurrency(limit);
+      let running = 0;
+      let peak = 0;
+      let started = 0;
+      const releases: (() => void)[] = [];
+      const calls = Array.from({ length: 9 }, (_, index) =>
+        q.queuedGeneration("test", `parallel-${limit}-${index}`, {}, async () => {
+          running++;
+          started++;
+          peak = Math.max(peak, running);
+          await new Promise<void>((resolve) => releases.push(resolve));
+          running--;
+          return "ok";
+        }),
+      );
+      await until(async () => started === limit);
+      await wait(200);
+      assert.equal(started, limit, "excess requests must remain queued");
+      if (limit === 3) {
+        await q.setQueueConcurrency(1);
+        releases.shift()!();
+        await wait(250);
+        assert.equal(started, 3, "lowering the limit must wait for active calls");
+        await q.setQueueConcurrency(3);
+      }
+      while (started < 9 || running > 0) {
+        releases.splice(0).forEach((release) => release());
+        await wait(120);
+      }
+      await Promise.all(calls);
+      assert.equal(peak, limit);
+    }
+    await q.setQueueConcurrency(3);
   } finally {
     await db.$disconnect();
     rmSync(dir, { recursive: true, force: true });

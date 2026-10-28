@@ -1,3 +1,4 @@
+import { generate } from "../ai/client";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -106,15 +107,11 @@ export async function transcribeAudio(audioUrl: string, existingText?: string) {
       (existingText
         ? ` Align the provided transcript to the audio. Preserve its entire text exactly, in order, including speaker labels; change only segment boundaries. Transcript data: ${JSON.stringify(existingText)}`
         : "");
-    const r = await client.models.generateContent({
-      model: process.env.GEMINI_MODEL,
-      contents: [{ role: "user", parts: [part, { text: instruction }] }],
-      config: {
-        responseMimeType: "application/json",
-        httpOptions: { timeout: 120000 },
-      },
+    const response = await generate("gemini", instruction, {
+      task: "study-content",
+      ...("inlineData" in part ? { audio: [part.inlineData!] } : { files: [part.fileData!] }),
     });
-    const { segments } = transcriptionSchema.parse(parseJson(r.text || ""));
+    const { segments } = transcriptionSchema.parse(parseJson(response));
     let end = 0;
     for (const s of segments) {
       if (s.startTimeMs < end || s.endTimeMs <= s.startTimeMs)

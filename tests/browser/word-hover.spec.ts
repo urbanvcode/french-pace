@@ -1,5 +1,117 @@
 import { test, expect } from "./fixtures";
 
+test("hover stays local and explicit verification saves a reusable sentence meaning", async ({
+  page,
+}) => {
+  let savedHelp: Record<string, string> | null = null;
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "gemini", configured: true }] }),
+  );
+  await page.route("**/api/vocabulary/search*", (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === "POST"
+          ? {
+              preview: {
+                french: "convenir",
+                english: "to suit",
+                cefrLevel: "B1",
+                definitionFrench: "Choisissez l’expression qui convient.",
+                examples: [],
+              },
+            }
+          : {
+              word: null,
+              contextualWord: null,
+              contextHelp: savedHelp,
+              matches: [
+                {
+                  id: "agree",
+                  french: "convenir",
+                  partOfSpeech: "verbe",
+                  english: "to agree",
+                },
+                {
+                  id: "suit",
+                  french: "convenir",
+                  partOfSpeech: "verbe",
+                  english: "to suit",
+                },
+              ],
+              formAnalysis: {
+                canonical: "convenir",
+                form: "convient",
+                partOfSpeech: "verbe",
+                label: "indicatif présent · 3e personne du singulier",
+              },
+            },
+    }),
+  );
+  let sentence = "";
+  let calls = 0;
+  await page.route("**/api/vocabulary/context", async (route) => {
+    calls++;
+    sentence = route.request().postDataJSON().sentence;
+    expect(route.request().postDataJSON().force).toBe(true);
+    savedHelp = {
+      construction: "qui convient",
+      role: "verbe",
+      meaning: "fits the situation",
+      explanation: "Convenir signifie ici être adapté à la situation.",
+    };
+    await route.fulfill({
+      json: {
+        help: {
+          construction: "qui convient",
+          role: "verbe",
+          meaning: "fits the situation",
+          explanation: "Convenir signifie ici être adapté à la situation.",
+        },
+      },
+    });
+  });
+  await page.goto("/vocabulary?mode=dictionary");
+  await page
+    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .fill("convenir");
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  const word = page
+    .locator("dialog .interactive-word")
+    .filter({ hasText: /^convient$/ })
+    .first();
+  const hover = page.locator(".interactive-word-hover-tooltip");
+  await word.hover();
+  await expect(hover).toContainText("to agree / to suit");
+  expect(calls).toBe(0);
+  await word.click();
+  const verify = page.getByRole("button", {
+    name: "Vérifier le sens dans cette phrase",
+    exact: true,
+  });
+  await verify.click();
+  await expect(
+    page.locator('[data-context-check-result="true"]'),
+  ).toContainText("être adapté");
+  expect(calls).toBe(1);
+  await verify.click();
+  await expect(verify).toBeEnabled();
+  expect(calls).toBe(2);
+  await page
+    .getByRole("button", { name: "Fermer les actions du mot", exact: true })
+    .click();
+  await page.mouse.move(0, 0);
+  await word.hover();
+  await expect(hover).toContainText("fits the situation");
+  await expect(hover).toContainText("être adapté à la situation");
+  await expect(hover).not.toContainText("choisir le sens");
+  expect(sentence).toContain("l’expression qui convient");
+  await page.mouse.move(0, 0);
+  await expect(hover).toHaveCount(0);
+  await word.hover();
+  await expect(hover).toContainText("fits the situation");
+  expect(calls).toBe(2);
+});
+
 test("word hover presents the form clearly above a dictionary dialog and fits the viewport", async ({
   page,
 }) => {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { grammarQuestionSchema } from "@/lib/generated-content";
 import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
+import { grammarDecisionRules } from "./thread-context";
 import { quizQualityGuidance } from "@/lib/quiz-quality";
 import { listeningExerciseSchema, listeningGenerationPrompt, validateListeningExercise } from "./listening-content";
 
@@ -54,26 +55,35 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
   }
   return exercise;
 }
-export function balanceReadingChoices(exercise: ActivityExercise, attemptId: string): ActivityExercise {
-  if (exercise.format !== "reading") return exercise;
+/** Models put most correct answers in the first two slots. Rotate every
+ * four-option MCQ (reading, listening, interactive) to a spread, attempt-stable
+ * position. Rotation keeps sequence options in cyclic order; options that
+ * point at other options ("A et B", "toutes les réponses") stay put. */
+export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: string): ActivityExercise {
+  if (exercise.format === "writing") return exercise;
   let offset = 0;
   for (const character of attemptId) offset = (offset * 31 + character.charCodeAt(0)) >>> 0;
   let choiceNumber = 0;
-  return {
-    ...exercise,
-    questions: exercise.questions.map((question) => {
-      if (question.responseType !== "choice" || question.options.length !== 4) return question;
-      const target = (offset + choiceNumber++) % 4;
-      const shift = (target - question.correctIndex + 4) % 4;
-      const rotate = <T,>(items: T[]) => items.map((_, index) => items[(index - shift + 4) % 4]);
-      return {
-        ...question,
-        options: rotate(question.options),
-        optionsEnglish: question.optionsEnglish?.length === 4 ? rotate(question.optionsEnglish) : question.optionsEnglish,
-        correctIndex: target,
-      };
-    }),
-  };
+  const questions = exercise.questions.map((question) => {
+    if (
+      question.responseType !== "choice" ||
+      question.options.length !== 4 ||
+      question.correctIndex < 0 ||
+      question.correctIndex > 3 ||
+      question.options.some((option) => /(?:^|\s)[A-D] (?:et|ou) [A-D](?:\s|$)/u.test(option) || /ci-dessus|toutes les réponses|aucune des réponses/iu.test(option))
+    )
+      return question;
+    const target = (offset + choiceNumber++) % 4;
+    const shift = (target - question.correctIndex + 4) % 4;
+    const rotate = <T,>(items: T[]) => items.map((_, index) => items[(index - shift + 4) % 4]);
+    return {
+      ...question,
+      options: rotate(question.options),
+      optionsEnglish: question.optionsEnglish?.length === 4 ? rotate(question.optionsEnglish) : question.optionsEnglish,
+      correctIndex: target,
+    };
+  });
+  return { ...exercise, questions } as ActivityExercise;
 }
 export function activityExerciseSignature(exercise: ActivityExercise) {
   return JSON.stringify({
@@ -138,7 +148,7 @@ Pour interactive: 3 à 10 questions. Pour reading: 6 à 8 questions, toutes des 
     .replaceAll("comparaison, justification", "compréhension, justification")
     .replace(',{"title":"Texte B — ...","text":"..."}', "")
     + "\nLECTURE À TEXTE UNIQUE : fournis exactement UN passage original avec sa traduction anglaise complète. Toutes les questions portent exclusivement sur ce texte ; aucune comparaison avec un second document.";
-  return `${prompt}\n\n${quizQualityGuidance}\n\n${activityEditorialGuidance}`;
+  return `${prompt}\n\n${quizQualityGuidance}\n\n${activity.skill === "grammar" ? grammarDecisionRules : ""}\n\n${activityEditorialGuidance}`;
 }
 export function validateActivityExercise(
   value: unknown,

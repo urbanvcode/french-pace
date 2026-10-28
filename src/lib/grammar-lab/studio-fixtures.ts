@@ -15,7 +15,7 @@ export type StudioGraphic =
       type: "flow";
       layout?: "sequence" | "choices";
       title: string;
-      nodes: { label: string; detail: string; concept: string }[];
+      nodes: { label: string; detail: string; concept?: string }[];
       caption: string;
     }
   | { type: "timeline"; background: string; event: string; caption: string }
@@ -26,7 +26,7 @@ export type StudioGraphic =
         when: "before" | "reference" | "ongoing" | "after";
         label: string;
         text: string;
-        concept: string;
+        concept?: string;
       }[];
       caption: string;
     }
@@ -71,14 +71,14 @@ export type StudioLesson = {
     description: string;
     dialogue: { speaker: string; sentence: LabSentence }[];
     graphic?: StudioGraphic;
-    observations: { concept: string; text: string }[];
+    observations: { concept?: string; text: string }[];
   };
   construction: {
     title: string;
     lead: string;
     formulas: {
       label: string;
-      concept: string;
+      concept?: string;
       parts: string[];
       example: LabSentence;
     }[];
@@ -115,7 +115,7 @@ export type StudioLesson = {
     lead: string;
     items: {
       label: string;
-      concept: string;
+      concept?: string;
       sentence: LabSentence;
       meaning: string;
     }[];

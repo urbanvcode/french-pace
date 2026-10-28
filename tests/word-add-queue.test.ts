@@ -29,7 +29,31 @@ test("word queue persists, serializes work, deduplicates, cancels pending jobs a
   process.env.FRENCHPREP_TEST_DATABASE_URL = url;
   const { db } = await import("../src/lib/db");
   const queue = await import("../src/lib/server/word-add-queue");
+  const { setQueueConcurrency } = await import("../src/lib/ai/request-queue");
+  await setQueueConcurrency(1);
   try {
+    await setQueueConcurrency(3);
+    for (const query of ["concurrent-a", "concurrent-b", "concurrent-c", "concurrent-d"])
+      await queue.enqueueWordAdd({ query, contextSentence: "Concurrency test.", provider: "gemini" });
+    let active = 0, peak = 0;
+    const releases: (() => void)[] = [];
+    const concurrent = queue.runWordAddQueue(async (input) => {
+      active++; peak = Math.max(peak, active);
+      await new Promise<void>((resolve) => releases.push(resolve));
+      active--;
+      return Response.json({ word: { id: input.query, french: input.query } });
+    });
+    const deadline = Date.now() + 5000;
+    while (releases.length < 3 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(releases.length, 3, "Three cards start together at a concurrency of three");
+    assert.equal(peak, 3);
+    releases.splice(0).forEach((release) => release());
+    while (releases.length < 1 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+    releases.splice(0).forEach((release) => release());
+    await concurrent;
+    assert.equal(peak, 3, "The worker never exceeds the configured limit");
+    await db.practiceSession.deleteMany({ where: { kind: "word_add_queue", questionsJson: { contains: "concurrent-" } } });
+    await setQueueConcurrency(1);
     const first = await queue.enqueueWordAdd({
       query: "juge",
       contextSentence: "Karim juge le prix.",

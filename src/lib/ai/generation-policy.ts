@@ -5,6 +5,7 @@ export const CODEX_TASK_REASONING = {
   "vocabulary-series": "medium",
   "study-content": "medium",
   "activity-content": "high",
+  "grammar-exercise": "medium",
   "schedule-content": "medium",
   "writing-assistance": "medium",
   tutor: "medium",

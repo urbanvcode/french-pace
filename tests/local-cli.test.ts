@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { generateWithCli } from "../src/lib/ai/local-cli";
+import { generateWithCli, localGenerationStatus, withGenerationTracking } from "../src/lib/ai/local-cli";
 test("local account bridge sends prompt via stdin, removes API keys, and disables Gemini tools/hooks", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "frenchprep-test-"));
   const file = path.join(dir, "fake-cli.cjs");
@@ -34,6 +34,35 @@ test("local account bridge sends prompt via stdin, removes API keys, and disable
     else process.env.GEMINI_CLI_PATH = oldPath;
     if (oldKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = oldKey;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+
+test("parallel Codex requests keep their own status and cancellation", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "frenchprep-test-parallel-"));
+  const file = path.join(dir, "fake-codex.cjs");
+  const oldPath = process.env.CODEX_CLI_PATH;
+  const controller = new AbortController();
+  try {
+    await writeFile(file, `let input='';process.stdin.on('data',c=>input+=c);process.stdin.on('end',()=>setTimeout(()=>{console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:input}}));console.log(JSON.stringify({type:'turn.completed'}));},500));`);
+    process.env.CODEX_CLI_PATH = file;
+    const first = withGenerationTracking(() => {
+      const promise = generateWithCli("codex-cli", "cancel me", undefined, controller.signal);
+      assert.equal(localGenerationStatus().model, "gpt-6-luna");
+      return promise;
+    });
+    const cancelled = assert.rejects(first, /annul|cancel/i);
+    const second = withGenerationTracking(() => generateWithCli("codex-cli", "keep me"));
+    assert.equal(localGenerationStatus().activeCount, 2);
+    controller.abort();
+    await cancelled;
+    assert.equal(localGenerationStatus().activeCount, 1);
+    assert.equal(await second, "keep me");
+    assert.equal(localGenerationStatus().activeCount, 0);
+  } finally {
+    if (oldPath === undefined) delete process.env.CODEX_CLI_PATH;
+    else process.env.CODEX_CLI_PATH = oldPath;
     await rm(dir, { recursive: true, force: true });
   }
 });

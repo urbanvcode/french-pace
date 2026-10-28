@@ -12,6 +12,7 @@ async function queuedPOST(request: Request) {
         sentence: z.string().trim().min(1).max(4000),
         provider: z.enum(providers).default("manual"),
         response: z.string().max(15000).optional(),
+        force: z.boolean().default(false),
       })
       .parse(await jsonBody(request));
     return Response.json(
@@ -20,6 +21,8 @@ async function queuedPOST(request: Request) {
         input.sentence,
         input.provider,
         input.response,
+        undefined,
+        input.force,
       ),
     );
   } catch (error) {

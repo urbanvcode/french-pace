@@ -54,6 +54,7 @@ async function executeGeneration(
     json?: boolean;
     image?: { mimeType: string; data: string };
     audio?: { mimeType: string; data: string }[];
+    files?: { mimeType: string; fileUri: string }[];
     task?: GenerationTask;
     signal?: AbortSignal;
   } = { json: true },
@@ -77,7 +78,7 @@ async function executeGeneration(
   const abort = () => abortController.abort();
   if (options.signal?.aborted) throw new Error("Génération annulée.");
   options.signal?.addEventListener("abort", abort, { once: true });
-  startJob(provider, model, abortController);
+  const job = startJob(provider, model, abortController);
   try {
     if (provider === "gemini") {
       const ai = new GoogleGenAI({ apiKey });
@@ -91,13 +92,14 @@ async function executeGeneration(
       );
       let lastError: unknown;
       const geminiContents =
-        options?.image || options?.audio?.length
+        options?.image || options?.audio?.length || options?.files?.length
           ? [
               {
                 role: "user",
                 parts: [
                   { text: prompt },
                   ...(options.image ? [{ inlineData: options.image }] : []),
+                  ...(options.files ?? []).map((file) => ({ fileData: file })),
                   ...(options.audio ?? []).map((audio) => ({
                     inlineData: audio,
                   })),
@@ -224,14 +226,16 @@ async function executeGeneration(
     );
   } finally {
     options.signal?.removeEventListener("abort", abort);
-    endJob();
+    endJob(job);
   }
 }
 
 /** Isolated test runs must never reach a real AI account, CLI or API. */
 function assertAIAllowed() {
   if (process.env.FRENCHPREP_BLOCK_AI === "1")
-    throw new Error("AI generation is disabled in isolated tests; mock the request.");
+    throw new Error(
+      "AI generation is disabled in isolated tests; mock the request.",
+    );
 }
 
 export async function generate(

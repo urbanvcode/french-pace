@@ -1,3 +1,4 @@
+import vocabularyFive from "../fixtures/vocabulary-five-formats.json";
 import { test, expect, type Page } from "./fixtures";
 import { card } from "../fixtures/vocabulary-card";
 import { db } from "../../src/lib/db";
@@ -1281,4 +1282,169 @@ test("question punctuation stays on the same line as its preceding word at narro
   expect(orphanWidths).toEqual([]);
   await heading.locator(".interactive-word").filter({ hasText: /^projet$/ }).click();
   await expect(page.getByRole("dialog", { name: "Actions pour projet", exact: true })).toBeVisible();
+});
+
+
+test("grammar instructions, source sentences and correction highlights have separate presentation", async ({ page }) => {
+  await setup(page);
+  const questions = [
+    { id: "format-gap", question: "Pour exprimer au plus-que-parfait un état des lieux achevé avant la remise des clés, complétez : Quand le propriétaire a remis les clés, nous ___ l’état des lieux.", responseType: "choice", practiceFormat: "choice", options: ["avions fait", "avons fait", "faisions", "ferons"] },
+    { id: "format-correction", question: "Corrigez le passage surligné. Choisissez la phrase correcte : Les voisines avaient déballées leurs affaires avant la visite.", errorSpan: "déballées", responseType: "choice", practiceFormat: "choice", options: ["déballé", "déballées", "déballer", "déballez"] },
+  ];
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: route.request().method() === "POST" ? { revision: 1 } : {
+    task, resources: null, history: [{ id: "attempt-1", title: "Formatting", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }], attempt: { ...attempt(), exercise: { ...exercise, questions } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  await expect(source).toBeVisible();
+  await expect(source).toContainText("Quand le propriétaire");
+  await expect(page.getByLabel("Partie à compléter", { exact: true })).toBeVisible();
+  const instruction = page.getByText("Pour exprimer au plus-que-parfait un état des lieux achevé avant la remise des clés, complétez", { exact: true });
+  await expect(instruction).toBeVisible();
+  const instructionSize = await instruction.evaluate((el) => parseFloat(getComputedStyle(el.closest("p")!).fontSize));
+  const sourceSize = await source.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(sourceSize).toBeGreaterThan(instructionSize);
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(source.locator("mark")).toHaveText("déballées");
+  await expect(source).not.toContainText("Corrigez");
+});
+
+
+test("elided pronouns and verbs are independent hover targets in grammar sources", async ({ page }) => {
+  await setup(page);
+  const queries: string[] = [];
+  await page.route("**/api/vocabulary/search?**", (route) => {
+    const query = new URL(route.request().url()).searchParams.get("query") || "";
+    queries.push(query);
+    return route.fulfill({ json: { word: null, matches: [], formAnalysis: { canonical: "avoir", label: "indicatif imparfait · 1re personne du singulier", form: query } } });
+  });
+  const questions = [{ id: "elision", question: "Interprétez : J’avais prévu de partir.", responseType: "choice", practiceFormat: "choice", options: ["A", "B", "C", "D"] }];
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [{ id: "attempt-1", title: "Elision", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
+    attempt: { ...attempt(), exercise: { ...exercise, questions } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  await expect(source).toHaveText("J’avais prévu de partir.");
+  await source.locator(".interactive-word").filter({ hasText: /^J’$/ }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("je");
+  await source.locator(".interactive-word").filter({ hasText: /^avais$/ }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("avoir");
+  expect(queries).toContain("avais");
+  expect(queries).not.toContain("j’avais");
+});
+
+
+test("reported speech shows speaker, quote and interpretation as separate blocks", async ({ page }) => {
+  await setup(page);
+  const questions = [{ id: "reported", question: "Mina raconte : « J’avais prévu de repeindre la cuisine. » Quelle interprétation est justifiée par la forme et le sens de la phrase ?", responseType: "choice", practiceFormat: "choice", options: ["A", "B", "C", "D"] }];
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [{ id: "attempt-1", title: "Reported", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
+    attempt: { ...attempt(), exercise: { ...exercise, questions } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  await expect(source).toHaveText("J’avais prévu de repeindre la cuisine.");
+  await expect(source).not.toContainText("interprétation");
+  const speaker = page.getByText("Mina raconte", { exact: true });
+  const instruction = page.getByText("Quelle interprétation est justifiée par la forme et le sens de la phrase ?", { exact: true });
+  await expect(speaker).toBeVisible();
+  await expect(instruction).toBeVisible();
+  expect((await speaker.boundingBox())!.y).toBeLessThan((await source.boundingBox())!.y);
+  expect((await instruction.boundingBox())!.y).toBeGreaterThan((await source.boundingBox())!.y);
+  await expect(source).not.toContainText("»");
+});
+
+
+test("answer correction uses the shared animated processing screen", async ({ page }) => {
+  await setup(page);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const questions = [{ id: "correction-ui", question: "Complétez : Nous ___ terminé.", practiceFormat: "choice", responseType: "choice", options: ["avions", "sommes", "êtes", "a"] }];
+  await page.route("**/api/scheduled-activities**", async (route) => {
+    if (route.request().method() === "POST") {
+      if (route.request().postDataJSON().action === "evaluate") await pending;
+      return route.fulfill({ json: { revision: 1 } });
+    }
+    return route.fulfill({ json: { task, resources: null, history: [{ id: "attempt-1", status: "in_progress" }], attempt: { ...attempt(), exercise: { ...exercise, questions } } } });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await page.getByRole("button", { name: /^A avions$/ }).click();
+  await page.getByRole("button", { name: "Terminer le quiz et voir la correction", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Correction de vos réponses", exact: true });
+  await expect(dialog.getByRole("heading", { name: "Votre bilan prend forme" })).toBeVisible();
+  await expect(dialog.locator('[data-variant="task"]')).toBeVisible();
+  await expect(dialog.getByLabel("Votre bilan comprendra")).toBeVisible();
+  await expect(dialog.locator(".spin")).toHaveCount(0);
+  release();
+});
+
+
+test("all five vocabulary formats stay compact and matching supports dragging and clicking", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.route("**/api/vocabulary/search?**", (route) => route.fulfill({ json: { word: { french: "renouvelable", english: "renewable" }, matches: [] } }));
+  const vocabulary = { ...activity, skill: "vocabulary", title: "Bilan du vocabulaire", learningStage: "recall" };
+  let saved: Record<string, string> = {};
+  await page.route("**/api/scheduled-activities**", (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      if (body.action === "save") saved = body.responses;
+      return route.fulfill({ json: { revision: 1 } });
+    }
+    return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [{ id: "attempt-1", status: "in_progress" }], attempt: { ...attempt(), activity: vocabulary, responses: saved, exercise: { ...exercise, questions: vocabularyFive } } } });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await expect(page.getByRole("heading", { name: "Associez les mots", exact: true })).toBeVisible();
+  const clues = page.getByRole("group", { name: "Mots à associer", exact: true }).locator('button[draggable="false"]');
+  const words = page.getByRole("group", { name: "Partenaires à associer", exact: true });
+  const firstClue = await clues.first().boundingBox();
+  const firstWord = await words.locator('button[draggable="true"]').first().boundingBox();
+  expect(Math.abs(firstClue!.y - firstWord!.y)).toBeLessThan(2);
+  expect(Math.abs(firstClue!.height - firstWord!.height)).toBeLessThan(2);
+  await words.getByRole("button", { name: "Associer un bail", exact: true }).dragTo(clues.nth(0));
+  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
+  await words.getByRole("button", { name: "Associer un loyer", exact: true }).dragTo(clues.nth(1));
+  await expect(page.getByText("2 / 3", { exact: true })).toBeVisible();
+  await words.getByRole("button", { name: "Associer un bail", exact: true }).dragTo(clues.nth(2));
+  await expect(page.getByText("2 / 3", { exact: true })).toBeVisible();
+  await clues.nth(0).click({ position: { x: 10, y: 10 } });
+  await words.getByRole("button", { name: "Associer les charges", exact: true }).click({ position: { x: 10, y: 10 } });
+  await expect(page.getByText("3 / 3", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByText(/^Nadia déballe/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Associez les mots", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/vocabulary-matching-layout.png", fullPage: true });
+  const sameColumnWords = words.locator('button[draggable="true"]');
+  await words.getByRole("button", { name: "Associer les déchets", exact: true }).dragTo(sameColumnWords.nth(0));
+  await expect(sameColumnWords.nth(0)).toHaveAccessibleName("Associer les déchets");
+  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
+  await expect(clues.nth(1)).toContainText("La variété");
+  await expect(clues.nth(2)).toContainText("Adjectif");
+  await expect(clues.nth(0)).toHaveAttribute("draggable", "false");
+  const hoverWord = words.getByRole("button", { name: "Associer renouvelable", exact: true }).locator(".interactive-word").filter({ hasText: /^renouvelable$/ });
+  await hoverWord.hover();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await expect(page.getByRole("tooltip")).toContainText("renouvelable");
+  await hoverWord.click();
+  const dictionary = page.getByRole("dialog", { name: "Actions pour renouvelable", exact: true });
+  await expect(dictionary).toBeVisible();
+  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
+  await dictionary.getByRole("button", { name: "Fermer les actions du mot", exact: true }).click();
+  await expect(dictionary).not.toBeVisible();
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByText("Karim prépare ses déplacements depuis son nouvel appartement.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Choisissez le mot juste", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Phrase à compléter", { exact: true })).toContainText("Il compare");
+  const optionA = await page.getByRole("button", { name: /^A les émissions$/ }).boundingBox();
+  const optionB = await page.getByRole("button", { name: /^B les dépenses$/ }).boundingBox();
+  expect(optionB!.x).toBeGreaterThan(optionA!.x);
+  await expect(page.getByRole("button", { name: /^A les émissions$/ })).toHaveCSS("font-size", "17px");
+  await page.screenshot({ path: "test-results/vocabulary-choice-layout.png", fullPage: true });
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Construisez la phrase", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Votre phrase", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "L’électricité", exact: true }).click();
+  await expect(page.getByLabel("Votre phrase", { exact: true })).toHaveText("L’électricité");
 });

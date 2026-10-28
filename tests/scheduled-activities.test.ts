@@ -7,7 +7,7 @@ import {
 } from "../src/lib/schedule/activity-launch";
 import {
   activityGenerationPrompt,
-  balanceReadingChoices,
+  balanceChoiceAnswers,
   validateActivityExercise,
   validateNewReadingQuiz,
 } from "../src/lib/schedule/activity-content";
@@ -102,7 +102,7 @@ test("reading missions require two passages and an answerable quiz", () => {
     ...exercise.questions.slice(0, 5),
     { ...q("6"), practiceFormat: "typed_gap", responseType: "text", options: [], expectedAnswer: "date" },
   ] })), /six à huit QCM/);
-  const balanced = balanceReadingChoices(validateActivityExercise(exercise), "attempt-123");
+  const balanced = balanceChoiceAnswers(validateActivityExercise(exercise), "attempt-123");
   assert.equal(balanced.format, "reading");
   if (balanced.format === "reading") {
     const positions = balanced.questions.map((question) => question.correctIndex);
@@ -111,7 +111,7 @@ test("reading missions require two passages and an answerable quiz", () => {
       balanced.questions.map((question) => question.options[question.correctIndex]),
       Array(6).fill("Une date"),
     );
-    assert.deepEqual(balanceReadingChoices(validateActivityExercise(exercise), "attempt-123"), balanced);
+    assert.deepEqual(balanceChoiceAnswers(validateActivityExercise(exercise), "attempt-123"), balanced);
   }
   const single = validateActivityExercise({ ...exercise, passages: exercise.passages.slice(0, 1) });
   assert.equal(validateNewReadingQuiz(single, 1).format, "reading");
@@ -166,4 +166,29 @@ test("generated exercises reject duplicated questions and unsupported formats", 
     title: "Exercice incomplet",
     instructions: "Complétez ce plan.",
   }));
+});
+
+test("listening and interactive MCQs spread correct answers but keep option-referencing choices fixed", () => {
+  const choice = (id: string, options = ["Juste", "Faux 1", "Faux 2", "Faux 3"]) => ({
+    id,
+    question: `Question ${id} ?`,
+    practiceFormat: "choice",
+    responseType: "choice",
+    options,
+    correctIndex: 0,
+    explanation: "Explication suffisante.",
+  });
+  const exercise = validateActivityExercise({
+    format: "interactive",
+    title: "Révision",
+    instructions: "Choisissez la bonne réponse.",
+    hints: [],
+    questions: [choice("1"), choice("2"), choice("3"), choice("4"), choice("5", ["Juste", "Faux", "Autre", "A et B"])],
+  });
+  const balanced = balanceChoiceAnswers(exercise, "attempt-xyz");
+  if (balanced.format === "writing") throw new Error("unexpected format");
+  assert.equal(new Set(balanced.questions.slice(0, 4).map((q) => q.correctIndex)).size, 4);
+  assert.ok(balanced.questions.slice(0, 4).every((q) => q.options[q.correctIndex] === "Juste"));
+  assert.equal(balanced.questions[4].correctIndex, 0);
+  assert.deepEqual(balanced.questions[4].options, ["Juste", "Faux", "Autre", "A et B"]);
 });

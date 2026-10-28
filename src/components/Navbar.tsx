@@ -23,8 +23,7 @@ import {
   Sun,
   Moon,
   ScanText,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
 } from "lucide-react";
 import { skillColors } from "@/lib/skill-appearance";
 import "./Navbar.css";
@@ -54,6 +53,7 @@ export default function Navbar() {
   const [hidden, setHidden] = useState(false);
   const hideButton = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
+  const edgeGesture = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     let saved: string | null = null;
     try {
@@ -171,15 +171,26 @@ export default function Navbar() {
       <button
         ref={showButton}
         type="button"
-        className="sidebar-reopen app-tooltip-trigger"
+        className="sidebar-reopen"
         aria-label="Afficher la barre latérale"
-        data-tooltip="Afficher la navigation"
+        title="Afficher la navigation — cliquez ou glissez vers la droite"
         aria-controls="app-sidebar"
         aria-expanded={!hidden}
         hidden={!hidden}
+        onPointerDown={(event) => {
+          edgeGesture.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={(event) => {
+          const start = edgeGesture.current;
+          edgeGesture.current = null;
+          if (start && event.clientX - start.x > 40 &&
+              Math.abs(event.clientY - start.y) < 60) setVisibility(false);
+        }}
+        onPointerCancel={() => { edgeGesture.current = null; }}
         onClick={() => setVisibility(false)}
       >
-        <PanelLeftOpen size={20} />
+        <span className="sidebar-edge-grip" aria-hidden="true"><ChevronRight size={13} /></span>
       </button>
       {!hidden && (
         <button
@@ -189,6 +200,19 @@ export default function Navbar() {
           onClick={() => setVisibility(true)}
         />
       )}
+          <button
+            ref={hideButton}
+            type="button"
+            className="sidebar-hide sidebar-edge-close"
+            aria-label="Masquer la barre latérale"
+            title="Masquer la navigation"
+            aria-controls="app-sidebar"
+            hidden={hidden}
+            aria-expanded={!hidden}
+            onClick={() => setVisibility(true)}
+          >
+            <span className="sidebar-edge-grip" aria-hidden="true"><ChevronLeft size={13} /></span>
+          </button>
       <aside
         id="app-sidebar"
         className="sidebar sidebar-modern"
@@ -204,19 +228,9 @@ export default function Navbar() {
             French<span>Prep</span>
             <i />
           </Link>
-          <button
-            ref={hideButton}
-            type="button"
-            className="sidebar-hide app-tooltip-trigger"
-            aria-label="Masquer la barre latérale"
-            data-tooltip="Masquer la navigation"
-            aria-controls="app-sidebar"
-            aria-expanded={!hidden}
-            onClick={() => setVisibility(true)}
-          >
-            <PanelLeftClose size={18} />
-          </button>
+
         </div>
+
         <nav aria-label="Parcourir FrenchPrep">
           <div className="nav-label">AUJOURD’HUI</div>
           <Link

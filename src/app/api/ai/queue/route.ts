@@ -6,6 +6,7 @@ import {
   queueSettings,
   runAIQueue,
   setQueueAutoClose,
+  setQueueConcurrency,
 } from "@/lib/ai/request-queue";
 import {
   changeWordAddJob,
@@ -59,13 +60,19 @@ export async function PATCH(request: Request) {
           "delete",
           "retry",
           "auto_close",
+          "concurrency",
         ]),
         id: z.string().optional(),
         target: z.enum(["word", "ai"]).optional(),
         enabled: z.boolean().optional(),
+        maxConcurrent: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
       })
       .parse(await jsonBody(request));
-    if (input.action === "auto_close")
+    if (input.action === "concurrency") {
+      if (input.maxConcurrent === undefined)
+        throw new Error("Nombre de requêtes manquant.");
+      await setQueueConcurrency(input.maxConcurrent);
+    } else if (input.action === "auto_close")
       await setQueueAutoClose(input.enabled ?? false);
     else if (input.id) {
       if (input.target === "word")

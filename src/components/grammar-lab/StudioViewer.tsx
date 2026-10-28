@@ -31,6 +31,7 @@ import {
   Sparkles,
   Target,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import {
   STUDIO_LESSONS,
@@ -89,7 +90,8 @@ function readDraft(id: string): Draft {
     return emptyDraft;
   }
 }
-function Concept({ lesson, id }: { lesson: StudioLesson; id: string }) {
+function Concept({ lesson, id }: { lesson: StudioLesson; id?: string }) {
+  if (!id) return null;
   return (
     <span
       className={s.concept}
@@ -139,7 +141,9 @@ function EventsTimeline({
             data-when={event.when}
             style={
               {
-                "--concept": conceptColour(lesson.concepts, event.concept),
+                "--concept": event.concept
+                  ? conceptColour(lesson.concepts, event.concept)
+                  : "var(--grammar)",
               } as CSSProperties
             }
           >
@@ -161,6 +165,150 @@ function EventsTimeline({
         <GrammarInteractiveText text={graphic.caption} />
       </figcaption>
     </figure>
+  );
+}
+/** Recognition with option feedback, then a self-checked transformation. */
+function LessonChecks({ lesson }: { lesson: StudioLesson }) {
+  const [choice, setChoice] = useState<number | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const { question, options, manipulation } = lesson.practice;
+  if (!question || !options.length) return null;
+  const picked = choice === null ? null : options[choice];
+  return (
+    <div className={s.lessonChecks}>
+      <section className={s.checkCard} aria-labelledby="studio-recognition">
+        <small className={s.checkStep}>1 · Reconnaître</small>
+        <h3 id="studio-recognition">
+          <GrammarInteractiveText text={question} />
+        </h3>
+        <div className={s.checkOptions} role="radiogroup">
+          {options.map((option, i) => (
+            <button
+              key={i}
+              role="radio"
+              aria-checked={choice === i}
+              data-state={
+                choice === i ? (option.correct ? "correct" : "wrong") : undefined
+              }
+              onClick={() => setChoice(i)}
+            >
+              <span className={s.checkLetter}>
+                {choice === i ? (
+                  option.correct ? (
+                    <Check size={14} />
+                  ) : (
+                    <X size={14} />
+                  )
+                ) : (
+                  String.fromCharCode(65 + i)
+                )}
+              </span>
+              {option.text}
+            </button>
+          ))}
+        </div>
+        {picked && (
+          <p className={s.checkFeedback} aria-live="polite">
+            <strong>{picked.correct ? "Exact." : "Pas tout à fait."}</strong>{" "}
+            <GrammarInteractiveText text={picked.feedback} />
+          </p>
+        )}
+      </section>
+      {manipulation.prompt && (
+        <section className={s.checkCard} aria-labelledby="studio-transform">
+          <small className={s.checkStep}>2 · Transformer</small>
+          <h3 id="studio-transform">
+            <GrammarInteractiveText text={manipulation.prompt} />
+          </h3>
+          <p className={s.checkSource}>
+            <GrammarInteractiveText text={manipulation.before} />
+          </p>
+          {revealed ? (
+            <div className={s.checkAnswer} aria-live="polite">
+              <span>Réponse possible</span>
+              <strong>
+                <GrammarInteractiveText text={manipulation.answers[0]} />
+              </strong>
+              {manipulation.answers.length > 1 && (
+                <small>
+                  Aussi accepté :{" "}
+                  {manipulation.answers.slice(1).join(" · ")}
+                </small>
+              )}
+              <p>
+                <GrammarInteractiveText text={manipulation.explanation} />
+              </p>
+            </div>
+          ) : (
+            <button className={s.checkReveal} onClick={() => setRevealed(true)}>
+              Faites-le mentalement, puis voyez une réponse
+              <ArrowRight size={15} />
+            </button>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+/** Each speaker keeps one avatar style, alternating in order of appearance. */
+function speakerIndex(lesson: StudioLesson, speaker: string) {
+  return [...new Set(lesson.situation.dialogue.map((line) => line.speaker))].indexOf(speaker);
+}
+/** « Lina » → L, « Une voyageuse » → V: the initial of the name, not its article. */
+function speakerInitial(speaker: string) {
+  const name = speaker.trim().replace(/^(?:(?:les|le|la|une|un)\s+|l['’])/i, "");
+  return (name.match(/\p{L}/u)?.[0] || "?").toLocaleUpperCase("fr");
+}
+/** Highlighted sentences of a slide, so its legend names exactly their colours. */
+function slideSentences(lesson: StudioLesson, slide: number): LabSentence[] {
+  switch (slide) {
+    case 0:
+      return lesson.situation.dialogue.map((line) => line.sentence);
+    case 1:
+      return lesson.construction.formulas.map((formula) => formula.example);
+    case 2:
+      return lesson.signals.items.map((item) => item.example);
+    case 3:
+      return lesson.contrast.items.map((item) => item.sentence);
+    case 4:
+      return lesson.traps.items.map((item) => item.after);
+    case 5:
+      return lesson.usage.items.map((item) => item.sentence);
+    default:
+      return [];
+  }
+}
+/** What each highlight colour on this screen means. */
+function SlideLegend({
+  lesson,
+  sentences,
+}: {
+  lesson: StudioLesson;
+  sentences: LabSentence[];
+}) {
+  const used = new Set(
+    sentences.flatMap((sentence) => sentence.annotations.map((a) => a.conceptId)),
+  );
+  const concepts = lesson.concepts.filter((concept) => used.has(concept.id));
+  if (!concepts.length) return null;
+  return (
+    <div className={s.legend} aria-label="Signification des couleurs">
+      <span>Couleurs</span>
+      {concepts.map((concept) => (
+        <span
+          key={concept.id}
+          className={s.legendItem}
+          style={
+            {
+              "--concept": conceptColour(lesson.concepts, concept.id),
+            } as CSSProperties
+          }
+        >
+          <i aria-hidden="true" />
+          {concept.label}
+        </span>
+      ))}
+    </div>
   );
 }
 /** Lexicon-built paradigms, one table per verb, side by side. */
@@ -585,6 +733,7 @@ function LessonViewer({
               {slide < 0 ? lesson.introduction.title : titles[slide]}
             </h2>
           </header>
+          <SlideLegend lesson={lesson} sentences={slideSentences(lesson, slide)} />
           {slide === -1 && (
             <div className={s.introduction}>
               <p className={s.introDefinition}>
@@ -681,9 +830,12 @@ function LessonViewer({
               <div className={s.situationLayout}>
                 <div className={s.dialogue}>
                   {lesson.situation.dialogue.map((line, i) => (
-                    <div className={s.dialogueLine} key={line.speaker}>
-                      <span className={`${s.avatar} ${i ? s.you : ""}`}>
-                        {i ? <MessageCircle size={19} /> : "L"}
+                    <div className={s.dialogueLine} key={i}>
+                      <span
+                        className={`${s.avatar} ${speakerIndex(lesson, line.speaker) % 2 ? s.you : ""}`}
+                        aria-hidden="true"
+                      >
+                        {speakerInitial(line.speaker)}
                       </span>
                       <div>
                         <small>{line.speaker}</small>
@@ -702,8 +854,8 @@ function LessonViewer({
                   Ce que cette réponse nous dit
                 </div>
                 <div className={s.sceneObservations}>
-                  {lesson.situation.observations.map((item) => (
-                    <div key={item.concept}>
+                  {lesson.situation.observations.map((item, i) => (
+                    <div key={i}>
                       <Concept lesson={lesson} id={item.concept} />
                       <p>
                         <GrammarInteractiveText text={item.text} />
@@ -719,9 +871,6 @@ function LessonViewer({
               <p className={s.lead}>
                 <GrammarInteractiveText text={lesson.construction.lead} />
               </p>
-              {lesson.construction.conjugation && (
-                <ConjugationTables conjugation={lesson.construction.conjugation} />
-              )}
               <div className={s.formulas}>
                 {lesson.construction.formulas.map((formula, i) => (
                   <section className={s.formulaCard} key={formula.label}>
@@ -787,6 +936,10 @@ function LessonViewer({
                   </div>
                 </details>
               )}
+              {/* The rule first, then the full table that applies it. */}
+              {lesson.construction.conjugation && (
+                <ConjugationTables conjugation={lesson.construction.conjugation} />
+              )}
               <aside className={s.constructionNote}>
                 <CircleHelp size={17} aria-hidden="true" />
                 <div>
@@ -832,35 +985,36 @@ function LessonViewer({
               <p className={s.lead}>
                 <GrammarInteractiveText text={lesson.contrast.lead} />
               </p>
-              <div className={s.comparison}>
-                {lesson.contrast.items.map((item, i) => (
+              <div className={s.compareRows} role="list">
+                {lesson.contrast.items.map((item) => (
                   <section
                     key={item.label}
+                    role="listitem"
                     style={
                       {
-                        "--concept": conceptColour(
-                          lesson.concepts,
-                          item.concept,
-                        ),
+                        "--concept": item.concept
+                          ? conceptColour(lesson.concepts, item.concept)
+                          : "var(--grammar)",
                       } as CSSProperties
                     }
                   >
-                    <span className={s.compareIndex}>0{i + 1}</span>
-                    <Concept lesson={lesson} id={item.concept} />
-                    <h3>{item.label}</h3>
-                    <Example lesson={lesson} sentence={item.sentence} />
-                    <div className={s.meaning}>
-                      <ArrowUpRight size={18} />
-                      <p>
-                        <GrammarInteractiveText text={item.meaning} />
-                      </p>
+                    <div className={s.compareLabel}>
+                      <Concept lesson={lesson} id={item.concept} />
+                      <h3>{item.label}</h3>
                     </div>
+                    <Example lesson={lesson} sentence={item.sentence} />
+                    <p className={s.compareMeaning}>
+                      <GrammarInteractiveText text={item.meaning} />
+                    </p>
                   </section>
                 ))}
               </div>
               <div className={s.validNote}>
                 <CheckCheck size={17} />
-                Deux phrases possibles. Regardez ce que chacune exprime.
+                {lesson.contrast.items.length === 2
+                  ? "Deux phrases possibles."
+                  : `${lesson.contrast.items.length} phrases possibles.`}{" "}
+                Regardez ce que chacune exprime.
               </div>
             </>
           )}
@@ -934,6 +1088,7 @@ function LessonViewer({
                   </button>
                 </div>
               </div>
+              <LessonChecks lesson={lesson} />
               <section className={s.practiceStage}>
                 <div className={s.stageTitle}>
                   <span>

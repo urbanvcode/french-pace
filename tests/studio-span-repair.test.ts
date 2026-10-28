@@ -271,3 +271,48 @@ test("partial repair exhaustion names the missing reference and never mutates th
   assert.equal(calls, 2);
   assert.equal(draft.annotations[0].text, "absent1");
 });
+
+test("an unrepairable fragment is dropped when its example keeps two others", async () => {
+  const lesson = {
+    workedExamples: [
+      {
+        context: "À la gare.",
+        sentence: {
+          text: "Les voyageurs avaient déjà pris leurs places.",
+          english: "",
+          annotations: [],
+        },
+        breakdown: [
+          { text: "avaient déjà pris", occurrence: 0, role: "Forme", explanation: "." },
+          { text: "leurs places", occurrence: 0, role: "Objet", explanation: "." },
+          { text: "avaient pris", occurrence: 0, role: "Forme", explanation: "." },
+        ],
+      },
+    ],
+  };
+  // The repair keeps answering with a discontinuous fragment.
+  const call = async () =>
+    JSON.stringify({
+      repairs: [
+        { path: "lesson.workedExamples[0].breakdown[2]", text: "avaient pris", occurrence: 0 },
+      ],
+    });
+  const repaired = await repairStudioSourceSpans(lesson, call);
+  assert.deepEqual(
+    repaired.workedExamples[0].breakdown.map((part) => part.text),
+    ["avaient déjà pris", "leurs places"],
+  );
+  // With only two parts, removing one would leave too little: the error stands.
+  const short = structuredClone(lesson);
+  short.workedExamples[0].breakdown.splice(1, 1);
+  await assert.rejects(
+    repairStudioSourceSpans(short, async () =>
+      JSON.stringify({
+        repairs: [
+          { path: "lesson.workedExamples[0].breakdown[1]", text: "avaient pris", occurrence: 0 },
+        ],
+      }),
+    ),
+    /Fragment ou occurrence/,
+  );
+});

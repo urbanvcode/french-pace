@@ -33,17 +33,19 @@ import {
   activityGenerationPrompt,
   validateActivityExercise,
   activityExerciseSignature,
-  balanceReadingChoices,
+  balanceChoiceAnswers,
   validateNewReadingQuiz,
 } from "@/lib/schedule/activity-content";
 import { studentActivityCopy } from "@/lib/schedule/student-copy";
 import { vocabularySeriesSummaries } from "./vocabulary-series";
 import { normalizeWord } from "@/lib/vocabulary";
 import { validateQuizQuality } from "@/lib/quiz-quality";
+import { generateGrammarActivity } from "@/lib/schedule/grammar-activity-workflow";
 import { generateActivityJson } from "@/lib/schedule/activity-generation";
 import { getFrenchInflections } from "@/lib/french-morphology";
 import {
   validateNewListeningExercise,
+  listeningSimilarity,
   reviewListeningExercise,
 } from "@/lib/schedule/listening-quality";
 import { checkSpokenDialogue } from "@/lib/schedule/listening-content";
@@ -189,6 +191,7 @@ export async function activityResources(
   });
   const topic = GRAMMAR_TOPICS.find((t) => t.id === activity.grammarTopicId);
   const keys = [
+    activity.grammarTopicId,
     topic?.concept,
     topic?.title,
     studentActivityCopy(activity).heading,
@@ -197,33 +200,68 @@ export async function activityResources(
     .map((v) => normalizeTopic(v!));
   const candidates =
     activity.skill === "grammar"
-      ? (
-          await db.grammarLesson.findMany({
-            orderBy: { createdAt: "desc" },
-            select: {
-              id: true,
-              concept: true,
-              titleFrench: true,
-              level: true,
-              createdAt: true,
-            },
-          })
-        )
-          .filter(
-            (l) =>
-              keys.includes(normalizeTopic(l.concept)) ||
-              keys.includes(normalizeTopic(l.titleFrench)) ||
-              l.id === remembered?.resourceId,
+      ? [
+          ...(
+            await db.grammarLabLesson.findMany({
+              where: { activeRevisionId: { not: null }, id: { startsWith: "studio:" } },
+              orderBy: { updatedAt: "desc" },
+              select: {
+                id: true,
+                topic: true,
+                title: true,
+                level: true,
+                createdAt: true,
+                activeRevisionId: true,
+                revisions: { select: { id: true, metadataJson: true } },
+              },
+            })
           )
-          .map((l) => ({
-            id: l.id,
-            title: l.titleFrench,
-            href: `/grammar/${l.id}`,
-            createdAt: l.createdAt.toISOString(),
-            levels: [l.level],
-            words: [] as string[],
-            wordCount: undefined as number | undefined,
-          }))
+            .filter((lesson) => {
+              const revision = lesson.revisions.find((r) => r.id === lesson.activeRevisionId);
+              let metadata: { catalogueTopicId?: string; request?: { topic?: string }; plan?: { topic?: string } } = {};
+              try { metadata = JSON.parse(revision?.metadataJson || "{}"); } catch { /* Older lessons may have no metadata. */ }
+              const labels = [lesson.topic, lesson.title, lesson.title.split(/[:：]/)[0], metadata.request?.topic, metadata.plan?.topic];
+              return lesson.id === remembered?.resourceId ||
+                (!!activity.grammarTopicId && metadata.catalogueTopicId === activity.grammarTopicId) ||
+                labels.some((label) => typeof label === "string" && keys.includes(normalizeTopic(label)));
+            })
+            .map((lesson) => ({
+              id: lesson.id,
+              title: lesson.title,
+              href: `/grammar?lesson=${encodeURIComponent(lesson.id.replace(/^studio:/, ""))}`,
+              createdAt: lesson.createdAt.toISOString(),
+              levels: [lesson.level],
+              words: [] as string[],
+              wordCount: undefined as number | undefined,
+            })),
+          ...(
+            await db.grammarLesson.findMany({
+              orderBy: { createdAt: "desc" },
+              select: {
+                id: true,
+                concept: true,
+                titleFrench: true,
+                level: true,
+                createdAt: true,
+              },
+            })
+          )
+            .filter(
+              (l) =>
+                keys.includes(normalizeTopic(l.concept)) ||
+                keys.includes(normalizeTopic(l.titleFrench)) ||
+                l.id === remembered?.resourceId,
+            )
+            .map((l) => ({
+              id: l.id,
+              title: l.titleFrench,
+              href: `/grammar/${l.id}`,
+              createdAt: l.createdAt.toISOString(),
+              levels: [l.level],
+              words: [] as string[],
+              wordCount: undefined as number | undefined,
+            })),
+        ]
       : (await vocabularySeriesSummaries())
           .filter((series) =>
             activity.focusItems?.length
@@ -381,7 +419,7 @@ export async function activityAttemptView(id: string) {
     ? validateActivityExercise(JSON.parse(attempt.generatedJson))
     : null;
   const displayExercise = exercise
-    ? balanceReadingChoices(exercise, attempt.id)
+    ? balanceChoiceAnswers(exercise, attempt.id)
     : null;
   const publicExercise =
     displayExercise && displayExercise.format !== "writing"
@@ -641,7 +679,8 @@ export async function generateActivityAttempt(
   });
   try {
     const activity: Activity = JSON.parse(attempt.activityJson);
-    const validateFreshExercise = async (value: unknown) => {
+    const grammarDeadline = AbortSignal.timeout(120000);
+    const validateFreshExercise = async (value: unknown, editorialReviewed = false) => {
       updateActivityPreparation(input.requestId, { stage: "checking" });
       const exercise = validateNewReadingQuiz(
         validateActivityExercise(
@@ -731,7 +770,7 @@ export async function generateActivityAttempt(
               (item) => item.form,
             ),
         );
-      if (exercise.format !== "listening" && !input.response)
+      if (exercise.format !== "listening" && !input.response && !editorialReviewed)
         await reviewActivityEditorial(
           exercise,
           activity,
@@ -749,10 +788,49 @@ export async function generateActivityAttempt(
         throw new Error(
           "Cet exercice répète une pratique récente. Créez une nouvelle situation avec des consignes ou phrases différentes.",
         );
+      // Exact signatures miss a regenerated set that only reshuffles or
+      // lightly rewords the same items; compare question stems one by one.
+      if (exercise.format === "interactive" || exercise.format === "reading") {
+        const previousStems = recent.flatMap((previous) => {
+          const prior = validateActivityExercise(JSON.parse(previous.generatedJson));
+          return prior.format === "writing" ? [] : prior.questions.map((q) => q.question);
+        });
+        // Short generic stems ("Choisissez la bonne forme.") are not content.
+        const repeated = exercise.questions.filter(
+          (q) =>
+            q.question.trim().split(/\s+/u).length >= 6 &&
+            previousStems.some((stem) => listeningSimilarity(q.question, stem) > 0.7),
+        );
+        if (previousStems.length && repeated.length * 2 >= exercise.questions.length)
+          throw new Error(
+            `Cet exercice répète une pratique récente : ${repeated.length} questions sur ${exercise.questions.length} reprennent presque mot pour mot une version précédente. Créez de nouvelles phrases et situations sur le même objectif.`,
+          );
+      }
       return exercise;
     };
     const exercise = input.response
       ? await validateFreshExercise(parseGeneratedJson(input.response))
+      : activity.skill === "grammar" && (!activity.requestedFormat || activity.requestedFormat === "interactive")
+        ? await generateGrammarActivity(
+            sourcedPrompt,
+            activity,
+            async (p, phase) => {
+              updateActivityPreparation(input.requestId, { stage: phase });
+              if (generator) return generator(p);
+              const callDeadline = AbortSignal.timeout(90000);
+              try {
+                return await generate(input.provider, p, {
+                  task: "grammar-exercise",
+                  signal: AbortSignal.any([grammarDeadline, callDeadline]),
+                });
+              } catch (error) {
+                if (grammarDeadline.aborted || callDeadline.aborted)
+                  throw new Error("Le service IA met trop de temps à répondre. La préparation a été arrêtée pour éviter une attente prolongée. Réessayez depuis l’activité.");
+                throw error;
+              }
+            },
+            (value) => validateFreshExercise(value, true),
+          )
       : await generateActivityJson(
           sourcedPrompt,
           activity,

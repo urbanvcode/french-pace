@@ -28,7 +28,8 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
     await expect(page.getByRole("group", { name: "Filtrer : Catégorie", exact: true })).toBeVisible();
     await controls.click();
     await expect(page.getByRole("group", { name: "Filtrer : Catégorie", exact: true })).not.toBeVisible();
-    await page.getByRole("button", { name: "Vue en liste", exact: true }).click();
+    // The list switch left the toolbar in 1.7.5; the table stays reachable by URL.
+    await page.goto(`/vocabulary?mode=dictionary&q=${prefix}&layout=table`);
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByRole("button", { name: "Trier par Mot", exact: true }).click();
     await expect(page.locator("tbody tr").first()).toContainText(`${prefix}-00`);
@@ -39,6 +40,9 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
     expect((await page.locator("tbody tr").first().boundingBox())!.height).toBeLessThanOrEqual(48);
 
     await controls.click();
+    // Filters show one category at a time; choose it before its tiles.
+    const pick = (name: string) => page.getByRole("button", { name: `Choisir le filtre ${name}`, exact: true }).click();
+    await pick("Niveau");
     const levels = page.getByRole("group", {name:"Filtrer : Niveau",exact:true});
     await levels.getByRole("button", {name:"B1",exact:true}).click();
     await levels.getByRole("button", {name:"B2",exact:true}).click();
@@ -46,9 +50,11 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
     await expect(levels.getByRole("button", {name:"B2",exact:true})).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/level=B1%2CB2/);
     await expect(page.locator("tbody tr")).toHaveCount(36);
+    await pick("Catégorie");
     const categories = page.getByRole("group", {name:"Filtrer : Catégorie",exact:true});
     await categories.getByRole("button", {name:/^Noms/}).click();
     await categories.getByRole("button", {name:/^Verbes/}).click();
+    await pick("Niveau");
     await levels.getByRole("button", {name:"B1",exact:true}).click();
     await expect(page).toHaveURL(/pos=nom%2Cverbe/);
     await page.setViewportSize({width:1440,height:1000});

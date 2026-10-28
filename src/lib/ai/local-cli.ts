@@ -1,9 +1,14 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { codexReasoningFor, type GenerationTask, type CodexReasoning } from "./generation-policy";
+import {
+  codexReasoningFor,
+  type GenerationTask,
+  type CodexReasoning,
+} from "./generation-policy";
 export type LocalProvider = "gemini-cli" | "codex-cli";
 // Resolve official entrypoints without invoking a shell or reading authentication files.
 export function cliEntrypoint(provider: LocalProvider) {
@@ -50,11 +55,16 @@ export function cliEntrypoint(provider: LocalProvider) {
   return candidates.find((p) => existsSync(p)) || null;
 }
 function codexModelFor() {
-  if (process.env.FRENCHPREP_CODEX_MODEL) return process.env.FRENCHPREP_CODEX_MODEL;
+  if (process.env.FRENCHPREP_CODEX_MODEL)
+    return process.env.FRENCHPREP_CODEX_MODEL;
   return "gpt-6-luna";
 }
 
-export function cliArgs(provider: LocalProvider, model = "gpt-6-luna", reasoning: CodexReasoning = codexReasoningFor()) {
+export function cliArgs(
+  provider: LocalProvider,
+  model = "gpt-6-luna",
+  reasoning: CodexReasoning = codexReasoningFor(),
+) {
   return provider === "gemini-cli"
     ? [
         "--output-format",
@@ -120,68 +130,75 @@ export function extractCliResponse(provider: LocalProvider, stdout: string) {
   if (!answer) throw new Error("Codex returned no final answer.");
   return answer;
 }
-let running = false;
-let activeChild: ChildProcessWithoutNullStreams | null = null;
-let cancelRequested = false;
-let activeProvider: string | null = null;
-let activeSince: number | null = null;
-let activeModel: string | null = null;
-let activeReasoning: CodexReasoning | null = null;
-let activeAbortController: AbortController | null = null;
-
+type LocalJob = {
+  provider: string;
+  model: string;
+  reasoning: CodexReasoning | null;
+  startedAt: number;
+  child?: ChildProcessWithoutNullStreams;
+  controller?: AbortController;
+  cancelled: boolean;
+};
+const jobs = new Set<LocalJob>();
+const tracking = new AsyncLocalStorage<{ job?: LocalJob }>();
+export function withGenerationTracking<T>(fn: () => T): T {
+  return tracking.run({}, fn);
+}
 export function localGenerationStatus() {
+  const job = tracking.getStore()?.job || [...jobs][0];
   return {
-    running,
-    provider: activeProvider,
-    model: activeModel,
-    reasoning: activeReasoning,
-    startedAt: activeSince,
+    running: jobs.size > 0,
+    provider: job?.provider ?? null,
+    model: job?.model ?? null,
+    reasoning: job?.reasoning ?? null,
+    startedAt: job?.startedAt ?? null,
+    activeCount: jobs.size,
   };
 }
-
 export function startJob(
   provider: string,
   model: string,
-  abortController?: AbortController,
+  controller?: AbortController,
   reasoning?: CodexReasoning,
 ) {
-  running = true;
-  cancelRequested = false;
-  activeProvider = provider;
-  activeSince = Date.now();
-  activeModel = model;
-  activeReasoning = reasoning || null;
-  activeAbortController = abortController || null;
+  const job: LocalJob = {
+    provider,
+    model,
+    controller,
+    reasoning: reasoning || null,
+    startedAt: Date.now(),
+    cancelled: false,
+  };
+  jobs.add(job);
+  const scope = tracking.getStore();
+  if (scope) scope.job = job;
+  return job;
 }
-
-export function endJob() {
-  activeChild = null;
-  cancelRequested = false;
-  running = false;
-  activeProvider = null;
-  activeSince = null;
-  activeModel = null;
-  activeReasoning = null;
-  activeAbortController = null;
+export function endJob(job: LocalJob) {
+  jobs.delete(job);
 }
-
 export function cancelLocalGeneration() {
-  cancelRequested = true;
   let cancelled = false;
-  if (activeChild) {
-    activeChild.kill();
-    cancelled = true;
-  }
-  if (activeAbortController) {
-    activeAbortController.abort();
-    cancelled = true;
+  for (const job of jobs) {
+    job.cancelled = true;
+    if (job.child) {
+      job.child.kill();
+      cancelled = true;
+    }
+    if (job.controller) {
+      job.controller.abort();
+      cancelled = true;
+    }
   }
   return cancelled;
 }
-export async function generateWithCli(provider: LocalProvider, prompt: string, task?: GenerationTask, signal?: AbortSignal) {
+export async function generateWithCli(
+  provider: LocalProvider,
+  prompt: string,
+  task?: GenerationTask,
+  signal?: AbortSignal,
+) {
   if (signal?.aborted) throw new Error("Génération annulée.");
-  if (running)
-    throw new Error("Another local account request is running. Please wait.");
   const entry = cliEntrypoint(provider);
   if (!entry)
     throw new Error(
@@ -191,8 +208,14 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
     throw new Error(
       "Use the CLI JavaScript entrypoint or native executable path, not a shell wrapper.",
     );
-  const reasoning = provider === "codex-cli" ? codexReasoningFor(task) : undefined;
-  startJob(provider, provider === "codex-cli" ? codexModelFor() : "Gemini CLI", undefined, reasoning);
+  const reasoning =
+    provider === "codex-cli" ? codexReasoningFor(task) : undefined;
+  const job = startJob(
+    provider,
+    provider === "codex-cli" ? codexModelFor() : "Gemini CLI",
+    undefined,
+    reasoning,
+  );
   let work: string | undefined;
   try {
     work = await mkdtemp(path.join(tmpdir(), "frenchprep-ai-"));
@@ -234,10 +257,13 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
       );
       env.GEMINI_CLI_SYSTEM_SETTINGS_PATH = settings;
     }
-    const args = cliArgs(provider, activeModel || undefined, reasoning);
+    const args = cliArgs(provider, job.model, reasoning);
     const isJs = /\.[cm]?js$/i.test(entry);
     const stdout = await new Promise<string>((resolve, reject) => {
-      if (signal?.aborted) { reject(new Error("Génération annulée.")); return; }
+      if (signal?.aborted || job.cancelled) {
+        reject(new Error("Génération annulée."));
+        return;
+      }
       const child = spawn(
         isJs ? process.execPath : entry,
         isJs ? [entry, ...args] : args,
@@ -249,10 +275,13 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
           stdio: ["pipe", "pipe", "pipe"],
         },
       );
-      activeChild = child;
+      job.child = child;
       let output = "";
       let settled = false;
-      const abort = () => { child.kill(); finish(new Error("Génération annulée.")); };
+      const abort = () => {
+        child.kill();
+        finish(new Error("Génération annulée."));
+      };
       const finish = (error?: Error) => {
         if (settled) return;
         settled = true;
@@ -287,7 +316,7 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
         ),
       );
       child.on("close", (code) => {
-        if (cancelRequested) {
+        if (job.cancelled) {
           return finish(new Error("Local AI request was cancelled."));
         }
         if (code === 0) {
@@ -298,7 +327,10 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
             try {
               const event = JSON.parse(line);
               const msg = event.error?.message || event.message;
-              if (msg && (event.type === "turn.failed" || event.type === "error")) {
+              if (
+                msg &&
+                (event.type === "turn.failed" || event.type === "error")
+              ) {
                 return finish(new Error(msg));
               }
             } catch {}
@@ -315,7 +347,7 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
     });
     return extractCliResponse(provider, stdout);
   } finally {
-    endJob();
+    endJob(job);
     if (work)
       // Windows can keep the CLI working directory locked briefly after the
       // child exits. Cleanup must never discard a valid model response.

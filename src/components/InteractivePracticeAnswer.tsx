@@ -126,6 +126,7 @@ export default function InteractivePracticeAnswer({
         />
       ) : question.responseType === "tiles" ? (
         <>
+          <div className={styles.tileHeading}><span>VOTRE PHRASE</span><span>{selected.length} / {tokens.length}</span></div>
           <div className={styles.sentence} aria-label="Votre phrase">
             {correction?.expectedAnswer ? (
               value ? (
@@ -155,6 +156,7 @@ export default function InteractivePracticeAnswer({
               </span>
             )}
           </div>
+          <div className={styles.tileHeading}><span>MOTS DISPONIBLES</span></div>
           <div className={styles.tiles}>
             {tokens.map((token, index) => (
               <button

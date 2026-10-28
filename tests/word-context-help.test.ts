@@ -92,6 +92,24 @@ test("sentence explanations persist, reuse across providers and coalesce concurr
       wordContextHelp("y", "Il y va.", "manual", "invalid JSON", generate),
     );
     assert.equal(await cachedContextHelp("y", "Il y va."), null);
+    const revised = {
+      ...help,
+      explanation: "Le moyen d’économiser est d’acheter en ligne.",
+    };
+    const forced = await wordContextHelp(
+      "achetant",
+      sentence,
+      "gemini",
+      undefined,
+      async () => {
+        calls++;
+        return JSON.stringify(revised);
+      },
+      true,
+    );
+    assert.ok("cached" in forced && !forced.cached);
+    assert.equal(calls, 2);
+    assert.deepEqual(await cachedContextHelp("achetant", sentence), revised);
   } finally {
     await db.$disconnect();
     delete process.env.FRENCHPREP_TEST_DATABASE_URL;

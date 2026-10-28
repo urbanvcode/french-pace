@@ -2,6 +2,146 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+34 — 2026-10-28
+
+- Regenerating a listening activity no longer gives up when quality control only asks for a missing question: the repair now adds that question instead of rewriting the whole dialogue.
+- Spread correct answers across A–D for listening and interactive multiple-choice questions, as reading quizzes already did.
+- Reject a new version of a practice when half or more of its questions repeat a recent version almost word for word.
+
+## 1.7.6+33 — 2026-10-28
+
+- Keep word hovers local: use saved dictionary meanings, grammatical analysis and saved sentence explanations without automatically requesting AI.
+- Add an explicit “Vérifier le sens dans cette phrase” word action that forces a fresh AI check and saves the explanation for subsequent hovers.
+- Allow adding a word for study when several saved dictionary senses exist, preserving its sentence context for card preparation.
+
+## 1.7.6+32 — 2026-10-28
+
+- Restore dictionary opening when clicking individual words in matching cards; card padding and badges still pair answers, and dragging still moves right-hand options.
+
+## 1.7.6+31 — 2026-10-28
+
+- Restore word hover on matching clues and options without intercepting pairing clicks; keep the left clues fixed and let right-hand words drag between rows or onto clues.
+
+## 1.7.6+30 — 2026-10-28
+
+- Let matching cards move within either column to line up with their partner, alongside cross-column dragging and click-to-pair.
+
+## 1.7.6+29 — 2026-10-28
+
+- Give vocabulary matching, word-choice and sentence-building questions compact format-specific headings, with separate scenarios, instructions and sentence blanks; lay out short word choices in two columns.
+- Align matching clues and word cards on shared rows with column labels and drag handles; allow drag-and-drop in either direction alongside clicking, with clear drop-target feedback and reassignment.
+
+## 1.7.6+28 — 2026-10-28
+
+- Automatically explain ambiguous or missing hover meanings using the full sentence, with cached contextual definitions instead of asking students to choose a dictionary sense.
+
+## 1.7.6+27 — 2026-10-28
+
+- Bring answer correction and progress saving into the new creation-screen design, with shared animated sparkles, a soft halo, concise status copy and elapsed time instead of the old spinner and moving bar.
+
+## 1.7.6+26 — 2026-10-28
+
+- Recognize past participles in compound verb forms across auxiliary tenses, negation and intervening adverbs, so contextual word lookups show rendre for “n’avaient pas encore rendu” while preserving noun uses of rendu.
+
+## 1.7.6+25 — 2026-10-28
+
+- Remove the fixed eight-job cap from AI dispatch and concurrency settings; use the chosen positive count for both vocabulary preparation and shared provider calls, including imported-audio transcription.
+- Prepare independent background activities concurrently using the same setting, while waiting for any activity they explicitly depend on.
+- Display interpretation questions as a speaker label, a separate quoted sentence and a question underneath, without stray quotation marks.
+
+## 1.7.6+24 — 2026-10-28
+
+- Make vocabulary-card preparation honor the configured concurrency instead of processing only one card at a time.
+
+## 1.7.6+23 — 2026-10-28
+
+- Split grammatical elisions into separate hover and dictionary targets (j’ → je and avais, c’ → ce and est, and other standard elisions), preserving sentence typography, karaoke timing and lexical expressions such as aujourd’hui.
+
+## 1.7.6+22 — 2026-10-28
+
+- Separate grammar instructions from the exercise sentence with a clear type hierarchy, neutral source surface and visible blanks; highlight correction targets and avoid claiming a highlight when none exists.
+- Ask new grammar questions for explicit instruction, source text and correction-target fields while formatting saved questions without regeneration.
+
+## 1.7.6+21 — 2026-10-28
+
+- Prepare short grammar activities with one author and one independent editor that corrects and solves all six questions, replacing the repeated full-exercise rejection cycle; allow only one final repair and bound provider wait time.
+- Use medium reasoning specifically for short grammar exercises, keeping other task settings unchanged.
+- Require two form choices, two meaning questions and two targeted corrections, with explicit construction constraints and distinct interpretations instead of ambiguous tense alternatives or answer-copying shortcuts.
+- Distribute grammar answer positions in code, keeping options, translations and explanations aligned so the correct answer cannot always appear first.
+
+## 1.7.6+20 — 2026-10-28
+
+- Route options-only editorial feedback by question ID to local question repair, and distinguish completed events from ongoing actions when generating past-tense contrasts.
+
+## 1.7.6+19 — 2026-10-28
+
+- Repair flagged grammar questions locally, updating prompts, options, answer keys and explanations together; retain grammar difficulty rules and explicitly resolve copied answers and ambiguous past-tense choices.
+
+## 1.7.6+18 — 2026-10-28
+
+- Redesign activity creation with the shared animated generation sparkles, a soft halo, centred status, compact progress steps and elapsed time, with reduced-motion support.
+
+## 1.7.6+17 — 2026-10-28
+
+- Make new grammar activities require contextual decisions between plausible competing forms, rejecting matching and word assembly shortcuts instead of forcing widget variety; review questions for answer leakage and CECR difficulty.
+
+## 1.7.6+16 — 2026-10-28
+
+- Place the sidebar close handle outside its right edge as a small attached tab, clear of navigation items.
+
+## 1.7.6+15 — 2026-10-28
+
+- Anchor the sidebar close handle to its own right edge so embedded lesson previews do not place it at the far edge of the frame.
+
+## 1.7.6+14 — 2026-10-28
+
+- Replace the sidebar header close icon with a matching slim handle on the sidebar’s right edge.
+
+## 1.7.6+13 — 2026-10-28
+
+- Replace the prominent navigation opener with a slim fixed left-edge handle; click or swipe right from the edge to reopen the sidebar at any scroll position.
+
+## 1.7.6+12 — 2026-10-28
+
+- Add more space between grammar reference level labels and the right edge of the row highlight.
+
+## 1.7.6+11 — 2026-10-28
+
+- Clearly highlight the full grammar reference row on hover and keyboard focus, and give the collapsible reference heading visible interaction feedback.
+
+## 1.7.6+10 — 2026-10-28
+
+- Keep grammar reference choices in one compact, initially collapsed section; toggle the whole header to show or hide saved lessons, and collapse it when opening a lesson.
+
+## 1.7.6+9 — 2026-10-28
+
+- Match activity references using saved grammar topic metadata and descriptive lesson titles; open Studio references with their public lesson ID.
+
+## 1.7.6+8 — 2026-10-28
+
+- Recognize saved Studio grammar lessons as activity references and open them directly; send missing references to the current grammar page instead of the old lesson history.
+
+## 1.7.6+7 — 2026-10-28
+
+- Run up to three AI requests simultaneously by default, adjustable from one to eight in IA et connexions; each generation keeps its own progress and stop control.
+
+## 1.7.6+6 — 2026-10-28
+
+- Teach Construction in order: the formulas with their examples first, then the full conjugation tables that apply them.
+- Show each speaker's initial in Situation dialogues, with one consistent colour per speaker.
+- Add a colour legend to each lesson screen that highlights words, naming what every colour means.
+- Show the lesson's recognition question and transformation directly in À vous: choose an option for its specific feedback, or transform mentally and reveal a model answer, without typing.
+- Explain failed generations in plain language with a resume-friendly retry, keeping the technical detail behind « Détail technique ».
+- Ask new lessons for three or four real uses, including the most frequent everyday contexts (such as reported speech and « si j’avais su » for the plus-que-parfait), with concrete spoken and written differences.
+- Keep the same breakdown labels across the three worked examples and explain each fragment once.
+- Keep look-alike forms that are not the target (such as « était fermée ») out of lessons unless they are taught as a trap.
+- Cut over-long display lists and repair invented key-idea identifiers instead of failing the lesson.
+- Keep only the learner's faulty sentence in a trap when the AI adds an instruction or arrow around it, and ask for a clean sentence otherwise.
+- Accept a trap explanation that does not quote the forms when the correction changes a single word; several changes must each be explained.
+- Drop a display label's concept tag (diagram nodes, observations, formulas, comparisons) when it names no lesson concept, instead of failing the lesson; highlights in sentences stay strict.
+- Treat empty optional sections sent as null as absent, so a pronoun lesson no longer fails on « conjugation: null ».
+- Drop a worked-example fragment that cannot be located after its repair when the example keeps two others, instead of failing the lesson.
+
 ## 1.7.6+5 — 2026-10-28
 
 - Add the exit check to exam days with a short simulation, such as the 12-minute oral, so no language block runs past an hour.
@@ -13,6 +153,14 @@ Published changes, grouped around what they make possible. Expand the developmen
 
 - Give generations you start priority over background activity preparation and serve the rest in arrival order, so a long lesson generation no longer waits indefinitely behind a stream of background jobs.
 - Keep a Codex answer when the connection briefly reconnects during a long generation, and show Codex's actual reason when a request really fails instead of a generic login and limits message.
+- Show full conjugation tables in tense and mood lessons, built from the French dictionary rather than written by the AI, with every person, avoir and être verbs side by side, marked agreement and highlighted endings.
+- Leave conjugation tables out of pronoun, agreement and sentence-structure lessons.
+- Focus the grammar introduction on a short definition, one timeline or diagram, two to four key ideas, prerequisites to revise and the goals, instead of repeating every rule.
+- Remove the repeated objective box from the Situation screen and show the formation note in Construction instead of hiding it.
+- Resume a retried lesson from its last accepted step instead of starting over; only the step that was rejected is generated again.
+- Accept a near or combined concept name on display labels (for example « Repère passé » or « A + B ») instead of failing the lesson, and leave timeline events without a concept when none fits.
+- Reject traps whose « before » is an instruction, and require each trap explanation to cover every change it corrects.
+- Fix conjugation tables for forms shared by several persons or moods (finis, finissent), pronominal verbs (ils s’étaient), invariable participles (été, pu) and stray dictionary entries.
 - Save a Studio lesson that passed every structural check even when the final teaching review still suggests improvements, keeping those remarks with the lesson instead of discarding the whole generation.
 - Accept a Studio concept cited by its plan label (for example « L’auxiliaire à l’imparfait ») by mapping it to the plan identifier instead of failing the lesson.
 - Ask for the complete Studio lesson again when the first draft is unreadable JSON, instead of a partial correction that failed with missing title, identifier and category.

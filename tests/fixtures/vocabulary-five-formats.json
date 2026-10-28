@@ -1,0 +1,86 @@
+[
+  {
+    "id": "rappel_logement",
+    "question": "Associez chaque situation à l’expression qui convient.",
+    "responseType": "matching",
+    "practiceFormat": "matching",
+    "options": [],
+    "matchLeft": [
+      "Le document écrit qui précise les conditions de location, à lire avant de signer.",
+      "La somme versée chaque mois pour occuper l’appartement, distincte des frais de l’immeuble.",
+      "Les frais ajoutés au paiement du logement, qui peuvent couvrir l’entretien des parties communes."
+    ],
+    "matchRight": [
+      "les charges",
+      "un loyer",
+      "un bail"
+    ],
+    "matchLeftLanguage": "fr",
+    "matchRightLanguage": "fr"
+  },
+  {
+    "id": "rappel_environnement",
+    "question": "Nadia déballe ses cartons, s’interroge sur les espèces présentes dans le parc voisin et choisit une énergie pour son logement. Reliez chaque indice au mot adapté.",
+    "responseType": "matching",
+    "practiceFormat": "matching",
+    "options": [],
+    "matchLeft": [
+      "Les objets dont on se débarrasse après avoir déballé les cartons et rangé le logement.",
+      "La variété des espèces animales et végétales présentes dans un milieu, par exemple un quartier avec des espaces verts.",
+      "Adjectif qui décrit une ressource ou une énergie pouvant se renouveler naturellement."
+    ],
+    "matchRight": [
+      "renouvelable",
+      "la biodiversité",
+      "les déchets"
+    ],
+    "matchLeftLanguage": "fr",
+    "matchRightLanguage": "fr"
+  },
+  {
+    "id": "rappel_deplacements",
+    "question": "Karim prépare ses déplacements depuis son nouvel appartement. Reliez chaque indice au mot qui décrit le mieux son itinéraire, son effet sur l’air ou la voie réservée aux vélos.",
+    "responseType": "matching",
+    "practiceFormat": "matching",
+    "options": [],
+    "matchLeft": [
+      "La distance parcourue ou le déplacement entre le nouvel appartement et le bureau.",
+      "Les gaz polluants rejetés dans l’air par un véhicule pendant son fonctionnement.",
+      "Une voie aménagée pour que les personnes à vélo puissent circuler en sécurité."
+    ],
+    "matchRight": [
+      "une piste cyclable",
+      "les émissions",
+      "un trajet"
+    ],
+    "matchLeftLanguage": "fr",
+    "matchRightLanguage": "fr"
+  },
+  {
+    "id": "choix_emissions",
+    "question": "Le devis du déménagement indique le prix du camion et des cartons. Pour comparer le bus et la voiture selon leur effet sur l’air, Karim regarde la quantité de gaz polluants rejetés. Il compare ___.",
+    "responseType": "choice",
+    "practiceFormat": "choice",
+    "options": [
+      "les émissions",
+      "les dépenses",
+      "les réparations",
+      "les réservations"
+    ]
+  },
+  {
+    "id": "phrase_renouvelable",
+    "question": "Remettez les étiquettes dans l’ordre pour indiquer que l’électricité du nouvel appartement peut se renouveler naturellement.",
+    "responseType": "tiles",
+    "practiceFormat": "sentence_builder",
+    "options": [],
+    "tokens": [
+      "nouvel",
+      "renouvelable.",
+      "est",
+      "du",
+      "appartement",
+      "L’électricité"
+    ]
+  }
+]

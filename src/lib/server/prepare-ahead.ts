@@ -1,3 +1,4 @@
+import { queueSettings } from "@/lib/ai/request-queue";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Provider } from "@/lib/ai/client";
@@ -60,7 +61,7 @@ export async function activitiesToPrepare(today = localDate()) {
 }
 
 /**
- * Prepares upcoming activities one at a time so a learner opening them finds
+ * Prepares independent activities up to the configured limit so a learner finds
  * content immediately. Only one run exists at a time; later calls join it.
  */
 export function prepareUpcomingActivities(
@@ -74,7 +75,11 @@ export function prepareUpcomingActivities(
     try {
       const { scheduleId, activityIds } = await activitiesToPrepare();
       if (!scheduleId) return report;
-      for (const activityId of activityIds) {
+      const days = await db.scheduleDay.findMany({ where: { scheduleId } });
+      const activities = days.flatMap(activitiesFor);
+      const waiting = new Set(activityIds);
+      const active = new Map<string, Promise<void>>();
+      const prepare = async (activityId: string) => {
         try {
           await generateActivityAttempt(
             { scheduleId, activityId, requestId: `${PREPARED_REQUEST_PREFIX}${randomUUID()}`, provider },
@@ -87,7 +92,23 @@ export function prepareUpcomingActivities(
             error: error instanceof Error ? error.message : String(error),
           });
         }
+      };
+      while (waiting.size || active.size) {
+        const config = await queueSettings();
+        if (config.paused) { report.skipped.push(...waiting); break; }
+        for (const activityId of waiting) {
+          if (active.size >= config.maxConcurrent) break;
+          const dependencies = activities.find((a) => a.id === activityId)?.brief?.sourceActivityIds || [];
+          if (dependencies.some((id) => id !== activityId && (waiting.has(id) || active.has(id)))) continue;
+          waiting.delete(activityId);
+          const task = prepare(activityId).finally(() => active.delete(activityId));
+          active.set(activityId, task);
+        }
+        if (!active.size) { report.skipped.push(...waiting); break; }
+        await Promise.race(active.values());
       }
+      await Promise.all(active.values());
+
       return report;
     } finally {
       running = null;

@@ -279,3 +279,45 @@ test("activity generation stops on provider failures without consuming semantic-
   );
   assert.equal(calls, 1);
 });
+
+
+test("grammar editorial repairs replace only flagged questions and keep decision rules", async () => {
+  const activity = { id: "grammar-recall", skill: "grammar", title: "Le plus-que-parfait", minutes: 10 };
+  const issue = "editorialQuality : questions[id=etapes-demenagement].question et options : la question donne déjà les événements dans l’ordre attendu ; questions[id=depart-camion].question et options : deux temps sont défendables";
+  const prompt = activityRepairPrompt(activity, issue, "draft", "original constraints");
+  assert.match(prompt, /RÉPARATION CIBLÉE DES QUESTIONS/);
+  assert.match(prompt, /changer ensemble l’énoncé, les options, correctIndex et l’explication/);
+  assert.match(prompt, /même verbe/);
+  assert.doesNotMatch(prompt, /Le défaut porte sur le contenu et son organisation/);
+  let calls = 0;
+  const result = await generateActivityJson("original", activity, async () => JSON.stringify({ repaired: ++calls > 1 }), (value) => {
+    const draft = value as { repaired: boolean };
+    if (!draft.repaired) throw new Error(issue);
+    return draft;
+  });
+  assert.equal(result.repaired, true);
+  assert.equal(calls, 2);
+});
+
+
+test("options-only feedback with a question id gets a coherent local replacement", () => {
+  const activity = { id: "past", skill: "grammar", title: "Le plus-que-parfait", minutes: 10 };
+  for (const path of ["questions[id=chronologie-cartons].options", "questions[2].options", "questions[id=chronologie-cartons].explanation"]) {
+    const prompt = activityRepairPrompt(activity, `editorialQuality : ${path} : l’imparfait reste compatible avec les faits ; remplacez cette option.`, "draft", "original");
+    assert.match(prompt, /RÉPARATION CIBLÉE DES QUESTIONS/);
+    assert.match(prompt, /changer ensemble l’énoncé, les options, correctIndex et l’explication/);
+    assert.doesNotMatch(prompt, /Le défaut porte sur le contenu et son organisation/);
+    assert.match(prompt, /action en cours/);
+  }
+});
+
+test("a missionFit-only listening rejection adds the missing question instead of rewriting the scenario", () => {
+  const prompt = activityRepairPrompt(
+    listeningActivity,
+    "Contrôle qualité de l’écoute (missionFit) : « un bail » n’est évoqué que dans la réplique 3 et aucune question ne vérifie que l’élève l’a repéré. Ajoutez une question du quiz portant sur le document signé en juin.",
+    "draft",
+    "original constraints",
+  );
+  assert.match(prompt, /Remplace les questions signalées/);
+  assert.doesNotMatch(prompt, /reconstruis le scénario|CONTEXTE INITIAL/);
+});

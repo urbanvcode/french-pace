@@ -18,6 +18,7 @@ export default function ActivityBrief({
   onResource,
   onHelp,
   vocabularySeries,
+  grammarReference,
 }: {
   activity: Activity;
   instructions: string;
@@ -28,6 +29,7 @@ export default function ActivityBrief({
   onResource: () => void;
   onHelp: () => void;
   vocabularySeries?: ReactNode;
+  grammarReference?: ReactNode;
 }) {
   const brief = instructionsWithDocument(instructions);
   const [documentHidden, setDocumentHidden] = useState(false);
@@ -97,7 +99,7 @@ export default function ActivityBrief({
               </span>
             ))}
           </div>
-          {vocabularySeries || (resource && (
+          {vocabularySeries || grammarReference || (resource && (
             <div className={s.resourceRow}>
               <BookOpen size={18} />
               <div>

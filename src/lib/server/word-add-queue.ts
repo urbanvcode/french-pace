@@ -243,15 +243,20 @@ export function runWordAddQueue(
 ) {
   if (running) return running;
   running = (async () => {
+    const pending = new Set<Promise<void>>();
     while (true) {
-      if ((await queueSettings()).paused) break;
+      const config = await queueSettings();
+      if (config.paused) break;
       const claimed = await db.$transaction(async (tx) => {
-        const active = await tx.practiceSession.findFirst({
+        const activeJobs = await tx.practiceSession.findMany({
           where: { kind, status: "processing" },
         });
-        if (active) {
-          if ((metadata(active.metaJson).startedAt || 0) + leaseMs > Date.now())
-            return null;
+        let activeCount = 0;
+        for (const active of activeJobs) {
+          if ((metadata(active.metaJson).startedAt || 0) + leaseMs > Date.now()) {
+            activeCount++;
+            continue;
+          }
           await tx.practiceSession.update({
             where: { id: active.id },
             data: {
@@ -263,6 +268,7 @@ export function runWordAddQueue(
             },
           });
         }
+        if (activeCount >= config.maxConcurrent) return null;
         const next = await tx.practiceSession.findFirst({
           where: {
             kind,
@@ -281,7 +287,11 @@ export function runWordAddQueue(
         });
         return claim.count ? next : null;
       });
-      if (!claimed) break;
+      if (!claimed) {
+        if (!pending.size) break;
+        await Promise.race(pending);
+        continue;
+      }
       const claimMeta = (
         await db.practiceSession.findUniqueOrThrow({
           where: { id: claimed.id },
@@ -339,8 +349,10 @@ export function runWordAddQueue(
         releaseWord.delete(claimed.id);
       });
       wordTasks.set(claimed.id, task);
-      await Promise.race([task, detached]);
+      const settled = Promise.race([task, detached]).finally(() => pending.delete(settled));
+      pending.add(settled);
     }
+    await Promise.all(pending);
   })().finally(() => {
     running = null;
   });

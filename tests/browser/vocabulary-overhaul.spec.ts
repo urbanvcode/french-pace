@@ -163,6 +163,11 @@ test("family browsing keeps the original tile and only an explicit save adds the
   await expect(
     dialog.getByRole("heading", { name: "Synonymes", exact: true }),
   ).toBeVisible();
+  // Relations are browsed one section at a time.
+  await dialog
+    .getByRole("navigation", { name: "Catégories de relations" })
+    .getByRole("button", { name: "Antonymes", exact: true })
+    .click();
   await expect(
     dialog.getByRole("heading", { name: "Antonymes", exact: true }),
   ).toBeVisible();

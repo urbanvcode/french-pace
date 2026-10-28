@@ -44,6 +44,7 @@ import { vocabularySearchKey } from "@/lib/vocabulary-search";
 import { VOCABULARY_HEADWORD_INSTRUCTION } from "@/lib/vocabulary-headword";
 import { withoutArticle } from "@/lib/lexical-match";
 import { contextualPartOfSpeech } from "@/lib/lexical-context";
+import { cachedContextHelp } from "@/lib/server/word-context-help";
 const resultSchema = z.object({
   didYouMean: z.string().trim().max(100).nullable(),
   word: wordDetailsSchema,
@@ -279,9 +280,9 @@ export async function GET(request: Request) {
       "",
     );
     const analyses = await analyzeFrenchForm(formQuery);
-  const requestedPartOfSpeech =
-    new URL(request.url).searchParams.get("partOfSpeech") ||
-    (await contextualPartOfSpeech(query, context));
+    const requestedPartOfSpeech =
+      new URL(request.url).searchParams.get("partOfSpeech") ||
+      (await contextualPartOfSpeech(query, context));
     const contextualVerb =
       !requestedPartOfSpeech || requestedPartOfSpeech === "verbe"
         ? await contextualFrenchVerb(query, context)
@@ -385,6 +386,7 @@ export async function GET(request: Request) {
     }
     return Response.json({
       matches: matches.length > 1 ? matches : [],
+      contextHelp: context ? await cachedContextHelp(query, context) : null,
       contextualWord: contextualWord
         ? {
             french: contextualWord.french,

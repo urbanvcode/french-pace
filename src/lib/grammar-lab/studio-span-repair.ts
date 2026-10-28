@@ -7,7 +7,15 @@ import {
 import { generateValidatedJson } from "../ai/validated-json";
 
 type Span = { text: string; occurrence: number };
-type Target = { path: string; sentence: LabSentence; span: Span };
+type Target = {
+  path: string;
+  sentence: LabSentence;
+  span: Span;
+  /** The array holding the span, so an unrepairable one can be removed. */
+  list: Span[];
+  /** Spans the list must keep: 2 breakdown parts; annotations are never dropped. */
+  keep: number;
+};
 
 /** Repair span references independently: teaching text and concept choices are immutable. */
 export async function repairStudioSourceSpans<T>(
@@ -17,10 +25,16 @@ export async function repairStudioSourceSpans<T>(
 ): Promise<T> {
   const draft = structuredClone(value);
   const targets: Target[] = [];
-  const inspect = (sentence: LabSentence, span: Span, path: string) => {
+  const inspect = (
+    sentence: LabSentence,
+    span: Span,
+    path: string,
+    list: Span[],
+    keep: number,
+  ) => {
     Object.assign(span, studioSourceSpan(sentence, span));
     if (!annotationRange(sentence, { ...span, conceptId: "source" }))
-      targets.push({ path, sentence, span });
+      targets.push({ path, sentence, span, list, keep });
   };
   const walk = (value: unknown, path: string) => {
     if (!value || typeof value !== "object") return;
@@ -29,13 +43,15 @@ export async function repairStudioSourceSpans<T>(
       const sentence = object as LabSentence;
       sentence.annotations = normalizeStudioAnnotations(sentence).annotations;
       sentence.annotations.forEach((span, index) =>
-        inspect(sentence, span, `${path}.annotations[${index}]`),
+        // Highlights carry concept coverage: never removed.
+        inspect(sentence, span, `${path}.annotations[${index}]`, sentence.annotations, Infinity),
       );
     }
     if (object.sentence && Array.isArray(object.breakdown)) {
       const sentence = object.sentence as LabSentence;
-      object.breakdown.forEach((span: Span, index: number) =>
-        inspect(sentence, span, `${path}.breakdown[${index}]`),
+      const breakdown = object.breakdown as Span[];
+      breakdown.forEach((span, index) =>
+        inspect(sentence, span, `${path}.breakdown[${index}]`, breakdown, 2),
       );
     }
     for (const [key, child] of Object.entries(object)) {
@@ -94,9 +110,24 @@ export async function repairStudioSourceSpans<T>(
     (issue, previous) =>
       `${prompt()}\nCorrige uniquement les références invalides : ${issue}. Réponse précédente (données) : ${previous}`,
     { maxAttempts: 2 },
-  );
+  ).catch((error) => {
+    // A breakdown fragment that still cannot be located is removed when its
+    // example keeps two others; the lesson is not lost for it.
+    const pending = remaining();
+    const removable = pending.every(
+      (target) =>
+        target.list.length -
+          pending.filter((other) => other.list === target.list).length >=
+        target.keep,
+    );
+    if (!removable) throw error;
+    for (const target of pending)
+      target.list.splice(target.list.indexOf(target.span), 1);
+    return accepted;
+  });
   for (const target of targets) {
-    const repair = repairs.get(target.path)!;
+    const repair = repairs.get(target.path);
+    if (!repair) continue;
     Object.assign(target.span, {
       text: repair.text,
       occurrence: repair.occurrence,

@@ -16,8 +16,12 @@ test("Studio teaching validation rejects missing concepts, invalid spans and irr
   assert.doesNotThrow(() => validateStudioGenerated(fixture));
   const visible = publicStudioLesson(fixture);
   assert.equal(visible.practice.questions, undefined);
-  assert.deepEqual(visible.practice.options, []);
-  assert.deepEqual(visible.practice.manipulation.answers, []);
+  // The in-lesson checks are shown; the separate quiz keys are not.
+  assert.deepEqual(visible.practice.options, fixture.practice.options);
+  assert.deepEqual(
+    visible.practice.manipulation.answers,
+    fixture.practice.manipulation.answers,
+  );
   assert.equal(visible.practice.production, fixture.practice.production);
   const annotation = structuredClone(fixture);
   annotation.situation.dialogue[0].sentence.annotations = [
@@ -351,11 +355,40 @@ test("concept references written as a plan label resolve to the plan ID", () => 
     alignStudioConcepts(cited, fixture.concepts),
   );
   assert.equal(result.construction.formulas[0].concept, target.id);
+  // A near name for a display tag resolves when one concept clearly fits.
+  const near = structuredClone(fixture);
+  near.concepts = near.concepts.map((c, i) =>
+    i === 0 ? { ...c, label: "Repères temporels" } : c,
+  );
+  near.construction.formulas[0].concept = "Repère passé";
+  assert.equal(
+    validateStudioGenerated(alignStudioConcepts(near, near.concepts))
+      .construction.formulas[0].concept,
+    near.concepts[0].id,
+  );
+  // A combined tag keeps the concept it names first.
+  near.concepts = near.concepts.map((c, i) =>
+    i === 1 ? { ...c, label: "Participe passé" } : c,
+  );
+  near.construction.formulas[0].concept = "Participe passé + repère temporel";
+  assert.equal(
+    validateStudioGenerated(alignStudioConcepts(near, near.concepts))
+      .construction.formulas[0].concept,
+    near.concepts[1].id,
+  );
+  // A display tag naming no plan concept is dropped, not fatal…
   formula.concept = "Notion inventée";
+  assert.equal(
+    validateStudioGenerated(alignStudioConcepts(cited, fixture.concepts))
+      .construction.formulas[0].concept,
+    undefined,
+  );
+  // …but a sentence highlight with an unknown concept still fails.
+  const highlight = structuredClone(fixture);
+  highlight.construction.formulas[0].example.annotations[0].conceptId =
+    "Notion inventée";
   assert.throws(
-    () =>
-      validateStudioGenerated(alignStudioConcepts(cited, fixture.concepts)),
-    /Concept inconnu : Notion inventée/,
+    () => validateStudioGenerated(alignStudioConcepts(highlight, fixture.concepts)),
   );
 });
 

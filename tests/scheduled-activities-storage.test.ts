@@ -465,6 +465,23 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       ).status,
       "in_progress",
     );
+    const studioLesson = await db.grammarLabLesson.create({
+      data: { id: "studio:g-test-plus-que-parfait", title: "Le plus-que-parfait : raconter un fait antérieur", topic: "g-test-plus-que-parfait", level: "B2" },
+    });
+    const studioRevision = await db.grammarLabRevision.create({
+      data: { lessonId: studioLesson.id, number: 1, contentJson: "{}", metadataJson: JSON.stringify({ plan: { topic: "Le plus-que-parfait" } }) },
+    });
+    await db.grammarLabLesson.update({
+      where: { id: studioLesson.id }, data: { activeRevisionId: studioRevision.id },
+    });
+    const grammarResources = await service.activityResources(schedule.id, {
+      id: "grammar-recall", skill: "grammar", title: "Rappel sans notes : le plus-que-parfait",
+      grammarTopicId: "plus-que-parfait", minutes: 10,
+    });
+    assert.equal(grammarResources.selected?.id, studioLesson.id);
+    assert.equal(grammarResources.selected?.href, "/grammar?lesson=g-test-plus-que-parfait");
+    assert.ok(grammarResources.createHref.startsWith("/grammar?"));
+    await db.grammarLabLesson.delete({ where: { id: studioLesson.id } });
     const activityWord = await db.vocabularyItem.create({
       data: { french: activity.focusItems![0], english: "renewable" },
     });

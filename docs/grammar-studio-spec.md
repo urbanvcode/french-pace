@@ -2,7 +2,7 @@
 
 Status: promoted with user approval, 26 October 2026. `/grammar` now opens the Studio. `/grammar-lab/studio` remains compatible, and original lessons and attempts remain accessible at `/grammar/legacy` and their existing detail URLs. Explicit recreation links prefill the topic and level without overwriting or automatically regenerating originals. Catalogue/custom creation, refreshed examples, saved practice series and personal-writing review are connected. A real conditionnel lesson has now been recovered from its generation checkpoints, corrected on the final two wording findings, approved by a live review through the configured Codex CLI provider, and opened with worked examples and six questions in the shared quiz on desktop/mobile. This verifies the recovered lesson; fully autonomous reliability across the catalogue still requires broader live sampling.
 
-Revision, 28 October 2026 (proposed, pending implementation): a focused introduction, Construction by grammar type with required conjugation tables for verb-form topics, presentation rules from a screen-by-screen review, generation reliability rules and a fixed set of live test topics. Sections marked « in place » are already implemented.
+Revision, 28 October 2026 (implemented in 1.7.6+4 to +6): a focused introduction, Construction by grammar type with lexicon-built conjugation tables for verb-form topics, presentation rules from a screen-by-screen review, generation reliability rules and a fixed set of live test topics. Deferred: a timeline under the Situation dialogue and a mini-timeline per Comparison row, which would add another authored structure per lesson; the relation is drawn once, in the introduction. Lessons generated before this revision keep their original layout.
 
 ## Experience
 
@@ -38,8 +38,8 @@ A conjugation table appears only when verb forms are what the lesson teaches. A 
 
 | Category | Construction shows | Conjugation table |
 |---|---|---|
-| Temps | Full table, then formulas and examples | Required |
-| Modes | Full table plus what triggers the mood (*il faut que…*, *si…*) | Required; the imperative shows only *tu/nous/vous* |
+| Temps | Formulas with examples first, then the full table that applies them | Required |
+| Modes | Formulas and what triggers the mood (*il faut que…*, *si…*), then the full table | Required; the imperative shows only *tu/nous/vous* |
 | Verbes | A table for an irregular verb's forms; verb + construction patterns (*penser à*, *parler de*) for valency topics | Only when the topic is the verb's forms |
 | Pronoms | Replacement diagram (replaced group → pronoun), placement in the sentence, order when combined | Never |
 | Accords | Agreement grid: masculine/feminine × singular/plural, sound vs spelling | Never |

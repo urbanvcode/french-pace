@@ -17,7 +17,7 @@ test("sidebar hides, reclaims space and remembers visibility without losing navi
   await expect(
     sidebar.getByRole("link", { name: "Expression orale", exact: true }),
   ).toBeVisible();
-  await sidebar
+  await page
     .getByRole("button", { name: "Masquer la barre latérale", exact: true })
     .click();
   const reopen = page.getByRole("button", {
@@ -84,4 +84,26 @@ test("mobile navigation is an overlay, dismisses with Escape and follows reduced
     // The scrim's centre sits under the open drawer; tap its visible edge.
     .click({ position: { x: 370, y: 420 } });
   await expect(reopen).toBeVisible();
+});
+
+
+test("left edge reopens navigation by dragging after scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/vocabulary");
+  await page.getByRole("button", { name: "Masquer la barre latérale", exact: true }).click();
+  await page.evaluate(() => {
+    document.body.style.minHeight = "3000px";
+    window.scrollTo(0, 1200);
+  });
+  const opener = page.getByRole("button", { name: "Afficher la barre latérale", exact: true });
+  await expect(opener).toBeVisible();
+  const box = await opener.boundingBox();
+  expect(box?.y).toBe(0);
+  expect(box?.width).toBeLessThanOrEqual(16);
+  await page.mouse.move(8, 450);
+  await page.mouse.down();
+  await page.mouse.move(100, 450, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator("html")).toHaveAttribute("data-sidebar-hidden", "false");
+  await expect(page.getByRole("complementary", { name: "Navigation principale" })).toBeVisible();
 });

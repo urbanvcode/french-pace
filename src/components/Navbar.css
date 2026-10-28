@@ -464,3 +464,81 @@ html[data-theme="dark"] body .sidebar.sidebar-modern .nav-link.active {
   background: color-mix(in srgb, var(--nav-color) 16%, var(--nav-paper)) !important;
   color: var(--nav-ink) !important;
 }
+
+/* A quiet edge target remains reachable at every scroll position. */
+html body .sidebar-reopen {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 16px;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+  touch-action: pan-y;
+}
+.sidebar-edge-grip {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: var(--paper);
+  color: var(--muted);
+  transition: width .15s, background .15s;
+}
+.sidebar-edge-grip svg { opacity: 0; }
+.sidebar-reopen:hover .sidebar-edge-grip,
+.sidebar-reopen:focus-visible .sidebar-edge-grip {
+  width: 16px;
+  background: color-mix(in srgb, var(--muted) 14%, var(--paper));
+}
+.sidebar-reopen:hover .sidebar-edge-grip svg,
+.sidebar-reopen:focus-visible .sidebar-edge-grip svg { opacity: 1; }
+html body .sidebar-reopen:focus-visible { outline: none; }
+.sidebar-reopen:focus-visible .sidebar-edge-grip { outline: 2px solid var(--muted); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-edge-grip { transition: none; }
+}
+
+/* Attach the close tab outside the rail, clear of the navigation rows. */
+html body .sidebar-edge-close {
+  position: fixed;
+  inset: 50% auto auto 248px;
+  z-index: 83;
+  width: 20px;
+  min-width: 0;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 9px 9px 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+.sidebar-edge-close[hidden] { display: none !important; }
+.sidebar-edge-close .sidebar-edge-grip {
+  box-sizing: border-box;
+  width: 20px;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  background: var(--paper);
+  color: var(--muted);
+}
+.sidebar-edge-close .sidebar-edge-grip svg { opacity: .65; }
+.sidebar-edge-close:hover .sidebar-edge-grip,
+.sidebar-edge-close:focus-visible .sidebar-edge-grip {
+  background: color-mix(in srgb, var(--muted) 14%, var(--paper));
+}
+.sidebar-edge-close:hover .sidebar-edge-grip svg,
+.sidebar-edge-close:focus-visible .sidebar-edge-grip svg { opacity: 1; }
+.sidebar-edge-close:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+@media (max-width: 780px) {
+  html body .sidebar-edge-close { left: min(280px, calc(100vw - 50px)); }
+}

@@ -48,8 +48,42 @@ export async function contextualPartOfSpeech(
       before.unshift(tokens[previous][0]);
     }
     let category: "nom" | "verbe" | "préposition" | undefined;
+    // Compound tenses: an attested past participle follows avoir/être,
+    // possibly separated by negation, clitics and adverbs. Use morphology
+    // rather than a list of auxiliary spellings so all tenses work.
+    if (
+      analyses.some(
+        (entry) =>
+          entry.partOfSpeech === "verbe" &&
+          entry.features.includes("participe") &&
+          entry.features.includes("passé"),
+      )
+    ) {
+      for (let previous = before.length - 1; previous >= 0; previous--) {
+        const token = before[previous];
+        const entries = await analyzeFrenchForm(token);
+        if (
+          entries.some(
+            (entry) =>
+              entry.partOfSpeech === "verbe" &&
+              ["avoir", "être"].includes(entry.lemma),
+          )
+        ) {
+          category = "verbe";
+          break;
+        }
+        if (
+          !verbModifiers.has(token) &&
+          !["pas", "plus", "jamais", "guère", "point", "rien"].includes(
+            token,
+          ) &&
+          !entries.some((entry) => entry.partOfSpeech === "adverbe")
+        )
+          break;
+      }
+    }
     // Subject + optional negation, pronouns or common adverbs: “tu les dépenses”.
-    for (let start = before.length - 1; start >= 0; start--) {
+    for (let start = before.length - 1; !category && start >= 0; start--) {
       if (
         subjects.has(before[start]) &&
         before.slice(start + 1).every((token) => verbModifiers.has(token))
@@ -112,8 +146,7 @@ export async function contextualPartOfSpeech(
           /^\d/u.test(after) ||
           (await analyzeFrenchForm(after)).some(
             (entry) =>
-              entry.partOfSpeech === "nom" ||
-              entry.partOfSpeech === "adverbe",
+              entry.partOfSpeech === "nom" || entry.partOfSpeech === "adverbe",
           ));
       if (objectAfterDeterminer || directObject) category = "préposition";
     }

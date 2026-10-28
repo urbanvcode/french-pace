@@ -122,3 +122,9 @@
   font: inherit;
   font-size: 15px;
 }
+
+.tileHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .1em; }
+.sentence { min-height: 88px; border-style: solid; background: color-mix(in srgb, var(--muted) 3%, var(--paper)); padding: 18px; }
+.tiles button, .sentence button { min-height: 44px; padding: 9px 15px; border-radius: 10px; font-size: 16px; font-weight: 450; box-shadow: 0 1px 2px #00000008; cursor: pointer; }
+.tiles button:hover:not(:disabled), .sentence button:hover:not(:disabled) { border-color: var(--skill, var(--muted)); background: color-mix(in srgb, var(--muted) 5%, var(--paper)); }
+.tiles button:focus-visible, .sentence button:focus-visible { outline: 2px solid var(--skill, var(--muted)); outline-offset: 2px; }
