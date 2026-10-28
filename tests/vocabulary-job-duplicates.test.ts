@@ -107,7 +107,7 @@ test(
         }),
         /conservées/,
       );
-      assert.equal(calls, 3);
+      assert.equal(calls, 5);
       const saved = await db.practiceSession.findUniqueOrThrow({
         where: { id: job.id },
       });
@@ -124,6 +124,33 @@ test(
     }
   },
 );
+
+test("replacement alternatives recover after three repeated batches without overfilling", { skip: !isolated }, async () => {
+  const job = await createCardJob("series", "gemini", [card("zz-test-alpha")], {
+    count: 2,
+    theme: "recovery test",
+    focus: "nouns",
+  });
+  let calls = 0;
+  try {
+    const result = await advanceCardJob(job.id, "gemini", undefined, async (_provider, prompt) => {
+      calls++;
+      if (calls > 1) {
+        assert.match(prompt, /exactement 4 mots/);
+        assert.match(prompt, /catégorie grammaticale demandée/);
+        assert.match(prompt, /exclusivement des noms/);
+      }
+      return JSON.stringify({ words: calls < 4
+        ? [card("zz-test-alpha")]
+        : [card("zz-test-alpha"), card("zz-test-beta"), card("zz-test-gamma"), card("zz-test-delta")] });
+    });
+    assert.equal(calls, 4);
+    assert.equal(result.preparedWords, 2);
+    assert.deepEqual(result.words?.map(word => word!.french), ["zz-test-alpha", "zz-test-beta"]);
+  } finally {
+    await db.practiceSession.delete({ where: { id: job.id } });
+  }
+});
 
 test.after(async () => {
   if (isolated) await db.$disconnect();

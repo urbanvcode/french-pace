@@ -109,7 +109,9 @@ export default function ActivityPreparationProgress({
               ? "Préparation terminée"
               : failed
                 ? "Préparation arrêtée"
-                : "Chaque étape se met à jour automatiquement."}
+                : preparation.round && preparation.maxRounds && preparation.round > 1
+                  ? `Version ${preparation.round} sur ${preparation.maxRounds} · la précédente a été corrigée après vérification.`
+                  : "Chaque étape se met à jour automatiquement."}
         </span>
       </div>
     </section>

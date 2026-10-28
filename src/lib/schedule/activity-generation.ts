@@ -65,6 +65,8 @@ ${activity.listeningPresentation && activity.listeningPresentation !== "dialogue
 BROUILLON À CORRIGER : ${JSON.stringify(draft)}`;
 }
 
+export const activityMaxRounds = 6;
+
 export function generateActivityJson<T>(
   prompt: string,
   activity: Activity,
@@ -88,7 +90,7 @@ export function generateActivityJson<T>(
         previousIssues,
       );
     },
-    { maxAttempts: 6 },
+    { maxAttempts: activityMaxRounds },
   ).catch((error: unknown) => {
     if (
       error instanceof Error &&
@@ -101,7 +103,7 @@ export function generateActivityJson<T>(
         "",
       );
       throw new Error(
-        `L’activité n’a pas pu être validée après 6 tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
+        `L’activité n’a pas pu être validée après ${activityMaxRounds} tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
       );
     }
     throw error;

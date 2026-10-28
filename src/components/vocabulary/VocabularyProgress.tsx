@@ -1,5 +1,6 @@
 "use client";
-import { LoaderCircle, CheckCircle2, PauseCircle } from "lucide-react";
+import GenerationSparkles from "@/components/GenerationSparkles";
+import { CheckCircle2, PauseCircle } from "lucide-react";
 import s from "./VocabularyProgress.module.css";
 import { vocabularyProgressPercent } from "@/lib/vocabulary-progress";
 
@@ -11,6 +12,7 @@ export default function VocabularyProgress({
   families,
   label = "Préparation de la fiche…",
   twoPhase = false,
+  embedded = false,
 }: {
   busy: boolean;
   completed?: number;
@@ -19,6 +21,7 @@ export default function VocabularyProgress({
   families?: number;
   label?: string;
   twoPhase?: boolean;
+  embedded?: boolean;
 }) {
   const determinate = total !== undefined && total > 0;
   const percent = vocabularyProgressPercent(
@@ -26,19 +29,20 @@ export default function VocabularyProgress({
     total,
     twoPhase ? words : undefined,
   );
-  const Icon = busy
-    ? LoaderCircle
-    : percent === 100
-      ? CheckCircle2
-      : PauseCircle;
+  const Icon = percent === 100 ? CheckCircle2 : PauseCircle;
   return (
-    <div className={s.panel} role="status" aria-live="polite" aria-busy={busy}>
+    <div
+      className={`${s.panel} ${embedded ? s.embedded : ""}`}
+      role="status"
+      aria-live="polite"
+      aria-busy={busy}
+    >
       <div className={s.heading}>
-        <Icon
-          size={18}
-          className={busy ? s.spinner : undefined}
-          aria-hidden="true"
-        />
+        {busy ? (
+          !embedded && <GenerationSparkles variant="task" />
+        ) : (
+          <Icon size={18} aria-hidden="true" />
+        )}
         <strong>{label}</strong>
         {percent !== undefined && <span>{percent}%</span>}
       </div>
@@ -53,12 +57,31 @@ export default function VocabularyProgress({
       >
         <i style={determinate ? { width: `${percent}%` } : undefined} />
       </div>
-      {words !== undefined && (
+      {embedded && (
+        <div className={s.stats}>
+          <div>
+            <strong>{words || 0}</strong>
+            <span>Mots préparés</span>
+          </div>
+          <div>
+            <strong>{families || 0}</strong>
+            <span>Familles</span>
+          </div>
+          <div>
+            <strong>
+              {completed}
+              <small> / {total}</small>
+            </strong>
+            <span>Fiches complètes</span>
+          </div>
+        </div>
+      )}
+      {!embedded && words !== undefined && (
         <small>
           {words} mots préparés · {families || 0} aperçus de famille
         </small>
       )}
-      {determinate && (
+      {!embedded && determinate && (
         <small>
           {completed} / {total} fiches complètes
           {busy ? " · Le lot en cours est en préparation." : ""}

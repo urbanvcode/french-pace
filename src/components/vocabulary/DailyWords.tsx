@@ -1,4 +1,5 @@
 "use client";
+import GenerationSparkles from "@/components/GenerationSparkles";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import VocabularyProgressDialog from "./VocabularyProgressDialog";
@@ -1340,8 +1341,10 @@ export default function DailyWords({
         {!preview.length && <>
         <div className="series-topic-section">
           {activityDraft ? <div className={activityStyles.context}>
-            <span className={activityStyles.label}><Languages size={15} /> THÈME DE L’ACTIVITÉ</span>
-            <h3>{activityDraft.theme}</h3>
+            <div className={activityStyles.hero} aria-hidden="true"><GenerationSparkles variant="task" active={busy} /></div>
+            <span className={activityStyles.label}>VOTRE ATELIER DE VOCABULAIRE</span>
+            <h3>Une série pour votre activité</h3>
+            <p className={activityStyles.theme}>{activityDraft.theme}</p>
             <div className={activityStyles.words} aria-label="Mots de l’activité">{activityDraft.words.map((word) => <span key={word}>{word}</span>)}</div>
             <p>Les fiches déjà enregistrées seront réutilisées.</p>
             {activityDraft.instructions && <details><summary><Target size={14} /> Objectif de l’activité</summary><p>{activityDraft.instructions}</p></details>}
@@ -1591,7 +1594,7 @@ export default function DailyWords({
             }
             onClick={() => void generate()}
           >
-            <Sparkles size={17} />
+            {activityDraft && busy ? <GenerationSparkles variant="task" /> : <Sparkles size={17} />}
             {busy
               ? "Préparation de la série…"
               : draftId
@@ -1599,7 +1602,7 @@ export default function DailyWords({
               : configuredProvider === "manual"
                 ? "Préparer ma demande IA"
                 : "Générer les mots"}
-            <ArrowRight size={16} />
+            {!activityDraft && <ArrowRight size={16} />}
           </button>
         </div>
         {configuredProvider === "manual" && (

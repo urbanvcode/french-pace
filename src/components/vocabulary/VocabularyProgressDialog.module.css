@@ -62,3 +62,25 @@
   gap: 8px;
   margin-top: 20px;
 }
+
+.dialog { width: min(540px, calc(100vw - 28px)); padding: 26px 32px 28px; border-radius: 26px; border-color: color-mix(in srgb, var(--muted) 12%, var(--paper)); box-shadow: 0 24px 100px #10142124; animation: arrive .28s cubic-bezier(.2,.8,.2,1); }
+.dialog::backdrop { background: #17202a54; backdrop-filter: blur(10px); }
+.dialog:focus { outline: none; }
+.dialog > header { margin-bottom: 0; }
+.dialog > header h2 { font-size: 16px; font-weight: 550; letter-spacing: -.02em; }
+.dialog > header > div > span { font-size: 9px; letter-spacing: .13em; }
+.dialog > header > button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--muted) 7%, var(--paper)); color: var(--muted); cursor: pointer; }
+.hero { position: relative; isolation: isolate; display: grid; place-items: center; width: 140px; height: 126px; margin: 16px auto 6px; color: #9b8bc5; }
+.hero > span { width: 96px; height: 96px; flex-basis: 96px; }
+.halo { position: absolute; inset: 5px; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #c0abe92b, #edc5d51a 45%, transparent 72%); filter: blur(10px); animation: breathe 4s ease-in-out infinite; }
+.intro { display: grid; gap: 10px; text-align: center; margin-bottom: 26px; }
+.intro > span { font-size: 9px; font-weight: 600; letter-spacing: .15em; color: var(--muted); }
+.intro h3 { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 550; letter-spacing: -.035em; text-wrap: balance; }
+.intro p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-wrap: balance; }
+.note { text-align: center; margin-block: 18px; font-size: 11px; text-wrap: balance; }
+.dialog > footer { justify-content: center; margin-top: 18px; }
+.dialog > footer button { border-radius: 999px; padding: 11px 20px; font-size: 12px; }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes breathe { 50% { opacity: .6; transform: scale(.9); } }
+@media (max-width: 500px) { .dialog { padding: 20px; } .intro h3 { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .dialog, .halo { animation: none; } }

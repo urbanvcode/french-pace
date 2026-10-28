@@ -2,6 +2,45 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+41 — 2026-10-28
+
+- Never show a matching exercise with any definition already beside its own term.
+- When an activity is regenerated, replace any question that repeats a recent version almost word for word, including matching sets with the same words and definitions; the activity's focus words still return in new exercises.
+
+## 1.7.6+40 — 2026-10-28
+
+- Recognize activity words through their saved plurals, inflections and aliases when saving a series, so “la charge” satisfies “les charges”.
+- Keep matching canonical cards marked as required activity words in the selection preview.
+
+## 1.7.6+40 — 2026-10-28
+
+- Refresh vocabulary-card selection with compact card rows, subtle entry animations, level badges, quieter expansion controls and a neutral save action.
+- Show “Votre série reste à compléter” and the missing terms when required activity words are absent, instead of claiming the series is ready.
+
+## 1.7.6+39 — 2026-10-28
+
+- Re-check listening activities against the defects found earlier instead of reviewing each corrected version from scratch, so preparation converges instead of failing on new minor points.
+- Fix small spelling and grammar slips in quiz questions, options and explanations directly during the check instead of spending a full correction round.
+- Show which version is being prepared (for example “Version 3 sur 6”) while an activity is corrected after checking.
+
+## 1.7.6+38 — 2026-10-28
+
+- Use a soft violet-to-rose gradient for vocabulary progress fills in both popup and compact views.
+
+## 1.7.6+37 — 2026-10-28
+
+- Recover from repeated vocabulary suggestions with wider replacement batches, retaining valid words and requesting alternatives within the chosen theme and category.
+- Clarify interrupted preparation with the total number of missing words and explain that resuming searches only for those words.
+
+## 1.7.6+36 — 2026-10-28
+
+- Replace the activity-series action pill with a compact neutral rounded button, remove the trailing arrow, and keep hover and focus consistent with vocabulary colours in light and dark mode.
+
+## 1.7.6+35 — 2026-10-28
+
+- Refresh the activity vocabulary-series setup with a centred visual, word pills, softer size controls and a compact rounded action.
+- Redesign vocabulary preparation with shared animated sparkles, a soft halo, actual progress and three live counters, preserving background and resume controls and reduced-motion support.
+
 ## 1.7.6+34 — 2026-10-28
 
 - Regenerating a listening activity no longer gives up when quality control only asks for a missing question: the repair now adds that question instead of rewriting the whole dialogue.

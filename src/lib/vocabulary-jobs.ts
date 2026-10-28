@@ -297,10 +297,10 @@ export async function advanceCardJob(
         ...known.map((item) => item.french),
         ...queue.flatMap((item) => [item.word!.french, ...item.word!.familyPreviews.map((preview) => preview.french)]),
       ];
-      const replacementPrompt = () =>
+      const replacementPrompt = (count = targetLength - queue.length) =>
         vocabularyPrompt(
           meta.seed!.theme,
-          targetLength - queue.length,
+          count,
           meta.seed!.focus,
           excluded,
         );
@@ -308,21 +308,30 @@ export async function advanceCardJob(
         prompt = await replacementPrompt();
       else {
         let correction = "";
-        for (let attempt = 0; attempt < 3; attempt++) {
+        const maxAttempts = 5;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
           const count = targetLength - queue.length;
+          // Offer alternatives when a narrow request keeps returning known words.
+          const candidateCount = provider !== "manual" && attempt > 0 ? 4 : count;
           const output =
             response ??
-            (await call(provider, (await replacementPrompt()) + correction));
+            (await call(provider, (await replacementPrompt(candidateCount)) + correction));
           try {
             const batch = dailyWordsSchema.parse(parseJson(output));
-            if (batch.words.length !== count)
-              throw new Error(`Il faut exactement ${count} mots dans ce lot.`);
+            if (
+              attempt === 0 || provider === "manual"
+                ? batch.words.length !== count
+                : batch.words.length < 1 || batch.words.length > candidateCount
+            )
+              throw new Error(`Il faut ${candidateCount} propositions dans ce lot.`);
             const duplicates: string[] = [];
             for (const word of batch.words) {
+              if (queue.length >= targetLength) break;
               if (
                 findDuplicateVocabularyWords([word.french], excluded).length || matchingCatalogEntry(known, word.french, word.partOfSpeech)
               ) {
                 duplicates.push(word.french);
+                if (!excluded.includes(word.french)) excluded.push(word.french);
                 continue;
               }
               validateCore(word);
@@ -338,13 +347,13 @@ export async function advanceCardJob(
               prompt = await replacementPrompt();
               break;
             }
-            correction = `\nRemplace uniquement les mots répétés (${duplicates.join(", ")}). Les mots valides sont conservés : ne les renvoie pas.`;
-            if (attempt === 2)
+            correction = `\nLes propositions précédentes répétaient des mots connus (${duplicates.join(", ")}). Propose d'autres mots courants du même thème, en explorant d'autres situations ou sous-thèmes et en respectant la catégorie grammaticale demandée. Les mots valides sont conservés : ne les renvoie pas.`;
+            if (attempt === maxAttempts - 1)
               throw new Error(
-                `Il manque ${targetLength - queue.length} mots inédits après plusieurs propositions répétées. Reprenez la préparation.`,
+                `L’IA a proposé des mots déjà connus. Il reste ${meta.seed.count - queue.length} ${meta.seed.count - queue.length === 1 ? "mot inédit à trouver" : "mots inédits à trouver"} pour compléter la série. Reprenez la préparation pour rechercher uniquement les mots manquants.`,
               );
           } catch (error) {
-            if (response || attempt === 2 || provider === "manual") throw error;
+            if (response || attempt === maxAttempts - 1 || provider === "manual") throw error;
             correction = `\nCorrige ce lot : ${error instanceof Error ? error.message : String(error)}`;
           }
         }

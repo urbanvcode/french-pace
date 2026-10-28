@@ -522,3 +522,30 @@ test("a dictation question within a combined listening activity must transcribe 
   assert.equal(validateListeningExercise(combined), combined);
   assert.throws(() => validateListeningExercise({ ...combined, questions: combined.questions.map((question, index) => index ? question : { ...question, expectedAnswer: "Des mots jamais prononcés." }) }), /extrait exact/);
 });
+
+test("reviewer typo fixes apply locally and re-reviews only re-check earlier defects", async () => {
+  const draft = structuredClone(exercise);
+  const original = draft.questions[0].question;
+  const typo = original.slice(0, Math.min(12, original.length));
+  let prompt = "";
+  await reviewListeningExercise(
+    draft,
+    listeningActivity,
+    [],
+    async (p) => {
+      prompt = p;
+      return JSON.stringify({ ...approvedListeningReview, textFixes: [{ from: typo, to: `${typo}✓` }] });
+    },
+    ["Contrôle qualité de l’écoute (missionFit) : q1 hors sujet"],
+  );
+  assert.equal(draft.questions[0].question, original.replace(typo, `${typo}✓`));
+  assert.match(prompt, /VERSION CORRIGÉE APRÈS CONTRÔLE/);
+  assert.match(prompt, /q1 hors sujet/);
+  await assert.rejects(
+    () =>
+      reviewListeningExercise(structuredClone(exercise), listeningActivity, [], async () =>
+        JSON.stringify({ ...approvedListeningReview, textFixes: [{ from: "texte absent du brouillon", to: "x" }] }),
+      ),
+    /Correction de formulation non appliquée/,
+  );
+});

@@ -15,6 +15,7 @@ import { failure, jsonBody } from "@/lib/http";
 import { addFrenchInflections } from "@/lib/french-morphology";
 import { createCardJob, advanceCardJob, jobView } from "@/lib/vocabulary-jobs";
 import { validateComplete } from "@/lib/vocabulary-cards";
+import { lexicalMatches } from "@/lib/lexical-match";
 
 async function queuedPATCH(req: Request) {
   try {
@@ -202,11 +203,12 @@ async function queuedPOST(req: Request) {
       known.map((word) => word.french),
     );
     if (b.requiredWords.length) {
+      const candidates = generated.words.map((word) => ({
+        ...word,
+        detailsJson: JSON.stringify(word),
+      }));
       const missing = b.requiredWords.filter(
-        (required) =>
-          !generated.words.some(
-            (word) => normalizeWord(word.french) === normalizeWord(required),
-          ),
+        (required) => !lexicalMatches(required, candidates).length,
       );
       if (missing.length)
         throw new Error(

@@ -98,6 +98,24 @@ test("activity series require their exact words and reuse saved cards without du
       JSON.parse(set.wordIdsJson),
     );
     assert.equal(await db.vocabularyItem.count(), 3);
+    const charge = { ...card("la charge"), plural: "les charges" };
+    const pluralSave = await POST(
+      new Request("http://localhost/api/vocabulary/daily", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          dateKey: "2099-10-24",
+          count: 1,
+          theme: "Logement",
+          requiredWords: ["les charges"],
+          words: { words: [charge] },
+        }),
+      }),
+    );
+    assert.equal(pluralSave.status, 200, JSON.stringify(await pluralSave.clone().json()));
+    const chargeSet = await db.dailyWordSet.findUniqueOrThrow({ where: { id: (await pluralSave.json()).id } });
+    const chargeItem = await db.vocabularyItem.findUniqueOrThrow({ where: { id: JSON.parse(chargeSet.wordIdsJson)[0] } });
+    assert.equal(chargeItem.french, "la charge");
     const invalid = await POST(
       new Request("http://localhost/api/vocabulary/daily", {
         method: "POST",

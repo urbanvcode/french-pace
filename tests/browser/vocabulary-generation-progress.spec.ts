@@ -73,7 +73,8 @@ test("series progress is a popup, counts prepared roots, and resumes after an AP
     const fill = element.firstElementChild as HTMLElement;
     return fill.getBoundingClientRect().width / element.getBoundingClientRect().width;
   })).toBeCloseTo(0.4, 2);
-  await expect(dialog).toContainText("12 mots préparés");
+  await expect(dialog.getByText("Mots préparés", { exact: true }).locator("..").locator("strong")).toHaveText("12");
+  await expect(dialog.locator('[data-variant="task"]')).toBeVisible();
   await dialog.screenshot({
     path: test.info().outputPath("vocabulary-progress-popup.png"),
   });

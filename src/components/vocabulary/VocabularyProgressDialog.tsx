@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { X } from "lucide-react";
+import GenerationSparkles from "@/components/GenerationSparkles";
+import { X, CheckCircle2, PauseCircle } from "lucide-react";
 import VocabularyProgress from "./VocabularyProgress";
 import s from "./VocabularyProgressDialog.module.css";
 
@@ -31,7 +32,10 @@ export default function VocabularyProgressDialog({
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
     ref.current?.showModal();
+    ref.current?.focus();
+    return () => previous?.focus({ preventScroll: true });
   }, []);
   const complete = completed >= total && total > 0;
   const label = busy
@@ -50,6 +54,7 @@ export default function VocabularyProgressDialog({
       ref={ref}
       className={s.dialog}
       aria-labelledby={id}
+      tabIndex={-1}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -68,18 +73,40 @@ export default function VocabularyProgressDialog({
           <X size={20} />
         </button>
       </header>
+      <div className={s.hero} aria-hidden="true">
+        <div className={s.halo} />
+        {busy ? (
+          <GenerationSparkles variant="task" />
+        ) : complete ? (
+          <CheckCircle2 size={44} />
+        ) : (
+          <PauseCircle size={44} />
+        )}
+      </div>
+      <div className={s.intro} role="status" aria-live="polite">
+        <span>
+          {busy
+            ? "UN MOT APRÈS L’AUTRE"
+            : complete
+              ? "PRÊT À APPRENDRE"
+              : "À VOTRE RYTHME"}
+        </span>
+        <h3>{label}</h3>
+        <p>Des mots utiles, leurs liens et les repères pour les retenir.</p>
+      </div>
       <VocabularyProgress
         busy={busy}
-        label={label}
+        label="Progression de la série"
         completed={completed}
         total={total}
         words={words}
         families={families}
         twoPhase
+        embedded
       />
       <p className={s.note}>
-        Les mots sont préparés d’abord, puis leurs familles et leurs fiches
-        complètes. Votre progression est conservée.
+        Votre progression est conservée. Vous pouvez continuer à apprendre
+        pendant la préparation.
       </p>
       {error && (
         <p role="alert" className={s.error}>

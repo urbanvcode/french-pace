@@ -41,7 +41,7 @@ import { vocabularySeriesSummaries } from "./vocabulary-series";
 import { normalizeWord } from "@/lib/vocabulary";
 import { validateQuizQuality } from "@/lib/quiz-quality";
 import { generateGrammarActivity } from "@/lib/schedule/grammar-activity-workflow";
-import { generateActivityJson } from "@/lib/schedule/activity-generation";
+import { activityMaxRounds, generateActivityJson } from "@/lib/schedule/activity-generation";
 import { getFrenchInflections } from "@/lib/french-morphology";
 import {
   validateNewListeningExercise,
@@ -411,6 +411,23 @@ function readActivityFeedback(raw: string) {
     : feedback;
 }
 
+/** Everything a learner sees in a question, for near-repeat detection. */
+function questionContent(question: Record<string, unknown> & { question: string }) {
+  const pairs = Array.isArray(question.pairs)
+    ? (question.pairs as { left?: string; right?: string }[]).map((pair) => `${pair.left} ${pair.right}`)
+    : [];
+  return [
+    question.question,
+    ...(Array.isArray(question.options) ? (question.options as string[]) : []),
+    ...pairs,
+    question.expectedAnswer,
+    question.sentenceTemplate,
+    question.sourceText,
+  ]
+    .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+    .join(" ");
+}
+
 export async function activityAttemptView(id: string) {
   const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id },
@@ -680,6 +697,10 @@ export async function generateActivityAttempt(
   try {
     const activity: Activity = JSON.parse(attempt.activityJson);
     const grammarDeadline = AbortSignal.timeout(120000);
+    // Defects found by earlier listening reviews of this attempt, so later
+    // reviews re-check them instead of starting over on each repaired draft.
+    const reviewHistory: string[] = [];
+    let round = 0;
     const validateFreshExercise = async (value: unknown, editorialReviewed = false) => {
       updateActivityPreparation(input.requestId, { stage: "checking" });
       const exercise = validateNewReadingQuiz(
@@ -759,7 +780,11 @@ export async function generateActivityAttempt(
             prior,
             generator ||
               ((p) => generate(input.provider, p, { task: "assessment" })),
-          );
+            reviewHistory,
+          ).catch((error: unknown) => {
+            if (error instanceof Error) reviewHistory.push(error.message);
+            throw error;
+          });
       }
       if (exercise.format !== "writing")
         await validateQuizQuality(
@@ -789,21 +814,35 @@ export async function generateActivityAttempt(
           "Cet exercice répète une pratique récente. Créez une nouvelle situation avec des consignes ou phrases différentes.",
         );
       // Exact signatures miss a regenerated set that only reshuffles or
-      // lightly rewords the same items; compare question stems one by one.
+      // lightly rewords the same items. Compare each question's whole content
+      // (stem, options, pairs, answer): focus words must recur, but the same
+      // matching set with the same definitions is not new practice.
       if (exercise.format === "interactive" || exercise.format === "reading") {
-        const previousStems = recent.flatMap((previous) => {
+        const previousContent = recent.flatMap((previous) => {
           const prior = validateActivityExercise(JSON.parse(previous.generatedJson));
-          return prior.format === "writing" ? [] : prior.questions.map((q) => q.question);
+          return prior.format === "writing" ? [] : prior.questions.map(questionContent);
         });
-        // Short generic stems ("Choisissez la bonne forme.") are not content.
-        const repeated = exercise.questions.filter(
-          (q) =>
-            q.question.trim().split(/\s+/u).length >= 6 &&
-            previousStems.some((stem) => listeningSimilarity(q.question, stem) > 0.7),
-        );
-        if (previousStems.length && repeated.length * 2 >= exercise.questions.length)
+        const scored = exercise.questions
+          .map((q) => {
+            const content = questionContent(q);
+            return {
+              id: q.id,
+              // Short generic content ("Choisissez la bonne forme.") is not content.
+              score:
+                content.split(/\s+/u).length < 6
+                  ? 0
+                  : Math.max(0, ...previousContent.map((prior) => listeningSimilarity(content, prior))),
+            };
+          });
+        const similar = scored.filter((item) => item.score > 0.7);
+        if (similar.length * 2 >= exercise.questions.length && similar.length)
           throw new Error(
-            `Cet exercice répète une pratique récente : ${repeated.length} questions sur ${exercise.questions.length} reprennent presque mot pour mot une version précédente. Créez de nouvelles phrases et situations sur le même objectif.`,
+            `Cet exercice répète une pratique récente : ${similar.length} questions sur ${exercise.questions.length} reprennent presque mot pour mot une version précédente. Créez de nouvelles phrases et situations sur le même objectif.`,
+          );
+        const copied = scored.filter((item) => item.score > 0.8);
+        if (copied.length)
+          throw new Error(
+            `editorialQuality : ${copied.map((item) => `questions[id=${item.id}].question`).join(", ")} reprend presque mot pour mot une question d’une version précédente (mêmes éléments, mêmes définitions ou mêmes phrases). Remplacez seulement ces questions par un autre exercice sur les mêmes mots ou notions : autre format, phrases en contexte, définitions ou situations différentes.`,
           );
       }
       return exercise;
@@ -838,12 +877,16 @@ export async function generateActivityAttempt(
             ? (p, repairing) => {
                 updateActivityPreparation(input.requestId, {
                   stage: repairing ? "repairing" : "content",
+                  round: ++round,
+                  maxRounds: activityMaxRounds,
                 });
                 return generator(p);
               }
             : (p, repairing) => {
                 updateActivityPreparation(input.requestId, {
                   stage: repairing ? "repairing" : "content",
+                  round: ++round,
+                  maxRounds: activityMaxRounds,
                 });
                 return generate(input.provider, p, {
                   task: repairing ? "assessment" : "activity-content",

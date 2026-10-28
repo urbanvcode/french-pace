@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import {
-  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  CircleAlert,
   Check,
   ChevronDown,
   ChevronUp,
@@ -10,8 +12,10 @@ import {
   LockKeyhole,
   RotateCcw,
 } from "lucide-react";
+import GenerationSparkles from "@/components/GenerationSparkles";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { normalizeWord, type WordDetails } from "@/lib/vocabulary";
+import { type WordDetails } from "@/lib/vocabulary";
+import { lexicalMatches } from "@/lib/lexical-match";
 import InteractiveText from "./InteractiveText";
 import s from "./ActivitySeriesPreview.module.css";
 
@@ -37,9 +41,20 @@ export default function ActivitySeriesPreview({
   onSave: () => void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  const required = new Set(requiredWords.map(normalizeWord));
   const isRequired = (word: WordDetails) =>
-    required.has(normalizeWord(word.french));
+    requiredWords.some(
+      (required) =>
+        lexicalMatches(required, [
+          { ...word, detailsJson: JSON.stringify(word) },
+        ]).length > 0,
+    );
+  const missing = requiredWords.filter(
+    (required) =>
+      lexicalMatches(
+        required,
+        words.map((word) => ({ ...word, detailsJson: JSON.stringify(word) })),
+      ).length === 0,
+  );
   const fixed = words.filter(isRequired).map((word) => word.french);
   const hasOptional = fixed.length < words.length;
   const allSelected = selected.length === words.length;
@@ -50,17 +65,41 @@ export default function ActivitySeriesPreview({
       aria-label={activity ? "Fiches de l’activité" : "Fiches proposées"}
     >
       <header className={s.header}>
+        <div className={s.hero} aria-hidden="true">
+          {busy ? (
+            <GenerationSparkles variant="task" />
+          ) : missing.length ? (
+            <CircleAlert size={25} />
+          ) : (
+            <CheckCircle2 size={25} />
+          )}
+        </div>
+        <span className={s.eyebrow}>VOTRE SÉRIE, À VOTRE MESURE</span>
         <div className={s.theme}>
           <Languages size={15} />
           <span>{theme}</span>
         </div>
-        <h3>{activity ? "Vos fiches sont prêtes" : "Choisissez vos fiches"}</h3>
+        <h3>
+          {missing.length
+            ? "Votre série reste à compléter"
+            : activity
+              ? "Vos fiches sont prêtes"
+              : "Choisissez vos fiches"}
+        </h3>
         <p>
-          {activity
-            ? "Les mots de l’activité restent inclus. Choisissez vos ajouts."
-            : "Gardez les mots utiles, puis ouvrez votre série."}
+          {missing.length
+            ? "Vérifiez les mots manquants avant d’ouvrir votre série."
+            : activity
+              ? "Les mots de l’activité restent inclus. Choisissez vos ajouts."
+              : "Gardez les mots utiles, puis ouvrez votre série."}
         </p>
       </header>
+      {missing.length > 0 && (
+        <div className={s.missing} role="status">
+          <CircleAlert size={16} />
+          <span>À compléter : {missing.join(", ")}</span>
+        </div>
+      )}
       <div className={s.toolbar}>
         <span aria-live="polite">
           {selected.length} / {words.length} mots sélectionnés
@@ -82,12 +121,16 @@ export default function ActivitySeriesPreview({
         )}
       </div>
       <ul className={s.list} aria-label="Mots proposés">
-        {words.map((word) => {
+        {words.map((word, index) => {
           const locked = isRequired(word);
           const included = selected.includes(word.french);
           const open = expanded === word.french;
           return (
-            <li key={word.french}>
+            <li
+              key={word.french}
+              data-selected={included}
+              style={{ animationDelay: `${Math.min(index, 7) * 25}ms` }}
+            >
               <div className={s.row}>
                 <button
                   type="button"
@@ -178,8 +221,12 @@ export default function ActivitySeriesPreview({
             disabled={busy || !selected.length}
             onClick={onSave}
           >
+            {busy ? (
+              <GenerationSparkles variant="task" />
+            ) : (
+              <BookOpen size={16} />
+            )}
             {busy ? "Enregistrement…" : "Enregistrer et ouvrir"}
-            <ArrowRight size={16} />
           </button>
         </div>
       </footer>

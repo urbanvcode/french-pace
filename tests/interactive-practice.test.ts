@@ -396,3 +396,16 @@ test("every answer widget accepts its correct response and rejects a wrong one",
     assert.equal(gradeInteractiveAnswer(q, bad.answer, bad.text), false, `${q.responseType} incorrect`);
   }
 });
+
+test("matching cards never start beside their own term", () => {
+  const pairs = [
+    { left: "un bail", right: "contrat" },
+    { left: "un loyer", right: "somme" },
+    { left: "les charges", right: "frais" },
+  ];
+  for (let run = 0; run < 200; run++) {
+    const { matchRight } = publicInteractiveFields({ pairs } as never) as { matchRight: string[] };
+    assert.deepEqual([...matchRight].sort(), ["contrat", "frais", "somme"]);
+    assert.ok(matchRight.every((right, index) => right !== pairs[index].right));
+  }
+});

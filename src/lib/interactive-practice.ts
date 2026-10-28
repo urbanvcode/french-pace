@@ -390,12 +390,21 @@ export function gradeInteractiveAnswer(
   );
 }
 export function publicInteractiveFields(q: InteractiveQuestion) {
+  // A plain shuffle often leaves some answers already beside their term
+  // (a 1 in 6 chance of a fully solved set of three). Keep no right card in
+  // its matching row.
   const rotate = <T>(items: T[]) => {
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
+    if (items.length < 2) return copy;
+    for (let i = 0; i < copy.length; i++)
+      if (copy[i] === items[i]) {
+        const j = (i + 1) % copy.length;
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
     return copy;
   };
   return {

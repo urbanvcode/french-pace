@@ -4,6 +4,9 @@ export type ActivityPreparation = {
   stage: "queued" | "content" | "checking" | "repairing" | "saving" | "audio" | "ready" | "failed";
   startedAt: number;
   attemptId?: string;
+  /** Writing round of the current preparation, 1-based. */
+  round?: number;
+  maxRounds?: number;
   audio?: ListeningAudioProgress;
   error?: string;
 };
