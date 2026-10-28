@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+49 — 2026-10-28
+
+- Each new practice of a vocabulary step moves the day's words one step further: matching the meaning (once a day), understanding them in a short story, choosing the right word in a new situation, building a sentence, then hearing a sentence and rebuilding it.
+- New practices start with the words you got wrong today, in a different format from the one where you slipped, then go deeper with collocations, word families, easily confused words and register instead of repeating the same exercise.
+- Vocabulary practices can open with a short story using the day's words, shown in its own “Le récit” block that can be hidden to answer from memory; the next practice continues the story with a new chapter.
+- Add “listen and rebuild” questions to vocabulary practice, played with the app's default voice (never ElevenLabs).
+
 ## 1.7.6+48 — 2026-10-28
 
 - In a custom listening activity, choose the document first; only the objectives it can carry stay available, with a short reason on the others (a point of view no longer accepts a chronology, a news bulletin no longer accepts a comparison, announcements stay in conversations). This avoids long preparations where the writer and the reviewer disagreed.
