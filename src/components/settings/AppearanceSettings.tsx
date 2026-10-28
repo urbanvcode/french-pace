@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, CircleOff, Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { readWordCardAura, saveWordCardAura } from "@/lib/word-card-aura";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 
 type Theme = "light" | "dark" | "system";
@@ -30,11 +31,14 @@ function apply(theme: Theme, accent: Accent) {
 export default function AppearanceSettings() {
   const language = useSettingsLanguage(); const en = language === "en";
   const [theme, setTheme] = useState<Theme>("light"); const [accent, setAccent] = useState<Accent>("green");
+  const [aura, setAura] = useState(true);
+  useEffect(() => { setAura(readWordCardAura()); }, []);
   useEffect(() => { const prefs = read(); const t: Theme = ["light","dark","system"].includes(prefs.theme) ? prefs.theme : "light"; const a: Accent = accents.some(item => item.id === prefs.accent) ? prefs.accent : "green"; setTheme(t); setAccent(a); apply(t,a); }, []);
   function save(nextTheme: Theme, nextAccent: Accent) { localStorage.setItem(key, JSON.stringify({ theme: nextTheme, accent: nextAccent })); setTheme(nextTheme); setAccent(nextAccent); apply(nextTheme,nextAccent); }
   return <div className="settings-content stack">
     <section className="panel settings-intro"><span className="eyebrow">{en ? "MAKE IT YOURS" : "À VOTRE IMAGE"}</span><h2>{en ? "Appearance" : "Apparence"}</h2><p>{en ? "Choose a display mode and an accent color for the whole app." : "Choisissez le mode d’affichage et la couleur d’accent de toute l’application."}</p></section>
     <section className="panel settings-option-section"><h3>{en ? "Display mode" : "Mode d’affichage"}</h3><p className="small muted">{en ? "System mode follows your device preference." : "Le mode système suit la préférence de votre appareil."}</p><div className="settings-choice-grid">{themes.map(({id,icon:Icon,fr,en:label,noteFr,noteEn})=><button key={id} className={`settings-choice ${theme===id?"selected":""}`} onClick={()=>save(id,accent)} aria-pressed={theme===id}><span className="settings-choice-icon"><Icon size={19}/></span><span><b>{en?label:fr}</b><small>{en?noteEn:noteFr}</small></span>{theme===id&&<Check size={17} className="settings-choice-check"/>}</button>)}</div></section>
+    <section className="panel settings-option-section"><h3>{en ? "Word card colours" : "Couleurs des fiches de mots"}</h3><p className="small muted">{en ? "A moving field of skill colours behind the word, which follows your pointer." : "Un dégradé animé aux couleurs des compétences, derrière le mot, qui suit votre pointeur."}</p><div className="settings-choice-grid">{([[true,Sparkles,"Animé","Animated","Couleurs en mouvement","Moving colours"],[false,CircleOff,"Désactivé","Off","Verre neutre, sans animation","Plain glass, no motion"]] as const).map(([value,Icon,fr,label,noteFr,noteEn])=><button key={label} className={`settings-choice ${aura===value?"selected":""}`} onClick={()=>{setAura(value);saveWordCardAura(value);}} aria-pressed={aura===value}><span className="settings-choice-icon"><Icon size={19}/></span><span><b>{en?label:fr}</b><small>{en?noteEn:noteFr}</small></span>{aura===value&&<Check size={17} className="settings-choice-check"/>}</button>)}</div></section>
     <section className="panel settings-option-section"><h3>{en ? "Accent color" : "Couleur d’accent"}</h3><p className="small muted">{en ? "Curated colors keep buttons, links, and focus states readable." : "Ces couleurs sélectionnées gardent les boutons, liens et indicateurs de focus lisibles."}</p><div className="settings-accent-row">{accents.map(item=><button key={item.id} className={`settings-accent ${accent===item.id?"selected":""}`} onClick={()=>save(theme,item.id)} aria-pressed={accent===item.id}><span style={{background:item.color}}>{accent===item.id&&<Check size={17}/>}</span>{en?item.en:item.fr}</button>)}</div></section>
   </div>;
 }

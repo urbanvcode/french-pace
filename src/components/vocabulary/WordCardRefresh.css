@@ -1475,69 +1475,80 @@ html[data-theme="dark"] .word-frequency-explanation[popover] {
   --line: #3b3d47;
   --soft: #31333b;
 }
-/* Move a translucent multicolour field as one composited layer, easing between
-   pointer positions rather than jumping gradient coordinates. */
-html body .lexical-modal.word-card-modern .lexical-head {
-  background: var(--paper) !important;
+/* Glass word card: a translucent frosted surface. The header carries skill-
+   colour smoke (WordCardAura) that a frosted pane diffuses, so it reads as
+   colour moving behind glass and never competes with the text. */
+html body .lexical-modal.word-card-modern {
+  background: color-mix(in srgb, var(--paper) 66%, transparent) !important;
+  border-color: color-mix(in srgb, #fff 70%, var(--line)) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(170%);
+  backdrop-filter: blur(34px) saturate(170%);
+  box-shadow:
+    0 28px 90px #11182733,
+    inset 0 1px 0 #ffffffb3,
+    inset 0 0 0 1px #ffffff40;
+}
+html body .word-card-modern :is(.lexical-tabs, .lexical-content, .lexical-footer) {
+  background: color-mix(in srgb, var(--paper) 72%, transparent) !important;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent) !important;
+}
+html body .lexical-modal.word-card-modern .lexical-head,
+html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
+  background: color-mix(in srgb, var(--paper) 40%, transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
   isolation: isolate;
   overflow: hidden;
 }
-html body .word-card-modern .lexical-head::before {
-  content: "";
+.word-card-aura {
   position: absolute;
-  inset: -25%;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.72;
+  overflow: hidden;
+}
+.word-card-aura-field {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  filter: blur(26px) saturate(1.45);
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
+}
+/* The frosted pane: blurs the smoke a second time and lays a pale wash over it
+   so muted labels keep their contrast. */
+.word-card-aura-glass {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(ellipse at 18% 25%, #c5dfef80, transparent 48%),
-    radial-gradient(ellipse at 78% 80%, #edc9df70, transparent 48%),
-    radial-gradient(ellipse at 74% 18%, #f2debb65, transparent 46%),
-    radial-gradient(ellipse at 30% 85%, #d4d9f350, transparent 50%);
-  background-size:
-    120% 130%,
-    125% 120%,
-    130% 130%,
-    125% 125%;
-  transform: translate3d(
-    var(--light-shift-x, 0px),
-    var(--light-shift-y, 0px),
-    0
-  );
-  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: word-card-light-drift 12s ease-in-out infinite alternate;
+    linear-gradient(180deg, #ffffff33, #ffffff00 40%),
+    color-mix(in srgb, var(--paper) 20%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
+  backdrop-filter: blur(22px) saturate(1.1);
 }
-@keyframes word-card-light-drift {
-  from {
-    background-position:
-      0% 0%,
-      100% 100%,
-      0% 100%,
-      100% 0%;
-  }
-  to {
-    background-position:
-      60% 40%,
-      30% 70%,
-      80% 20%,
-      30% 90%;
-  }
+/* Muted header text sits over colour; give it more weight than on paper. */
+html body .lexical-modal.word-card-modern .lexical-head {
+  --muted: color-mix(in srgb, var(--ink) 62%, #fff);
 }
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-head::before {
-  opacity: 0.12;
+html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
+  --muted: color-mix(in srgb, var(--ink) 78%, #000);
+}
+html[data-theme="dark"] .word-card-aura-field {
+  opacity: 0.8;
+}
+html[data-theme="dark"] .word-card-aura-glass {
+  background:
+    linear-gradient(180deg, #ffffff0d, #ffffff00 40%),
+    color-mix(in srgb, var(--paper) 40%, transparent);
+}
+html[data-theme="dark"] body .lexical-modal.word-card-modern {
+  border-color: #ffffff1f !important;
+  box-shadow:
+    0 28px 90px #00000066,
+    inset 0 1px 0 #ffffff1a;
 }
 html body .word-card-modern .lexical-learning-tools {
   align-self: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  html body .word-card-modern .lexical-head::before {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
 }
 /* Keep invisible corner hit targets for resizing without marks clipped by the
    rounded card silhouette. */

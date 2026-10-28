@@ -66,6 +66,7 @@ import { frequencyRank } from "@/lib/frequency";
 import WordFrequencyIndicator from "./WordFrequencyIndicator";
 import { useWordCardResize } from "./useWordCardResize";
 import "./WordCardRefresh.css";
+import WordCardAura from "./WordCardAura";
 import WordListPopover from "./WordListPopover";
 import { PronunciationText } from "./PronunciationToggle";
 import type { WordDetails } from "@/lib/vocabulary";
@@ -1676,39 +1677,8 @@ export default function WordCard({
             onMouseDown={(e) => e.stopPropagation()}
           >
             {cardResize.handles}
-            <header
-              className="lexical-head"
-              onPointerMove={(event) => {
-                if (
-                  event.pointerType === "touch" ||
-                  window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                )
-                  return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                event.currentTarget.style.setProperty(
-                  "--light-shift-x",
-                  `${((event.clientX - rect.left) / rect.width - 0.5) * 42}px`,
-                );
-                event.currentTarget.style.setProperty(
-                  "--light-shift-y",
-                  `${((event.clientY - rect.top) / rect.height - 0.5) * 26}px`,
-                );
-                event.currentTarget.style.setProperty(
-                  "--word-light-x",
-                  `${((event.clientX - rect.left) / rect.width) * 100}%`,
-                );
-                event.currentTarget.style.setProperty(
-                  "--word-light-y",
-                  `${((event.clientY - rect.top) / rect.height) * 100}%`,
-                );
-              }}
-              onPointerLeave={(event) => {
-                event.currentTarget.style.setProperty("--light-shift-x", "0px");
-                event.currentTarget.style.setProperty("--light-shift-y", "0px");
-                event.currentTarget.style.setProperty("--word-light-x", "25%");
-                event.currentTarget.style.setProperty("--word-light-y", "20%");
-              }}
-            >
+            <header className="lexical-head">
+              <WordCardAura />
               <div className="lexical-head-main">
                 {history.length > 0 && (
                   <button

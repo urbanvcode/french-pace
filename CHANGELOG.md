@@ -2,6 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+43 — 2026-10-28
+
+- Turn the word card colours into soft smoke behind frosted glass: the colours spread across the whole header and drift slowly, and your pointer pushes and swirls them instead of pulling them into one spot.
+- Remove the white highlight that followed the pointer on the word card.
+- Make the smaller header text on the word card (pronunciation, translation, Statut, Difficulté, tags) easier to read over the colours.
+
+## 1.7.6+42 — 2026-10-28
+
+- Give the word card a frosted-glass surface.
+- Fill the top of the word card with a live field of skill colours that drifts on its own and follows your pointer, with a glass highlight under the cursor.
+- Add a Settings › Appearance option to turn the animated word card colours off.
+
 ## 1.7.6+41 — 2026-10-28
 
 - Never show a matching exercise with any definition already beside its own term.
