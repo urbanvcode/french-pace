@@ -686,6 +686,7 @@ export default function InteractiveText({
                   "Sens non disponible dans le dictionnaire local.",
                 contextLabel:
                   data.contextHelp?.explanation ||
+                  data.formAnalysis?.note ||
                   (formLabel?.startsWith("gérondif")
                     ? "En + participe présent : moyen, manière ou simultanéité."
                     : data.contextualWord

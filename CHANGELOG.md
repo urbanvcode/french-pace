@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+55 — 2026-10-28
+
+- Hovering a verb with an attached pronoun now shows the verb's meaning: « pense-t-elle » → penser, « va-t-il » → aller, « pouvez-vous » → pouvoir, with the correct person and a short plain note (« pense-t-elle » = « Elle pense », the « t » only helps pronunciation).
+- Imperatives with pronouns are explained the same way: « donne-moi », « allez-y », « dis-le-lui », « va-t'en ».
+- « Est-ce que », « qu'est-ce que » and « n'est-ce pas » explain what they do in a question.
+- « Pouvez-vous ? » is read as a question and « donnez-nous » as an instruction, according to the sentence.
+- Hyphenated numbers written in words (« vingt-trois », « quatre-vingt-dix-sept ») show their value.
+- Real compound words such as « peut-être » and « grand-mère » are still looked up whole.
+
 ## 1.7.6+54 — 2026-10-28
 
 - Word-card creation now recovers complete generated cards with repeated trailing JSON fields, including preparatifs, instead of discarding them and requesting another generation.

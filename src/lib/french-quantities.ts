@@ -16,12 +16,45 @@ const count = (value: string) => {
       : "")
   );
 };
+const numberWords: Record<string, number> = {
+  zéro: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7,
+  huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14,
+  quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40,
+  cinquante: 50, soixante: 60, cent: 100, cents: 100, mille: 1000,
+};
+/** « vingt-trois », « quatre-vingt-dix-sept », « trente-et-un » → their value. */
+export function frenchNumberWords(text: string) {
+  const parts = text
+    .normalize("NFC")
+    .toLocaleLowerCase("fr")
+    .split(/[-\s]+/u)
+    .filter((part) => part && part !== "et");
+  if (parts.length < 2 || !parts.every((part) => part in numberWords)) return null;
+  let total = 0;
+  let current = 0;
+  for (const part of parts) {
+    const value = numberWords[part];
+    if (value === 1000) {
+      total += (current || 1) * 1000;
+      current = 0;
+    } else if (value === 100) current = (current || 1) * 100;
+    else if (value === 20 && current % 100 === 4) current += 76; // quatre-vingt
+    else current += value;
+  }
+  return total + current;
+}
+
 export function frenchQuantity(text: string): FrenchQuantity | null {
   const raw = text.trim();
   const match = raw.match(
     /^(?:([€$£])\s*)?(\d+(?:[ \u00a0\u202f]\d{3})*(?:[,.]\d+)?)\s*(.*?)$/u,
   );
-  if (!match) return null;
+  if (!match) {
+    const value = /-/u.test(raw) ? frenchNumberWords(raw) : null;
+    return value === null
+      ? null
+      : { text: raw, spoken: value.toLocaleString("fr-FR"), label: "Nombre écrit en lettres" };
+  }
   const reading = count(match[2]);
   if (!reading) return null;
   const value = Number(

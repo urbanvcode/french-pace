@@ -45,6 +45,11 @@ import { VOCABULARY_HEADWORD_INSTRUCTION } from "@/lib/vocabulary-headword";
 import { withoutArticle } from "@/lib/lexical-match";
 import { contextualPartOfSpeech } from "@/lib/lexical-context";
 import { cachedContextHelp } from "@/lib/server/word-context-help";
+import {
+  cliticNote,
+  resolveNousVous,
+  splitFrenchClitics,
+} from "@/lib/french-clitics";
 const resultSchema = z.object({
   didYouMean: z.string().trim().max(100).nullable(),
   word: wordDetailsSchema,
@@ -279,16 +284,42 @@ export async function GET(request: Request) {
       /^(?:que\s+(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j['’])?|qu['’](?:il|elle|on|ils|elles)\s+)/iu,
       "",
     );
-    const analyses = await analyzeFrenchForm(formQuery);
+    const wholeAnalyses = await analyzeFrenchForm(formQuery);
+    // « pense-t-elle », « donne-moi »: no dictionary lists the hyphenated
+    // form, so look up the verb and explain the attached pronouns.
+    const splitForm = wholeAnalyses.length ? null : splitFrenchClitics(formQuery);
+    const verbAnalyses = splitForm
+      ? (await analyzeFrenchForm(splitForm.verb)).filter(
+          (analysis) => analysis.partOfSpeech === "verbe",
+        )
+      : [];
+    const clitics =
+      splitForm && verbAnalyses.length
+        ? resolveNousVous(splitForm, query, context)
+        : null;
+    const lookup = clitics?.verb || query;
+    const analyses = clitics
+      ? clitics.kind === "imperative"
+        ? [
+            ...verbAnalyses.filter((analysis) => analysis.features.includes("impératif")),
+            ...verbAnalyses.filter((analysis) => !analysis.features.includes("impératif")),
+          ]
+        : // « dit-elle » is far more often present than passé simple.
+          [...verbAnalyses].sort(
+            (a, b) =>
+              Number(b.features.includes("présent")) -
+              Number(a.features.includes("présent")),
+          )
+      : wholeAnalyses;
     const requestedPartOfSpeech =
       new URL(request.url).searchParams.get("partOfSpeech") ||
-      (await contextualPartOfSpeech(query, context));
+      (clitics ? "verbe" : await contextualPartOfSpeech(query, context));
     const contextualVerb =
-      !requestedPartOfSpeech || requestedPartOfSpeech === "verbe"
+      !clitics && (!requestedPartOfSpeech || requestedPartOfSpeech === "verbe")
         ? await contextualFrenchVerb(query, context)
         : undefined;
     const savedMatches = await findSavedLexicalMatches(
-      query,
+      lookup,
       requestedPartOfSpeech,
       false,
       new URL(request.url).searchParams.get("fresh") !== "1",
@@ -304,7 +335,7 @@ export async function GET(request: Request) {
     const found = matches.length === 1 ? matches[0] : null;
     const contextualWord = found
       ? null
-      : bestContextualMatch(matches, query, context);
+      : bestContextualMatch(matches, lookup, context);
     const word = found ? await correctKnownLevel(found) : null;
     const selectedWord = word || contextualWord;
     // Analyze the verb inside a grammar phrase as one unit: « que j'aie »
@@ -321,6 +352,7 @@ export async function GET(request: Request) {
       partOfSpeech: string;
       label: string;
       kind: "inflection" | "dérivation";
+      note?: string;
     } | null = null;
     const candidates = analyses.filter(
       (analysis) =>
@@ -339,7 +371,14 @@ export async function GET(request: Request) {
       contextualVerb ||
       candidates[0];
     if (lexicalAnalysis) {
-      const labelContext = /^(?:que\s|qu['’])/iu.test(query) ? query : context;
+      // The attached pronoun, not the sentence, gives the person of « dit-elle ».
+      const labelContext = clitics
+        ? clitics.kind === "imperative"
+          ? clitics.verb
+          : `${clitics.pronouns[0]} ${clitics.verb}`
+        : /^(?:que\s|qu['’])/iu.test(query)
+          ? query
+          : context;
       formAnalysis = {
         form: query,
         canonical: selectedWord?.french || lexicalAnalysis.lemma,
@@ -347,13 +386,23 @@ export async function GET(request: Request) {
         label: frenchFormLabel(
           lexicalAnalysis.features,
           labelContext,
-          formQuery,
+          clitics?.verb || formQuery,
         ),
         kind: "inflection",
+        ...(clitics
+          ? {
+              note: cliticNote(
+                clitics,
+                query,
+                selectedWord?.french || lexicalAnalysis.lemma,
+                context,
+              ),
+            }
+          : {}),
       };
     } else if (
       selectedWord &&
-      normalizeWord(selectedWord.french) !== normalizeWord(query)
+      normalizeWord(selectedWord.french) !== normalizeWord(lookup)
     ) {
       try {
         const details = JSON.parse(selectedWord.detailsJson || "{}");
