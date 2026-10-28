@@ -159,6 +159,9 @@ export default function ActivityListeningPlayer({
   onReveal: () => Promise<void>;
 }) {
   const storageKey = `frenchprep:listening:${attemptId}`;
+  // News, explainers and points of view are a talk, not a conversation.
+  const talk = !!presentation && presentation !== "dialogue";
+  const soloVoice = exercise.speakers.length === 1;
   const recommendedPreferences = (): Preferences => ({
     voices: {},
     speed: null,
@@ -786,7 +789,7 @@ export default function ActivityListeningPlayer({
                   key={index}
                   style={{
                     height: `${14 + Math.abs(Math.sin(index * 1.7) * Math.cos(index * 0.4)) * 30}px`,
-                    opacity: (index / 64) * 100 < progress ? 1 : 0.25,
+                    opacity: (index / 64) * 100 < progress ? 1 : 0.45,
                   }}
                 />
               ))}
@@ -933,7 +936,9 @@ export default function ActivityListeningPlayer({
             )}
             {tools(
               currentOnly && revealed
-                ? "Afficher toute la conversation"
+                ? talk
+                  ? "Afficher tout le document"
+                  : "Afficher toute la conversation"
                 : "Afficher seulement la réplique en cours",
               <Focus size={19} />,
               () => {
@@ -1038,15 +1043,17 @@ export default function ActivityListeningPlayer({
                   <Captions size={17} />
                   {currentOnly
                     ? "Réplique en cours"
-                    : "Au fil de la conversation"}
+                    : talk
+                      ? "Au fil du document"
+                      : "Au fil de la conversation"}
                 </span>
                 {!completed && <small>Aide consultée</small>}
               </div>
               <div
                 ref={transcript}
-                className={s.transcript}
+                className={`${s.transcript} ${soloVoice ? s.soloTranscript : ""}`}
                 role="region"
-                aria-label="Transcription de la conversation"
+                aria-label={talk ? "Transcription du document" : "Transcription de la conversation"}
                 tabIndex={0}
               >
                 {exercise.turns.map((turn, index) => {

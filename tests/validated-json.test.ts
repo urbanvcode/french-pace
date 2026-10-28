@@ -1,9 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { wordDetailsSchema } from "../src/lib/vocabulary";
 import {
   generateValidatedJson,
   parseGeneratedJson,
+  safeParseGeneratedJson,
 } from "../src/lib/ai/validated-json";
+
+test("the actual preparatifs response retains its complete card despite a repeated trailing field", () => {
+  const response = readFileSync("tests/fixtures/vocabulary-preparatifs-response.txt", "utf8");
+  const result = safeParseGeneratedJson(z.object({
+    word: wordDetailsSchema,
+    familyEntries: z.array(wordDetailsSchema),
+  }), response);
+  assert.equal(result.success, true, JSON.stringify(result));
+  if (result.success) {
+    assert.equal(result.data.word.french, "un préparatif");
+    assert.ok(result.data.word.examples.length);
+    assert.ok(result.data.familyEntries.length);
+  }
+});
+
+test("syntax errors stay actionable instead of becoming a fabricated null schema error", () => {
+  const result = safeParseGeneratedJson(z.object({ word: z.object({ french: z.string() }) }), '{"word":{"french":"préparatif"}');
+  assert.equal(result.success, false);
+  if (!result.success) assert.match(result.error.issues[0].message, /Incomplete generated JSON/);
+  const nullResult = safeParseGeneratedJson(z.object({ word: z.string() }), "null");
+  assert.equal(nullResult.success, false);
+});
 
 test("complete generated JSON accepts wrappers and braces inside quoted French", () => {
   const value = { questions: [{ text: 'Il dit "bonjour" {ici}.' }] };

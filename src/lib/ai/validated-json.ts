@@ -1,3 +1,21 @@
+import { z } from "zod";
+
+/** Keep syntax failures distinct from a genuinely null model response. */
+export function safeParseGeneratedJson<T>(schema: z.ZodType<T>, text: string) {
+  try {
+    return schema.safeParse(parseGeneratedJson(text));
+  } catch (error) {
+    return {
+      success: false as const,
+      error: new z.ZodError([{
+        code: "custom",
+        path: [],
+        message: error instanceof Error ? error.message : "Invalid generated JSON",
+      }]),
+    };
+  }
+}
+
 /** Accept complete JSON with a harmless introduction or Markdown wrapper.
  * Never invent missing fields or close a truncated response. */
 export function parseGeneratedJson(text: string): unknown {

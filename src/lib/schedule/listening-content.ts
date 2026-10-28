@@ -221,10 +221,9 @@ export function validateListeningExercise(
     );
   if (
     activity?.listeningPresentation &&
-    activity.listeningPresentation !== "dialogue" &&
-    exercise.speakers.length !== 1
+    activity.listeningPresentation !== "dialogue"
   )
-    throw new Error("Ce format exige un seul locuteur.");
+    checkMainSpeaker(exercise);
   const speakers = new Set(exercise.speakers.map((speaker) => speaker.id));
   if (
     speakers.size !== exercise.speakers.length ||
@@ -321,15 +320,103 @@ export const spokenDialogueGuidance = `ORALITÉ RÉELLE (dialogue) : écris une 
 - Marques de l’oral dosées au niveau CECR : ben, bon, bah, en fait, du coup, tu vois, alors, euh (rare), ouais en registre familier ; omission du « ne » possible entre proches ; phrases parfois reprises ou complétées par l’autre (« … et le matelas ? — Il rentrait pas. »).
 - Réactions et émotions qui découlent des faits : surprise à une mauvaise nouvelle, amusement après coup, soulagement à la fin d’un problème ; l’état de chaque personne évolue avec l’histoire au lieu de rester « calm » ou « curious » partout. Indique-les dans emotion de chaque réplique.
 - Le registre suit la relation : tutoiement et oral familier entre amis, vouvoiement et oral courant avec un service ; jamais une langue écrite lue à voix haute.
+- Quand les personnes ne sont pas d’accord, elles débattent comme dans la vie : chacune donne son avis et une raison concrète, écoute l’autre, reconnaît ce qui est juste (« c’est vrai, mais… », « je vois ce que tu veux dire »), demande une précision ou un exemple, et répond sans agressivité ; personne ne gagne par une tirade.
 - Garde les indices nécessaires aux questions dans des répliques naturelles, sans les réciter ni les regrouper.`;
 
-/** One voice talking to listeners, not an article read aloud. */
-export const spokenMonologueGuidance = `ORALITÉ RÉELLE (une seule voix) : écris un texte destiné à être dit, comme une chronique radio, pas un article lu à voix haute.
+/**
+ * News, explainers and points of view follow the exam's radio formats: one
+ * main speaker, optionally a host or listener who briefly asks for a
+ * clarification or raises an objection that the speaker answers.
+ */
+export const spokenMonologueGuidance = `ORALITÉ RÉELLE (une voix principale) : écris un texte destiné à être dit, comme une chronique ou une émission de radio, pas un article lu à voix haute.
+- La personne qui parle est quelqu’un d’ordinaire qui s’adresse au grand public (chroniqueuse de radio, salarié, parent, habitant), pas une experte qui fait un cours. Elle parle de la vie réelle : des situations concrètes et des exemples du quotidien que chacun reconnaît (le trajet du matin, la réunion qu’on aurait pu faire par message, l’enfant malade…), plutôt que des statistiques. Les faits de la source servent d’appui, ils ne sont pas récités.
+- Chiffres et dates avec modération : deux ou trois au maximum pour un avis ou une explication, uniquement s’ils frappent ou servent vraiment une raison. Arrondis-les comme à l’oral (« presque un salarié sur cinq », « en quelques années », « depuis le Covid ») plutôt que « dix-neuf pour cent en deux mille vingt-trois ». Pas de liste de pourcentages ni de dates, pas de commentaire de méthode sur ce qu’un chiffre prouve ou non.
+- Une personne principale porte le propos. Tu peux ajouter une seconde personne (animateur, auditeur, collègue) qui intervient brièvement, une à trois fois : elle demande une précision (« Vous pouvez donner un exemple ? »), reformule pour vérifier (« Si je vous suis bien… ») ou avance une objection naturelle (« Oui, mais certains diront que… »). La personne principale répond vraiment à cette intervention. Ne transforme pas l’exposé en interview où l’autre ne fait que poser des questions.
+- Argumente comme dans une vraie discussion, avec des mots simples : donne ton avis (« à mon avis », « je pense que »), justifie (« parce que », « la preuve, c’est que », « par exemple »), reconnais l’avis contraire (« c’est vrai que… », « bien sûr, on peut me dire que… ») puis réponds-y (« mais », « pourtant », « n’empêche que »), et conclus simplement (« bref », « finalement », « pour moi, l’essentiel… »).
+- Chaque idée est développée une seule fois : pas de raison répétée sous une autre forme, pas de conclusion qui recopie l’introduction. Une conclusion ajoute un bilan ou une ouverture.
 - Phrases de longueur variée, majoritairement courtes ; une idée principale par phrase ; pas de parenthèses, listes, abréviations ni notes.
-- Annonce le plan et guide l’auditeur : « d’abord », « ensuite », « autrement dit », « prenons un exemple », « retenons surtout que » ; reformule une idée importante une fois, sans réciter les réponses du quiz.
-- Adresse-toi parfois à l’auditeur (« vous avez sans doute entendu… », « imaginez… ») et pose une question rhétorique quand elle sert le propos.
-- Écris les nombres, dates et sigles comme on les prononce naturellement et explique un sigle à sa première mention.
-- Registre courant adapté au niveau CECR, sans hésitations artificielles ni tics de conversation (pas de « euh », « ben », « tu vois »).`;
+- Guide l’auditeur avec des repères oraux (« d’abord », « ensuite », « prenons un exemple ») et adresse-toi parfois à lui (« vous avez sans doute entendu… », « imaginez… »).
+- Présente chaque personne ou organisation citée par son rôle (« Gayle Smith, qui dirige une ONG… »). Ne parle jamais de « la source », de « l’article » ou du « texte » : dis simplement les faits, ou « selon une étude », « d’après les chiffres officiels » si la source le permet.
+- Écris les nombres, dates et sigles comme on les prononce et explique un sigle à sa première mention.
+- Registre courant adapté au niveau CECR. Aucun jargon technique ou rhétorique (thèse, concession, argument d’autorité, modalisation…) dans les paroles, les consignes ou les questions.`;
+
+/** The main speaker carries the talk; a second voice only intervenes briefly. */
+export function checkMainSpeaker(exercise: {
+  speakers: { id: string }[];
+  turns: { speakerId: string; text: string }[];
+}) {
+  if (exercise.speakers.length > 2)
+    throw new Error(
+      "Ce format a une voix principale et, au plus, une seconde personne qui intervient brièvement.",
+    );
+  if (exercise.speakers.length < 2) return;
+  const words = new Map<string, number>();
+  for (const turn of exercise.turns)
+    words.set(turn.speakerId, (words.get(turn.speakerId) || 0) + turn.text.split(/\s+/u).length);
+  const total = [...words.values()].reduce((sum, n) => sum + n, 0);
+  const [mainId, main] = [...words].sort((a, b) => b[1] - a[1])[0];
+  const secondTurns = exercise.turns.filter((turn) => turn.speakerId !== mainId).length;
+  if (main / total < 0.75 || secondTurns > 3)
+    throw new Error(
+      "editorialQuality : la personne principale doit porter l’essentiel du propos (au moins trois quarts des paroles) ; la seconde personne intervient une à trois fois, brièvement, pour demander une précision ou avancer une objection.",
+    );
+}
+
+/** Percentages, years and large numbers as spoken ("deux mille vingt-trois"). */
+export function spokenFigures(turns: { text: string }[]) {
+  return turns.reduce(
+    (count, turn) =>
+      count +
+      (turn.text.match(/pour cent|%|\bmille\b|\bmillions?\b|\bmilliards?\b|\d+(?:[.,]\d+)?/giu)?.length || 0),
+    0,
+  );
+}
+
+const STOPWORDS = new Set(
+  "alors aussi autre avec avoir cela cette comme dans donc elle elles encore entre etre faire leur leurs mais meme moins nous parce plus pour pourquoi quand sans sont tout tous tres vous parfois peut peuvent faut".split(" "),
+);
+/**
+ * The same point said twice in separate paragraphs or replies. Words found in
+ * most sentences are the topic itself and do not count as a repeated idea.
+ */
+export function repeatedPoints(turns: { text: string }[]) {
+  const sentences = turns.flatMap((turn, index) =>
+    turn.text
+      .split(/(?<=[.!?…])\s+/u)
+      .map((text) => ({
+        index,
+        text,
+        stems: new Set(
+          text
+            .toLocaleLowerCase("fr")
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .split(/[^\p{L}]+/u)
+            .filter((word) => word.length > 3 && !STOPWORDS.has(word))
+            .map((word) => word.slice(0, 6)),
+        ),
+      })),
+  );
+  const frequency = new Map<string, number>();
+  for (const sentence of sentences)
+    for (const stem of sentence.stems) frequency.set(stem, (frequency.get(stem) || 0) + 1);
+  const common = Math.max(3, sentences.length * 0.3);
+  const ideas = sentences.map((sentence) => ({
+    ...sentence,
+    stems: [...sentence.stems].filter((stem) => (frequency.get(stem) || 0) < common),
+  }));
+  const pairs: [string, string][] = [];
+  ideas.forEach((a, i) =>
+    ideas.slice(i + 1).forEach((b) => {
+      // Echoing the previous reply ("— Oui, à quinze heures.") is natural speech.
+      if (Math.abs(a.index - b.index) < 2 || Math.min(a.stems.length, b.stems.length) < 3) return;
+      const shared = a.stems.filter((stem) => b.stems.includes(stem)).length;
+      if (shared >= 3 && shared / Math.min(a.stems.length, b.stems.length) >= 0.6)
+        pairs.push([a.text, b.text]);
+    }),
+  );
+  return pairs;
+}
 
 const ORAL_MARKERS =
   /\b(ben|bah|bon|en fait|du coup|tu vois|vous voyez|ouais|hein|enfin|attends|écoute|euh|bref|genre|quoi)\b/giu;
@@ -388,8 +475,8 @@ ${activity.listeningObjectives?.length ? `OBJECTIFS CHOISIS : ${JSON.stringify(a
 PERSONNAGES : donne aux speakers un role court et concret, cohérent avec la scène. La pertinence du rôle et la qualité des voix priment sur la variété. Varie les prénoms et configurations entre situations lorsque cela reste crédible, sans changer l’identité d’une personne en cours de dialogue. N’invente aucun identifiant de voix : l’application attribue automatiquement des voix adaptées aux rôles.
 INTERPRÉTATION AUDIO : pour les répliques qui en ont besoin seulement, audioCues contient {before, tag, reason, triggerTurn}. before est un extrait exact et unique de text devant lequel placer une direction sonore ; tag est une instruction auditive courte en anglais, sans crochets (ex. reassuring, warmly, speaking normally, chuckling, whispering). reason justifie la direction par les faits du dialogue, triggerTurn est l’indice zéro d’une réplique précédente qui la cause. Ce champ est facultatif : aucune obligation de baliser toutes les répliques. Planifie la continuité de chaque personne, la fin d’une voix inhabituelle et le retour à la parole ordinaire ; le ton d’une autre personne ne se transmet pas automatiquement. Les réactions, émotions et changements de débit doivent servir la situation. N’invente aucun bruit d’environnement dans les paroles ; les fonds sonores seront mixés séparément. Ne mets jamais de balises dans text. Les anciennes activités sans audioCues restent valides.
 RÉPONSES SANS RÉDACTION : seules les réponses choice ou les tâches interactives chronology/classification sont autorisées. Aucune question libre à écrire, y compris pour résumer ou reconnaître une transcription.
-${activity.listeningPresentation && activity.listeningPresentation !== "dialogue" ? `PRÉSENTATION SOLO OBLIGATOIRE : ${activity.listeningPresentation}. Un seul speaker et une seule voix stable. Le texte est un exposé oral original, pas une fausse interview ni des réponses à un interlocuteur absent. Garde des tours courts correspondant aux paragraphes et aux temps du raisonnement, tous du même speaker. Le dialoguePlan décrit la progression de cet exposé. Mode in_person, canal direct et décor studio sobre. Pour news : présente clairement un événement réel et sa date, distingue fait confirmé et incertitude. Pour explainer : explique un mécanisme ou enjeu réel avec contexte, causes et conséquences. Pour argument : défends une thèse identifiable sur une question réelle, développe raisons, contre-argument et nuance; les opinions du narrateur sont signalées comme opinions, les faits restent appuyés par les sources fournies. N’imite ni ne cite un vrai journaliste comme s’il avait prononcé ton texte. Ne fabrique ni chiffres, dates, citations, témoignages, experts ou études. Une archive reste datée et n’est pas présentée comme l’actualité du jour. Utilise uniquement les faits des SOURCES FOURNIES; reformule avec tes propres mots et ne recopie pas un article. Les questions portent sur l’audio final et peuvent inclure associer faits/opinions, causes/conséquences, arguments/objections ou remettre les étapes en ordre quand le contenu s’y prête. Les règles de variété du nombre d’interlocuteurs ci-dessous concernent seulement les conversations.` : ""}
-PLAN AVANT RÉDACTION : commence par dialoguePlan. Décris une situation précise différente des pratiques récentes, puis speakerGoals avec la personnalité et l’intention propre à chaque interlocuteur. Prévois des beats (progression de la discussion) et rattache chaque réplique finale à un seul beat via turnIndexes, indices commençant à zéro. Dans une conversation seulement, chaque interlocuteur écoute et réagit : alterne réponses brèves, questions, propositions et décisions, évite les monologues successifs et les hésitations artificielles. Dans un document solo, chaque paragraphe développe une étape du propos sans dialogue simulé. Chaque réplique a intent (question, reassure, propose, disagree, decide, reflect, acknowledge, narrate) et emotion cohérents. Le texte seul contient les paroles françaises exactes.
+${activity.listeningPresentation && activity.listeningPresentation !== "dialogue" ? `PRÉSENTATION À VOIX PRINCIPALE OBLIGATOIRE : ${activity.listeningPresentation}. Une personne principale avec une voix stable porte au moins les trois quarts des paroles. Une seconde personne est facultative (animateur, auditeur ou collègue) : une à trois interventions brèves pour demander une précision ou avancer une objection, auxquelles la personne principale répond. Pas de fausse interview ni de réponses à un interlocuteur absent. Garde des tours correspondant aux paragraphes et aux temps du raisonnement. Le dialoguePlan décrit la progression de cet exposé. Mode in_person, canal direct et décor studio sobre. Pour news : présente clairement un événement réel et sa date, distingue fait confirmé et incertitude. Pour explainer : explique un mécanisme ou enjeu réel avec contexte, causes et conséquences. Pour argument : donne un avis clair sur une question réelle, justifie-le par des raisons distinctes et des exemples, reconnais un avis contraire et réponds-y, puis conclus; les opinions sont signalées comme opinions, les faits restent appuyés par les sources fournies. N’imite ni ne cite un vrai journaliste comme s’il avait prononcé ton texte. Ne fabrique ni chiffres, dates, citations, témoignages, experts ou études. Une archive reste datée et n’est pas présentée comme l’actualité du jour. Utilise uniquement les faits des SOURCES FOURNIES; reformule avec tes propres mots et ne recopie pas un article. Les questions portent sur l’audio final et peuvent inclure associer faits/opinions, causes/conséquences, raisons/réponses à une objection ou remettre les étapes en ordre quand le contenu s’y prête. Pour argument et explainer, au moins une question porte sur la manière de parler : l’expression utilisée pour donner son avis, reconnaître l’avis contraire, répondre à une objection ou donner un exemple, posée en mots simples (« Quelle expression Claire utilise-t-elle pour… ? »). Les règles de variété du nombre d’interlocuteurs ci-dessous concernent seulement les conversations.` : ""}
+PLAN AVANT RÉDACTION : commence par dialoguePlan. Décris une situation précise différente des pratiques récentes, puis speakerGoals avec la personnalité et l’intention propre à chaque interlocuteur. Prévois des beats (progression de la discussion) et rattache chaque réplique finale à un seul beat via turnIndexes, indices commençant à zéro. Dans une conversation seulement, chaque interlocuteur écoute et réagit : alterne réponses brèves, questions, propositions et décisions, évite les monologues successifs et les hésitations artificielles. Dans un document à voix principale, chaque paragraphe développe une étape du propos ; une éventuelle intervention de la seconde personne relance ce propos, sans transformer le document en conversation. Chaque réplique a intent (question, reassure, propose, disagree, decide, reflect, acknowledge, narrate) et emotion cohérents. Le texte seul contient les paroles françaises exactes.
 ${activity.listeningQuestionMode === "mcq" ? `QCM UNIQUEMENT : toutes les questions ont responseType="choice", practiceFormat="choice", quatre options distinctes et correctIndex 0..3. Aucun task, classement interactif, réponse courte ou résumé à rédiger. Respecte l’objectif avec des QCM : pour une chronologie, propose quatre séquences d’événements ; pour obligations/recommandations, fais choisir la bonne distinction ; pour une synthèse, fais choisir le résumé fidèle. Chaque question donne evidenceTurnIndex et une preuve exacte du dialogue. Ne transforme pas ces questions en tâches de tri.` : `MISSIONS INTERACTIVES : si l’objectif demande une chronologie, crée obligatoirement une question task.kind="chronology" avec 3 à 7 items {id,text,evidence} et correctOrder (ids, chaque élément une seule fois, dans l’ordre des décisions entendues). Chaque élément doit être justifié par une réplique. correctOrder décrit la séquence des événements et décisions, même si une réplique en évoque plusieurs avec avant, après ou puis. Ne force aucun ordre entre des tâches simultanées ou confiées à deux personnes sans séquence explicite : regroupe ces tâches en une seule étape. Pour une mission chronologique, choisis des événements ou étapes pertinents pour le genre demandé et rends leurs relations temporelles explicites dans le document. Les indices peuvent être répartis entre les répliques ou paragraphes. Ne rajoute aucune récitation finale des étapes pour préparer le quiz. Construis les items à partir de ces relations explicites, sans imposer un ordre aux éléments simultanés. Ne mélange pas des calculs déjà faits, des conditions hypothétiques et des actions futures pour inventer un ordre total. Si la mission distingue obligations et recommandations, ajoute task.kind="classification" avec 2 à 8 items {id,text,evidence}, au moins un élément pertinent par catégorie, categories [{id:"obligation",label:"Obligation"},{id:"recommendation",label:"Recommandation"}] et correctCategories (objet id d’item → id de catégorie). Utilise effectivement les deux catégories. Ces questions ont responseType="text", practiceFormat="typed_gap", options=[], correctIndex=0 et expectedAnswer avec la solution lisible ; le tri est réalisé par les contrôles de l’application, pas par un QCM. Si le livrable est un résumé, ajoute un QCM purpose="summary" avec quatre synthèses plausibles dont une seule fidèle. Toutes les autres questions sont des QCM. Aucune réponse rédigée. Ne remplace jamais ces missions par des QCM. Chaque question et chaque item doivent être appuyés par une citation exacte du dialogue. Pour chaque question et item, fournis obligatoirement evidenceTurnIndex (indice de la réplique source, à partir de zéro). L’application copiera automatiquement cette réplique dans evidence ; ne recompose pas des citations. Si tu fournis aussi evidence, copie un extrait continu de cette réplique. Ne colle jamais des phrases de répliques différentes et ne retire aucun mot de liaison à l’intérieur de cet extrait ; conserve exactement casse, apostrophes et ponctuation. Une question de synthèse peut citer un indice central, car le contrôleur dispose aussi de tout le dialogue. Vérifie chaque evidence après avoir finalisé turns.`}
 ${activity.listeningQuestionMode === "mixed" && activity.listeningType !== "dictation" ? "FORMATS VARIÉS : combine des QCM (détails, intentions, transcription exacte à choisir, résumé fidèle) et des missions de remise en ordre ou de classement par clic ; ajoute remise en ordre ou classement seulement si l’objectif s’y prête. Tous les types sont autorisés, sans imposer des formats artificiels hors objectif." : ""}
 MISE EN SCÈNE : fournis scene avec setting parmi les clés de ce catalogue de décors enregistrés : ${JSON.stringify(sceneContexts)} et une courte description du lieu réel où se trouve l’auditeur de la conversation, sans révéler les réponses. Le décor correspond au lieu entendu, pas au sujet dont on parle : discuter d’un voyage à la maison utilise home, pas train ; acheter un billet dans le hall utilise station, pas train ; une conversation dans le train utilise train. Distingue cinema (foyer) de la salle pendant un film. Choisis une seule ambiance cohérente, stable pendant l’écoute ; ne change pas les bruits à chaque réplique. Les variantes busy et heavyrain correspondent à un lieu réellement animé ou une pluie soutenue, jamais à une émotion plus forte.

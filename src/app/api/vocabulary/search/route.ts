@@ -24,7 +24,7 @@ import {
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
-import { parseJson } from "@/lib/schemas";
+import { safeParseGeneratedJson } from "@/lib/ai/validated-json";
 import {
   normalizeWord,
   wordDetailsSchema,
@@ -635,13 +635,7 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
       (await generate(body.provider, `${prompt}\n${verbInstructions}`, {
         task: "vocabulary-card",
       }));
-    const decode = (text: string) => {
-      try {
-        return generationSchema.safeParse(parseJson(text));
-      } catch {
-        return generationSchema.safeParse(null);
-      }
-    };
+    const decode = (text: string) => safeParseGeneratedJson(generationSchema, text);
     let parsed = decode(raw);
     // Repair incomplete model output before saving; never relax verb validation.
     for (

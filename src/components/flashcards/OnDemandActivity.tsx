@@ -233,19 +233,19 @@ export default function OnDemandActivity({
                         id: "news",
                         Icon: Newspaper,
                         label: "Bulletin d’actualité",
-                        hint: "Une voix présente un fait réel, récent ou archivé",
+                        hint: "Un fait réel, récent ou archivé, raconté simplement",
                       },
                       {
                         id: "explainer",
                         Icon: BookOpenText,
                         label: "Comprendre un sujet",
-                        hint: "Une voix explique un sujet réel à partir de sources",
+                        hint: "On explique un sujet réel, comment et pourquoi",
                       },
                       {
                         id: "argument",
                         Icon: Megaphone,
                         label: "Point de vue argumenté",
-                        hint: "Une thèse, ses raisons et ses objections",
+                        hint: "Un avis, ses raisons et une réponse à ceux qui pensent autrement",
                       },
                     ].map((item) => (
                       <button
@@ -276,7 +276,7 @@ export default function OnDemandActivity({
                   </div>
                   {listeningPresentation !== "dialogue" && (
                     <small className={s.topicHint}>
-                      Une seule voix, des faits tirés d’une source réelle (Wikipédia
+                      Une voix principale, parfois relancée par une question ou une objection, comme à l’examen. Faits tirés d’une source réelle (Wikipédia
                       ou l’actualité). Une archive conserve sa date d’origine.
                     </small>
                   )}

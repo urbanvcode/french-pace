@@ -2,6 +2,23 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+54 — 2026-10-28
+
+- Word-card creation now recovers complete generated cards with repeated trailing JSON fields, including preparatifs, instead of discarding them and requesting another generation.
+- Invalid word-card responses retain the real formatting error instead of displaying a misleading null-object error.
+
+## 1.7.6+53 — 2026-10-28
+
+- Activities speak plain, everyday French: no rhetoric or linguistics jargon (thèse, concession, connecteur logique…) in texts, instructions, questions or corrections; grammar keeps only the usual names and shows rules through examples.
+- Content that gives an opinion, debates or explains also shows natural, reusable ways to give your view, justify it, acknowledge the other side and answer it; conversations where people disagree now debate calmly and concretely.
+- News, explainers and points of view sound like an ordinary person on the radio, with everyday examples instead of a lecture: at most two or three figures, rounded as people say them (“presque un salarié sur cinq”), and a rewrite is requested when a script piles up percentages and years.
+- These documents keep one main speaker and may add a second person who briefly asks for a clarification or raises an objection that the speaker answers, as in the TCF and TEF listening sections.
+- At least one question in a point of view or explainer now asks how the speaker expresses themself (giving an opinion, answering an objection, giving an example), in plain words.
+- Sources use the most useful parts of a Wikipedia article for the genre (for example effects, risks and debates for a point of view) instead of only its beginning, and may add a recent news story on the same topic.
+- Points repeated in separate passages, people cited without their role and mentions of “the source” are sent back for rewriting; faithful rounded figures are accepted by the fact check.
+- The player no longer greys out the speaker when paused, shows the not-yet-played waveform more clearly, labels one-voice transcripts “Au fil du document”, and shows a single voice as continuous paragraphs instead of repeated chat bubbles.
+- Plain-language descriptions of the listening document types in the creation form.
+
 ## 1.7.6+52 — 2026-10-28
 
 - Redesign the story card: one flat reading surface with a comfortable line length, short paragraphs, the reading time, and the day's words quietly underlined in the vocabulary colour and listed below the story.

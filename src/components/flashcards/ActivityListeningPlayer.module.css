@@ -210,9 +210,9 @@
   opacity: 0.5;
   transform: scale(0.96);
 }
+/* Paused is not disabled: keep the speaker readable. */
 .stagePaused .person {
-  opacity: 0.52;
-  filter: grayscale(0.45);
+  opacity: 0.85;
 }
 .speaking .speechBubble {
   opacity: 1;
@@ -458,6 +458,28 @@
 }
 .messageAvatar {
   padding-top: 6px;
+}
+/* One voice reads as continuous paragraphs: the speaker is named once above. */
+.soloTranscript {
+  gap: 4px;
+  /* Room for the current paragraph's outer ring inside the scroll area. */
+  padding-inline: 4px 8px;
+}
+.soloTranscript .message {
+  max-width: none;
+}
+.soloTranscript .messageAvatar,
+.soloTranscript .messageContent header strong {
+  display: none;
+}
+.soloTranscript .messageContent {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.soloTranscript .messageContent header {
+  margin-bottom: 2px;
 }
 .messageContent {
   padding: 12px 16px;
