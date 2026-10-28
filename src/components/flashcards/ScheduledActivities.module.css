@@ -59,6 +59,57 @@
 .instructions p {
   margin: 0;
 }
+.document {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.document > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.documentToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.preparationFailed {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+}
+.preparationFailed p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.preparationFailed details {
+  font-size: 12px;
+  color: var(--muted);
+}
+.preparationFailed summary {
+  cursor: pointer;
+}
+.documentHidden {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
 .missionDetails {
   border-top: 1px solid var(--line);
   padding-top: 14px;

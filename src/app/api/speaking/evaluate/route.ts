@@ -35,6 +35,7 @@ const oralEvaluationSchema = z.object({
 });
 
 import { db } from "@/lib/db";
+import { recordLinkedSubmission } from "@/lib/server/schedule-links";
 
 async function queuedPOST(req: Request) {
   try {
@@ -112,8 +113,12 @@ Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
     } catch (err) {
       console.warn("[Save Speaking Submission Warning]", err);
     }
+    const scheduled =
+      submissionId && body.promptId
+        ? await recordLinkedSubmission("speaking", body.promptId, submissionId)
+        : null;
 
-    return Response.json({ success: true, evaluation: parsed, submissionId });
+    return Response.json({ success: true, evaluation: parsed, submissionId, scheduled });
   } catch (error) {
     console.error("[Oral Evaluation Error]", error);
     return failure(error);

@@ -1,5 +1,30 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
+import { db } from "../../src/lib/db";
+import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
+import { addDays, localDate } from "../../src/lib/schedule/planner";
+
+const planTitle = `Wizard plan ${Date.now()}`;
+/** The schedule page needs an active plan with activities for today. */
+async function seedPlan() {
+  const today = localDate();
+  const config = {
+    track: "exam" as const, examType: "tcf", currentLevel: "B1", targetLevel: "B2",
+    hoursPerDay: 1, startDate: addDays(today, -1), totalDays: 10, selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+  };
+  await db.studySchedule.updateMany({ data: { active: false } });
+  await db.studySchedule.create({
+    data: {
+      title: planTitle, track: "exam", examType: "tcf", currentLevel: "B1", targetLevel: "B2",
+      hoursPerDay: 1, startDate: config.startDate, endDate: addDays(today, 9), planMode: "pace",
+      profileJson: JSON.stringify({ ...config, version: 4 }), summaryJson: "{}", active: true,
+      days: { create: generateFullCurriculum(config) },
+    },
+  });
+}
+test.afterAll(async () => {
+  await db.studySchedule.deleteMany({ where: { title: planTitle } });
+});
 
 test("all competencies use the same wizard, with accessible steps and no dropdowns", async ({
   page,
@@ -58,9 +83,14 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
 test("planner oral and listening settings preserve their objective through generation", async ({
   page,
 }) => {
+  await seedPlan();
+  await page.route("**/api/scheduled-activities/prepare", (r) =>
+    r.fulfill({ json: { queued: 0 } }),
+  );
   await page.goto("/schedule");
   await page
-    .getByRole("button", { name: "Préparer l’activité", exact: true })
+    .getByRole("button", { name: /^Préparer (l’|cette )activité$/ })
+    .first()
     .click();
   await expect(
     page.getByRole("dialog").getByLabel("Activité du planificateur"),

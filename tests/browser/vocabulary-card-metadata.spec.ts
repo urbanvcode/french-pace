@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { card } from "../fixtures/vocabulary-card";
 
@@ -34,7 +34,24 @@ test("series cards retain tags and clickable families when legacy activity tags 
   const rows: string[] = [];
   let seriesId: string | undefined;
   try {
-    for (const details of [{ ...card("trajet"), gender: "masculin" }, source]) {
+    await page.setViewportSize({ width: 1500, height: 900 });
+    for (const details of [
+      { ...card("trajet"), gender: "masculin" },
+      source,
+      ...Array.from({ length: 8 }, (_, index) => ({
+        ...source,
+        french: `une initiative de quartier ${index + 1}`,
+        definitionFrench:
+          "Un projet lancé par des habitants pour améliorer la vie dans leur quartier et organiser des rencontres entre les voisins.",
+        tags: [
+          ...source.tags,
+          "vie quotidienne",
+          "organisation",
+          "logement",
+          "travail",
+        ],
+      })),
+    ]) {
       const row = await db.vocabularyItem.create({
         data: {
           french: details.french,
@@ -66,10 +83,32 @@ test("series cards retain tags and clickable families when legacy activity tags 
       has: page.getByRole("heading", { name: "une émission", exact: true }),
     });
     await expect(tile.locator(".word-tags-row")).toContainText("médias");
+    await expect(tile.locator(".word-tags-row .word-tag-chip")).toHaveCount(2);
+    await expect(tile.locator(".word-tile-tag-count")).toHaveText("+1");
     await expect(tile).not.toContainText("Non classé");
+    const cards = page.locator(".vocabulary-series-dialog .word-tile");
+    await expect(cards).toHaveCount(10);
+    const overlaps = await cards.evaluateAll((elements) =>
+      elements.flatMap((element) => {
+        const parts = Array.from(element.children).filter(
+          (child) => child.getBoundingClientRect().height > 0,
+        );
+        return parts.slice(1).flatMap((part, index) => {
+          const previous = parts[index].getBoundingClientRect();
+          const current = part.getBoundingClientRect();
+          return current.top < previous.bottom - 1
+            ? [`${element.textContent}: ${part.className}`]
+            : [];
+        });
+      }),
+    );
+    expect(overlaps).toEqual([]);
     await tile.getByRole("button", { name: /Ouvrir la fiche/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator(".modal-tags-list")).toContainText("radio");
+    await expect(dialog.locator(".modal-tags-list")).toContainText(
+      source.tags[2],
+    );
     await expect(
       dialog.getByRole("group", { name: "Entrées de la famille de mots" }),
     ).toContainText("un émetteur");
@@ -148,11 +187,9 @@ test("opening a linked family card uses its canonical content and supports retur
     });
     seriesId = series.id;
     await page.goto(`/vocabulary?mode=daily&set=${seriesId}`);
-    const parentTile = page
-      .locator(".word-tile")
-      .filter({
-        has: page.getByRole("heading", { name: parentName, exact: true }),
-      });
+    const parentTile = page.locator(".word-tile").filter({
+      has: page.getByRole("heading", { name: parentName, exact: true }),
+    });
     await parentTile.getByRole("button", { name: /Ouvrir la fiche/ }).click();
     await page
       .getByRole("dialog", { name: parentName, exact: true })
@@ -169,11 +206,9 @@ test("opening a linked family card uses its canonical content and supports retur
     await childDialog
       .getByRole("button", { name: "Fermer la fiche", exact: true })
       .click();
-    const childTile = page
-      .locator(".word-tile")
-      .filter({
-        has: page.getByRole("heading", { name: childName, exact: true }),
-      });
+    const childTile = page.locator(".word-tile").filter({
+      has: page.getByRole("heading", { name: childName, exact: true }),
+    });
     await childTile.getByRole("button", { name: /Ouvrir la fiche/ }).click();
     await page
       .getByRole("dialog", { name: childName, exact: true })

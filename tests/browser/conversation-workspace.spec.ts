@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// The generations dock can cover the composer; these tests start with an empty queue.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
+  );
+});
 
 for (const theme of ["light", "dark"]) {
   test(`conversation workspace: ${theme}, responsive controls and message flow`, async ({
@@ -29,22 +36,19 @@ for (const theme of ["light", "dark"]) {
     await expect(
       workspace.locator(".speaking-chatbox-suggestion-guide"),
     ).toBeVisible();
-    await workspace.getByTitle("Réduire les suggestions").click();
+    await workspace.getByRole("button", { name: "Réduire les suggestions", exact: true }).click();
     await expect(
       workspace.locator(".speaking-chatbox-suggestion-list"),
     ).toHaveCount(0);
-    await workspace.getByTitle("Afficher les suggestions").click();
+    await workspace.getByRole("button", { name: "Afficher les suggestions", exact: true }).click();
     await expect(
       workspace.locator(".speaking-chatbox-suggestion-list"),
     ).toBeVisible();
-    await workspace.getByTitle("Masquer les commandes vocales").click();
-    await expect(workspace.getByText("Votre tour")).toHaveCount(0);
     await expect(
       workspace.getByRole("textbox", { name: "Votre message en français" }),
     ).toBeVisible();
-    await workspace.getByTitle("Afficher les commandes vocales").click();
     await workspace
-      .getByRole("button", { name: "Utiliser cette idée" })
+      .getByRole("button", { name: "Insérer cette suggestion dans le message" })
       .first()
       .click();
     const input = workspace.getByRole("textbox", {
@@ -59,11 +63,22 @@ for (const theme of ["light", "dark"]) {
     await expect(
       workspace.getByRole("button", { name: "B1", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await workspace.getByTitle("Réponse vocale automatique activée").click();
     await workspace
       .locator("summary")
       .filter({ hasText: "Réglages de la séance" })
       .click();
+    const autoVoice = workspace.getByRole("button", {
+      name: "Désactiver la réponse vocale automatique",
+      exact: true,
+    });
+    await expect(autoVoice).toHaveAttribute("aria-pressed", "true");
+    await autoVoice.click();
+    await expect(
+      workspace.getByRole("button", {
+        name: "Activer la réponse vocale automatique",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
     await input.fill("Bonjour, je voudrais pratiquer mon français.");
     await workspace
       .getByRole("button", { name: "Envoyer", exact: true })
@@ -73,16 +88,23 @@ for (const theme of ["light", "dark"]) {
     );
     await expect(input).toHaveValue("");
     await workspace
-      .getByRole("button", { name: "Historique", exact: true })
+      .getByRole("button", { name: /^(Afficher|Masquer) l’historique$/ })
       .click();
     await workspace
       .getByRole("button", { name: "Nouvelle conversation" })
+      .first()
       .click();
+    // A new conversation first asks for its level and topic.
+    await page.getByRole("button", { name: "Commencer l’échange", exact: true }).click();
     await expect(workspace.getByRole("log")).not.toContainText(
       "Que voulez-vous pratiquer",
     );
-    await workspace.getByRole("button", { name: "Coach", exact: true }).click();
-    await expect(workspace.locator(".speaking-coach-sidebar")).toHaveCount(0);
+    const coach = workspace.getByRole("button", { name: /^(Afficher|Masquer) le coach$/ });
+    const coachShown = (await workspace.locator(".speaking-coach-sidebar").count()) > 0;
+    if (coachShown) {
+      await coach.click();
+      await expect(workspace.locator(".speaking-coach-sidebar")).toHaveCount(0);
+    }
     await expect(
       workspace.locator(".speaking-chatbox-suggestion-guide"),
     ).toBeVisible();
@@ -93,7 +115,7 @@ for (const theme of ["light", "dark"]) {
       )
       .toBe(true);
     await expect(input).toBeVisible();
-    await workspace.getByRole("button", { name: "Coach", exact: true }).click();
+    await coach.click();
     await expect(workspace.locator(".speaking-coach-sidebar")).toBeVisible();
     await expect
       .poll(() =>

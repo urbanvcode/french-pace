@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 const lesson = "/grammar/cmuwnfb38003hk6v4613atx3j";
 

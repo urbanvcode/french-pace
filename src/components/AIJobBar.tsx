@@ -22,12 +22,18 @@ export default function AIJobBar() {
   const [contextResult, setContextResult] = useState<WordContextResult | null>(
     null,
   );
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const polling = useRef(false);
   const knownCompleted = useRef<Set<string> | null>(null);
   const apply = useCallback((next: Snapshot) => {
+    window.dispatchEvent(
+      new CustomEvent("frenchprep:ai-queue-status", { detail: next.jobs }),
+    );
+    window.dispatchEvent(
+      new CustomEvent("frenchprep:word-queue-status", { detail: next.words }),
+    );
     const completed = new Set(
       next.words
         .filter((job) => job.status === "completed")
@@ -56,7 +62,7 @@ export default function AIJobBar() {
   useEffect(() => {
     void refresh();
     const added = () => {
-      setExpanded(true);
+      // New work stays in the quiet activity pill until explicitly opened.
       void refresh();
     };
     const focused = () => {
@@ -134,6 +140,9 @@ export default function AIJobBar() {
       data.settings.autoClose &&
       items.every((job) => job.status === "completed")
     );
+  useEffect(() => {
+    if (!visible) setExpanded(false);
+  }, [visible]);
   useEffect(() => {
     // Modal dialogs make the rest of the document inert. Portal into the active
     // modal, then use a manual popover to sit above its backdrop and clipping.

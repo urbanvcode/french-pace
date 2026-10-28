@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 test("planned writing task, theme and expected output reach the generator", async ({
   page,

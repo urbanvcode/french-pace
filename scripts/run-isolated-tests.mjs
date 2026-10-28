@@ -1,0 +1,55 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import net from 'node:net';
+import { spawnSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
+
+const browser = process.argv[2] === 'browser';
+const args = process.argv.slice(3).filter(x => x !== '--');
+// Real path, so string prefix checks in src/lib/test-guard.ts see one canonical root.
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'frenchprep-isolated-tests-')));
+const worktrees = spawnSync('git', ['worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout || '';
+const protectedDatabases = worktrees.split('\n').filter(x => x.startsWith('worktree ')).map(x => path.join(x.slice(9), 'prisma/dev.db'));
+fs.writeFileSync(path.join(root, '.frenchprep-test.json'), JSON.stringify({ format: 'frenchprep-isolated-tests-v1', protectedDatabases }));
+const diff = spawnSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'diff', '--from-empty', '--to-schema-datamodel', 'prisma/schema.prisma', '--script'], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+if (diff.status !== 0) throw new Error(diff.stderr || 'Could not prepare isolated test schema.');
+const template = path.join(root, 'template.sqlite');
+const db = new DatabaseSync(template);
+db.exec(diff.stdout);
+db.close();
+const database = path.join(root, 'server.sqlite');
+fs.copyFileSync(template, database);
+if (browser) {
+  // Browser specs read real-shaped study content (grammar lessons) instead of live data.
+  const seed = JSON.parse(fs.readFileSync('tests/fixtures/browser-seed.json', 'utf8'));
+  const server = new DatabaseSync(database, { enableForeignKeyConstraints: false });
+  for (const [table, rows] of Object.entries(seed))
+    for (const row of rows) {
+      const columns = Object.keys(row);
+      server.prepare(`INSERT INTO "${table}" (${columns.map(c => `"${c}"`).join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(...Object.values(row));
+    }
+  server.close();
+}
+const env = { ...process.env, NODE_ENV: 'test', FRENCHPREP_TEST_MODE: '1', FRENCHPREP_TEST_ROOT: root, FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`, FRENCHPREP_TEST_TEMPLATE_DATABASE: template, FRENCHPREP_BLOCK_AI: '1' };
+if (browser) {
+  const server = net.createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  env.FRENCHPREP_TEST_BASE_URL = `http://127.0.0.1:${port}`;
+  env.FRENCHPREP_NEXT_DIST = '.next-e2e';
+  // Turbopack only resolves packages inside its root: use the common parent of the
+  // project and its (possibly linked) node_modules.
+  const deps = fs.realpathSync('node_modules');
+  let common = process.cwd();
+  while (!deps.startsWith(common + path.sep) && path.dirname(common) !== common) common = path.dirname(common);
+  env.FRENCHPREP_TURBOPACK_ROOT = common;
+}
+console.log(`Isolated test data: ${root}`);
+const files = args.length ? args : fs.readdirSync('tests').filter(x => x.endsWith('.test.ts')).map(x => `tests/${x}`);
+const child = browser
+  ? spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args], { env, stdio: 'inherit' })
+  : spawnSync(process.execPath, ['--import', 'tsx', '--import', './scripts/test-bootstrap.mjs', '--test', '--test-concurrency=4', ...files], { env, stdio: 'inherit' });
+// Keep failed artifacts for inspection; this never removes a directory.
+process.exitCode = child.status ?? 1;

@@ -269,7 +269,19 @@ export default function LessonCreator() {
     } catch {}
   }, [open, plannerIdentity, step, source, level, exam, task, theme, instructions, title, url, text, useTheme, manualPrompt, manualResponse, savedLessonId, examFormat, listeningScope, length, quiz, quizDepth, readingOptions, useSourceClip, clipStart, clipEnd]);
   function openCreated(href: string) {
-    if (plannerIdentity) rememberPlannerActivity(plannerIdentity.scheduleId, plannerIdentity.activityId, href);
+    if (plannerIdentity) {
+      rememberPlannerActivity(plannerIdentity.scheduleId, plannerIdentity.activityId, href);
+      // A later submission for this prompt then completes the planner activity.
+      const writing = href.match(/^\/writing\?prompt=([^&]+)/);
+      const speaking = href.match(/^\/speaking\?.*promptId=([^&]+)/);
+      const link = writing ? { kind: "writing", promptId: writing[1] } : speaking ? { kind: "speaking", promptId: speaking[1] } : null;
+      if (link)
+        void fetch(`/api/schedule/${encodeURIComponent(plannerIdentity.scheduleId)}/link`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ activityId: plannerIdentity.activityId, ...link }),
+        }).catch(() => {});
+    }
     router.push(href);
   }
 

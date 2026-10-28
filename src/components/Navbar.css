@@ -1,0 +1,466 @@
+/* App navigation: a quiet translucent rail with shared competency colours. */
+html body .sidebar.sidebar-modern {
+  --nav-paper: #f8f9fc;
+  --nav-ink: #2e303b;
+  --nav-muted: #858997;
+  --nav-line: #e6e8ef;
+  width: 248px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 80;
+  display: flex !important;
+  flex-direction: column;
+  padding: 18px 13px 14px;
+  background: color-mix(in srgb, var(--nav-paper) 94%, transparent) !important;
+  border: 0;
+  border-right: 1px solid var(--nav-line);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: var(--nav-ink);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  transition:
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 380ms;
+  visibility: visible;
+}
+html[data-theme="dark"] body .sidebar.sidebar-modern {
+  --nav-paper: #23252d;
+  --nav-ink: #edecf3;
+  --nav-muted: #9ca2b2;
+  --nav-line: #363943;
+}
+html body .main {
+  margin-left: 248px;
+  transition: margin-left 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-sidebar-hidden="true"] body .sidebar.sidebar-modern {
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+html[data-sidebar-hidden="true"] body .main {
+  margin-left: 0 !important;
+}
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 41px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+html body .sidebar-modern .brand {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  color: var(--nav-ink) !important;
+  gap: 7px;
+  margin: 0;
+  white-space: nowrap;
+}
+html body .sidebar-modern .brand-icon {
+  display: grid;
+  place-items: center;
+  color: #bd607f;
+  background: transparent;
+  border: 0;
+  width: 25px;
+  min-width: 25px;
+  height: 30px;
+  padding: 0;
+}
+html body .sidebar-modern .brand > span:not(.brand-icon) {
+  font-weight: 400;
+  color: var(--nav-ink) !important;
+  margin-left: -7px;
+}
+html body .sidebar-modern .brand i {
+  width: 5px;
+  height: 5px;
+  background: #bd607f;
+  margin-left: -4px;
+}
+.sidebar-hide,
+.sidebar-reopen {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #8c919f;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.sidebar-hide:hover {
+  background: #85899712;
+  color: inherit;
+}
+.sidebar-hide:active,
+.sidebar-reopen:active {
+  transform: scale(0.93);
+}
+.sidebar-reopen {
+  position: fixed;
+  left: 15px;
+  top: 16px;
+  z-index: 79;
+  width: 38px;
+  height: 38px;
+  background: #fafbfd;
+  border: 1px solid #e6e8ef;
+  box-shadow: 0 3px 12px #2023330b;
+  animation: sidebar-control-in 0.25s ease-out;
+}
+.sidebar-reopen[hidden] {
+  display: none !important;
+}
+html[data-theme="dark"] .sidebar-reopen {
+  background: #292c35;
+  border-color: #3b3f4b;
+  color: #adb3c1;
+}
+html[data-sidebar-hidden="true"] .main > .topbar {
+  padding-left: 76px;
+}
+html body .sidebar-modern > nav {
+  display: block !important;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+  padding: 0;
+}
+html body .sidebar-modern .nav-label {
+  display: block !important;
+  margin: 10px 12px 9px;
+  color: var(--nav-muted) !important;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+}
+html body .sidebar-modern .nav-label-section {
+  margin-top: 23px;
+}
+html body .sidebar-modern .nav-link {
+  --nav-color: #8e91a6;
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 41px;
+  padding: 6px 10px;
+  margin: 3px 0;
+  border: 0 !important;
+  border-radius: 12px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--nav-muted) !important;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  text-decoration: none;
+  text-align: left;
+  width: 100%;
+  transition:
+    background 220ms ease,
+    color 220ms,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html body .sidebar-modern .nav-link > svg:first-child {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+  padding: 6px;
+  border-radius: 9px;
+  stroke-width: 1.8;
+  color: var(--nav-color);
+  background: color-mix(in srgb, var(--nav-color) 11%, var(--nav-paper));
+  transition:
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 250ms;
+}
+html body .sidebar-modern .nav-link > span {
+  flex: 1;
+  min-width: 0;
+}
+html body .sidebar-modern .nav-link .nav-arrow {
+  width: 12px;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: translateX(-3px);
+  color: var(--nav-muted);
+  background: none;
+  padding: 0;
+  transition:
+    opacity 0.22s,
+    transform 0.3s;
+}
+html body .sidebar-modern .nav-link:hover {
+  background: color-mix(
+    in srgb,
+    var(--nav-color) 6%,
+    var(--nav-paper)
+  ) !important;
+  color: var(--nav-ink) !important;
+  transform: translateX(2px);
+}
+html body .sidebar-modern .nav-link:hover > svg:first-child {
+  transform: scale(1.08);
+}
+html body .sidebar-modern .nav-link.active {
+  background: color-mix(
+    in srgb,
+    var(--nav-color) 11%,
+    var(--nav-paper)
+  ) !important;
+  color: var(--nav-ink) !important;
+  font-weight: 500;
+}
+html body .sidebar-modern .nav-link.active .nav-arrow,
+html body .sidebar-modern .nav-link:hover .nav-arrow {
+  opacity: 0.7;
+  transform: none;
+}
+html body .sidebar-modern .nav-link.active > svg:first-child {
+  background: color-mix(in srgb, var(--nav-color) 18%, var(--nav-paper));
+}
+html body .sidebar-modern .nav-group-toggle > svg:first-child {
+  color: #7973ca;
+  background: color-mix(in srgb, #7973ca 12%, var(--nav-paper));
+}
+html body .sidebar-modern .nav-group-chevron {
+  margin-left: auto;
+  transition: transform 0.3s;
+  color: var(--nav-muted);
+  width: 14px;
+  min-width: 14px;
+}
+.nav-competence-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s,
+    visibility 0.35s;
+}
+.nav-competence-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+html body .sidebar-modern .nav-competence-children {
+  min-height: 0;
+  overflow: hidden;
+  display: block !important;
+  margin: 0;
+  padding: 0 0 0 13px;
+  border: 0;
+}
+html body .sidebar-modern .nav-child {
+  font-size: 11px;
+  min-height: 38px;
+  gap: 7px;
+  padding-left: 8px;
+}
+html body .sidebar-modern .nav-child > svg:first-child {
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+  padding: 5px;
+}
+html body .sidebar-modern .sidebar-bottom {
+  display: block !important;
+  margin-top: auto;
+  padding-top: 18px;
+  flex-shrink: 0;
+}
+html body .sidebar-modern .sidebar-theme-control {
+  margin: 0 0 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--nav-line);
+  border-radius: 12px;
+  background: transparent !important;
+  gap: 9px;
+}
+html body .sidebar-modern .sidebar-theme-label {
+  color: var(--nav-muted) !important;
+  font-size: 11px;
+  font-weight: 400;
+  gap: 8px;
+}
+html body .sidebar-modern .sidebar-theme-label > svg {
+  color: #b69b6c;
+}
+html body .sidebar-modern .sidebar-theme-track {
+  border: 0;
+  background: var(--nav-line);
+  width: 34px;
+  height: 20px;
+}
+html body .sidebar-modern .sidebar-theme-track::after {
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  background: var(--nav-paper);
+}
+html
+  body
+  .sidebar-modern
+  .sidebar-theme-switch
+  input:checked
+  + .sidebar-theme-track {
+  background: #7973ca;
+  border-color: #7973ca;
+}
+html
+  body
+  .sidebar-modern
+  .sidebar-theme-switch
+  input:checked
+  + .sidebar-theme-track::after {
+  transform: translateX(14px);
+}
+html body .sidebar-modern .local-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 9px;
+  color: var(--nav-muted);
+  margin-top: 12px;
+}
+html body .sidebar-modern .local-indicator > span {
+  background: #9ca4b3;
+  width: 4px;
+  height: 4px;
+}
+.sidebar-scrim {
+  display: none;
+}
+html body .sidebar-modern :is(a, button):focus-visible,
+.sidebar-reopen:focus-visible {
+  outline: 2px solid #9b9eaf;
+  outline-offset: 3px;
+}
+@keyframes sidebar-control-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 780px) {
+  html body .main {
+    margin-left: 0 !important;
+    padding-top: 58px;
+    /* The sidebar overlays here; snap to full width instead of animating. */
+    transition: none !important;
+  }
+  html body .sidebar.sidebar-modern {
+    width: min(280px, calc(100vw - 50px));
+    box-shadow: 18px 0 60px #11182728;
+    padding: 18px 14px;
+    z-index: 82;
+  }
+  html body .sidebar-modern .nav-label {
+    display: block !important;
+  }
+  .sidebar-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 81;
+    background: #11182735;
+    backdrop-filter: blur(4px);
+    border: 0;
+    padding: 0;
+    animation: sidebar-control-in 0.2s ease-out;
+  }
+  .sidebar-reopen {
+    top: 10px;
+    left: 14px;
+    z-index: 80;
+  }
+  /* Only universal search stays, as a round button opposite the reopen control. */
+  html body .main > .topbar {
+    position: fixed;
+    top: 10px;
+    right: 14px;
+    z-index: 80;
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  html body .main > .topbar > span {
+    display: none;
+  }
+  html body .main > .topbar button[aria-label="Recherche universelle"] {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--nav-ink);
+    box-shadow: 0 4px 14px rgb(23 25 40 / 0.1);
+  }
+  html body .main > .topbar button[aria-label="Recherche universelle"] > :not(svg) {
+    display: none;
+  }
+  html body .sidebar-modern .nav-link {
+    font-size: 12px;
+    gap: 10px;
+    min-height: 43px;
+  }
+  html body .sidebar-modern .brand {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .sidebar.sidebar-modern,
+  html body .main,
+  .sidebar-modern *,
+  .sidebar-reopen,
+  .sidebar-scrim {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sidebar-modern .nav-link:hover {
+    transform: none !important;
+  }
+}
+html body .sidebar.sidebar-modern {
+  --nav-muted: #717784;
+}
+html[data-theme="dark"] body .sidebar.sidebar-modern {
+  --nav-muted: #a0a6b5;
+}
+
+/* Retire the old app's green active state (border and dark-mode text) left in globals.css. */
+html body .sidebar.sidebar-modern .nav-link.active {
+  border-color: transparent !important;
+}
+html[data-theme="dark"] body .sidebar.sidebar-modern .nav-link.active {
+  background: color-mix(in srgb, var(--nav-color) 16%, var(--nav-paper)) !important;
+  color: var(--nav-ink) !important;
+}

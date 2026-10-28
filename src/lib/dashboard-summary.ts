@@ -5,6 +5,7 @@ import {
   dailyFrenchTurnCount,
   parseDailyFrenchAnswers,
 } from "@/lib/daily-french";
+import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
 
 const revisionReference = "revision";
 
@@ -123,7 +124,9 @@ export async function getDashboardSummary(
   const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   // Conversation turns are grouped in their conversation or lesson history;
   // they should not appear as separate activities in the global dashboard feed.
-  const speakingActivityWhere = { kind: { not: "conversation" } };
+  const speakingActivityWhere = {
+    kind: { notIn: ["conversation", ...NON_PRACTICE_SPEAKING_KINDS] },
+  };
   const scheduled = await db.scheduledActivityAttempt.findMany({
     where: { completedAt: { gte: since, lte: now } },
     select: { practiceSessionId: true, submissionId: true },

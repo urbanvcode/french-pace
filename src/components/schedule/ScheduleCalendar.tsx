@@ -1,8 +1,9 @@
 "use client";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Check, Leaf } from "lucide-react";
+import { ChevronLeft, ChevronRight, Check, Leaf, Target } from "lucide-react";
 import {
+  dailyGoal,
   activitiesFor,
   addDays,
   weekday,
@@ -82,7 +83,7 @@ export default function ScheduleCalendar({
               disabled={!day}
               aria-pressed={selectedDate === key}
               aria-current={key === today ? "date" : undefined}
-              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : `, ${day.totalMinutes} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
+              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : dailyGoal(day).met ? ", objectif du jour atteint" : `, ${day.totalMinutes} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
               onClick={() => onSelectDate(key)}
               className={`${key.slice(0, 7) !== month ? "outside " : ""}${key < today ? "is-past " : ""}${daySkills.length ? "has-activities" : day?.isRestDay ? "is-rest" : ""}`}
               style={{ "--day-color": dayColor } as React.CSSProperties}
@@ -110,6 +111,8 @@ export default function ScheduleCalendar({
               <span className="pl-month-status">
                 {day?.completed ? (
                   <Check size={13} />
+                ) : day && !day.isRestDay && dailyGoal(day).met ? (
+                  <Target size={13} />
                 ) : day?.isRestDay ? (
                   <Leaf size={13} />
                 ) : day ? (

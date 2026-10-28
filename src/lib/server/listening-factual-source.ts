@@ -18,7 +18,15 @@ export async function listeningFactualSource(
   activity: Activity,
   generate?: (prompt: string) => Promise<string>,
 ) {
-  const requestedTopic = activity.customTopic ?? activity.objective;
+  // Planned activities search by their real subject: news by the week's broad
+  // theme (it must be a real recent story), explainers and arguments by the day's topic.
+  const requestedTopic =
+    activity.customTopic ??
+    (activity.brief
+      ? activity.listeningPresentation === "news"
+        ? activity.brief.theme
+        : activity.brief.mission?.topic || activity.brief.theme
+      : activity.objective);
   const explicitTopic = requestedTopic !== "Sujet réel choisi par l’IA" ? requestedTopic : "";
   const candidates: Source[] = [];
   if (explicitTopic && activity.listeningPresentation !== "news") {

@@ -1,12 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, LoaderCircle, MessageCircle } from "lucide-react";
-import { ErrorMessage, post } from "../ui";
+import { Check, LoaderCircle, MessageCircle, Sparkles } from "lucide-react";
+import { ErrorMessage } from "../ui";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useAIProvider } from "@/lib/use-ai-provider";
+import { loadLearningHelp } from "@/lib/learning-help-client";
+import LearningHelpContent from "@/components/learning/LearningHelpContent";
+import helpStyles from "@/components/learning/LearningHelp.module.css";
 
-type Explanation = { simpleFrench: string; english: string };
+type Explanation = {
+  simpleFrench: string;
+  english: string;
+  explanation?: string;
+};
 type SelectionKind = "expression" | "sentence" | "passage";
 
 export default function SentenceLookup({
@@ -44,11 +51,13 @@ export default function SentenceLookup({
     setBusy(true);
     setError("");
     try {
-      const result = await post<{ explanation?: Explanation }>(
-        "/api/sentence-explanation",
-        { lessonId, text, context, provider },
-      );
-      if (result.explanation) setExplanation(result.explanation);
+      const result = await loadLearningHelp({
+        action: "simplify",
+        text,
+        context,
+        provider,
+      });
+      if (result.kind === "simplify") setExplanation(result);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -67,35 +76,33 @@ export default function SentenceLookup({
         ? "Idée du passage en mots simples"
         : "Phrase en mots simples";
   return (
-    <section className="sentence-explanation" aria-live="polite">
-      <div className="sentence-explanation-heading">
-        {explanation ? (
-          <Check size={16} aria-hidden="true" />
-        ) : (
-          <MessageCircle size={16} aria-hidden="true" />
-        )}
-        <span>{explanation ? "Explication enregistrée" : label}</span>
-      </div>
+    <section className={helpStyles.inlineCard} aria-live="polite">
+      <header className={helpStyles.header}>
+        <h2>
+          <Sparkles size={16} aria-hidden="true" />
+          {label}
+        </h2>
+        {explanation && <Check size={14} aria-label="Enregistré" />}
+      </header>
       {explanation ? (
-        <>
-          <p className="sentence-explanation-copy">
-            <InteractiveText
-              text={explanation.simpleFrench}
-              showVocabularyLink={false}
-            />
-          </p>
-          <details className="sentence-explanation-translation">
-            <summary>Afficher en anglais</summary>
-            <p lang="en">{explanation.english}</p>
-          </details>
-        </>
+        <LearningHelpContent
+          help={{
+            kind: "simplify",
+            ...explanation,
+            explanation: explanation.explanation || "",
+          }}
+          source={text}
+          renderFrench={(value) => (
+            <InteractiveText text={value} showVocabularyLink={false} />
+          )}
+        />
       ) : provider === "manual" ? (
-        <div className="sentence-explanation-manual">
+        <div className={helpStyles.content}>
           <p>Connectez un fournisseur IA pour obtenir l’explication ici.</p>
           <Link href="/settings">Réglages IA</Link>
         </div>
       ) : (
-        <>
+        <div className={helpStyles.content}>
           <p className="small muted">
             L’explication sera enregistrée pour la retrouver sans nouvelle
             génération.
@@ -113,7 +120,7 @@ export default function SentenceLookup({
             )}
             {busy ? "Explication…" : "Expliquer simplement"}
           </button>
-        </>
+        </div>
       )}
       <ErrorMessage message={error} />
     </section>

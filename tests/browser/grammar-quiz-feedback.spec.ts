@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("grammar-lesson-view", "full"),
@@ -281,12 +281,14 @@ test("quiz blanks show corrected sentences and translations stay in the dialog",
     .getByRole("button", { name: "Commencer la série", exact: true })
     .click();
   const dialog = page.locator("dialog[open]");
+  // The full sentence would give the answer away, so it is only read after checking.
+  await expect(dialog.getByLabel("Compléter la phrase")).toBeVisible();
   await expect(
     dialog.getByRole("button", {
       name: "Écouter la phrase : Il a raté son train parce qu’il dort.",
       exact: true,
     }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   const field = dialog.getByLabel("Compléter la phrase");
   await field.fill("parse que");
   await field.evaluate((input: HTMLInputElement) =>

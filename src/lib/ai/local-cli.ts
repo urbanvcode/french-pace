@@ -97,15 +97,26 @@ export function extractCliResponse(provider: LocalProvider, stdout: string) {
     return result.response;
   }
   let answer = "";
+  let completed = false;
+  let issue = "";
+  const failure = (detail: string) =>
+    new Error(
+      detail
+        ? `Codex n’a pas pu terminer la demande : ${detail.slice(0, 300)}`
+        : "Codex could not complete the request. Check your login and account limits.",
+    );
   for (const line of stdout.split(/\r?\n/).filter(Boolean)) {
     const event = JSON.parse(line);
-    if (event.type === "turn.failed" || event.type === "error")
-      throw new Error(
-        "Codex could not complete the request. Check your login and account limits.",
-      );
+    const detail = String(event.error?.message || event.message || "");
+    if (event.type === "turn.failed") throw failure(detail || issue);
+    // Codex reports transient stream retries ("Reconnecting… 1/5") as error
+    // events and then completes the turn; only an unfinished turn fails.
+    if (event.type === "error") issue = detail || issue;
+    if (event.type === "turn.completed") completed = true;
     if (event.type === "item.completed" && event.item?.type === "agent_message")
       answer = event.item.text;
   }
+  if (issue && !(completed && answer)) throw failure(issue);
   if (!answer) throw new Error("Codex returned no final answer.");
   return answer;
 }
@@ -305,6 +316,14 @@ export async function generateWithCli(provider: LocalProvider, prompt: string, t
     return extractCliResponse(provider, stdout);
   } finally {
     endJob();
-    if (work) await rm(work, { recursive: true, force: true });
+    if (work)
+      // Windows can keep the CLI working directory locked briefly after the
+      // child exits. Cleanup must never discard a valid model response.
+      await rm(work, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      }).catch(() => {});
   }
 }

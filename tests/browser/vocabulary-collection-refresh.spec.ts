@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { card } from "../fixtures/vocabulary-card";
 import { CARD_CONTENT_VERSION } from "../../src/lib/vocabulary-content-version";

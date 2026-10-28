@@ -29,13 +29,11 @@ import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
 import Link from "next/link";
 import {
-  BotMessageSquare,
   BookOpen,
+  BookPlus,
   CheckCircle2,
   ExternalLink,
-  Languages,
   Loader2,
-  Sparkles,
   Volume2,
   X,
 } from "lucide-react";
@@ -47,9 +45,8 @@ import {
   subscribeKaraokeState,
   KaraokeProgress,
 } from "@/lib/audioSettings";
-import { post, ErrorMessage } from "@/components/ui";
+import { ErrorMessage } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { sessionAIKey, withSessionAI } from "@/lib/session-ai-cache";
 import {
   mergeConnectors,
   normalizeForSearch,
@@ -57,8 +54,10 @@ import {
 } from "@/lib/connectors";
 import type { CollectionWord } from "./WordCard";
 import WordCollectionAction from "./WordCollectionAction";
+import type { WordAddJob } from "@/lib/server/word-add-queue";
 import WordFrequencyIndicator from "./WordFrequencyIndicator";
 import { frequencyRank } from "@/lib/frequency";
+import wordMenuStyles from "./WordOptionsMenu.module.css";
 import { cleanPronunciation, simplifyIpa } from "@/lib/simple-pronunciation";
 import { wordDetailsSchema, type WordDetails } from "@/lib/vocabulary";
 
@@ -124,6 +123,8 @@ interface TextSpan {
   type: "target" | "expression" | "connector" | "keyword" | "number";
   data?: any;
 }
+const menuJobKey = (value: { word: string; context?: string }) =>
+  JSON.stringify([value.word, value.context || ""]);
 
 function tokenizeExpressionTextForParts(value: string) {
   return (value.match(/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*/gu) || []).map(
@@ -206,7 +207,7 @@ export default function InteractiveText({
   activeWordIndex = null,
   isKaraokeActive = false,
 }: InteractiveTextProps) {
-  const { provider } = useAIProvider();
+  const { provider, ready } = useAIProvider();
   const lookupHint = (word: string) =>
     language === "fr"
       ? analysisWords.find(
@@ -243,6 +244,33 @@ export default function InteractiveText({
         formAnalysis: null,
         contextualWord: null,
       };
+    if (language === "fr" && cleanLexicalText(word).toLocaleLowerCase("fr") === "vers") {
+      const gloss = frenchFunctionGloss(word, context);
+      if (gloss?.label === "préposition") {
+        return {
+          word: {
+            french: gloss.canonical,
+            english: gloss.english,
+            definitionFrench: "Préposition qui indique une direction ou une approximation dans le temps.",
+            partOfSpeech: "préposition",
+            saved: false,
+          },
+          matches: [],
+          formAnalysis: {
+            form: word,
+            canonical: gloss.canonical,
+            partOfSpeech: "préposition",
+            label: gloss.label,
+            kind: "inflection" as const,
+          },
+          contextualWord: {
+            french: gloss.canonical,
+            english: gloss.english,
+            partOfSpeech: "préposition",
+          },
+        };
+      }
+    }
     if (language === "en") {
       const result = await cachedHoverLookup(
         hoverLookupKey(language, word, context),
@@ -272,14 +300,7 @@ export default function InteractiveText({
       };
     }
     const hint = hintMeaning(word);
-    if (hint)
-      return {
-        word: hint,
-        matches: [],
-        formAnalysis: null,
-        contextualWord: hint,
-      };
-    return cachedHoverLookup(
+    const result = await cachedHoverLookup(
       hoverLookupKey(language, word, context),
       async () => {
         const response = await fetch(
@@ -290,14 +311,23 @@ export default function InteractiveText({
       },
       fresh,
     );
+    return hint && !result.word && !result.matches?.length &&
+      (!result.formAnalysis ||
+        result.formAnalysis.partOfSpeech === hint.partOfSpeech)
+      ? { ...result, word: hint }
+      : result;
   }
 
   const instanceId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuSequence = useRef(0);
   const [menu, setMenu] = useState<{
     word: string;
     x: number;
     y: number;
+    anchorX: number;
+    anchorY: number;
+    sequence: number;
     context?: string;
   } | null>(null);
   const menuQuantity =
@@ -314,6 +344,7 @@ export default function InteractiveText({
     status?: string;
     difficulty?: string;
     favorite?: boolean;
+    saved?: boolean;
     repetitions?: number;
     detailsJson?: string;
     cefrLevel?: string;
@@ -343,9 +374,25 @@ export default function InteractiveText({
       const margin = 12;
       element.style.maxHeight = `${Math.max(1, height - margin * 2)}px`;
       element.style.maxWidth = `${Math.max(1, width - margin * 2)}px`;
-      const rect = element.getBoundingClientRect();
-      element.style.left = `${Math.max(left + margin, Math.min(menu.x, left + width - rect.width - margin))}px`;
-      element.style.top = `${Math.max(top + margin, Math.min(menu.y, top + height - rect.height - margin))}px`;
+      // Use layout dimensions so the entrance scale cannot shift placement.
+      const x = Math.max(
+        left + margin,
+        Math.min(menu.x, left + width - element.offsetWidth - margin),
+      );
+      const y = Math.max(
+        top + margin,
+        Math.min(menu.y, top + height - element.offsetHeight - margin),
+      );
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      element.style.setProperty(
+        "--word-menu-origin-x",
+        `${Math.max(0, Math.min(menu.anchorX - x, element.offsetWidth))}px`,
+      );
+      element.style.setProperty(
+        "--word-menu-origin-y",
+        `${Math.max(0, Math.min(menu.anchorY - y, element.offsetHeight))}px`,
+      );
     };
     fit();
     const observer = new ResizeObserver(fit);
@@ -362,18 +409,27 @@ export default function InteractiveText({
   }, [menu]);
   const lookupVersion = useRef(0);
   const hoverVersion = useRef(0);
+  const hoverRef = useRef<HTMLDivElement>(null);
+  const hoverAnchorRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLSpanElement>(null);
   const [quickTranslation, setQuickTranslation] = useState("");
   const [isAddingWord, setIsAddingWord] = useState(false);
   const [addWordError, setAddWordError] = useState("");
+  const [queuedWords, setQueuedWords] = useState<Record<string, WordAddJob>>(
+    {},
+  );
+  const queuedWordsRef = useRef(queuedWords);
+  queuedWordsRef.current = queuedWords;
   const [mounted, setMounted] = useState(false);
   const [hoverTooltip, setHoverTooltip] = useState<{
     word: string;
     x: number;
     y: number;
-    placement?: "above" | "below";
+    anchorTop: number;
+    anchorBottom: number;
     translation?: string;
     formLabel?: string;
+    partOfSpeech?: string;
     contextLabel?: string;
     canonical?: string;
     surfaceForm?: string;
@@ -382,23 +438,79 @@ export default function InteractiveText({
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const tooltipPosition = (rect: DOMRect) => {
-    const halfWidth = Math.min(160, Math.max(0, window.innerWidth / 2 - 12));
-    let x = Math.max(
-      halfWidth,
-      Math.min(window.innerWidth - halfWidth, rect.left + rect.width / 2),
-    );
-    let y = rect.top < 92 ? rect.bottom + 7 : rect.top - 7;
-    const placement = rect.top < 92 ? ("below" as const) : ("above" as const);
-    // Hover cards are portaled into the active dialog so they render above it.
-    // Dialog entrance transforms make fixed descendants use dialog-local
-    // coordinates, so convert the word's viewport position before rendering.
-    // Native popovers use viewport coordinates and escape modal clipping.
     return {
-      x,
-      y,
-      placement,
+      x: rect.left + rect.width / 2,
+      y: rect.bottom + 12,
+      anchorTop: rect.top,
+      anchorBottom: rect.bottom,
     };
   };
+
+  useLayoutEffect(() => {
+    const element = hoverRef.current;
+    if (!element || !hoverTooltip || menu || cardOpen) return;
+    if (!element.matches(":popover-open")) element.showPopover();
+    const fit = () => {
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft || 0;
+      const top = viewport?.offsetTop || 0;
+      const right = left + (viewport?.width || window.innerWidth);
+      const bottom = top + (viewport?.height || window.innerHeight);
+      const width = element.offsetWidth;
+      const height = element.offsetHeight;
+      // Dialogs can move while opening or while lookup content loads.
+      // Measure the live word instead of reusing its mouse-enter position.
+      const anchor = hoverAnchorRef.current?.getBoundingClientRect();
+      const anchorX = anchor ? anchor.left + anchor.width / 2 : hoverTooltip.x;
+      const anchorTop = anchor?.top ?? hoverTooltip.anchorTop;
+      const anchorBottom = anchor?.bottom ?? hoverTooltip.anchorBottom;
+      const x = Math.max(
+        left + 12,
+        Math.min(anchorX - width / 2, right - width - 12),
+      );
+      const below = anchorBottom + 12;
+      const above = anchorTop - height - 12;
+      const placement =
+        below + height <= bottom - 12 || above < top + 12 ? "below" : "above";
+      const y = Math.max(
+        top + 12,
+        Math.min(placement === "below" ? below : above, bottom - height - 12),
+      );
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      element.style.setProperty(
+        "--hover-arrow-x",
+        `${Math.max(20, Math.min(anchorX - x, width - 20))}px`,
+      );
+      element.dataset.placement = placement;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    const dismiss = () => {
+      hoverVersion.current++;
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+      setHoverTooltip(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      }
+    };
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("scroll", dismiss, true);
+    window.visualViewport?.addEventListener("resize", dismiss);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", dismiss, true);
+      window.visualViewport?.removeEventListener("resize", dismiss);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [hoverTooltip, menu, cardOpen]);
 
   // Global Audio Karaoke Synchronizer
   const [globalKaraoke, setGlobalKaraoke] = useState<KaraokeProgress | null>(
@@ -465,6 +577,10 @@ export default function InteractiveText({
 
   useEffect(() => {
     setMounted(true);
+    return () => {
+      hoverVersion.current++;
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    };
   }, []);
 
   const handleMouseEnterWord = (
@@ -474,6 +590,7 @@ export default function InteractiveText({
   ) => {
     const version = ++hoverVersion.current;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
     const lexicalContext = sentenceContext(
@@ -539,13 +656,17 @@ export default function InteractiveText({
                 ...prev,
                 translation: tr || staticGloss,
                 contextLabel: formLabel?.startsWith("gérondif")
-                  ? "En + participe présent : moyen, manière ou simultanéité"
+                  ? "En + participe présent : moyen, manière ou simultanéité."
                   : data.contextualWord
                     ? "Sens probable dans cette phrase"
                     : staticGloss
                       ? "Sens de l'expression"
                       : undefined,
                 formLabel,
+                partOfSpeech:
+                  data.formAnalysis?.partOfSpeech ||
+                  data.contextualWord?.partOfSpeech ||
+                  data.word?.partOfSpeech,
                 canonical:
                   data.formAnalysis?.canonical ||
                   data.contextualWord?.french ||
@@ -572,6 +693,7 @@ export default function InteractiveText({
   ) => {
     hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
     hoverTimeoutRef.current = setTimeout(() => {
@@ -587,11 +709,19 @@ export default function InteractiveText({
 
   useEffect(() => {
     const close = (event: Event) => {
-      if (isAddingWord) return;
-      if ((event as CustomEvent<string>).detail !== instanceId) setMenu(null);
+      if ((event as CustomEvent<string>).detail !== instanceId) {
+        // Keep the source card mounted when its own text is selected.
+        if (
+          (event as CustomEvent<string>).detail !== "selection" ||
+          !menuRef.current?.contains(window.getSelection()?.anchorNode || null)
+        )
+          setMenu(null);
+        hoverVersion.current++;
+        if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+        setHoverTooltip(null);
+      }
     };
     const outside = (event: PointerEvent) => {
-      if (isAddingWord) return;
       const target = event.target as Node;
       if (
         menuRef.current?.contains(target) ||
@@ -605,18 +735,32 @@ export default function InteractiveText({
     };
     window.addEventListener("frenchprep:close-word-menus", close);
     document.addEventListener("pointerdown", outside);
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        !menuRef.current ||
+        document.querySelector(
+          "[data-learning-help-panel]:popover-open, .selection-tutor-popover:popover-open",
+        )
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMenu(null);
+    };
+    document.addEventListener("keydown", escape, true);
     return () => {
       window.removeEventListener("frenchprep:close-word-menus", close);
       document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape, true);
     };
-  }, [instanceId, isAddingWord]);
+  }, [instanceId]);
 
   const openMenu = (
     event: React.MouseEvent | React.KeyboardEvent | HTMLElement,
     word: string,
     context = "",
   ) => {
-    if (isAddingWord) return;
     window.dispatchEvent(
       new CustomEvent("frenchprep:close-word-menus", { detail: instanceId }),
     );
@@ -626,15 +770,18 @@ export default function InteractiveText({
         : (event.currentTarget as HTMLElement);
     setHoverTooltip(null);
     const rect = target.getBoundingClientRect();
-    const width = 316;
+    const width = 340;
     setMenu({
       word,
       context: context || contextText || text,
+      anchorX: rect.left + rect.width / 2,
+      anchorY: rect.top + rect.height / 2,
+      sequence: ++menuSequence.current,
       x:
         rect.right + width + 10 < window.innerWidth
           ? rect.right + 8
           : Math.max(10, rect.left - width - 8),
-      y: Math.min(window.innerHeight - 340, Math.max(10, rect.top - 12)),
+      y: rect.top - 16,
     });
     setMeaning(null);
     setFormAnalysis(null);
@@ -667,90 +814,64 @@ export default function InteractiveText({
       });
   };
 
-  const askTutor = (word: string, examples = false) => {
-    if (isAddingWord) return;
-    window.dispatchEvent(
-      new CustomEvent("frenchprep:ask-tutor", {
-        detail: {
-          prompt:
-            language === "en"
-              ? `Explique le mot anglais « ${word} », son équivalent français et ${examples ? "trois exemples" : "son sens"} dans ce contexte : ${contextText || text}`
-              : examples
-                ? `Donne-moi trois exemples naturels avec « ${word} » et explique les nuances entre eux.`
-                : `Explique-moi « ${word} » dans ce contexte, avec sa grammaire et un exemple.`,
-          task: examples ? "simple-examples" : "tutor",
-        },
-      }),
-    );
-    setMenu(null);
-  };
-
-  const translate = async (word: string) => {
-    if (isAddingWord) return;
-    if (provider === "manual") {
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:ask-tutor", {
-          detail: {
-            prompt: `Traduis rapidement « ${word} » ${language === "en" ? "de l’anglais en français" : "en anglais"} et donne son sens principal.`,
-            task: "translation",
-          },
-        }),
-      );
-      setMenu(null);
-      return;
-    }
-    try {
-      if (language === "en") {
-        const gloss = await withSessionAI<{
-          french: string;
-          english: string;
-          explanation: string;
-          pronunciationSimple: string;
-        }>(
-          sessionAIKey(
-            "english-word-gloss",
-            provider,
-            word,
-            contextText || text,
-          ),
-          () =>
-            post("/api/text-analysis/word", {
-              word,
-              language,
-              context: contextText || text,
-              provider,
-            }),
-        );
-        setMeaning({
-          french: gloss.french,
-          english: gloss.english,
-          definitionFrench: gloss.explanation,
-          detailsJson: JSON.stringify({
-            pronunciationSimple: gloss.pronunciationSimple,
-          }),
-        });
-        setQuickTranslation(gloss.french);
-        return;
-      }
-      const result = await withSessionAI<{ translation: string }>(
-        sessionAIKey(
-          "word-translation",
-          provider,
-          word.toLocaleLowerCase("fr"),
-        ),
-        () =>
-          post<{ translation: string }>("/api/vocabulary/translate", {
-            text: word,
-            provider,
-          }),
-      );
-      setQuickTranslation(result.translation);
-    } catch {
-      setQuickTranslation("Traduction indisponible.");
-    }
-  };
-
   const [savedExpressions, setSavedExpressions] = useState<string[]>([]);
+  useEffect(() => {
+    if (!menu) return;
+    let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      if (refreshTimer) return;
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        const version = ++lookupVersion.current;
+        void lookupWord(menu.word, menu.context || contextText || text, true)
+          .then((result) => {
+            if (!active || lookupVersion.current !== version) return;
+            setMeaning(
+              result.word
+                ? { ...result.word, formAnalysis: result.formAnalysis || null }
+                : null,
+            );
+            setFormAnalysis(result.formAnalysis || null);
+            setMatches(result.matches || []);
+          })
+          .catch(() => {
+            /* Keep the current menu usable if a refresh fails. */
+          })
+          .finally(() => {
+            if (active && lookupVersion.current === version) setChecking(false);
+          });
+      }, 0);
+    };
+    const progress = (event: Event) => {
+      const key = menuJobKey(menu);
+      const current = queuedWordsRef.current[key];
+      if (!current) return;
+      const job = (event as CustomEvent<WordAddJob[]>).detail?.find(
+        (item) => item.id === current.id,
+      );
+      if (
+        !job ||
+        (job.status === current.status &&
+          job.error === current.error &&
+          job.saved?.id === current.saved?.id)
+      )
+        return;
+      const next = { ...queuedWordsRef.current, [key]: job };
+      queuedWordsRef.current = next;
+      setQueuedWords(next);
+      if (job.status === "completed" && current.status !== "completed")
+        refresh();
+    };
+    window.addEventListener("frenchprep:vocabulary-changed", refresh);
+    window.addEventListener("frenchprep:word-queue-status", progress);
+    return () => {
+      active = false;
+      clearTimeout(refreshTimer);
+      window.removeEventListener("frenchprep:vocabulary-changed", refresh);
+      window.removeEventListener("frenchprep:word-queue-status", progress);
+    };
+  }, [menu]);
   useEffect(() => {
     let active = true;
     const refresh = () =>
@@ -1072,7 +1193,8 @@ export default function InteractiveText({
   // Helper to render plain text tokens with interactive dictionary lookup and karaoke tracking
   let wordCounter = 0;
 
-  const displayToken = (token: string) => language === "fr" ? token.replace(/\s+(?=[?!;:])/gu, "\u00a0") : token;
+  const displayToken = (token: string) =>
+    language === "fr" ? token.replace(/\s+(?=[?!;:])/gu, "\u00a0") : token;
 
   const renderKaraokeTokens = (chunk: string, keyPrefix: string) => {
     const regex =
@@ -1114,7 +1236,9 @@ export default function InteractiveText({
           {token}
         </span>
       ) : (
-        <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
+        <React.Fragment key={`${keyPrefix}-${idx}`}>
+          {displayToken(token)}
+        </React.Fragment>
       );
     });
   };
@@ -1135,7 +1259,9 @@ export default function InteractiveText({
         /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) {
         return (
-          <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
+          <React.Fragment key={`${keyPrefix}-${idx}`}>
+            {displayToken(token)}
+          </React.Fragment>
         );
       }
 
@@ -1232,7 +1358,9 @@ export default function InteractiveText({
       }
 
       return (
-        <React.Fragment key={`${keyPrefix}-${idx}`}>{displayToken(token)}</React.Fragment>
+        <React.Fragment key={`${keyPrefix}-${idx}`}>
+          {displayToken(token)}
+        </React.Fragment>
       );
     });
   };
@@ -1499,18 +1627,44 @@ export default function InteractiveText({
     })();
 
     const wordLevel = meaning?.cefrLevel || wordDetails?.cefrLevel;
-    const wordRank = frequencyRank(meaning?.french || menu?.word || "");
+    const hasPersonalEntry = !!meaning?.id && meaning.saved !== false;
+    const hasSavedCard = hasPersonalEntry && hasCompleteWordDetails;
+    const wordState = checking
+      ? "loading"
+      : hasSavedCard
+        ? "saved"
+        : hasPersonalEntry
+          ? "incomplete"
+          : "new";
+    const englishMeaning = meaning?.english || wordDetails?.english;
+    const job = menu ? queuedWords[menuJobKey(menu)] || null : null;
+    const generationPending =
+      !!job &&
+      ["queued", "processing", "paused", "pausing", "waiting_input"].includes(
+        job.status,
+      );
+    const trackQueued = (job: WordAddJob) => {
+      if (!menu) return;
+      const next = { ...queuedWordsRef.current, [menuJobKey(menu)]: job };
+      queuedWordsRef.current = next;
+      setQueuedWords(next);
+      if (job.status === "completed")
+        window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
+    };
+    const showSavedWord = (saved: NonNullable<typeof meaning>) => {
+      if (!menu || menuSequence.current !== menu.sequence) return;
+      setMeaning({ ...saved, saved: true });
+      setChecking(false);
+    };
 
     return createPortal(
       <>
         {hoverTooltip && !menu && !cardOpen && (
           <div
             className="interactive-word-hover-tooltip"
+            role="tooltip"
             popover="manual"
-            ref={(element) => {
-              if (element && !element.matches(":popover-open"))
-                element.showPopover();
-            }}
+            ref={hoverRef}
             style={{
               position: "fixed",
               margin: 0,
@@ -1520,57 +1674,67 @@ export default function InteractiveText({
               inset: "auto",
               left: hoverTooltip.x,
               top: hoverTooltip.y,
-              transform: `translate(-50%, ${hoverTooltip.placement === "below" ? "0" : "-100%"})`,
               zIndex: 9999,
               pointerEvents: "none",
             }}
           >
             <div className="interactive-word-hover-box">
-              <div className="row align-center gap-xs">
-                <BookOpen size={11} />
-                <strong>{hoverTooltip.canonical || hoverTooltip.word}</strong>
-              </div>
-              {hoverTooltip.loading ? (
-                <span style={{ color: "#94a3b8", fontSize: "0.7rem" }}>
-                  Recherche…
-                </span>
-              ) : hoverTooltip.translation || hoverTooltip.formLabel ? (
-                <>
-                  {hoverTooltip.contextLabel && (
-                    <span className="translation-form-label">
-                      {hoverTooltip.contextLabel}
+              <span className="word-hover-heading">
+                <strong className="word-hover-headword">
+                  {hoverTooltip.canonical || hoverTooltip.word}
+                </strong>
+                {hoverTooltip.surfaceForm &&
+                  normalizeWord(hoverTooltip.surfaceForm) !==
+                    normalizeWord(
+                      hoverTooltip.canonical || hoverTooltip.word,
+                    ) && (
+                    <span className="word-hover-surface">
+                      {hoverTooltip.surfaceForm}
                     </span>
                   )}
-                  {hoverTooltip.formLabel && (
-                    <span className="translation-form-label">
-                      <strong>
-                        {hoverTooltip.surfaceForm || hoverTooltip.word}
-                      </strong>{" "}
-                      {hoverTooltip.formLabel.charAt(0).toUpperCase() +
-                        hoverTooltip.formLabel.slice(1)}
-                    </span>
-                  )}
-                  {hoverTooltip.translation && (
-                    <span className="translation">
-                      {hoverTooltip.translation}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span style={{ color: "#94a3b8", fontSize: "0.7rem" }}>
-                  Cliquer pour le dictionnaire
+              </span>
+              {(hoverTooltip.partOfSpeech || hoverTooltip.formLabel) && (
+                <span className="word-hover-grammar">
+                  {[hoverTooltip.partOfSpeech, hoverTooltip.formLabel]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               )}
+              {hoverTooltip.translation && (
+                <span className="word-hover-meaning">
+                  {formatQuotedNodes(hoverTooltip.translation)}
+                </span>
+              )}
+              {hoverTooltip.contextLabel && (
+                <span className="word-hover-note">
+                  {formatQuotedNodes(hoverTooltip.contextLabel)}
+                </span>
+              )}
+              {hoverTooltip.loading && (
+                <span className="word-hover-status">
+                  <Loader2 size={12} className="spin" aria-hidden="true" />
+                  Recherche…
+                </span>
+              )}
+              {!hoverTooltip.loading &&
+                !hoverTooltip.translation &&
+                !hoverTooltip.formLabel && (
+                  <span className="word-hover-status">
+                    Cliquer pour le dictionnaire
+                  </span>
+                )}
             </div>
           </div>
         )}
         {menu && (
           <div
+            key={menu.sequence}
             ref={menuRef}
             popover="manual"
-            className={`tutor-word-menu global-word-menu${containerRef.current?.closest(".easy-news-digest-dialog") ? " easy-news-digest-word-menu" : ""}`}
+            className={`tutor-word-menu global-word-menu ${wordMenuStyles.menu}${containerRef.current?.closest(".easy-news-digest-dialog") ? " easy-news-digest-word-menu" : ""}`}
             role="dialog"
             aria-label={`Actions pour ${menu.word}`}
+            data-word-state={wordState}
             style={{ inset: "auto", margin: 0, left: menu.x, top: menu.y }}
           >
             {menuQuantity ? (
@@ -1600,6 +1764,7 @@ export default function InteractiveText({
                   <button
                     type="button"
                     className="word-menu-full-span"
+                    data-word-action="audio"
                     onClick={() => void playFrenchAudio(menuQuantity.spoken)}
                   >
                     <Volume2 size={14} /> Écouter {menuQuantity.spoken}
@@ -1628,34 +1793,26 @@ export default function InteractiveText({
                 <div className="word-popover-header">
                   <div className="word-popover-top-bar">
                     <div className="word-popover-badges">
-                      {wordLevel && (
-                        <span className="word-popover-badge-cefr">
-                          {wordLevel}
-                        </span>
-                      )}
-                      <WordFrequencyIndicator
-                        rank={wordRank}
-                        estimate={wordDetails?.usageFrequency}
-                      />
                       {meaning?.partOfSpeech && (
                         <span className="word-popover-pos">
                           {meaning.partOfSpeech}
                         </span>
                       )}
-                      {wordDetails?.register && (
-                        <span className="word-popover-register">
-                          {wordDetails.register}
+                      {wordLevel && (
+                        <span className="word-popover-badge-cefr">
+                          {wordLevel}
                         </span>
                       )}
-                      {!meaning && !checking && (
-                        <span className="word-popover-status-tag">Nouveau</span>
+                      {!hasSavedCard && !checking && (
+                        <span className="word-popover-status-tag">
+                          {hasPersonalEntry ? "À compléter" : "Nouveau"}
+                        </span>
                       )}
                     </div>
                     <button
                       type="button"
                       className="word-popover-close"
                       aria-label="Fermer les actions du mot"
-                      disabled={isAddingWord}
                       onClick={() => setMenu(null)}
                     >
                       <X size={15} />
@@ -1666,9 +1823,6 @@ export default function InteractiveText({
                     <h3 className="word-popover-title" lang="fr">
                       {meaning?.french || menu.word}
                     </h3>
-                    {formAnalysis && (
-                      <WordFormAnalysis analysis={formAnalysis} />
-                    )}
 
                     {pronunciationText ? (
                       <div
@@ -1684,21 +1838,17 @@ export default function InteractiveText({
                         <Loader2 size={13} className="spin" />
                         <span>Recherche dans votre collection…</span>
                       </div>
-                    ) : meaning?.english ? (
+                    ) : englishMeaning ? (
                       <div className="word-popover-translation" lang="en">
-                        {meaning.english}
+                        {englishMeaning}
                       </div>
-                    ) : !meaning && !checking ? (
+                    ) : !meaning && !checking && matches.length > 0 ? (
                       <div className="word-popover-empty-card">
                         <p className="word-popover-empty-lead">
-                          {matches.length
-                            ? "Plusieurs sens dans votre collection"
-                            : "Pas encore dans votre dictionnaire"}
+                          Plusieurs sens dans votre collection
                         </p>
                         <p className="word-popover-empty-sub">
-                          {matches.length
-                            ? "Sélectionnez le sens adéquat ci-dessous."
-                            : "Cliquez sur Ajouter pour préparer la fiche complète."}
+                          Sélectionnez le sens adéquat ci-dessous.
                         </p>
                       </div>
                     ) : null}
@@ -1708,11 +1858,106 @@ export default function InteractiveText({
                         <p>{meaning.definitionFrench}</p>
                       </div>
                     )}
+                    {!hasSavedCard && !checking && matches.length === 0 && (
+                      <div
+                        className={wordMenuStyles.addGuidance}
+                        role={
+                          generationPending || isAddingWord
+                            ? "status"
+                            : job?.status === "failed"
+                              ? "alert"
+                              : undefined
+                        }
+                      >
+                        <span
+                          className={wordMenuStyles.guidanceIcon}
+                          aria-hidden="true"
+                        >
+                          {generationPending || isAddingWord ? (
+                            <Loader2
+                              size={19}
+                              className={job?.status === "paused" ? "" : "spin"}
+                            />
+                          ) : (
+                            <BookPlus size={20} />
+                          )}
+                        </span>
+                        <div className={wordMenuStyles.guidanceCopy}>
+                          <strong className="word-popover-empty-lead">
+                            {generationPending || isAddingWord
+                              ? job?.status === "paused" ||
+                                job?.status === "pausing"
+                                ? "Création en pause"
+                                : "Votre fiche se prépare"
+                              : job?.status === "failed" ||
+                                  job?.status === "stopped"
+                                ? "Création interrompue"
+                                : hasPersonalEntry
+                                  ? "Complétez votre fiche"
+                                  : "Ajoutez ce mot à votre dictionnaire"}
+                          </strong>
+                          <p>
+                            {generationPending || isAddingWord
+                              ? job?.status === "paused" ||
+                                job?.status === "pausing"
+                                ? "Reprenez la création depuis la file. Votre progression est conservée."
+                                : "Vous pouvez continuer à lire. La fiche apparaîtra ici dès qu’elle sera prête."
+                              : job?.status === "failed" ||
+                                  job?.status === "stopped"
+                                ? "Réessayez pour reprendre la préparation de votre fiche."
+                                : "Gardez son sens et ses exemples pour le retrouver et le réviser."}
+                          </p>
+                          {!generationPending && !isAddingWord && (
+                            <div className={wordMenuStyles.guidanceBenefits}>
+                              <span>Sens</span>
+                              <span>Exemples</span>
+                              <span>Révision</span>
+                            </div>
+                          )}
+                          {job?.error && (
+                            <p className={wordMenuStyles.generationError}>
+                              {job.error}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    {hasSavedCard && job?.status === "completed" && (
+                      <div className={wordMenuStyles.savedNotice} role="status">
+                        <CheckCircle2 size={14} />
+                        Ajouté à votre dictionnaire
+                      </div>
+                    )}
+                    {formAnalysis &&
+                      (normalizeWord(formAnalysis.form) ===
+                      normalizeWord(formAnalysis.canonical) ? (
+                        <div
+                          className={wordMenuStyles.formSummary}
+                          aria-label="Analyse de la forme cliquée"
+                        >
+                          {formAnalysis.label}
+                        </div>
+                      ) : (
+                        <WordFormAnalysis analysis={formAnalysis} />
+                      ))}
 
                     {quickTranslation && (
                       <div className="word-popover-quick-tr">
                         <span className="quick-tr-tag">Traduction rapide</span>
                         <strong lang="en">{quickTranslation}</strong>
+                      </div>
+                    )}
+                    {!checking && (
+                      <div className={wordMenuStyles.frequencyRow}>
+                        <span>Fréquence d’usage</span>
+                        <WordFrequencyIndicator
+                          rank={frequencyRank(
+                            meaning?.french ||
+                              formAnalysis?.canonical ||
+                              menu.word,
+                          )}
+                          estimate={wordDetails?.usageFrequency}
+                        />
                       </div>
                     )}
                   </div>
@@ -1728,6 +1973,7 @@ export default function InteractiveText({
                         menu.word,
                       ).slice(0, 4000)}
                       provider={provider}
+                      ready={ready}
                     />
                   )}
                   {matches.map((item) => (
@@ -1749,6 +1995,7 @@ export default function InteractiveText({
 
                   <button
                     type="button"
+                    data-word-action="audio"
                     disabled={language === "en" && !meaning?.french}
                     onClick={() =>
                       void playFrenchAudio(meaning?.french || menu.word)
@@ -1757,29 +2004,72 @@ export default function InteractiveText({
                     <Volume2 size={14} />
                     Écouter
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void translate(menu.word)}
-                  >
-                    <Languages size={14} />
-                    Traduire
-                  </button>
-                  <button type="button" onClick={() => askTutor(menu.word)}>
-                    <BotMessageSquare size={14} />
-                    Expliquer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => askTutor(menu.word, true)}
-                  >
-                    <Sparkles size={14} />
-                    Exemples
-                  </button>
+                  {!checking && !hasSavedCard && language === "fr" && (
+                    <WordContextHelp
+                      key={`translate:${menu.word}:${menu.context || contextText || text}`}
+                      action="translate"
+                      word={menu.word}
+                      sentence={sentenceContext(
+                        menu.context || contextText || text,
+                        menu.word,
+                      ).slice(0, 4000)}
+                      provider={provider}
+                      ready={ready}
+                    />
+                  )}
+                  {(
+                    (language === "fr"
+                      ? ["examples"]
+                      : ["explain", "examples"]) as ("explain" | "examples")[]
+                  ).map((action) => (
+                    <WordContextHelp
+                      key={`${action}:${menu.word}:${menu.context || contextText || text}`}
+                      action={action}
+                      word={menu.word}
+                      sentence={sentenceContext(
+                        menu.context || contextText || text,
+                        menu.word,
+                      ).slice(0, 4000)}
+                      provider={provider}
+                      ready={ready}
+                    />
+                  ))}
 
-                  {meaning?.id ? (
+                  {hasPersonalEntry && meaning?.id ? (
                     <>
+                      {!hasSavedCard && (
+                        <WordCollectionAction
+                          key={`complete:${menu.word}`}
+                          word={meaning.french || menu.word}
+                          context={sentenceContext(
+                            menu.context || contextText || text,
+                            menu.word,
+                          )}
+                          existing
+                          keepOpen
+                          pending={generationPending}
+                          retryJobId={
+                            job && ["failed", "stopped"].includes(job.status)
+                              ? job.id
+                              : undefined
+                          }
+                          disabled={checking}
+                          onAdd={onAddToVocabulary}
+                          onBusyChange={(busy) => {
+                            if (menuSequence.current === menu.sequence)
+                              setIsAddingWord(busy);
+                          }}
+                          onErrorChange={(error) => {
+                            if (menuSequence.current === menu.sequence)
+                              setAddWordError(error);
+                          }}
+                          onQueued={trackQueued}
+                          onSaved={showSavedWord}
+                        />
+                      )}
                       <button
                         type="button"
+                        data-word-action="card"
                         onClick={() => {
                           setCardOpen(true);
                           setMenu(null);
@@ -1790,6 +2080,7 @@ export default function InteractiveText({
                       </button>
                       {showVocabularyLink ? (
                         <Link
+                          data-word-action="secondary"
                           href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
                             meaning.id,
                           )}`}
@@ -1799,6 +2090,7 @@ export default function InteractiveText({
                         </Link>
                       ) : (
                         <Link
+                          data-word-action="secondary"
                           href="/tutor"
                           onClick={() =>
                             localStorage.setItem(
@@ -1814,6 +2106,7 @@ export default function InteractiveText({
                       {showVocabularyLink && (
                         <Link
                           className="word-menu-full-span"
+                          data-word-action="secondary"
                           href="/tutor"
                           onClick={() =>
                             localStorage.setItem(
@@ -1839,19 +2132,29 @@ export default function InteractiveText({
                               menu.word,
                             )}
                             existing={false}
+                            keepOpen
+                            pending={generationPending}
+                            retryJobId={
+                              job && ["failed", "stopped"].includes(job.status)
+                                ? job.id
+                                : undefined
+                            }
                             disabled={checking}
                             onAdd={onAddToVocabulary}
-                            onBusyChange={setIsAddingWord}
-                            onErrorChange={setAddWordError}
-                            onQueued={() => setMenu(null)}
-                            onSaved={(saved) => {
-                              setMeaning(saved);
-                              setCardOpen(true);
-                              setMenu(null);
+                            onBusyChange={(busy) => {
+                              if (menuSequence.current === menu.sequence)
+                                setIsAddingWord(busy);
                             }}
+                            onErrorChange={(error) => {
+                              if (menuSequence.current === menu.sequence)
+                                setAddWordError(error);
+                            }}
+                            onQueued={trackQueued}
+                            onSaved={showSavedWord}
                           />
                         )}
                       <Link
+                        data-word-action="secondary"
                         href="/tutor"
                         onClick={() =>
                           localStorage.setItem(
@@ -1867,18 +2170,6 @@ export default function InteractiveText({
                   )}
                 </div>
 
-                {isAddingWord && (
-                  <div
-                    className="word-collection-feedback-banner"
-                    role="status"
-                  >
-                    <Loader2 size={13} className="spin" />
-                    <span>
-                      Préparation et enregistrement de la fiche… Le résultat
-                      s’ouvrira ici.
-                    </span>
-                  </div>
-                )}
                 {addWordError && (
                   <div className="word-collection-error-banner" role="alert">
                     <ErrorMessage message={addWordError} />

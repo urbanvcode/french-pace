@@ -279,8 +279,9 @@ export async function GET(request: Request) {
       "",
     );
     const analyses = await analyzeFrenchForm(formQuery);
-    const requestedPartOfSpeech =
-      new URL(request.url).searchParams.get("partOfSpeech") || undefined;
+  const requestedPartOfSpeech =
+    new URL(request.url).searchParams.get("partOfSpeech") ||
+    (await contextualPartOfSpeech(query, context));
     const contextualVerb =
       !requestedPartOfSpeech || requestedPartOfSpeech === "verbe"
         ? await contextualFrenchVerb(query, context)
@@ -322,6 +323,8 @@ export async function GET(request: Request) {
     } | null = null;
     const candidates = analyses.filter(
       (analysis) =>
+        (!requestedPartOfSpeech ||
+          analysis.partOfSpeech === requestedPartOfSpeech) &&
         (!selectedWord ||
           withoutArticle(analysis.lemma) ===
             withoutArticle(selectedWord.french)) &&
@@ -438,6 +441,14 @@ async function queuedPOST(request: Request) {
       .parse(await jsonBody(request));
 
     if (body.saveWord) {
+      const contextualPart = await contextualPartOfSpeech(
+        body.query,
+        body.contextSentence || "",
+      );
+      if (contextualPart && contextualPart !== body.saveWord.partOfSpeech)
+        throw new Error(
+          `La fiche ne correspond pas à l’emploi dans la phrase : catégorie attendue « ${contextualPart} », catégorie reçue « ${body.saveWord.partOfSpeech} ».`,
+        );
       const w = await addFrenchInflections(
         addLearningContext(
           body.saveWord,
@@ -501,10 +512,19 @@ async function queuedPOST(request: Request) {
       });
     }
 
-    body.partOfSpeech ||= await contextualPartOfSpeech(
+    const contextualPart = await contextualPartOfSpeech(
       body.query,
       body.contextSentence || "",
     );
+    if (
+      contextualPart &&
+      body.partOfSpeech &&
+      contextualPart !== body.partOfSpeech
+    )
+      throw new Error(
+        `La catégorie demandée « ${body.partOfSpeech} » ne correspond pas à l’emploi dans la phrase (« ${contextualPart} »).`,
+      );
+    body.partOfSpeech ||= contextualPart;
     const matches = await findSavedLexicalMatches(
       body.query,
       body.partOfSpeech,
@@ -569,7 +589,7 @@ async function queuedPOST(request: Request) {
       }
     }
 
-    const prompt = `Tu es lexicographe français. ${VOCABULARY_HEADWORD_INSTRUCTION} Une locution de plusieurs mots (par exemple grâce à, à cause de, si bien que) est une entrée complète : conserve tous ses mots et explique son sens global, sa construction, son registre et sa nuance. Ne la réduis jamais à un mot isolé et ne confonds pas grâce (nom) avec grâce à (locution). L'apprenant a saisi ${JSON.stringify(body.query)} et peut avoir fait une faute, utilisé une forme conjuguée ou décrit phonétiquement un mot. Identifie le mot français canonique le plus probable (infinitif pour un verbe, singulier pour un nom). Crée des exemples courts et autonomes (une phrase chacun), sans reprendre de passage source. Catégorie demandée : ${JSON.stringify(body.partOfSpeech || "à déterminer")}. Si tu corriges réellement la saisie, mets cette forme dans didYouMean, sinon null. Explique le mot dans un français clair, avec des phrases courtes et utiles, et une traduction anglaise concise. Attribue cefrLevel selon la fréquence et la difficulté intrinsèques réelles du mot, indépendamment du niveau de l'apprenant : un mot courant A1/A2 ne devient jamais C2 parce que la personne qui le consulte est avancée. La définition definitionFrench doit être une explication simple et précise d'une seule phrase courte (20 mots maximum), jamais un résumé vague; grammarFrench tient en une ligne utile. Les notes et l'erreur fréquente sont en français; l'anglais est secondaire mais indispensable pour english, les traductions des exemples (examples[].english) et la traduction de l'erreur fréquente (commonMistakeEnglish). Donne pronunciation en IPA et pronunciationSimple comme approximation de lecture destinée à un anglophone : lettres ordinaires, minuscules, aucun symbole IPA, tirets entre syllabes quand utile, chaque son conservé et aucun son ajouté (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Ajoute aussi genre/pluriel si nom, registre, exemples naturels avec traduction, collocations, famille de mots, une erreur fréquente en français (commonMistake) ET sa traduction/explication en anglais (commonMistakeEnglish), 2 à 4 tags pertinents et six tableaux complets si verbe. Dans wordFamilyRelations, indique seulement les dérivés lexicaux réellement apparentés (par exemple verbe → nom en -ment) avec leur type, catégorie grammaticale et une courte nuance; ne mets jamais de temps, participes ou pluriels dans cette liste. L'application calcule les formes fléchies à partir d'un lexique morphologique; retourne "inflections": []. Retourne uniquement JSON conforme à ${JSON.stringify(compactVocabularySchema(resultSchema))}.`;
+    const prompt = `Tu es lexicographe français. ${VOCABULARY_HEADWORD_INSTRUCTION} Une locution de plusieurs mots (par exemple grâce à, à cause de, si bien que) est une entrée complète : conserve tous ses mots et explique son sens global, sa construction, son registre et sa nuance. Ne la réduis jamais à un mot isolé et ne confonds pas grâce (nom) avec grâce à (locution). L'apprenant a saisi ${JSON.stringify(body.query)} et peut avoir fait une faute, utilisé une forme conjuguée ou décrit phonétiquement un mot. Identifie le mot français canonique le plus probable (infinitif pour un verbe, singulier pour un nom). Crée des exemples courts et autonomes (une phrase chacun), sans reprendre de passage source. Catégorie demandée : ${JSON.stringify(body.partOfSpeech || "à déterminer")}. Sens exact dans le contexte fourni : la phrase et les analyses morphologiques priment sur le sens le plus fréquent du mot isolé. Si la forme admet plusieurs catégories ou sens, choisis seulement l'analyse qui convient à cette occurrence; n'enregistre jamais la définition d'une autre catégorie. Déduis le sens et le rôle grammatical de la phrase complète, et garde la même analyse dans le lemme, la catégorie, la définition, l'anglais et les exemples. Si le contexte ne permet pas de trancher, conserve les sens ambigus comme distincts ou demande une précision au lieu de présenter l'un comme certain. Si tu corriges réellement la saisie, mets cette forme dans didYouMean, sinon null. Explique le mot dans un français clair, avec des phrases courtes et utiles, et une traduction anglaise concise. Attribue cefrLevel selon la fréquence et la difficulté intrinsèques réelles du mot, indépendamment du niveau de l'apprenant : un mot courant A1/A2 ne devient jamais C2 parce que la personne qui le consulte est avancée. La définition definitionFrench doit être une explication simple et précise d'une seule phrase courte (20 mots maximum), jamais un résumé vague; grammarFrench tient en une ligne utile. Les notes et l'erreur fréquente sont en français; l'anglais est secondaire mais indispensable pour english, les traductions des exemples (examples[].english) et la traduction de l'erreur fréquente (commonMistakeEnglish). Donne pronunciation en IPA et pronunciationSimple comme approximation de lecture destinée à un anglophone : lettres ordinaires, minuscules, aucun symbole IPA, tirets entre syllabes quand utile, chaque son conservé et aucun son ajouté (exemples : « non » → « non », « dire » → « deer », « oui » → « wee », « bonjour » → « bon-zhoor »). Ajoute aussi genre/pluriel si nom, registre, exemples naturels avec traduction, collocations, famille de mots, une erreur fréquente en français (commonMistake) ET sa traduction/explication en anglais (commonMistakeEnglish), 2 à 4 tags pertinents et six tableaux complets si verbe. Dans wordFamilyRelations, indique seulement les dérivés lexicaux réellement apparentés (par exemple verbe → nom en -ment) avec leur type, catégorie grammaticale et une courte nuance; ne mets jamais de temps, participes ou pluriels dans cette liste. L'application calcule les formes fléchies à partir d'un lexique morphologique; retourne "inflections": []. Retourne uniquement JSON conforme à ${JSON.stringify(compactVocabularySchema(resultSchema))}.`;
 
     const knownFamilyCards = await readVocabularyCatalog();
     const sourceAnalyses = await analyzeFrenchForm(withoutArticle(body.query));

@@ -10,7 +10,7 @@ const testPath = path.join(
   "test.db",
 );
 process.env.FRENCHPREP_TEST_DATABASE_URL = `file:${testPath.replaceAll("\\", "/")}`;
-const source = new DatabaseSync(path.resolve("prisma/dev.db"), {
+const source = new DatabaseSync(process.env.FRENCHPREP_TEST_TEMPLATE_DATABASE!, {
   readOnly: true,
 });
 const target = new DatabaseSync(testPath);

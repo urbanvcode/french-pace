@@ -2,6 +2,7 @@
 
 import GenerationProgress from "./GenerationProgress";
 import VisualSelect from "@/components/ui/VisualSelect";
+import VisualOptions from "@/components/ui/VisualOptions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -11,6 +12,7 @@ import {
   Target,
   Clock3,
   CalendarDays,
+  Layers,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -27,17 +29,27 @@ import {
   plannerPreview,
   type Activity,
 } from "@/lib/schedule/planner";
-import { ActivityCards, WeekdayPicker } from "./PlannerPrimitives";
+import { ActivityCards, WeekdayPicker, skills } from "./PlannerPrimitives";
 
 const levels = ["A1", "A2", "B1", "B2", "C1"];
 const focuses = [
-  { value: "balanced", label: "Un peu de tout" },
-  { value: "oral", label: "Expression orale" },
-  { value: "listening", label: "Compréhension orale" },
-  { value: "writing", label: "Expression écrite" },
-  { value: "grammar", label: "Grammaire" },
-  { value: "vocabulary", label: "Vocabulaire" },
+  { value: "balanced", label: "Un peu de tout", skill: undefined },
+  { value: "oral", label: "Expression orale", skill: "speaking" },
+  { value: "listening", label: "Compréhension orale", skill: "listening" },
+  { value: "writing", label: "Expression écrite", skill: "writing" },
+  { value: "grammar", label: "Grammaire", skill: "grammar" },
+  { value: "vocabulary", label: "Vocabulaire", skill: "vocabulary" },
 ] as const;
+/** Each focus wears its competency's standard icon and colour. */
+const focusOptions = focuses.map((f) => {
+  const skill = f.skill ? skills[f.skill] : undefined;
+  const Icon = skill?.icon || Layers;
+  return {
+    value: f.value,
+    label: f.label,
+    icon: <Icon size={14} color={skill?.color} />,
+  };
+});
 export default function ScheduleSetup({
   onComplete,
 }: {
@@ -373,19 +385,14 @@ export default function ScheduleSetup({
               </div>
               <label className="pl-field">
                 Une compétence à renforcer <small>Facultatif</small>
-                <VisualSelect
-                  aria-label="Une compétence à renforcer"
+                <VisualOptions
+                  label="Une compétence à renforcer"
                   value={priorityFocus}
-                  onChange={(e) =>
-                    setPriorityFocus(e.target.value as typeof priorityFocus)
+                  options={focusOptions}
+                  onChange={(next) =>
+                    setPriorityFocus(next as typeof priorityFocus)
                   }
-                >
-                  {focuses.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </VisualSelect>
+                />
               </label>
             </>
           )}

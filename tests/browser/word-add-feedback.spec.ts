@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("adding multiple words leaves reading free and exposes queue status, retry, cancellation and dismissal", async ({
   page,
@@ -137,11 +137,15 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
       exact: true,
     });
     await menu.getByRole("button", { name: "Ajouter à ma collection" }).click();
-    await expect(menu).toHaveCount(0);
+    await expect(menu).toBeVisible();
+    await menu
+      .getByRole("button", { name: "Fermer les actions du mot" })
+      .click();
   }
   const queue = page.getByRole("region", {
     name: "File des générations IA",
   });
+  await queue.getByRole("button", { name: "Afficher la file" }).click();
   await expect(queue).toContainText("test-model");
   await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
   await queue

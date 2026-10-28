@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { card } from "../fixtures/vocabulary-card";
 import { normalizeCatalogueWord } from "../../src/lib/frequency";
@@ -52,7 +52,7 @@ test("random creation excludes dictionary variants, creates a complete unsaved p
     expect(sizes[1]?.height).toBe(sizes[2]?.height);
     await randomView.click();
     const dialog = page.getByRole("dialog").filter({ has: page.locator(".lexical-head") });
-    await expect(dialog.getByRole("heading", { name: chosen.candidate, exact: true })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${chosen.candidate}$`) })).toBeVisible();
     expect(page.url()).toBe(oldUrl);
   } finally {
     await db.practiceSession.deleteMany({ where: { id: { in: jobs } } });

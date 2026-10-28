@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// The generations dock can cover the composer; these tests start with an empty queue.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
+  );
+});
 
 test("conversation suggestions show complete text and task tags", async ({
   page,

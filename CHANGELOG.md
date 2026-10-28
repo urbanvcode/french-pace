@@ -2,6 +2,494 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+5 — 2026-10-28
+
+- Add the exit check to exam days with a short simulation, such as the 12-minute oral, so no language block runs past an hour.
+- Show activities prepared in advance with their normal start button instead of Reprendre; Reprendre now appears only once you have answered or asked for help.
+- Prepare only the current study day in advance, so background preparation no longer fills the AI queue ahead of your own requests.
+- Centre the validated-practice figure in the Planifier summary and draw its progress ring with a soft gradient.
+
+## 1.7.6+4 — 2026-10-28
+
+- Give generations you start priority over background activity preparation and serve the rest in arrival order, so a long lesson generation no longer waits indefinitely behind a stream of background jobs.
+- Keep a Codex answer when the connection briefly reconnects during a long generation, and show Codex's actual reason when a request really fails instead of a generic login and limits message.
+- Save a Studio lesson that passed every structural check even when the final teaching review still suggests improvements, keeping those remarks with the lesson instead of discarding the whole generation.
+- Accept a Studio concept cited by its plan label (for example « L’auxiliaire à l’imparfait ») by mapping it to the plan identifier instead of failing the lesson.
+- Ask for the complete Studio lesson again when the first draft is unreadable JSON, instead of a partial correction that failed with missing title, identifier and category.
+
+## 1.7.6+3 — 2026-10-28
+
+- Redesign the Planifier header as a journey from your current level to your target, with your progress marked between the start and end dates.
+- Combine the four progress boxes into one summary card with a progress ring for validated practice and icon-led figures for the rest.
+- Present the Fil du jour with the day's words and structure as pills marked in their competency colours.
+- Show the daily goal as a small progress ring.
+- Give activity tiles a competency icon tile, aligned footers, a compact Reprendre button and true circular action buttons.
+- Redesign the activity details with neutral chips, a numbered method timeline and a calm outcome card.
+- Redraw the week chart as clean columns where a light tint shows planned time and the full colour shows validated time.
+- Show competency icons beside each bar in Vos compétences.
+- Rebuild the Toutes les activités filters as one search and date row with pill filters, and restyle the table with competency icon chips, status pills and equal round actions.
+- Soften the month calendar with rounded day tiles and a clear marker for today.
+- Colour each competency choice in the programme wizard with its standard icon and colour.
+- Use the animated generation sparkles while a programme is being prepared.
+- Remove the old green accents from the Planifier, the active sidebar link and the tutor button.
+- Close the sidebar automatically when the window narrows to phone width, and restore your preference when it widens again.
+
+## 1.7.6+2 — 2026-10-28
+
+- Plan each study day as one connected thread: an input document, vocabulary and grammar drawn from it, a short production on the same mission, and an exit check, with at most six blocks of up to 60 minutes.
+- Give every planned activity a brief (day role, mission, target words and structure, operation, source activities) so generation builds on the real content of earlier steps instead of picking situation, angle and constraint independently.
+- Add a mission bank per theme so the day's situation, document and production task fit one communicative purpose, with exam task types matched to each mission.
+- Consolidate due reviews into one block per day labelled with their real age, and rotate consolidation words through the whole theme on long plans so later weeks stop repeating the same assignment.
+- Date simulation and feedback guidance (« Épreuve du … », « Analyse du … ») so repeated exam practice is not generated as identical tasks.
+- Use only clickable answer formats for vocabulary, grammar, review and exit steps (choice, matching, sentence builder), graded by the app; typed-answer formats are rejected, as in real exams.
+- Require varied formats in recall and practice steps, hide target words from recall questions and prompts, and check that distractors are plausible and have a single defensible answer.
+- Normalise malformed clickable questions (missing format, options or tiles) instead of failing generation.
+- Show a « Fil du jour » panel on the schedule day with the day's goal, and mark goal-met days in the calendar with a target icon.
+- Introduce an achievable daily goal: optional extras of a completed day no longer count as missed or roll into catch-up.
+- Display the input document of the day in its own « Document du jour » card, separate from the questions, as reading activities already do.
+- Render dialogues in reading and schedule documents as persona conversations with the listening avatars instead of plain text.
+- Explain generation quality rejections in learner-friendly words with a retry, instead of showing the raw reviewer message.
+- Link writing and speaking prompts created from the schedule back to their planned activity, and record the submission against it when evaluated.
+- Follow up reading comprehension mistakes with a targeted check of the same error type on a new text.
+- Choose the listening format from the mission (argument, explainer or dialogue) and set the listening goal from the mission purpose; planned listening no longer uses news.
+- Fall back to a dialogue when a factual source for a planned listening cannot be found, instead of failing.
+- Check planned dialogues for spoken, natural turns and reject interview-style scripts before recording.
+- Keep local opinion and explainer voices to the facts of their own situation, without unverifiable national figures.
+- Rebalance the ElevenLabs voice direction to about one expressive cue per turn with a wider emotional palette, for more natural audio.
+- Trim long listening reviewer notes instead of failing the activity.
+- Prepare upcoming activities in the background after opening the schedule, so most activities are ready before they are started; failed advance attempts stay hidden and retry at most twice.
+- Quarantine the 53 duplicated test speaking submissions from progress figures, reversibly, with a ledger and rollback script.
+- Fix the Grammar Lab page crashing when Studio lessons are present in its history.
+- Fix the writing suggestion popup flickering between above and below the caret when the pointer rests over it.
+- Open legacy grammar lessons from schedule activities at their dedicated legacy address.
+- Run browser tests against an isolated database seeded with real-shaped lesson and word fixtures, and update the browser suite to the current interface.
+- Fix the vocabulary collection failing to build under webpack by moving the title scroll offset out of a CSS module.
+- Stop the generations panel from staying open with stale jobs during browser tests, and block any real AI call from isolated test runs.
+
+## 1.7.6+1 — 2026-10-28
+
+- Keep series and dictionary mini cards compact with two tag previews and a remaining-tag count; retain every category in the full word card.
+- Prevent card contents overlapping inside scrollable series popups.
+- Scope generation-progress dialog header styles so they cannot distort the floating generation queue.
+
+## 1.7.5+24 — 2026-10-27
+
+- Refresh the app sidebar with neutral translucent surfaces, competency-coloured icons, softer active states and animated navigation and competency expansion.
+- Add remembered sidebar hiding with an accessible reopen control; reclaim desktop content width and use a dismissible overlay on mobile, respecting reduced motion.
+- Replace the large sidebar slogan panel with compact theme, settings and local-data controls while preserving navigation destinations.
+
+## 1.7.5+23 — 2026-10-27
+
+- Use the schedule’s shared vocabulary rose as the main workspace accent, with the same competency colours supporting navigation and filter icons.
+
+- Redesign the vocabulary workspace with neutral surfaces, colourful destination icons, a compact search area and a simplified card-based collection layout.
+- Reorganize filters into icon-led categories and selectable tile palettes while retaining multi-select filtering, counts, sorting and pronunciation settings.
+- Remove the list-view switch from the primary vocabulary toolbar while preserving existing table URLs, and make search, export and review actions more compact.
+- Remove the visible corner marks from full word cards while preserving their resize hit targets and keyboard controls.
+
+## 1.7.5+22 — 2026-10-27
+
+- Move frequency beside the word metadata and show its source and rank in a dismissible floating explanation without shifting the card.
+- Animate the multicolour header field with eased pointer movement and subtle colour drift, with a static reduced-motion fallback.
+- Align relation grammar labels beside their terms and replace detached usage-note text with an integrated icon and inline expandable explanation.
+
+## 1.7.5+21 — 2026-10-27
+
+- Replace the production word-card header’s legacy flex layout with an explicit grid, keeping frequency and learning controls compact beside the word rather than creating a large spacer.
+- Place each example’s translation and audio buttons in its own inline action row, removing the incorrectly positioned translation control.
+- Complete production mini-card typography, spacing, neutral colours, pastel tags, example emphasis and eased hover styling; override conflicting legacy states within the card scope.
+- Carry the approved neutral presentation through example rows, relations, conjugation sheets, example regeneration and icon-led practice controls while preserving the real actions and data.
+
+## 1.7.5+20 — 2026-10-27
+
+- Apply the accepted neutral word-card and mini-card presentation to the real vocabulary component, retaining existing learning, word inspection, list management and generation handlers; expose all theme tags and retain whole-card opening.
+- Introduce freely adjustable corner resizing with viewport bounds and keyboard controls, while retaining the maximize shortcut.
+- Add a full-card frequency scale with available rank, source and an expandable explanation that distinguishes corpus ranks, AI estimates and unavailable data.
+- Move the existing list editor into a floating top-layer popover; refresh relation browsing, conjugation sheets and semantic example emphasis without replacing underlying content.
+- Remove pointer-following colour from preview mini cards, retaining a quiet hover lift and reduced-motion fallback.
+
+## 1.7.5+19 — 2026-10-27
+
+- Move the preview list manager into a dismissible top-layer popover anchored to its icon, keeping the word-card layout stable.
+- Add pointer-following pastel lighting, gentle tilt and eased lift/settle animations to preview mini cards, with keyboard and reduced-motion fallbacks.
+
+## 1.7.5+18 — 2026-10-27
+
+- Remove decorative highlighting from the main word heading while preserving example emphasis, and label the conjugation mode icons in the second preview.
+- Add interactive redesigned mini cards to the preview with calmer typography, neutral context panels, faint theme colours, favorites, audio, local learning state and links to the matching detail preview.
+
+## 1.7.5+17 — 2026-10-27
+
+- Tighten the second word-card preview header, expose all themes with faint colour, make family entries interactive, and group translation beside audio.
+- Add animated example and practice regeneration demonstrations and replace sequential conjugation browsing with simultaneous tense sheets.
+- Experiment with a faint pointer-responsive multicolour header inspired by the supplied gradient, without its stars or frame, respecting reduced motion.
+
+## 1.7.5+16 — 2026-10-27
+
+- Add a separate second word-card exploration with a wider reading surface, balanced icon controls and soft inline target-word emphasis.
+- Rework relation browsing into focused groups with expandable nuances and form exploration; show conjugation modes, visible tense choices and readable paradigms.
+- Extend the local preview with list management, speed, translation, exploration and save states, enrichment simulations, deletion confirmation and all three practice modes; document existing feature coverage without replacing the real word card.
+
+## 1.7.5+15 — 2026-10-27
+
+- Add an isolated interactive word-card design preview at /design/word-card with icon actions, animated status, difficulty and tab selections, pronunciation, conjugation and local practice interactions.
+
+## 1.7.5+14 — 2026-10-27
+
+- Restore the original colours of the queue loading ring and task gradient backgrounds, changing only the purple star fills to soft blue.
+
+## 1.7.5+13 — 2026-10-27
+
+- Animate the generation panel in both directions and ease history expansion while respecting reduced-motion preferences.
+- Replace blue sparkles with the supplied loading ring once in the active queue header and neutral gradient stars for individual active tasks.
+- Move queue and task actions into compact floating popovers that do not stretch rows or get clipped by the history list; soften keyboard focus styling.
+
+## 1.7.5+12 — 2026-10-27
+
+- Rebuild the generation queue as a compact frosted activity pill that opens on demand, with neutral light and dark palettes and mobile controls.
+- Group completed generations into collapsed history, make result titles directly accessible, and move model details into task menus.
+- Use the supplied sparkle animation for active generation with static fallbacks and reduced-motion support; replace inferred milestone cards with actual task status.
+
+## 1.7.5+11 — 2026-10-27
+
+- Fix voice-name contrast by overriding the legacy coloured badge styles in every voice state.
+- Remove the voice orb’s circular backdrop and feather the artwork edge for a softer, open appearance.
+
+## 1.7.5+10 — 2026-10-27
+
+- Redesign the floating voice controls with a frosted neutral surface, clearer playback and microphone states, accessible touch controls, and responsive layouts.
+- Use the supplied blue Lottie voice orb during playback, recording and transcription, respecting pause and reduced-motion preferences.
+
+## 1.7.5+9 — 2026-10-27
+
+- Preserve valid highlighting repairs across partial model responses and ask only for unresolved references on the bounded retry; never overwrite accepted spans or accept unresolved ones.
+- Resolve unique capitalization, apostrophe and final-que and si-before-il/ils elision variants to the exact existing sentence text, preserving accents and rejecting ambiguous matches.
+
+- Identify invalid concept references by their exact path and allowed plan IDs so a structural repair does not repeat an illegal combined reference.
+- Allow independently flagged concept definitions to be corrected in the canonical plan while preserving IDs, families and scope, then author and review against the corrected plan.
+- Request only affected lesson sections during pedagogical repair, preserving already valid sections through the existing partial-response merger.
+- Recover and independently review the interrupted opposition/concession lesson, saving the approved replacement before removing its original source.
+
+## 1.7.5+8 — 2026-10-27
+
+- Construct repaired gap-fill sources by masking the exact answer in an explicitly supplied complete sentence, preserving the reconstructed answer and aligning the visible prompt.
+- Reject ambiguity repairs that retain the same choices and vague prompts while changing only context or feedback; require changed choices or explicit task wording.
+- Ask initial quiz authoring to form and re-read the complete gap answer before masking it, avoiding missing verbs and duplicated replaced complements.
+- Route Studio quiz authoring, option diagnostics and reviewer repairs through the existing grammar-analysis reasoning policy, matching the independent review.
+- Recover the interrupted Y/EN practice series using the guarded repairs and save its six questions only after real independent provider approval.
+
+## 1.7.5+7 — 2026-10-27
+
+- Match gap-fill quiz formats against the explicit source sentence, retaining legacy prompt fallback only when no source field exists; accept valid separated instructions in mixed and selected-format generation.
+- Identify mismatched question IDs and their declared formats in generation repair guidance instead of returning a generic format error.
+- Allow valid mixed-format variety without an undisclosed exact one-of-each quota; retain balanced coverage for formats explicitly chosen by the learner.
+- Recover the interrupted six-question futur antérieur quiz, retain valid clause-order answer variants, and save after real independent provider approval.
+
+## 1.7.5+6 — 2026-10-27
+
+- Recognize a single word-mode gap inside dialogue context as a gap-fill exercise when mixed practice or selected formats permit it, preserving the exact source and answer; keep explicitly requested full-reply dialogue tasks strict.
+- Report quiz integrity defects across all questions together so one repair attempt can address the whole series.
+- Clarify the authoring contract for word/group gap answers versus complete sentence and dialogue replies.
+- Complete missing multiple-choice option diagnostics in a dedicated bounded pass while preserving the questions and requiring independent review before saving.
+- Balance default mixed Studio quizzes across six grammar-focused formats; retain audio and multi-turn conversation exercises through explicit format selection.
+- Give correction-source defects accurate repair guidance instead of incorrectly reporting an existing answer key as missing.
+- Apply independent reviewer corrections only to the cited questions, retaining the rest of the series and its requested formats; allow two bounded pedagogical repair passes and report specific remaining findings.
+- Recover the interrupted six-question future-tense series, correct the reviewer’s remaining contextual issue, and save only after a real configured-provider approval.
+
+## 1.7.5+5 — 2026-10-27
+
+- Resolve incorrect occurrence indices automatically when an annotation or worked-example fragment has exactly one literal match; preserve valid indices and reject ambiguous or absent spans.
+- Repair remaining invalid highlights and breakdown references in a dedicated bounded pass without rewriting lesson sentences, concepts or explanations; retain independent pedagogical review.
+- State zero-based occurrence indexing explicitly in the authoring prompt and annotation schemas.
+- Stop progress connectors at circle edges, show span repair in the lesson stage, and stop the activity animation when preparation is interrupted or paused.
+- Recover and save the interrupted futur antérieur lesson only after a real configured Gemini review and pedagogical repairs.
+
+## 1.7.5+4 — 2026-10-27
+
+- Separate Studio lesson authoring from quiz generation so invalid quiz fields cannot block a reviewed lesson; open the quiz composer for lessons without a prepared series.
+- Require the fresh quiz instruction, source, answer mode and teaching targets in the authoring schema while keeping older saved quizzes readable.
+- Redesign the generation popup with a floating translucent surface, animated activity artwork, visible milestones and accessible reduced-motion support; automatically expand it for new grammar jobs.
+
+## 1.7.5+3 — 2026-10-27
+
+- Support branching grammar diagrams for alternative choices, so contrasting tenses are not presented as consecutive steps.
+- Allow usage examples to be labelled as usage in the lesson’s contextual signals.
+
+## 1.7.5+2 — 2026-10-27
+
+- Report all missing sentence annotations together for repair instead of stopping at the first span.
+- Refresh the library when a background Studio recovery completes, even if it began before the current page interaction.
+- Resolve formula-style stem or ending notation such as fer- to the exact fragment fer in an example only when the occurrence is unambiguous; preserve formula notation and reject ambiguous or absent fragments.
+- Apply the same source-fragment handling to worked-example breakdowns and preserve the normalized examples in saved lessons.
+
+## 1.7.5+1 — 2026-10-27
+
+- Recover and correct the saved passé composé/imparfait lesson, obtain a real configured-provider review, and replace the source only after approval; verify its corrected question in the shared quiz.
+- Deduplicate generated quiz feedback by its exact normalized answer while preserving meaningful differences in verb forms and accents.
+- Instruct lesson authoring to use natural source sentences and explicit tense-transformation tasks instead of contrived tense errors.
+
+## 1.7.4+32 — 2026-10-26
+
+- Accept overlapping teaching annotations when their exact source spans and concept IDs are valid, using the existing layered renderer while retaining independent grammar review.
+- Freeze lesson-library refresh, sorting, filtering and pagination during local or queued Studio generation; refresh only after the operation finishes.
+
+## 1.7.4+31 — 2026-10-26
+
+- Move grammar categories from the lesson-title subtitle into a dedicated Type column, sortable across original and new lessons before pagination.
+
+## 1.7.4+30 — 2026-10-26
+
+- Search existing lessons from the topic box and mark saved catalogue notions as already available; prefer opening a saved lesson before explicitly choosing a custom version.
+- Replace the browsing view with a focused topic-selection panel, including its category icon, description and an integrated Changer de notion control.
+- Remove duplicate input focus outlines, strengthen topic hover and selection states and inset level/arrow controls from card edges.
+
+## 1.7.4+29 — 2026-10-26
+
+- Redesign the Grammar landing as a visual category explorer and a separate full-width lesson library, replacing the tall paired panels.
+- Introduce distinct category icon tiles, concise topic descriptions and a focused inline lesson composer with custom-topic support.
+- Add sortable lesson, level and creation-date columns with accessible sort states; merge and sort original and new lessons in the database before pagination.
+- Preserve regeneration, deletion, keyboard access, reduced-motion feedback and responsive library presentation.
+
+## 1.7.4+28 — 2026-10-26
+
+- Consolidate Nouvelle série, Mes séries and Nouvel essai into one practice toolbar beside the current series summary.
+- Remove duplicate lesson and personal-writing shortcuts from practice; keep Apprendre as the route back to lesson content.
+
+## 1.7.4+27 — 2026-10-26
+
+- Make saved-lesson regeneration replace its source only after the new lesson is saved and independently approved, retaining the original when generation fails.
+- Remove the original conditionnel lesson now that its verified replacement is available.
+
+## 1.7.4+26 — 2026-10-26
+
+- Recover the requested conditionnel lesson, correct its final wording issues and save it after a real review through the configured Codex CLI provider; verify its worked examples and shared quiz on desktop and mobile.
+- Support multiple concept labels on an identical sentence span, with both labels and colours available in the renderer; retain checks against partial overlap.
+- Give a structurally valid grammar lesson up to two dedicated pedagogical repair passes, so structural repairs no longer exhaust its opportunity to address reviewer findings.
+- Reload the current route handler on queue retry instead of retaining an obsolete development closure, and preserve completed Studio lesson links in the queue.
+- Clear rejected Studio generation checkpoints on explicit retry, preventing cached invalid drafts from repeatedly failing without a fresh model call.
+- Make authoring explicitly check quantified objectives and distinguish morphological fragments in the target verb from identical fragments elsewhere.
+
+## 1.7.4+25 — 2026-10-26
+
+- Ground pedagogical review in renderer-resolved annotation and breakdown positions, explaining zero-based substring counting across the whole sentence so repeated endings are not incorrectly rejected.
+- Preserve independent rejection of misleading grammatical explanations and quiz options.
+
+## 1.7.4+24 — 2026-10-26
+
+- Align authored lesson concepts by stable IDs and grammar families rather than raw JSON equality, retaining the validated plan’s canonical labels, descriptions and order.
+- Provide precise repair diagnostics for missing, renamed, added or duplicated concept IDs.
+
+## 1.7.4+23 — 2026-10-26
+
+- Align per-example validation with concept coverage: an exact, concept-labelled breakdown can explain the grammar without requiring an additional sentence highlight.
+
+## 1.7.4+22 — 2026-10-26
+
+- Count concepts explained through exact, labelled worked-example breakdowns as well as sentence highlights, avoiding contradictory stem/ending coverage and non-overlap requirements.
+- Give authoring and example-refresh prompts the same coverage contract and actionable repair guidance.
+
+## 1.7.4+21 — 2026-10-26
+
+- Keep the lesson row’s hover treatment animated during regeneration, using a soft pulse and arrow motion without a spinner.
+- Keep lengthy generation validation logs behind expandable technical details so failures do not overwhelm the library.
+- Require complete lesson repair responses and preserve unchanged draft sections when a bounded repair returns only recognised modified fields; revalidate and independently review the complete result.
+
+## 1.7.4+20 — 2026-10-26
+
+- Replace the expanded lesson-regeneration status paragraph with an inline spinner and subtle row animation, with hover/focus details and reduced-motion support.
+
+## 1.7.4+19 — 2026-10-26
+
+- Coalesce duplicate or overlapping highlights belonging to the same grammar concept in generated lessons and refreshed examples, preserving distinct occurrences and discontinuous spans.
+- Give lesson-generation repairs the exact sentence, content path and conflicting concepts when different concepts overlap, with clearer authoring instructions.
+
+## 1.7.4+18 — 2026-10-26
+
+- Apply shared quiz normalization to questions generated inside a full grammar lesson, retaining explicitly supplied answer aliases while still rejecting missing answer keys.
+- Clarify mandatory text-answer keys in the lesson authoring prompt, including corrections and transformations.
+
+## 1.7.4+17 — 2026-10-26
+
+- Remove the nested scrollbar from Mes leçons; history now uses normal page scrolling with existing pagination.
+
+## 1.7.4+16 — 2026-10-26
+
+- Simplify Mes leçons into compact, fully clickable rows with clear hover and keyboard focus feedback.
+- Move lesson tags, regeneration and deletion into an explicit per-row options control, keeping the resting library view quiet and touch accessible.
+
+## 1.7.4+15 — 2026-10-26
+
+- Make Régénérer in Mes leçons run the new validated lesson generator directly with the saved topic, level and configured AI provider, preserving the original on failure.
+- Add explicit deletion controls with per-lesson confirmation for both original and new lessons.
+- Align the two Grammar landing panels, reduce card height variation and group clear lesson actions underneath each title.
+
+## 1.7.4+14 — 2026-10-26
+
+- Unify existing and new grammar lessons in Mes leçons with shared search, dates, tags and pagination, preserving original lessons and their practice history.
+- Remove the separate Anciennes leçons entry from the Grammar landing page and provide per-lesson recreation shortcuts in the unified library.
+- Refresh the Grammar landing with coloured topic icons, clearer library rows and progressive generation controls that appear after choosing a topic.
+
+## 1.7.4+13 — 2026-10-26
+
+- Restore Grammar’s landing flow: show the topic catalogue, custom lesson creation and saved lessons before opening any lesson.
+- Remove the prototype’s sample-topic switcher and lesson creation panels from lesson and practice views; provide a dedicated return to the lesson library.
+- Show a failed or missing lesson explicitly instead of falling back to an unrelated sample lesson.
+
+## 1.7.4+12 — 2026-10-26
+
+- Replace the main Grammar tab with the new single-page lesson viewer, examples, practice generator and saved series history.
+- Preserve original lessons and attempts in Anciennes leçons, with explicit topic and level shortcuts to recreate lessons in the new format without overwriting originals.
+- Keep existing Studio preview links working and direct newly generated lesson links to the main Grammar page.
+
+## 1.7.4+11 — 2026-10-26
+
+- Use the sentence’s attested grammatical category to validate vocabulary cards and filter hover lookups; preserve preposition analyses for homographs and stop showing a saved text-analysis hint when its category conflicts with the sentence.
+- Ground generated dictionary definitions and examples in the selected occurrence, and reject manually supplied cards whose category contradicts their context.
+- Reject an explicitly selected dictionary category when it contradicts the grammatical role established by the source sentence.
+- Repair a missing multiple-choice answer index by checking the existing choices against their source and setting the matching zero-based `correctIndex`.
+- Retry cleanup of temporary local AI workspaces when Windows briefly locks them, without discarding a completed response when cleanup still fails.
+
+## 1.7.4+10 — 2026-10-26
+
+## 1.7.4+9 — 2026-10-26
+
+## 1.7.4+8 — 2026-10-26
+
+## 1.7.4+7 — 2026-10-26
+
+- Show *vers* as a directional or approximate-time preposition in context while retaining its poetry-line noun sense in phrases such as *un vers*.
+
+## 1.7.4+6 — 2026-10-26
+
+- Repair flagged multiple-choice distractors in place, preserving the source, question, correct answer and unaffected questions while requiring plausible alternatives that the source specifically disproves.
+
+## 1.7.4+5 — 2026-10-26
+
+- Repair unsupported listening questions and their answers, evidence and explanations while preserving valid dialogue; keep previous validation failures as regression constraints without repeatedly rebuilding the scenario.
+- Require listening inference questions to justify their assumptions and conclusions from the recording, preserving genuine inference coverage instead of replacing it with fact retrieval or invented motives.
+
+## 1.7.4+5 — 2026-10-26
+
+- Remove practice format chips that silently created filtered sessions; retain the shared quiz’s direct question navigation and a compact personal-writing action.
+- Connect catalogue and custom-topic lesson creation to the Studio viewer with explicit CEFR/context controls, a validated teaching plan, complete seven-pillar content, independent review and bounded repairs before activation.
+- Add saved Studio lesson loading and eight-row lesson history without regenerating content; keep older lesson/exercise revisions and production grammar records intact.
+- Add real AI review for personal writing, grounded in quoted student passages and the lesson’s targets, with minimal corrections, uncertainty states, immutable cached reviews and invalidation after edits.
+- Add generic concept-linked visual flow diagrams for generated lessons and exercise snapshots that feed the existing PracticeRunner; retain experimental backup/restore coverage.
+- Add an Exemples section after Construction with three concept-highlighted worked examples, exact phrase breakdowns, audio and secondary translations; preserve existing slide/draft identifiers while updating visual navigation order.
+- Add reviewed, atomic example refresh with saved immutable sets, exact-span validation, concept coverage and preservation of the previous set on failure; reopening examples never regenerates them, and new practice avoids recent refreshed examples.
+- Require Studio AI actions to wait for the saved provider preference; verify lessons, exercises, examples, diagnosis and writing review forward a non-Gemini preference without a provider override.
+- Keep the complete numbered lesson navigation on one horizontal row, with contained horizontal scrolling on small screens; align shared translation/audio controls through equal button dimensions and centred icon wrappers.
+
+## 1.7.4+4 — 2026-10-26
+
+- Allow multiple Studio question types through the existing format-selection contract; keep selected tiles visible, adapt the minimum question count and validate balanced coverage of every chosen type before saving.
+- Replace separate series and session lists with one compact library browser: searchable paginated series, an adjacent attempt view, progress/status indicators, results and resume actions, and scoped deletion.
+- Hide sessions with no submitted answers from history and latest-score summaries without deleting their saved data; add active/completed filters and bounded scrolling for large histories.
+
+## 1.7.4+3 — 2026-10-26
+
+- Connect Studio’s “Nouvelle série” controls to the shared grammar exercise generator, with format, question count, custom focus, queued progress and independent review before saving.
+- Store Studio series and attempts against immutable lesson revisions in the existing isolated grammar-lab tables; preserve prepared quizzes, original outcomes and all retry events without creating production learning statistics.
+- Add compact, searchable, paginated series history with dated attempts, first-attempt scores, resume, results review, explicit replay and scoped deletion.
+- Restore the selected series, current question, saved responses and writing drafts on refresh; reject stale draft writes after an answer has been graded.
+- Reuse the shared PracticeRunner, answer widgets, writing assistance and grounded AI diagnosis for generated Studio exercises; retain cached explanations and ambiguity review flags against exact saved attempts.
+- Include Studio exercise snapshots and history in existing grammar-lab backup/restore records without changing compatibility with older archives.
+- Replace Studio dropdowns with illustrated format tiles, visible rhythm buttons and clickable quiz-filter chips; reveal optional context presets and custom needs without a stacked form layout, with subtle motion and reduced-motion support.
+
+## 1.7.4+2 — 2026-10-26
+
+- Clarify shared quiz tasks, response scope and results; preserve first-attempt outcomes when retrying and restore recorded feedback when reopening a session.
+- Apply grammar-sensitive grading to grammar practice and new grammar revision snapshots: meaningful accents and endings require a valid answer, while declared alternatives remain accepted.
+- Retain immutable question/answer snapshots for practice retries in existing session metadata, including grading version and original lesson context, without replacing older outcomes.
+- Require explicit learning targets, structured tasks, two-to-four-option diagnostics and independent bounded pedagogical review before newly generated grammar exercise sets are saved.
+- Add on-demand AI explanations grounded in the exact question revision and submitted answer, with minimal corrections, contextual evidence, cached results, failure recovery and review flags for ambiguous keys; AI never silently changes scores.
+- Extend focus-only writing assistance to listening gaps and retain the existing shared practice widgets and isolated Studio adapter.
+
+## 1.7.4+1 — 2026-10-26
+
+- Audit shared grammar quiz generation, all response formats, 56 saved questions, grading, corrections, visual hierarchy, results and attempt history; document the integrity gates and grounded AI-diagnosis design before connecting Studio generation/history.
+- Separate quiz instructions, source sentences and expected response size through explicit presentation fields while retaining a compatible reader for saved questions.
+- Restore green/red answer feedback and align status icons and audio controls in the same option row, keeping explanations on neutral surfaces.
+- Label verification actions, clarify word/form versus complete-sentence answers, repair the Y/EN gap exercise and prevent written-gap model audio from revealing the answer before submission.
+- Add per-question results showing submitted answers, minimal corrections, expected forms and explanations with direct review/retry navigation; validate declared gaps, genuine corrections and hidden ordering targets.
+- Version the prepared Studio quiz snapshot so older browser-saved questions cannot be graded against changed answers; retain personal writing drafts and old local snapshots.
+
+## 1.7.3+16 — 2026-10-25
+
+- Remove orphaned stage numbering from Studio personal writing after recognition and transformation moved into the shared quiz.
+- Replace self-review checkboxes with compact, labelled reading pointers and preserve saved writing drafts.
+- Explain the highlighted dialogue in each Situation slide with topic-specific observations and remove its fixed-height empty space.
+- Keep lesson navigation below the content card so it cannot obscure the dialogue or explanations.
+
+- Introduce each Studio topic through a visual overview, concept definitions and learning pointers before the seven teaching sections.
+- Make French explanatory text and meaningful diagram phrases available to the shared hover, dictionary and word-option interactions while keeping navigation and quiz controls focused.
+- Reuse the production grammar quiz runner, answer controls, matching interactions, corrections and navigation through an isolated prepared-content adapter; apply Studio typography and neutral surfaces instead of maintaining a separate quiz system.
+- Add the shared word-completion and accent tools to Studio writing fields and adapted quiz answers; reveal accents only when a field is active and remove the punctuation/signs row.
+- Align the lesson’s translation and audio buttons to the same height and position beside the sentence.
+
+- Save the seven-pillar Grammar Studio specification with topic-appropriate mechanics, contextual signals, register distinctions and staged generation/review requirements.
+- Add a separate single-page lesson prototype at `/grammar-lab/studio`, with seven directly selectable sections, previous/next controls, directional transitions and locally saved position; retain the existing Lab and production grammar.
+- Prepare past-tense, Y/EN and adjective-agreement lessons with distinct timeline, replacement and agreement graphics, labelled concept colours, word lookup, audio and English translations.
+- Add recognition feedback, strict prepared-answer checks and locally saved personal writing drafts; explicitly defer AI production review to generator integration.
+
+- Rebuild the Grammar Lab landing page with a compact lesson composer and all 99 catalogue topics, grouped by level with searchable categories, tags and distinct grammar-type icons.
+- Separate generated lessons from demonstration lessons, with compact saved rows, server-side search, category/level/tag filters, sorting and eight-lesson pagination.
+- Regenerate saved experimental lessons in place and delete them through a revision-guarded confirmation; preserve the usable lesson when generation fails.
+- Align the workspace with the app’s violet grammar colour and add restrained Apple-style transitions, responsive layouts, dark surfaces and reduced-motion support.
+- Keep custom lesson creation available alongside catalogue selection without adding the preview to navigation or changing the production grammar page.
+
+- Add a separate, link-only Grammaire Lab preview with guided lessons, a complete reference view and optional checks; keep the existing grammar workspace available.
+- Teach grammar through topic-appropriate comparisons, construction models, complement replacements, agreement links, timelines and reference tables, with 23 prepared reference lessons across A1–C2.
+- Distinguish grammatical concepts with stable labelled colours, including separate passé composé and imparfait highlights; preserve exact French text, apostrophes and discontinuous structures.
+- Generate a lesson plan, validate its structured teaching content and independently review its pedagogy before saving; reject malformed formulas, irrelevant paradigms, missing elisions and copied final applications.
+- Save immutable experimental lesson versions and revision-specific progress, responses and exercise series; grade grammatical endings and meaningful accents strictly and record consulted solutions separately.
+- Add contextual explanations, renewable examples and additional reviewed practice, using the configured AI connection and the shared generation queue.
+- Present the experimental lessons with neutral surfaces, coloured icons, labelled navigation, mobile layouts, dark-theme support, reduced motion and the existing dictionary, selection and audio interactions.
+- Include experimental grammar lessons, versions and sessions in portable backup version 5 while retaining support for versions 1–4.
+
+- Add experimental universal search from every page, with a Spotlight-inspired animated panel, keyboard navigation, category filters, mobile access and reduced-motion support.
+- Search saved dictionary words, grammar lessons, activities, study documents, daily and themed word series, personal lists, conversations and news; open saved word cards over the current page without losing the learner’s work.
+- Rank exact, accent-tolerant, English-meaning, inflected-form and typo matches locally; offer missing grammar catalogue topics and explicit creation suggestions without making AI requests while typing.
+- Configure and create word cards, grammar lessons, themed series and personal lists directly from search; prepare targeted activities or open the existing lesson creator with the chosen theme and level.
+- Keep word creation visible with queued progress and an inline link to the completed card; refresh search after saved content changes and offer specific page and settings-tab shortcuts.
+- Add an Experimental settings category with a persistent universal-search toggle and configurable Ctrl/Command shortcut; apply changes immediately across tabs and reserve separate preferences for future experiments.
+- Hide the header search button by default and add a separate visibility preference; keep keyboard search available and restore the button when no shortcut is selected.
+- Replace search category labels with coloured icons and shared app tooltips; add competency filters and the established listening, reading, writing, speaking, grammar and vocabulary colours to activity and lesson results.
+- Include saved writing and speaking tasks in universal search with their direct destinations and task types, alongside reading and listening documents.
+- Distinguish clearing a query with an Effacer control from closing search, animate result appearance and preserve reduced-motion preferences.
+
+- Restyle shared word hovers with a neutral paper surface, rounded corners, soft shadow and a small pointer, following the saved video UI references.
+- Separate the headword, compact grammar label, surface-form translation and context note into a clearer reading order; preserve available meanings during lookup.
+- Position hover cards below their word when space permits, flip above near the bottom, and fit their measured width to the viewport, including inside dialogs; dismiss on scroll, resize and Escape.
+- Repair malformed editorial-review responses with the required verdict schema, and stop retrying activity drafts when the reviewer itself cannot return a valid verdict.
+- Aim the hover pointer toward the word from the correct card edge, using its live position after lookup or dialog movement and removing the fixed initial upward pointer.
+- Put hover translations on their own line, retain distinct inflected forms beside the headword and omit repeated noun forms; tighten padding, typography and card width.
+- Open word hovers with a subtle fade, scale and directional movement from the word, keeping placement stable during animation and respecting reduced-motion preferences.
+- Redesign clicked-word options as a neutral rounded card with a quieter word summary, full-width action rows and distinct blue, gold, violet and rose icons; keep contextual help, collection and dictionary actions available.
+- Animate clicked-word options from the selected word with a gentle scale and fade, preserve stable viewport fitting during loading, and support reduced motion and scrollable menus on small screens.
+- Restore usage frequency to word options in a dedicated summary row with a slim segmented meter and a clear frequency label, using corpus ranking first and saved lexical estimates when needed.
+- Restyle single-word and passage selection actions as a compact neutral toolbar with coloured listening, explanation and translation icons, plus a secondary menu for grammar, copying and the full tutor.
+- Replace the native bright-blue text-selection colour with a soft violet highlight that adapts to light and dark themes while preserving native selection, copying and keyboard behaviour.
+- Animate selection tools from the selected text, fit them above or below the selection as space permits, preserve selected text during translation and prevent late translation results from replacing a newer selection.
+- Show word examples, selected-word explanations, passage simplifications and grammar analysis directly beside their source instead of preparing a message in the small tutor chat; keep the full tutor as an explicit navigation action.
+- Consolidate French word-menu explanations under Dans cette phrase and remove its redundant Expliquer and Traduire actions while keeping passage translation available.
+- Refine Dans cette phrase and Phrase en mots simples with neutral animated panels, clear source text, focused French results and secondary English meanings; preserve existing saved explanations and word interactions in study results.
+- Reuse successful help throughout the browser session, including after reloads, and save validated structured results for later sessions; share matching pending requests and allow failed requests to retry without caching the error.
+- Bold target words and expressions in French examples, including supplied inflected forms, without regenerating existing results; retain full-word matching, accents, apostrophes and semantic emphasis.
+- Distinguish new and incomplete word cards with a quick-lookup summary and a clearer add or complete action; offer a session-cached translation panel until a complete card is saved in the personal dictionary.
+- Refresh an open word menu when dictionary contents change, removing its temporary translation action only after the saved card is complete; keep translation available for queued generation, partial cards and unadded catalogue previews.
+- Make Ajouter a prominent blue action and replace the plain unsaved-word instructions with a neutral illustrated guide to saving meanings, examples and revision cards.
+- Keep word options open after adding or completing a card, show creation progress and retry feedback in the menu, and update the same menu to the saved card when generation finishes without opening an overlay automatically.
+- Keep manual closing and outside clicks available during creation, collapse the global queue for additions tracked inside the menu, and retain per-word progress when returning to the source.
+
+## 1.7.2+1 — 2026-10-24
+
+- Rebuild the feature tour as a 70-second cinematic product film with real app interactions, moving close-ups, perspective transitions and original Kling 4.0 supporting footage.
+- Remove presentation headings, explanatory captions, chapter labels, counters, progress bars and version numbers from the video; keep production notes in the written scene guide.
+- Replace elapsed-time clip boundaries and browser-recorded animation with capture start markers, decoded source lengths and a deterministic frame compositor to prevent unintended shot restarts and transition flashes.
+- Preserve French accents through explicit UTF-8 production files and real interface captures; show all four writing-assistance tabs and retain synchronized French listening audio with ducked music.
+- Include reusable media scripts, selected generated source clips and a credit/provenance receipt; keep raw app recordings and render intermediates local and ignored.
+
 ## 1.7.2 — 2026-10-24
 
 - Remove manual copy-and-paste AI from connection cards, provider selectors and availability status; migrate saved manual choices to an available automatic connection.

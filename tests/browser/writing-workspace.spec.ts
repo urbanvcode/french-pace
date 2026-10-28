@@ -1,4 +1,32 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
+import { db } from "../../src/lib/db";
+
+// Tests run on an empty isolated database: give the workspace one generated
+// prompt of its own instead of relying on whatever the learner saved.
+let promptId = "";
+test.beforeAll(async () => {
+  const prompt = await db.writingPrompt.create({
+    data: {
+      promptType: "tcf_task1",
+      title: "Signaler des retards de bus",
+      instructions:
+        "Vous écrivez au service des transports de votre ville pour signaler des retards répétés sur votre ligne de bus. Décrivez la situation, expliquez ses conséquences et demandez une solution.",
+      englishInstructions:
+        "You are writing to your city's transport department to report repeated delays on your bus line. Describe the situation, explain its consequences and ask for a solution.",
+      examType: "tcf",
+      generated: true,
+      minWords: 60,
+      maxWords: 120,
+      suggestedWords: 90,
+      targetCefr: "B1",
+    },
+  });
+  promptId = prompt.id;
+});
+test.afterAll(async () => {
+  if (promptId) await db.writingPrompt.delete({ where: { id: promptId } }).catch(() => {});
+  await db.$disconnect();
+});
 test("brief and example translations open beside the icon without moving the reading position", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const model = await fixture(page);
@@ -117,7 +145,7 @@ test("saved ideas, plans and annotated example reopen without another generation
  await page.getByRole("tab",{name:"Idées",exact:true}).click();await page.getByRole("button",{name:"Générer des idées",exact:true}).click();await expect(page.getByText("Décrivez les retards.",{exact:true})).toBeVisible();
  await page.getByRole("tab",{name:"Plan",exact:true}).click();await page.getByRole("button",{name:"Générer un plan",exact:true}).click();await page.getByRole("button",{name:"Formulation et connecteurs",exact:true}).click();await expect(page.getByText("Je vous écris au sujet de la ligne 12.",{exact:false})).toBeVisible();
  await page.getByRole("tab",{name:"Exemple",exact:true}).click();await page.getByRole("button",{name:"Générer un exemple",exact:true}).click();await page.getByRole("button",{name:"Afficher les repères linguistiques",exact:true}).click();
- const highlighted=page.getByRole("button",{name:"rétablir",exact:true});await highlighted.hover();await expect(page.getByRole("dialog",{name:"Pourquoi utiliser « rétablir »"})).toBeVisible();await expect(highlighted).not.toHaveAttribute("title");
+ const highlighted=page.getByRole("button",{name:"rétablir",exact:true});await highlighted.scrollIntoViewIfNeeded();await page.waitForTimeout(150);await highlighted.hover();await expect(page.getByRole("dialog",{name:"Pourquoi utiliser « rétablir »"})).toBeVisible();await expect(highlighted).not.toHaveAttribute("title");
  await page.getByRole("button",{name:"Fermer l’explication",exact:true}).click();
  for(const name of ["Idées","Plan","Exemple","Idées"]){await page.getByRole("tab",{name,exact:true}).click();}
  expect(model.calls()).toBe(3);await page.reload();await page.getByRole("tab",{name:"Exemple",exact:true}).click();await expect(page.getByRole("tabpanel",{name:"Exemple",exact:true}).getByText("Bien cordialement.",{exact:true})).toBeVisible();expect(model.calls()).toBe(3);
@@ -125,6 +153,7 @@ test("saved ideas, plans and annotated example reopen without another generation
 });
 test("history stays below writing and expands to readable saved feedback",async({page})=>{
  await page.setViewportSize({width:1440,height:1000});await fixture(page);
+ await page.route("**/api/writing/history**",route=>route.fulfill({json:{items:[sampleAttempt()],total:1}}));await page.getByRole("button",{name:"Actualiser l’historique",exact:true}).click();
  const history=page.getByRole("region",{name:"Historique de vos essais"});await expect(history).toBeVisible();const toggle=history.locator("button[aria-expanded]").first();await toggle.click();await expect(history.getByRole("heading",{name:"Votre texte, annoté"})).toBeVisible();await expect(history.getByRole("heading",{name:"Respect de la consigne"})).toBeVisible();
  await page.screenshot({path:"test-results/writing-history-expanded.png",fullPage:true});
  await toggle.click();await expect(history.getByRole("heading",{name:"Votre texte, annoté"})).not.toBeVisible();
@@ -132,7 +161,14 @@ test("history stays below writing and expands to readable saved feedback",async(
 test("mobile workspace and assistance fit viewport",async({page})=>{
  await page.setViewportSize({width:390,height:844});await fixture(page);
  await expect(page.getByRole("region",{name:"Consigne et aides de rédaction",exact:true})).toBeVisible();await page.getByRole("tab",{name:"Idées",exact:true}).click();await page.getByRole("button",{name:"Générer des idées",exact:true}).click();await expect(page.getByText("Décrivez les retards.",{exact:true})).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
  await page.screenshot({path:"test-results/writing-mobile.png",fullPage:true});
 });
 
@@ -173,7 +209,14 @@ test("French accent keys insert at the cursor, replace selections and save the d
  await page.setViewportSize({width:390,height:844});
  await page.getByRole("tab",{name:"Formules",exact:true}).click();
  await expect(panel.getByRole("heading",{name:"Présenter une demande",exact:true})).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
  await page.screenshot({path:"test-results/writing-formulas-mobile.png",fullPage:true});
  });
 
@@ -189,10 +232,7 @@ test("French accent keys insert at the cursor, replace selections and save the d
  });
  test("highlighted corrections open on hover, focus and tap and stay within the viewport",async({page})=>{
  await page.setViewportSize({width:1440,height:1000});await fixture(page);
- const source="Je suis content. Je veux une rendez-vous.";
- const corrections=[{original:"une rendez-vous",corrected:"un rendez-vous",explanation:"Le nom rendez-vous est masculin.",kind:"error"},{original:"Je veux",corrected:"Je souhaiterais",explanation:"Le conditionnel rend la demande plus polie.",kind:"suggestion"}];
- const feedback={schemaVersion:2,estimatedCefr:"B1",estimatedNclc:5,scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,taskAchievement:"Une demande claire.",summary:"Quelques points à revoir.",criteria:Object.fromEntries(["task","register","coherence","vocabulary","accuracy"].map(key=>[key,{score:14,explanation:"La demande est claire.",evidence:"rendez-vous"}])),requirements:[{requirement:"Demander un rendez-vous",status:"met",evidence:"rendez-vous"}],corrections,connectorAudit:"Une progression simple.",nextSteps:["Relisez les accords."],rewrite:"Je souhaiterais un rendez-vous."};
- const attempt={id:"correction-fixture",promptId:"fixture",userText:source,wordCount:8,estimatedCefr:"B1",scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,feedbackJson:JSON.stringify(feedback),submittedAt:new Date().toISOString()};
+ const attempt=sampleAttempt();
  await page.route("**/api/writing/history**",route=>route.fulfill({json:{items:[attempt],total:1}}));
  await page.getByRole("button",{name:"Actualiser l’historique",exact:true}).click();
  const history=page.getByRole("region",{name:"Historique de vos essais"});await history.getByRole("button",{expanded:false}).first().click();
@@ -291,3 +331,12 @@ test("saved writing ideas render quoted expressions as interactive emphasis", as
   await expect(page.getByRole("dialog",{name:"Actions pour penser",exact:true})).toBeVisible();
   await page.screenshot({path:"test-results/writing-quoted-emphasis.png",fullPage:true});
 });
+
+/** A saved, corrected attempt shown in the history panel. */
+function sampleAttempt(){
+  const source="Je suis content. Je veux une rendez-vous.";
+  const corrections=[{original:"une rendez-vous",corrected:"un rendez-vous",explanation:"Le nom rendez-vous est masculin.",kind:"error"},{original:"Je veux",corrected:"Je souhaiterais",explanation:"Le conditionnel rend la demande plus polie.",kind:"suggestion"}];
+  const feedback={schemaVersion:2,estimatedCefr:"B1",estimatedNclc:5,scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,taskAchievement:"Une demande claire.",summary:"Quelques points à revoir.",criteria:Object.fromEntries(["task","register","coherence","vocabulary","accuracy"].map(key=>[key,{score:14,explanation:"La demande est claire.",evidence:"rendez-vous"}])),requirements:[{requirement:"Demander un rendez-vous",status:"met",evidence:"rendez-vous"}],corrections,connectorAudit:"Une progression simple.",nextSteps:["Relisez les accords."],rewrite:"Je souhaiterais un rendez-vous."};
+  const attempt={id:"correction-fixture",promptId:"fixture",userText:source,wordCount:8,estimatedCefr:"B1",scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,feedbackJson:JSON.stringify(feedback),submittedAt:new Date().toISOString()};
+  return attempt;
+}

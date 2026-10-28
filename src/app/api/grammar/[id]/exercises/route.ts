@@ -1,4 +1,7 @@
 import { withAIQueue } from "@/lib/ai/request-queue";
+import { reportAIQueueStage } from "@/lib/ai/request-queue";
+import { assertFreshQuizIntegrity } from "@/lib/quiz-integrity";
+import { reviewAndRepairQuiz } from "@/lib/server/quiz-review";
 import {
   assertNovelExerciseSentences,
   exerciseSentenceKeys,
@@ -145,6 +148,7 @@ async function queuedPOST(
           `La série ne répartit pas équitablement les formats sélectionnés : ${unbalancedFormats.join(", ")}.`,
         );
       assertNovelExerciseSentences(generated.questions, avoidSentences);
+      assertFreshQuizIntegrity(generated.questions);
       return generated;
     };
     let generated;
@@ -166,6 +170,25 @@ async function queuedPOST(
       );
     }
 
+    if (input.provider === "manual")
+      throw new Error(
+        "La validation indépendante d’une nouvelle série nécessite une connexion automatique. Les séries enregistrées restent disponibles.",
+      );
+    reportAIQueueStage("Quiz · Vérifier la justesse et les consignes");
+    const reviewed = await reviewAndRepairQuiz(
+      generated,
+      parsedLesson,
+      (text) => generate(input.provider, text, { task: "grammar-analysis" }),
+      (issues) =>
+        generateValidatedJson(
+          `${prompt}\nRépare ces problèmes pédagogiques précis sans changer le nombre ni les formats : ${issues}`,
+          (text) => generate(input.provider, text, { task: "study-content" }),
+          validate,
+          undefined,
+          { maxAttempts: 2 },
+        ),
+    );
+    generated = reviewed.set;
     const exerciseSet = await db.grammarExerciseSet.create({
       data: {
         lessonId: lesson.id,
@@ -173,7 +196,12 @@ async function queuedPOST(
         instructionsFrench: generated.instructionsFrench,
         format: input.format,
         focus: input.focus || "",
-        questionsJson: JSON.stringify(generated.questions),
+        questionsJson: JSON.stringify(
+          generated.questions.map((q) => ({
+            ...q,
+            quizReview: reviewed.metadata,
+          })),
+        ),
       },
     });
     return Response.json({

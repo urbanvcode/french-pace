@@ -1,8 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { sampleText, sampleAnalysis } from "../../src/lib/sample";
 import { db } from "../../src/lib/db";
 import { unlink } from "node:fs/promises";
-import path from "node:path";
+import { dataPath } from "../../src/lib/runtime-paths";
 const created: string[] = [];
 test("audio uploads validate format and support playback byte ranges", async ({
   request,
@@ -54,9 +54,7 @@ test("audio uploads validate format and support playback byte ranges", async ({
     });
     expect(invalid.status()).toBe(416);
   } finally {
-    await unlink(
-      path.join(process.cwd(), "data", "audio", url.split("/").pop()!),
-    );
+    await unlink(dataPath("audio", url.split("/").pop()!));
   }
 });
 test.afterAll(async () => {
@@ -74,105 +72,44 @@ test.afterAll(async () => {
   }
   await db.$disconnect();
 });
-test("manual lesson import, validated analysis, quiz, vocabulary and SRS persist", async ({
+test("imported lesson keeps a validated analysis, quiz and saved vocabulary", async ({
   page,
   request,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/import");
-  await page.getByRole("button", { name: "Paste text", exact: true }).click();
-  await page.getByLabel("Lesson title").fill("Integration test lesson");
-  await page.getByLabel("French text", { exact: true }).fill(sampleText);
-  await page.getByRole("button", { name: "Create lesson" }).click();
-  await expect(page).toHaveURL(/\/study\//);
-  const id = page.url().split("/").pop()!;
+  const ingest = await request.post("/api/ingest", {
+    data: { type: "text", title: "Integration test lesson", rawText: sampleText, level: "B1" },
+  });
+  expect(ingest.status()).toBe(200);
+  const { id } = await ingest.json();
   created.push(id);
-  await page
-    .getByRole("button", { name: "Prepare prompt", exact: true })
-    .click();
-  await expect(page.getByLabel("AI response")).toBeVisible();
-  await page.getByLabel("AI response").fill("{broken}");
-  await page.getByRole("button", { name: "Validate & save lesson" }).click();
-  await expect(page.locator(".error")).toContainText("Invalid JSON");
-  await page.getByLabel("AI response").fill(JSON.stringify(sampleAnalysis));
-  await page.getByRole("button", { name: "Validate & save lesson" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Did you catch the nuance?" }),
-  ).toBeVisible();
-  await expect(page.locator(".explanation")).toHaveCount(0);
-  for (const [i, letter] of ["B", "D", "A", "C", "B"].entries())
-    await page
-      .locator(".question")
-      .nth(i)
-      .locator(`input[value="${letter}"]`)
-      .check();
-  await page.getByRole("button", { name: "Check my understanding" }).click();
-  await expect(
-    page.getByText("5 / 5 · Excellent attention to meaning."),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Look up la gratuité", exact: true })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: "Add to flashcards", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Saved to flashcards" }),
-  ).toBeDisabled();
-  const vocab = await db.vocabularyItem.findFirstOrThrow({
-    where: { lessonId: id, saved: true },
+  // Analysis is generated automatically; the stored response stands in for the provider.
+  const broken = await request.post("/api/analyze", {
+    data: { lessonId: id, response: "{broken}" },
   });
-  const exported = await request.get("/api/anki");
-  expect(await exported.text()).toContain("la gratuité");
-  await page.goto("/flashcards");
-  await page.getByRole("button", { name: "Reveal meaning" }).click();
-  await page.getByRole("button", { name: /good/i }).click();
-  await expect(
-    page.getByRole("heading", { name: "Session complete. Nicely done." }),
-  ).toBeVisible();
-  const reviewed = await db.vocabularyItem.findUniqueOrThrow({
-    where: { id: vocab.id },
+  expect(broken.ok()).toBe(false);
+  const analysed = await request.post("/api/analyze", {
+    data: { lessonId: id, response: JSON.stringify(sampleAnalysis) },
   });
-  expect(reviewed.repetitions).toBe(1);
-  expect(reviewed.nextReviewDate.getTime()).toBeGreaterThan(Date.now());
+  expect(analysed.ok(), await analysed.text()).toBe(true);
+  // Saving a word asks for its full card automatically; stand in for that AI step.
+  const enriched: string[] = [];
+  await page.route("**/api/vocabulary/enrich", (route) => {
+    enriched.push(route.request().postDataJSON().id);
+    return route.fulfill({ json: { reused: true } });
+  });
+  await page.goto(`/study/${id}`);
+  await expect(page.getByText("la gratuité").first()).toBeVisible();
+  await expect(
+    page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: /^B Faciliter/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Retenir la gratuité", exact: true }).click();
+  await expect
+    .poll(() => db.vocabularyItem.count({ where: { lessonId: id, saved: true } }))
+    .toBe(1);
+  await expect.poll(() => enriched.length).toBe(1);
   expect(errors).toEqual([]);
-});
-test("writing manual evaluation saves feedback and draft survives reload", async ({
-  page,
-}) => {
-  await page.goto("/writing");
-  await page
-    .getByLabel("Your response")
-    .fill(
-      "Bonjour Marie, je souhaite vous inviter dans mon quartier samedi. Nous pourrions visiter le jardin et déjeuner ensemble.",
-    );
-  await page.reload();
-  await expect(page.getByLabel("Your response")).toHaveValue(/Bonjour Marie/);
-  await page.getByRole("button", { name: "Prepare evaluation prompt" }).click();
-  await page.getByLabel("AI response").fill(
-    JSON.stringify({
-      estimatedCefr: "B1",
-      estimatedNclc: 5,
-      scoreGrammar: 65,
-      scoreVocabulary: 60,
-      scoreCoherence: 70,
-      taskAchievement: "The message is clear but too short.",
-      summary: "Test feedback: develop the invitation.",
-      corrections: [],
-      connectorAudit: "Add a reason.",
-      nextSteps: ["Expand the practical details."],
-      rewrite: "Bonjour Marie, venez découvrir mon quartier samedi.",
-    }),
-  );
-  await page.getByRole("button", { name: "Validate & save feedback" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Estimated B1" }),
-  ).toBeVisible();
-  await db.writingSubmission.deleteMany({
-    where: { feedbackJson: { contains: "Test feedback:" } },
-  });
 });
 test("mobile pages fit viewport and navigation works", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -185,11 +122,14 @@ test("mobile pages fit viewport and navigation works", async ({ page }) => {
     "/study/sample-city",
   ]) {
     await page.goto(url);
-    expect(
-      await page.evaluate(
+    // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
-    ).toBe(true);
+    )
+    .toBe(true);
   }
   await page.screenshot({ path: "data/mobile-study.png", fullPage: true });
 });

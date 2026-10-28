@@ -1,6 +1,7 @@
 import {
   isGeneratedPracticeFormat,
   normalizePracticeFormat,
+  normalizePracticeAnswer,
   selectedPracticeFormats,
   validateInteractiveQuestion,
   type InteractiveQuestion,
@@ -315,6 +316,21 @@ export function normalizeGeneratedQuiz(value: unknown): unknown {
         "audioText",
       ])
         if (q[key] === null) delete q[key];
+      if (Array.isArray(q.feedbackRules)) {
+        const seen = new Set<string>();
+        q.feedbackRules = q.feedbackRules.filter((rule) => {
+          if (
+            !rule ||
+            typeof rule !== "object" ||
+            typeof rule.answer !== "string"
+          )
+            return true;
+          const key = normalizePracticeAnswer(rule.answer);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
       return q;
     }),
   };
@@ -324,7 +340,38 @@ export function normalizeGeneratedQuizForSelection(
   value: unknown,
   format: string,
 ): unknown {
-  const normalized = normalizeGeneratedQuiz(value);
+  let normalized = normalizeGeneratedQuiz(value);
+  // A single gap inside a dialogue is still a gap-fill task. Resolve this
+  // label drift only when the requested formats allow it; never override an
+  // explicitly requested full-reply dialogue exercise or invent an answer.
+  const allowed = selectedPracticeFormats(format).map(normalizePracticeFormat);
+  if (
+    (allowed.includes("mixed") || allowed.includes("typed_gap")) &&
+    normalized &&
+    typeof normalized === "object" &&
+    Array.isArray((normalized as { questions?: unknown }).questions)
+  ) {
+    normalized = {
+      ...normalized,
+      questions: (normalized as { questions: unknown[] }).questions.map(
+        (item) => {
+          if (!item || typeof item !== "object") return item;
+          const q = item as Record<string, unknown>;
+          if (
+            q.practiceFormat === "dialogue" &&
+            q.responseType === "text" &&
+            q.answerMode === "word" &&
+            typeof q.sourceText === "string" &&
+            (q.sourceText.match(/_{2,}/g) || []).length === 1 &&
+            typeof q.expectedAnswer === "string" &&
+            q.expectedAnswer.trim()
+          )
+            return { ...q, practiceFormat: "typed_gap" };
+          return q;
+        },
+      ),
+    };
+  }
   const selected = selectedPracticeFormats(format);
   if (
     selected.length !== 1 ||

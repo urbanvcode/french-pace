@@ -22,6 +22,8 @@ __pycache__/
 *.py[cod]
 
 .next-schedule-test/
+.next-e2e/
+.next-design/
 
 # Keep source ambience masters local; distribute the compressed MP3 loops.
 /public/audio/ambience/*.wav

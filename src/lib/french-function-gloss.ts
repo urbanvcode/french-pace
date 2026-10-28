@@ -86,6 +86,7 @@ const entries: Record<string, [string, string]> = {
   sans: ["préposition", "without"],
   dans: ["préposition", "in / inside / in a period of time"],
   sur: ["préposition", "on / about"],
+  vers: ["préposition de direction ou de temps", "toward; around (before an approximate time)"],
   tiens: ["forme de tenir ou interjection, selon le contexte", "you hold/keep; hold!/here!/oh! (as an interjection)"],
 };
 export function frenchFunctionGloss(word: string, context = ""): Gloss | undefined {
@@ -94,6 +95,20 @@ export function frenchFunctionGloss(word: string, context = ""): Gloss | undefin
   canonical = aliases[canonical] || canonical;
   const entry = entries[canonical];
   if (!entry) return undefined;
+  if (canonical === "vers") {
+    // Keep the homographic poetry noun available in phrases such as « un vers ».
+    if (/\b(?:un|le|les|des|ce|ces|quelques|plusieurs|mes|tes|ses)\s+vers\b/iu.test(context))
+      return undefined;
+    // A following destination or time expression makes « vers » a preposition.
+    if (!/\bvers\s+(?:l['’]|le\b|la\b|les\b|un\b|une\b|des\b|du\b|au\b|aux\b|ce\b|cet\b|cette\b|ces\b|mon\b|ma\b|mes\b|ton\b|ta\b|tes\b|son\b|sa\b|ses\b|notre\b|nos\b|votre\b|vos\b|leur\b|leurs\b|midi\b|minuit\b|demain\b|soir\b|matin\b|\d|[\p{L}]{3,})/iu.test(context))
+      return undefined;
+    const approximateTime = /\bvers\s+(?:\d|midi\b|minuit\b|demain\b|(?:six|sept|huit|neuf|dix|onze|douze)\s+heures?\b)/iu.test(context);
+    return {
+      canonical,
+      label: "préposition",
+      english: approximateTime ? "around (an approximate time)" : "toward / in the direction of",
+    };
+  }
   if (canonical === "suis" && /\bje\s+suis\b/iu.test(context))
     return { canonical: "suis", label: "être ou suivre · indicatif présent · 1re personne du singulier", english: "I am / I follow (depends on the complement)" };
   if (canonical === "tiens" && /\btu\s+tiens\b/iu.test(context))

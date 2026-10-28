@@ -5,7 +5,8 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { parseJson } from "../schemas";
 import { isRfiAudio } from "./rfi";
-export const audioDir = path.join(process.cwd(), "data", "audio");
+import { dataPath } from "@/lib/runtime-paths";
+export const audioDir = dataPath("audio");
 export async function saveAudio(file: File) {
   if (file.size > 25 * 1024 * 1024 || !file.size)
     throw new Error("Upload a nonempty audio file up to 25 MB.");

@@ -37,7 +37,7 @@ const base = {
 const items = (days: ReturnType<typeof generateFullCurriculum>) =>
   days.flatMap((day) => JSON.parse(day.activitiesJson) as Activity[]);
 
-test("95-day regression: distinct assignments, one introduction, seven short activities, progressive levels", () => {
+test("95-day regression: distinct assignments, one introduction, a few connected blocks, progressive levels", () => {
   assert.equal(fixture.baseline.subjunctiveIntroductions, 3);
   const days = generateFullCurriculum({
     ...base,
@@ -53,7 +53,8 @@ test("95-day regression: distinct assignments, one introduction, seven short act
     days.reduce((n, d) => n + d.totalMinutes, 0),
     fixture.benchmarkHours * 60,
   );
-  assert.equal(JSON.parse(days[0].activitiesJson).length, 7);
+  // Fewer, longer blocks: a 3.5-hour day has at most six steps.
+  assert.ok(days.filter((d) => !d.isRestDay).every((d) => JSON.parse(d.activitiesJson).length <= 6));
   const all = items(days);
   assert.equal(new Set(all.map(assignmentKey)).size, all.length);
   const introductions = all.filter(
@@ -102,7 +103,7 @@ test("settings matrix preserves budgets, actual weekdays and six-skill coverage"
               new Set(competencies),
             );
           for (const a of items(days))
-            if (a.practiceFormat !== "timed") assert.ok(a.minutes <= 40);
+            if (a.practiceFormat !== "timed") assert.ok(a.minutes <= 60);
         }
 });
 
@@ -462,4 +463,86 @@ test("a shorter daily budget stages normal work without copying it or losing rev
   assert.notEqual(parts[0].guidance, parts[1].guidance);
   const timed = { ...original, practiceFormat: "timed" as const, minutes: 60 };
   assert.deepEqual(boundedActivityParts(timed, 30), [timed]);
+});
+
+test("each study day is one thread: output and practice build on the day's input", () => {
+  const days = generateFullCurriculum({ ...base, totalDays: 28 });
+  for (const day of days.filter((d) => !d.isRestDay)) {
+    const list = items([day]);
+    const input = list.find((a) => a.brief?.dayRole === "input");
+    const output = list.find((a) => a.brief?.dayRole === "output");
+    if (!input || !output) continue;
+    assert.equal(input.brief!.mission!.topic, output.brief!.mission!.topic);
+    assert.ok(output.brief!.sourceActivityIds.includes(input.id));
+    for (const a of list.filter((x) => ["vocabulary", "grammar"].includes(x.brief?.dayRole || "")))
+      assert.ok(a.brief!.sourceActivityIds.includes(input.id));
+    // The output reuses the very words the input exposes.
+    assert.deepEqual(output.brief!.targets.words, input.brief!.targets.words);
+    assert.ok(!/en comparant une solution individuelle et une solution collective/.test(output.guidance || ""));
+  }
+});
+
+test("reviews are consolidated, never early, and labelled with the real elapsed time", () => {
+  const days = generateFullCurriculum({ ...base, totalDays: 95 });
+  let reviews = 0;
+  for (const day of days)
+    for (const a of items([day]).filter((x) => x.brief?.reviewOf?.length)) {
+      reviews++;
+      const ages = a.brief!.reviewOf!.map((r) => r.daysSince);
+      assert.ok(ages.length <= 3);
+      assert.ok(Math.min(...ages) >= 2);
+      assert.ok(a.title.includes(`${Math.min(...ages)}`) && a.title.includes(`${Math.max(...ages)}`));
+    }
+  assert.ok(reviews > 30);
+  // At most two short review blocks a day.
+  assert.ok(days.every((d) => items([d]).filter((a) => a.brief?.dayRole === "review").length <= 2));
+});
+
+test("grammar topics get a practice ladder, not only discovery and recall", () => {
+  const all = items(generateFullCurriculum({ ...base, totalDays: 95 })).filter((a) => a.brief?.dayRole === "grammar");
+  const stages = new Map<string, number>();
+  for (const a of all) stages.set(a.learningStage!, (stages.get(a.learningStage!) || 0) + 1);
+  assert.ok((stages.get("application") || 0) >= (stages.get("discovery") || 0) - 1);
+  assert.ok((stages.get("correction") || 0) >= (stages.get("discovery") || 0) - 1);
+});
+
+test("exam-labelled output tasks match the mission's communicative act", () => {
+  for (const a of items(generateFullCurriculum({ ...base, totalDays: 60 })).filter((x) => x.brief?.dayRole === "output")) {
+    const purpose = a.brief!.mission!.purpose;
+    if (a.skill === "writing" && purpose === "argue") assert.equal(a.lessonDraft?.task, "task3");
+    if (a.skill === "writing" && purpose === "recount") assert.equal(a.lessonDraft?.task, "task2");
+    if (a.skill === "speaking" && purpose === "request") assert.equal(a.lessonDraft?.task, "task2");
+  }
+});
+
+test("every engine production slot passes the batch length check unchanged", () => {
+  const days = generateFullCurriculum({ ...base, totalDays: 95 });
+  for (const a of items(days))
+    if (["writing", "speaking"].includes(a.skill)) assert.ok((a.guidance || "").length >= 120, a.title);
+});
+
+test("long plans revisiting themes never repeat an assignment", () => {
+  for (const [currentLevel, targetLevel] of [["A2", "B2"], ["A1", "C1"]]) {
+    const days = generateFullCurriculum({ ...base, currentLevel, targetLevel, totalDays: 400, hoursPerDay: 1 });
+    auditProgramme(days);
+    const consolidations = items(days).filter((a) => a.brief?.dayRole === "vocabulary" && a.learningStage === "application");
+    assert.ok(new Set(consolidations.map((a) => a.focusItems!.join("|"))).size > 3);
+  }
+});
+
+test("short exam simulations leave no language block over an hour", () => {
+  // A 12-minute oral simulation leaves most of a 3 h 30 day to language work.
+  let simulations = 0;
+  for (const totalDays of [60, 75, 95, 120, 150])
+    for (const selectedWeekdays of [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7], [2, 4, 6]]) {
+      const days = generateFullCurriculum({ ...base, totalDays, selectedWeekdays });
+      const simulationDays = days.filter((d) =>
+        (JSON.parse(d.activitiesJson) as Activity[]).some((a) => a.brief?.dayRole === "simulation"),
+      );
+      simulations += simulationDays.length;
+      for (const a of items(simulationDays))
+        if (a.practiceFormat !== "timed" && a.brief?.dayRole !== "simulation")
+          assert.ok(a.minutes <= 60, `${totalDays} days ${selectedWeekdays}: ${a.title} ${a.minutes} min`);
+    }
+  assert.ok(simulations > 0);
 });

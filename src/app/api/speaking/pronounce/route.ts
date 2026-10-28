@@ -67,7 +67,9 @@ export async function POST(req: Request) {
         accuracyScore: 0,
         completionScore: 0,
         alignments,
-        feedback: "Aucune parole n'a été détectée. Vérifiez votre micro et réessayez.",
+        feedback: "La transcription est vide. Vérifiez votre micro, puis réessayez.",
+        assessmentScope: "transcript_alignment",
+        audioAssessed: false,
         wordsCorrect: 0,
         wordsTotal: refTokens.length,
       });
@@ -138,17 +140,9 @@ export async function POST(req: Request) {
     );
     const overallScore = Math.min(100, Math.round(accuracyScore * 0.8 + completionScore * 0.2));
 
-    // Construct constructive feedback
-    let feedback = "";
-    if (overallScore >= 90) {
-      feedback = "Excellente prononciation ! L'articulation et le rythme sont très nets et naturels.";
-    } else if (overallScore >= 75) {
-      feedback = "Très bonne prestation. Quelques légères imprécisions phonétiques, mais l'ensemble est fluide et compréhensible.";
-    } else if (overallScore >= 50) {
-      feedback = "Compréhensible avec un peu d'effort. Portez une attention particulière aux syllabes colorées en orange et en rouge.";
-    } else {
-      feedback = "Prononciation à retravailler. Écoutez le modèle audio à vitesse normale ou ralentie, puis répétez mot à mot.";
-    }
+    // This compares the speech-recognition transcript with the model text. It
+    // hears no audio, so it must not claim anything about sounds, rhythm or level.
+    const feedback = `${correctCount} mots sur ${wordsTotal} correspondent exactement au modèle dans la transcription. Un mot signalé peut venir de la reconnaissance vocale : réécoutez votre enregistrement. Ce résultat compare des mots écrits ; il ne mesure ni la prononciation, ni le rythme, ni un niveau oral.`;
 
     // Save submission log
     try {
@@ -158,13 +152,15 @@ export async function POST(req: Request) {
           transcript: body.transcript,
           durationSec: Math.round(body.durationSec),
           score: overallScore,
-          estimatedCefr: overallScore >= 85 ? "C1" : overallScore >= 70 ? "B2" : overallScore >= 50 ? "B1" : "A2",
+          estimatedCefr: "unknown",
           feedbackJson: JSON.stringify({
             accuracyScore,
             completionScore,
             soundTarget: body.soundTarget,
             alignments,
             feedback,
+            assessmentScope: "transcript_alignment",
+            audioAssessed: false,
           }),
         },
       });
@@ -182,6 +178,8 @@ export async function POST(req: Request) {
       wordsCorrect: correctCount,
       wordsApproximate: approxCount,
       wordsTotal,
+      assessmentScope: "transcript_alignment",
+      audioAssessed: false,
     });
   } catch (error) {
     console.error("[Pronounce Alignment Error]", error);

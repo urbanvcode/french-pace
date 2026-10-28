@@ -4,11 +4,13 @@ import path from "node:path";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audioDir } from "@/lib/ingestion/audio-uploader";
+import { labBackupTables, upgradeLabBackup } from "@/lib/grammar-lab/backup";
+import { dataPath } from "@/lib/runtime-paths";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const tables = ["lesson","sentence","vocabularyItem","lessonConnector","quizQuestion","writingPrompt","grammarLesson","grammarExerciseSet","dailyConversation","dailyConversationAttempt","writingSubmission","speakingPrompt","speakingSubmission","quizAttempt","reviewLog","dailyWordSet","vocabularyPack","practiceSession","practiceAnswer","vocabularyEssentialProgress","studySchedule","scheduleDay","studyStreak","writingDraft","writingAssistVersion","writingAIRequest","textAnalysis","textAnalysisChunk","scheduledActivityAttempt","scheduledActivityResource"] as const;
+const tables = ["lesson","sentence","vocabularyItem","lessonConnector","quizQuestion","writingPrompt","grammarLesson","grammarExerciseSet","dailyConversation","dailyConversationAttempt","writingSubmission","speakingPrompt","speakingSubmission","quizAttempt","reviewLog","dailyWordSet","vocabularyPack","practiceSession","practiceAnswer","vocabularyEssentialProgress","studySchedule","scheduleDay","studyStreak","writingDraft","writingAssistVersion","writingAIRequest","textAnalysis","textAnalysisChunk","scheduledActivityAttempt","scheduledActivityResource", ...labBackupTables] as const;
 const prefsSchema = z.object({
   "frenchprep:appearance": z.string().max(1000).optional(),
   "frenchprep:learning-preferences": z.string().max(1000).optional(),
@@ -20,7 +22,7 @@ const appearancePreference = z.object({ theme: z.enum(["light","dark","system"])
 const learningPreference = z.object({ textSize:z.enum(["default","large"]).optional(), reducedMotion:z.boolean().optional(), defaultLevel:z.enum(["A1","A2","B1","B2","C1","C2"]).optional(), translationHints:z.boolean().optional(), audioAutoplay:z.boolean().optional() }).strict();
 const audioPreference = z.object({ engine:z.enum(["chatterbox","kokoro","piper","edge","google","qwen-0.6b","qwen-1.7b"]).optional(), voice:z.string().max(100).optional(), speed:z.number().min(.5).max(2).optional(), device:z.enum(["auto","gpu","cpu"]).optional(), exaggeration:z.number().min(0).max(1).optional(), cfgWeight:z.number().min(0).max(1).optional(), showFloatingStatus:z.boolean().optional(), showModelBadge:z.boolean().optional(), karaokeEnabled:z.boolean().optional() }).strict();
 const asrPreference = z.object({ engine:z.enum(["nemotron","whisper","browser"]).optional(), model:z.string().max(200).optional(), locale:z.enum(["fr-FR","fr-CA","auto"]).optional(), latencyMode:z.enum(["realtime","balanced","accurate"]).optional(), punctuation:z.boolean().optional(), device:z.enum(["auto","gpu","cpu"]).optional() }).strict();
-const envelopeSchema = z.object({ format: z.literal("frenchprep-portable-backup"), version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), createdAt: z.string().datetime(), database: z.record(z.string(), z.array(z.unknown())), media: z.array(z.object({ name: z.string(), contentType: z.string().optional(), data: z.string() })), preferences: prefsSchema }).strict();
+const envelopeSchema = z.object({ format: z.literal("frenchprep-portable-backup"), version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]), createdAt: z.string().datetime(), database: z.record(z.string(), z.array(z.unknown())), media: z.array(z.object({ name: z.string(), contentType: z.string().optional(), data: z.string() })), preferences: prefsSchema }).strict();
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -28,6 +30,7 @@ export async function POST(request: Request) {
   const parsed = envelopeSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: "This backup is invalid or uses an unsupported version. No data was changed." }, { status: 400 });
   const archive = parsed.data;
+  upgradeLabBackup(archive.version, archive.database);
   if (archive.version < 4) for (const name of ["scheduledActivityAttempt", "scheduledActivityResource"]) archive.database[name] = [];
   if (archive.version < 3) for (const name of ["textAnalysis", "textAnalysisChunk"]) archive.database[name] = [];
   if (archive.version === 1) for (const name of ["writingDraft", "writingAssistVersion", "writingAIRequest"]) archive.database[name] = [];
@@ -62,8 +65,8 @@ export async function POST(request: Request) {
   const deleteOrder = ["scheduledActivityAttempt","scheduledActivityResource","textAnalysisChunk","textAnalysis","writingDraft","writingAssistVersion","writingAIRequest","practiceAnswer","practiceSession","quizAttempt","reviewLog","dailyConversationAttempt","writingSubmission","speakingSubmission","scheduleDay","studyStreak","vocabularyEssentialProgress","grammarExerciseSet","grammarLesson","speakingPrompt","writingPrompt","dailyConversation","quizQuestion","lessonConnector","sentence","vocabularyPack","dailyWordSet","vocabularyItem","lesson","studySchedule"];
   const insertOrder = ["textAnalysis","textAnalysisChunk","lesson","sentence","vocabularyItem","lessonConnector","quizQuestion","writingPrompt","speakingPrompt","grammarLesson","grammarExerciseSet","dailyConversation","dailyConversationAttempt","writingSubmission","speakingSubmission","quizAttempt","reviewLog","dailyWordSet","vocabularyPack","practiceSession","practiceAnswer","vocabularyEssentialProgress","studySchedule","scheduleDay","studyStreak","writingDraft","writingAssistVersion","writingAIRequest","scheduledActivityAttempt","scheduledActivityResource"];
 
-  const stageDir = path.join(process.cwd(), "data", `.audio-restore-${randomUUID()}`);
-  const priorDir = path.join(process.cwd(), "data", `.audio-prior-${randomUUID()}`);
+  const stageDir = dataPath(`.audio-restore-${randomUUID()}`);
+  const priorDir = dataPath(`.audio-prior-${randomUUID()}`);
   const movedPriorNames: string[] = [];
   const installedNames: string[] = [];
   try {
@@ -75,11 +78,13 @@ export async function POST(request: Request) {
     for (const name of oldManaged) { await rename(path.join(audioDir,name),path.join(priorDir,name)); movedPriorNames.push(name); }
     for (const file of media) { await rename(path.join(stageDir,file.name),path.join(audioDir,file.name)); installedNames.push(file.name); }
     await db.$transaction(async (tx: any) => {
+      for (const name of [...labBackupTables].reverse()) await tx[name].deleteMany();
       for (const name of deleteOrder) await tx[delegates[name]].deleteMany();
       for (const name of insertOrder) {
         const rows = archive.database[name] as Record<string, unknown>[];
         if (rows.length) await tx[delegates[name]].createMany({ data: rows });
       }
+      for (const name of labBackupTables) if (archive.database[name].length) await tx[name].createMany({data:archive.database[name]});
     }, { timeout: 120_000 });
     await rm(priorDir, { recursive: true, force: true }).catch(() => {});
     await rm(stageDir, { recursive: true, force: true }).catch(() => {});
@@ -106,6 +111,6 @@ export async function GET() {
         media.push({ name, contentType: name.endsWith(".wav") ? "audio/wav" : name.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream", data: (await readFile(fullPath)).toString("base64") });
       }
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-    return Response.json({ format: "frenchprep-portable-backup", version: 4, createdAt: new Date().toISOString(), database, media, preferences: {} }, { headers: { "cache-control": "no-store" } });
+    return Response.json({ format: "frenchprep-portable-backup", version: 5, createdAt: new Date().toISOString(), database, media, preferences: {} }, { headers: { "cache-control": "no-store" } });
   } catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Could not create backup." }, { status: 500 }); }
 }

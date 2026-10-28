@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("dictionary preview words queue cards without trapping the preview dialog", async ({
   page,
@@ -82,8 +82,9 @@ test("dictionary preview words queue cards without trapping the preview dialog",
     .click();
   const menu = page.getByRole("dialog", { name: "Actions pour égale" });
   await menu.getByRole("button", { name: "Ajouter à ma collection" }).click();
-  await expect(menu).toHaveCount(0);
+  await expect(menu).toBeVisible();
   const queue = page.getByRole("region", { name: "File des générations IA" });
+  await queue.getByRole("button", { name: "Afficher la file" }).click();
   await expect(
     queue.getByRole("link", { name: "Ouvrir égale" }),
   ).toHaveAttribute("href", /open=word-popup-test/);

@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { BookPlus, Loader2 } from "lucide-react";
+import { ArrowRight, BookPlus, Loader2 } from "lucide-react";
+import type { WordAddJob } from "@/lib/server/word-add-queue";
 import { useRouter } from "next/navigation";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
 
 type SavedWord = {
   id: string;
@@ -22,6 +23,9 @@ export default function WordCollectionAction({
   onBusyChange,
   onErrorChange,
   onQueued,
+  keepOpen = false,
+  pending = false,
+  retryJobId,
 }: {
   word: string;
   context: string;
@@ -31,7 +35,10 @@ export default function WordCollectionAction({
   onSaved: (word: SavedWord) => void;
   onBusyChange?: (busy: boolean) => void;
   onErrorChange?: (error: string) => void;
-  onQueued?: () => void;
+  onQueued?: (job: WordAddJob) => void;
+  keepOpen?: boolean;
+  pending?: boolean;
+  retryJobId?: string;
 }) {
   const { provider, ready } = useAIProvider();
   const router = useRouter();
@@ -40,16 +47,35 @@ export default function WordCollectionAction({
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");
   async function add(submit = false) {
-    if (busy) return;
+    if (busy || pending) return;
     setBusy(true);
-    if (onAdd) onBusyChange?.(true);
+    if (onAdd || keepOpen) onBusyChange?.(true);
     setError("");
     onErrorChange?.("");
     try {
       if (!onAdd && !submit) {
-        await post("/api/vocabulary/queue", { query: word, contextSentence: context.slice(0, 2000), provider });
-        window.dispatchEvent(new Event("frenchprep:word-queued"));
-        onQueued?.();
+        const result = retryJobId
+          ? await patch<{ jobs: WordAddJob[] }>("/api/vocabulary/queue", {
+              id: retryJobId,
+              action: "retry",
+            })
+          : await post<{ job: WordAddJob }>("/api/vocabulary/queue", {
+              query: word,
+              contextSentence: context.slice(0, 2000),
+              provider,
+            });
+        const job =
+          "job" in result
+            ? result.job
+            : result.jobs.find((item) => item.id === retryJobId);
+        if (!job)
+          throw new Error("La préparation n’a pas pu démarrer. Réessayez.");
+        onQueued?.(job);
+        window.dispatchEvent(
+          new CustomEvent("frenchprep:word-queued", {
+            detail: { inline: keepOpen },
+          }),
+        );
         return;
       }
       let result;
@@ -83,9 +109,10 @@ export default function WordCollectionAction({
       setResponse("");
       onSaved(result.word);
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
-      router.refresh();
+      if (!keepOpen) router.refresh();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Impossible de créer la fiche.";
+      const msg =
+        e instanceof Error ? e.message : "Impossible de créer la fiche.";
       setError(msg);
       onErrorChange?.(msg);
     } finally {
@@ -98,17 +125,45 @@ export default function WordCollectionAction({
       <button
         type="button"
         className="word-collection-action"
-        aria-label={existing ? "Compléter la fiche" : "Ajouter à ma collection"}
-        title={existing ? "Compléter la fiche" : "Ajouter à ma collection"}
-        disabled={!ready || disabled || busy}
+        aria-label={
+          retryJobId
+            ? "Réessayer la création de la fiche"
+            : existing
+              ? "Compléter la fiche"
+              : "Ajouter à ma collection"
+        }
+        title={
+          retryJobId
+            ? "Réessayer la création de la fiche"
+            : existing
+              ? "Compléter la fiche"
+              : "Ajouter à ma collection"
+        }
+        disabled={!ready || disabled || busy || pending}
         onClick={() => void add()}
       >
-        {busy ? <Loader2 size={15} className="spin" /> : <BookPlus size={15} />}
-        {busy
-          ? onAdd ? "Création de la fiche…" : "Ajout à la file…"
-          : existing
-            ? "Compléter la fiche"
-            : "Ajouter"}
+        {busy || pending ? (
+          <Loader2 size={15} className="spin" />
+        ) : (
+          <BookPlus size={15} />
+        )}
+        {pending
+          ? "Fiche en préparation…"
+          : busy
+            ? onAdd
+              ? "Création de la fiche…"
+              : "Ajout à la file…"
+            : retryJobId
+              ? "Réessayer"
+              : existing
+                ? "Compléter la fiche"
+                : "Ajouter"}
+        {keepOpen && !existing && !busy && !pending && !retryJobId && (
+          <span className="word-collection-action-detail" aria-hidden="true">
+            Fiche complète
+            <ArrowRight size={14} />
+          </span>
+        )}
       </button>
       {!onBusyChange && busy && (
         <span className="word-collection-feedback" role="status">

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/ai/queue", (route) =>
@@ -219,11 +219,14 @@ test("on-demand popup offers the four current skills and opens today's chosen pr
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(dialog).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await page.screenshot({
     path: test.info().outputPath("on-demand-mobile.png"),
     fullPage: true,

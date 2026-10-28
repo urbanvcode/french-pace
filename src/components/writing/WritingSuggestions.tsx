@@ -107,6 +107,7 @@ export default function WritingSuggestions({
   const insertRef = useRef(onInsert);
   insertRef.current = onInsert;
   const [view, setView] = useState<View | null>(null);
+  const side = useRef<{ key: string; below: boolean } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
   const [notice, setNotice] = useState("");
@@ -374,8 +375,16 @@ export default function WritingSuggestions({
         setView(null);
         return;
       }
+      // Keep the chosen side while the caret stays put: a taller popup (an explanation
+      // for the selected item) must not flip it under a resting pointer.
+      const key = `${view.cursor}:${view.value.length}`;
+      if (side.current?.key !== key)
+        side.current = {
+          key,
+          below: caret.y + caret.line + height + 12 <= innerHeight,
+        };
       box.style.left = `${Math.max(8, Math.min(caret.x, innerWidth - box.offsetWidth - 8))}px`;
-      box.style.top = `${Math.max(8, Math.min(caret.y + caret.line + height + 12 <= innerHeight ? caret.y + caret.line + 6 : caret.y - height - 6, innerHeight - height - 8))}px`;
+      box.style.top = `${Math.max(8, Math.min(side.current.below ? caret.y + caret.line + 6 : caret.y - height - 6, innerHeight - height - 8))}px`;
     };
     box.showPopover();
     place();
@@ -480,7 +489,10 @@ export default function WritingSuggestions({
                     tabIndex={-1}
                     onPointerDown={(event) => event.preventDefault()}
                     onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setView({ ...view, selected: index })}
+                    onMouseMove={() =>
+                      view.selected !== index &&
+                      setView({ ...view, selected: index })
+                    }
                     onClick={() => accept(index)}
                   >
                     <span>{item.text}</span>

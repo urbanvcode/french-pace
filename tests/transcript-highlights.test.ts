@@ -115,7 +115,8 @@ Emmanuel Macron alerte les Français : la menace russe change de forme et elle s
 Il s'est, ensuite, adressé directement aux Français pour les prévenir : les dangers sont nombreux, à cause des tensions internationales.`;
 
   // Verify POST to deep analysis route
-  const res = await fetch("http://127.0.0.1:3000/api/lesson-deep-analysis", {
+  const { POST } = await import("../src/app/api/lesson-deep-analysis/route");
+  const res = await POST(new Request("http://frenchprep.test/api/lesson-deep-analysis", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -124,7 +125,7 @@ Il s'est, ensuite, adressé directement aux Français pour les prévenir : les d
       level: "B2",
       provider: "manual",
     }),
-  });
+  }));
 
   assert.equal(res.status, 200);
   const data = await res.json();
@@ -140,17 +141,18 @@ Il s'est, ensuite, adressé directement aux Français pour les prévenir : les d
 });
 
 test("Flashcards API handles connector saving by text and marks vocabulary item saved", async () => {
-  const res = await fetch("http://127.0.0.1:3000/api/flashcards", {
+  const { POST } = await import("../src/app/api/flashcards/route");
+  const res = await POST(new Request("http://frenchprep.test/api/flashcards", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       action: "connector",
       id: "par conséquent",
     }),
-  });
+  }));
 
-  assert.equal(res.status, 200);
   const data = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(data));
   assert.equal(data.ok, true);
 });
 

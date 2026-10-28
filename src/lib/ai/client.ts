@@ -63,6 +63,7 @@ async function executeGeneration(
     throw new Error(
       "Choose an account or API connection in IA et réglages to use AI features.",
     );
+  assertAIAllowed();
   if (provider === "gemini-cli" || provider === "codex-cli")
     return generateWithCli(provider, prompt, options.task, options.signal);
   const prefix = names[provider],
@@ -227,6 +228,12 @@ async function executeGeneration(
   }
 }
 
+/** Isolated test runs must never reach a real AI account, CLI or API. */
+function assertAIAllowed() {
+  if (process.env.FRENCHPREP_BLOCK_AI === "1")
+    throw new Error("AI generation is disabled in isolated tests; mock the request.");
+}
+
 export async function generate(
   provider: Provider,
   prompt: string,
@@ -234,6 +241,7 @@ export async function generate(
 ): Promise<string> {
   if (provider === "manual")
     return executeGeneration(provider, prompt, options);
+  assertAIAllowed();
   const { signal, ...storedOptions } = options;
   return queuedGeneration(provider, prompt, storedOptions, (queueSignal) =>
     executeGeneration(provider, prompt, {

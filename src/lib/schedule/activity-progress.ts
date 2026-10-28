@@ -6,6 +6,8 @@ export type PlannerProgress = {
   startedAt: string;
   href?: string;
   resumeAttemptId?: string;
+  /** Prepared in advance and not yet started: opens directly, shows as new. */
+  preparedAttemptId?: string;
 };
 type ProgressMap = Record<string, PlannerProgress>;
 const eventName = "frenchprep:planner-progress";
@@ -69,6 +71,11 @@ export function usePlannerProgress(scheduleId?: string) {
               result[task.activity.id] = {
                 startedAt: task.lastAttemptedAt || "",
                 resumeAttemptId: task.resumeAttemptId,
+              };
+            else if (task.preparedAttemptId)
+              result[task.activity.id] = {
+                startedAt: "",
+                preparedAttemptId: task.preparedAttemptId,
               };
           return result;
         });

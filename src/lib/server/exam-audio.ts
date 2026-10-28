@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { AudioSettings } from "../audioSettings";
+import { dataPath } from "@/lib/runtime-paths";
 export const examAudioSettingsSchema = z.object({
   engine: z.enum([
     "chatterbox",
@@ -65,7 +66,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { synthesizeWithWorker } from "./ttsWorker";
 import type { Unit } from "../competency-exam";
-export const examAssetDir = path.join(process.cwd(), "data", "exams");
+export const examAssetDir = dataPath("exams");
 function pcm(buffer: Buffer) {
   if (buffer.toString("ascii", 0, 4) !== "RIFF")
     throw new Error("Audio WAV requis.");

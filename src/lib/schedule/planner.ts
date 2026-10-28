@@ -34,6 +34,8 @@ export type Activity = {
   deliverable?: string;
   focusItems?: string[];
   vocabularyDraft?: import("@/lib/schedule/vocabulary-draft").VocabularyDraft;
+  /** Teaching contract; absent on activities planned before brief-v1. */
+  brief?: import("./engine").ActivityBrief;
   checked?: boolean;
   checkedAt?: string;
   appLink?: string | null;
@@ -177,6 +179,48 @@ export function validatedMinutes(day: PlannerDay) {
           .filter((a) => a.checked)
           .reduce((n, a) => n + a.minutes, 0);
 }
+/** Steps that complete the day's mission; reviews and the end-of-day check are extras. */
+const OPTIONAL_ROLES = ["review", "exit", "simulation-feedback"];
+
+/**
+ * An achievable daily goal: the mission's input, one language step and its
+ * output (or the simulation). Unlike `completed`, it never ticks unfinished work.
+ * Days planned before briefs existed meet it at 75% of their planned minutes.
+ */
+export function dailyGoal(day: PlannerDay) {
+  const activities = activitiesFor(day);
+  const threaded = activities.filter((a) => a.brief);
+  if (!threaded.length) {
+    const total = activities.reduce((n, a) => n + a.minutes, 0);
+    const done = activities.filter((a) => a.checked).reduce((n, a) => n + a.minutes, 0);
+    return {
+      met: total > 0 && done >= total * 0.75,
+      required: activities.length,
+      done: activities.filter((a) => a.checked).length,
+      next: activities.find((a) => !a.checked),
+      mission: undefined,
+      words: [] as string[],
+      structure: undefined as string | undefined,
+    };
+  }
+  const core = threaded.filter((a) => ["input", "output", "simulation"].includes(a.brief!.dayRole));
+  const language = threaded.filter((a) => ["vocabulary", "grammar"].includes(a.brief!.dayRole));
+  const languageDone = !language.length || language.some((a) => a.checked);
+  const required = core.length + (language.length ? 1 : 0);
+  const done = core.filter((a) => a.checked).length + (language.length && languageDone ? 1 : 0);
+  const thread = threaded.find((a) => a.brief!.mission);
+  return {
+    met: required > 0 && done === required,
+    required,
+    done,
+    next: activities.find((a) => !a.checked && !OPTIONAL_ROLES.includes(a.brief?.dayRole || "")) ||
+      activities.find((a) => !a.checked),
+    mission: thread?.brief!.mission,
+    words: thread?.brief!.targets.words || [],
+    structure: thread?.brief!.targets.grammarTitle,
+  };
+}
+
 export function missedActivities<T extends PlannerDay>(
   days: T[],
   today: string,
@@ -184,11 +228,17 @@ export function missedActivities<T extends PlannerDay>(
   return days
     .filter((day) => day.dateKey < today && !day.isRestDay && !day.completed)
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
-    .flatMap((day) =>
-      activitiesFor(day)
-        .filter((activity) => !activity.checked)
-        .map((activity) => ({ day, activity })),
-    );
+    .flatMap((day) => {
+      const goalMet = dailyGoal(day).met;
+      // Optional extras of a day whose mission was done never become backlog.
+      return activitiesFor(day)
+        .filter(
+          (activity) =>
+            !activity.checked &&
+            !(goalMet && OPTIONAL_ROLES.includes(activity.brief?.dayRole || "")),
+        )
+        .map((activity) => ({ day, activity }));
+    });
 }
 export function selectedWeekdays(selected?: number[], frequency = 5) {
   const days = selected ?? Array.from({ length: frequency }, (_, i) => i + 1);

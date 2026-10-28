@@ -6,7 +6,7 @@ import ScheduleActivityList from "./ScheduleActivityList";
 import TooltipButton from "@/components/ui/TooltipButton";
 
 import VisualSelect from "@/components/ui/VisualSelect";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -28,6 +28,9 @@ import {
   Play,
   RefreshCw,
   X,
+  Hourglass,
+  CalendarCheck2,
+  Flag,
 } from "lucide-react";
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -145,12 +148,22 @@ export default function ScheduleView({
     inferWeekdays(activeSchedule?.profileJson, activeSchedule?.days || []),
   );
   const [preview, setPreview] = useState<ReschedulePreview | null>(null);
-  const { provider } = useAIProvider();
+  const { provider, ready: providerReady } = useAIProvider();
   const [notice, setNotice] = useState("");
   useEffect(() => {
     setSchedule(activeSchedule);
     setStreak(streak);
   }, [activeSchedule, streak]);
+  // Prepare today's and the next study day's practice in the background so
+  // opening an activity never waits for generation. The server runs one job at a time.
+  useEffect(() => {
+    if (!providerReady || !activeSchedule || provider === "manual") return;
+    void fetch("/api/scheduled-activities/prepare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider }),
+    }).catch(() => {});
+  }, [providerReady, provider, activeSchedule?.id]);
   useEffect(() => setPreview(null), [hours, weekdays]);
   const summary = readJson<Record<string, any>>(schedule?.summaryJson, {});
   const days = schedule?.days || [];
@@ -171,6 +184,10 @@ export default function ScheduleView({
       benchmark = planned / 60;
     }
   const remaining = Math.max(0, benchmark * 60 - done);
+  const ringGradient = `pl-ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const journeyPercent = planned
+    ? Math.min(100, Math.round((done / planned) * 100))
+    : 0;
   const weeklyDone = weekDays.reduce((sum, d) => sum + validatedMinutes(d), 0);
   const weeklyTotal = weekDays.reduce((sum, d) => sum + d.totalMinutes, 0);
   const weeklySkills = [
@@ -384,6 +401,30 @@ export default function ScheduleView({
               <p>
                 {schedule.title} · Objectif : {formatDate(schedule.endDate)}
               </p>
+              <div
+                className="pl-journey"
+                role="img"
+                aria-label={`Parcours ${schedule.currentLevel} vers ${schedule.targetLevel} : ${journeyPercent} % de la pratique planifiée validée`}
+              >
+                <span className="pl-journey-level">
+                  {schedule.currentLevel}
+                </span>
+                <span className="pl-journey-track" aria-hidden="true">
+                  <span
+                    className="pl-journey-fill"
+                    style={{ width: `${journeyPercent}%` }}
+                  />
+                  <span
+                    className="pl-journey-marker"
+                    style={{ left: `${journeyPercent}%` }}
+                  />
+                </span>
+                <span className="pl-journey-level pl-journey-target">
+                  {schedule.targetLevel}
+                </span>
+                <small>{formatDate(schedule.startDate)}</small>
+                <small>{formatDate(schedule.endDate)}</small>
+              </div>
             </div>
             <div className="pl-header-actions">
               <ScheduleRegenerate
@@ -457,18 +498,48 @@ export default function ScheduleView({
             </p>
           )}
           <section className="pl-metrics" aria-label="Progression du parcours">
-            <article>
-              <span>PRATIQUE VALIDÉE</span>
-              <strong>{formatMinutes(done)}</strong>
-              <small>sur {formatMinutes(planned)} planifiées</small>
+            <article className="pl-metric-hero">
+              <svg
+                className="pl-ring"
+                viewBox="0 0 64 64"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id={ringGradient} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#d77e9a" />
+                    <stop offset="55%" stopColor="#8a7be0" />
+                    <stop offset="100%" stopColor="#5b8def" />
+                  </linearGradient>
+                </defs>
+                <circle cx="32" cy="32" r="27" pathLength={100} />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="27"
+                  pathLength={100}
+                  stroke={`url(#${ringGradient})`}
+                  strokeDasharray={`${journeyPercent} 100`}
+                />
+              </svg>
+              <div>
+                <span>PRATIQUE VALIDÉE</span>
+                <strong>{formatMinutes(done)}</strong>
+                <small>sur {formatMinutes(planned)} planifiées</small>
+              </div>
               <progress max={Math.max(1, planned)} value={done} />
             </article>
             <article>
+              <i className="pl-metric-icon" aria-hidden="true">
+                <Hourglass size={16} />
+              </i>
               <span>PARCOURS RESTANT</span>
               <strong>{formatMinutes(remaining)}</strong>
               <small>volume de référence : {benchmark} h</small>
             </article>
             <article>
+              <i className="pl-metric-icon" aria-hidden="true">
+                <CalendarCheck2 size={16} />
+              </i>
               <span>SEMAINE SÉLECTIONNÉE</span>
               <strong>
                 {weeklyTotal ? Math.round((weeklyDone / weeklyTotal) * 100) : 0}
@@ -480,6 +551,9 @@ export default function ScheduleView({
               </small>
             </article>
             <article>
+              <i className="pl-metric-icon" aria-hidden="true">
+                <Flag size={16} />
+              </i>
               <span>DERNIÈRE SÉANCE PRÉVUE</span>
               <strong className="pl-date-metric">
                 {formatDate(studyDays.at(-1)?.dateKey || schedule.endDate)}
@@ -844,11 +918,14 @@ export default function ScheduleView({
                         }
                       >
                         <span>
-                          <i
-                            style={{
-                              background: skills[key]?.color || "var(--green)",
-                            }}
-                          />
+                          {(() => {
+                            const SkillIcon = skills[key]?.icon || CalendarDays;
+                            return (
+                              <i className="pl-skill-chip" aria-hidden="true">
+                                <SkillIcon size={13} />
+                              </i>
+                            );
+                          })()}
                           {skills[key]?.label || "Pratique"}
                           <strong>
                             {formatMinutes(value.completed)}{" "}

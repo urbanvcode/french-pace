@@ -93,9 +93,11 @@ export default function ActivityBoard({
     if (activityLink) {
       setSelected(null);
       onDetailClose?.();
+      const attemptId =
+        previous?.resumeAttemptId || previous?.preparedAttemptId;
       router.push(
-        previous?.resumeAttemptId
-          ? `${activityLink}&attempt=${encodeURIComponent(previous.resumeAttemptId)}`
+        attemptId
+          ? `${activityLink}&attempt=${encodeURIComponent(attemptId)}`
           : activityLink,
       );
       return;
@@ -121,12 +123,19 @@ export default function ActivityBoard({
     else setSelected(a.id);
   }
   function actions(a: Activity, withInfo = true) {
-    const resumed = !!progress[a.id] && !a.checked;
+    const entry = progress[a.id];
+    // Advance preparation alone does not make an activity "started".
+    const resumed =
+      !!entry &&
+      !a.checked &&
+      !(entry.preparedAttemptId && !entry.resumeAttemptId);
     const label = resumed
       ? "Reprendre l’activité"
-      : scheduledActivityLink(a, scheduleId)
-        ? "Ouvrir l’activité"
-        : a.appLinkLabel || "Préparer l’activité";
+      : entry?.preparedAttemptId
+        ? "Commencer l’activité · déjà préparée"
+        : scheduledActivityLink(a, scheduleId)
+          ? "Ouvrir l’activité"
+          : a.appLinkLabel || "Préparer l’activité";
     return (
       <div className={s.actions}>
         {withInfo && (

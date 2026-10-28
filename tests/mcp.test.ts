@@ -26,6 +26,7 @@ test(
           ? {
               FRENCHPREP_TEST_DATABASE_URL:
                 process.env.FRENCHPREP_TEST_DATABASE_URL,
+              FRENCHPREP_TEST_ROOT: process.env.FRENCHPREP_TEST_ROOT!,
             }
           : {}),
       },

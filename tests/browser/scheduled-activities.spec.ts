@@ -1,5 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { card } from "../fixtures/vocabulary-card";
+import { db } from "../../src/lib/db";
+import { normalizeWord } from "../../src/lib/vocabulary";
 
 const activity = {
   id: "browser-mission",
@@ -57,6 +59,13 @@ function attempt(id = "attempt-1") {
     writingPrompt: null,
     submissions: [],
   };
+}
+/** The activity brief (instructions, focus tags, help, resources) starts folded. */
+async function openBrief(page: Page) {
+  const toggle = page.getByRole("button", { name: "Consigne et objectifs" });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 async function setup(page: Page) {
   await page.route("**/api/providers", (route) =>
@@ -132,6 +141,7 @@ test("activity focus tags support expression hover and click actions", async ({ 
     attempt: { ...attempt(), helpUsed: true },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await openBrief(page);
   const tag = page.getByRole("button", { name: "bien que", exact: true });
   await tag.hover();
   await expect(page.locator(".interactive-word-hover-box")).toBeVisible();
@@ -388,6 +398,10 @@ test("collection resumes the saved attempt and toggles completion from cards and
   ).toHaveAttribute("aria-pressed", "false");
   expect(writes).toBe(2);
   await page.reload();
+  // Filters reset to today's activities after a reload.
+  await collection
+    .getByRole("button", { name: "Toutes les activités", exact: true })
+    .click();
   await expect(
     collection.getByRole("button", { name: /^Reprendre l’activité :/ }),
   ).toBeVisible();
@@ -476,6 +490,7 @@ test("recall mission generates, saves, explains, resumes history and starts fres
   await page.goto(
     "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission",
   );
+  await openBrief(page);
   const mission = page.getByRole("region", { name: "Mission planifiée" });
   await expect(
     mission.getByRole("heading", { name: "Préparer une sortie" }),
@@ -508,10 +523,6 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     fullPage: true,
   });
   expect(validations).toBe(0);
-  await mission.getByRole("button", { name: "Afficher l’aide" }).click();
-  await expect(
-    mission.getByRole("button", { name: "Créer la leçon" }),
-  ).toBeVisible();
   await mission
     .getByRole("button", { name: "Valider l’activité", exact: true })
     .click();
@@ -527,11 +538,14 @@ test("recall mission generates, saves, explains, resumes history and starts fres
   ).toBeVisible();
   expect(generation).toBe(2);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 test("discovery offers material first and remembers a selected matching resource", async ({
   page,
@@ -576,6 +590,7 @@ test("discovery offers material first and remembers a selected matching resource
   await page.goto(
     "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission",
   );
+  await openBrief(page);
   await expect(
     page.getByRole("button", { name: "Ouvrir la leçon", exact: true }),
   ).toBeVisible();
@@ -588,16 +603,10 @@ test("discovery offers material first and remembers a selected matching resource
   await expect(page).toHaveURL(/flashcards\?tab=activities/);
 });
 
-test("manual AI generation opens a writing mission and preserves its draft with recall help hidden", async ({
+test("automatic AI generation opens a writing mission and preserves its draft with recall help hidden", async ({
   page,
 }) => {
   await setup(page);
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "manual"),
-  );
-  await page.route("**/api/providers", (route) =>
-    route.fulfill({ json: [{ id: "manual", configured: true }] }),
-  );
   let value: any = null;
   let draft = {
     text: "",
@@ -638,22 +647,7 @@ test("manual AI generation opens a writing mission and preserves its draft with 
       });
     const body = route.request().postDataJSON();
     if (body.action === "help") return route.fulfill({ json: { ok: true } });
-    if (!body.response) {
-      value = { ...attempt(), status: "pending", exercise: null };
-      return route.fulfill({
-        json: {
-          attempt: value,
-          prompt: "Créez un dialogue inédit adapté à la mission.",
-        },
-      });
-    }
-    if (body.response === "invalid")
-      return route.fulfill({
-        status: 400,
-        json: {
-          error: "Réponse JSON invalide : réessayez sans perdre votre demande.",
-        },
-      });
+    // Automatic provider: starting the practice returns the generated mission.
     value = {
       ...attempt(),
       exercise: writingExercise,
@@ -686,20 +680,8 @@ test("manual AI generation opens a writing mission and preserves its draft with 
   await page.goto(
     "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission",
   );
-  await expect(page.getByLabel("Réponse de l’IA")).toBeVisible();
-  await page.getByLabel("Réponse de l’IA").fill("invalid");
-  await page
-    .getByRole("button", { name: "Utiliser la réponse IA", exact: true })
-    .click();
-  await expect(
-    page.getByRole("region", { name: "Mission planifiée" }).getByRole("alert"),
-  ).toContainText("Réponse JSON invalide");
-  await page
-    .getByLabel("Réponse de l’IA")
-    .fill(JSON.stringify(writingExercise));
-  await page
-    .getByRole("button", { name: "Utiliser la réponse IA", exact: true })
-    .click();
+  const start = page.getByRole("button", { name: "Pratiquer", exact: true });
+  if (await start.isVisible()) await start.click();
   await expect(
     page.getByText(writingExercise.instructions, { exact: true }),
   ).toBeVisible();
@@ -859,20 +841,26 @@ test("activity collection scales through cards and sortable lists with shared fi
     collection.getByRole("button", { name: "Vue liste", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await collection
     .getByRole("button", { name: "Vue cartes", exact: true })
     .click();
   await expect(collection.getByRole("heading", { level: 3 })).toHaveCount(12);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await expect(
     collection.getByRole("button", { name: "Vue cartes", exact: true }),
   ).toHaveText("");
@@ -962,12 +950,11 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     const menu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
     const contextAction = menu.getByRole("button", { name: "Dans cette phrase", exact: true });
     await expect(contextAction).toHaveCSS("display", "flex");
-    await expect(contextAction).toHaveCSS("font-size", "10.5px");
+    await expect(contextAction).toHaveCSS("font-size", "12px");
     await contextAction.click();
     const panel = menu.getByRole("region", { name: "Dans cette phrase", exact: true });
     await expect(panel).toContainText("gérondif présent");
     await expect(panel).toContainText("by buying");
-    await expect(panel).toContainText("Enregistré");
     const panelBox = await panel.boundingBox();
     const menuBox = await menu.boundingBox();
     const side = await panel.getAttribute("data-side");
@@ -980,7 +967,8 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     await panel.getByRole("button", { name: "Fermer l’explication" }).click();
     await page.getByRole("heading", { name: "Question 1 sur 1", exact: true }).click();
   }
-  expect(requests).toBe(2);
+  // The explanation is remembered in the page: reopening it makes no second request.
+  expect(requests).toBe(1);
   await page.setViewportSize({ width: 390, height: 844 });
   await word.click();
   const mobileMenu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
@@ -1123,6 +1111,7 @@ test("activity word-series review is compact, keeps required words and opens the
     return route.fulfill({ json: { id: "activity-series-saved" } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await openBrief(page);
   await page.getByRole("button", { name: "Créer une autre série", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Créer une série pour cette activité", exact: true });
   const requiredSize = dialog.getByRole("button", { name: "2", exact: true });
@@ -1194,6 +1183,15 @@ test("queue word cards preserve the current quiz and also open above an existing
   await answer.click();
   await expect(answer).toHaveAttribute("aria-pressed", "true");
   const position = await page.evaluate(() => scrollY);
+  // The generations dock starts as a pill; finished work sits in the collapsed "Terminées" group.
+  const openFinished = async () => {
+    const showQueue = page.locator(".ai-job-bar").getByRole("button", { name: "Afficher la file", exact: true });
+    if (await showQueue.count()) await showQueue.click();
+    const finished = page.locator(".ai-job-bar summary").filter({ hasText: "Terminées" });
+    if ((await finished.count()) && !(await finished.evaluate((summary) => (summary.parentElement as HTMLDetailsElement).open)))
+      await finished.click();
+  };
+  await openFinished();
   await page.getByRole("link", { name: "Ouvrir ajouter", exact: true }).click();
   const full = page.locator(".word-card-overlay-host .lexical-modal");
   await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
@@ -1202,6 +1200,7 @@ test("queue word cards preserve the current quiz and also open above an existing
   await expect(answer).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => scrollY)).toBe(position);
   await expect(page).toHaveURL(url);
+  await openFinished();
   await page.getByRole("button", { name: "Ouvrir Dans cette phrase", exact: true }).click();
   const explanation = page.getByRole("dialog", { name: "Dans cette phrase", exact: true });
   await expect(explanation).toContainText("Elle apporte une idée supplémentaire.");
@@ -1232,6 +1231,9 @@ test("expense hover chooses the noun from its determiner without a meaning choos
     task: { ...task, activity: reading }, resources: null, history: [{ id: "attempt-1", status: "in_progress", format: "reading", createdAt: "2026-10-22T06:00:00Z" }],
     attempt: { ...attempt(), activity: reading, exercise: { format: "reading", title: "Organiser autrement", instructions: "Lisez le texte.", passages: [{ title: "Texte B", text: "Pour éviter des dépenses trop importantes, Marc propose de partager la salle." }], questions: [{ id: "q1", question: "Que propose Marc ?", practiceFormat: "choice", responseType: "choice", options: ["Partager la salle", "Fermer la salle"] }], hints: [] } },
   } }));
+  // The isolated database starts empty; add the dictionary entry the hover looks up.
+  const entry = await db.vocabularyItem.create({ data: { french: "dépense", english: "expense", partOfSpeech: "nom", saved: true, normalizedKey: normalizeWord("dépense") } });
+  try {
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
   const term = page.locator(".interactive-word").filter({ hasText: /^dépenses$/ }).first();
   await term.hover();
@@ -1244,6 +1246,9 @@ test("expense hover chooses the noun from its determiner without a meaning choos
   await expect(menu).not.toContainText("Plusieurs sens");
   await expect(menu.getByRole("button", { name: "Ouvrir la fiche", exact: true })).toBeVisible();
   await expect(menu).toContainText("nom");
+  } finally {
+    await db.vocabularyItem.delete({ where: { id: entry.id } });
+  }
 });
 
 

@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { audioDir, transcribeAudio } from "./audio-uploader";
+import { dataPath } from "@/lib/runtime-paths";
 const exec = promisify(execFile);
 export function youtubeId(value: string) {
   const u = new URL(value);
@@ -27,7 +28,7 @@ export async function fetchYoutube(value: string) {
     url = `https://www.youtube.com/watch?v=${id}`;
   const name = randomUUID();
   await mkdir(audioDir, { recursive: true });
-  const dir = path.join(process.cwd(), "data", "temp", name);
+  const dir = dataPath("temp", name);
   await mkdir(dir, { recursive: true });
   const bin = process.env.YT_DLP_PATH || "yt-dlp";
   const run = (args: string[]) =>

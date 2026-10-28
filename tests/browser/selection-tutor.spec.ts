@@ -2,7 +2,7 @@ import {
   installGrammarFixture,
   grammarFixtureId,
 } from "./isolated-grammar-fixture";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 installGrammarFixture();
 
 async function selectPassage(page: Page, text: string) {
@@ -33,7 +33,7 @@ async function selectPassage(page: Page, text: string) {
   ).toBeVisible();
 }
 
-test("full paragraph selections keep all text for translation and tutor actions", async ({
+test("full paragraph selections keep all text for translation and integrated help", async ({
   page,
 }) => {
   await page.route("**/api/providers", (route) =>
@@ -44,8 +44,19 @@ test("full paragraph selections keep all text for translation and tutor actions"
     translationText = route.request().postDataJSON().text;
     return route.fulfill({ json: { translation: "The complete passage." } });
   });
-  await page.route("**/api/tutor", (route) =>
-    route.fulfill({ json: { answer: "Explication du passage." } }),
+  await page.route("**/api/learning-help", (route) =>
+    route.fulfill({
+      json: {
+        help: {
+          kind: "simplify",
+          simpleFrench:
+            "Les élèves comprennent mieux leurs erreurs avec ces outils.",
+          english:
+            "The pupils understand their mistakes better with these tools.",
+          explanation: "Le passage décrit une manière d’apprendre.",
+        },
+      },
+    }),
   );
   await page.goto(`/grammar/${grammarFixtureId}`);
   await expect(
@@ -68,18 +79,16 @@ test("full paragraph selections keep all text for translation and tutor actions"
   await selectPassage(page, paragraph);
   const draft = page.waitForRequest(
     (request) =>
-      request.url().endsWith("/api/tutor") && request.method() === "POST",
+      request.url().endsWith("/api/learning-help") &&
+      request.method() === "POST",
   );
   await toolbar.getByRole("button", { name: "Expliquer", exact: true }).click();
-  await expect(page.locator(".smart-tutor textarea")).toHaveValue(
-    `Explique clairement ce passage dans son contexte : « ${paragraph} »`,
-  );
-  await page
-    .locator(".smart-tutor")
-    .getByRole("button", { name: "Envoyer", exact: true })
-    .click();
+  await expect(
+    page.getByRole("region", { name: "Phrase en mots simples", exact: true }),
+  ).toContainText("Les élèves comprennent mieux leurs erreurs");
+  await expect(page.locator(".smart-tutor.open")).toHaveCount(0);
   const request = await draft;
-  expect(request.postDataJSON().messages.at(-1).text).toContain(paragraph);
+  expect(request.postDataJSON().text).toBe(paragraph);
 });
 
 test("tutor accepts a full passage beyond the previous message limit", async ({

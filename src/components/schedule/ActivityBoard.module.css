@@ -58,16 +58,27 @@
   gap: 12px;
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--paper);
   box-shadow: var(--shadow-sm);
+  isolation: isolate;
+  overflow: hidden;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color 0.25s,
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .tile:hover {
   border-color: var(--line);
   box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile:hover {
+    transition: none;
+    transform: none;
+  }
 }
 .done {
   background: color-mix(in srgb, var(--muted) 8%, var(--paper));
@@ -103,8 +114,17 @@
   gap: 5px;
 }
 .meta .skill {
+  color: var(--ink);
+  font-weight: 600;
+  gap: 8px;
+}
+/* The competency icon sits in a small tinted tile in its standard colour. */
+.meta .skill > svg {
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 9px;
   color: var(--activity-color);
-  font-weight: 650;
+  background: color-mix(in srgb, var(--activity-color) 13%, var(--paper-solid, #fff));
 }
 .title {
   display: flex;
@@ -123,7 +143,9 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .tile {
   cursor: pointer;
@@ -148,19 +170,30 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Footers line up across a row: pinned to the bottom, never wrapping. */
 .bottom {
   margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  min-height: 46px;
 }
 .stage {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage > svg {
+  flex-shrink: 0;
   color: var(--activity-color);
 }
 .actions {
@@ -173,30 +206,45 @@
 }
 .resume {
   width: auto !important;
-  padding: 0 9px !important;
-  gap: 5px;
-  font-size: 11px;
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  gap: 6px;
+  font-size: 12px !important;
+  font-weight: 500;
+  color: var(--ink) !important;
+  background: var(--soft) !important;
+  border-color: transparent !important;
 }
 .icon {
   width: 34px;
   height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  flex: 0 0 34px;
   display: inline-flex;
   justify-content: center;
   align-items: center;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--paper);
   color: var(--muted);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
 }
 .icon:hover,
 .icon:focus-visible {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--activity-color, var(--green));
+  border-color: color-mix(in srgb, var(--activity-color, var(--green)) 45%, var(--line));
 }
 .launch {
-  color: var(--green);
-  background: var(--soft);
+  color: var(--activity-color, var(--green));
+  background: color-mix(in srgb, var(--activity-color, var(--green)) 10%, var(--paper));
+  border-color: transparent;
 }
 .validated {
   color: var(--green);
@@ -208,14 +256,17 @@
 }
 .detail {
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.75;
 }
 .detail h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 22px 0 8px;
-  font-size: 13px;
+  margin: 26px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
 }
 .detail p {
   margin: 0;
@@ -226,38 +277,40 @@
   color: var(--muted);
 }
 .detail .objective {
-  margin-top: 12px;
-  color: var(--activity-color);
+  margin-top: 14px;
+  color: var(--ink);
   font-weight: 600;
 }
 .mission {
   display: grid;
   gap: 10px;
   line-height: 1.8;
+  color: var(--muted);
 }
 .detailMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-}
-.detailMeta > span,
-.chips li {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  box-sizing: border-box;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 12px;
-  line-height: 1.4;
 }
 .detailMeta > span {
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
   white-space: nowrap;
+}
+.detailMeta > span:first-child::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--activity-color);
 }
 .chips {
   display: flex;
@@ -265,64 +318,86 @@
   gap: 6px;
   padding: 0;
   list-style: none;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
 }
+.chips li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+/* Method: a numbered timeline joined by a thin line. */
 .detail ol {
+  position: relative;
   padding: 0;
   list-style: none;
   counter-reset: method;
   display: grid;
-  gap: 9px;
-  margin: 10px 0 16px;
+  gap: 4px;
+  margin: 10px 0 18px;
 }
 .detail ol li {
+  position: relative;
   counter-increment: method;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  min-height: 54px;
-  box-sizing: border-box;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 8px 0;
+  color: var(--ink);
 }
 .detail ol li::before {
-  content: counter(method, decimal-leading-zero);
+  content: counter(method);
   display: grid;
   place-items: center;
   flex: 0 0 28px;
+  width: 28px;
   height: 28px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--activity-color) 10%, var(--paper));
-  color: var(--activity-color);
-  font-size: 11px;
-  font-weight: 700;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
+}
+.detail ol li + li::after {
+  content: "";
+  position: absolute;
+  left: 13.5px;
+  top: -14px;
+  height: 22px;
+  width: 1px;
+  background: var(--line);
 }
 .heroIcon {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
   border-radius: 18px;
   color: var(--activity-color);
-  background: color-mix(in srgb, var(--activity-color) 12%, var(--paper));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--activity-color) 22%, #fff),
+    color-mix(in srgb, var(--activity-color) 7%, #fff)
+  );
 }
 .detail h3 svg {
-  color: var(--activity-color);
+  color: var(--muted);
   flex-shrink: 0;
 }
-.detailMeta > span,
-.chips li {
-  background: color-mix(in srgb, var(--activity-color) 9%, var(--paper));
-  color: var(--activity-color);
-}
 .outcome {
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--soft);
 }
 .outcome h3 {
   margin-top: 0;

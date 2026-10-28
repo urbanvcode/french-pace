@@ -11,6 +11,7 @@ import {
   plannerWritingTask,
   grammarLaunchLink,
 } from "./lesson-draft";
+import { examTaskFor, missionFor, type Mission } from "./missions";
 
 export const competencies = [
   "listening",
@@ -63,79 +64,18 @@ const themes = [
   "Solidarité et vie citoyenne",
 ];
 
-const situations = [
-  "organiser un projet avec votre équipe",
-  "demander des renseignements à un service local",
-  "comparer deux propositions avec un ami",
-  "résoudre un désaccord avec un voisin",
-  "raconter une expérience à votre association",
-  "défendre une proposition devant un groupe",
-  "expliquer une décision à votre responsable",
-  "conseiller un proche face à une difficulté",
-  "négocier une solution avec un commerçant",
-  "présenter une initiative dans votre quartier",
-  "préparer une sortie avec des collègues",
-  "répondre à une demande d'un nouvel arrivant",
-];
-
-const angles = [
-  "les avantages et les limites",
-  "le coût et les conditions",
-  "les causes et les conséquences",
-  "les besoins des participants",
-  "les étapes et les délais",
-  "les objections et les solutions",
-  "les différences entre deux options",
-  "les informations implicites",
-];
-
-const objectives: Record<Competency, string[]> = {
-  listening: [
-    "Repérer les informations utiles",
-    "Distinguer les points de vue",
-    "Reconstruire la chronologie",
-    "Comprendre une intention implicite",
-    "Reconnaître les expressions à l'oral",
-  ],
-
-  reading: [
-    "Comparer deux documents",
-    "Justifier les réponses par le texte",
-    "Identifier la thèse et les arguments",
-    "Déduire le sens en contexte",
-    "Distinguer faits et opinions",
-  ],
-
-  grammar: [
-    "Découvrir la règle",
-    "Choisir la forme correcte",
-    "Appliquer la structure",
-    "Corriger et expliquer les erreurs",
-  ],
-
-  vocabulary: [
-    "Découvrir les expressions",
-    "Classer les mots en contexte",
-    "Réutiliser les expressions",
-    "Reformuler sans répétition",
-  ],
-
-  speaking: [
-    "Demander et préciser",
-    "Comparer et conseiller",
-    "Défendre une opinion",
-    "Raconter et expliquer",
-    "Négocier une solution",
-  ],
-
-  writing: [
-    "Rédiger un message précis",
-    "Raconter une expérience",
-    "Comparer deux points de vue",
-    "Argumenter une proposition",
-    "Réviser un texte",
-  ],
-};
+// Second pass through a theme introduces new, more demanding words rather than
+// re-teaching the first set (the first set is then only reviewed).
+const advancedLexicalSets = [
+  "une candidature, un préavis, une promotion, la formation continue, déléguer, encadrer, démissionner, s'adapter, polyvalent, un objectif, la charge de travail, un bilan",
+  "la pollution, un aménagement, la circulation, un transport en commun, limiter, encourager, sensibiliser, privilégier, polluant, écologique, une mesure, le réchauffement",
+  "une représentation, un musée, une critique, un abonnement, assister, accueillir, valoriser, se divertir, culturel, gratuit, une tradition, le public",
+  "un état des lieux, un locataire, un immeuble, des travaux, résilier, signaler, entretenir, partager, insalubre, meublé, une colocation, un dépôt de garantie",
+  "un dépistage, une mutuelle, un traitement, un régime, prévenir, diminuer, consommer, rembourser, équilibré, nocif, un symptôme, la sédentarité",
+  "un abonnement, une application, un écran, une rumeur, partager, signaler, sauvegarder, pirater, numérique, addictif, un algorithme, la vie privée",
+  "un litige, une réclamation, un devis, une facture détaillée, contester, résilier, négocier, rembourser, défectueux, abusif, un délai, un avoir",
+  "un bénévole, une pétition, un don, l'inclusion, s'engager, militer, sensibiliser, collecter, citoyen, associatif, une manifestation, l'égalité",
+].map((row) => row.split(", "));
 
 export type EngineConfig = {
   currentLevel: string;
@@ -165,6 +105,41 @@ export type EngineState = {
   reviews: { concept: string; due: string; interval: number }[];
   slot: number;
   lastSessions: Record<string, number>;
+  /** Current grammar topic and how many of its ladder steps are done. */
+  ladder?: { topicId: string; step: number };
+};
+
+export type DayRole =
+  | "review"
+  | "input"
+  | "vocabulary"
+  | "grammar"
+  | "output"
+  | "exit"
+  | "simulation"
+  | "simulation-feedback";
+
+/**
+ * The teaching contract for one activity. Activities that share a threadId form
+ * one study day: later steps build on the earlier activities they cite.
+ */
+export type ActivityBrief = {
+  version: "brief-v1";
+  threadId: string;
+  dayRole: DayRole;
+  theme: string;
+  mission?: Mission;
+  targets: { words: string[]; grammarTopicId?: string; grammarTitle?: string };
+  operation: "recognise" | "discover" | "retrieve" | "apply" | "produce" | "correct";
+  /** Earlier activities of the day whose content this one must reuse. */
+  sourceActivityIds: string[];
+  successEvidence: string;
+  reviewOf?: {
+    conceptId: string;
+    sourceId: string;
+    introducedOn: string;
+    daysSince: number;
+  }[];
 };
 
 export function engineState(): EngineState {
@@ -213,6 +188,18 @@ export function seedHistory(
       for (const interval of [2, 7, 21])
         state.reviews.push({ concept, due: addDays(date, interval), interval });
     }
+
+    if (a.brief?.dayRole === "grammar" && a.grammarTopicId)
+      state.ladder =
+        state.ladder?.topicId === a.grammarTopicId
+          ? { topicId: a.grammarTopicId, step: state.ladder.step + 1 }
+          : { topicId: a.grammarTopicId, step: 1 };
+
+    // A consolidated review covers every due interval of each concept it lists.
+    for (const item of a.brief?.reviewOf || [])
+      state.reviews = state.reviews.filter(
+        (r) => !(r.concept === item.conceptId && r.due <= date),
+      );
 
     if (a.reviewSourceId)
       state.reviews = state.reviews.filter(
@@ -276,6 +263,162 @@ export function levelAt(config: EngineConfig, progress: number) {
   ];
 }
 
+type ThreadRole = Exclude<DayRole, "review" | "simulation" | "simulation-feedback">;
+
+const roleWeights: Record<ThreadRole, number> = {
+  input: 24,
+  vocabulary: 16,
+  grammar: 20,
+  output: 28,
+  exit: 12,
+};
+
+/** Alternate two options; a preferred option takes two of every three turns. */
+function alternate<T>(index: number, a: T, b: T, prefer?: T) {
+  if (prefer === a) return index % 3 === 2 ? b : a;
+  if (prefer === b) return index % 3 === 2 ? a : b;
+  return index % 2 ? b : a;
+}
+
+/**
+ * Which steps of the day's thread fit the budget. Small budgets spread one
+ * thread over consecutive days so every skill still recurs within a week.
+ */
+function threadRoles(budget: number, session: number): ThreadRole[] {
+  if (budget < 20)
+    return [(["input", "vocabulary", "grammar", "output", "input", "output"] as const)[session % 6]];
+  if (budget < 45) return session % 2 ? ["grammar", "output"] : ["input", "vocabulary"];
+  if (budget < 90) return ["input", session % 2 ? "grammar" : "vocabulary", "output"];
+  if (budget < 150) return ["input", "vocabulary", "grammar", "output"];
+  return ["input", "vocabulary", "grammar", "output", "exit"];
+}
+
+/** Proportional split, capped so no ordinary block runs past an hour. */
+function splitMinutes(total: number, weights: number[], cap = 60) {
+  const out = splitExact(total, weights);
+  for (let guard = 0; guard < 20 && out.some((v) => v > cap); guard++) {
+    const over = out.findIndex((v) => v > cap);
+    const spare = out[over] - cap;
+    out[over] = cap;
+    const open = out.map((v, i) => (v < cap ? i : -1)).filter((i) => i >= 0);
+    if (!open.length) {
+      out[over] += spare;
+      break;
+    }
+    const add = splitExact(spare, open.map((i) => weights[i]), 0);
+    open.forEach((i, k) => (out[i] += add[k]));
+  }
+  return out;
+}
+
+function splitExact(total: number, weights: number[], min = 1) {
+  const sum = weights.reduce((n, w) => n + w, 0);
+  const raw = weights.map((w) => (total * w) / sum);
+  const out = raw.map((v) => Math.max(min, Math.floor(v)));
+  let rest = total - out.reduce((n, v) => n + v, 0);
+  const order = raw
+    .map((v, i) => [v - Math.floor(v), i] as const)
+    .sort((x, y) => y[0] - x[0]);
+  for (let k = 0; rest > 0; k = (k + 1) % out.length, rest--) out[order[k][1]]++;
+  for (let k = out.length - 1; rest < 0 && out.some((v) => v > min); k = (k - 1 + out.length) % out.length)
+    if (out[k] > min) {
+      out[k]--;
+      rest++;
+    }
+  return out;
+}
+
+/**
+ * Listening content varies across the week instead of always being a dialogue:
+ * debate days get an opinion piece and information days alternate an explainer
+ * and a dialogue. News is left to on-demand listening: a real story cannot
+ * carry the day's situation and words.
+ * The listening goal follows the mission's communicative act.
+ */
+function listeningPlan(mission: Mission, session: number) {
+  const listeningDay = Math.floor(session / 2);
+  // Personal requests and stories stay conversations.
+  const listeningPresentation =
+    mission.purpose === "argue"
+      ? ("argument" as const)
+      : mission.purpose === "inform" && listeningDay % 2
+          ? ("explainer" as const)
+          : ("dialogue" as const);
+  const listeningType = (
+    {
+      request: "details",
+      inform: "announcement",
+      recount: "chronology",
+      argue: "comparison",
+    } as const
+  )[mission.purpose];
+  return { listeningPresentation, listeningType };
+}
+
+/** The same mission document, described for the skill that receives it. */
+function inputDocument(mission: Mission, skill: "reading" | "listening") {
+  if (skill === "listening")
+    return mission.input
+      .replace(/^deux courts textes, l’un pour et l’autre contre/u, "une discussion où une personne est pour et l’autre contre")
+      .replace(/^deux courts textes qui (\S+)/u, "une discussion entre deux personnes qui $1")
+      .replace(/^(l’annonce|la page|le message|les conditions)/u, "une personne qui présente à voix haute $1");
+  return mission.input.replace(/^un (dialogue|échange)/u, "la transcription écrite d’un $1");
+}
+
+function daysBetween(from: string, to: string) {
+  return dateOrdinal(to) - dateOrdinal(from);
+}
+
+function themeIndexFor(config: EngineConfig, session: number) {
+  const list = config.thematicFocus?.length ? config.thematicFocus : themes;
+  const block = Math.floor(session / 5);
+  return { theme: list[block % list.length], cycle: Math.floor(block / list.length), list };
+}
+
+/** Word set for the day: the next unintroduced set of this theme, or a consolidation. */
+function vocabularyFor(
+  state: EngineState,
+  theme: string,
+  cycle: number,
+  session: number,
+) {
+  const row = themes.indexOf(theme);
+  const banks = [
+    { prefix: "", sets: lexicalSets[(row < 0 ? Math.floor(session / 5) : row) % lexicalSets.length] },
+    { prefix: "b", sets: advancedLexicalSets[(row < 0 ? Math.floor(session / 5) : row) % advancedLexicalSets.length] },
+  ];
+  const bank = banks[Math.min(cycle, banks.length - 1)];
+  for (let k = 0; k < 4; k++) {
+    const conceptId = `lexicon-${theme}-${bank.prefix}${k}`;
+    if (!state.introductions.has(conceptId))
+      return { conceptId, words: bank.sets.slice(k * 3, k * 3 + 3), fresh: true };
+  }
+  // All sets met: consolidate six words, rotating through every word of the
+  // theme so later passes revisit different words instead of the same six.
+  const pool = banks.flatMap((b) => b.sets);
+  const offset = (session * 6) % pool.length;
+  const words = Array.from({ length: 6 }, (_, i) => pool[(offset + i) % pool.length]);
+  return { conceptId: `lexicon-${theme}-${bank.prefix}3`, words, fresh: false };
+}
+
+function grammarFor(state: EngineState, config: EngineConfig, level: string) {
+  const eligible = GRAMMAR_TOPICS.filter(
+    (t) =>
+      levels.indexOf(t.level) >= levels.indexOf(config.currentLevel) &&
+      levels.indexOf(t.level) <= levels.indexOf(level),
+  );
+  const current =
+    state.ladder && state.ladder.step < 3
+      ? GRAMMAR_TOPICS.find((t) => t.id === state.ladder!.topicId)
+      : undefined;
+  if (current) return { topic: current, step: state.ladder!.step };
+  const next =
+    eligible.find((t) => !state.introductions.has(t.id)) ||
+    eligible[(state.counts.grammar || 0) % Math.max(1, eligible.length)] ||
+    GRAMMAR_TOPICS[0];
+  return { topic: next, step: 0 };
+}
+
 export function planSession(
   config: EngineConfig,
   state: EngineState,
@@ -286,326 +429,403 @@ export function planSession(
   idOffset = 0,
 ): Activity[] {
   const level = levelAt(config, progress);
-
-  const theme = (config.thematicFocus?.length ? config.thematicFocus : themes)[
-    Math.floor(session / 5) % (config.thematicFocus?.length || themes.length)
-  ];
-
-  state.reviews.sort((a, b) => a.due.localeCompare(b.due));
-
-  const due = state.reviews.find((r) => r.due <= date);
-
-  let durations = activityDurations(budget, !!due);
+  const { theme, cycle } = themeIndexFor(config, session);
+  const mission = missionFor(theme, (session % 5) + cycle);
   const exam =
     config.track === "exam" && ["tcf", "tef"].includes(config.examType || "")
       ? (config.examType as "tcf" | "tef")
       : undefined;
-  const simulationSkill = (
-    ["listening", "writing", "speaking", "reading"] as const
-  )[Math.floor(session / 5) % 4];
-  const simulationMinutes = exam
-    ? simulationSkill === "reading"
-      ? publicExam(
-          "",
-          {
-            exam,
-            scope: "full",
-            focus: "everyday",
-            level: level as "B1",
-            theme: "",
-            instructions: "",
-          },
-          [],
-        ).durationSeconds / 60
-      : examDuration({
-          exam,
-          skill: simulationSkill,
-          scope: "full",
-          level: level as "B1",
-          theme: "",
-          instructions: "",
-        }) / 60
-    : 0;
-  const simulate =
-    !!exam &&
-    progress >= 0.65 &&
-    session % 5 === 4 &&
-    budget >= simulationMinutes + 30;
-  const simulationIndex = due ? 1 : 0;
-  if (simulate) {
-    const recall = due ? Math.min(15, Math.floor(budget * 0.2)) : 0;
-    const rest = budget - recall - simulationMinutes - 10;
-    const count = Math.max(1, Math.ceil(rest / 35));
-    durations = [
-      ...(recall ? [recall] : []),
-      simulationMinutes,
-      10,
-      ...Array.from(
-        { length: count },
-        (_, i) => Math.floor(rest / count) + (i < rest % count ? 1 : 0),
-      ),
-    ];
-  }
-
+  const examLabel = exam || "general";
   const priority =
     config.priorityFocus === "oral" ? "speaking" : config.priorityFocus;
+  let index = 0;
+  const nextId = () => `${config.idPrefix || "v4"}-${date}-${idOffset + ++index}`;
+  const activities: Activity[] = [];
 
-  return durations.map((minutes, index) => {
-    const review = index === 0 && due ? due : undefined;
+  // ---- Due reviews: consolidated, capped, and labelled with real elapsed time.
+  state.reviews.sort((a, b) => a.due.localeCompare(b.due));
+  const dueConcepts = [
+    ...new Set(state.reviews.filter((r) => r.due <= date).map((r) => r.concept)),
+  ].filter((c) => state.introductions.has(c));
+  // Reviews never push a short day into a different thread pattern.
+  const reviewSlots = budget >= 90 ? 2 : budget >= 60 ? 1 : 0;
+  const reviewGroups: { skill: "vocabulary" | "grammar"; concepts: string[] }[] = [];
+  // Long days end with a check-up; due words join it instead of adding a block.
+  const exitAbsorbsWords = budget - 10 >= 150;
+  const vocabDue = dueConcepts.filter((c) => state.introductions.get(c)!.skill === "vocabulary").slice(0, exitAbsorbsWords ? 2 : 3);
+  const grammarDue = dueConcepts.filter((c) => state.introductions.get(c)!.skill === "grammar").slice(0, 1);
+  const exitReview = exitAbsorbsWords
+    ? vocabDue.map((c) => ({ conceptId: c, ...state.introductions.get(c)! }))
+    : [];
+  const oldest = (cs: string[]) => cs.length ? state.introductions.get(cs[0])!.date : "9999";
+  for (const group of [
+    { skill: "vocabulary" as const, concepts: exitAbsorbsWords ? [] : vocabDue },
+    { skill: "grammar" as const, concepts: grammarDue },
+  ].filter((g) => g.concepts.length).sort((a, b) => oldest(a.concepts).localeCompare(oldest(b.concepts))))
+    if (reviewGroups.length < reviewSlots) reviewGroups.push(group);
+  const reviewMinutes = reviewGroups.map((g) => (g.skill === "vocabulary" && g.concepts.length === 3 ? 12 : 10));
+  let remaining = budget - reviewMinutes.reduce((n, v) => n + v, 0);
 
-    const source = review
-      ? state.introductions.get(review.concept)!
-      : undefined;
-
-    // Weighted fair rotation prevents short or one-day-per-week plans starving a skill.
-
-    const timed = simulate && index === simulationIndex;
-    const feedback = simulate && index === simulationIndex + 1;
-    const overdue = [...competencies]
-      .sort(
-        (a, b) => (state.lastSessions[a] ?? -1) - (state.lastSessions[b] ?? -1),
-      )
-      .find((skill) => session - (state.lastSessions[skill] ?? -1) >= 5);
-    const skill: Competency =
-      timed || feedback
-        ? simulationSkill
-        : source?.skill ||
-          overdue ||
-          [...competencies].sort(
-            (a, b) =>
-              (state.counts[a] || 0) / (a === priority ? 1.7 : 1) -
-              (state.counts[b] || 0) / (b === priority ? 1.7 : 1),
-          )[0];
-
-    const occurrence = state.counts[skill] || 0;
-
-    state.counts[skill] = occurrence + 1;
-    state.lastSessions[skill] = session;
-
-    const slot = state.slot++;
-
-    const situation = situations[slot % situations.length];
-
-    const angle = angles[Math.floor(slot / situations.length) % angles.length];
-
-    let objective = review
-      ? `Rappeler sans notes après ${review.interval} jours`
-      : objectives[skill][occurrence % objectives[skill].length];
-
-    const eligible = GRAMMAR_TOPICS.filter(
-      (t) =>
-        levels.indexOf(t.level) >= levels.indexOf(config.currentLevel) &&
-        levels.indexOf(t.level) <= levels.indexOf(level),
-    );
-
-    const topic =
-      skill === "grammar"
-        ? (review
-            ? GRAMMAR_TOPICS.find((t) => t.id === review.concept)
-            : eligible.find((t) => !state.introductions.has(t.id)) ||
-              eligible[occurrence % eligible.length]) || GRAMMAR_TOPICS[0]
-        : undefined;
-
-    const conceptId = source
-      ? review!.concept
-      : topic?.id ||
-        (skill === "vocabulary"
-          ? `lexicon-${theme}-${occurrence % 4}`
-          : undefined);
-
-    const known = conceptId ? state.introductions.has(conceptId) : false;
-
-    const stage: LearningStage = timed
-      ? "simulation"
-      : feedback
-        ? "correction"
-        : review
-          ? "recall"
-          : conceptId && !known
-            ? "discovery"
-            : (["recognition", "application", "correction"] as const)[
-                occurrence % 3
-              ];
-
-    if (topic && !review)
-      objective =
-        stage === "discovery"
-          ? "Découvrir la règle"
-          : stage === "recognition"
-            ? "Choisir et justifier les formes"
-            : stage === "correction"
-              ? "Corriger six erreurs en contexte"
-              : "Réemployer la structure sans modèle";
-
-    const focusItems =
-      source?.focusItems ||
-      (conceptId && known && skill === "vocabulary"
-        ? state.introductions.get(conceptId)?.focusItems
-        : undefined) ||
-      (topic
-        ? [topic.concept]
-        : skill === "vocabulary"
-          ? lexicalSets[Math.floor(session / 5) % lexicalSets.length].slice(
-              (occurrence % 4) * 3,
-              (occurrence % 4) * 3 + 3,
-            )
-          : [angle]);
-
-    const subject =
-      topic?.title ||
-      (skill === "vocabulary"
-        ? `${theme} : ${focusItems.slice(0, 2).join(", ")}`
-        : theme);
-    const scaffold =
-      config.currentSubLevel === "start" && progress < 0.25
-        ? "Utilisez un modèle et des phrases courtes avant de répondre sans aide."
-        : "Préparez quelques mots-clés, puis répondez sans lire un modèle.";
-
-    const task =
-      skill === "writing"
-        ? config.examType === "tef"
-          ? ["sectionA", "sectionB"][occurrence % 2]
-          : config.examType === "tcf"
-            ? ["task1", "task2", "task3"][occurrence % 3]
-            : undefined
-        : skill === "speaking"
-          ? config.examType === "tef"
-            ? ["sectionA", "sectionB"][occurrence % 2]
-            : config.examType === "tcf"
-              ? ["task2", "task3", "task1"][occurrence % 3]
-              : undefined
-          : undefined;
-
-    const taskContext =
-      task === "task1"
-        ? "Présentez votre situation personnelle et adressez un message au destinataire."
-        : task === "task2" || task === "sectionA"
-          ? "Racontez les faits ou posez des questions pour obtenir les informations nécessaires."
-          : task
-            ? "Comparez deux points de vue, défendez une position et répondez à une objection."
-            : "Donnez deux informations précises et un exemple personnel.";
-
-    const constraints = [
-      "en comparant une solution individuelle et une solution collective",
-      "en distinguant une urgence et un projet à long terme",
-      "en tenant compte d'un budget limité",
-      "en proposant une alternative accessible aux débutants",
-      "en séparant les faits vérifiables des suppositions",
-      "en présentant un compromis entre coût et qualité",
-      "en adaptant votre réponse à une personne sceptique",
-      "en expliquant ce qui changerait dans un autre contexte",
-      "en donnant un exemple de votre propre expérience",
-      "en anticipant les conséquences pour deux publics différents",
-      "en distinguant obligations et recommandations",
-      "en reformulant une objection avant d'y répondre",
-    ];
-
-    const constraint = constraints[Math.floor(slot / 7) % constraints.length];
-    const title =
-      `${timed ? `Épreuve complète ${config.examType?.toUpperCase()} (${minutes} min)` : feedback ? "Analyser les erreurs de la simulation" : stageLabels[stage]} · ${objective} · ${subject} — ${constraint.replace(/^en /, "")} · ${situation}`.slice(
-        0,
-        250,
-      );
-
-    const guidance = `${timed ? `Réalisez une épreuve complète de ${skill} en ${minutes} minutes, sans aide ni interruption. ` : feedback ? "Reprenez la simulation précédente, classez trois erreurs et expliquez leur correction. " : ""}${review ? `Sans consulter vos notes, reprenez « ${source!.title} ». ` : ""}Votre objectif : ${objective.toLowerCase()}. Situation : vous devez ${situation} sur le thème « ${theme} » ; travaillez ${angle}, ${constraint}. ${topic ? `${topic.concept}. ${stage === "discovery" ? "Observez la règle et construisez trois exemples." : stage === "correction" ? "Corrigez six phrases et justifiez chaque choix." : "Choisissez les formes puis réemployez-les dans cinq phrases personnelles."}` : skill === "vocabulary" ? `Travaillez ces expressions : ${focusItems.join(", ")}. Retrouvez leur sens, leurs associations et réutilisez-les dans un dialogue.` : ["listening", "reading"].includes(skill) ? `Préparez ${skill === "listening" ? "un extrait audio ou un dialogue" : "deux textes courts"}, répondez au quiz et justifiez trois réponses avec le document.` : `Votre interlocuteur est ${slot % 2 ? "un responsable de service" : "un membre de votre association"}. ${taskContext}`} ${scaffold} ${config.track === "exam" ? `Préparation ${config.examType?.toUpperCase() || "TCF"} : vérifiez les consignes et analysez les erreurs après la pratique.` : "Vérifiez votre réponse et notez une expression à réutiliser."}`;
-
-    const id = `${config.idPrefix || "v4"}-${date}-${idOffset + index + 1}`;
-
-    const exam =
-      config.track === "exam" && ["tcf", "tef"].includes(config.examType || "")
-        ? config.examType!
-        : "general";
-
-    const a: Activity = {
+  for (const [k, group] of reviewGroups.entries()) {
+    const sources = group.concepts.map((c) => ({ conceptId: c, ...state.introductions.get(c)! }));
+    const first = sources[0];
+    const words = group.skill === "vocabulary" ? sources.flatMap((s) => s.focusItems) : [];
+    const topic = group.skill === "grammar" ? GRAMMAR_TOPICS.find((t) => t.id === first.conceptId) : undefined;
+    const ages = sources.map((s) => daysBetween(s.date, date));
+    const ageLabel = Math.min(...ages) === Math.max(...ages)
+      ? `il y a ${ages[0]} jours`
+      : `il y a ${Math.min(...ages)} à ${Math.max(...ages)} jours`;
+    const subject = topic ? topic.title : words.join(", ");
+    const nominal = state.reviews.find((r) => r.concept === first.conceptId && r.due <= date);
+    const id = nextId();
+    const guidance = topic
+      ? `Sans notes, reprenez ${topic.title} (travaillé ${ageLabel}) : choisissez la forme correcte en contexte, repérez la phrase fautive et remettez des phrases dans l’ordre.`
+      : `Sans notes ni liste visible, retrouvez les mots du thème « ${sources[0].title.split(" : ")[0]} » travaillés le ${sources.map((s) => s.date).join(", ")} (${ageLabel}) : associez chaque mot à son sens, choisissez le mot juste dans une phrase et remettez une phrase dans l’ordre.`;
+    activities.push({
       id,
-      skill,
-      title,
-      minutes,
+      skill: group.skill,
+      title: `Rappel · ${subject} (${ageLabel})`,
+      minutes: reviewMinutes[k],
       guidance,
-      objective,
-      conceptId,
+      objective: "Retrouver sans aide",
+      conceptId: first.conceptId,
       grammarTopicId: topic?.id,
-      learningStage: stage,
-      practiceFormat: timed
-        ? "timed"
-        : stage === "recall"
-          ? "recall"
-          : "focused",
-      reviewSourceId: source?.id,
-      reviewInterval: review?.interval,
-      cefrLevel: source?.level || level,
-      category: review ? "review" : skill,
-      focusItems,
+      learningStage: "recall",
+      practiceFormat: "recall",
+      reviewSourceId: first.id,
+      reviewInterval: nominal?.interval,
+      cefrLevel: first.level,
+      category: "review",
+      focusItems: topic ? [topic.concept] : words,
       steps: [
-        scaffold,
-        topic
-          ? `Travaillez ${topic.concept.toLowerCase()} dans la situation demandée.`
-          : `Réalisez la consigne : ${objective.toLowerCase()}.`,
-        "Vérifiez les réponses, expliquez une erreur et reprenez le passage concerné.",
+        "Répondez d’abord sans regarder vos notes.",
+        "Vérifiez et notez les formes oubliées.",
+        "Relisez l’explication des formes oubliées.",
       ],
-      deliverable: `${objective} : une réponse vérifiée et un exemple corrigé pour ${situation}.`,
+      deliverable: "Des réponses retrouvées sans aide et les formes oubliées repérées.",
       checked: false,
-      appLink: topic
-        ? `/grammar?topic=${topic.id}&stage=${stage}`
-        : `/${skill}`,
+      appLink: null,
       appLinkLabel: topic ? "Ouvrir cette notion" : "Préparer cette activité",
-    };
-
-    if (["reading", "listening", "writing", "speaking"].includes(skill))
-      a.lessonDraft = {
-        skill: skill as "reading" | "listening" | "writing" | "speaking",
+      brief: {
+        version: "brief-v1",
+        threadId: date,
+        dayRole: "review",
         theme,
-        instructions: guidance,
-        level: a.cefrLevel!,
-        exam,
-        task: timed
-          ? undefined
-          : task ||
-            (skill === "writing"
-              ? plannerWritingTask(exam, guidance)
-              : skill === "speaking"
-                ? plannerSpeakingTask(exam, guidance)
-                : undefined),
-        readingFormat:
-          config.track === "exam" && exam !== "general" && skill === "reading"
-            ? "exam"
-            : "passage",
-        readingScope: timed ? "full" : "short",
-        readingFocus: ["everyday", "professional", "press"][occurrence % 3] as
-          "everyday" | "professional" | "press",
-        listeningScope: timed ? "full" : "short",
-        examFormat: timed && skill !== "reading" && skill !== "listening",
-      };
+        targets: { words, grammarTopicId: topic?.id, grammarTitle: topic?.title },
+        operation: "retrieve",
+        sourceActivityIds: sources.map((s) => s.id),
+        successEvidence: "Chaque élément est retrouvé sans indice ni liste visible.",
+        reviewOf: sources.map((s, i) => ({ conceptId: s.conceptId, sourceId: s.id, introducedOn: s.date, daysSince: ages[i] })),
+      },
+    });
+    state.reviews = state.reviews.filter((r) => !(group.concepts.includes(r.concept) && r.due <= date));
+  }
 
-    if (skill === "grammar") a.appLink = grammarLaunchLink(a);
-    if (skill === "vocabulary") {
-      a.vocabularyDraft = vocabularyDraftFor(a);
-      a.appLink = vocabularyLaunchLink(a);
-    }
+  // ---- Exam simulation days keep the full timed section and its debrief.
+  const simulationSkill = (["listening", "writing", "speaking", "reading"] as const)[Math.floor(session / 5) % 4];
+  const simulationMinutes = exam
+    ? simulationSkill === "reading"
+      ? publicExam("", { exam, scope: "full", focus: "everyday", level: level as "B1", theme: "", instructions: "" }, []).durationSeconds / 60
+      : examDuration({ exam, skill: simulationSkill, scope: "full", level: level as "B1", theme: "", instructions: "" }) / 60
+    : 0;
+  const simulate = !!exam && progress >= 0.65 && session % 5 === 4 && remaining >= simulationMinutes + 30;
 
-    if (conceptId && !known) {
-      state.introductions.set(conceptId, {
-        id,
-        date,
-        level,
-        skill,
-        title: subject,
-        focusItems,
+  const vocab = vocabularyFor(state, theme, cycle, session);
+  const grammar = grammarFor(state, config, level);
+  const words = vocab.words;
+  const topic = grammar.topic;
+  const grammarStage = (["discovery", "application", "correction"] as const)[grammar.step];
+
+  let roles: ThreadRole[] = threadRoles(remaining, session);
+  if (simulate) {
+    // The simulation is the day's input/output; the rest of the day is language work.
+    const rest = remaining - simulationMinutes - 10;
+    // A short section (an oral is 12 minutes) leaves room for the exit check,
+    // so no language block has to stretch past an hour.
+    roles =
+      rest > 180
+        ? ["vocabulary", "grammar", "output", "exit"]
+        : rest >= 70
+          ? ["vocabulary", "grammar", "output"]
+          : rest >= 40
+            ? ["vocabulary", "output"]
+            : ["output"];
+  }
+  const inputSkill = alternate(
+    remaining < 45 ? Math.floor(session / 2) : session,
+    "reading" as const,
+    "listening" as const,
+    priority === "listening" || priority === "speaking" ? "listening" : undefined,
+  );
+  const outputSkill = alternate(
+    remaining < 45 ? Math.floor(session / 2) : session,
+    "writing" as const,
+    "speaking" as const,
+    priority === "speaking" ? "speaking" : priority === "writing" ? "writing" : undefined,
+  );
+
+  const weights = roles.map((r) =>
+    r === priority || (r === "output" && priority === outputSkill) || (r === "input" && priority === inputSkill)
+      ? roleWeights[r] * 1.4
+      : roleWeights[r],
+  );
+  if (simulate) {
+    const id = nextId();
+    activities.push(simulationActivity(id, simulationSkill, simulationMinutes, level, exam!, theme, date));
+    const feedbackId = nextId();
+    activities.push({
+      id: feedbackId,
+      skill: simulationSkill,
+      title: "Analyser les erreurs de la simulation",
+      minutes: 10,
+      guidance: `Analyse du ${date} : reprenez la simulation de ${simulationSkill === "reading" ? "compréhension écrite" : simulationSkill === "listening" ? "compréhension orale" : simulationSkill === "writing" ? "production écrite" : "production orale"} que vous venez de faire : classez trois erreurs (sens, construction ou méthode), expliquez la correction de chacune et notez ce que vous ferez autrement à la prochaine épreuve.`,
+      objective: "Analyser la simulation",
+      learningStage: "correction",
+      practiceFormat: "focused",
+      cefrLevel: level,
+      // Not a fresh scheduled quiz: the debrief works on the simulation just taken.
+      category: "simulation",
+      focusItems: [theme],
+      steps: ["Relisez vos réponses.", "Classez trois erreurs.", "Notez la correction de chacune."],
+      deliverable: "Trois erreurs classées et corrigées.",
+      checked: false,
+      appLink: `/${simulationSkill}`,
+      appLinkLabel: "Préparer cette activité",
+      brief: { version: "brief-v1", threadId: date, dayRole: "simulation-feedback", theme, targets: { words: [] }, operation: "correct", sourceActivityIds: [id], successEvidence: "Trois erreurs de la simulation corrigées et expliquées." },
+    });
+    remaining -= simulationMinutes + 10;
+  }
+  const minutes = remaining > 0 ? splitMinutes(remaining, weights) : [];
+
+  const ids: Partial<Record<ThreadRole, string>> = {};
+  roles.forEach((role, k) => {
+    const id = nextId();
+    ids[role] = id;
+    const sources = (["input", "vocabulary", "grammar", "output"] as const)
+      .filter((r) => r !== role && ids[r] && roles.indexOf(r) < k)
+      .map((r) => ids[r]!);
+    const base = { id, minutes: minutes[k], cefrLevel: level, checked: false } as const;
+    const targetWords = { words, grammarTopicId: topic.id, grammarTitle: topic.title };
+    if (role === "input") {
+      const reading = inputSkill === "reading";
+      const listening = reading ? null : listeningPlan(mission, session);
+      const document =
+        listening && listening.listeningPresentation !== "dialogue"
+          ? `${{ news: "un court bulletin d’information à une voix", explainer: "une explication à une voix", argument: "une prise de position à une voix" }[listening.listeningPresentation]} sur le thème « ${mission.topic} »`
+          : inputDocument(mission, inputSkill);
+      const guidance = `Document : ${document}. ${reading ? "Lisez" : "Écoutez"} pour comprendre la situation, repérez les mots du jour (${words.join(", ")}) et, s’il y en a, un exemple de la structure du jour (${topic.title}). Ce document prépare la tâche de fin de journée ; il ne la réalise pas à votre place.`;
+      activities.push({
+        ...base,
+        skill: inputSkill,
+        title: `${reading ? "Lecture" : "Écoute"} · ${mission.topic}`,
+        guidance,
+        objective: reading ? "Comprendre et repérer dans un texte" : "Comprendre et repérer à l’oral",
+        learningStage: "recognition",
+        practiceFormat: "focused",
+        category: inputSkill,
+        focusItems: words,
+        steps: [
+          reading ? "Lisez une première fois pour la situation générale." : "Écoutez une première fois pour la situation générale.",
+          "Répondez aux questions en vous appuyant sur le document.",
+          "Relevez les mots du jour et l’exemple de structure.",
+        ],
+        deliverable: "Un quiz corrigé et les mots du jour repérés dans leur contexte.",
+        appLink: `/${inputSkill}`,
+        appLinkLabel: "Préparer cette activité",
+        // Two documents only when the mission compares positions; otherwise one genre-true text.
+        ...(reading ? { readingPassageCount: /^deux courts textes/u.test(mission.input) ? (2 as const) : (1 as const) } : {}),
+        ...(listening || {}),
+        lessonDraft: {
+          skill: inputSkill,
+          theme,
+          instructions: guidance,
+          level,
+          exam: examLabel,
+          readingFormat: "passage",
+          readingScope: "short",
+          readingFocus: (["everyday", "professional", "press"] as const)[session % 3],
+          listeningScope: "short",
+          examFormat: false,
+        },
+        // On one-voice days the mission's document is that one-voice piece, so plan and format agree.
+        brief: { version: "brief-v1", threadId: date, dayRole: "input", theme, mission: { ...mission, input: document }, targets: targetWords, operation: "recognise", sourceActivityIds: [], successEvidence: "Les réponses sont justifiées par le document et les mots du jour sont repérés." },
       });
-
-      for (const interval of [2, 7, 21])
-        state.reviews.push({
-          concept: conceptId,
-          due: addDays(date, interval),
-          interval,
-        });
+    } else if (role === "vocabulary") {
+      const stage = vocab.fresh ? "discovery" : "application";
+      const guidance = vocab.fresh
+        ? `Mots du jour : ${words.join(", ")}. Découvrez leur sens et leurs associations dans des phrases tirées de la situation « ${mission.topic} », distinguez-les de mots proches, puis retrouvez-les sans liste visible.`
+        : `Consolidation du ${date} : ${words.join(", ")}. Choisissez le mot juste en contexte, puis retrouvez-les sans liste visible dans des phrases sur « ${mission.topic} ».`;
+      const a: Activity = {
+        ...base,
+        skill: "vocabulary",
+        title: `Vocabulaire · ${words.join(", ")}`,
+        guidance,
+        objective: vocab.fresh ? "Comprendre puis retrouver les mots du jour" : "Consolider les mots de la semaine",
+        conceptId: vocab.conceptId,
+        learningStage: stage,
+        practiceFormat: "focused",
+        category: "vocabulary",
+        focusItems: words,
+        steps: ["Comprenez chaque mot en contexte.", "Distinguez-le d’un mot proche.", "Retrouvez-le sans liste visible."],
+        deliverable: "Chaque mot du jour compris, distingué et retrouvé sans aide.",
+        appLink: null,
+        appLinkLabel: "Préparer cette activité",
+        brief: { version: "brief-v1", threadId: date, dayRole: "vocabulary", theme, mission, targets: targetWords, operation: vocab.fresh ? "discover" : "retrieve", sourceActivityIds: sources, successEvidence: "Les mots sont retrouvés sans liste visible et employés dans le bon contexte." },
+      };
+      a.vocabularyDraft = vocabularyDraftFor({ ...a, vocabularyDraft: { theme, focus: "balanced", count: words.length } });
+      a.appLink = vocabularyLaunchLink(a);
+      activities.push(a);
+      if (vocab.fresh) {
+        state.introductions.set(vocab.conceptId, { id, date, level, skill: "vocabulary", title: `${theme} : ${words.join(", ")}`, focusItems: words });
+        for (const interval of [2, 7, 21]) state.reviews.push({ concept: vocab.conceptId, due: addDays(date, interval), interval });
+      }
+    } else if (role === "grammar") {
+      const label = { discovery: "découverte", application: "mise en pratique", correction: "correction ciblée" }[grammarStage];
+      const guidance = grammarStage === "discovery"
+        ? `${topic.concept}. Observez la structure dans des phrases sur « ${mission.topic} », choisissez la règle qui l’explique, puis choisissez les formes correctes.`
+        : grammarStage === "application"
+          ? `${topic.concept}. Choisissez la forme correcte en contexte, remettez des phrases dans l’ordre et complétez un échange sur « ${mission.topic} », sans modèle visible.`
+          : `${topic.concept}. Repérez la phrase fautive parmi plusieurs et choisissez la correction juste, sur des erreurs typiques autour de « ${mission.topic} ».`;
+      const a: Activity = {
+        ...base,
+        skill: "grammar",
+        title: `Grammaire · ${topic.title} — ${label}`,
+        guidance,
+        objective: grammarStage === "discovery" ? "Découvrir la règle" : grammarStage === "application" ? "Appliquer sans modèle" : "Corriger et expliquer",
+        conceptId: topic.id,
+        grammarTopicId: topic.id,
+        learningStage: grammarStage,
+        practiceFormat: "focused",
+        category: "grammar",
+        focusItems: [topic.concept],
+        steps: ["Observez la structure en contexte.", "Choisissez et ordonnez les formes justes.", "Relisez l’explication de chaque erreur."],
+        deliverable: `${topic.title} : des formes justes choisies sans modèle et la règle reconnue.`,
+        appLink: null,
+        appLinkLabel: "Ouvrir cette notion",
+        brief: { version: "brief-v1", threadId: date, dayRole: "grammar", theme, mission, targets: targetWords, operation: grammarStage === "discovery" ? "discover" : grammarStage === "application" ? "apply" : "correct", sourceActivityIds: sources, successEvidence: "Les formes sont justes sans modèle visible et une règle est expliquée." },
+      };
+      a.appLink = grammarLaunchLink(a);
+      activities.push(a);
+      if (!state.introductions.has(topic.id)) {
+        state.introductions.set(topic.id, { id, date, level, skill: "grammar", title: topic.title, focusItems: [topic.concept] });
+        for (const interval of [7, 21]) state.reviews.push({ concept: topic.id, due: addDays(date, interval), interval });
+      }
+      state.ladder = { topicId: topic.id, step: grammar.step + 1 };
+    } else if (role === "output") {
+      const writing = outputSkill === "writing";
+      const task = examTaskFor(examLabel, outputSkill, mission.purpose);
+      const guidance = `Situation : ${mission.situation} Tâche : ${mission.task} Réemployez au moins deux mots du jour (${words.join(", ")}) et, si la situation s’y prête, la structure du jour (${topic.title}).`;
+      activities.push({
+        ...base,
+        skill: outputSkill,
+        title: `${writing ? "Écriture" : "Oral"} · ${mission.topic}`,
+        guidance,
+        objective: writing ? "Écrire un message adapté" : "S’exprimer à l’oral",
+        learningStage: "application",
+        practiceFormat: "focused",
+        category: outputSkill,
+        focusItems: words,
+        steps: [
+          "Notez deux ou trois idées pour la tâche.",
+          writing ? "Rédigez sans copier le document." : "Parlez sans lire un texte écrit.",
+          "Relisez la correction et reprenez une phrase.",
+        ],
+        deliverable: writing ? "Un message qui réalise la tâche, corrigé, avec une phrase reprise." : "Un enregistrement qui réalise la tâche et une phrase reprise après correction.",
+        appLink: `/${outputSkill}`,
+        appLinkLabel: "Préparer cette activité",
+        lessonDraft: {
+          skill: outputSkill,
+          theme,
+          instructions: guidance,
+          level,
+          exam: examLabel,
+          task: task || (writing ? plannerWritingTask(examLabel, guidance) : plannerSpeakingTask(examLabel, guidance)),
+          examFormat: false,
+        },
+        brief: { version: "brief-v1", threadId: date, dayRole: "output", theme, mission, targets: targetWords, operation: "produce", sourceActivityIds: sources, successEvidence: "La tâche est réalisée pour le bon destinataire avec au moins deux mots du jour." },
+      });
+    } else {
+      const older = exitReview.flatMap((s) => s.focusItems);
+      const ages = exitReview.map((s) => daysBetween(s.date, date));
+      const olderLabel = ages.length
+        ? Math.min(...ages) === Math.max(...ages)
+          ? `il y a ${ages[0]} jours`
+          : `il y a ${Math.min(...ages)} à ${Math.max(...ages)} jours`
+        : "";
+      const guidance = `Bilan du ${date} (« ${mission.topic} ») sans aide : retrouvez les mots du jour${older.length ? ` et ceux travaillés ${olderLabel} (thème « ${exitReview[0].title.split(" : ")[0]} », le ${exitReview.map((s) => s.date).join(", ")})` : ""} en les associant à leur sens et en choisissant le mot juste dans des phrases, puis vérifiez la structure du jour (${topic.title}) en choisissant la forme correcte.`;
+      const a: Activity = {
+        ...base,
+        skill: "vocabulary",
+        title: `Bilan du jour · ${words.join(", ")}${older.length ? ` + rappel (${olderLabel})` : ""}`,
+        guidance,
+        objective: "Vérifier ce qui est acquis aujourd’hui",
+        conceptId: vocab.conceptId,
+        learningStage: "recall",
+        practiceFormat: "recall",
+        category: "vocabulary",
+        focusItems: [...words, ...older].slice(0, 10),
+        reviewSourceId: exitReview[0]?.id,
+        steps: ["Répondez sans regarder vos notes.", "Vérifiez ce qui est acquis.", "Relisez l’explication de chaque erreur."],
+        deliverable: "Les mots du jour retrouvés sans aide et les erreurs comprises.",
+        appLink: null,
+        appLinkLabel: "Préparer cette activité",
+        brief: { version: "brief-v1", threadId: date, dayRole: "exit", theme, mission, targets: { ...targetWords, words: [...words, ...older].slice(0, 10) }, operation: "retrieve", sourceActivityIds: sources, successEvidence: "Les mots du jour sont retrouvés sans aide en fin de journée.", ...(exitReview.length ? { reviewOf: exitReview.map((s, i) => ({ conceptId: s.conceptId, sourceId: s.id, introducedOn: s.date, daysSince: ages[i] })) } : {}) },
+      };
+      a.vocabularyDraft = vocabularyDraftFor({ ...a, vocabularyDraft: { theme, focus: "balanced", count: a.focusItems!.length } });
+      a.appLink = vocabularyLaunchLink(a);
+      activities.push(a);
+      state.reviews = state.reviews.filter((r) => !(exitReview.some((s) => s.conceptId === r.concept) && r.due <= date));
     }
-
-    if (review) state.reviews.splice(state.reviews.indexOf(review), 1);
-
-    return a;
+    state.counts[activities.at(-1)!.skill] = (state.counts[activities.at(-1)!.skill] || 0) + 1;
+    state.lastSessions[activities.at(-1)!.skill] = session;
+    state.slot++;
   });
+  return activities;
 }
+
+function simulationActivity(
+  id: string,
+  skill: "listening" | "writing" | "speaking" | "reading",
+  minutes: number,
+  level: string,
+  exam: "tcf" | "tef",
+  theme: string,
+  date: string,
+): Activity {
+  const label = { reading: "compréhension écrite", listening: "compréhension orale", writing: "production écrite", speaking: "production orale" }[skill];
+  const guidance = `Épreuve du ${date} : réalisez une épreuve complète de ${label} du ${exam.toUpperCase()} en ${minutes} minutes, dans les conditions de l’examen : sans aide, sans dictionnaire et sans interruption. Gardez toutes vos réponses pour l’analyse qui suit.`;
+  return {
+    id,
+    skill,
+    title: `Épreuve complète ${exam.toUpperCase()} (${minutes} min) · ${label}`,
+    minutes,
+    guidance,
+    objective: "Simulation chronométrée",
+    learningStage: "simulation",
+    practiceFormat: "timed",
+    cefrLevel: level,
+    category: skill,
+    focusItems: [theme],
+    steps: ["Respectez le temps.", "Ne consultez aucune aide.", "Gardez vos réponses pour l’analyse."],
+    deliverable: "Une épreuve complète réalisée dans les conditions de l’examen.",
+    checked: false,
+    appLink: `/${skill}`,
+    appLinkLabel: "Préparer cette activité",
+    lessonDraft: {
+      skill,
+      theme,
+      instructions: guidance,
+      level,
+      exam,
+      readingFormat: skill === "reading" ? "exam" : "passage",
+      readingScope: "full",
+      listeningScope: "full",
+      examFormat: skill !== "reading" && skill !== "listening",
+    },
+    brief: { version: "brief-v1", threadId: date, dayRole: "simulation", theme, targets: { words: [] }, operation: "produce", sourceActivityIds: [], successEvidence: "Une épreuve complète réalisée sans aide." },
+  };
+}
+
 
 export function activityTitleKey(a: Pick<Activity, "skill" | "title">) {
   return `${a.skill}:${a.title

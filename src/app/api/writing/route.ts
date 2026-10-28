@@ -16,6 +16,7 @@ import {
   finalizeActivityEvaluation,
   repairActivityEvaluationPrompt,
 } from "@/lib/writing/activity-evaluation";
+import { recordLinkedSubmission } from "@/lib/server/schedule-links";
 async function queuedPOST(req: Request) {
   try {
     const b = z
@@ -168,7 +169,8 @@ async function queuedPOST(req: Request) {
         completedAt: new Date(),
       },
     });
-    return Response.json(value);
+    const scheduled = await recordLinkedSubmission("writing", task.id, value.id);
+    return Response.json({ ...value, scheduled });
   } catch (e) {
     return failure(e);
   }

@@ -23,6 +23,32 @@ import { validateListeningExercise } from "../src/lib/schedule/listening-content
 import { turnDelivery } from "../src/lib/listening-scene";
 import { validateActivityExercise } from "../src/lib/schedule/activity-content";
 
+test("all listening modes and reviewer repairs share grounded inference requirements", async () => {
+  for (const listeningQuestionMode of ["mcq", "mixed"] as const) {
+    const prompt = listeningGenerationPrompt(
+      { ...listeningActivity, listeningQuestionMode },
+      [],
+      "grounding",
+    );
+    assert.match(prompt, /Vérifie aussi les présupposés de la question/);
+    assert.match(prompt, /repérage, pas une inférence/);
+    assert.match(prompt, /les réponses d’inférence restent à déduire/);
+  }
+  let reviews = 0;
+  await reviewListeningExercise(
+    exercise,
+    listeningActivity,
+    [],
+    async (prompt) => {
+      reviews++;
+      assert.match(prompt, /Vérifie aussi les présupposés de la question/);
+      assert.match(prompt, /l’id de question ou le passage concerné/);
+      return reviews === 1 ? "{}" : JSON.stringify(approvedListeningReview);
+    },
+  );
+  assert.equal(reviews, 2);
+});
+
 test("chronology accepts two sequential events in one citation and retrospective narration, leaving semantic checks to review", async () => {
   const transcript =
     "Après avoir vérifié les horaires, on choisira ensemble, puis on réservera. Nous avons déjà comparé les prix.";

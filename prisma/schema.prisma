@@ -589,3 +589,43 @@ model NewsProgress {
   updatedAt    DateTime  @updatedAt
   story        NewsStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
 }
+
+// Isolated experimental grammar content. Nothing here contributes to legacy practice statistics.
+model GrammarLabLesson {
+  id               String @id @default(cuid())
+  title            String
+  topic            String
+  level            String
+  activeRevisionId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  revisions        GrammarLabRevision[]
+}
+
+model GrammarLabRevision {
+  id           String @id @default(cuid())
+  lessonId     String
+  number       Int
+  contentJson  String
+  metadataJson String @default("{}")
+  createdAt    DateTime @default(now())
+  lesson       GrammarLabLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sessions     GrammarLabSession[]
+
+  @@unique([lessonId, number])
+}
+
+model GrammarLabSession {
+  id           String @id @default(cuid())
+  revisionId   String
+  mode         String @default("guided")
+  stepId       String @default("")
+  checksJson   String @default("[]")
+  answersJson  String @default("{}")
+  status       String @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  revision     GrammarLabRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, mode, updatedAt])
+}

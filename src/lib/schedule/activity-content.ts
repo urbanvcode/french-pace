@@ -2,6 +2,7 @@ import { activityEditorialGuidance } from "./activity-editorial";
 import { emotionLabels } from "../listening-scene";
 import { z } from "zod";
 import { grammarQuestionSchema } from "@/lib/generated-content";
+import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
 import { quizQualityGuidance } from "@/lib/quiz-quality";
 import { listeningExerciseSchema, listeningGenerationPrompt, validateListeningExercise } from "./listening-content";
@@ -204,6 +205,7 @@ export function validateActivityExercise(
         candidate = { ...record, format: "writing" };
     }
   }
+  candidate = normalizeClickableQuestions(candidate);
   const exercise = activityExerciseSchema.parse(candidate);
   if (exercise.format === "listening") validateListeningExercise(exercise);
   if (exercise.format !== "writing") {
@@ -225,12 +227,73 @@ export function validateActivityExercise(
             "transform",
             "translation",
             "dialogue",
+            "sentence_builder",
+            "matching",
+            "conversation_gaps",
           ].includes(q.practiceFormat || ""),
       )
     )
       throw new Error("Format non pris en charge pour cette mission.");
   }
   return exercise;
+}
+
+const CLICKABLE = new Set(["matching", "sentence_builder", "conversation_gaps"]);
+
+function seededShuffle<T>(items: T[], seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * Mechanical fixes for click-only formats, applied before validation so a
+ * missing empty option list or unshuffled tiles never costs a repair round:
+ * non-choice questions get options=[]/correctIndex=0, tiles are derived from
+ * expectedAnswer when absent and always shown out of order.
+ */
+function normalizeClickableQuestions(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = value as Record<string, unknown>;
+  if (record.format !== "interactive" || !Array.isArray(record.questions)) return value;
+  return {
+    ...record,
+    questions: record.questions.map((raw, index) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+      const q = { ...(raw as Record<string, unknown>) };
+      // Drafts often name the answer type instead of the format; infer it.
+      const inferred = (
+        { tiles: "sentence_builder", matching: "matching", conversation: "conversation_gaps", choice: "choice" } as Record<string, string>
+      )[String(q.responseType)];
+      if (inferred && !practiceFormats.includes(String(q.practiceFormat) as never))
+        q.practiceFormat = inferred;
+      if (!CLICKABLE.has(String(q.practiceFormat))) return q;
+      if (!Array.isArray(q.options)) q.options = [];
+      if (typeof q.correctIndex !== "number") q.correctIndex = 0;
+      if (q.practiceFormat === "sentence_builder" && typeof q.expectedAnswer === "string") {
+        const words = q.expectedAnswer.trim().split(/\s+/u);
+        const given = Array.isArray(q.tokens) ? (q.tokens as string[]) : [];
+        // Tiles must rebuild the answer exactly; otherwise rebuild them from it.
+        const tokens =
+          given.length >= 2 &&
+          [...given].sort().join(" ") === [...words].sort().join(" ")
+            ? given
+            : words;
+        const seed = String(q.id || index);
+        let shuffled = seededShuffle(tokens, seed);
+        for (let k = 1; tokens.length > 2 && shuffled.join(" ") === q.expectedAnswer.trim() && k < 5; k++)
+          shuffled = seededShuffle(tokens, `${seed}:${k}`);
+        q.tokens = shuffled;
+      }
+      return q;
+    }),
+  };
 }
 
 /** A draft may add closing replies after its plan. Preserve the dialogue and

@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
 import { createPortal } from "react-dom";
 import {
   BotMessageSquare,
   Copy,
   Languages,
+  Loader2,
+  MoreHorizontal,
   ScanText,
   Volume2,
   X,
@@ -16,23 +18,116 @@ import { useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import { sessionAIKey, withSessionAI } from "@/lib/session-ai-cache";
 import { post } from "@/components/ui";
+import s from "./SelectionTutorActions.module.css";
+import LearningHelpPanel from "./learning/LearningHelpPanel";
+import type { LearningHelpAction } from "@/lib/learning-help";
 
 type SelectionState = {
   text: string;
-  x: number;
-  y: number;
+  context: string;
+  id: number;
+  range: Range;
   insideTutor: boolean;
-  insideTranscript: boolean;
-  transcriptRange: Range | null;
   host: HTMLElement;
 };
 export default function SelectionTutorActions() {
   const [selection, setSelection] = useState<SelectionState | null>(null);
   const [translation, setTranslation] = useState("");
   const [translating, setTranslating] = useState(false);
+  const [more, setMore] = useState(false);
+  const [helpAction, setHelpAction] = useState<LearningHelpAction | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const requestVersion = useRef(0);
+  const extraId = useId();
   const { provider, ready } = useAIProvider();
+  const dismiss = () => {
+    requestVersion.current++;
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+    setTranslation("");
+    setTranslating(false);
+    setMore(false);
+    setHelpAction(null);
+  };
+  useLayoutEffect(() => {
+    const element = popoverRef.current;
+    if (!selection || !element) return;
+    if (!element.matches(":popover-open")) element.showPopover();
+    const fit = () => {
+      const viewport = window.visualViewport;
+      const left = (viewport?.offsetLeft || 0) + 12;
+      const top = (viewport?.offsetTop || 0) + 12;
+      const right = left + (viewport?.width || window.innerWidth) - 24;
+      const bottom = top + (viewport?.height || window.innerHeight) - 24;
+      element.style.maxWidth = `${right - left}px`;
+      element.style.maxHeight = `${bottom - top}px`;
+      const rects = Array.from(selection.range.getClientRects()).filter(
+        (rect) => rect.width && rect.height,
+      );
+      const first = rects[0];
+      const last = rects.at(-1);
+      if (!first || !last) {
+        setSelection(null);
+        return;
+      }
+      const below = last.bottom + 10;
+      const above = first.top - element.offsetHeight - 10;
+      const placement =
+        below + element.offsetHeight <= bottom || above < top
+          ? "below"
+          : "above";
+      const anchor = placement === "below" ? last : first;
+      const anchorX = anchor.left + anchor.width / 2;
+      const x = Math.max(
+        left,
+        Math.min(
+          anchorX - element.offsetWidth / 2,
+          right - element.offsetWidth,
+        ),
+      );
+      const y = Math.max(
+        top,
+        Math.min(
+          placement === "below" ? below : above,
+          bottom - element.offsetHeight,
+        ),
+      );
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      element.style.setProperty(
+        "--selection-origin-x",
+        `${Math.max(0, Math.min(anchorX - x, element.offsetWidth))}px`,
+      );
+      element.dataset.placement = placement;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, true);
+    window.visualViewport?.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("scroll", fit);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector("[data-learning-help-panel]:popover-open"))
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    };
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit, true);
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("scroll", fit);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [selection]);
   useEffect(() => {
     const read = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent && event.key === "Escape") return;
       if ((event.target as Element)?.closest?.(".selection-tutor-popover"))
         return;
       const active = document.activeElement?.tagName;
@@ -58,23 +153,41 @@ export default function SelectionTutorActions() {
         insideTranscript && range ? getTranscriptSelectionText(range) : rawText;
       const maxLength = 30000;
       if (text.length < 2 || text.length > maxLength || !range) {
+        requestVersion.current++;
         setSelection(null);
         setTranslation("");
+        setTranslating(false);
         return;
       }
       const rect = range.getBoundingClientRect();
       if (rect) {
+        const contextRange = document.createRange();
+        if (origin)
+          contextRange.selectNodeContents(
+            origin.closest(".sentence, p, .interactive-text-container") ||
+              origin,
+          );
+        const surrounding = origin
+          ? getTranscriptSelectionText(contextRange)
+          : text;
         setSelection({
+          id: ++requestVersion.current,
           text,
-          x: Math.min(window.innerWidth - 280, Math.max(12, rect.left)),
-          y: Math.min(window.innerHeight - 58, rect.bottom + 8),
+          context: surrounding.length <= 30000 ? surrounding : text,
+          range,
           insideTutor,
-          insideTranscript,
-          transcriptRange: insideTranscript ? range : null,
           host:
             origin?.closest<HTMLDialogElement>("dialog[open]") || document.body,
         });
         setTranslation("");
+        setTranslating(false);
+        setMore(false);
+        setHelpAction(null);
+        window.dispatchEvent(
+          new CustomEvent("frenchprep:close-word-menus", {
+            detail: "selection",
+          }),
+        );
       }
     };
     document.addEventListener("mouseup", read);
@@ -84,40 +197,10 @@ export default function SelectionTutorActions() {
       document.removeEventListener("keyup", read);
     };
   }, []);
-  const ask = (prompt: string, task: "tutor" | "grammar-analysis" = "tutor") => {
-    window.dispatchEvent(
-      new CustomEvent(
-        selection?.insideTutor
-          ? "frenchprep:full-tutor-draft"
-          : "frenchprep:ask-tutor",
-        { detail: { prompt, task } },
-      ),
-    );
-    window.getSelection()?.removeAllRanges();
-    setSelection(null);
-  };
-  const explainSelection = () => {
-    if (!selection) return;
-    if (selection.insideTranscript && selection.transcriptRange) {
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:explain-study-selection", {
-          detail: { range: selection.transcriptRange },
-        }),
-      );
-      window.getSelection()?.removeAllRanges();
-      setSelection(null);
-      setTranslation("");
-      return;
-    }
-    ask(
-      `Explique clairement ce passage dans son contexte : « ${selection.text} »`,
-    );
-  };
   const copy = () => {
     if (!selection) return;
     void navigator.clipboard.writeText(selection.text);
-    window.getSelection()?.removeAllRanges();
-    setSelection(null);
+    dismiss();
   };
   const translate = async () => {
     if (!selection || translating) return;
@@ -128,105 +211,164 @@ export default function SelectionTutorActions() {
       return;
     }
     setTranslating(true);
+    const version = requestVersion.current;
     try {
       const result = await withSessionAI<{ translation: string }>(
         sessionAIKey(
           "selection-translation",
           provider,
           selection.text.toLocaleLowerCase("fr"),
+          selection.context,
         ),
         () =>
           post<{ translation: string }>("/api/vocabulary/translate", {
             text: selection.text,
+            context: selection.context,
             provider,
           }),
       );
-      setTranslation(result.translation);
+      if (requestVersion.current === version)
+        setTranslation(result.translation);
     } catch {
-      setTranslation("Traduction indisponible pour le moment.");
+      if (requestVersion.current === version)
+        setTranslation("Traduction indisponible pour le moment.");
     } finally {
-      setTranslating(false);
+      if (requestVersion.current === version) setTranslating(false);
     }
   };
   if (!selection) return null;
   return createPortal(
     <div
-      className="selection-tutor-popover"
+      key={selection.id}
+      className={`selection-tutor-popover ${s.popover}`}
       popover="manual"
-      ref={(element) => {
-        if (element && !element.matches(":popover-open")) element.showPopover();
+      ref={popoverRef}
+      onMouseDown={(event) => {
+        if (event.button === 0 && (event.target as Element).closest("button,a"))
+          event.preventDefault();
       }}
-      style={{ inset: "auto", margin: 0, left: selection.x, top: selection.y }}
+      style={{ inset: "auto", margin: 0 }}
     >
       <div
-        className="selection-tutor-actions"
+        className={s.toolbar}
         role="toolbar"
         aria-label="Actions pour le texte sélectionné"
       >
         <button
+          type="button"
+          data-action="audio"
+          aria-label="Écouter"
           onClick={() => {
             void playFrenchAudio(selection.text);
-            window.getSelection()?.removeAllRanges();
-            setSelection(null);
+            dismiss();
           }}
         >
           <Volume2 size={14} />
-          Écouter
-        </button>
-        <button onClick={explainSelection}>
-          <BotMessageSquare size={14} />
-          Expliquer
+          <span>Écouter</span>
         </button>
         <button
+          type="button"
+          data-action="explain"
+          aria-label="Expliquer"
           onClick={() =>
-            ask(
-              `Analyse la grammaire et les expressions de ce passage : « ${selection.text} »`,
-              "grammar-analysis",
-            )
+            setHelpAction(/\s/u.test(selection.text) ? "simplify" : "explain")
           }
         >
-          <ScanText size={14} />
-          Grammaire
+          <BotMessageSquare size={14} />
+          <span>Expliquer</span>
         </button>
         <button
+          type="button"
+          data-action="translate"
+          aria-label={translating ? "Traduction en cours" : "Traduire"}
           onClick={() => void translate()}
           aria-expanded={!!translation}
           disabled={translating}
         >
-          <Languages size={14} />
-          {translating ? "Traduction…" : "Traduire"}
+          {translating ? (
+            <Loader2 size={14} className="spin" />
+          ) : (
+            <Languages size={14} />
+          )}
+          <span>{translating ? "Traduction…" : "Traduire"}</span>
         </button>
-        <button onClick={copy}>
-          <Copy size={14} />
-          Copier
-        </button>
-        {!selection.insideTutor && (
-          <Link
-            href="/tutor"
-            onClick={() =>
-              localStorage.setItem(
-                "frenchprep:tutor-draft",
-                `Explique ce passage : « ${selection.text} »`,
-              )
-            }
-          >
-            <ExternalLink size={14} />
-            Tuteur complet
-          </Link>
-        )}
         <button
-          className="icon-button"
-          onClick={() => setSelection(null)}
-          aria-label="Fermer"
+          type="button"
+          className={s.iconButton}
+          aria-label="Plus d’options"
+          aria-expanded={more}
+          aria-controls={more ? extraId : undefined}
+          onClick={() => setMore(!more)}
         >
-          <X size={14} />
+          <MoreHorizontal size={17} />
+        </button>
+        <button
+          type="button"
+          className={`${s.iconButton} ${s.close}`}
+          onClick={dismiss}
+          aria-label="Fermer les actions de sélection"
+        >
+          <X size={15} />
         </button>
       </div>
+      {more && (
+        <div
+          id={extraId}
+          className={s.extra}
+          role="group"
+          aria-label="Autres actions de sélection"
+        >
+          <button
+            type="button"
+            data-action="grammar"
+            onClick={() => setHelpAction("grammar")}
+          >
+            <ScanText size={15} />
+            Grammaire
+          </button>
+          <button type="button" data-action="copy" onClick={copy}>
+            <Copy size={14} />
+            Copier
+          </button>
+          {!selection.insideTutor && (
+            <Link
+              href="/tutor"
+              onClick={() => {
+                localStorage.setItem(
+                  "frenchprep:tutor-draft",
+                  `Explique ce passage : « ${selection.text} »`,
+                );
+                dismiss();
+              }}
+            >
+              <ExternalLink size={14} />
+              Tuteur complet
+            </Link>
+          )}
+        </div>
+      )}
       {translation && (
-        <div className="selection-quick-translation" role="status">
+        <div
+          className={`selection-quick-translation ${s.translation}`}
+          role="status"
+        >
           <span>Traduction rapide</span>
           <p>{translation}</p>
         </div>
+      )}
+      {helpAction && (
+        <LearningHelpPanel
+          key={`${selection.id}:${helpAction}`}
+          request={{
+            action: helpAction,
+            text: selection.text,
+            context: selection.context,
+            provider,
+          }}
+          ready={ready}
+          anchor={popoverRef.current}
+          onClose={() => setHelpAction(null)}
+        />
       )}
     </div>,
     selection.host,

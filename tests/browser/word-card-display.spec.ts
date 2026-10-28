@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/ai/queue", (route) =>
     route.fulfill({
@@ -122,7 +122,8 @@ test("expanded tabs use the available width and adapt their columns", async ({
         .locator("article");
       const first = await examples.nth(0).boundingBox();
       const second = await examples.nth(1).boundingBox();
-      expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+      expect(second!.x).toBeCloseTo(first!.x, 0);
+      expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height - 1);
       await dialog
         .getByRole("button", { name: "Réduire la fiche", exact: true })
         .click();

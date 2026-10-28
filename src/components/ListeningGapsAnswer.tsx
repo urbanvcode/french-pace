@@ -15,12 +15,14 @@ export default function ListeningGapsAnswer({
   value,
   onChange,
   disabled,
+  writingAssistance,
 }: {
   question: InteractiveQuestion;
   correction?: InteractiveQuestion;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  writingAssistance?: import("./PracticeRunner").PracticeWritingAssistance;
 }) {
   const accentScope = useRef<HTMLDivElement>(null);
   const responses = parseConversationAnswer(value);
@@ -89,6 +91,9 @@ export default function ListeningGapsAnswer({
       </div>
       {!disabled && (
         <AccentKeyboard
+          revealOnFocus={writingAssistance?.focusOnly}
+          suggestionsKey={writingAssistance?.key}
+          suggestionContext={writingAssistance?.context}
           scope={accentScope}
           onInsert={(answer, field) => {
             const id = field.dataset.blankId;

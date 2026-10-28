@@ -5,7 +5,6 @@ import {
   Square,
   Volume2,
   Mic,
-  Loader2,
   Sparkles,
   X,
   Target,
@@ -26,6 +25,9 @@ import {
   AudioSettings,
 } from "@/lib/audioSettings";
 
+import VoiceOrb from "./VoiceOrb";
+import styles from "./GlobalAudioControl.module.css";
+
 export default function GlobalAudioControl() {
   const [settings, setSettings] = useState<AudioSettings>(() =>
     getAudioSettings(),
@@ -36,7 +38,9 @@ export default function GlobalAudioControl() {
   const [paused, setPaused] = useState(false);
   const [playText, setPlayText] = useState("");
   const [ttsModelName, setTtsModelName] = useState<string | null>(null);
-  const [ttsFallbackMessage, setTtsFallbackMessage] = useState<string | null>(null);
+  const [ttsFallbackMessage, setTtsFallbackMessage] = useState<string | null>(
+    null,
+  );
 
   // Recording & Analysis state
   const [recording, setRecording] = useState(false);
@@ -105,12 +109,12 @@ export default function GlobalAudioControl() {
   if (recording) {
     return (
       <aside
-        className="global-audio-pill global-audio-recording"
+        className={`global-audio-pill ${styles.player} ${styles.recording}`}
         role="status"
         aria-live="polite"
         aria-label="Enregistrement vocal en cours"
       >
-        <div className="global-audio-pulse-dot" />
+        <VoiceOrb />
         <div className="global-audio-info">
           <div className="global-audio-title-row">
             <Mic size={14} className="global-audio-icon" />
@@ -121,9 +125,7 @@ export default function GlobalAudioControl() {
               </span>
             )}
           </div>
-          <small className="global-audio-subtitle">
-            Microphone actif • Cliquez pour terminer
-          </small>
+          <small className="global-audio-subtitle">Je vous écoute…</small>
         </div>
         <button
           type="button"
@@ -142,16 +144,12 @@ export default function GlobalAudioControl() {
   if (analyzing) {
     return (
       <aside
-        className="global-audio-pill global-audio-analyzing"
+        className={`global-audio-pill ${styles.player}`}
         role="status"
         aria-live="polite"
         aria-label="Analyse vocale en cours"
       >
-        <Loader2
-          size={14}
-          className="spin"
-          style={{ color: "#a5b4fc", flexShrink: 0 }}
-        />
+        <VoiceOrb />
         <div className="global-audio-info">
           <div className="global-audio-title-row">
             <Sparkles
@@ -167,7 +165,7 @@ export default function GlobalAudioControl() {
             )}
           </div>
           <small className="global-audio-subtitle">
-            Inférence IA (RTX 5090) • Cliquez pour annuler
+            Transcription de votre voix…
           </small>
         </div>
         <button
@@ -175,11 +173,6 @@ export default function GlobalAudioControl() {
           onClick={cancelVoiceAnalysis}
           className="global-audio-action-btn"
           title="Annuler l'analyse vocale"
-          style={{
-            background: "rgba(239, 68, 68, 0.25)",
-            borderColor: "rgba(239, 68, 68, 0.45)",
-            color: "#fca5a5",
-          }}
         >
           <X size={12} />
           <span>Annuler</span>
@@ -191,23 +184,24 @@ export default function GlobalAudioControl() {
   // Mode 3: Playback Mode Active
   return (
     <aside
-      className="global-audio-pill global-audio-playing"
+      className={`global-audio-pill ${styles.player}`}
       role="status"
       aria-live="polite"
       aria-label={paused ? "Lecture audio en pause" : "Lecture audio en cours"}
     >
-      <div className={`global-audio-wave-anim${paused ? " paused" : ""}`}>
-        <span />
-        <span />
-        <span />
-      </div>
+      <VoiceOrb paused={paused} />
       <div className="global-audio-info">
         <div className="global-audio-title-row">
           <Volume2 size={14} className="global-audio-icon" />
-          <span className="global-audio-title">Synthèse vocale</span>
-          {(settings.showModelBadge !== false || ttsFallbackMessage) && ttsModelName && (
-            <span className="global-audio-badge tts-badge">{ttsModelName}</span>
-          )}
+          <span className="global-audio-title">
+            {paused ? "Lecture en pause" : "Lecture à voix haute"}
+          </span>
+          {(settings.showModelBadge !== false || ttsFallbackMessage) &&
+            ttsModelName && (
+              <span className="global-audio-badge tts-badge">
+                {ttsModelName}
+              </span>
+            )}
         </div>
         {playText && (
           <small className="global-audio-snippet" title={playText}>
@@ -220,7 +214,7 @@ export default function GlobalAudioControl() {
           </small>
         )}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+      <div className={styles.controls}>
         <button
           type="button"
           onClick={paused ? resumeFrenchAudio : pauseFrenchAudio}
@@ -251,17 +245,7 @@ export default function GlobalAudioControl() {
               ? "Désactiver le karaoké"
               : "Activer le karaoké"
           }
-          style={{
-            background:
-              settings.karaokeEnabled !== false
-                ? "rgba(37, 99, 235, 0.25)"
-                : "transparent",
-            borderColor:
-              settings.karaokeEnabled !== false
-                ? "rgba(96, 165, 250, 0.45)"
-                : "rgba(255, 255, 255, 0.2)",
-            color: settings.karaokeEnabled !== false ? "#93c5fd" : "#94a3b8",
-          }}
+          aria-pressed={settings.karaokeEnabled !== false}
           aria-label={
             settings.karaokeEnabled !== false
               ? "Désactiver le karaoké"

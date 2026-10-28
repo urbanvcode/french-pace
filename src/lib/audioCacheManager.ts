@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { readFile, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { dataPath } from "@/lib/runtime-paths";
 
 export type CacheTier = "vocab" | "dynamic";
 
@@ -17,7 +18,7 @@ export interface CacheStats {
   byEngine: Record<string, { bytes: number; files: number }>;
 }
 
-const ROOT_TTS_DIR = path.join(process.cwd(), "data", "audio", "tts");
+const ROOT_TTS_DIR = dataPath("audio", "tts");
 const VOCAB_DIR = path.join(ROOT_TTS_DIR, "vocab");
 const DYNAMIC_DIR = path.join(ROOT_TTS_DIR, "dynamic");
 const TEMP_DIR = path.join(ROOT_TTS_DIR, "temp");

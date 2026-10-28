@@ -1,4 +1,22 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { db } from "../../src/lib/db";
+
+// Pagination needs more than one page (36) of saved words in the empty test database.
+const prefix = `zz-pagination-${Date.now()}`;
+test.beforeAll(async () => {
+  await db.vocabularyItem.createMany({
+    data: Array.from({ length: 80 }, (_, i) => ({
+      french: `${prefix}-${i}`,
+      english: `word ${i}`,
+      partOfSpeech: "nom",
+      saved: true,
+      normalizedKey: `${prefix}-${i}`,
+    })),
+  });
+});
+test.afterAll(async () => {
+  await db.vocabularyItem.deleteMany({ where: { french: { startsWith: prefix } } });
+});
 
 test("dictionary pagination is centered and compact at the top and bottom", async ({
   page,

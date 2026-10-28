@@ -45,8 +45,9 @@ import {
   labPhraseDirection,
   labSpeechUnits,
 } from "../audio-lab-phrasing";
+import { dataPath } from "@/lib/runtime-paths";
 
-export const audioLabDirectory = path.join(process.cwd(), "data/audio/lab");
+export const audioLabDirectory = dataPath("audio", "lab");
 const execute = promisify(execFile);
 const uuid = z.string().uuid();
 type Options = {

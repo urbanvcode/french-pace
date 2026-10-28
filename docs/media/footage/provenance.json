@@ -1,0 +1,55 @@
+{
+  "provider": "Higgsfield",
+  "model": "kling4_0",
+  "date": "2026-10-24",
+  "approvedBudgetCredits": 100,
+  "totalChargedCredits": 50,
+  "remainingBudgetCredits": 50,
+  "initialBalance": 434.5,
+  "balanceAfter": 384.5,
+  "requestedSettings": {
+    "resolution": "1080p",
+    "aspectRatio": "16:9",
+    "secondsPerTake": 5
+  },
+  "takes": [
+    {
+      "jobId": "8fe756f6-a6a9-4185-b40c-fe0f59e216fe",
+      "file": "opening.mp4",
+      "credits": 10,
+      "selected": true
+    },
+    {
+      "jobId": "897f1d1b-2968-4145-84a7-688275b4d160",
+      "file": "listening.mp4",
+      "credits": 10,
+      "selected": true,
+      "purpose": "listening",
+      "prompt": "One continuous five-second cinematic macro-to-medium shot of premium unbranded over-ear headphones resting beside a blank cream notebook on an oak desk, warm late-afternoon window light and cool navy shadows, shallow depth of field, clean realistic materials. Camera travels smoothly in a low 35-centimetre arc past the ear cup and gently rises, creating clear natural parallax and a continuous focus pull. An airy curtain moves subtly in the background. Restrained premium software commercial. No people, no hands, no text, no letters, no numbers, no labels, no logos, no watermarks. No cuts, no flicker, no object transformations."
+    },
+    {
+      "jobId": "e542035e-18bc-4454-a069-17bf97bf035e",
+      "file": null,
+      "credits": 10,
+      "selected": false,
+      "purpose": "paper",
+      "prompt": "One continuous five-second premium abstract product-film transition in a deep matte navy studio. Three thin ivory paper ribbons float gracefully in a single flowing diagonal arc from lower left to upper right, gently bending as the camera moves through and around them. Warm amber rim light and soft cool fill, realistic paper texture, subtle depth of field, elegant spacious composition, physically coherent motion. At the end the ribbons leave the center clear. No writing, no text, no letters, no symbols, no numbers, no logos, no watermark, no hard cuts, no flashing, no kaleidoscope. Smooth clearly visible motion with stable shapes."
+    },
+    {
+      "jobId": "b59929d0-fd20-4ac7-be9e-17a0165e7c8d",
+      "file": "closing.mp4",
+      "credits": 10,
+      "selected": true,
+      "purpose": "closing",
+      "prompt": "One continuous five-second premium cinematic software-commercial closing shot. A slim unbranded laptop sits centered on a tidy oak desk beside a tall window, small ceramic cup on the left, closed plain cream notebook on the right. Laptop display is a completely plain matte dark navy rectangle with no interface and no reflection. Begin in a close front three-quarter view of the laptop and smoothly dolly backward and slightly rise, revealing the calm warm sunlit study space with strong foreground and background parallax. Gentle moving curtain, realistic objects that keep their shape, warm amber sunlight and soft navy shadows, clean sharp lens. No people, no hands, no text, no letters, no numbers, no logos, no watermarks. No cuts, no flicker."
+    },
+    {
+      "jobId": "26bc8ee5-10f8-43ef-a4b1-46f10385e864",
+      "file": "paper.mp4",
+      "credits": 10,
+      "selected": true,
+      "purpose": "paper-alt",
+      "prompt": "One continuous five-second cinematic abstract transition for an elegant learning product film. A single broad ivory sheet of paper curves through a matte midnight navy space like a gentle wave, rotating slowly as the camera glides forward beside its surface. An amber grazing light reveals delicate realistic paper texture and soft shadow; thin bright edge with cool navy fill. The broad paper briefly passes close to the lens and clears to dark navy. Beautiful controlled motion, stable paper geometry, clean spacious composition, no particles. Absolutely blank paper: no text, no letters, no symbols, no numbers, no logos, no watermarks. No cuts, no flashing, no glitch."
+    }
+  ]
+}

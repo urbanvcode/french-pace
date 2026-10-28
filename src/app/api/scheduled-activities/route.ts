@@ -22,7 +22,11 @@ export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     if (params.get("progress")) {
-      const requestId = z.string().uuid().parse(params.get("progress"));
+      // Background preparations use "prep-<uuid>"; a learner may open one mid-preparation.
+      const requestId = z
+        .string()
+        .regex(/^(?:prep-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+        .parse(params.get("progress"));
       return Response.json({ preparation: await activityGenerationProgress(requestId) }, { headers: { "Cache-Control": "no-store" } });
     }
     if (params.get("attempt"))

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { createHash } from "node:crypto";
 import {
   listeningActivity,
@@ -338,11 +338,14 @@ test("new activities stay silent and persona-free until explicit audio generatio
   expect(calls).toEqual(["quote", "generate"]);
   expect(state.requests).toHaveLength(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 test("saved ElevenLabs versions switch and survive refresh without any generation request", async ({
   page,
@@ -438,11 +441,14 @@ test("deleting a selected take selects a retained recording without generating s
     path: info.outputPath("compact-history-mobile.png"),
     fullPage: true,
   });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 
 test("unpaid refinements survive refresh and reopen with their saved estimate and credit balance", async ({
@@ -544,11 +550,14 @@ test("unpaid refinements survive refresh and reopen with their saved estimate an
   await panel.screenshot({
     path: info.outputPath("refinement-ready-mobile.png"),
   });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   expect(
     await page.evaluate(() =>
       localStorage.getItem("frenchprep:audio-version:player-test"),

@@ -230,7 +230,12 @@ export default async function GrammarLesson({
     >
       <GrammarViewTracker lessonId={id} />
       <Link
-        href="/grammar#lecons-enregistrees"
+        href={`/grammar?create=1&topic=${encodeURIComponent(unit.titleFrench)}&level=${unit.level}`}
+      >
+        Recréer cette leçon au nouveau format
+      </Link>
+      <Link
+        href="/grammar"
         className="grammar-v3-back app-tooltip-trigger"
         aria-label="Toutes les leçons"
         data-tooltip="Toutes les leçons"
@@ -648,7 +653,7 @@ export default async function GrammarLesson({
 
         <GrammarPracticeStudio
           key={`${id}-${search.practiceFocus || ""}-${search.stage || ""}`}
-          initialFocus={search.practiceFocus?.slice(0,600)}
+          initialFocus={search.practiceFocus?.slice(0, 600)}
           initialStage={search.stage}
           lessonId={id}
           level={unit.level}

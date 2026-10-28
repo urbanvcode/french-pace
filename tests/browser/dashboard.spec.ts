@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 
 test("homepage keeps the programme and review actionable at desktop and mobile sizes", async ({
@@ -31,11 +31,14 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
     await expect(review).toHaveAttribute("href", "/flashcards?mode=vocabulary");
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    expect(
-      await page.evaluate(
+    // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
-    ).toBe(true);
+    )
+    .toBe(true);
     for (const link of await home.getByRole("link").all()) {
       const box = await link.boundingBox();
       if (box) expect(box.x + box.width).toBeLessThanOrEqual(width + 1);

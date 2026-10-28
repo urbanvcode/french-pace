@@ -112,6 +112,22 @@ test("local CLI adapters extract final JSON and reject failed turns", () => {
   assert.throws(() =>
     extractCliResponse("codex-cli", '{"type":"turn.failed"}'),
   );
+  // A reconnect notice followed by a completed turn keeps the answer.
+  assert.equal(
+    extractCliResponse(
+      "codex-cli",
+      '{"type":"error","message":"Reconnecting... 1/5"}\n{"type":"item.completed","item":{"type":"agent_message","text":"done"}}\n{"type":"turn.completed"}',
+    ),
+    "done",
+  );
+  assert.throws(
+    () =>
+      extractCliResponse(
+        "codex-cli",
+        '{"type":"error","message":"stream disconnected before completion"}',
+      ),
+    /stream disconnected/,
+  );
   assert.ok(cliArgs("codex-cli").includes("read-only"));
   assert.ok(cliArgs("codex-cli").includes("shell_tool"));
 });

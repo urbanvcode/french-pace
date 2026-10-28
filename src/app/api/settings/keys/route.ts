@@ -4,6 +4,7 @@ import { z } from "zod";
 import { failure, jsonBody } from "@/lib/http";
 import { editLocalEnvironment, localApiKey } from "@/lib/server/local-api-keys";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
+import { localEnvPath } from "@/lib/runtime-paths";
 
 const providers = {
   gemini: ["GEMINI_API_KEY", "GEMINI_MODEL"],
@@ -13,7 +14,7 @@ const providers = {
   elevenlabs: ["ELEVENLABS_API_KEY", "ELEVENLABS_MODEL"],
 } as const;
 type Provider = keyof typeof providers;
-const envFile = path.join(process.cwd(), ".env.local");
+const envFile = localEnvPath();
 
 async function currentText() {
   try {

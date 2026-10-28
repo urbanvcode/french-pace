@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import GenerationSparkles from "@/components/GenerationSparkles";
 import styles from "./GenerationProgress.module.css";
 
 export default function GenerationProgress({
@@ -42,11 +43,7 @@ export default function GenerationProgress({
     >
       <div className={styles.heading} role="status" aria-live="polite">
         {busy ? (
-          <LoaderCircle
-            size={20}
-            className={styles.spinner}
-            aria-hidden="true"
-          />
+          <GenerationSparkles variant="task" />
         ) : ready ? (
           <CheckCircle2 size={20} aria-hidden="true" />
         ) : null}

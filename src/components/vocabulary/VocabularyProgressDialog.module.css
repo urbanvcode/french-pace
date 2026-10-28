@@ -16,23 +16,23 @@
 .dialog::backdrop {
   background: rgb(20 30 40 / 35%);
 }
-.dialog header {
+.dialog > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
 }
-.dialog header span {
+.dialog > header > div > span {
   font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--muted);
 }
-.dialog h2 {
+.dialog > header h2 {
   margin: 5px 0 0;
   font-size: 20px;
 }
-.dialog header button {
+.dialog > header > button {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -55,7 +55,7 @@
   line-height: 1.6;
   color: var(--danger, #b42318);
 }
-.dialog footer {
+.dialog > footer {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;

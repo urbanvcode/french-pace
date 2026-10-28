@@ -3,8 +3,9 @@ import { unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { transcribeWithWorker } from "@/lib/server/asrWorker";
+import { dataPath } from "@/lib/runtime-paths";
 
-const tempDir = path.join(process.cwd(), "data", "audio", "tts", "temp");
+const tempDir = dataPath("audio", "tts", "temp");
 
 export async function POST(req: Request) {
   let tempAudioPath: string | null = null;

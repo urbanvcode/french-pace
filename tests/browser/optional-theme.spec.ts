@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("themes are opt-in and disabling them removes the topic from generation", async ({
   page,

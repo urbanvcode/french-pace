@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { calculateStudyStreak } from "@/lib/schedule/streak";
 import ScheduleView from "@/components/schedule/ScheduleView";
+import "./workspace.css";
 export const dynamic = "force-dynamic";
 export default async function SchedulePage() {
   const schedules = await db.studySchedule.findMany({

@@ -1,0 +1,259 @@
+.panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 18px 50px #14231c24,
+    0 2px 8px #14231c08;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  animation: helpOpen 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: left 25%;
+}
+.panel[data-side="left"] {
+  transform-origin: right 25%;
+}
+.panel[data-side="overlay"] {
+  transform-origin: center;
+}
+:is(.panel, .inlineCard) .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 17px 13px;
+  border-bottom: 1px solid var(--line);
+}
+:is(.panel, .inlineCard) .header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+:is(.panel, .inlineCard) .header h2 svg {
+  color: var(--violet);
+  flex-shrink: 0;
+}
+.panel[data-action="context"] .header h2 svg {
+  color: var(--green);
+}
+.panel[data-action="examples"] .header h2 svg {
+  color: #b47e91;
+}
+.panel[data-action="translate"] .header h2 svg {
+  color: #ae8543;
+}
+:is(.panel, .inlineCard) .header button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+:is(.panel, .inlineCard) .header button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
+}
+:is(.panel, .inlineCard) .content {
+  padding: 16px 18px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+}
+:is(.panel, .inlineCard) .content p {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+:is(.panel, .inlineCard) .source {
+  padding: 0;
+  margin: 0 0 15px;
+  border: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+:is(.panel, .inlineCard) .sourceDetails {
+  margin-bottom: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .sourceDetails summary {
+  cursor: pointer;
+  line-height: 1.5;
+}
+:is(.panel, .inlineCard) .sourceDetails summary > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+}
+:is(.panel, .inlineCard) .sourceDetails .source {
+  margin-top: 10px;
+}
+:is(.panel, .inlineCard) .construction {
+  margin: 0 0 5px;
+  font-family: var(--serif);
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+:is(.panel, .inlineCard) .content .role {
+  color: var(--muted);
+  font-size: 11px;
+}
+:is(.panel, .inlineCard) .content .lead {
+  font-size: 14px;
+}
+:is(.panel, .inlineCard) .content .simple {
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+:is(.panel, .inlineCard) .english {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+:is(.panel, .inlineCard) .english > span,
+:is(.panel, .inlineCard) .example > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+:is(.panel, .inlineCard) .english p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .examples {
+  display: grid;
+  gap: 14px;
+}
+:is(.panel, .inlineCard) .example {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+:is(.panel, .inlineCard) .examples .example:first-child {
+  padding-top: 0;
+  border: 0;
+}
+:is(.panel, .inlineCard) .example p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+:is(.panel, .inlineCard) .example .targetWord {
+  font-weight: 750;
+  color: var(--ink);
+}
+:is(.panel, .inlineCard) .example p[lang="en"] {
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .example small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+:is(.panel, .inlineCard) .points {
+  display: grid;
+  gap: 12px;
+}
+:is(.panel, .inlineCard) .points article {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+:is(.panel, .inlineCard) .points article > svg {
+  color: var(--violet);
+  flex-shrink: 0;
+}
+:is(.panel, .inlineCard) .points strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+:is(.panel, .inlineCard) .points p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .saved {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 13px;
+  margin-top: 15px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+:is(.panel, .inlineCard) .loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .error {
+  padding: 16px 18px;
+  font-size: 12px;
+}
+:is(.panel, .inlineCard) .error p {
+  margin: 0 0 10px;
+}
+:is(.panel, .inlineCard) .error button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.inlineCard {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+@keyframes helpOpen {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

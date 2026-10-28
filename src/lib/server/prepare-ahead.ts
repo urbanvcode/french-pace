@@ -1,0 +1,97 @@
+import { randomUUID } from "node:crypto";
+import { db } from "@/lib/db";
+import type { Provider } from "@/lib/ai/client";
+import { activitiesFor, localDate } from "@/lib/schedule/planner";
+import { supportsScheduledPractice } from "@/lib/schedule/activity-launch";
+import {
+  generateActivityAttempt,
+  isPreparedRequest,
+  PREPARED_REQUEST_PREFIX,
+} from "./scheduled-activities";
+
+/** Failed background preparations allowed per activity before leaving it to the learner. */
+const MAX_PREPARATION_FAILURES = 2;
+/** Only the current study day is prepared ahead, so background work never crowds the AI queue. */
+const DAYS_AHEAD = 1;
+
+let running: Promise<PreparationReport> | null = null;
+
+export type PreparationReport = {
+  prepared: string[];
+  skipped: string[];
+  failed: { activityId: string; error: string }[];
+};
+
+/**
+ * Activities of the active course's next study days that have no usable
+ * content yet. An activity is ready once any attempt holds generated content
+ * or is being generated; failed background attempts count towards the retry cap.
+ */
+export async function activitiesToPrepare(today = localDate()) {
+  const schedule = await db.studySchedule.findFirst({
+    where: { active: true },
+    orderBy: { createdAt: "desc" },
+    include: {
+      days: { where: { dateKey: { gte: today }, isRestDay: false }, orderBy: { dateKey: "asc" } },
+    },
+  });
+  if (!schedule) return { scheduleId: null, activityIds: [] as string[] };
+  const days = schedule.days.slice(0, DAYS_AHEAD);
+  const candidates = days.flatMap((day) =>
+    activitiesFor(day).filter((a) => !a.checked && supportsScheduledPractice(a)),
+  );
+  const attempts = await db.scheduledActivityAttempt.findMany({
+    where: { scheduleId: schedule.id, activityId: { in: candidates.map((a) => a.id) } },
+    select: { activityId: true, status: true, generatedJson: true, requestId: true },
+  });
+  const activityIds = candidates
+    .filter((activity) => {
+      const own = attempts.filter((a) => a.activityId === activity.id);
+      const usable = own.some(
+        (a) => a.generatedJson || ["pending", "generating", "evaluating"].includes(a.status),
+      );
+      const preparedFailures = own.filter(
+        (a) => a.status === "failed" && isPreparedRequest(a.requestId),
+      ).length;
+      return !usable && preparedFailures < MAX_PREPARATION_FAILURES;
+    })
+    .map((a) => a.id);
+  return { scheduleId: schedule.id, activityIds };
+}
+
+/**
+ * Prepares upcoming activities one at a time so a learner opening them finds
+ * content immediately. Only one run exists at a time; later calls join it.
+ */
+export function prepareUpcomingActivities(
+  provider: Provider,
+  generator?: Parameters<typeof generateActivityAttempt>[1],
+): Promise<PreparationReport> {
+  if (provider === "manual")
+    return Promise.resolve({ prepared: [], skipped: [], failed: [] });
+  running ??= (async () => {
+    const report: PreparationReport = { prepared: [], skipped: [], failed: [] };
+    try {
+      const { scheduleId, activityIds } = await activitiesToPrepare();
+      if (!scheduleId) return report;
+      for (const activityId of activityIds) {
+        try {
+          await generateActivityAttempt(
+            { scheduleId, activityId, requestId: `${PREPARED_REQUEST_PREFIX}${randomUUID()}`, provider },
+            generator,
+          );
+          report.prepared.push(activityId);
+        } catch (error) {
+          report.failed.push({
+            activityId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      return report;
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}

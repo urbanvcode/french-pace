@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { db } from "../../src/lib/db";
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/ai/queue", (route) =>
@@ -15,6 +16,12 @@ test.beforeEach(async ({ page }) => {
 test("saved-word restoration can miss the cache without generating or exporting a prompt", async ({
   request,
 }) => {
+  // The isolated database starts empty; the lookup needs its lesson.
+  await db.lesson.upsert({
+    where: { id: "sample-city" },
+    update: {},
+    create: { id: "sample-city", title: "Sample city", sourceType: "text", rawText: "Depuis septembre, une petite ville québécoise expérimente la gratuité des autobus le samedi." },
+  });
   const response = await request.post("/api/lookup", {
     data: {
       lessonId: "sample-city",

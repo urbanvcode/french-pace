@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { card } from "../fixtures/vocabulary-card";
 import { wordDetailsSchema } from "../../src/lib/vocabulary";
@@ -141,17 +141,18 @@ test("family browsing keeps the original tile and only an explicit save adds the
     r.fulfill({ json: [{ id: "manual", configured: true }] }),
   );
   await page.goto(`/vocabulary?mode=daily&set=${set.id}`);
+  // Noun tiles show the article ("une …").
   const tile = page
     .locator(".word-tile")
-    .filter({ has: page.getByRole("heading", { name, exact: true }) });
+    .filter({ has: page.getByRole("heading", { name: new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${name}$`) }) });
   await tile.click();
   const dialog = page
     .getByRole("dialog")
     .filter({ has: page.locator(".lexical-head") });
   await dialog
-    .getByRole("button", { name: `${child.french} nom`, exact: true })
+    .getByRole("button", { name: new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${child.french} nom$`) })
     .click();
-  await expect(tile.locator("h2")).toHaveText(name);
+  await expect(tile.locator("h2")).toHaveText(new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${name}$`));
   await expect(
     dialog.getByRole("button", { name: "Enregistrer ce mot", exact: true }),
   ).toBeVisible();
@@ -189,7 +190,7 @@ test("family browsing keeps the original tile and only an explicit save adds the
   await page.reload();
   await tile.click();
   await dialog
-    .getByRole("button", { name: `${child.french} nom`, exact: true })
+    .getByRole("button", { name: new RegExp(`^(?:(?:un|une|le|la|les|des) |l’)?${child.french} nom$`) })
     .click();
   await expect(
     dialog.getByRole("button", { name: "Enregistrer ce mot", exact: true }),
@@ -392,7 +393,7 @@ test("automatic invalid updates retry once, continue, skip deleted/current cards
   expect(final.ready).toBe(true);
 });
 
-test("explicit family saving reuses article/case variants and rejects a conflicting sense", async ({
+test("explicit family saving reuses article/case variants and rejects a conflicting word class", async ({
   request,
 }) => {
   const name = `${prefix}-canonical`;
@@ -403,13 +404,14 @@ test("explicit family saving reuses article/case variants and rejects a conflict
   expect(first.ok(), await first.text()).toBe(true);
   expect((await first.json()).word.id).toBe(existing.id);
   const conflict = await request.post("/api/vocabulary/family/save", {
-    data: { details: { ...card(name), english: "An unrelated meaning" } },
+    // A different word class is a different entry: refuse rather than merge.
+    data: { details: { ...card(name), partOfSpeech: "verbe", english: "An unrelated meaning" } },
   });
   expect(conflict.ok()).toBe(false);
   expect(await db.vocabularyItem.count({ where: { id: existing.id } })).toBe(1);
 });
 
-test("dictionary update modal resumes after reload and accepts the manual exchange", async ({
+test("dictionary update modal resumes a paused update after reload and completes it", async ({
   page,
 }) => {
   const word = await saved(`${prefix}-modal`);
@@ -420,20 +422,20 @@ test("dictionary update modal resumes after reload and accepts the manual exchan
       questionsJson: JSON.stringify([
         { id: word.id, label: word.french, state: "pending" },
       ]),
-      metaJson: JSON.stringify({
-        mode: "update",
-        cursor: 0,
-        provider: "manual",
-      }),
+      metaJson: JSON.stringify({ mode: "update", cursor: 0 }),
     },
   });
   jobs.push(draft.id);
-  await page.route("**/api/providers", (route) =>
-    route.fulfill({ json: [{ id: "manual", configured: true }] }),
-  );
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "manual"),
-  );
+  // Card generation is automatic; stand in for the provider's step.
+  const advanced: string[] = [];
+  await page.route("**/api/vocabulary/updates*", async (route) => {
+    const body = route.request().method() === "POST" ? route.request().postDataJSON() : null;
+    if (body?.action !== "advance") return route.continue();
+    advanced.push(body.jobId);
+    return route.fulfill({
+      json: { jobId: draft.id, ready: true, status: "completed", completed: 1, skipped: 0, failed: 0, total: 1 },
+    });
+  });
   await page.goto("/vocabulary");
   await page
     .getByRole("button", { name: "Actualiser les fiches", exact: true })
@@ -442,26 +444,22 @@ test("dictionary update modal resumes after reload and accepts the manual exchan
   await expect(
     modal.getByText("Prête à reprendre", { exact: true }),
   ).toBeVisible();
-  await modal.getByRole("button", { name: "Reprendre", exact: true }).click();
-  await expect(modal.getByLabel("Réponse de l’IA")).toBeVisible();
   await page.reload();
   await page
     .getByRole("button", { name: "Actualiser les fiches", exact: true })
     .click();
   modal = page.getByRole("dialog");
+  await expect(
+    modal.getByText("Prête à reprendre", { exact: true }),
+  ).toBeVisible();
   await modal.getByRole("button", { name: "Reprendre", exact: true }).click();
-  await modal
-    .getByLabel("Réponse de l’IA")
-    .fill(JSON.stringify(card(word.french)));
-  await modal
-    .getByRole("button", { name: "Valider et continuer", exact: true })
-    .click();
   await expect(
     modal.getByText("Actualisation terminée", { exact: true }),
   ).toBeVisible();
   await expect(
     modal.getByText("1 / 1 · 1 actualisées · 0 ignorées · 0 en échec"),
   ).toBeVisible();
+  expect(advanced).toEqual([draft.id]);
 });
 
 test("search distinguishes the three saved family entries and their inflections", async ({
@@ -493,7 +491,10 @@ test("search distinguishes the three saved family entries and their inflections"
     .getByRole("button", { name: "Actualiser les fiches", exact: true })
     .locator("..");
   await expect(count).toContainText("fiches");
-  await expect(count.locator("svg")).toHaveCount(2);
+  // The row also holds the two random-word buttons; the refresh control keeps one icon.
+  await expect(
+    page.getByRole("button", { name: "Actualiser les fiches", exact: true }).locator("svg"),
+  ).toHaveCount(1);
   const shown = await db.vocabularyItem.findFirstOrThrow({
     where: { french: "encombrant", saved: true },
   });
@@ -692,7 +693,8 @@ test("prepared family content is reused when its saved root is refreshed later",
   const result = await advanceCardJob(draft.id, "gemini", undefined, generate);
   expect(result.completed).toBe(2);
   expect(result.ready).toBe(true);
-  expect(calls).toBe(2);
+  // The root's family preparation already holds b's card, so b needs no second call.
+  expect(calls).toBe(1);
   expect(
     (await db.vocabularyItem.findUniqueOrThrow({ where: { id: b.id } }))
       .cardContentVersion,

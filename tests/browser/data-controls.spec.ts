@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 test("section resets confirm scope and fit mobile without mutating live data", async ({
   page,
 }) => {
@@ -31,7 +31,7 @@ test("section resets confirm scope and fit mobile without mutating live data", a
     "\u00c9crit",
     "Oral",
     "Mes le\u00e7ons",
-    "R\u00e9vision du jour",
+    "Activités & révision",
     "Planifier",
     "Pr\u00e9f\u00e9rences et fichiers",
   ]);
@@ -78,11 +78,14 @@ test("section resets confirm scope and fit mobile without mutating live data", a
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await page.screenshot({
     path: "test-results/data-controls-mobile.png",
     fullPage: true,

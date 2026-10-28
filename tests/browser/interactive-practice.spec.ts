@@ -1,4 +1,24 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { db } from "../../src/lib/db";
+import { normalizeWord } from "../../src/lib/vocabulary";
+
+// The isolated database starts empty; word practice needs one saved word.
+let seededWordId = "";
+test.beforeAll(async () => {
+  const word = await db.vocabularyItem.create({
+    data: { french: "campagne", english: "countryside", partOfSpeech: "nom", saved: true, normalizedKey: normalizeWord("campagne") },
+  });
+  seededWordId = word.id;
+});
+// The seeded word has no full card; opening it must not start real AI completion.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/vocabulary/enrich", (route) =>
+    route.fulfill({ json: { reused: true } }),
+  );
+});
+test.afterAll(async () => {
+  if (seededWordId) await db.vocabularyItem.delete({ where: { id: seededWordId } }).catch(() => undefined);
+});
 
 test("word-card formats retain selections across families and alternate generated exercises", async ({
   page,
@@ -135,7 +155,7 @@ test("repeat practice confirms one phrase and French matching audio never select
   await page.route("**/api/vocabulary/audio?**", async (route) =>
     route.fulfill({ status: 503, body: "Mock audio unavailable" }),
   );
-  await page.goto("/flashcards");
+  await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
   await expect(page.locator(".revision-question-main .practice-audio-control")).toHaveCount(1);
   const confirm = page.getByRole("button", {
@@ -171,16 +191,20 @@ test("repeat practice confirms one phrase and French matching audio never select
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 
 test("revision sends the selected format and precise focus to its generator", async ({
   page,
 }) => {
+  let generated: { practiceFormat?: string; focus?: string } | undefined;
   await page.route("**/api/practice**", async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({
@@ -192,11 +216,10 @@ test("revision sends the selected format and precise focus to its generator", as
         },
       });
     const body = route.request().postDataJSON();
-    expect(body.practiceFormat).toBe("translation,matching");
-    expect(body.focus).toBe("négation avec jamais et plus");
-    return route.fulfill({ json: { prompt: "Prompt de pratique ciblée" } });
+    if (body.action === "startRevision") generated = body;
+    return route.fulfill({ status: 503, json: { error: "Génération simulée." } });
   });
-  await page.goto("/flashcards");
+  await page.goto("/flashcards?tab=revision");
   const formats = page.getByRole("group", {
     name: "Type de réponse",
     exact: true,
@@ -242,9 +265,8 @@ test("revision sends the selected format and precise focus to its generator", as
   await page
     .getByRole("button", { name: "Générer ma révision avec l’IA", exact: true })
     .click();
-  await expect(page.getByLabel("Exported AI prompt")).toHaveValue(
-    "Prompt de pratique ciblée",
-  );
+  await expect.poll(() => generated?.practiceFormat).toBe("translation,matching");
+  expect(generated?.focus).toBe("négation avec jamais et plus");
 });
 
 test("revision supports tile removal, typed and matched answers without modifying live data", async ({
@@ -324,7 +346,7 @@ test("revision supports tile removal, typed and matched answers without modifyin
     }
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/flashcards");
+  await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
   for (const token of ["je", "ne", "vivrai", "plus", "jamais", "ici"])
     await page
@@ -374,11 +396,14 @@ test("revision supports tile removal, typed and matched answers without modifyin
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await page
     .getByRole("button", { name: "Vérifier ma réponse", exact: true })
     .click();
@@ -411,7 +436,7 @@ test("word practice generates prompts for every interactive format with an exact
         focus: "négation avec jamais et plus",
       },
     });
-    expect(response.ok()).toBeTruthy();
+    expect(response.ok(), type + ": " + (await response.text()).slice(0, 300)).toBeTruthy();
     const { prompt } = await response.json();
     expect(prompt).toContain("campagne");
     expect(prompt).toContain("négation avec jamais et plus");
@@ -493,7 +518,7 @@ test("conversation gaps progress one at a time on both sides and can be revised"
     }
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/flashcards");
+  await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
   const verify = page.getByRole("button", {
     name: "Vérifier ma réponse",
@@ -519,11 +544,14 @@ test("conversation gaps progress one at a time on both sides and can be revised"
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await verify.click();
   await expect(page.getByText("Bonne réponse", { exact: true })).toBeVisible();
   await expect(
@@ -592,10 +620,10 @@ test("listening practice displays separate inline blanks and almost-correct feed
     };
     return route.fulfill({ json: { ok: true } });
   });
-  await page.goto("/flashcards");
+  await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: /^Écouter la phrase :/ }),
+    page.getByRole("button", { name: /^Écouter la phrase/ }),
   ).toBeVisible();
   const verify = page.getByRole("button", {
     name: "Vérifier ma réponse",
@@ -623,9 +651,12 @@ test("listening practice displays separate inline blanks and almost-correct feed
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });

@@ -12,7 +12,6 @@ import {
   parseConversationAnswer,
   type InteractiveQuestion,
 } from "@/lib/interactive-practice";
-
 import {
   useEffect,
   useRef,
@@ -28,6 +27,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  CircleHelp,
   Languages,
   Lightbulb,
   RotateCcw,
@@ -35,12 +35,14 @@ import {
 } from "lucide-react";
 import { post, ErrorMessage } from "./ui";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
+import runnerStyles from "./PracticeRunner.module.css";
+import QuizDiagnosis from "./QuizDiagnosis";
 import {
   englishPracticeMeaning,
-  questionTaskInstruction,
-  splitPracticePrompt,
+  practicePrompt,
+  quizPresentation,
 } from "@/lib/practice-presentation";
-type PublicQuestion = InteractiveQuestion & {
+export type PublicQuestion = InteractiveQuestion & {
   id: string;
   questionType?: string;
   question: string;
@@ -49,7 +51,11 @@ type PublicQuestion = InteractiveQuestion & {
   options: string[];
   optionsEnglish?: string[];
 };
-type Feedback = {
+export type Feedback = {
+  attemptId?: string;
+  questionRevision?: string;
+  attemptNumber?: number;
+  firstAttemptCorrect?: boolean;
   verdict?: "correct" | "partial" | "incorrect";
   correctionNote?: string;
   correctionWords?: string[];
@@ -65,7 +71,54 @@ type Feedback = {
   answered: number;
   total: number;
 };
-
+export type PracticeRunnerAdapter = {
+  serverOwned?: boolean;
+  labSession?: boolean;
+  saveProgress?: (
+    sessionId: string,
+    cursor: {
+      index: number;
+      responseText: string;
+      choice: number | null;
+      finished: boolean;
+      draft: boolean;
+      attemptCount?: number;
+    },
+  ) => Promise<unknown>;
+  diagnosisContext?: { studioLessonId: string; format: string };
+  storageKey: string;
+  start: () => Promise<{
+    id: string;
+    questions: PublicQuestion[];
+    restored?: {
+      recorded: Record<
+        string,
+        { choice: number; responseText?: string; feedback: Feedback }
+      >;
+      attempts: Record<
+        string,
+        { choice: number; responseText?: string; feedback: Feedback }[]
+      >;
+      index: number;
+      responseText: string;
+      choice: number | null;
+      feedback: Feedback | null;
+      finished: boolean;
+      updatedAt?: string;
+    };
+  }>;
+  answer: (input: {
+    sessionId: string;
+    questionId: string;
+    answer?: number;
+    responseText?: string;
+  }) => Promise<Feedback>;
+};
+export type PracticeWritingAssistance = {
+  key: string;
+  focusOnly?: boolean;
+  context?: import("@/lib/writing/activity-context").WritingActivityContext;
+};
 function submittedPracticeSentence(
   question: PublicQuestion,
   responseText: string,
@@ -101,13 +154,23 @@ function submittedPracticeSentence(
       .join("\n");
   }
   if (question.responseType === "text" && /_{2,}/u.test(question.question)) {
-    const sentence = splitPracticePrompt(question.question).sentence.replace(
+    const sentence = practicePrompt(question).sentence.replace(
       /(_{2,})\s+\([\p{L}’'-]+\)/u,
       "$1",
     );
     return sentence.replace(/_{2,}/g, responseText || "…");
   }
   if (question.responseType === "tiles") return responseText || undefined;
+  if (question.responseType === "matching") {
+    try {
+      const pairs = JSON.parse(responseText);
+      return Array.isArray(pairs)
+        ? pairs.map((pair) => `${pair.left} → ${pair.right}`).join(" · ")
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
   if (
     question.responseType === "choice" ||
     (!question.responseType && choice !== null)
@@ -116,7 +179,6 @@ function submittedPracticeSentence(
   if (question.responseType === "text") return responseText || undefined;
   return undefined;
 }
-
 function RunnerAction({
   iconOnly,
   label,
@@ -135,22 +197,31 @@ function RunnerAction({
     <button {...props}>{label}</button>
   );
 }
-
 export default function PracticeRunner({
   kind,
   reference,
   exerciseSetId,
   label = "Commencer le quiz",
   autoStart = false,
+  adapter,
+  writingAssistance,
 }: {
   kind: "vocabulary" | "grammar";
   reference?: string;
   exerciseSetId?: string;
   label?: string;
   autoStart?: boolean;
+  adapter?: PracticeRunnerAdapter;
+  writingAssistance?: PracticeWritingAssistance;
 }) {
   const router = useRouter();
   const [responseText, setResponseText] = useState("");
+  const [attempts, setAttempts] = useState<
+    Record<
+      string,
+      { choice: number; responseText?: string; feedback: Feedback }[]
+    >
+  >({});
   const [session, setSession] = useState<{
       id: string;
       questions: PublicQuestion[];
@@ -168,7 +239,9 @@ export default function PracticeRunner({
     [error, setError] = useState(""),
     [finished, setFinished] = useState(false),
     [showEnglish, setShowEnglish] = useState(false);
-  const storageKey = `frenchprep.quiz.v1:${kind}:${reference || ""}:${exerciseSetId || ""}`;
+  const storageKey =
+    adapter?.storageKey ||
+    `frenchprep.quiz.v1:${kind}:${reference || ""}:${exerciseSetId || ""}`;
   const [loadedKey, setLoadedKey] = useState("");
   const startedAutomatically = useRef(false);
   useEffect(() => {
@@ -189,10 +262,12 @@ export default function PracticeRunner({
     setChoice(null);
     setFeedback(null);
     setRecorded({});
+    setAttempts({});
     setFinished(false);
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
       if (
+        !adapter?.serverOwned &&
         saved?.session?.id &&
         Array.isArray(saved.session.questions) &&
         Number.isInteger(saved.index) &&
@@ -200,25 +275,50 @@ export default function PracticeRunner({
         saved.index < saved.session.questions.length
       ) {
         setSession(saved.session);
-        void fetch(
-          `/api/practice?quizSessionId=${encodeURIComponent(saved.session.id)}`,
-        )
-          .then(async (response) => {
-            if (!response.ok) return;
-            const fresh = await response.json();
-            if (fresh.id === saved.session.id && Array.isArray(fresh.questions))
-              setSession((current) =>
-                current && current.id === fresh.id
-                  ? { ...current, questions: fresh.questions }
-                  : current,
-              );
-          })
-          .catch(() => {});
+        if (!adapter)
+          void fetch(
+            `/api/practice?quizSessionId=${encodeURIComponent(saved.session.id)}`,
+          )
+            .then(async (response) => {
+              if (!response.ok) return;
+              const fresh = await response.json();
+              if (
+                fresh.id === saved.session.id &&
+                Array.isArray(fresh.questions)
+              )
+                setSession((current) =>
+                  current && current.id === fresh.id
+                    ? { ...current, questions: fresh.questions }
+                    : current,
+                );
+              if (fresh.id === saved.session.id && fresh.recorded) {
+                setRecorded(fresh.recorded);
+                if (saved.feedback) {
+                  const restored =
+                    fresh.recorded[saved.session.questions[saved.index]?.id];
+                  if (restored) {
+                    setFeedback(restored.feedback);
+                    setResponseText(restored.responseText || "");
+                    setChoice(restored.choice >= 0 ? restored.choice : null);
+                  }
+                }
+              }
+            })
+            .catch(() => {});
         setIndex(saved.index);
         setResponseText(saved.responseText || "");
         setChoice(saved.choice ?? null);
         setFeedback(saved.feedback || null);
         setRecorded(saved.recorded || {});
+        setAttempts(
+          saved.attempts ||
+            Object.fromEntries(
+              Object.entries(saved.recorded || {}).map(([id, answer]) => [
+                id,
+                [answer],
+              ]),
+            ),
+        );
         setFinished(!!saved.finished);
       }
     } catch {
@@ -232,12 +332,14 @@ export default function PracticeRunner({
       localStorage.setItem(
         storageKey,
         JSON.stringify({
+          savedAt: Date.now(),
           session,
           index,
           responseText,
           choice,
           feedback,
           recorded,
+          attempts,
           finished,
         }),
       );
@@ -253,26 +355,88 @@ export default function PracticeRunner({
     choice,
     feedback,
     recorded,
+    attempts,
     finished,
   ]);
+  useEffect(() => {
+    if (!session || !adapter?.saveProgress || busy) return;
+    const cursor = {
+      index,
+      responseText,
+      choice,
+      finished,
+      draft: !feedback,
+      attemptCount: Object.values(recorded).reduce(
+        (sum, r) => sum + (r.feedback.attemptNumber || 1),
+        0,
+      ),
+    };
+    const timer = setTimeout(
+      () =>
+        void adapter.saveProgress!(session.id, cursor).catch(() =>
+          setError(
+            "La synchronisation a échoué. Votre brouillon reste enregistré sur cet appareil.",
+          ),
+        ),
+      400,
+    );
+    return () => clearTimeout(timer);
+  }, [adapter, session, index, responseText, choice, finished, feedback, busy]);
   async function start() {
     setBusy(true);
     setError("");
     try {
-      setSession(
-        await post("/api/practice", {
-          action: "start",
-          kind,
-          reference,
-          exerciseSetId,
-        }),
-      );
-      setIndex(0);
-      setChoice(null);
-      setResponseText("");
-      setFeedback(null);
-      setRecorded({});
-      setFinished(false);
+      const data: Awaited<ReturnType<PracticeRunnerAdapter["start"]>> = adapter
+        ? await adapter.start()
+        : await post("/api/practice", {
+            action: "start",
+            kind,
+            reference,
+            exerciseSetId,
+          });
+      if (adapter?.serverOwned && data.restored) {
+        try {
+          const local = JSON.parse(localStorage.getItem(storageKey) || "null");
+          const restored = data.restored;
+          const sameAnswers =
+            Object.keys(local?.recorded || {}).length ===
+              Object.keys(restored.recorded).length &&
+            Object.entries(restored.recorded).every(
+              ([id, r]) =>
+                r.feedback.attemptId ===
+                local?.recorded?.[id]?.feedback?.attemptId,
+            );
+          if (
+            local?.session?.id === data.id &&
+            !local.feedback &&
+            !local.finished &&
+            sameAnswers &&
+            local.savedAt > Date.parse(restored.updatedAt || "") &&
+            Number.isInteger(local.index) &&
+            local.index >= 0 &&
+            local.index < data.questions.length
+          ) {
+            data.restored = {
+              ...restored,
+              index: local.index,
+              responseText: local.responseText || "",
+              choice: local.choice ?? null,
+              feedback: null,
+              finished: false,
+            };
+          }
+        } catch {
+          /* The server snapshot remains authoritative when local data is unavailable. */
+        }
+      }
+      setSession(data);
+      setIndex(data.restored?.index || 0);
+      setChoice(data.restored?.choice ?? null);
+      setResponseText(data.restored?.responseText || "");
+      setFeedback(data.restored?.feedback || null);
+      setRecorded(data.restored?.recorded || {});
+      setAttempts(data.restored?.attempts || {});
+      setFinished(data.restored?.finished || false);
       setShowEnglish(false);
     } catch (e) {
       setError(
@@ -293,14 +457,38 @@ export default function PracticeRunner({
     setBusy(true);
     setError("");
     try {
-      const result = await post<Feedback>("/api/practice", {
-        action: "answer",
+      const input = {
         sessionId: session.id,
         questionId: session.questions[index].id,
         answer: answer ?? undefined,
         responseText: responseText || undefined,
-      });
+      };
+      const result = adapter
+        ? await adapter.answer(input)
+        : await post<Feedback>("/api/practice", {
+            action: "answer",
+            sessionId: session.id,
+            questionId: session.questions[index].id,
+            answer: answer ?? undefined,
+            responseText: responseText || undefined,
+          });
       const questionId = session.questions[index].id;
+      const previous =
+        attempts[questionId] ||
+        (recorded[questionId] ? [recorded[questionId]] : []);
+      result.attemptNumber = result.attemptNumber || previous.length + 1;
+      result.firstAttemptCorrect =
+        result.firstAttemptCorrect ??
+        previous[0]?.feedback.firstAttemptCorrect ??
+        previous[0]?.feedback.correct ??
+        result.correct;
+      setAttempts((all) => ({
+        ...all,
+        [questionId]: [
+          ...previous,
+          { choice: answer ?? -1, responseText, feedback: result },
+        ],
+      }));
       setFeedback(result);
       setRecorded((current) => ({
         ...current,
@@ -329,7 +517,7 @@ export default function PracticeRunner({
         return;
       }
       setFinished(true);
-      router.refresh();
+      if (!adapter) router.refresh();
     } else {
       goTo(index + 1);
     }
@@ -348,11 +536,7 @@ export default function PracticeRunner({
   function retryCurrentQuestion() {
     if (!session) return;
     const questionId = session.questions[index].id;
-    setRecorded((current) => {
-      const next = { ...current };
-      delete next[questionId];
-      return next;
-    });
+    // Keep earlier answers and first-attempt outcomes; a retry only opens a new input.
     setChoice(null);
     setResponseText("");
     setFeedback(null);
@@ -367,15 +551,20 @@ export default function PracticeRunner({
     goTo(firstIncorrect >= 0 ? firstIncorrect : 0);
   }
   const question = session?.questions[index];
+  const presentation = question ? quizPresentation(question) : undefined;
   const submittedSentence = question
     ? submittedPracticeSentence(question, responseText, choice)
     : undefined;
   const recordedScore = Object.values(recorded).filter(
     (response) => response.feedback.correct,
   ).length;
+  const firstAttemptScore = Object.values(recorded).filter(
+    (r) => r.feedback.firstAttemptCorrect ?? r.feedback.correct,
+  ).length;
   return (
     <div
-      className={`practice-runner stack ${["sentence_correction", "error_detection"].includes(question?.questionType || "") ? "practice-correction-layout" : ""}`}
+      className={`${runnerStyles.quiz} practice-runner stack ${["sentence_correction", "error_detection"].includes(question?.questionType || "") ? "practice-correction-layout" : ""}`}
+      data-kind={kind}
     >
       <ErrorMessage message={error} />
       {session && (
@@ -406,7 +595,8 @@ export default function PracticeRunner({
             </div>
             <p className="muted small">
               {Math.round((recordedScore / session.questions.length) * 100)} %
-              de bonnes réponses. Consultez les corrections ou relancez le quiz.
+              de réponses validées. Reprenez les points qui demandent encore de
+              l’attention.
             </p>
             <div
               className="grammar-result-progress"
@@ -425,6 +615,11 @@ export default function PracticeRunner({
             <div className="grammar-result-stats">
               <div>
                 <CheckCircle2 size={17} />
+                <b>{firstAttemptScore}</b>
+                <span>au premier essai</span>
+              </div>
+              <div>
+                <CheckCircle2 size={17} />
                 <b>{recordedScore}</b>
                 <span>correctes</span>
               </div>
@@ -434,9 +629,119 @@ export default function PracticeRunner({
                 <span>à revoir</span>
               </div>
             </div>
+            <section
+              className={runnerStyles.resultReview}
+              aria-label="Comprendre vos résultats"
+            >
+              <h3>Ce que vos réponses montrent</h3>
+              <p>
+                Retrouvez l’explication de chaque réponse. Touchez une question
+                pour revoir le détail et réessayer.
+              </p>
+              <div>
+                {session.questions.map((item, questionIndex) => {
+                  const saved = recorded[item.id];
+                  const partial = saved?.feedback.verdict === "partial";
+                  const status = !saved
+                    ? "Non répondue"
+                    : partial
+                      ? "À relire · orthographe"
+                      : saved.feedback.correct
+                        ? `Réponse juste${(saved.feedback.attemptNumber || 1) > 1 ? ` · essai ${saved.feedback.attemptNumber}` : ""}`
+                        : "À reprendre";
+                  const actual = saved
+                    ? submittedPracticeSentence(
+                        item,
+                        saved.responseText || "",
+                        saved.choice < 0 ? null : saved.choice,
+                      )
+                    : undefined;
+                  const model =
+                    saved?.feedback.correctedSentence ||
+                    saved?.feedback.expectedAnswer ||
+                    (saved
+                      ? item.options[saved.feedback.correctIndex]
+                      : undefined);
+                  const compare =
+                    !!actual &&
+                    !!model &&
+                    !!saved &&
+                    (!saved.feedback.correct || partial) &&
+                    item.responseType !== "matching";
+                  return (
+                    <button
+                      key={item.id}
+                      className={
+                        !saved || !saved.feedback.correct
+                          ? runnerStyles.reviewWrong
+                          : partial
+                            ? runnerStyles.reviewPartial
+                            : runnerStyles.reviewCorrect
+                      }
+                      onClick={() => {
+                        setFinished(false);
+                        goTo(questionIndex);
+                      }}
+                    >
+                      <span className={runnerStyles.resultQuestion}>
+                        {saved?.feedback.correct && !partial ? (
+                          <CheckCircle2 size={17} />
+                        ) : (
+                          <CircleHelp size={17} />
+                        )}
+                        <span>
+                          Question {questionIndex + 1} ·{" "}
+                          {quizPresentation(item).formatLabel}
+                        </span>
+                        <b>{status}</b>
+                        <ArrowRight size={15} />
+                      </span>
+                      {actual && (
+                        <span className={runnerStyles.resultAnswer}>
+                          <small>Votre réponse</small>
+                          {compare ? (
+                            <PracticeAnswerDiff
+                              submitted={actual!}
+                              corrected={model!}
+                              side="submitted"
+                              showInlineReplacement={false}
+                              forgiving={partial}
+                            />
+                          ) : (
+                            actual
+                          )}
+                        </span>
+                      )}
+                      {model &&
+                        saved &&
+                        (!saved.feedback.correct || partial) && (
+                          <span className={runnerStyles.resultAnswer}>
+                            <small>Forme attendue</small>
+                            {compare ? (
+                              <PracticeAnswerDiff
+                                submitted={actual!}
+                                corrected={model}
+                                side="corrected"
+                                forgiving={partial}
+                              />
+                            ) : (
+                              model
+                            )}
+                          </span>
+                        )}
+                      {saved && (
+                        <span className={runnerStyles.resultReason}>
+                          {saved.feedback.explanation}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
             <div className="grammar-result-actions">
               <RunnerAction
-                iconOnly
+                iconOnly={false}
                 label="Revoir mes réponses"
                 icon={<BookOpen size={18} />}
                 type="button"
@@ -444,8 +749,8 @@ export default function PracticeRunner({
                 onClick={reviewAnswers}
               />
               <RunnerAction
-                iconOnly
-                label="Recommencer"
+                iconOnly={false}
+                label="Rejouer ce quiz"
                 icon={<RotateCcw size={18} />}
                 type="button"
                 className="button primary"
@@ -476,7 +781,8 @@ export default function PracticeRunner({
               <>
                 <div className="revision-question-meta practice-question-meta">
                   <span className="revision-kind-pill grammar">
-                    <Lightbulb size={14} /> Grammaire
+                    <Lightbulb size={14} />{" "}
+                    {presentation?.formatLabel || "Grammaire"}
                   </span>
                   <span>
                     Question {index + 1} / {session.questions.length}
@@ -501,6 +807,9 @@ export default function PracticeRunner({
                   />
                 </div>
                 <PracticeQuestionPrompt
+                  instructionText={presentation?.instruction}
+                  sourceText={presentation?.sourceText}
+                  writingAssistance={writingAssistance}
                   text={question.question}
                   value={
                     question.responseType === "text"
@@ -528,11 +837,12 @@ export default function PracticeRunner({
                   audioText={
                     question.responseType === "tiles" && question.audioText
                       ? question.audioText
-                      : question.promptAudioText
+                      : presentation?.answerMode === "word" && !feedback
+                        ? undefined
+                        : question.promptAudioText
                   }
                   hideSentenceAudio={question.questionLanguage === "en"}
                   compactAfter={question.responseType === "matching"}
-                  taskInstruction={questionTaskInstruction(question)}
                   translationCue={
                     question.responseType === "tiles" && question.audioText
                       ? question.questionEnglish
@@ -541,6 +851,12 @@ export default function PracticeRunner({
                       : undefined
                   }
                 />
+                <p className="practice-response-hint">{presentation?.hint}</p>
+                {!feedback && recorded[question.id] && (
+                  <p className="practice-response-hint">
+                    Nouvel essai : votre réponse précédente est conservée.
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -566,6 +882,8 @@ export default function PracticeRunner({
             /_{2,}/.test(question.question) ? null : question.responseType &&
               question.responseType !== "choice" ? (
               <InteractivePracticeAnswer
+                answerLabel={presentation?.answerLabel}
+                writingAssistance={writingAssistance}
                 key={question.id}
                 question={question}
                 correction={feedback?.correctedQuestion}
@@ -801,6 +1119,18 @@ export default function PracticeRunner({
                     </span>
                   </div>
                   {feedback.correctionNote && <p>{feedback.correctionNote}</p>}
+                  {kind === "grammar" && (
+                    <QuizDiagnosis
+                      sessionId={session.id}
+                      questionId={question.id}
+                      attemptId={feedback.attemptId}
+                      questionRevision={feedback.questionRevision}
+                      choice={choice}
+                      responseText={responseText}
+                      studio={adapter?.diagnosisContext}
+                      labSession={adapter?.labSession}
+                    />
+                  )}
                 </div>
                 {kind !== "grammar" && (
                   <div className="row practice-next-row">
@@ -833,7 +1163,7 @@ export default function PracticeRunner({
               question.responseType !== "choice" &&
               !feedback && (
                 <RunnerAction
-                  iconOnly={kind === "grammar"}
+                  iconOnly={false}
                   label={
                     question.responseType === "repeat"
                       ? "Valider la pratique"
@@ -886,7 +1216,9 @@ export default function PracticeRunner({
                     index === session.questions.length - 1 &&
                     Object.keys(recorded).length === session.questions.length
                       ? "Terminer"
-                      : "Suivante"
+                      : index === session.questions.length - 1
+                        ? "Questions restantes"
+                        : "Suivante"
                   }
                   icon={
                     index === session.questions.length - 1 &&

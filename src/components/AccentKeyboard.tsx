@@ -28,6 +28,7 @@ export default function AccentKeyboard({
   disabled,
   suggestionsKey,
   suggestionContext,
+  revealOnFocus = false,
 }: {
   scope: RefObject<HTMLElement | null>;
   onInsert: (
@@ -37,21 +38,38 @@ export default function AccentKeyboard({
   disabled?: boolean;
   suggestionsKey?: string;
   suggestionContext?: WritingActivityContext;
+  revealOnFocus?: boolean;
 }) {
   const active = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [uppercase, setUppercase] = useState(false);
+  const [fieldActive, setFieldActive] = useState(false);
   useEffect(() => {
     const root = scope.current;
+    let blurTimer: ReturnType<typeof setTimeout>;
     const focus = (event: Event) => {
+      clearTimeout(blurTimer);
       const field = event.target;
       if (
         field instanceof HTMLInputElement ||
         field instanceof HTMLTextAreaElement
-      )
+      ) {
         active.current = field;
+        setFieldActive(true);
+      }
+    };
+    const blur = (event: FocusEvent) => {
+      if (!root?.contains(event.relatedTarget as Node | null))
+        blurTimer = setTimeout(() => {
+          if (!root?.contains(document.activeElement)) setFieldActive(false);
+        }, 150);
     };
     root?.addEventListener("focusin", focus);
-    return () => root?.removeEventListener("focusin", focus);
+    root?.addEventListener("focusout", blur);
+    return () => {
+      clearTimeout(blurTimer);
+      root?.removeEventListener("focusin", focus);
+      root?.removeEventListener("focusout", blur);
+    };
   }, [scope]);
   useEffect(() => {
     const modifiers = (event: KeyboardEvent) =>
@@ -86,6 +104,7 @@ export default function AccentKeyboard({
       className="accent-keyboard"
       role="group"
       aria-label="Caractères accentués"
+      style={revealOnFocus && !fieldActive ? { display: "none" } : undefined}
     >
       <span>Accents</span>
       {letters.map((letter) => {

@@ -24,6 +24,9 @@ export default function PracticeQuestionPrompt({
   taskInstruction,
   compactAfter = false,
   reviewCorrectValue,
+  writingAssistance,
+  instructionText,
+  sourceText,
 }: {
   text: string;
   value: string;
@@ -41,16 +44,22 @@ export default function PracticeQuestionPrompt({
   taskInstruction?: string;
   compactAfter?: boolean;
   reviewCorrectValue?: string;
+  writingAssistance?: import("./PracticeRunner").PracticeWritingAssistance;
+  instructionText?: string;
+  sourceText?: string;
 }) {
   const accentScope = useRef<HTMLDivElement>(null);
-  const { instruction, sentence, verb } = conjugationPrompt(text);
+  const parsed = conjugationPrompt(text);
+  const instruction = instructionText ?? parsed.instruction;
+  const sentence = sourceText ?? parsed.sentence;
+  const verb = parsed.verb;
   const displayedSentence =
     editable && checked
       ? sentence.replace(/(_{2,})\s+\([\p{L}’'-]+\)/gu, "$1")
       : sentence;
   return (
     <div
-      className={`practice-prompt ${compactAfter ? "practice-prompt-compact-after" : ""}`}
+      className={`practice-prompt ${!sentence ? "practice-prompt-only" : ""} ${compactAfter ? "practice-prompt-compact-after" : ""}`}
       ref={accentScope}
     >
       {taskInstruction && (
@@ -79,45 +88,51 @@ export default function PracticeQuestionPrompt({
       )}
       {!hideSentence && displayedSentence && (
         <div className="practice-prompt-sentence">
-          {displayedSentence.split(/(_{2,})/g).map((part, i) =>
-            /_{2,}/.test(part) ? (
-              editable && !checked ? (
-                <input
-                  key={i}
-                  aria-label="Compléter la phrase"
-                  value={value}
-                  disabled={disabled}
-                  onChange={(e) => onChange(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  style={{ width: `${Math.max(9, value.length + 2)}ch` }}
-                />
+          <span className="practice-prompt-source">
+            {displayedSentence.split(/(_{2,})/g).map((part, i) =>
+              /_{2,}/.test(part) ? (
+                editable && !checked ? (
+                  <input
+                    key={i}
+                    aria-label="Compléter la phrase"
+                    value={value}
+                    disabled={disabled}
+                    onChange={(e) => onChange(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    style={{ width: `${Math.max(9, value.length + 2)}ch` }}
+                  />
+                ) : (
+                  <span
+                    key={i}
+                    className={`practice-inline-answer ${checked ? (correct ? "correct" : "corrected") : ""}`}
+                  >
+                    {checked && reviewCorrectValue ? (
+                      <PracticeAnswerDiff
+                        submitted={value}
+                        corrected={reviewCorrectValue}
+                        side="submitted"
+                      />
+                    ) : (
+                      value || "···"
+                    )}
+                  </span>
+                )
               ) : (
-                <span
+                <GrammarUsageText
                   key={i}
-                  className={`practice-inline-answer ${checked ? (correct ? "correct" : "corrected") : ""}`}
-                >
-                  {checked && reviewCorrectValue ? (
-                    <PracticeAnswerDiff
-                      submitted={value}
-                      corrected={reviewCorrectValue}
-                      side="submitted"
-                    />
-                  ) : (
-                    value || "···"
-                  )}
-                </span>
-              )
-            ) : (
-              <GrammarUsageText
-                key={i}
-                text={part}
-                highlights={
-                  errorSpan ? [{ text: errorSpan, tone: "negative" }] : verb ? [{ text: verb, tone: "neutral" }] : []
-                }
-              />
-            ),
-          )}
+                  text={part}
+                  highlights={
+                    errorSpan
+                      ? [{ text: errorSpan, tone: "negative" }]
+                      : verb
+                        ? [{ text: verb, tone: "neutral" }]
+                        : []
+                  }
+                />
+              ),
+            )}
+          </span>
           {!hideSentenceAudio && (
             <PracticeAudioButton
               text={audioText || (!/_{2,}/.test(sentence) ? sentence : "")}
@@ -131,6 +146,9 @@ export default function PracticeQuestionPrompt({
           scope={accentScope}
           onInsert={onChange}
           disabled={disabled}
+          revealOnFocus={writingAssistance?.focusOnly}
+          suggestionsKey={writingAssistance?.key}
+          suggestionContext={writingAssistance?.context}
         />
       )}
       {hideSentence && !instruction && (

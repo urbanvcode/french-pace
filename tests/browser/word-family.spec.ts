@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import {
   installGrammarFixture,
@@ -176,16 +176,16 @@ test("the family selector switches noun and verb grammar in the same full card",
   const family = page.getByRole("group", {
     name: "Entrées de la famille de mots",
   });
-  await expect(page.locator("#lexical-word-title")).toHaveText("soutien");
+  await expect(page.locator("#lexical-word-title")).toHaveText("un soutien");
   await family
     .getByRole("button", { name: "soutenir verbe", exact: true })
     .click();
   await expect(page.locator("#lexical-word-title")).toHaveText("soutenir");
   await expect(page.locator(".lexical-tabs")).toContainText("Conjugaison");
   await family
-    .getByRole("button", { name: "soutien nom", exact: true })
+    .getByRole("button", { name: /^(?:un )?soutien nom$/ })
     .click();
-  await expect(page.locator("#lexical-word-title")).toHaveText("soutien");
+  await expect(page.locator("#lexical-word-title")).toHaveText("un soutien");
   await expect(page.locator(".lexical-tabs")).not.toContainText("Conjugaison");
   await page.screenshot({ path: "test-results/word-family-selector.png" });
   await page.setViewportSize({ width: 390, height: 844 });

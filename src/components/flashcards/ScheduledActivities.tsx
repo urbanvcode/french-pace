@@ -63,7 +63,18 @@ import {
   localDate,
   type Activity,
 } from "@/lib/schedule/planner";
-import { studentActivityCopy } from "@/lib/schedule/student-copy";
+import {
+  instructionsWithDocument,
+  studentActivityCopy,
+} from "@/lib/schedule/student-copy";
+import DialogueText from "./DialogueText";
+
+/** Generation stopped by the editorial/mission review rather than a technical fault. */
+function isQualityRejection(message: string) {
+  return /n’a pas pu être validée|editorialQuality|missionFit|answerSupport|factualSupport/u.test(
+    message,
+  );
+}
 import StageLabel from "@/components/schedule/StageLabel";
 import type {
   activityAttemptView,
@@ -136,7 +147,8 @@ export default function ScheduledActivities({
   const [responses, setResponses] = useState<Record<string, string>>({}),
     [saveStatus, setSaveStatus] = useState(""),
     [historyOpen, setHistoryOpen] = useState(false),
-    [readingIndex, setReadingIndex] = useState(0);
+    [readingIndex, setReadingIndex] = useState(0),
+    [documentHidden, setDocumentHidden] = useState(false);
   const attemptRef = useRef<Attempt | null>(null),
     writingSave = useRef<(() => Promise<void>) | null>(null),
     historyMenuRef = useRef<HTMLDivElement | null>(null),
@@ -697,11 +709,19 @@ export default function ScheduledActivities({
     }[];
   } | null;
   const showQuizResults = !!feedback && (exercise?.format === "interactive" || exercise?.format === "reading" || exercise?.format === "listening") && readingIndex === exercise.questions.length;
+  // A practice set that quotes the day's dialogue shows it as its own document card.
+  const embedded =
+    exercise?.format === "interactive"
+      ? instructionsWithDocument(exercise.instructions)
+      : null;
+  const dayDocument = embedded && embedded.turns.length >= 2 ? embedded : null;
   const brief = (
     <ActivityBrief
       activity={a}
       instructions={
-        exercise?.instructions || a.guidance || a.objective || a.title
+        dayDocument
+          ? dayDocument.task.join("\n")
+          : exercise?.instructions || a.guidance || a.objective || a.title
       }
       suggestedWords={
         exercise?.format === "writing" ? exercise.suggestedWords : undefined
@@ -1015,7 +1035,25 @@ export default function ScheduledActivities({
               </>
             ) : (
               <>
-                <ErrorMessage message={error} />
+                {isQualityRejection(error) ? (
+                  // Learners see what happened and what to do; reviewer notes stay folded away.
+                  <div className={s.preparationFailed} role="alert">
+                    <strong>Cette activité n’est pas encore prête</strong>
+                    <p>
+                      Le contrôle qualité a écarté les versions proposées parce
+                      qu’elles ne respectaient pas nos critères (une seule bonne
+                      réponse, consignes cohérentes). Rien n’est perdu : revenez
+                      à l’activité et relancez la préparation pour obtenir une
+                      nouvelle version.
+                    </p>
+                    <details>
+                      <summary>Détails techniques</summary>
+                      <p>{error}</p>
+                    </details>
+                  </div>
+                ) : (
+                  <ErrorMessage message={error} />
+                )}
                 <button
                   type="button"
                   className="button"
@@ -1139,17 +1177,59 @@ export default function ScheduledActivities({
                     contextText={passage.text}
                   />
                 </h3>
-                {passage.text.split(/\n\s*\n/).map((paragraph, i) => (
-                  <p key={i}>
-                    <InteractiveText
-                      text={paragraph}
-                      contextText={passage.text}
-                    />
-                  </p>
-                ))}
+                {(() => {
+                  // A dialogue reads as a conversation between personas, not prose.
+                  const { turns } = instructionsWithDocument(passage.text);
+                  return turns.length >= 2 ? (
+                    <DialogueText turns={turns} seed={`${passage.title}:${index}`} />
+                  ) : (
+                    passage.text.split(/\n\s*\n/).map((paragraph, i) => (
+                      <p key={i}>
+                        <InteractiveText
+                          text={paragraph}
+                          contextText={passage.text}
+                        />
+                      </p>
+                    ))
+                  );
+                })()}
               </article>
             ))}
           </div>
+        </div>
+      )}
+      {dayDocument && !showQuizResults && (
+        <div className={s.card}>
+          <div className={s.passageHeader}>
+            <span className={s.eyebrow}>
+              DOCUMENT DU JOUR · LISEZ AVANT DE RÉPONDRE
+            </span>
+            <div className={s.passageActions}>
+              <PracticeAudioButton
+                text={dayDocument.turns.map((t) => t.text).join("\n")}
+                label="Écouter le document"
+                accessibleLabel="Écouter le document du jour"
+                buttonClassName={aidStyles.aidTool}
+              />
+              <button
+                type="button"
+                className={s.documentToggle}
+                aria-expanded={!documentHidden}
+                onClick={() => setDocumentHidden((hidden) => !hidden)}
+              >
+                {documentHidden ? "Afficher le document" : "Masquer le document"}
+              </button>
+            </div>
+          </div>
+          <article className={s.readingPassage}>
+            {documentHidden ? (
+              <p className={s.documentHidden}>
+                Document masqué : répondez de mémoire.
+              </p>
+            ) : (
+              <DialogueText turns={dayDocument.turns} seed={a.id} />
+            )}
+          </article>
         </div>
       )}
       {(exercise?.format === "interactive" ||

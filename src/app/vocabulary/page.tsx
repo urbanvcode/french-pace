@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { skillColors } from "@/lib/skill-appearance";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -6,7 +8,7 @@ import DailyWords from "@/components/vocabulary/DailyWords";
 import WordCard from "@/components/vocabulary/WordCard";
 import { wordDetailsSchema, normalizeWord } from "@/lib/vocabulary";
 import { searchVocabulary } from "@/lib/vocabulary-search";
-import ModeSelector from "@/components/ModeSelector";
+import "./workspace.css";
 import {
   ArrowLeft,
   ArrowDownAZ,
@@ -31,13 +33,21 @@ import {
   Filter,
   Lightbulb,
   X,
+  RotateCcw,
+  ArrowUpRight,
 } from "lucide-react";
 import CardUpdates from "@/components/vocabulary/CardUpdates";
 import CollectionPagination from "@/components/vocabulary/CollectionPagination";
 import DictionaryFilters from "@/components/vocabulary/DictionaryFilters";
 import DictionaryControls from "@/components/vocabulary/DictionaryControls";
-import DictionaryTable, { type DictionaryRow } from "@/components/vocabulary/DictionaryTable";
-import { VOCABULARY_SORT_COLUMNS, sortVocabularyRows, type VocabularySortColumn } from "@/lib/vocabulary-table";
+import DictionaryTable, {
+  type DictionaryRow,
+} from "@/components/vocabulary/DictionaryTable";
+import {
+  VOCABULARY_SORT_COLUMNS,
+  sortVocabularyRows,
+  type VocabularySortColumn,
+} from "@/lib/vocabulary-table";
 import DictionaryLookup from "@/components/vocabulary/DictionaryLookup";
 import DictionaryLiveSync from "@/components/vocabulary/DictionaryLiveSync";
 import FrequencyBrowser from "@/components/vocabulary/FrequencyBrowser";
@@ -122,7 +132,15 @@ export default async function Vocabulary({
   }>;
 }) {
   const search = await searchParams;
-  const activityWords = [...new Map((search.activityWords || "").split("|").map((word) => word.trim()).filter(Boolean).map((word) => [normalizeWord(word), word])).values()];
+  const activityWords = [
+    ...new Map(
+      (search.activityWords || "")
+        .split("|")
+        .map((word) => word.trim())
+        .filter(Boolean)
+        .map((word) => [normalizeWord(word), word]),
+    ).values(),
+  ];
   const activeMode = search.pack
     ? "daily"
     : ["daily", "dictionary", "shortcuts", "essentials"].includes(
@@ -154,25 +172,66 @@ export default async function Vocabulary({
       : [null, null, []];
   if (search.schedule === "1" && search.theme) {
     const candidates = seriesRecords.filter((item) => {
-      if (seriesThemeKey(item.theme) !== seriesThemeKey(search.theme!)) return false;
-      try { return JSON.parse(item.wordIdsJson).length > 0; } catch { return false; }
+      if (seriesThemeKey(item.theme) !== seriesThemeKey(search.theme!))
+        return false;
+      try {
+        return JSON.parse(item.wordIdsJson).length > 0;
+      } catch {
+        return false;
+      }
     });
-    const ids = candidates.flatMap((item) => JSON.parse(item.wordIdsJson) as string[]);
-    const words = ids.length ? await db.vocabularyItem.findMany({ where: { id: { in: ids } }, select: { id: true, french: true, detailsJson: true } }) : [];
-    const categories: Record<string, string> = { nouns: "nom", verbs: "verbe", adjectives: "adjectif", adverbs: "adverbe", connectors: "locution", expressions: "locution" };
+    const ids = candidates.flatMap(
+      (item) => JSON.parse(item.wordIdsJson) as string[],
+    );
+    const words = ids.length
+      ? await db.vocabularyItem.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, french: true, detailsJson: true },
+        })
+      : [];
+    const categories: Record<string, string> = {
+      nouns: "nom",
+      verbs: "verbe",
+      adjectives: "adjectif",
+      adverbs: "adverbe",
+      connectors: "locution",
+      expressions: "locution",
+    };
     const category = categories[search.focus || ""];
     const existing = candidates.find((item) => {
       const wordIds = JSON.parse(item.wordIdsJson) as string[];
-      if (!activityWords.every((required) => words.some((word) => wordIds.includes(word.id) && normalizeWord(word.french) === normalizeWord(required)))) return false;
-      return wordIds.some((id) => words.some((word) => {
-        if (word.id !== id) return false;
-        if (!category) return true;
-        try { return JSON.parse(word.detailsJson || "{}").partOfSpeech === category; } catch { return false; }
-      }));
+      if (
+        !activityWords.every((required) =>
+          words.some(
+            (word) =>
+              wordIds.includes(word.id) &&
+              normalizeWord(word.french) === normalizeWord(required),
+          ),
+        )
+      )
+        return false;
+      return wordIds.some((id) =>
+        words.some((word) => {
+          if (word.id !== id) return false;
+          if (!category) return true;
+          try {
+            return (
+              JSON.parse(word.detailsJson || "{}").partOfSpeech === category
+            );
+          } catch {
+            return false;
+          }
+        }),
+      );
     });
     if (existing) {
-      if (search.stage === "discovery") redirect(`/vocabulary?mode=daily&set=${encodeURIComponent(existing.id)}`);
-      redirect(`/flashcards?${new URLSearchParams({ mode: "vocabulary", series: existing.id, focus: search.instructions || "" })}`);
+      if (search.stage === "discovery")
+        redirect(
+          `/vocabulary?mode=daily&set=${encodeURIComponent(existing.id)}`,
+        );
+      redirect(
+        `/flashcards?${new URLSearchParams({ mode: "vocabulary", series: existing.id, focus: search.instructions || "" })}`,
+      );
     }
   }
   const series = await vocabularySeriesSummaries(seriesRecords);
@@ -237,16 +296,33 @@ export default async function Vocabulary({
     ? search.sort!
     : "newest";
   const layout = search.layout === "table" ? "table" : "cards";
-  const customTableSort = layout === "table" && VOCABULARY_SORT_COLUMNS.includes(search.sortBy as VocabularySortColumn)
-    ? search.sortBy as VocabularySortColumn : undefined;
-  const effectiveSortBy: VocabularySortColumn = customTableSort || (sort === "az" || sort === "za" ? "french" : sort === "favorites" ? "favorite" : "createdAt");
-  const tableDirection: "asc" | "desc" = customTableSort ? search.dir === "desc" ? "desc" : "asc" : sort === "oldest" || sort === "az" ? "asc" : "desc";
+  const customTableSort =
+    layout === "table" &&
+    VOCABULARY_SORT_COLUMNS.includes(search.sortBy as VocabularySortColumn)
+      ? (search.sortBy as VocabularySortColumn)
+      : undefined;
+  const effectiveSortBy: VocabularySortColumn =
+    customTableSort ||
+    (sort === "az" || sort === "za"
+      ? "french"
+      : sort === "favorites"
+        ? "favorite"
+        : "createdAt");
+  const tableDirection: "asc" | "desc" = customTableSort
+    ? search.dir === "desc"
+      ? "desc"
+      : "asc"
+    : sort === "oldest" || sort === "az"
+      ? "asc"
+      : "desc";
   const alphabetical = !customTableSort && (sort === "az" || sort === "za");
   const sortAll = alphabetical || !!customTableSort;
 
   const choices = (value?: string) => (value || "").split(",").filter(Boolean);
-  const posFilters = choices(search.pos).filter(value=>value!=="all");
-  const selectedThemes = VOCABULARY_THEMES.filter(item=>choices(search.theme).includes(item.id));
+  const posFilters = choices(search.pos).filter((value) => value !== "all");
+  const selectedThemes = VOCABULARY_THEMES.filter((item) =>
+    choices(search.theme).includes(item.id),
+  );
   const themeWordIds = selectedThemes.length
     ? savedVocabularyItems
         .filter((word) => {
@@ -257,7 +333,9 @@ export default async function Vocabulary({
               tags.some(
                 (tag) =>
                   typeof tag === "string" &&
-                  selectedThemes.some(theme=>vocabularyThemeMatches(theme.id, tag)),
+                  selectedThemes.some((theme) =>
+                    vocabularyThemeMatches(theme.id, tag),
+                  ),
               )
             );
           } catch {
@@ -294,7 +372,17 @@ export default async function Vocabulary({
     ...(search.favorite === "1" ? { favorite: true } : {}),
     ...(search.favorite === "0" ? { favorite: false } : {}),
     ...(search.diff ? { difficulty: { in: choices(search.diff) } } : {}),
-    ...(search.status ? { status: { in: choices(search.status).map(value=>value==="learned"?"mastered":value).filter(value=>["to_learn","learning","mastered","review"].includes(value)) } } : {}),
+    ...(search.status
+      ? {
+          status: {
+            in: choices(search.status)
+              .map((value) => (value === "learned" ? "mastered" : value))
+              .filter((value) =>
+                ["to_learn", "learning", "mastered", "review"].includes(value),
+              ),
+          },
+        }
+      : {}),
     ...(search.q
       ? {
           AND: [
@@ -353,34 +441,53 @@ export default async function Vocabulary({
       where: { saved: true, partOfSpeech: "locution" },
     }),
     db.vocabularyItem.count({ where: { saved: true, partOfSpeech: "nom" } }),
-    layout === "table" ? db.vocabularyItem.findMany({ where: whereClause, select: { id: true } }) : Promise.resolve([]),
+    layout === "table"
+      ? db.vocabularyItem.findMany({ where: whereClause, select: { id: true } })
+      : Promise.resolve([]),
   ]);
 
   const collator = new Intl.Collator("fr", {
     sensitivity: "base",
     numeric: true,
   });
-  const orderedWords = customTableSort ? sortVocabularyRows(fetchedWords, customTableSort, tableDirection) : alphabetical
-    ? fetchedWords.sort(
-        (a, b) =>
-          (sort === "za" ? -1 : 1) * collator.compare(a.french, b.french) ||
-          a.id.localeCompare(b.id),
-      )
-    : fetchedWords;
+  const orderedWords = customTableSort
+    ? sortVocabularyRows(fetchedWords, customTableSort, tableDirection)
+    : alphabetical
+      ? fetchedWords.sort(
+          (a, b) =>
+            (sort === "za" ? -1 : 1) * collator.compare(a.french, b.french) ||
+            a.id.localeCompare(b.id),
+        )
+      : fetchedWords;
   const words =
     sortAll && !ids
       ? orderedWords.slice((page - 1) * pageSize, page * pageSize)
       : orderedWords;
   const collectionRows: DictionaryRow[] = words.map((word) => {
     let details = null;
-    try { const parsed = wordDetailsSchema.safeParse(JSON.parse(word.detailsJson || "null")); if (parsed.success) details = parsed.data; } catch {}
+    try {
+      const parsed = wordDetailsSchema.safeParse(
+        JSON.parse(word.detailsJson || "null"),
+      );
+      if (parsed.success) details = parsed.data;
+    } catch {}
     return {
-      id: word.id, french: word.french, english: word.english,
-      definitionFrench: word.definitionFrench, grammarFrench: word.grammarFrench,
-      cefrLevel: word.cefrLevel, partOfSpeech: word.partOfSpeech, notes: word.notes,
-      contextSentence: word.contextSentence, repetitions: word.repetitions,
-      learned: !!word.learnedAt || word.status === "mastered", status: word.status,
-      difficulty: word.difficulty, favorite: word.favorite, details, createdAt: word.createdAt.toISOString(),
+      id: word.id,
+      french: word.french,
+      english: word.english,
+      definitionFrench: word.definitionFrench,
+      grammarFrench: word.grammarFrench,
+      cefrLevel: word.cefrLevel,
+      partOfSpeech: word.partOfSpeech,
+      notes: word.notes,
+      contextSentence: word.contextSentence,
+      repetitions: word.repetitions,
+      learned: !!word.learnedAt || word.status === "mastered",
+      status: word.status,
+      difficulty: word.difficulty,
+      favorite: word.favorite,
+      details,
+      createdAt: word.createdAt.toISOString(),
     };
   });
 
@@ -433,143 +540,207 @@ export default async function Vocabulary({
     return `/vocabulary?${params.toString()}`;
   }
 
-  const activityReturn = search.returnTo?.startsWith("/flashcards?tab=activities")
+  const activityReturn = search.returnTo?.startsWith(
+    "/flashcards?tab=activities",
+  )
     ? search.returnTo
     : null;
   const seriesReturn = activityReturn || "/vocabulary?mode=daily";
-  const selectedSeriesView = activeMode === "daily" && set ? (
-        <div className="vocabulary-series-overlay" role="presentation">
-          <section
-            className="vocabulary-selected-series vocabulary-series-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vocabulary-series-title"
-          >
-            <header>
-              <div>
-                <Link
-                  href={seriesReturn}
-                  scroll={false}
-                  className="vocabulary-series-back"
-                >
-                  <ArrowLeft size={14} /> {activityReturn ? "Retour à l’activité" : "Toutes les séries"}
-                </Link>
-                <span className="eyebrow">
-                  SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
-                </span>
-                <h2 id="vocabulary-series-title">{series.find((item) => item.id === set.id)?.title || set.theme}</h2>
-                <p>
-                  Créée le{" "}
-                  {set.createdAt.toLocaleString("fr-FR", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}{" "}
-                  · {words.length} mots · niveaux attribués mot par mot. Ouvrez
-                  une fiche pour la consulter.
-                </p>
-              </div>
+  const selectedSeriesView =
+    activeMode === "daily" && set ? (
+      <div className="vocabulary-series-overlay" role="presentation">
+        <section
+          className="vocabulary-selected-series vocabulary-series-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vocabulary-series-title"
+        >
+          <header>
+            <div>
               <Link
                 href={seriesReturn}
                 scroll={false}
-                className="vocabulary-series-close"
-                aria-label="Fermer la série"
+                className="vocabulary-series-back"
               >
-                <X size={19} />
+                <ArrowLeft size={14} />{" "}
+                {activityReturn ? "Retour à l’activité" : "Toutes les séries"}
               </Link>
-              <div className="vocabulary-series-count">
-                <Layers size={16} />
-                {words.length} mots
-                {set && <div className="series-count-refresh"><CardUpdates count={words.length} seriesId={set.id} iconOnly /></div>}
-              </div>
-            </header>
-            <div className="word-grid dictionary-collection-grid">
-              {words.map((w) => {
-                let details = null;
-                try {
-                  const parsed = wordDetailsSchema.safeParse(
-                    JSON.parse(w.detailsJson || "null"),
-                  );
-                  if (parsed.success) details = parsed.data;
-                } catch {}
-                return (
-                  <WordCard
-                    key={w.id}
-                    word={{
-                      id: w.id,
-                      french: w.french,
-                      english: w.english,
-                      definitionFrench: w.definitionFrench,
-                      grammarFrench: w.grammarFrench,
-                      cefrLevel: w.cefrLevel,
-                      partOfSpeech: w.partOfSpeech,
-                      notes: w.notes,
-                      contextSentence: w.contextSentence,
-                      repetitions: w.repetitions,
-                      learned: !!w.learnedAt || w.status === "mastered",
-                      status: w.status,
-                      difficulty: w.difficulty,
-                      favorite: w.favorite,
-                      details,
-                    }}
-                  />
-                );
-              })}
+              <span className="eyebrow">
+                SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
+              </span>
+              <h2 id="vocabulary-series-title">
+                {series.find((item) => item.id === set.id)?.title || set.theme}
+              </h2>
+              <p>
+                Créée le{" "}
+                {set.createdAt.toLocaleString("fr-FR", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}{" "}
+                · {words.length} mots · niveaux attribués mot par mot. Ouvrez
+                une fiche pour la consulter.
+              </p>
             </div>
-          </section>
-        </div>
-  ) : null;
+            <Link
+              href={seriesReturn}
+              scroll={false}
+              className="vocabulary-series-close"
+              aria-label="Fermer la série"
+            >
+              <X size={19} />
+            </Link>
+            <div className="vocabulary-series-count">
+              <Layers size={16} />
+              {words.length} mots
+              {set && (
+                <div className="series-count-refresh">
+                  <CardUpdates
+                    count={words.length}
+                    seriesId={set.id}
+                    iconOnly
+                  />
+                </div>
+              )}
+            </div>
+          </header>
+          <div className="word-grid dictionary-collection-grid">
+            {words.map((w) => {
+              let details = null;
+              try {
+                const parsed = wordDetailsSchema.safeParse(
+                  JSON.parse(w.detailsJson || "null"),
+                );
+                if (parsed.success) details = parsed.data;
+              } catch {}
+              return (
+                <WordCard
+                  key={w.id}
+                  word={{
+                    id: w.id,
+                    french: w.french,
+                    english: w.english,
+                    definitionFrench: w.definitionFrench,
+                    grammarFrench: w.grammarFrench,
+                    cefrLevel: w.cefrLevel,
+                    partOfSpeech: w.partOfSpeech,
+                    notes: w.notes,
+                    contextSentence: w.contextSentence,
+                    repetitions: w.repetitions,
+                    learned: !!w.learnedAt || w.status === "mastered",
+                    status: w.status,
+                    difficulty: w.difficulty,
+                    favorite: w.favorite,
+                    details,
+                  }}
+                />
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    ) : null;
   return (
-    <>
+    <div
+      className="vocabulary-workspace"
+      style={
+        {
+          "--vocab-accent": skillColors.vocabulary,
+          "--skill-grammar": skillColors.grammar,
+          "--skill-reading": skillColors.reading,
+          "--skill-writing": skillColors.writing,
+          "--skill-speaking": skillColors.speaking,
+          "--skill-listening": skillColors.listening,
+        } as CSSProperties
+      }
+    >
       <div className="page-heading row between align-center">
         <div>
-          <span className="eyebrow">LES MOTS QUI RESTENT</span>
+          <span className="eyebrow">LES MOTS OUVRENT DES PORTES</span>
           <h1>Vocabulaire</h1>
           <p className="muted">
             Découvrez, comprenez, utilisez et retenez les mots dans leur
             contexte authentique.
           </p>
         </div>
-        <Link href="/flashcards" className="button">
-          {due} à réviser →
+        <Link
+          href="/flashcards"
+          className="vocabulary-review-link app-tooltip-trigger"
+          aria-label={`${due} mots à réviser`}
+          data-tooltip="Réviser mes mots"
+        >
+          <span>
+            <RotateCcw size={21} />
+          </span>
+          <b>{due}</b>
+          <small>à réviser</small>
+          <ArrowUpRight size={16} />
         </Link>
       </div>
 
-      {/* Modern 3-Mode Selector */}
-      <ModeSelector
-        basePath="/vocabulary"
-        active={activeMode}
-        modes={[
+      <nav
+        className="vocabulary-destinations"
+        aria-label="Espaces de vocabulaire"
+      >
+        {[
           {
             id: "dictionary",
             title: "Dictionnaire & Répertoire",
-            text: "Recherche, collection et 5 000 mots fréquents",
-            icon: LibraryBig,
-            badge: "Essentiel",
+            text: "Vos mots, leurs nuances",
+            Icon: LibraryBig,
           },
           {
             id: "daily",
             title: "Créer une série",
-            text: "Des mots utiles, avec leur niveau individuel",
-            icon: BrainCircuit,
+            text: "Un sujet, de nouvelles découvertes",
+            Icon: BrainCircuit,
           },
           {
             id: "shortcuts",
             title: "Expressions",
-            text: "Phrases utiles et pratique en situation",
-            icon: Lightbulb,
+            text: "Le français qui se parle",
+            Icon: Lightbulb,
           },
           {
             id: "essentials",
             title: "Repères essentiels",
-            text: "Nombres, espace et notions pratiques",
-            icon: Compass,
+            text: "Les bases à portée de main",
+            Icon: Compass,
           },
-        ]}
-      />
+        ].map(({ id, title, text, Icon }) => (
+          <Link
+            href={`/vocabulary?mode=${id}`}
+            key={id}
+            data-destination={id}
+            aria-current={activeMode === id ? "page" : undefined}
+            className={activeMode === id ? "active" : ""}
+          >
+            <span className="vocabulary-destination-icon">
+              <Icon size={25} />
+            </span>
+            <span>
+              <b>{title}</b>
+              <small>{text}</small>
+            </span>
+            <ArrowUpRight className="vocabulary-destination-arrow" size={16} />
+          </Link>
+        ))}
+      </nav>
 
       {/* MODE 1: DAILY WORDS */}
       {activeMode === "daily" && (
-        <DailyWords series={series} themeCounts={vocabularyThemeCounts} activityDraft={activityWords.length ? { theme: search.theme || "", instructions: search.instructions || "", words: activityWords } : undefined} />
+        <DailyWords
+          series={series}
+          themeCounts={vocabularyThemeCounts}
+          activityDraft={
+            activityWords.length
+              ? {
+                  theme: search.theme || "",
+                  instructions: search.instructions || "",
+                  words: activityWords,
+                }
+              : undefined
+          }
+        />
       )}
       {selectedSeriesView}
       {activeMode === "daily" && pack && (
@@ -682,9 +853,13 @@ export default async function Vocabulary({
                 </Link>
               </nav>
               {activeView === "collection" && (
-                <a href="/api/anki" className="dictionary-export">
-                  <Bookmark size={15} />
-                  Exporter
+                <a
+                  href="/api/anki"
+                  className="dictionary-export app-tooltip-trigger"
+                  aria-label="Exporter ma collection"
+                  data-tooltip="Exporter ma collection"
+                >
+                  <Bookmark size={17} />
                 </a>
               )}
             </div>
@@ -718,11 +893,65 @@ export default async function Vocabulary({
                   <CardUpdates count={matchingCount} />
                 </header>
 
-                <DictionaryControls layout={layout} activeFilters={[search.q, search.pos, search.theme, search.level, search.status, search.diff, search.favorite, search.list].filter(Boolean).length}>
-                <DictionaryFilters values={{pos: search.pos || "", theme: search.theme || "", list: search.list || "", status: search.status || "", level: search.level || "", diff: search.diff || "", favorite: search.favorite || "", sort: customTableSort ? "custom" : sort}}
-                  categories={[{value: "", label: "Tous les mots", count: total}, {value: "verbe", label: "Verbes", count: verbCount}, {value: "nom", label: "Noms", count: nounCount}, {value: "adjectif", label: "Adjectifs", count: adjCount}, {value: "adverbe", label: "Adverbes", count: advCount}, {value: "connecteur", label: "Connecteurs", count: connCount}, {value: "locution", label: "Locutions", count: locutionCount}]}
-                  themes={VOCABULARY_THEMES.map(({id, label}) => ({value: id, label, count: vocabularyThemeCounts[id] || 0}))}
-                  lists={customLists.map(list => ({value: list.id, label: list.name, count: list._count.words}))} />
+                <DictionaryControls
+                  cardsOnly
+                  layout={layout}
+                  activeFilters={
+                    [
+                      search.q,
+                      search.pos,
+                      search.theme,
+                      search.level,
+                      search.status,
+                      search.diff,
+                      search.favorite,
+                      search.list,
+                    ].filter(Boolean).length
+                  }
+                >
+                  <DictionaryFilters
+                    values={{
+                      pos: search.pos || "",
+                      theme: search.theme || "",
+                      list: search.list || "",
+                      status: search.status || "",
+                      level: search.level || "",
+                      diff: search.diff || "",
+                      favorite: search.favorite || "",
+                      sort: customTableSort ? "custom" : sort,
+                    }}
+                    categories={[
+                      { value: "", label: "Tous les mots", count: total },
+                      { value: "verbe", label: "Verbes", count: verbCount },
+                      { value: "nom", label: "Noms", count: nounCount },
+                      {
+                        value: "adjectif",
+                        label: "Adjectifs",
+                        count: adjCount,
+                      },
+                      { value: "adverbe", label: "Adverbes", count: advCount },
+                      {
+                        value: "connecteur",
+                        label: "Connecteurs",
+                        count: connCount,
+                      },
+                      {
+                        value: "locution",
+                        label: "Locutions",
+                        count: locutionCount,
+                      },
+                    ]}
+                    themes={VOCABULARY_THEMES.map(({ id, label }) => ({
+                      value: id,
+                      label,
+                      count: vocabularyThemeCounts[id] || 0,
+                    }))}
+                    lists={customLists.map((list) => ({
+                      value: list.id,
+                      label: list.name,
+                      count: list._count.words,
+                    }))}
+                  />
                 </DictionaryControls>
                 {/* Search Suggestions */}
                 {!!suggestions.length && (
@@ -757,14 +986,41 @@ export default async function Vocabulary({
                   />
                 )}
                 {/* Word Grid */}
-                {layout === "table" ? <DictionaryTable rows={collectionRows} matchingIds={matchingRows.map((word) => word.id)}
-                  sortBy={effectiveSortBy} direction={tableDirection}
-                  activeListId={search.list?.includes(",") ? undefined : search.list}
-                  selectionScope={JSON.stringify([search.q, search.pos, search.theme, search.level, search.status, search.diff, search.favorite, search.list])}
-                  lists={customLists.map((list) => ({ id: list.id, name: list.name }))} /> :
-                  <div className="word-grid dictionary-collection-grid">{collectionRows.map((word) =>
-                    <WordCard key={word.id} initialOpen={search.open === word.id} word={word} />
-                  )}</div>}
+                {layout === "table" ? (
+                  <DictionaryTable
+                    rows={collectionRows}
+                    matchingIds={matchingRows.map((word) => word.id)}
+                    sortBy={effectiveSortBy}
+                    direction={tableDirection}
+                    activeListId={
+                      search.list?.includes(",") ? undefined : search.list
+                    }
+                    selectionScope={JSON.stringify([
+                      search.q,
+                      search.pos,
+                      search.theme,
+                      search.level,
+                      search.status,
+                      search.diff,
+                      search.favorite,
+                      search.list,
+                    ])}
+                    lists={customLists.map((list) => ({
+                      id: list.id,
+                      name: list.name,
+                    }))}
+                  />
+                ) : (
+                  <div className="word-grid dictionary-collection-grid">
+                    {collectionRows.map((word) => (
+                      <WordCard
+                        key={word.id}
+                        initialOpen={search.open === word.id}
+                        word={word}
+                      />
+                    ))}
+                  </div>
+                )}
 
                 {/* Pagination */}
                 {matchingCount > pageSize && !ids && (
@@ -819,6 +1075,6 @@ export default async function Vocabulary({
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

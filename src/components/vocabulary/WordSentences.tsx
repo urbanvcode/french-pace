@@ -57,7 +57,7 @@ export default function WordSentences({
       setBusy(false);
     }
   }
-  return formatQuotedNodes((
+  return formatQuotedNodes(
     <div className={styles.studio}>
       <div className={styles.banner}>
         <div className={styles.emblem}>
@@ -75,6 +75,16 @@ export default function WordSentences({
           type="button"
           className={styles.generate}
           disabled={!ready || busy}
+          aria-label={
+            busy
+              ? "Création en cours…"
+              : items.length
+                ? "Actualiser avec l’IA"
+                : "Générer cinq phrases"
+          }
+          title={
+            items.length ? "Régénérer les exemples" : "Générer cinq phrases"
+          }
           onClick={() => void run()}
         >
           {busy ? (
@@ -84,11 +94,13 @@ export default function WordSentences({
           ) : (
             <Sparkles size={17} />
           )}
-          {busy
-            ? "Création en cours…"
-            : items.length
-              ? "Actualiser avec l’IA"
-              : "Générer cinq phrases"}
+          <span className="word-card-action-text">
+            {busy
+              ? "Création en cours…"
+              : items.length
+                ? "Actualiser avec l’IA"
+                : "Générer cinq phrases"}
+          </span>
           {!busy && !items.length && <ArrowUpRight size={16} />}
         </button>
       </div>
@@ -167,6 +179,6 @@ export default function WordSentences({
         ))}
       </div>
       <ErrorMessage message={error} />
-    </div>
-  ));
+    </div>,
+  );
 }

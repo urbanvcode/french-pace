@@ -1,7 +1,7 @@
-import { test, expect } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { test, expect } from "./fixtures";
+import { db as isolatedDb } from "../../src/lib/db";
 
-const prisma = new PrismaClient();
+const prisma = isolatedDb;
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("grammar-lesson-view", "full"),
@@ -14,7 +14,7 @@ test.beforeAll(async () => {
     orderBy: { createdAt: "desc" },
     take: 6,
   });
-  await prisma.$disconnect();
+  
 });
 
 test("multiple sentence models use arrows and centered circle navigation", async ({
@@ -79,7 +79,9 @@ test("subjunctive cards, vocabulary and tooltips work on desktop and mobile", as
   page,
 }) => {
   const lesson = lessons.find(
-    (item) => JSON.parse(item.lessonJson).conjugationTables?.length,
+    (item) =>
+      /subjonctif/i.test(item.titleFrench) &&
+      JSON.parse(item.lessonJson).conjugationTables?.length,
   )!;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -211,7 +213,9 @@ test("history filters slide open on demand and keep the selected sort and search
   page,
 }) => {
   const lesson = lessons.find(
-    (item) => JSON.parse(item.lessonJson).conjugationTables?.length,
+    (item) =>
+      /subjonctif/i.test(item.titleFrench) &&
+      JSON.parse(item.lessonJson).conjugationTables?.length,
   )!;
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/grammar/${lesson.id}`);

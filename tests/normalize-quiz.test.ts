@@ -646,6 +646,17 @@ test("normalization cannot invent missing answers or choice solutions", () => {
         correctIndex: 0,
       }),
     ).success,
+    true,
+  );
+  assert.equal(
+    grammarQuestionSchema.safeParse(
+      question({
+        ...typed,
+        responseType: "choice",
+        options: ["un", "deux"],
+        correctIndex: undefined,
+      }),
+    ).success,
     false,
   );
 });
@@ -740,4 +751,115 @@ test("listening blanks are ordered to match their template markers by ID", () =>
   );
   assert.equal(validateInteractiveQuestion(normalized), true);
   assert.equal(grammarQuestionSchema.safeParse(normalized).success, true);
+});
+
+test("gap format matching reads the explicit source instead of the separate instruction", () => {
+  const gap = {
+    responseType: "text" as const,
+    practiceFormat: "typed_gap" as const,
+    question:
+      "Complétez au futur antérieur ; donnez uniquement la forme manquante.",
+    sourceText: "Dès que Nora ____ à l’hôtel, elle nous appellera.",
+    answerMode: "word" as const,
+    expectedAnswer: "sera arrivée",
+    options: [],
+  };
+  assert.equal(matchesRequestedFormat(gap, "typed_gap"), true);
+  assert.equal(
+    matchesRequestedFormat(
+      gap,
+      "choice,typed_gap,repair,transform,sentence_builder,matching",
+    ),
+    true,
+  );
+  assert.deepEqual(unbalancedRequestedFormats([gap], "typed_gap"), []);
+  assert.equal(
+    matchesRequestedFormat(
+      {
+        ...gap,
+        question: "Complétez ____",
+        sourceText: "Aucun blanc dans la source.",
+      },
+      "typed_gap",
+    ),
+    false,
+  );
+  assert.equal(
+    matchesRequestedFormat(
+      { ...gap, question: "Complétez ____", sourceText: "" },
+      "typed_gap",
+    ),
+    false,
+  );
+  assert.equal(
+    matchesRequestedFormat(
+      { ...gap, question: "Complétez : Nora ____.", sourceText: undefined },
+      "typed_gap",
+    ),
+    true,
+  );
+  const formats = [
+    "choice",
+    "typed_gap",
+    "repair",
+    "transform",
+    "sentence_builder",
+    "matching",
+  ];
+  const questions = formats.map((format) =>
+    format === "typed_gap"
+      ? gap
+      : {
+          ...gap,
+          practiceFormat: format,
+          responseType:
+            (
+              {
+                choice: "choice",
+                sentence_builder: "tiles",
+                matching: "matching",
+              } as Record<string, string>
+            )[format] || "text",
+          sourceText: "Un contexte sans lacune.",
+        },
+  );
+  assert.deepEqual(
+    unbalancedRequestedFormats(
+      questions as InteractiveQuestion[],
+      formats.join(","),
+    ),
+    [],
+  );
+});
+
+test("default mixed variety does not enforce an undisclosed one-of-each quota", async () => {
+  const { studioQuizMissingFormats } =
+    await import("../src/lib/grammar-lab/studio-quiz-formats");
+  const formats = [
+    "choice",
+    "typed_gap",
+    "repair",
+    "transform",
+    "transform",
+    "matching",
+  ];
+  const questions = formats.map((format) => ({
+    practiceFormat: format,
+    responseType:
+      ({ choice: "choice", matching: "matching" } as Record<string, string>)[
+        format
+      ] || "text",
+    question: "Consigne séparée",
+    sourceText:
+      format === "typed_gap" ? "Nora ____ à l’hôtel." : "Un contexte.",
+    options: [],
+  })) as InteractiveQuestion[];
+  assert.deepEqual(studioQuizMissingFormats(questions, "mixed"), []);
+  assert.deepEqual(
+    studioQuizMissingFormats(
+      questions,
+      "choice,typed_gap,repair,transform,sentence_builder,matching",
+    ),
+    ["transform", "sentence_builder"],
+  );
 });

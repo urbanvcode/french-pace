@@ -1,23 +1,27 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("AI status stays above native dialogs, survives navigation and can stop on mobile", async ({
   page,
 }) => {
   let running = true;
   let stopped = false;
-  await page.route("**/api/providers/local-request", async (route) => {
-    if (route.request().method() === "DELETE") {
-      stopped = true;
-      running = false;
+  // The bar shows the shared AI queue; stopping goes through its PATCH action.
+  const snapshot = () => ({
+    jobs: running
+      ? [{ id: "bar-job", label: "Test generation", status: "processing", createdAt: new Date().toISOString() }]
+      : [],
+    words: [],
+    settings: { paused: false, autoClose: false },
+  });
+  await page.route("**/api/ai/queue", async (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON();
+      if (body.action === "stop" && body.id === "bar-job") {
+        stopped = true;
+        running = false;
+      }
     }
-    await route.fulfill({
-      json: {
-        running,
-        provider: "gemini",
-        model: "Test model",
-        startedAt: Date.now() - 5000,
-      },
-    });
+    await route.fulfill({ json: snapshot() });
   });
   await page.goto("/schedule");
   const bar = page.locator(".ai-job-bar");
@@ -41,9 +45,7 @@ test("AI status stays above native dialogs, survives navigation and can stop on 
   await expect(
     page.locator("#second-modal > .ai-job-bar:popover-open"),
   ).toBeVisible();
-  await expect(
-    bar.getByRole("button", { name: "Arrêter", exact: true }),
-  ).toBeVisible();
+  await expect(bar).toContainText("Test generation");
   await page.evaluate(() => {
     (document.querySelector("#second-modal") as HTMLDialogElement).close();
   });
@@ -65,14 +67,30 @@ test("AI status stays above native dialogs, survives navigation and can stop on 
   const box = await bar.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  await expect(bar.locator(".spin")).toHaveCSS("animation-name", "none");
+  // Reduced motion: nothing in the bar keeps a CSS animation running.
+  expect(
+    await bar.evaluate((root) =>
+      [root, ...root.querySelectorAll("*")].filter((element) => {
+        const style = getComputedStyle(element);
+        return (
+          style.animationName !== "none" &&
+          style.animationPlayState === "running" &&
+          parseFloat(style.animationDuration) > 0.01
+        );
+      }).length,
+    ),
+  ).toBe(0);
   await page.evaluate(() => {
     const dialog = document.createElement("dialog");
     document.body.append(dialog);
     dialog.showModal();
   });
   await expect(bar).toBeVisible();
-  await bar.getByRole("button", { name: "Arrêter", exact: true }).click();
-  expect(stopped).toBe(true);
+  // The dock starts as a pill; open the list to reach the job's actions.
+  const showQueue = bar.getByRole("button", { name: "Afficher la file", exact: true });
+  if (await showQueue.count()) await showQueue.click();
+  await bar.getByRole("button", { name: /^Actions pour / }).first().click();
+  await bar.getByRole("button", { name: /^Arrêter / }).first().click();
+  await expect.poll(() => stopped).toBe(true);
   await expect(bar).toHaveCount(0);
 });

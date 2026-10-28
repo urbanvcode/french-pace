@@ -1,0 +1,344 @@
+/* Keep the shared legacy popover rules from styling this menu as a button grid. */
+.menu.menu {
+  width: 340px;
+  padding: 0 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 20px !important;
+  background: var(--paper) !important;
+  color: var(--ink);
+  box-shadow:
+    0 20px 55px #15251d24,
+    0 3px 10px #15251d08 !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transform-origin: var(--word-menu-origin-x, 50%)
+    var(--word-menu-origin-y, 20%);
+  animation: menuOpen 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.menu.menu :global(.word-popover-header) {
+  padding: 17px 18px 14px !important;
+  background: var(--paper) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.menu.menu :global(.word-popover-top-bar) {
+  margin-bottom: 7px !important;
+}
+.menu.menu :global(.word-popover-pos),
+.menu.menu :global(.word-popover-badge-cefr),
+.menu.menu :global(.word-popover-status-tag) {
+  border: 1px solid var(--line) !important;
+  background: var(--paper) !important;
+  color: var(--muted) !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  padding: 4px 6px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.045em !important;
+}
+.menu.menu :global(.word-popover-close) {
+  color: var(--muted) !important;
+  border-radius: 50% !important;
+}
+.menu.menu :global(.word-popover-body) {
+  padding: 0;
+}
+.menu.menu :global(.word-popover-title) {
+  margin: 0 0 6px !important;
+  font-family: var(--serif);
+  font-size: 28px !important;
+  line-height: 1.15 !important;
+  color: var(--green) !important;
+}
+.menu.menu :global(.word-popover-pronunciation) {
+  margin: 0 0 4px;
+  color: var(--muted) !important;
+  font-size: 10px;
+  font-weight: 450;
+  letter-spacing: 0.025em;
+}
+.menu.menu :global(.word-popover-translation) {
+  margin: 0;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+.menu.menu :global(.word-popover-definition) {
+  padding: 0 !important;
+  margin-top: 8px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.menu.menu :global(.word-popover-definition) p {
+  margin: 0;
+}
+.formSummary {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.menu.menu :global(.word-popover-empty-card) {
+  margin: 8px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.menu.menu :global(.word-popover-empty-lead) {
+  margin: 0 !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+.menu.menu :global(.word-popover-empty-sub) {
+  margin: 4px 0 0 !important;
+  color: var(--muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5;
+}
+.menu.menu .addGuidance {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 11px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+}
+.guidanceIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #3564d3 12%, var(--paper));
+  color: #3564d3;
+}
+.guidanceCopy {
+  min-width: 0;
+}
+.menu.menu .guidanceCopy > strong {
+  display: block;
+  font-size: 12px !important;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ink) !important;
+}
+.menu.menu .guidanceCopy p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.guidanceBenefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 550;
+}
+.guidanceBenefits > span + span::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--muted);
+}
+.menu.menu .guidanceCopy .generationError {
+  color: var(--danger);
+}
+.savedNotice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.frequencyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.menu.menu .frequencyRow :global(.word-frequency-indicator) {
+  gap: 7px;
+  background: transparent !important;
+}
+.menu.menu .frequencyRow :global(.word-frequency-bars) {
+  height: auto;
+  align-items: center;
+  gap: 3px;
+}
+.menu.menu .frequencyRow :global(.word-frequency-bars) i {
+  width: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.menu.menu .frequencyRow :global(.word-frequency-bars) i:global(.active) {
+  background: var(--green);
+}
+.menu.menu .frequencyRow :global(.word-frequency-label) {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+.menu.menu :global(.word-popover-form-analysis) {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+  border-color: var(--line);
+}
+.menu.menu :global(.word-popover-form-analysis) > span {
+  font-family: inherit;
+  font-size: 12px;
+}
+.menu.menu :global(.word-popover-form-analysis) > b {
+  font-size: 10px;
+}
+.menu.menu :global(.word-popover-form-analysis) > small {
+  font-size: 10px;
+}
+.menu.menu :global(.tutor-word-actions) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px;
+}
+.menu.menu :global(.tutor-word-actions) > :is(button, a) {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 12px;
+  border: 0 !important;
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  text-decoration: none;
+  text-align: left;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+.menu.menu
+  :global(.tutor-word-actions)
+  > :is(button, a):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 5%, var(--paper)) !important;
+  outline: none;
+}
+.menu.menu :global(.tutor-word-actions) > :is(button, a):focus-visible {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.menu.menu :global(.tutor-word-actions) > :is(button, a):active {
+  transform: scale(0.985);
+}
+.menu.menu :global(.tutor-word-actions) > :disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.menu.menu :global(.tutor-word-actions) > :is(button, a) > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.menu.menu :global(.tutor-word-actions) > [data-word-action="context"] {
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper)) !important;
+}
+.menu.menu [data-word-action="context"] > svg {
+  color: var(--green);
+}
+.menu.menu [data-word-action="audio"] > svg {
+  color: var(--blue);
+}
+.menu.menu [data-word-action="translate"] > svg {
+  color: #ae8543;
+}
+.menu.menu [data-word-action="explain"] > svg {
+  color: var(--violet);
+}
+.menu.menu [data-word-action="examples"] > svg,
+.menu.menu [data-word-action="card"] > svg,
+.menu.menu :global(.word-collection-action) > svg {
+  color: #b47e91;
+}
+.menu.menu :global(.tutor-word-actions) > [data-word-action="secondary"] {
+  min-height: 33px;
+  color: var(--muted) !important;
+  font-size: 11px;
+}
+.menu.menu [data-word-action="secondary"] > svg {
+  color: var(--muted);
+  width: 14px;
+  height: 14px;
+}
+.menu.menu :global(.tutor-word-actions) > :global(.word-collection-action) {
+  min-height: 43px;
+  margin: 4px 0;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: #315fce !important;
+  color: #fff !important;
+  font-weight: 650;
+  box-shadow: 0 2px 5px #254a9b1c;
+}
+.menu.menu
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action):is(:hover, :focus-visible) {
+  background: #254fae !important;
+  color: #fff !important;
+}
+.menu.menu
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action)
+  > svg {
+  color: #fff !important;
+}
+.menu.menu :global(.word-collection-action-detail) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  color: #ffffffd9 !important;
+  font-size: 10px;
+  font-weight: 450;
+}
+@keyframes menuOpen {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.menu {
+    animation: none;
+  }
+  .menu.menu :global(.tutor-word-actions) > :is(button, a) {
+    transition: none;
+  }
+  .menu.menu :global(.tutor-word-actions) > :is(button, a):active {
+    transform: none;
+  }
+}

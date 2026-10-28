@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("visible study choices update the existing form and replace native dropdowns", async ({page}) => {
   await page.goto("/settings");
@@ -11,7 +11,14 @@ test("visible study choices update the existing form and replace native dropdown
   await expect(page.locator("select")).toHaveCount(0);
   await page.screenshot({path: "test-results/visible-creation-options.png", fullPage:true});
   await page.setViewportSize({width:390,height:844});
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 
 test("settings and study pages show graphical choices with no native dropdowns", async ({page}) => {
@@ -20,7 +27,14 @@ test("settings and study pages show graphical choices with no native dropdowns",
     await expect(page.locator("select")).toHaveCount(0);
     await page.screenshot({path: "test-results/visible-options-"+path.slice(1)+".png", fullPage:true});
     await page.setViewportSize({width:390,height:844});
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
     await page.setViewportSize({width:1280,height:720});
   }
 });

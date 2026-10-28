@@ -20,6 +20,7 @@ import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
 import SpeechHardwareStatus from "@/components/speaking/SpeechHardwareStatus";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
 import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
+import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -42,9 +43,11 @@ export default async function SpeakingPage({
       where: { generated: true },
       orderBy: { createdAt: "desc" },
     }),
-    db.speakingSubmission.count(),
+    db.speakingSubmission.count({
+      where: { kind: { notIn: NON_PRACTICE_SPEAKING_KINDS } },
+    }),
     db.speakingSubmission.aggregate({
-      where: { wpm: { gt: 0 } },
+      where: { wpm: { gt: 0 }, kind: { notIn: NON_PRACTICE_SPEAKING_KINDS } },
       _avg: { wpm: true },
     }),
   ]);

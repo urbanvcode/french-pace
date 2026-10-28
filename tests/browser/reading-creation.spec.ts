@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("changing a planner reading activity to exam format keeps its objective and makes theme opt-in", async ({
   page,
@@ -18,6 +18,7 @@ test("changing a planner reading activity to exam format keeps its objective and
   await page.goto("/reading");
   await page
     .getByRole("button", { name: "Créer une leçon", exact: true })
+    .first()
     .click();
   await expect(page.locator(".lesson-creator")).toBeVisible();
   await page.evaluate(() =>
@@ -91,18 +92,17 @@ test("planner reading subject reaches generation and progress separates question
             "La réponse IA reste invalide après trois essais. Réessayez ce lot ; les unités déjà vérifiées sont conservées.",
         },
       });
-    return route.fulfill({
-      json: {
-        draftId: "test-reading-draft",
-        completed: 3,
-        total: 15,
-        prompt: "Lot suivant",
-      },
-    });
+    if (configs.length === 3)
+      return route.fulfill({
+        json: { draftId: "test-reading-draft", completed: 3, total: 15, next: true },
+      });
+    // Keep the following batch in progress so its counters stay on screen.
+    await new Promise(() => {});
   });
   await page.goto("/reading");
   await page
     .getByRole("button", { name: "Créer une leçon", exact: true })
+    .first()
     .click();
   await expect(page.locator(".lesson-creator")).toBeVisible();
   await page.evaluate(() =>

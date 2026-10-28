@@ -36,6 +36,8 @@ export default function InteractivePracticeAnswer({
   disabled,
   review,
   hideAudioPrompt = false,
+  writingAssistance,
+  answerLabel,
 }: {
   question: InteractiveQuestion & { question?: string };
   correction?: InteractiveQuestion;
@@ -44,6 +46,8 @@ export default function InteractivePracticeAnswer({
   disabled?: boolean;
   review?: { sentence: string; forgiving?: boolean; reminderWords?: string[] };
   hideAudioPrompt?: boolean;
+  writingAssistance?: import("./PracticeRunner").PracticeWritingAssistance;
+  answerLabel?: string;
 }) {
   const [selected, setSelected] = useState<number[]>(() =>
     restoreTiles(question.tokens || [], value),
@@ -113,6 +117,7 @@ export default function InteractivePracticeAnswer({
         </div>
       ) : question.responseType === "listening_gaps" ? (
         <ListeningGapsAnswer
+          writingAssistance={writingAssistance}
           question={question}
           correction={correction}
           value={value}
@@ -182,29 +187,58 @@ export default function InteractivePracticeAnswer({
         />
       ) : (
         <label className={styles.typed}>
-          {verb ? `Forme conjuguée de « ${verb} »` : "Votre réponse en français"}
-          {review ? <div className={styles.reviewedAnswer} role="textbox" aria-readonly="true" aria-label="Votre réponse en français" tabIndex={0}>
-            <PracticeAnswerDiff submitted={value} corrected={review.sentence} side="submitted" forgiving={review.forgiving} reminderWords={review.reminderWords} />
-          </div> : verb ? <input
-            className={styles.conjugationInput}
-            value={value}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value)}
-            maxLength={100}
-            spellCheck={false}
-            autoComplete="off"
-            placeholder="Écrivez la forme conjuguée…"
-          /> : <textarea
-            value={value}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value)}
-            rows={3}
-            maxLength={2000}
-            spellCheck={false}
-            placeholder="Écrivez le mot ou la phrase demandée…"
-          />}
+          {answerLabel ||
+            (verb ? `Forme conjuguée de ${verb}` : "Votre réponse en français")}
+          {review ? (
+            <div
+              className={styles.reviewedAnswer}
+              role="textbox"
+              aria-readonly="true"
+              aria-label="Votre réponse en français"
+              tabIndex={0}
+            >
+              <PracticeAnswerDiff
+                submitted={value}
+                corrected={review.sentence}
+                side="submitted"
+                forgiving={review.forgiving}
+                reminderWords={review.reminderWords}
+              />
+            </div>
+          ) : verb ? (
+            <input
+              className={styles.conjugationInput}
+              value={value}
+              disabled={disabled}
+              onChange={(e) => onChange(e.target.value)}
+              maxLength={100}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder="Écrivez la forme conjuguée…"
+            />
+          ) : (
+            <textarea
+              value={value}
+              disabled={disabled}
+              onChange={(e) => onChange(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              spellCheck={false}
+              placeholder={
+                answerLabel?.includes("phrase")
+                  ? "Écrivez la phrase complète…"
+                  : "Écrivez le mot ou la forme demandée…"
+              }
+            />
+          )}
           {!disabled && (
-            <AccentKeyboard scope={accentScope} onInsert={onChange} />
+            <AccentKeyboard
+              scope={accentScope}
+              onInsert={onChange}
+              revealOnFocus={writingAssistance?.focusOnly}
+              suggestionsKey={writingAssistance?.key}
+              suggestionContext={writingAssistance?.context}
+            />
           )}
         </label>
       )}

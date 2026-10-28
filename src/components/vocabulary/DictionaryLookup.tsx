@@ -189,16 +189,18 @@ export default function DictionaryLookup({
           placeholder="Ex. accueillir, démarche, se débrouiller…"
         />
         <button
-          className="button primary dictionary-lookup-button"
+          className="button primary dictionary-lookup-button app-tooltip-trigger"
+          aria-label={busy ? "Recherche…" : "Rechercher"}
+          data-tooltip="Rechercher un mot"
           disabled={!ready || busy || !query.trim()}
         >
           {busy ? (
             <>
-              <Loader2 size={16} className={styles.spin} /> Recherche…
+              <Loader2 size={16} className={styles.spin} />
             </>
           ) : (
             <>
-              Rechercher <ArrowRight size={15} />
+              <ArrowRight size={18} />
             </>
           )}
         </button>

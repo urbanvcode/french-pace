@@ -1,4 +1,5 @@
 import { activityEditorialGuidance } from "./activity-editorial";
+import { listeningGroundingGuidance } from "./listening-grounding";
 import { generateValidatedJson } from "../ai/validated-json";
 import type { Activity } from "./planner";
 
@@ -9,13 +10,34 @@ export function activityRepairPrompt(
   issue: string,
   draft: string,
   originalPrompt: string,
+  previousIssues: string[] = [],
 ) {
+  // Only the current defect determines repair scope. Earlier failures are
+  // regression constraints, not reasons to keep rebuilding a repaired scenario.
   const rebuild =
-    /missionFit|freshSituation|répète une pratique|reprend trop de formulations/iu.test(
+    /freshSituation|répète une pratique|reprend trop de formulations/iu.test(
       issue,
     );
-  const factual = /factualSupport|Faits non appuyés|source.*(étay|appu)|non étay/iu.test(issue);
-  const editorial = /editorialQuality|rédaction|argument|contre-argument|répétition|récapitulation|genre|niveau CECR/iu.test(issue);
+  const questionRepair =
+    !rebuild &&
+    /^Contrôle qualité de l’écoute \((?:missionFit, )?answerSupport\)\s*:/u.test(
+      issue,
+    );
+  const mission = /missionFit/iu.test(issue);
+  // Unsupported quiz reasoning is not an unsupported source fact. Deleting
+  // valid dialogue facts would erase the very evidence needed for a new question.
+  const factual = /^factualSupport\s*:|Faits non appuyés/iu.test(issue);
+  const editorial =
+    /editorialQuality|rédaction|argument|contre-argument|répétition|récapitulation|genre|niveau CECR/iu.test(
+      issue,
+    );
+  const distractorRepair =
+    /editorialQuality/iu.test(issue) &&
+    /questions\[\d+\]\.options/u.test(issue) &&
+    /distracteur|option|choix/iu.test(issue);
+  const answerKeyRepair = /questions(?:\.|\[)\d+(?:\]|\.)\.?correctIndex/iu.test(
+    issue,
+  );
   const format =
     activity.skill === "listening"
       ? "listening"
@@ -26,8 +48,10 @@ export function activityRepairPrompt(
 ${activityEditorialGuidance}
 MISSION : ${JSON.stringify(activity)}
 DÉFAUT À CORRIGER : ${issue}
+${previousIssues.length ? `DÉFAUTS ANTÉRIEURS À NE PAS RÉINTRODUIRE (contraintes de non-régression, pas de nouvelle reconstruction) : ${previousIssues.slice(-6).join("\n")}` : ""}
 ${factual ? `RÉPARATION FACTUELLE OBLIGATOIRE : identifie chaque affirmation signalée. Si elle est absente des sources fournies, SUPPRIME cette affirmation et ses paraphrases de turns, du plan, des consignes, des questions, des distracteurs explicatifs et des corrections. Ne la conserve pas sous une autre formulation, ni comme opinion, hypothèse, ou fait « généralement connu ». Remplace seulement par un fait effectivement présent dans les sources, si nécessaire pour garder une activité complète. Ne prétends jamais avoir consulté une autre source. Pour des niveaux/couleurs d’alerte cités sans définition, tu peux annoncer les couleurs et leur évolution réellement rapportée, mais n’ajoute pas une définition ou des conseils non sourcés. Réaligne evidenceTurnIndex, evidence, solutions et ordre des étapes sur le document corrigé. Préserve la substance valide et tous les objectifs avec des questions réellement justifiables. Les défauts antérieurs ci-dessous doivent rester corrigés.` : ""}
-${editorial ? `Le défaut porte sur le contenu et son organisation : réécris les passages nécessaires, le plan et les questions/preuves qui en dépendent. Tu peux restructurer le document pour corriger la logique et le genre, sans conserver une répétition ou un faux argument au nom de la stabilité. Préserve la mission et tous les objectifs. CONTEXTE INITIAL : ${originalPrompt}` : rebuild ? `Le défaut porte sur le sujet ou la nouveauté : reconstruis le scénario à partir de la mission, en respectant les éléments pédagogiques obligatoires. CONTEXTE INITIAL : ${originalPrompt}` : "Conserve le scénario, les faits et toutes les questions valides. Corrige seulement les champs ou affirmations signalés et leurs références dépendantes. Une faute de JSON, une citation ou un indice de plan n’exige pas de réécrire le dialogue."}
+${rebuild ? `Le défaut porte sur la nouveauté : reconstruis le scénario à partir de la mission, en respectant les éléments pédagogiques obligatoires. CONTEXTE INITIAL : ${originalPrompt}` : answerKeyRepair ? "RÉPARATION CIBLÉE DE LA CLÉ DE RÉPONSE : corrige uniquement le champ correctIndex de la question dont le chemin questions[N].correctIndex est indiqué dans le défaut courant. À partir de son énoncé, des choix existants et du document source, détermine quel choix répond réellement à la question, puis inscris son indice numérique à partir de zéro. Conserve sans changement les choix, l’énoncé, le document, les autres questions et leurs réponses. Vérifie qu’il existe exactement une réponse défendable et que l’explication correspond au choix indiqué. Ne mets pas systématiquement 0 et ne devine pas. Si aucun choix ne répond clairement à la question, corrige uniquement cette question assez pour obtenir une réponse unique et justifiable, puis règle correctIndex sur son nouvel emplacement." : distractorRepair ? "RÉPARATION CIBLÉE DES DISTRACTEURS : corrige uniquement les options des questions dont les chemins questions[N].options sont cités dans le défaut courant. Conserve sans changement le document ou dialogue, l’énoncé, la bonne réponse, correctIndex, evidence, explanation et toutes les autres questions et propriétés. Pour chaque option incorrecte signalée, écris un distracteur plausible qui répond au même sujet et au même type de question, mais que le contenu réfute par un indice précis. Appuie les erreurs sur une confusion ou une interprétation tentante du document, jamais sur une absurdité, une exagération évidente, ou une affirmation sans rapport. Vérifie que chaque distracteur est réellement faux et qu’une seule option reste défendable après comparaison attentive avec l’ensemble du texte. Ne change pas la réponse correcte pour rendre les distracteurs plus convaincants." : questionRepair ? "Conserve le scénario, les faits, les répliques et toutes les questions valides. Remplace les questions signalées et réaligne leurs options, bonnes réponses, preuves et corrections. Un échec missionFit associé à answerSupport peut concerner seulement l’objectif mal évalué : il ne demande pas de reconstruire le scénario. Si le document ne contient aucun indice permettant de travailler un objectif obligatoire, modifie seulement les passages nécessaires de façon naturelle, puis réaligne le plan et les preuves dépendantes." : editorial ? `Le défaut porte sur le contenu et son organisation : réécris les passages nécessaires, le plan et les questions/preuves qui en dépendent. Tu peux restructurer le document pour corriger la logique et le genre, sans conserver une répétition ou un faux argument au nom de la stabilité. Préserve la mission et tous les objectifs. CONTEXTE INITIAL : ${originalPrompt}` : mission ? `Réaligne les contenus et questions signalés sur la mission. Conserve les passages déjà pertinents ; un objectif absent ou mal évalué ne demande pas à lui seul de reconstruire tout le scénario. Si le sujet est réellement hors mission, réécris les passages nécessaires. CONTEXTE INITIAL : ${originalPrompt}` : "Conserve le scénario, les faits et toutes les questions valides. Corrige seulement les champs ou affirmations signalés et leurs références dépendantes. Une faute de JSON, une citation ou un indice de plan n’exige pas de réécrire le dialogue."}
+${activity.skill === "listening" ? listeningGroundingGuidance : ""}
 FORMAT RACINE : ${format}. Retourne tout l’objet JSON complet, sans Markdown, introduction ni commentaire. Ferme toutes les structures et vérifie les virgules, clés et guillemets.
 ${activity.skill === "listening" ? `ÉCOUTE : conserve la structure speakers, turns, dialoguePlan, scene et les tâches demandées par la mission; pour un défaut rédactionnel, réécris leurs contenus si nécessaire et réaligne toutes les preuves et réponses. Chaque réplique a speakerId, text, intent et emotion. Si listeningObjectives contient plusieurs choix, couvre chaque objectif avec au moins une question adaptée et son listeningObjective ; conserve les autres questions valides et garde les questions de dictée limitées au choix de la transcription exacte parmi quatre propositions. Si listeningQuestionMode=mcq dans la mission, garde uniquement des questions responseType=choice, practiceFormat=choice avec quatre options, sans task ni saisie libre ; teste aussi la chronologie et les distinctions par QCM. Les tâches structurées ci-dessous ne s’appliquent que si la mission autorise des formats variés. Le plan couvre chaque indice de réplique une fois, de zéro à turns.length-1. Pour chaque question et élément de tâche, fournis evidenceTurnIndex (indice de la réplique qui justifie cet élément) : l’application en extrait la citation exacte. Une chronology a 3 à 7 items avec ids distincts et correctOrder contenant chaque id une fois ; l’ordre décrit les événements, pas l’ordre des citations. Ne force pas un ordre entre deux actions parallèles : groupe-les en une étape ou explicite une séquence dans le dialogue. Une classification a au moins deux éléments et utilise chaque catégorie. Pour une tâche interactive de classement ou remise en ordre uniquement : responseType=text, practiceFormat=typed_gap, task obligatoire, expectedAnswer non vide, options=[], correctIndex=0. Aucune réponse à rédiger. Pour un QCM : responseType=choice, practiceFormat=choice, quatre options distinctes, correctIndex de zéro à trois. Si le livrable est un résumé, utilise un QCM purpose=summary où l’élève choisit le résumé fidèle. Si le défaut exige une remise en ordre et listeningQuestionMode n’est pas mcq, ajoute task:{kind:"chronology",items:[{id:"e1",text:"étape",evidenceTurnIndex:0},...],correctOrder:["e1",...]}, avec 3 à 7 étapes explicitement ordonnées dans le dialogue. Un QCM seul ne répare pas ce défaut. Conserve les QCM valides autour de cette tâche. Vérifie les calculs et comparaisons de budget. Si deliveryFit échoue, corrige uniquement les émotions, intentions, baselineEmotion, emotionReason, scene, communicationMode, listeningPerspective ou channel signalés comme incohérents ; garde le dialogue et les questions valides. Préserve la continuité émotionnelle de chaque personne ; ne force aucune variété et justifie les changements marqués par les faits du dialogue.` : "Conserve le format des questions, les bonnes réponses justifiées par le document et les champs obligatoires du brouillon. Ne transforme pas la compétence ou le livrable demandés."}
 ${activity.listeningPresentation && activity.listeningPresentation !== "dialogue" ? `CONTEXTE FACTUEL À CONSERVER : ${originalPrompt}. Le format reste un exposé à une seule voix; corrige les faits contre les sources, sans inventer de nouvelle preuve.` : ""}
@@ -47,19 +71,31 @@ export function generateActivityJson<T>(
     (p) => generate(p, calls++ > 0),
     validate,
     (issue, draft) => {
+      const previousIssues = issues.filter((previous) => previous !== issue);
       if (!issues.includes(issue)) issues.push(issue);
       return activityRepairPrompt(
         activity,
-        `Dernier défaut : ${issue}\nDéfauts déjà détectés à ne pas réintroduire : ${issues.slice(-6).join("\n")}`,
+        issue,
         draft,
         prompt,
+        previousIssues,
       );
     },
     { maxAttempts: 6 },
   ).catch((error: unknown) => {
-    if (error instanceof Error && error.message.startsWith("L’IA a renvoyé une série invalide ou incomplète")) {
-      const detail = error.message.replace(/^(?:L’IA a renvoyé une série invalide ou incomplète après (?:trois|\d+) essais?\. Détail :\s*)+/u, "");
-      throw new Error(`L’activité n’a pas pu être validée après 6 tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`);
+    if (
+      error instanceof Error &&
+      error.message.startsWith(
+        "L’IA a renvoyé une série invalide ou incomplète",
+      )
+    ) {
+      const detail = error.message.replace(
+        /^(?:L’IA a renvoyé une série invalide ou incomplète après (?:trois|\d+) essais?\. Détail :\s*)+/u,
+        "",
+      );
+      throw new Error(
+        `L’activité n’a pas pu être validée après 6 tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
+      );
     }
     throw error;
   });

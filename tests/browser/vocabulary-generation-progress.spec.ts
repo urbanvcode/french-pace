@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { card } from "../fixtures/vocabulary-card";
 
 test("series progress is a popup, counts prepared roots, and resumes after an API error", async ({

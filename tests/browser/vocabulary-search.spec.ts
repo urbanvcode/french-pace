@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("live dictionary search resolves unaccented conjugations and typos to saved cards", async ({
   page,

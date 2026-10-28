@@ -10,8 +10,9 @@ import {
   generateCacheHash,
   getTieredFilePath,
 } from "@/lib/audioCacheManager";
+import { dataPath } from "@/lib/runtime-paths";
 
-const ttsDir = path.join(process.cwd(), "data", "audio", "tts");
+const ttsDir = dataPath("audio", "tts");
 const tempDir = path.join(ttsDir, "temp");
 export const maxDuration = 1800;
 

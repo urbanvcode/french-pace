@@ -178,4 +178,13 @@ async function queuedPOST(request: Request) {
   }
 }
 
-export const POST = withAIQueue("Exercices de pratique", queuedPOST);
+const queuedPractice = withAIQueue("Exercices de pratique", queuedPOST);
+export async function POST(request: Request) {
+  try {
+    const body = await jsonBody(request.clone());
+    if (["start", "answer"].includes(body?.action)) return queuedPOST(request);
+    return queuedPractice(request);
+  } catch (error) {
+    return failure(error);
+  }
+}

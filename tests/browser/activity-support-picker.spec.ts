@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("activity vocabulary series stay compact inside the brief and support search, pages and icon creation", async ({
   page,
@@ -44,10 +44,17 @@ test("activity vocabulary series stay compact inside the brief and support searc
   await page.goto(
     "/flashcards?tab=activities&schedule=support-test&activity=support-mission",
   );
+  // The brief and its series list start folded; open them as a learner would.
+  const brief = page.getByRole("button", { name: "Consigne et objectifs" });
+  await expect(brief).toBeVisible();
+  await brief.click();
+  await expect(brief).toHaveAttribute("aria-expanded", "true");
   const picker = page.getByRole("region", {
     name: "Série de vocabulaire",
     exact: true,
   });
+  const showSeries = picker.getByRole("button", { name: "Afficher les séries" });
+  if (await showSeries.count()) await showSeries.click();
   await expect(picker.getByRole("button", { name: /^Ouvrir :/ })).toHaveCount(
     5,
   );

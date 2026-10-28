@@ -10,15 +10,26 @@ import {
 import { answerWordDiff } from "./answer-diff";
 
 /** Typed single gaps use underscores; template IDs belong to multi-gap formats. */
-export function repairTypedGap<T extends InteractiveQuestion & { question: string; correctedSentence?: string }>(q: T): T {
+export function repairTypedGap<
+  T extends InteractiveQuestion & {
+    question: string;
+    correctedSentence?: string;
+  },
+>(q: T): T {
   if (q.responseType !== "text" || !/\{\{[^}]+\}\}/u.test(q.question)) return q;
   const markers = [...q.question.matchAll(/\{\{[^}]+\}\}/gu)];
   if (markers.length !== 1) return q;
   let question = q.question.replace(/\{\{[^}]+\}\}/u, "____");
   // Recover a conjugated verb only when the saved model explicitly supplies it.
-  if (/pronom sujet/iu.test(question) && q.correctedSentence && q.expectedAnswer) {
+  if (
+    /pronom sujet/iu.test(question) &&
+    q.correctedSentence &&
+    q.expectedAnswer
+  ) {
     const answer = q.expectedAnswer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const verb = q.correctedSentence.match(new RegExp(`\\b${answer}\\s+([\\p{L}’'-]+)`, "iu"))?.[1];
+    const verb = q.correctedSentence.match(
+      new RegExp(`\\b${answer}\\s+([\\p{L}’'-]+)`, "iu"),
+    )?.[1];
     if (verb) question = question.replace(/\([\p{L}’'-]+\)/u, verb);
   }
   return { ...q, question };
@@ -26,17 +37,29 @@ export function repairTypedGap<T extends InteractiveQuestion & { question: strin
 
 /** Recover the correction target for saved quizzes that omitted errorSpan. */
 export function correctionPrompt(q: import("./grammar").PracticeQuestion) {
-  const { instruction, sentence } = splitPracticePrompt(q.question);
-  if (!/^(?:corrigez|identifiez)/iu.test(instruction) &&
-      !["sentence_correction", "error_detection"].includes(q.questionType || ""))
+  const { instruction, sentence } = practicePrompt(q);
+  if (
+    !/^(?:corrigez|identifiez)/iu.test(instruction) &&
+    !["sentence_correction", "error_detection"].includes(q.questionType || "")
+  )
     return { question: q.question, errorSpan: q.errorSpan };
   const model = correctedPracticeSentence(q);
   const changes = model ? answerWordDiff(sentence, model).submitted : [];
-  const errorSpan = q.errorSpan || (changes.length ? sentence.slice(changes[0].start, changes[changes.length - 1].end) : undefined);
+  const errorSpan =
+    q.errorSpan ||
+    (changes.length
+      ? sentence.slice(changes[0].start, changes[changes.length - 1].end)
+      : undefined);
   if (!instruction || !errorSpan) return { question: q.question, errorSpan };
-  const subjunctive = /subjonctif présent|au subjonctif/iu.test(q.explanation || "");
-  const response = q.responseType === "choice" ? "Choisissez la phrase correcte" :
-    q.expectedAnswer && q.expectedAnswer.split(/\s+/).length < 4 ? "Écrivez uniquement la forme correcte" : "Réécrivez la phrase complète";
+  const subjunctive = /subjonctif présent|au subjonctif/iu.test(
+    q.explanation || "",
+  );
+  const response =
+    q.responseType === "choice"
+      ? "Choisissez la phrase correcte"
+      : q.expectedAnswer && q.expectedAnswer.split(/\s+/).length < 4
+        ? "Écrivez uniquement la forme correcte"
+        : "Réécrivez la phrase complète";
   const task = subjunctive
     ? `Corrigez la forme surlignée en utilisant le subjonctif présent. ${response}`
     : `Corrigez le passage surligné. ${response}`;
@@ -57,7 +80,7 @@ export function splitPracticePrompt(text: string) {
   if (
     colon > 0 &&
     colon < 180 &&
-    /^(?:accordez|conjuguez|mettez|écrivez|donnez|complétez|remplissez|choisissez|utilisez|sélectionnez|identifiez|corrigez|transformez|réorganisez|reconstituez|écoutez|traduisez|reformulez)/i.test(
+    /^(?:accordez|conjuguez|mettez|écrivez|donnez|complétez|remplissez|choisissez|utilisez|sélectionnez|identifiez|corrigez|transformez|réorganisez|reconstituez|écoutez|traduisez|reformulez|remplacez|reprenez|réécrivez|construisez)/i.test(
       clean,
     )
   )
@@ -70,6 +93,119 @@ export function splitPracticePrompt(text: string) {
   return { instruction: "", sentence: unwrapPracticeSentence(clean) };
 }
 
+/** Explicit for new questions; prose recovery keeps saved quizzes readable. */
+export function practicePrompt(q: {
+  question: string;
+  instruction?: string;
+  sourceText?: string;
+}) {
+  const parsed = splitPracticePrompt(q.question);
+  return {
+    instruction: q.instruction ?? parsed.instruction,
+    sentence: q.sourceText ?? parsed.sentence,
+  };
+}
+
+export function quizPresentation(
+  q: InteractiveQuestion & { question: string },
+) {
+  const parsed = practicePrompt(q);
+  const format =
+    q.practiceFormat ||
+    (
+      {
+        choice: "choice",
+        text: /_{2,}/u.test(q.sourceText ?? parsed.sentence)
+          ? "typed_gap"
+          : "transform",
+        tiles: q.audioText ? "listen_build" : "sentence_builder",
+        matching: "matching",
+        repeat: "listen_repeat",
+        conversation: "conversation_gaps",
+        listening_gaps: "listening_gaps",
+      } as Record<string, string>
+    )[q.responseType || "choice"] ||
+    "choice";
+  const answerMode =
+    q.answerMode ||
+    (format === "typed_gap"
+      ? "word"
+      : q.responseType === "tiles"
+        ? "sequence"
+        : q.responseType === "matching"
+          ? "pairs"
+          : q.responseType === "repeat"
+            ? "spoken"
+            : q.responseType === "text"
+              ? "sentence"
+              : "selection");
+  const instructionOnly =
+    !parsed.instruction &&
+    !/_{2,}/u.test(parsed.sentence) &&
+    [
+      "choice",
+      "tiles",
+      "matching",
+      "repeat",
+      "conversation",
+      "listening_gaps",
+    ].includes(q.responseType || "choice");
+  const instruction =
+    q.instruction ||
+    parsed.instruction ||
+    (instructionOnly ? parsed.sentence : questionTaskInstruction(q)) ||
+    (q.questionLanguage === "en"
+      ? "Traduisez cette phrase en français."
+      : "Écrivez votre réponse.");
+  const sourceText =
+    q.sourceText !== undefined
+      ? q.sourceText
+      : instructionOnly
+        ? ""
+        : parsed.sentence;
+  const hint =
+    answerMode === "word"
+      ? "Écrivez uniquement le mot ou la forme qui manque."
+      : answerMode === "sentence"
+        ? "Écrivez la phrase complète."
+        : answerMode === "sequence"
+          ? "Touchez les éléments dans l’ordre. Touchez un élément choisi pour le retirer."
+          : answerMode === "pairs"
+            ? "Choisissez une carte à gauche, puis son partenaire à droite."
+            : answerMode === "spoken"
+              ? "Écoutez et répétez, puis confirmez votre pratique. Votre prononciation n’est pas notée."
+              : q.responseType === "conversation"
+                ? "Complétez chaque réplique avec ses propres choix."
+                : q.responseType === "listening_gaps"
+                  ? "Écoutez et remplissez chaque lacune."
+                  : "Choisissez une réponse ; la correction s’affiche aussitôt.";
+  const labels: Record<string, string> = {
+    choice: "Choisir",
+    typed_gap: "Compléter",
+    sentence_builder: "Construire",
+    repair: "Corriger",
+    transform: "Transformer",
+    matching: "Associer",
+    listen_repeat: "Écouter et répéter",
+    listen_build: "Écouter et construire",
+    listening_gaps: "Écouter et compléter",
+    translation: "Traduire",
+    dialogue: "Compléter une réplique",
+    conversation_gaps: "Compléter la conversation",
+  };
+  return {
+    instruction,
+    sourceText,
+    hint,
+    answerMode,
+    formatLabel: labels[format] || "Pratiquer",
+    answerLabel:
+      answerMode === "word"
+        ? "Le mot ou la forme manquante"
+        : "Votre phrase en français",
+  };
+}
+
 /** Hide an infinitive hint when matching a subject pronoun to its conjugated form. */
 export function matchingPromptLabel(text: string) {
   return text.replace(
@@ -80,13 +216,15 @@ export function matchingPromptLabel(text: string) {
 
 export function questionTaskInstruction(question: {
   question: string;
+  instruction?: string;
+  sourceText?: string;
   responseType?: string;
   questionLanguage?: string;
 }) {
   if (question.questionLanguage === "en")
     return "Traduisez cette phrase en français.";
   if (question.responseType !== "text") return undefined;
-  const { instruction, sentence } = splitPracticePrompt(question.question);
+  const { instruction, sentence } = practicePrompt(question);
   if (instruction || !/_{2,}/u.test(sentence)) return undefined;
   return /\([\p{L}’'-]+\)/u.test(question.question)
     ? "Conjuguez le verbe entre parenthèses."
@@ -95,7 +233,13 @@ export function questionTaskInstruction(question: {
 
 /** Only remove paired quotation marks enclosing the entire source sentence. */
 function unwrapPracticeSentence(text: string) {
-  const pairs: Record<string, string> = { "'": "'", '"': '"', "‘": "’", "“": "”", "«": "»" };
+  const pairs: Record<string, string> = {
+    "'": "'",
+    '"': '"',
+    "‘": "’",
+    "“": "”",
+    "«": "»",
+  };
   const closing = pairs[text[0]];
   return closing && text.endsWith(closing) ? text.slice(1, -1).trim() : text;
 }
@@ -103,21 +247,23 @@ function unwrapPracticeSentence(text: string) {
 /** Keep only the translated sentence when English question text repeats task directions. */
 export function englishPracticeMeaning(text: string) {
   const colon = text.indexOf(":");
-  const meaning = colon > 0 && colon < 180 ? text.slice(colon + 1).trim() : text.trim();
+  const meaning =
+    colon > 0 && colon < 180 ? text.slice(colon + 1).trim() : text.trim();
   return unwrapPracticeSentence(meaning);
 }
 
 export function conjugationPrompt(text: string) {
   const { instruction, sentence } = splitPracticePrompt(text);
   const verb = /^(?:accordez|conjuguez)/iu.test(instruction)
-    ? sentence.match(/\(([\p{L}’'-]+)\)/u)?.[1] : undefined;
+    ? sentence.match(/\(([\p{L}’'-]+)\)/u)?.[1]
+    : undefined;
   return { instruction, sentence, verb };
 }
 
 export function correctedPracticeSentence(
   q: InteractiveQuestion & { question: string; correctedSentence?: string },
 ) {
-  const { sentence } = splitPracticePrompt(q.question);
+  const { sentence } = practicePrompt(q);
   const hasTypedGap = q.responseType === "text" && /_{2,}/u.test(sentence);
   if (q.correctedSentence && !hasTypedGap) return q.correctedSentence;
   if (q.responseType === "conversation")
@@ -200,13 +346,9 @@ export function noOpCorrectionAnswer(
     errorSpan?: string;
   },
 ) {
-  if (
-    q.practiceFormat !== "repair" ||
-    !q.errorSpan ||
-    !q.correctedSentence
-  )
+  if (q.practiceFormat !== "repair" || !q.errorSpan || !q.correctedSentence)
     return undefined;
-  const source = splitPracticePrompt(q.question).sentence;
+  const source = practicePrompt(q).sentence;
   return source &&
     normalizePracticeAnswer(source) ===
       normalizePracticeAnswer(q.correctedSentence)
@@ -284,7 +426,7 @@ export function repairExplicitTransformation<
     q.expectedAnswer?.toLowerCase().includes(target.toLowerCase())
   )
     return q;
-  const { sentence, instruction } = splitPracticePrompt(q.question);
+  const { sentence, instruction } = practicePrompt(q);
   if (!instruction || !sentence) return q;
   const source = sentence.match(
     /\b(?:donc|alors|parce que|puisque|si bien que)\b/i,
@@ -302,7 +444,7 @@ export function repairExplicitTransformation<
 export function gapModel(
   q: InteractiveQuestion & { question: string; correctedSentence?: string },
 ) {
-  const { sentence } = splitPracticePrompt(q.question);
+  const { sentence } = practicePrompt(q);
   const parts = sentence.split(/_{2,}/u);
   const next = parts[1]?.trim();
   const expectedAnswer = q.expectedAnswer || "";
@@ -321,7 +463,7 @@ export function gapModel(
 export function acceptedGapAnswers(
   q: InteractiveQuestion & { question: string },
 ) {
-  const { sentence } = splitPracticePrompt(q.question);
+  const { sentence } = practicePrompt(q);
   if (!/_{2,}/u.test(sentence)) return q.acceptedAnswers || [];
   return (q.acceptedAnswers || []).map(
     (answer) => extractTypedGapAnswer(sentence, answer) || answer,
@@ -358,11 +500,18 @@ export function diagnosePracticeAnswer(
 ) {
   const actual = (text || q.options[answer ?? -1] || "").trim();
   const model = gapModel(q);
-  const missingElision = actual.match(/\bque\s+(il|ils|elle|elles|on|un|une)\b/iu);
+  const missingElision = actual.match(
+    /\bque\s+(il|ils|elle|elles|on|un|une)\b/iu,
+  );
   if (verdict === "incorrect" && missingElision) {
     const pronoun = missingElision[1];
     const replacement = `qu’${pronoun}`;
-    if (correctedPracticeSentence(q).toLocaleLowerCase("fr").replace(/'/g, "’").includes(replacement.toLocaleLowerCase("fr")))
+    if (
+      correctedPracticeSentence(q)
+        .toLocaleLowerCase("fr")
+        .replace(/'/g, "’")
+        .includes(replacement.toLocaleLowerCase("fr"))
+    )
       return {
         mistakeText: missingElision[0],
         explanation: `Vous avez écrit « ${missingElision[0]} ». Devant « ${pronoun} », qui commence par une voyelle, « que » perd son e : écrivez « ${replacement} », avec une apostrophe. Le connecteur est bien choisi, mais cette élision est obligatoire.`,
@@ -375,10 +524,7 @@ export function diagnosePracticeAnswer(
     assessWrittenAnswer(actual, q.expectedAnswer || "").verdict !== "incorrect"
   ) {
     const next =
-      splitPracticePrompt(q.question)
-        .sentence.split(/_{2,}/)[1]
-        ?.trim()
-        .split(/\s/)[0] || "";
+      practicePrompt(q).sentence.split(/_{2,}/)[1]?.trim().split(/\s/)[0] || "";
     return {
       explanation: `Devant « ${next} », qui commence par une voyelle, on enlève le e de « que » et on ajoute une apostrophe : « ${model} ». Le choix du connecteur est bon ; c’est l’élision qui doit être corrigée.`,
       explanationEnglish: `Before “${next}”, which starts with a vowel, drop the e and add an apostrophe: “${model}”. The connector is right; the elision needs correction.`,
@@ -393,6 +539,7 @@ export function diagnosePracticeAnswer(
       .trim();
   const rule = q.feedbackRules?.find((r) => key(r.answer) === key(actual));
   if (rule && verdict !== "correct") return rule;
+  if (verdict === "incorrect" && q.responseType === "text" && actual && model && normalizePracticeAnswer(actual).normalize("NFD").replace(/\p{M}/gu, "") === normalizePracticeAnswer(model).normalize("NFD").replace(/\p{M}/gu, "") && normalizePracticeAnswer(actual) !== normalizePracticeAnswer(model)) return { explanation: `Vous avez écrit « ${actual} ». La forme attendue est « ${model} » : les accents font partie de la forme à produire et peuvent en changer le sens ou la fonction. ${q.explanation}`, explanationEnglish: `The expected form is “${model}”. Accents are part of the grammatical form, not optional decoration.` };
   if (verdict === "partial")
     return {
       explanation: `Votre réponse exprime le bon sens. Comparez « ${actual} » avec « ${actual.split(/\s+/).length > 5 ? correctedPracticeSentence(q) : model || q.expectedAnswer} » : seuls les accents ou une petite faute d’orthographe sont à corriger.`,
@@ -425,7 +572,7 @@ export function exerciseSentenceKeys(
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
   return [
-    splitPracticePrompt(q.question).sentence,
+    practicePrompt(q).sentence,
     q.correctedSentence || "",
     q.audioText || "",
     ...(q.turns || []).map((t) => t.french),

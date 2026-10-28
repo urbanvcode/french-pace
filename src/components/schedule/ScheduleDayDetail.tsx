@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
-import { Check, Leaf } from "lucide-react";
+import { Check, Compass, Leaf } from "lucide-react";
+import type { CSSProperties } from "react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
   activitiesFor,
+  dailyGoal,
   formatDate,
   formatMinutes,
   localDate,
@@ -36,6 +38,10 @@ export default function ScheduleDayDetail({
     "saved" | "unsaved" | "saving" | "error"
   >("saved");
   const activities = activitiesFor(day);
+  const goal = dailyGoal(day);
+  const nextSource = goal.next?.brief?.sourceActivityIds
+    .map((id) => activities.find((a) => a.id === id))
+    .find(Boolean);
   const checked = activities.filter((a) => a.checked).length;
   const sessionMinutes = activities.reduce(
     (sum, activity) => sum + activity.minutes,
@@ -95,6 +101,87 @@ export default function ScheduleDayDetail({
         </div>
       ) : (
         <>
+          {goal.mission && (
+            <div className="pl-thread" aria-label="Fil du jour">
+              <div className="pl-thread-head">
+                <span className="pl-thread-icon" aria-hidden="true">
+                  <Compass size={18} />
+                </span>
+                <div>
+                  <span className="pl-kicker">FIL DU JOUR</span>
+                  <strong>{goal.mission.topic}</strong>
+                </div>
+              </div>
+              <p>{goal.mission.situation}</p>
+              <dl>
+                {goal.words.length > 0 && (
+                  <div
+                    style={
+                      {
+                        "--skill-color": skills.vocabulary.color,
+                      } as CSSProperties
+                    }
+                  >
+                    <dt>Mots du jour</dt>
+                    <dd>
+                      <ul className="pl-word-pills">
+                        {goal.words.map((word) => (
+                          <li key={word}>{word}</li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                )}
+                {goal.structure && (
+                  <div
+                    style={
+                      { "--skill-color": skills.grammar.color } as CSSProperties
+                    }
+                  >
+                    <dt>Structure</dt>
+                    <dd>
+                      <span className="pl-structure-pill">
+                        {goal.structure}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
+          <div className="pl-goal" role="status">
+            <svg className="pl-goal-ring" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" pathLength={100} />
+              <circle
+                cx="18"
+                cy="18"
+                r="15"
+                pathLength={100}
+                strokeDasharray={`${goal.required ? Math.min(100, Math.round((goal.done / goal.required) * 100)) : 0} 100`}
+              />
+            </svg>
+            {goal.met ? (
+              <span>
+                <strong>Objectif du jour atteint.</strong>{" "}
+                {goal.next
+                  ? "Les étapes restantes consolident ce que vous avez fait."
+                  : "Toutes les étapes sont faites."}
+              </span>
+            ) : (
+              <span>
+                <strong>
+                  Objectif du jour : {goal.done} / {goal.required}
+                </strong>
+                {goal.next && (
+                  <>
+                    {" "}
+                    · Étape suivante : {goal.next.title}
+                    {nextSource && <> · reprend <em>{nextSource.title}</em></>}
+                  </>
+                )}
+              </span>
+            )}
+          </div>
           <div className="pl-session-progress">
             <span>
               {checked} / {activities.length} activités validées

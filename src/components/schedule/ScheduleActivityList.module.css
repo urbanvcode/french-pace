@@ -8,55 +8,68 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 12px;
+  padding: 7px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--paper);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  list-style: none;
+  transition: background 0.2s;
+}
+.filter > summary::-webkit-details-marker {
+  display: none;
+}
+.filter > summary:hover,
+.filter[open] > summary {
+  background: var(--soft);
 }
 .filterChoices {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .stageOptions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
+  gap: 6px;
 }
 .filterChoice {
   display: flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 11px;
-  background: var(--paper);
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: transparent;
   color: var(--ink);
   font-size: 12px;
   text-align: left;
 }
+.filterChoice:hover {
+  background: var(--soft);
+}
 .stageOptions .filterChoice {
   justify-content: center;
-  height: 45px;
+  height: 42px;
+  border: 1px solid var(--line);
 }
 .filterChoice.chosen {
-  border-color: var(--green);
-  background: var(--soft);
+  background: var(--soft-strong);
 }
 .options {
   position: absolute;
-  top: calc(100% + 5px);
+  top: calc(100% + 6px);
   left: 0;
-  width: 260px;
+  width: 240px;
   max-width: calc(100vw - 70px);
-  max-height: 260px;
+  max-height: 280px;
   overflow: auto;
-  padding: 10px;
+  padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: var(--shadow-md);
+  border-radius: 16px;
+  background: var(--paper-solid, var(--paper));
+  box-shadow: 0 16px 40px rgb(23 25 40 / 0.12);
   z-index: 4;
   scrollbar-width: thin;
 }
@@ -78,63 +91,85 @@
   font-size: 12px;
   color: var(--muted);
 }
+/* Search, date range and reset on one row; facet pills below. */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  margin-bottom: 18px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 .filters label {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 130px;
-  flex: 1;
+  gap: 6px;
+  min-width: 0;
 }
 .filters label > span {
   font-size: 11px;
   color: var(--muted);
-  font-weight: 600;
-}
-.filters .search {
-  flex: 2;
-  min-width: 220px;
+  font-weight: 500;
 }
 .search div {
   display: flex;
   gap: 8px;
   align-items: center;
+  height: 40px;
   border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.search div:focus-within {
+  border-color: var(--pl-accent, var(--green));
   background: var(--paper);
-  padding: 0 10px;
-  border-radius: 10px;
 }
 .search div input {
   border: 0;
-  padding: 10px 0;
+  outline: none;
+  padding: 0;
   min-width: 0;
   width: 100%;
   background: transparent;
   color: var(--ink);
+  font-size: 13px;
+}
+.dates {
+  display: flex;
+  gap: 8px;
 }
 .filters input[type="date"] {
-  width: 100%;
-  min-width: 0;
-  padding: 9px;
-  background: var(--paper);
+  width: 148px;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--soft);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 12px;
+}
+.facets {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.facets label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-radius: 999px;
+  background: var(--soft);
 }
 .scroll {
   max-height: min(65dvh, 720px);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 18px;
   scrollbar-width: thin;
-  scrollbar-color: var(--muted) transparent;
+  scrollbar-color: var(--soft-strong) transparent;
 }
 .scroll::-webkit-scrollbar {
   width: 6px;
@@ -142,7 +177,7 @@
 }
 .scroll::-webkit-scrollbar-thumb {
   border-radius: 8px;
-  background: var(--muted);
+  background: var(--soft-strong);
 }
 .scroll::-webkit-scrollbar-button {
   display: none;
@@ -158,11 +193,12 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--soft);
-  color: var(--ink);
-  padding: 12px;
+  background: var(--paper-solid, var(--paper));
+  color: var(--muted);
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
+  font-weight: 500;
 }
 .scroll th button {
   display: flex;
@@ -172,24 +208,31 @@
   background: none;
   border: 0;
   padding: 0;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.scroll th[aria-sort="ascending"] button,
+.scroll th[aria-sort="descending"] button {
+  color: var(--ink);
 }
 .scroll td {
-  padding: 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   white-space: nowrap;
+  color: var(--muted);
 }
 .scroll tr:hover td {
-  background: var(--soft);
+  background: color-mix(in srgb, var(--soft) 70%, transparent);
 }
 .scroll tr:last-child td {
   border-bottom: 0;
 }
 .scroll .activity {
   min-width: 230px;
-  max-width: 340px;
+  max-width: 360px;
   white-space: normal;
 }
 .activity button {
@@ -198,31 +241,81 @@
   color: var(--ink);
   text-align: left;
   padding: 0;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .activity small {
   display: block;
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--muted);
 }
-.skill,
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.skill > svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 8px;
+  color: var(--skill-color);
+  background: color-mix(in srgb, var(--skill-color) 13%, var(--paper));
+}
 .actions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+/* Equal round actions; a validated row shows a soft filled state, never black. */
+:global(html body .planner) .actions :global(.pl-icon-button) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 32px;
+  border: 1px solid var(--line) !important;
+  background: var(--paper) !important;
+  color: var(--muted) !important;
+}
+:global(html body .planner) .actions :global(.pl-icon-button):hover {
+  color: var(--ink) !important;
+  background: var(--soft) !important;
+}
+:global(html body .planner) .actions :global(.pl-icon-button[aria-pressed="true"]) {
+  border-color: transparent !important;
+  background: var(--soft-strong) !important;
+  color: var(--ink) !important;
+}
 .status {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--soft);
-  color: var(--green);
-  padding: 4px 8px;
-  border-radius: 7px;
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: 11px;
+  font-weight: 500;
+}
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.validated::before {
+  background: var(--pl-accent, var(--green));
 }
 .overdue {
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+}
+.overdue::before {
+  background: var(--danger);
 }
 .done td {
   color: var(--muted);
@@ -239,11 +332,18 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-@media (max-width: 600px) {
-  .filters label {
-    min-width: 125px;
+@media (max-width: 760px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .filters .search {
-    flex-basis: 100%;
+  .dates {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .filters input[type="date"] {
+    width: 100%;
+  }
+  .dates label {
+    flex: 1;
   }
 }

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 // Inspect existing series without renaming or deleting any user records.
 test("series names and contained words are searchable, and names can be edited", async ({

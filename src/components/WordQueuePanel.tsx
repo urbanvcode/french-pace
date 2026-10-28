@@ -7,8 +7,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock3,
-  Layers3,
-  LoaderCircle,
   RotateCcw,
   Trash2,
   MessageSquareText,
@@ -21,6 +19,7 @@ import {
 } from "lucide-react";
 import { ManualExchange } from "@/components/ui";
 import s from "./WordQueuePanel.module.css";
+import GenerationSparkles from "./GenerationSparkles";
 export type QueueItem = {
   id: string;
   target: "word" | "ai";
@@ -64,6 +63,30 @@ export default function WordQueuePanel({
 }) {
   const [menu, setMenu] = useState<string | null>(null);
   const region = useRef<HTMLElement>(null);
+  const menuSurface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const surface = menuSurface.current;
+    if (!menu || !surface) return;
+    const trigger = [
+      ...(region.current?.querySelectorAll<HTMLButtonElement>(
+        "button[data-queue-menu]",
+      ) || []),
+    ].find((button) => button.dataset.queueMenu === menu);
+    if (!trigger) return;
+    surface.showPopover();
+    const anchor = trigger.getBoundingClientRect();
+    const bounds = surface.getBoundingClientRect();
+    surface.style.left = `${Math.max(12, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 12))}px`;
+    surface.style.top = `${Math.max(12, Math.min(anchor.bottom + 6, window.innerHeight - bounds.height - 12))}px`;
+    const close = () => setMenu(null);
+    window.addEventListener("resize", close);
+    document.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("resize", close);
+      document.removeEventListener("scroll", close, true);
+      if (surface.matches(":popover-open")) surface.hidePopover();
+    };
+  }, [menu]);
   useEffect(() => {
     if (!menu) return;
     const close = (event: PointerEvent) => {
@@ -134,6 +157,12 @@ export default function WordQueuePanel({
     }
   }
   const pending = jobs.filter((job) => active(job.status)).length;
+  const featured =
+    jobs.find((job) => job.status === "processing") ||
+    jobs.find((job) =>
+      ["queued", "paused", "pausing", "waiting_input"].includes(job.status),
+    ) ||
+    jobs.find((job) => job.status === "failed");
   const interrupted = jobs.filter((job) =>
     ["failed", "stopped"].includes(job.status),
   ).length;
@@ -168,47 +197,13 @@ export default function WordQueuePanel({
     <section
       ref={region}
       className={s.queue}
+      data-expanded={expanded}
       aria-label="File des générations IA"
     >
       <header className={s.header}>
-        <Layers3 size={18} />
-        <span>
-          <strong>Vos générations</strong>
-          <small aria-live="polite">
-            {settings.paused
-              ? "File en pause"
-              : pending
-                ? `${pending} en cours ou en attente`
-                : interrupted
-                  ? `${interrupted} à reprendre`
-                  : `${jobs.length} prête${jobs.length > 1 ? "s" : ""}`}
-          </small>
-        </span>
         <button
           type="button"
-          title="Fermer automatiquement une fois terminé"
-          aria-label="Fermer automatiquement une fois terminé"
-          aria-pressed={settings.autoClose}
-          className={settings.autoClose ? s.selected : undefined}
-          disabled={!!busy}
-          onClick={() => void change("auto_close")}
-        >
-          <PanelBottomClose size={16} />
-        </button>
-        <button
-          type="button"
-          aria-label="Actions de la file"
-          title="Actions de la file"
-          aria-expanded={menu === "all"}
-          onClick={() => {
-            if (!expanded) onExpand();
-            setMenu(menu === "all" ? null : "all");
-          }}
-        >
-          <Ellipsis size={17} />
-        </button>
-        <button
-          type="button"
+          className={s.summary}
           aria-label={expanded ? "Réduire la file" : "Afficher la file"}
           aria-expanded={expanded}
           onClick={() => {
@@ -216,14 +211,74 @@ export default function WordQueuePanel({
             onExpand();
           }}
         >
-          {expanded ? <ChevronDown size={17} /> : <ChevronUp size={17} />}
+          {pending && !settings.paused ? (
+            <GenerationSparkles variant="queue" />
+          ) : interrupted ? (
+            <CircleAlert size={22} />
+          ) : settings.paused ? (
+            <Pause size={22} />
+          ) : (
+            <CheckCircle2 size={22} />
+          )}
+          <span>
+            <strong>
+              {expanded
+                ? "Vos générations"
+                : featured?.title || "Générations terminées"}
+            </strong>
+            <small aria-live="polite">
+              {settings.paused
+                ? "File en pause"
+                : pending
+                  ? `${pending} en cours ou en attente`
+                  : interrupted
+                    ? `${interrupted} à reprendre`
+                    : `${jobs.filter((job) => job.status === "completed").length} prêtes`}
+            </small>
+          </span>
+          {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
+        {expanded && (
+          <>
+            <button
+              type="button"
+              title="Fermer automatiquement une fois terminé"
+              aria-label="Fermer automatiquement une fois terminé"
+              aria-pressed={settings.autoClose}
+              className={settings.autoClose ? s.selected : undefined}
+              disabled={!!busy}
+              onClick={() => void change("auto_close")}
+            >
+              <PanelBottomClose size={16} />
+            </button>
+            <button
+              type="button"
+              data-queue-menu="all"
+              aria-label="Actions de la file"
+              title="Actions de la file"
+              aria-expanded={menu === "all"}
+              onClick={() => {
+                if (!expanded) onExpand();
+                setMenu(menu === "all" ? null : "all");
+              }}
+            >
+              <Ellipsis size={17} />
+            </button>
+          </>
+        )}
       </header>
-      {expanded && (
-        <>
+      <div
+        className={s.reveal}
+        data-open={expanded}
+        inert={!expanded}
+        aria-hidden={!expanded}
+      >
+        <div className={s.revealInner}>
           {menu === "all" && (
             <div
               className={s.menu}
+              ref={menuSurface}
+              popover="manual"
               role="group"
               aria-label="Actions sur toute la file"
             >
@@ -262,11 +317,15 @@ export default function WordQueuePanel({
           )}
           <div className={s.groups}>
             {groups.map((group) => (
-              <section key={group.title} className={s.group}>
-                <h3 className={s.groupTitle}>
+              <details
+                key={group.title}
+                className={s.group}
+                open={group.title === "Terminées" ? undefined : true}
+              >
+                <summary className={s.groupTitle}>
                   {group.title}
                   <span>{group.jobs.length}</span>
-                </h3>
+                </summary>
                 <ul className={s.list}>
                   {group.jobs.map((job) => (
                     <li key={job.id} className={s.row}>
@@ -274,7 +333,7 @@ export default function WordQueuePanel({
                         className={`${s.state} ${job.status === "failed" ? s.failed : ""}`}
                       >
                         {["processing", "pausing"].includes(job.status) ? (
-                          <LoaderCircle size={17} className="spin" />
+                          <GenerationSparkles active={expanded} />
                         ) : job.status === "completed" ? (
                           <CheckCircle2 size={17} />
                         ) : job.status === "failed" ? (
@@ -286,11 +345,21 @@ export default function WordQueuePanel({
                         )}
                       </span>
                       <span className={s.copy}>
-                        <strong>{job.title}</strong>
-                        <small>{labels[job.status] || job.status}</small>
-                        {job.detail && (
-                          <small className={s.engineDetail}>{job.detail}</small>
+                        {job.onOpen ? (
+                          <button
+                            className={s.resultTitle}
+                            onClick={job.onOpen}
+                          >
+                            {job.title}
+                          </button>
+                        ) : job.href ? (
+                          <Link className={s.resultTitle} href={job.href}>
+                            {job.title}
+                          </Link>
+                        ) : (
+                          <strong>{job.title}</strong>
                         )}
+                        <small>{labels[job.status] || job.status}</small>
                         {job.error && (
                           <small className={s.error}>
                             {friendlyError(job.error)}
@@ -365,6 +434,7 @@ export default function WordQueuePanel({
                         <button
                           type="button"
                           title="Autres actions"
+                          data-queue-menu={job.id}
                           aria-label={`Actions pour ${job.title}`}
                           aria-expanded={menu === job.id}
                           onClick={() =>
@@ -377,9 +447,14 @@ export default function WordQueuePanel({
                       {menu === job.id && (
                         <div
                           className={s.rowMenu}
+                          ref={menuSurface}
+                          popover="manual"
                           role="group"
                           aria-label={`Autres actions pour ${job.title}`}
                         >
+                          {job.detail && (
+                            <p className={s.engineDetail}>{job.detail}</p>
+                          )}
                           {active(job.status) && (
                             <button
                               type="button"
@@ -406,7 +481,7 @@ export default function WordQueuePanel({
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             ))}
           </div>
           {selected?.prompt && (
@@ -426,8 +501,8 @@ export default function WordQueuePanel({
               </button>
             </div>
           )}
-        </>
-      )}
+        </div>
+      </div>
       {error && (
         <p role="alert" className={s.error}>
           {friendlyError(error)}

@@ -2,7 +2,7 @@ import {
   installGrammarFixture,
   grammarFixtureId,
 } from "./isolated-grammar-fixture";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 installGrammarFixture();
 
 test("word menu fits short and mobile viewports after content grows", async ({

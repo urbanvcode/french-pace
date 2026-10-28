@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("planner creation resumes its edited settings and remembers the generated lesson", async ({
   page,

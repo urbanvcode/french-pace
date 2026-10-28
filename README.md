@@ -20,7 +20,7 @@ FrenchPrep brings authentic material, guided practice, a personal dictionary and
 
 [![Watch the new FrenchPrep feature tour](docs/media/tour-poster.png)](docs/media/frenchprep-feature-tour.mp4)
 
-A motion-graphics tour with animated typography, smooth transitions, live interface recordings and an original ElevenLabs soundtrack: the new home screen, planning, listening, activity creation, dictionary, word cards, grammar, quizzes, news, writing and speaking. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Screens and chapter guide](docs/media/README.md). Screens show saved example study content; they are not bundled learner data.
+A 70-second cinematic tour combines real app interactions, moving close-ups, perspective transitions and selected Kling 4.0 footage with the original ElevenLabs soundtrack. Explore the home screen, planning, listening, activity creation, dictionary, word tools, grammar, reading, assessments, news and writing. The film keeps presentation titles, counters and version numbers off screen. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Scenes and production guide](docs/media/README.md). Screens show saved example study content; they are not bundled learner data.
 
 ## Get started
 
@@ -47,6 +47,8 @@ npm start
 Choose an automatic account or API connection in **IA et réglages**. Local CLI accounts and desktop MCP connections do not require a FrenchPrep API key. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
 
 ## Your learning workspace
+
+**Experimental universal search:** use **Ctrl/⌘ + K** to find saved words, grammar, activities, lessons, series, lists, conversations and news. Word cards open over your current page. Coloured category icons have tooltips; activity and lesson filters use the app’s competency colours. Suggestions let you configure something new before generation starts. Try `grammaire: passé composé`, `mot: prévues`, `créer une activité sur les pronoms` or `> réglages`. In **Paramètres → Expérimental**, enable or disable search, change its shortcut and optionally show its header button (hidden by default). These preferences are saved in this browser.
 
 | Space | What you can do |
 | :--- | :--- |

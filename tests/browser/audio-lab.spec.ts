@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { randomUUID } from "node:crypto";
 import {
   emptyLabRating,
@@ -220,11 +220,14 @@ test("ElevenLabs key stays private, connection is free and generation requires a
   await page.getByRole("button", { name: /Le sac oublié au café/ }).click();
   await expect(engine).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 
 test("lab generates only explicitly selected tests, supports blind listening and remains usable on mobile", async ({

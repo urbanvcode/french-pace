@@ -1,11 +1,12 @@
 "use client";
-import { Target, BookOpen, Plus, Lightbulb, ChevronDown } from "lucide-react";
+import { Target, BookOpen, Plus, Lightbulb, ChevronDown, Eye, EyeOff } from "lucide-react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { instructionParagraphs } from "@/lib/schedule/student-copy";
+import { instructionsWithDocument } from "@/lib/schedule/student-copy";
 import type { Activity } from "@/lib/schedule/planner";
+import DialogueText from "./DialogueText";
 import s from "./ScheduledActivities.module.css";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export default function ActivityBrief({
   activity,
@@ -28,6 +29,8 @@ export default function ActivityBrief({
   onHelp: () => void;
   vocabularySeries?: ReactNode;
 }) {
+  const brief = instructionsWithDocument(instructions);
+  const [documentHidden, setDocumentHidden] = useState(false);
   return (
     <div className={s.brief}>
       <header className={s.briefHeader}>
@@ -40,12 +43,35 @@ export default function ActivityBrief({
         )}
       </header>
       <div className={s.instructions}>
-        {instructionParagraphs(instructions).map((paragraph, i) => (
+        {brief.task.map((paragraph, i) => (
           <p key={i}>
             <InteractiveText text={paragraph} />
           </p>
         ))}
       </div>
+      {brief.turns.length > 0 && (
+        <section className={s.document} aria-label="Document du jour">
+          <header>
+            <span className={s.eyebrow}>DOCUMENT DU JOUR</span>
+            <button
+              type="button"
+              className={s.documentToggle}
+              aria-expanded={!documentHidden}
+              onClick={() => setDocumentHidden((hidden) => !hidden)}
+            >
+              {documentHidden ? <Eye size={15} /> : <EyeOff size={15} />}
+              {documentHidden ? "Afficher le document" : "Masquer le document"}
+            </button>
+          </header>
+          {documentHidden ? (
+            <p className={s.documentHidden}>
+              Document masqué : répondez de mémoire.
+            </p>
+          ) : (
+            <DialogueText turns={brief.turns} seed={activity.id} />
+          )}
+        </section>
+      )}
       <details className={s.missionDetails}>
         <summary>
           <Target size={15} /> Objectif du programme

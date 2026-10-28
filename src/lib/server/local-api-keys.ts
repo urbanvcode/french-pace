@@ -1,8 +1,9 @@
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { localEnvPath } from "@/lib/runtime-paths";
 
-const envFile = path.join(process.cwd(), ".env.local");
+const envFile = localEnvPath();
 let edits = Promise.resolve();
 export async function localEnvironment(file = envFile) {
   try {

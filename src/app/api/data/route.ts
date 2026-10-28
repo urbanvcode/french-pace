@@ -185,6 +185,7 @@ export async function DELETE(request: Request) {
     const easyNews = scope === "easy-news" || scope === "all";
     await db.$transaction(async (tx: any) => {
       if (history) {
+        await tx.grammarLabSession.deleteMany();
         await tx.writingAIRequest.deleteMany({
           where: { operation: "evaluation" },
         });
@@ -209,6 +210,7 @@ export async function DELETE(request: Request) {
         await tx.speakingSubmission.deleteMany();
       }
       if (content) {
+        await tx.grammarLabLesson.deleteMany();
         await tx.textAnalysis.deleteMany();
         await tx.practiceSession.deleteMany({
           where: {

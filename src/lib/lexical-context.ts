@@ -24,13 +24,14 @@ const verbModifiers = new Set(
 export async function contextualPartOfSpeech(
   query: string,
   context: string,
-): Promise<"nom" | "verbe" | undefined> {
+): Promise<"nom" | "verbe" | "préposition" | undefined> {
   const form = lexicalKey(lookupSurfaceForm(query));
   if (!context || !/^[\p{L}\p{M}]+$/u.test(form)) return undefined;
   const analyses = await analyzeFrenchForm(form);
   const supported = new Set(analyses.map((entry) => entry.partOfSpeech));
-  const tokens = [...lexicalKey(context).matchAll(/[\p{L}\p{M}]+(?:')?/gu)];
-  const choices: ("nom" | "verbe" | undefined)[] = [];
+  const contextKey = lexicalKey(context);
+  const tokens = [...contextKey.matchAll(/[\p{L}\p{M}]+(?:')?/gu)];
+  const choices: ("nom" | "verbe" | "préposition" | undefined)[] = [];
   for (let index = 0; index < tokens.length; index++) {
     if (tokens[index][0] !== form) continue;
     const before: string[] = [];
@@ -39,14 +40,14 @@ export async function contextualPartOfSpeech(
       previous >= 0 && before.length < 6;
       previous--
     ) {
-      const gap = lexicalKey(context).slice(
+      const gap = contextKey.slice(
         tokens[previous].index! + tokens[previous][0].length,
         tokens[previous + 1].index,
       );
       if (/[^\s]/u.test(gap)) break;
       before.unshift(tokens[previous][0]);
     }
-    let category: "nom" | "verbe" | undefined;
+    let category: "nom" | "verbe" | "préposition" | undefined;
     // Subject + optional negation, pronouns or common adverbs: “tu les dépenses”.
     for (let start = before.length - 1; start >= 0; start--) {
       if (
@@ -81,6 +82,40 @@ export async function contextualPartOfSpeech(
           break;
         }
       }
+    }
+    // Keep homographs such as « vers » in their prepositional sense when the
+    // sentence supplies an object, instead of selecting a noun analysis first.
+    if (!category && supported.has("préposition")) {
+      const after = tokens[index + 1]?.[0];
+      const afterNext = tokens[index + 2]?.[0];
+      const pronounObjects = new Set(
+        "moi toi lui elle eux elles nous vous soi qui quoi lequel laquelle lesquels lesquelles ceci cela ça".split(
+          " ",
+        ),
+      );
+      const numberWords = new Set(
+        "un une deux trois quatre cinq six sept huit neuf dix onze douze midi minuit".split(
+          " ",
+        ),
+      );
+      const objectAfterDeterminer =
+        !!after &&
+        determiners.has(after) &&
+        !!afterNext &&
+        (await analyzeFrenchForm(afterNext)).some(
+          (entry) => entry.partOfSpeech === "nom",
+        );
+      const directObject =
+        !!after &&
+        (pronounObjects.has(after) ||
+          numberWords.has(after) ||
+          /^\d/u.test(after) ||
+          (await analyzeFrenchForm(after)).some(
+            (entry) =>
+              entry.partOfSpeech === "nom" ||
+              entry.partOfSpeech === "adverbe",
+          ));
+      if (objectAfterDeterminer || directObject) category = "préposition";
     }
     choices.push(category && supported.has(category) ? category : undefined);
   }

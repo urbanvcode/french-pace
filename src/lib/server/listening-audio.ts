@@ -21,13 +21,9 @@ import {
   type ListeningChannel,
 } from "../listening-scene";
 import { applyListeningEffect } from "./listening-effects";
+import { dataPath } from "@/lib/runtime-paths";
 
-export const listeningAudioDir = path.join(
-  process.cwd(),
-  "data",
-  "audio",
-  "listening",
-);
+export const listeningAudioDir = dataPath("audio", "listening");
 const sampleRate = 24000,
   byteRate = sampleRate * 2;
 const convert = promisify(execFile);

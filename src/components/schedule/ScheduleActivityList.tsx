@@ -265,6 +265,34 @@ export default function ScheduleActivityList({
             />
           </div>
         </label>
+        <div className={s.dates}>
+          <label>
+            <span>Du</span>
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>Au</span>
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+        </div>
+        <TooltipButton
+          className="pl-icon-button"
+          tooltip="Réinitialiser les filtres"
+          aria-label="Réinitialiser les filtres"
+          onClick={reset}
+        >
+          <X size={17} />
+        </TooltipButton>
+        <div className={s.facets}>
         <label>
           <span>Compétence</span>
           <FilterSelect
@@ -327,31 +355,7 @@ export default function ScheduleActivityList({
             ))}
           </FilterSelect>
         </label>
-        <label>
-          <span>Du</span>
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label>
-          <span>Au</span>
-          <input
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-        <TooltipButton
-          className="pl-icon-button"
-          tooltip="Réinitialiser les filtres"
-          aria-label="Réinitialiser les filtres"
-          onClick={reset}
-        >
-          <X size={17} />
-        </TooltipButton>
+        </div>
       </div>
       {from && to && from > to && (
         <p role="alert">La date de début doit précéder la date de fin.</p>
@@ -437,9 +441,11 @@ export default function ScheduleActivityList({
                   <td>
                     <span
                       className={s.skill}
-                      style={{ color: appearance.color } as CSSProperties}
+                      style={
+                        { "--skill-color": appearance.color } as CSSProperties
+                      }
                     >
-                      <Icon size={15} />
+                      <Icon size={14} />
                       {appearance.label}
                     </span>
                   </td>
@@ -450,7 +456,7 @@ export default function ScheduleActivityList({
                   <td>{formatMinutes(a.minutes)}</td>
                   <td>
                     <span
-                      className={`${s.status} ${row.status === "overdue" ? s.overdue : ""}`}
+                      className={`${s.status} ${row.status === "overdue" ? s.overdue : row.status === "done" ? s.validated : ""}`}
                     >
                       {statuses[row.status]}
                     </span>

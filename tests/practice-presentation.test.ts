@@ -1,5 +1,87 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { quizPresentation } from "../src/lib/practice-presentation";
+import {
+  validateInteractiveQuestion,
+  publicInteractiveFields,
+} from "../src/lib/interactive-practice";
+
+test("quiz presentation separates explicit and legacy tasks from sources and names the response", () => {
+  const explicit = {
+    question: "Legacy compatibility text",
+    responseType: "text" as const,
+    practiceFormat: "transform" as const,
+    instruction: "Reprenez les pommes avec EN en conservant leur nombre.",
+    sourceText: "J’achète trois pommes.",
+    answerMode: "sentence" as const,
+    options: [],
+    expectedAnswer: "J’en achète trois.",
+  };
+  assert.equal(quizPresentation(explicit).sourceText, "J’achète trois pommes.");
+  assert.equal(quizPresentation(explicit).hint, "Écrivez la phrase complète.");
+  assert.equal(
+    publicInteractiveFields(explicit).instruction,
+    explicit.instruction,
+  );
+  const old = quizPresentation({
+    question:
+      "Réécrivez la phrase en corrigeant sa construction. : Oui, y vais.",
+    responseType: "text",
+    options: [],
+  });
+  assert.equal(old.sourceText, "Oui, y vais.");
+  assert.match(old.instruction, /^Réécrivez/);
+  const ordering = quizPresentation({
+    question: "Utilisez tous les éléments pour former une phrase.",
+    responseType: "tiles",
+    options: [],
+  });
+  assert.equal(ordering.sourceText, "");
+  assert.match(ordering.hint, /Touchez les éléments/);
+});
+
+test("declared quiz tasks reject missing gaps, unchanged corrections and revealed ordering answers", () => {
+  const gap = {
+    question: "Complétez",
+    responseType: "text" as const,
+    practiceFormat: "typed_gap" as const,
+    options: [],
+    expectedAnswer: "y",
+    sourceText: "J’___ vais.",
+    answerMode: "word" as const,
+  };
+  assert.equal(validateInteractiveQuestion(gap), true);
+  assert.equal(
+    validateInteractiveQuestion({ ...gap, sourceText: "Je vais au marché." }),
+    false,
+  );
+  assert.equal(
+    validateInteractiveQuestion({ ...gap, answerMode: "sentence" }),
+    false,
+  );
+  assert.equal(
+    validateInteractiveQuestion({
+      question: "Corrigez",
+      responseType: "text",
+      practiceFormat: "repair",
+      sourceText: "J’y vais.",
+      expectedAnswer: "J’y vais.",
+      options: [],
+    }),
+    false,
+  );
+  assert.equal(
+    validateInteractiveQuestion({
+      question: "Construisez",
+      responseType: "tiles",
+      sourceText: "J’en achète trois.",
+      expectedAnswer: "J’en achète trois.",
+      tokens: ["trois.", "achète", "J’en"],
+      options: [],
+    }),
+    false,
+  );
+});
 import {
   splitPracticePrompt,
   matchingPromptLabel,
@@ -247,11 +329,17 @@ test("missing elision identifies the student's exact phrase while small typos re
     explanation: "Generic consequence rule",
   };
   const answer = "Il a travaille enormement si bien que il est tres fatigue.";
-  assert.equal(assessWrittenAnswer(answer, q.expectedAnswer).verdict, "incorrect");
+  assert.equal(
+    assessWrittenAnswer(answer, q.expectedAnswer).verdict,
+    "incorrect",
+  );
   const diagnosis = diagnosePracticeAnswer(q, undefined, answer, "incorrect");
   assert.equal("mistakeText" in diagnosis && diagnosis.mistakeText, "que il");
   assert.match(diagnosis.explanation, /élision est obligatoire/);
-  const typo = assessWrittenAnswer("Il a traviallé énormément si bien qu'il est très fatigué.", q.expectedAnswer);
+  const typo = assessWrittenAnswer(
+    "Il a traviallé énormément si bien qu'il est très fatigué.",
+    q.expectedAnswer,
+  );
   assert.equal(typo.verdict, "partial");
   assert.ok(typo.correctionWords?.includes("travaillé"));
   assert.match(typo.correctionNote || "", /Orthographe/);

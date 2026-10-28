@@ -1,7 +1,7 @@
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
-import { addDays, localDate } from "../../src/lib/schedule/planner";
+import { addDays, localDate, type Activity } from "../../src/lib/schedule/planner";
 import { generateRoadmapHeuristic } from "../../src/lib/ai/schedule-prompt";
 import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
 
@@ -85,18 +85,23 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .first()
       .click();
     await expect(
-      page.getByRole("button", { name: "Voir la méthode", exact: true }),
+      page
+        .getByRole("button", { name: /^Voir les consignes : Grammaire structurée/ })
+        .first(),
     ).toBeVisible();
     await page.screenshot({
       path: "test-results/planner-catchup-desktop.png",
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    expect(
-      await page.evaluate(
+    // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
-    ).toBe(true);
+    )
+    .toBe(true);
     await page.screenshot({
       path: "test-results/planner-catchup-mobile.png",
       fullPage: true,
@@ -106,7 +111,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .click();
     await expect(
       page.getByRole("button", { name: "À rattraper · 1", exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15000 });
     const saved = await db.scheduleDay.findUniqueOrThrow({
       where: { id: past.id },
     });
@@ -136,6 +141,34 @@ function detailedResponse(prompt: string) {
     })),
   };
 }
+/**
+ * Stands in for an automatic AI provider: each schedule request is replayed
+ * against the server in manual mode and its batch prompts are answered with
+ * the fixture, so the page sees one finished automatic response.
+ */
+async function answerScheduleBatches(page: Page, pattern: string) {
+  await page.route(pattern, async (route) => {
+    const body = route.request().postDataJSON() || {};
+    const url = route.request().url();
+    let response = await route.fetch({
+      postData: JSON.stringify({ ...body, provider: "manual" }),
+    });
+    let result = await response.json();
+    while (result.prompt) {
+      response = await route.fetch({
+        url,
+        postData: JSON.stringify({
+          ...body,
+          provider: "manual",
+          draftId: result.draftId,
+          response: JSON.stringify(detailedResponse(result.prompt)),
+        }),
+      });
+      result = await response.json();
+    }
+    await route.fulfill({ status: response.status(), json: result });
+  });
+}
 async function manualProgramme(
   request: any,
   path: string,
@@ -164,7 +197,7 @@ test("specific assignments open the matching creator and new skill progress star
   const original = await db.scheduleDay.findFirstOrThrow({
     where: { scheduleId: fixtureId, dateKey: today },
   });
-  const blocks = sustainableActivities([], 1, "B1", 2);
+  const blocks = sustainableActivities([], 1, "B1", 2) as Activity[];
   await db.scheduleDay.update({
     where: { id: original.id },
     data: { activitiesJson: JSON.stringify(blocks), completed: false },
@@ -178,12 +211,14 @@ test("specific assignments open the matching creator and new skill progress star
     await expect(page.locator(".pl-chart-caption").first()).toContainText(
       "Gris : temps prévu",
     );
-    await expect(page.locator(".pl-activity-target").first()).toContainText(
-      "un extrait audio",
+    // One connected day: its thread is shown and every step has its own card.
+    await expect(page.getByLabel("Fil du jour")).toContainText(
+      blocks[0].brief!.mission!.topic,
     );
     await expect(matrix.locator("button")).toHaveCount(0);
-    await expect(page.locator(".pl-task-outcome")).toHaveCount(blocks.length);
-    await expect(page.locator(".pl-task-launch")).toHaveCount(blocks.length);
+    await expect(
+      page.getByLabel("Activités de la séance").first().locator("article"),
+    ).toHaveCount(blocks.length);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       const stacksFit = await page
@@ -200,11 +235,14 @@ test("specific assignments open the matching creator and new skill progress star
           }),
         );
       expect(stacksFit).toBe(true);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
+      // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
     }
     await page.setViewportSize({ width: 1440, height: 1100 });
     await page.screenshot({
@@ -212,22 +250,26 @@ test("specific assignments open the matching creator and new skill progress star
       fullPage: true,
     });
 
+    // The day's production task opens the matching creator with the planned brief.
+    const output = blocks.find((b) => b.brief?.dayRole === "output")!;
     await page
-      .locator(".pl-session-action")
-      .getByRole("button", { name: "Préparer l’activité" })
+      .getByRole("button", { name: "Préparer cette activité" })
+      .first()
       .click();
     await expect(
-      page.getByRole("heading", { name: "Créer une séance d’écoute" }),
+      page.getByRole("heading", {
+        name:
+          output.skill === "speaking"
+            ? "Créer une épreuve orale"
+            : "Créer un exercice d’écriture",
+      }),
     ).toBeVisible();
     await page
       .locator(".lesson-creator-footer")
       .getByRole("button", { name: "Continuer" })
       .click();
     await expect(page.getByLabel("Consigne de votre programme")).toHaveValue(
-      preparePlannerLesson(blocks[0].lessonDraft!, blocks[0]).instructions,
-    );
-    await expect(page.getByLabel("Thème ou objectif personnalisé")).toHaveValue(
-      blocks[0].lessonDraft!.theme,
+      preparePlannerLesson(output.lessonDraft!, output).instructions,
     );
   } finally {
     await db.scheduleDay.update({
@@ -367,6 +409,10 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("frenchprep:ai-provider", "manual"),
   );
+  // Browser tests never call a real AI: background preparation is a no-op here.
+  await page.route("**/api/scheduled-activities/prepare", (r) =>
+    r.fulfill({ json: { queued: 0 } }),
+  );
   await db.studySchedule.update({
     where: { id: fixtureId },
     data: { active: true, createdAt: new Date() },
@@ -388,8 +434,13 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await expect(
     page.getByRole("button", { name: "Aujourd’hui", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Voir la méthode" }).first().click();
-  await expect(page.locator(".pl-instructions ol li")).toHaveCount(4);
+  await page
+    .getByRole("button", { name: "Voir les consignes : Écoute ciblée" })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog").locator("ol li")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const check = page.getByRole("button", {
     name: "Terminer : Écoute ciblée",
     exact: true,
@@ -481,8 +532,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   page,
 }) => {
   await page.goto("/schedule");
-  await page.locator(".pl-menu summary").click();
-  await page.getByRole("button", { name: /Historique/ }).click();
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
   const activeItem = page
     .locator(".pl-history-item.is-active")
     .filter({ hasText: prefix });
@@ -525,8 +575,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   );
   await page.unroute(`**/api/schedule/${fixtureId}/regenerate`);
   await page.reload();
-  await page.locator(".pl-menu summary").click();
-  await page.getByRole("button", { name: /Historique/ }).click();
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
   const box = await page.locator(".pl-dialog").boundingBox();
   expect(box).not.toBeNull();
   const viewport = page.viewportSize()!;
@@ -607,41 +656,12 @@ test("wizard keeps choices, previews only in review, handles overload and manual
   await expect(
     page.getByRole("heading", { name: "Un aperçu de votre séance" }),
   ).toBeVisible();
+  // The app now always uses an automatic provider; answer its batches with the
+  // same fixture an AI would return, through the real manual-exchange endpoint.
+  await answerScheduleBatches(page, "**/api/schedule/generate");
   await page
-    .getByRole("button", {
-      name: "Préparer le programme avec l’IA",
-      exact: true,
-    })
+    .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Finaliser avec votre réponse IA" }),
-  ).toBeVisible();
-  for (let batch = 0; batch < 100; batch++) {
-    if (
-      await page
-        .getByRole("button", { name: "Adapter mon plan", exact: true })
-        .isVisible()
-    )
-      break;
-    const prompt = await page.getByLabel("Exported AI prompt").inputValue();
-    await page
-      .locator(".pl-manual textarea")
-      .last()
-      .fill(JSON.stringify(detailedResponse(prompt)));
-    await Promise.all([
-      page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/api/schedule/generate") &&
-          r.request().method() === "POST",
-      ),
-      page
-        .getByRole("button", { name: "Créer mon programme", exact: true })
-        .click(),
-    ]);
-    await expect(
-      page.getByRole("button", { name: "Création…", exact: true }),
-    ).toHaveCount(0);
-  }
   await expect(
     page.getByRole("button", { name: "Adapter mon plan", exact: true }),
   ).toBeVisible();

@@ -1,8 +1,9 @@
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
+import { stageLabels } from "../../src/lib/schedule/engine";
 import {
   addDays,
   localDate,
@@ -84,6 +85,10 @@ test.beforeEach(async ({ page, request }) => {
   await page.addInitScript(() =>
     localStorage.setItem("frenchprep:ai-provider", "manual"),
   );
+  // Browser tests never call a real AI: background preparation is a no-op here.
+  await page.route("**/api/scheduled-activities/prepare", (r) =>
+    r.fulfill({ json: { queued: 0 } }),
+  );
 });
 test.afterEach(async () => {
   await db.practiceSession.deleteMany({
@@ -137,10 +142,15 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .locator(".global-word-menu")
     .getByRole("button", { name: "Fermer les actions du mot" })
     .click();
-  const label = modal.getByText("Découverte", { exact: true });
-  const level = modal.getByText("· B1", { exact: true });
+  // The stage badge and the level badge sit on one line, whatever the stage.
+  const level = modal.getByLabel(/^Niveau /).first();
+  const label = level
+    .locator("xpath=..")
+    .getByText(new RegExp(`^(${Object.values(stageLabels).join("|")})$`))
+    .first();
+  const centre = (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
   expect(
-    Math.abs((await label.boundingBox())!.y - (await level.boundingBox())!.y),
+    Math.abs(centre(await label.boundingBox()) - centre(await level.boundingBox())),
   ).toBeLessThan(1);
   await modal.getByRole("button", { name: "Fermer", exact: true }).click();
   await page
@@ -210,11 +220,14 @@ test("whole programme list sorts, searches, opens details and saves the correct 
   expect(JSON.parse(day.activitiesJson)[0].checked).toBe(false);
   await list.getByRole("button", { name: "Réinitialiser les filtres" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
 });
 
 test("daily tiles share compact details on planner and dashboard with neutral borders and tooltips", async ({
@@ -262,11 +275,11 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await expect(dialog).toHaveCSS("overflow", "hidden");
   const content = dialog.getByRole("region", { name: "Contenu de la fenêtre" });
   await expect(content).toHaveCSS("overflow-y", "auto");
-  const headerTop = (await dialog.locator("header").boundingBox())!.y;
+  const headerTop = (await dialog.locator("header").first().boundingBox())!.y;
   await content.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  expect((await dialog.locator("header").boundingBox())!.y).toBe(headerTop);
+  expect((await dialog.locator("header").first().boundingBox())!.y).toBe(headerTop);
   await content.evaluate((element) => {
     element.scrollTop = 0;
   });
@@ -279,11 +292,14 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await page.screenshot({ path: "test-results/activity-board-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(board.locator("article").last()).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  // The sidebar animates its margin when crossing the mobile breakpoint.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await page.goto("/");
   const homeBoard = page.getByLabel("Activités de la séance");
   await expect(homeBoard.locator("article").first()).toBeVisible();
@@ -291,10 +307,10 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
     where: { scheduleId: id, dateKey: today },
   });
   const originalActivities = JSON.parse(before.activitiesJson);
+  // Completed tiles move to the end of the board; uncheck that tile wherever it is.
   await homeBoard
-    .locator("article")
-    .first()
     .getByRole("button", { name: /Décocher/ })
+    .first()
     .click();
   await expect(
     homeBoard
@@ -302,11 +318,17 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
       .first()
       .getByRole("button", { name: /Terminer/ }),
   ).toHaveAttribute("aria-pressed", "false");
+  // The tile updates before the save lands; wait for the stored value.
+  await expect
+    .poll(async () => {
+      const day = await db.scheduleDay.findUniqueOrThrow({ where: { id: before.id } });
+      return JSON.parse(day.activitiesJson)[0].checked;
+    })
+    .toBe(false);
   const saved = await db.scheduleDay.findUniqueOrThrow({
     where: { id: before.id },
   });
   const savedActivities = JSON.parse(saved.activitiesJson);
-  expect(savedActivities[0].checked).toBe(false);
   expect(savedActivities.map((a: Activity) => a.id)).toEqual(
     originalActivities.map((a: Activity) => a.id),
   );
@@ -330,13 +352,13 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
   await page.addInitScript(() =>
     localStorage.setItem("frenchprep:ai-provider", "gemini"),
   );
-  await page.route("**/api/providers/local-request", (r) =>
+  // The generations dock shows the shared AI queue; give it a running job.
+  await page.route("**/api/ai/queue", (r) =>
     r.fulfill({
       json: {
-        running: true,
-        provider: "gemini",
-        model: "Test model",
-        startedAt: Date.now(),
+        jobs: [{ id: "regen-job", label: "Planifier · Régénérer", status: "processing", createdAt: new Date().toISOString() }],
+        words: [],
+        settings: { paused: false, autoClose: false },
       },
     }),
   );
@@ -404,6 +426,27 @@ test("manual regeneration previews all batches and preserves checked work and no
   const completed = JSON.parse(
     before.days.find((d) => d.dateKey === today)!.activitiesJson,
   ).find((a: Activity) => a.checked);
+  // Automatic provider stand-in: replay each request in manual mode and answer
+  // every batch with the fixture, so the dialog receives finished previews.
+  await page.route(`**/api/schedule/${id}/regenerate`, async (route) => {
+    const body = route.request().postDataJSON() || {};
+    if (body.mode === "apply") return route.continue();
+    let response = await route.fetch({
+      postData: JSON.stringify({ ...body, provider: "manual" }),
+    });
+    let result = await response.json();
+    while (result.prompt) {
+      response = await route.fetch({
+        postData: JSON.stringify({
+          provider: "manual",
+          draftId: result.draftId,
+          response: answer(result.prompt),
+        }),
+      });
+      result = await response.json();
+    }
+    await route.fulfill({ status: response.status(), json: result });
+  });
   await page.goto("/schedule");
   await page
     .getByRole("button", {
@@ -415,40 +458,6 @@ test("manual regeneration previews all batches and preserves checked work and no
   await dialog
     .getByRole("button", { name: "Préparer l’aperçu", exact: true })
     .click();
-  await dialog.locator("textarea").last().fill('{"activities":[]}');
-  await dialog
-    .getByRole("button", { name: "Valider ce lot", exact: true })
-    .click();
-  await expect(dialog.getByRole("alert")).toBeVisible();
-  expect(
-    (await db.studySchedule.findUniqueOrThrow({ where: { id } })).profileJson,
-  ).toBe(before.profileJson);
-  for (let batch = 0; batch < 4; batch++) {
-    if (
-      await dialog
-        .getByRole("button", { name: "Appliquer ces changements", exact: true })
-        .count()
-    )
-      break;
-    const prompt = await dialog.getByLabel("Exported AI prompt").inputValue();
-    await dialog.locator("textarea").last().fill(answer(prompt));
-    await Promise.all([
-      page.waitForResponse(
-        (r) =>
-          r.url().includes(`/api/schedule/${id}/regenerate`) &&
-          r.request().method() === "POST",
-      ),
-      dialog
-        .getByRole("button", { name: "Valider ce lot", exact: true })
-        .click(),
-    ]);
-    await expect(
-      dialog.getByRole("button", {
-        name: "Préparation en cours…",
-        exact: true,
-      }),
-    ).toHaveCount(0);
-  }
   await expect(
     dialog.getByRole("button", {
       name: "Appliquer ces changements",
@@ -476,6 +485,9 @@ test("manual regeneration previews all batches and preserves checked work and no
     path: "test-results/schedule-regeneration-preview.png",
     fullPage: true,
   });
+  // The finished-generation panel can sit over the dialog footer; collapse it first.
+  const collapseQueue = page.getByRole("button", { name: "Réduire la file" });
+  if (await collapseQueue.count()) await collapseQueue.first().click();
   await dialog
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
@@ -616,9 +628,13 @@ test("automatic creation advances batches and preserves request settings", async
   await page.getByRole("button", { name: /Nouveau programme/ }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  // A one-hour day is one thread: input, one language step, output.
   await expect(
     page.getByLabel("Activités de la séance").locator("article"),
-  ).toHaveCount(2);
+  ).toHaveCount(3);
+  // The generations panel can cover the wizard footer; collapse it first.
+  const collapseQueue = page.getByRole("button", { name: "Réduire la file" });
+  if (await collapseQueue.count()) await collapseQueue.first().click();
   await page
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
@@ -677,26 +693,15 @@ test("grammar assignments preserve stage and instructions in saved lesson practi
     const focus =
       "Corrigez six phrases sur les horaires de travail et justifiez les formes du subjonctif.";
     await page.goto(
-      `/grammar?${new URLSearchParams({ topic: topic.id, stage: "correction", practiceFocus: focus })}`,
+      `/grammar/legacy?${new URLSearchParams({ topic: topic.id, stage: "correction", practiceFocus: focus })}`,
     );
-    await expect(
-      page.getByLabel("Qu’est-ce qui vous pose problème ?"),
-    ).toHaveValue(focus);
-    await page
-      .getByRole("link", { name: "Ouvrir la leçon", exact: true })
-      .click();
-    const builder = page.locator("#grammar-exercise-builder");
-    await expect(builder.getByLabel(/Point à travailler/)).toHaveValue(focus);
-    let body: any;
-    await page.route(`**/api/grammar/${saved.id}/exercises`, (route) => {
-      body = route.request().postDataJSON();
-      return route.fulfill({ json: { prompt: "Grammar practice prompt" } });
-    });
-    await builder
-      .getByRole("button", { name: "Préparer la demande IA", exact: true })
-      .click();
-    await expect.poll(() => body?.format).toBe("correction");
-    expect(body.focus).toBe(focus);
+    // An existing lesson sends a practice stage straight to grammar practice,
+    // carrying the planned topic and focus.
+    await page.waitForURL(/\/flashcards\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("mode")).toBe("grammar");
+    expect(url.searchParams.get("topic")).toBe(topic.id);
+    expect(url.searchParams.get("focus")).toBe(focus);
   } finally {
     await db.grammarLesson.delete({ where: { id: saved.id } });
   }

@@ -4,7 +4,7 @@ import {
   diagnosePracticeAnswer,
   gapModel,
   acceptedGapAnswers,
-  splitPracticePrompt,
+  practicePrompt,
   repairExplicitTransformation,
   repairConversationDuplicates,
   correctionPrompt,
@@ -24,6 +24,13 @@ import {
   grammarExerciseSetSchema,
 } from "./generated-content";
 import { wordDetailsSchema } from "./vocabulary";
+import {
+  appendQuizAttempt,
+  quizRevision,
+  QUIZ_GRADING_VERSION,
+  readQuizMeta,
+  type QuizAttemptEvent,
+} from "./quiz-attempts";
 export function publicQuestion(q: PracticeQuestion) {
   q = repairTypedGap(q);
   return {
@@ -45,13 +52,69 @@ export function publicQuestion(q: PracticeQuestion) {
 export async function resumePracticeAudio(sessionId: string) {
   const session = await db.practiceSession.findUniqueOrThrow({
     where: { id: sessionId },
+    include: { answers: true },
   });
+  const fullQuestions = (
+    JSON.parse(session.questionsJson) as PracticeQuestion[]
+  )
+    .map(repairExplicitTransformation)
+    .map(repairConversationDuplicates);
+  const events = readQuizMeta(session.metaJson).quizAttempts;
+  const recorded = Object.fromEntries(
+    session.answers.flatMap((answer) => {
+      const q = fullQuestions.find((q) => q.id === answer.questionId);
+      if (!q) return [];
+      const attempts = events.filter((e) => e.questionId === q.id),
+        last = attempts.at(-1);
+      const verdict =
+        last?.verdict || (answer.correct ? "correct" : "incorrect");
+      const diagnosis = diagnosePracticeAnswer(
+        q,
+        answer.answer >= 0 ? answer.answer : undefined,
+        answer.responseText || undefined,
+        verdict,
+      );
+      return [
+        [
+          q.id,
+          {
+            choice: answer.answer,
+            responseText: answer.responseText || "",
+            feedback: {
+              correct: answer.correct,
+              verdict,
+              correctIndex: q.correctIndex,
+              expectedAnswer:
+                q.responseType === "text"
+                  ? gapModel(q)
+                  : interactiveExpectedAnswer(q),
+              correctedSentence: correctedPracticeSentence(q),
+              correctedQuestion: {
+                ...publicQuestion(q),
+                expectedAnswer: q.expectedAnswer,
+                blanks: q.blanks,
+                gaps: q.gaps,
+                pairs: q.pairs,
+              },
+              explanation: diagnosis.explanation,
+              explanationEnglish: diagnosis.explanationEnglish,
+              score: session.score,
+              answered: session.answers.length,
+              total: fullQuestions.length,
+              attemptId: last?.id,
+              questionRevision: last?.questionRevision,
+              attemptNumber: attempts.length || 1,
+              firstAttemptCorrect: attempts[0]?.correct ?? answer.correct,
+            },
+          },
+        ],
+      ];
+    }),
+  );
   return {
     id: session.id,
-    questions: (JSON.parse(session.questionsJson) as PracticeQuestion[])
-      .map(repairExplicitTransformation)
-      .map(repairConversationDuplicates)
-      .map(publicQuestion),
+    questions: fullQuestions.map(publicQuestion),
+    recorded,
   };
 }
 export async function createPractice(
@@ -60,12 +123,14 @@ export async function createPractice(
   exerciseSetId?: string,
 ) {
   let questions: PracticeQuestion[] = [];
+  let lessonContext: { lessonJson: string; level: string } | undefined;
   if (kind === "grammar") {
     if (!reference) throw new Error("Choisissez une leçon de grammaire.");
     const lesson = await db.grammarLesson.findUnique({
       where: { id: reference },
     });
     if (!lesson) throw new Error("Leçon de grammaire introuvable.");
+    lessonContext = { lessonJson: lesson.lessonJson, level: lesson.level };
     if (exerciseSetId) {
       const exerciseSet = await db.grammarExerciseSet.findUnique({
         where: { id: exerciseSetId },
@@ -178,6 +243,9 @@ export async function createPractice(
       reference,
       ...(exerciseSetId ? { grammarExerciseSetId: exerciseSetId } : {}),
       questionsJson: JSON.stringify(sessionQuestions),
+      ...(lessonContext
+        ? { metaJson: JSON.stringify({ quizContext: lessonContext }) }
+        : {}),
     },
   });
   return {
@@ -204,8 +272,8 @@ export async function answerPractice(
       : undefined;
     if (!q) throw new Error("Cette question n’appartient pas à cette séance.");
     const model = gapModel(q);
-    const hasTypedGap = /_{2,}/u.test(splitPracticePrompt(q.question).sentence);
-    let assessment = assessInteractiveAnswer(
+    const hasTypedGap = /_{2,}/u.test(practicePrompt(q).sentence);
+    const assessedQuestion =
       q.responseType === "text"
         ? {
             ...q,
@@ -218,7 +286,14 @@ export async function answerPractice(
                   noOpCorrectionAnswer(q),
                 ].filter((value): value is string => typeof value === "string"),
           }
-        : q,
+        : q;
+    let assessment = assessInteractiveAnswer(
+      {
+        ...assessedQuestion,
+        ...(session.kind === "grammar"
+          ? { gradingPolicy: "grammar_strict" as const }
+          : {}),
+      },
       answer,
       responseText,
     );
@@ -229,6 +304,44 @@ export async function answerPractice(
       assessment.verdict,
     );
     const correct = assessment.verdict !== "incorrect";
+    const questionRevision = await quizRevision(q);
+    const attemptId = crypto.randomUUID();
+    const prior = await tx.practiceAnswer.findUnique({
+      where: { sessionId_questionId: { sessionId, questionId } },
+    });
+    const event: QuizAttemptEvent = {
+      id: attemptId,
+      questionId,
+      questionRevision,
+      createdAt: new Date().toISOString(),
+      answer,
+      responseText,
+      correct,
+      verdict: assessment.verdict,
+      gradingVersion:
+        session.kind === "grammar"
+          ? QUIZ_GRADING_VERSION
+          : "spelling-tolerant-v1",
+      questionSnapshot: q,
+    };
+    const legacy: QuizAttemptEvent | undefined =
+      prior &&
+      !readQuizMeta(session.metaJson).quizAttempts.some(
+        (e) => e.questionId === questionId,
+      )
+        ? {
+            ...event,
+            id: `legacy-${prior.id}`,
+            createdAt: prior.createdAt.toISOString(),
+            answer: prior.answer >= 0 ? prior.answer : undefined,
+            responseText: prior.responseText || undefined,
+            correct: prior.correct,
+            verdict: prior.correct ? "correct" : "incorrect",
+            gradingVersion: "legacy",
+            legacy: true,
+          }
+        : undefined;
+    const attemptLog = appendQuizAttempt(session.metaJson, event, legacy);
     await tx.practiceAnswer.upsert({
       where: { sessionId_questionId: { sessionId, questionId } },
       create: {
@@ -244,6 +357,7 @@ export async function answerPractice(
     await tx.practiceSession.update({
       where: { id: sessionId },
       data: {
+        metaJson: attemptLog.metaJson,
         questionCount: questions.length,
         score: answers.filter((a) => a.correct).length,
         status:
@@ -252,6 +366,10 @@ export async function answerPractice(
       },
     });
     return {
+      attemptId,
+      questionRevision,
+      attemptNumber: attemptLog.attemptNumber,
+      firstAttemptCorrect: attemptLog.firstAttemptCorrect,
       ...assessment,
       correct,
       expectedAnswer:
@@ -266,7 +384,8 @@ export async function answerPractice(
       },
       correctIndex: q.correctIndex,
       explanation: diagnosis.explanation,
-      mistakeText: "mistakeText" in diagnosis ? diagnosis.mistakeText : undefined,
+      mistakeText:
+        "mistakeText" in diagnosis ? diagnosis.mistakeText : undefined,
       explanationEnglish: diagnosis.explanationEnglish,
       answered: answers.length,
       total: questions.length,

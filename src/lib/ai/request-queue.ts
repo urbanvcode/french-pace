@@ -35,7 +35,14 @@ export type AIQueueJob = Meta & {
   createdAt: string;
   owner?: string;
 };
-type Scope = { id: string; cursor: number; controller: AbortController };
+// Background preparation (no learner request behind it) yields the provider to learner jobs.
+type Scope = {
+  id: string;
+  cursor: number;
+  controller: AbortController;
+  background?: boolean;
+};
+type Waiter = { background: boolean; ticket: number; ready: boolean };
 type Runtime = {
   token: string;
   scopes: AsyncLocalStorage<Scope>;
@@ -45,6 +52,8 @@ type Runtime = {
   handlers: Map<string, () => Promise<Response>>;
   enqueues: Map<string, Promise<string>>;
   transport: boolean;
+  waiters: Set<Waiter>;
+  tickets: number;
   initialized: boolean;
 };
 const globalQueue = globalThis as typeof globalThis & {
@@ -59,6 +68,8 @@ const runtime = (globalQueue.frenchprepAIQueue ??= {
   handlers: new Map(),
   enqueues: new Map(),
   transport: false,
+  waiters: new Set(),
+  tickets: 0,
   initialized: false,
 });
 // Development hot reload retains the worker and controllers across module revisions.
@@ -69,6 +80,8 @@ runtime.running ??= new Map();
 runtime.scopes ??= new AsyncLocalStorage();
 runtime.owners ??= new AsyncLocalStorage();
 runtime.transport ??= false;
+runtime.waiters ??= new Set();
+runtime.tickets ??= 0;
 runtime.token ??= randomUUID();
 runtime.initialized ??= false;
 const sleep = (ms: number) =>
@@ -203,12 +216,15 @@ export async function changeAIQueue(
     if (action === "retry" && row.status === "failed" && seed.path === "/api/scheduled-activities" && /après (?:trois|\d+) essais/u.test(meta.error || "")) {
       try { freshActivityDraft = JSON.parse(seed.body).action === "generate"; } catch {}
     }
-    if (freshActivityDraft) {
+    const freshStudioDraft = action === "retry" && row.status === "failed" && seed.path.startsWith("/api/grammar-lab/studio/") && /après (?:trois|\d+) essais|Relecture Studio/u.test(meta.error || "");
+    if (freshActivityDraft || freshStudioDraft) {
       // These are rejected drafts, not resumable accepted work. Replaying them
       // makes every explicit retry fail identically without calling the model.
       await db.practiceSession.deleteMany({ where: { kind: "ai_queue_checkpoint", reference: row.id } });
     }
     if (action === "retry") {
+      // Reload the route on retry instead of retaining an obsolete development handler.
+      runtime.handlers.delete(row.id);
       delete meta.error; delete meta.response; delete meta.responseStatus;
     }
     await db.practiceSession.updateMany({
@@ -282,7 +298,7 @@ export async function queuedGeneration<T extends string>(
       "Génération IA",
     );
     return runtime.scopes.run(
-      { id, cursor: 0, controller: new AbortController() },
+      { id, cursor: 0, controller: new AbortController(), background: true },
       async () => {
         const current = runtime.scopes.getStore()!;
         runtime.controllers.set(id, current.controller);
@@ -318,14 +334,29 @@ export async function queuedGeneration<T extends string>(
     where: { id: checkpoint },
   });
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
-  // One provider call at a time; a paused operation releases the provider for other jobs.
-  while (true) {
-    await gate(scope);
-    if (!runtime.transport) {
-      runtime.transport = true;
-      break;
+  // One provider call at a time, granted in turn: learner jobs first, then
+  // arrival order. Polling races let a stream of background preparation
+  // starve a long learner generation indefinitely.
+  const waiter: Waiter = {
+    background: !!scope.background,
+    ticket: runtime.tickets++,
+    ready: false,
+  };
+  runtime.waiters.add(waiter);
+  try {
+    while (true) {
+      // A paused operation is skipped so it releases its turn to other jobs.
+      waiter.ready = false;
+      await gate(scope);
+      waiter.ready = true;
+      if (!runtime.transport && nextWaiter() === waiter) {
+        runtime.transport = true;
+        break;
+      }
+      await sleep(100);
     }
-    await sleep(100);
+  } finally {
+    runtime.waiters.delete(waiter);
   }
   try {
     const pending = execute(scope.controller.signal);
@@ -372,6 +403,18 @@ export async function queuedGeneration<T extends string>(
     await gate(scope);
   }
 }
+function nextWaiter() {
+  let next: Waiter | undefined;
+  for (const waiter of runtime.waiters)
+    if (
+      waiter.ready &&
+      (!next ||
+        (Number(waiter.background) - Number(next.background) ||
+          waiter.ticket - next.ticket) < 0)
+    )
+      next = waiter;
+  return next;
+}
 async function finish(id: string, response: Response) {
   const body = await response.text();
   const row = await db.practiceSession.findUniqueOrThrow({ where: { id } });
@@ -382,6 +425,12 @@ async function finish(id: string, response: Response) {
     const seed = parse<Seed>(row.questionsJson);
     if (data.word?.id)
       href = `/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(data.word.id)}`;
+    else if (seed.path.startsWith("/api/grammar-lab/studio/") && typeof data.href === "string" && data.href.startsWith("/grammar?"))
+      href = data.href;
+    else if (seed.path.includes("/grammar-lab") && data.id)
+      href = typeof data.href === "string" && data.href.startsWith("/grammar-lab/")
+        ? data.href
+        : `/grammar-lab/${encodeURIComponent(data.id)}`;
     else if (seed.path.includes("/grammar") && data.id)
       href = `/grammar/${encodeURIComponent(data.id)}`;
     else if (seed.path.includes("/analyze") && data.id)
@@ -413,6 +462,17 @@ async function finish(id: string, response: Response) {
       }),
     },
   });
+}
+
+/** A feature can explain its current stage without exposing its prompts. */
+export async function reportAIQueueStage(label: string) {
+  const scope = runtime.scopes.getStore();
+  if (!scope) return;
+  const row = await db.practiceSession.findUnique({ where: { id: scope.id } });
+  if (!row || terminal.includes(row.status)) return;
+  await db.practiceSession.update({ where: { id: row.id }, data: {
+    metaJson: JSON.stringify({ ...parse<Meta>(row.metaJson), label }),
+  } });
 }
 async function fail(id: string, error: unknown) {
   const row = await db.practiceSession.findUnique({ where: { id } });
@@ -465,7 +525,7 @@ export async function runAIQueue(origin: string) {
           const input = JSON.parse(seed.body);
           const { generate } = await import("./client");
           const output = await runtime.scopes.run(
-            { id: row.id, cursor: 0, controller },
+            { id: row.id, cursor: 0, controller, background: true },
             () => generate(input.provider, input.prompt, input.options),
           );
           await finish(row.id, Response.json({ result: output }));

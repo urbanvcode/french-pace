@@ -607,7 +607,7 @@ before(async () => {
   const testDatabase = path.join(testDirectory, "news.db");
   Object.assign(process.env, { NODE_ENV: "test" });
   process.env.FRENCHPREP_TEST_DATABASE_URL = `file:${testDatabase.replaceAll("\\", "/")}`;
-  const sourceDatabase = new DatabaseSync(path.resolve("prisma/dev.db"), {
+  const sourceDatabase = new DatabaseSync(process.env.FRENCHPREP_TEST_TEMPLATE_DATABASE!, {
     readOnly: true,
   });
   const targetDatabase = new DatabaseSync(testDatabase);

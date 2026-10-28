@@ -56,7 +56,8 @@ export async function POST(req: Request) {
       const firstLesson = !c
         ? await db.lesson.findFirst({ select: { id: true } })
         : null;
-      const lessonId = c?.lessonId || firstLesson?.id || "general";
+      // A connector saved before any lesson exists has no lesson; "general" is not a valid lesson id.
+      const lessonId = c?.lessonId || firstLesson?.id || null;
       const french = c?.connector || b.id;
       const english = c?.explanation || "Connecteur logique";
       const notes = c?.register || "courant";

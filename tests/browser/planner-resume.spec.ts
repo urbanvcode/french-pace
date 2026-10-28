@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 // Read-only planner check: reuse a displayed card, with every practice request mocked.
 test("planner replaces Play with Resume and reopens a saved lesson after refresh", async ({

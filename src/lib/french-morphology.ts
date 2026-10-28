@@ -7,7 +7,12 @@ type LefffApi = {
 };
 type LefffPackage = { load: () => Promise<LefffApi> };
 
-export type InflectionPartOfSpeech = "nom" | "verbe" | "adjectif" | "adverbe";
+export type InflectionPartOfSpeech =
+  | "nom"
+  | "verbe"
+  | "adjectif"
+  | "adverbe"
+  | "préposition";
 export type WordInflection = {
   form: string;
   partOfSpeech: InflectionPartOfSpeech;
@@ -94,6 +99,7 @@ const partOfSpeechMap: Record<string, InflectionPartOfSpeech> = {
   np: "nom",
   adj: "adjectif",
   adv: "adverbe",
+  prep: "préposition",
 };
 const articlePrefix = /^(?:le |la |les |un |une |des |l')/;
 
@@ -359,6 +365,30 @@ function compoundAgreementNote(
   return `${agreement}${variable ? " L’auxiliaire peut changer selon le sens et la construction; vérifiez le contexte." : " Le tableau affiche le participe au masculin singulier."}`;
 }
 
+/** One lexicon-backed paradigm (for example « Plus-que-parfait ») of a verb,
+ * or null when the lexicon cannot supply every person. Lessons display these
+ * tables instead of generated forms. */
+export async function verifiedParadigm(verb: string, label: string) {
+  const inflections = await getFrenchInflections(verb, "verbe");
+  if (!inflections.length) return null;
+  const wanted = key(label);
+  const table = (await buildConjugationReference(verb, inflections, [])).find(
+    (entry) => key(entry.label) === wanted,
+  );
+  if (!table || table.note?.startsWith("Le lexique")) return null;
+  // One form per person: spelling variants (paie/paye) and stray lexicon
+  // entries (« st » for sont) keep the fullest form.
+  const forms: { pronoun: string; form: string }[] = [];
+  for (const entry of table.forms) {
+    const index = forms.findIndex((f) => f.pronoun === entry.pronoun);
+    if (index < 0) forms.push(entry);
+    else if (entry.form.length > forms[index].form.length) forms[index] = entry;
+  }
+  return forms.length === (table.mood === "impératif" ? 3 : 6)
+    ? { ...table, forms }
+    : null;
+}
+
 async function buildConjugationReference(
   french: string,
   inflections: WordInflection[],
@@ -388,31 +418,35 @@ async function buildConjugationReference(
     }
   >();
   for (const entry of inflections) {
-    const mood = entry.features.find((feature) => feature in moodLabels) as
-      FiniteMood | undefined;
-    const tense = entry.features.find((feature) => feature in tenseLabels);
-    const person = entry.features.find((feature) =>
-      ["1re personne", "2e personne", "3e personne"].includes(feature),
-    );
-    const number = entry.features.find((feature) =>
-      ["singulier", "pluriel"].includes(feature),
-    );
-    if (!mood || !tense || !person || !number) continue;
-    const pronoun = paradigmPersons.find(
-      (candidate) => candidate.person === person && candidate.number === number,
-    )?.pronoun;
-    if (!pronoun) continue;
-    const groupKey = `${mood}:${tense}`;
-    const group = finiteGroups.get(groupKey) || { mood, tense, forms: [] };
-    if (
-      !group.forms.some(
-        (form) =>
-          form.pronoun === pronoun && key(form.form) === key(entry.form),
+    // One analysis can cover several moods, tenses and persons (finissent:
+    // indicatif and subjonctif présent; finis: je and tu), so every listed
+    // combination receives the form.
+    const moods = entry.features.filter(
+      (feature) => feature in moodLabels,
+    ) as FiniteMood[];
+    const tenses = entry.features.filter((feature) => feature in tenseLabels);
+    const pronouns = paradigmPersons
+      .filter(
+        (candidate) =>
+          entry.features.includes(candidate.person) &&
+          entry.features.includes(candidate.number),
       )
-    ) {
-      group.forms.push({ pronoun, form: entry.form });
-    }
-    finiteGroups.set(groupKey, group);
+      .map((candidate) => candidate.pronoun);
+    if (!pronouns.length) continue;
+    for (const mood of moods)
+      for (const tense of tenses) {
+        const groupKey = `${mood}:${tense}`;
+        const group = finiteGroups.get(groupKey) || { mood, tense, forms: [] };
+        for (const pronoun of pronouns)
+          if (
+            !group.forms.some(
+              (form) =>
+                form.pronoun === pronoun && key(form.form) === key(entry.form),
+            )
+          )
+            group.forms.push({ pronoun, form: entry.form });
+        finiteGroups.set(groupKey, group);
+      }
   }
   const tenseOrder = ["présent", "imparfait", "passé simple", "futur", "passé"];
   for (const { mood, tense, forms } of [...finiteGroups.values()].sort(
@@ -490,11 +524,24 @@ async function buildConjugationReference(
   }
 
   {
-    const participle = pastParticiples.find(
-      (entry) =>
-        entry.features.includes("masculin") &&
-        entry.features.includes("singulier"),
-    );
+    // Masculine singular, else masculine without number (pris, mis), else an
+    // invariable participle (été, pu).
+    const participle =
+      pastParticiples.find(
+        (entry) =>
+          entry.features.includes("masculin") &&
+          entry.features.includes("singulier"),
+      ) ||
+      pastParticiples.find(
+        (entry) =>
+          entry.features.includes("masculin") &&
+          !entry.features.includes("pluriel"),
+      ) ||
+      pastParticiples.find(
+        (entry) =>
+          !entry.features.includes("féminin") &&
+          !entry.features.includes("pluriel"),
+      );
     const auxiliaryChoice = chooseCompoundAuxiliary(
       french,
       grammarFrench,
@@ -755,7 +802,7 @@ function constructionInfinitive(
         "il/elle/on": "s’",
         nous: "nous",
         vous: "vous",
-        "ils/elles": "se",
+        "ils/elles": "s’",
       }
     : {
         je: "me",
@@ -788,7 +835,7 @@ function reflexiveClitic(
         "il/elle/on": "s’",
         nous: "nous",
         vous: "vous",
-        "ils/elles": "se",
+        "ils/elles": "s’",
       }
     : {
         je: "me",
