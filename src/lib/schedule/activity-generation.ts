@@ -66,6 +66,9 @@ BROUILLON À CORRIGER : ${JSON.stringify(draft)}`;
 }
 
 export const activityMaxRounds = 6;
+/** After this long, a draft that only failed a quality preference ships
+ * rather than starting another slow write-and-review round. */
+export const activityTimeBudgetMs = 4 * 60_000;
 
 export function generateActivityJson<T>(
   prompt: string,
@@ -90,7 +93,12 @@ export function generateActivityJson<T>(
         previousIssues,
       );
     },
-    { maxAttempts: activityMaxRounds },
+    {
+      maxAttempts: activityMaxRounds,
+      deadline: Date.now() + activityTimeBudgetMs,
+      onAcceptable: (_draft, issue) =>
+        console.warn(`[activity] version acceptée avec remarques restantes : ${issue.slice(0, 300)}`),
+    },
   ).catch((error: unknown) => {
     if (
       error instanceof Error &&

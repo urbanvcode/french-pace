@@ -1,7 +1,7 @@
 import type { ListeningExercise } from "./schedule/listening-content";
 
 export const sceneLabels = {
-  studio: "En conversation",
+  studio: "Pièce calme",
   cafe: "Au café",
   office: "Au travail",
   home: "À la maison",

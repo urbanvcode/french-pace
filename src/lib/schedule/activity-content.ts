@@ -23,6 +23,13 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
     title: z.string().min(3).max(180),
     activityMission: z.string().trim().min(20).max(400).optional(),
     instructions: z.string().min(10).max(5000),
+    // A short story the questions work on, shown in its own block.
+    story: z
+      .object({
+        title: z.string().trim().max(120).optional(),
+        text: z.string().trim().min(40).max(1800),
+      })
+      .optional(),
     questions: z.array(grammarQuestionSchema).min(3).max(10),
     hints: z.array(z.string().max(1000)).max(5).default([]),
   }),
@@ -85,6 +92,50 @@ export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: stri
   });
   return { ...exercise, questions } as ActivityExercise;
 }
+/** Fewest questions that fill the planned time: about one per four minutes,
+ * between three and eight. Three short questions cannot fill half an hour. */
+export function interactiveQuestionFloor(minutes: number) {
+  return Math.min(8, Math.max(3, Math.round(minutes / 4)));
+}
+/** What a writer or reviewer needs to avoid repeating a previous version:
+ * its situation and question content, not the full JSON, answers and
+ * feedback. Full versions made regeneration prompts several times longer. */
+export function compactRecentExercise(exercise: ActivityExercise) {
+  const cut = (text: string, length = 160) =>
+    text.length > length ? `${text.slice(0, length)}…` : text;
+  return {
+    title: exercise.title,
+    ...(exercise.format === "listening"
+      ? {
+          scene: exercise.scene,
+          speakers: exercise.speakers.map((speaker) => speaker.name),
+          opening: exercise.turns.slice(0, 3).map((turn) => cut(turn.text, 120)),
+        }
+      : exercise.format === "reading"
+        ? { passages: exercise.passages.map((passage) => `${passage.title} : ${cut(passage.text)}`) }
+        : {
+            instructions: cut(exercise.instructions),
+            ...(exercise.format === "interactive" && exercise.story
+              ? { story: `${exercise.story.title || ""} ${cut(exercise.story.text, 320)}`.trim() }
+              : {}),
+          }),
+    ...(exercise.format === "writing"
+      ? {}
+      : {
+          questions: exercise.questions.map((question) =>
+            cut(
+              [
+                question.question,
+                ...(("pairs" in question && Array.isArray(question.pairs)
+                  ? (question.pairs as { left: string; right: string }[]).map((pair) => `${pair.left} = ${pair.right}`)
+                  : question.options) || []),
+              ].join(" | "),
+              240,
+            ),
+          ),
+        }),
+  };
+}
 export function activityExerciseSignature(exercise: ActivityExercise) {
   return JSON.stringify({
     format: exercise.format,
@@ -137,7 +188,7 @@ Retourne uniquement un objet JSON. Le champ racine "format" doit être exactemen
 writing: {"format":"writing","title":"...","instructions":"...","suggestedWords":60,"hints":["..."]}
 interactive: {"format":"interactive","title":"...","instructions":"...","hints":["..."],"questions":[...]}
 reading: {"format":"reading","title":"...","instructions":"Lisez les deux textes, puis répondez aux questions en vous appuyant sur les passages.","passages":[{"title":"Texte A — ...","text":"..."},{"title":"Texte B — ...","text":"..."}],"hints":["..."],"questions":[...]}
-Pour interactive: 3 à 10 questions. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive peut utiliser choice, typed_gap, repair, transform, translation ou dialogue. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
+Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive peut utiliser choice, typed_gap, repair, transform, translation ou dialogue. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
   if (singleText) prompt = prompt
     .replaceAll("des deux textes", "du texte")
     .replaceAll("les deux textes", "le texte")
@@ -238,6 +289,7 @@ export function validateActivityExercise(
             "translation",
             "dialogue",
             "sentence_builder",
+            "listen_build",
             "matching",
             "conversation_gaps",
           ].includes(q.practiceFormat || ""),
@@ -248,7 +300,7 @@ export function validateActivityExercise(
   return exercise;
 }
 
-const CLICKABLE = new Set(["matching", "sentence_builder", "conversation_gaps"]);
+const CLICKABLE = new Set(["matching", "sentence_builder", "listen_build", "conversation_gaps"]);
 
 function seededShuffle<T>(items: T[], seed: string) {
   let h = 2166136261;
@@ -286,7 +338,9 @@ function normalizeClickableQuestions(value: unknown): unknown {
       if (!CLICKABLE.has(String(q.practiceFormat))) return q;
       if (!Array.isArray(q.options)) q.options = [];
       if (typeof q.correctIndex !== "number") q.correctIndex = 0;
-      if (q.practiceFormat === "sentence_builder" && typeof q.expectedAnswer === "string") {
+      if (q.practiceFormat === "listen_build" && typeof q.expectedAnswer === "string" && !q.audioText)
+        q.audioText = q.expectedAnswer;
+      if ((q.practiceFormat === "sentence_builder" || q.practiceFormat === "listen_build") && typeof q.expectedAnswer === "string") {
         const words = q.expectedAnswer.trim().split(/\s+/u);
         const given = Array.isArray(q.tokens) ? (q.tokens as string[]) : [];
         // Tiles must rebuild the answer exactly; otherwise rebuild them from it.

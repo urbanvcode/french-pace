@@ -77,7 +77,7 @@ export function briefFormatRules(activity: Activity) {
       "FORMAT OBLIGATOIRE : interactive (questions). Pas de production libre longue : l’objectif est la langue ciblée, pas une rédaction.",
     );
     lines.push(
-      activity.skill === "grammar" ? `${grammarDecisionRules} AUCUNE RÉPONSE À SAISIR : format choice uniquement (practiceFormat="choice", responseType="choice", quatre options, correctIndex).` : `AUCUNE RÉPONSE À SAISIR (comme à l’examen) : n’utilise jamais typed_gap, transform, translation, repair, dialogue ni conversation_gaps. Formats autorisés : choice (practiceFormat="choice", responseType="choice", quatre options, correctIndex) ; matching (practiceFormat="matching", responseType="matching", pairs [{left,right}] de 3 à 6 paires, options=[] et correctIndex=0) ; sentence_builder (practiceFormat="sentence_builder", responseType="tiles", expectedAnswer = phrase courte de 4 à 10 mots, tokens = ses mots, options=[] et correctIndex=0). ${FORMAT_BY_OPERATION[brief.operation] || ""}`,
+      activity.skill === "grammar" ? `${grammarDecisionRules} AUCUNE RÉPONSE À SAISIR : format choice uniquement (practiceFormat="choice", responseType="choice", quatre options, correctIndex).` : `AUCUNE RÉPONSE À SAISIR (comme à l’examen) : n’utilise jamais typed_gap, transform, translation, repair, dialogue ni conversation_gaps. Formats autorisés : choice (practiceFormat="choice", responseType="choice", quatre options, correctIndex) ; matching (practiceFormat="matching", responseType="matching", pairs [{left,right}] de 3 à 6 paires, options=[] et correctIndex=0) ; sentence_builder (practiceFormat="sentence_builder", responseType="tiles", expectedAnswer = phrase courte de 4 à 10 mots, tokens = ses mots, options=[] et correctIndex=0) ; listen_build (practiceFormat="listen_build", responseType="tiles", audioText = expectedAnswer = phrase courte de 4 à 10 mots entendue puis reconstituée, tokens = ses mots, question = consigne d’écoute sans la phrase, options=[] et correctIndex=0). ${FORMAT_BY_OPERATION[brief.operation] || ""}`,
     );
     if (brief.operation === "retrieve")
       lines.push(
@@ -118,12 +118,13 @@ export function validateBriefExercise(activity: Activity, exercise: Exercise) {
   const formats = new Set(questions.map((q) => q.practiceFormat || "choice"));
   if (activity.skill !== "grammar" && brief.operation !== "discover" && questions.length >= 4 && formats.size < 2)
     throw new Error(
-      "missionFit : variez au moins deux formats (choice, matching, sentence_builder).",
+      "missionFit : variez au moins deux formats (choice, matching, sentence_builder, listen_build).",
     );
   if (brief.operation === "retrieve") {
     const shown = brief.targets.words.filter(
       (w) =>
         mentions(exercise.instructions || "", w) ||
+        mentions((exercise as { story?: { text?: string } }).story?.text || "", w) ||
         questions.some((q) => mentions(q.question, w)),
     );
     if (shown.length)

@@ -730,6 +730,7 @@ export default function ScheduledActivities({
       }
       helpVisible={helpVisible}
       hints={exercise?.hints}
+      story={exercise?.format === "interactive" ? exercise.story : undefined}
       vocabularySeries={a.skill === "vocabulary" && resources ? <ActivityVocabularySeries series={resources.candidates} selectedId={resources.selected?.id} context={vocabularyDraftFor(a).theme} busy={busy} onOpen={(id) => void openResource(id)} onCreate={() => setCreateSeries(true)} /> : undefined}
       resource={
         resources
@@ -1110,7 +1111,7 @@ export default function ScheduledActivities({
         />
       )}
       {exercise?.format === "listening" && attempt && (
-        <ActivityListeningPlayer key={attempt.id} objectives={a.listeningObjectives} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
+        <ActivityListeningPlayer key={attempt.id} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
           setHelp(true);
         }} />

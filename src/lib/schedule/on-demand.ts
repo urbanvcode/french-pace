@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { dateOrdinal, type Activity } from "./planner";
 import { randomInt } from "node:crypto";
-import { listeningTypes, listeningTypeLabels } from "./listening-content";
+import {
+  listeningTypes,
+  listeningTypeLabels,
+  listeningPresentations,
+  listeningObjectivesByPresentation,
+  listeningPresentationLabels,
+} from "./listening-content";
 
 export const onDemandSchema = z
   .object({
@@ -16,9 +22,7 @@ export const onDemandSchema = z
     }, "Date invalide"),
     skill: z.enum(["grammar", "vocabulary", "reading", "listening"]),
     format: z.enum(["interactive", "writing", "reading", "listening"]),
-    listeningPresentation: z
-      .enum(["dialogue", "news", "explainer", "argument"])
-      .default("dialogue"),
+    listeningPresentation: z.enum(listeningPresentations).default("dialogue"),
     listeningType: z.enum(listeningTypes).default("details"),
     listeningObjectives: z
       .array(z.enum(listeningTypes))
@@ -40,6 +44,17 @@ export const onDemandSchema = z
     {
       message: "L’écoute nécessite un document sonore et ses questions.",
       path: ["format"],
+    },
+  )
+  .refine(
+    (value) =>
+      value.skill !== "listening" ||
+      (value.listeningObjectives || [value.listeningType]).every((objective) =>
+        listeningObjectivesByPresentation[value.listeningPresentation].includes(objective),
+      ),
+    {
+      message: "Un objectif choisi ne convient pas à ce document sonore.",
+      path: ["listeningObjectives"],
     },
   )
   .refine(
@@ -84,12 +99,7 @@ export function onDemandActivity(
   const type =
     input.format === "listening"
       ? monologue
-        ? {
-            news: "Bulletin d’actualité",
-            explainer: "Comprendre un sujet",
-            argument: "Point de vue argumenté",
-            dialogue: "Conversation",
-          }[input.listeningPresentation]
+        ? listeningPresentationLabels[input.listeningPresentation]
         : objectives.length > 1
           ? "Objectifs d’écoute combinés"
           : listeningTypeLabels[primary]

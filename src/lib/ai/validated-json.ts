@@ -48,6 +48,13 @@ export function parseGeneratedJson(text: string): unknown {
   throw new SyntaxError("Invalid generated JSON");
 }
 
+export type ValidatedJsonOptions<T> = {
+  maxAttempts?: number;
+  /** Epoch ms after which an acceptable draft ships instead of another round. */
+  deadline?: number;
+  onAcceptable?: (draft: T, remainingIssue: string) => void;
+};
+
 /** Stop an enclosing generation loop when a separate evaluator failed. */
 export class NonRetryableValidationError extends Error {
   constructor(message: string) {
@@ -56,12 +63,33 @@ export class NonRetryableValidationError extends Error {
   }
 }
 
+/** A draft that passed every structural and correctness check but that a
+ * quality reviewer still wants improved. The loop keeps repairing it, yet
+ * ships the latest such draft when rounds or time run out instead of
+ * discarding a usable activity. */
+export class AcceptableDraftRejection<T = unknown> extends Error {
+  constructor(message: string, readonly draft: T) {
+    super(message);
+    this.name = "AcceptableDraftRejection";
+  }
+}
+
+/** A reviewer's rejection. Critical ones concern correctness (answer key,
+ * leaked or multiple answers, invented facts) and must never ship; the rest
+ * are quality preferences a usable draft may still carry. */
+export class QualityReviewError extends Error {
+  constructor(message: string, readonly critical: boolean) {
+    super(message);
+    this.name = "QualityReviewError";
+  }
+}
+
 export async function generateValidatedJson<T>(
   prompt: string,
   generate: (prompt: string) => Promise<string>,
   validate: (value: unknown) => T | Promise<T>,
   repairPrompt?: (issue: string, previousResponse: string) => string,
-  options: { maxAttempts?: number } = {},
+  options: ValidatedJsonOptions<T> = {},
 ): Promise<T> {
   // A retry after rejection discards this block's calls and resumes before it.
   const { checkpointGroup } = await import("./request-queue");
@@ -74,12 +102,17 @@ async function validatedAttempts<T>(
   generate: (prompt: string) => Promise<string>,
   validate: (value: unknown) => T | Promise<T>,
   repairPrompt: ((issue: string, previousResponse: string) => string) | undefined,
-  options: { maxAttempts?: number },
+  options: ValidatedJsonOptions<T>,
 ): Promise<T> {
   let issue = "";
+  let acceptable: { draft: T } | undefined;
   let previousResponse = "";
   const maxAttempts = Math.min(6, Math.max(1, options.maxAttempts || 3));
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (acceptable && options.deadline && Date.now() >= options.deadline) {
+      options.onAcceptable?.(acceptable.draft, issue);
+      return acceptable.draft;
+    }
     const response = await generate(
       attempt === 0
         ? prompt
@@ -92,6 +125,8 @@ async function validatedAttempts<T>(
       return await validate(parseGeneratedJson(response));
     } catch (error) {
       if (error instanceof NonRetryableValidationError) throw error;
+      if (error instanceof AcceptableDraftRejection)
+        acceptable = { draft: error.draft as T };
       issue =
         error instanceof SyntaxError
           ? "JSON invalide ou incomplet"
@@ -109,6 +144,10 @@ async function validatedAttempts<T>(
               ? error.message.slice(0, 1500)
               : "schéma invalide";
     }
+  }
+  if (acceptable) {
+    options.onAcceptable?.(acceptable.draft, issue);
+    return acceptable.draft;
   }
   throw new Error(
     `L’IA a renvoyé une série invalide ou incomplète après ${maxAttempts === 3 ? "trois" : maxAttempts} essais. Détail : ${issue}`,

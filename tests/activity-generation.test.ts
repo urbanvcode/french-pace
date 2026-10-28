@@ -321,3 +321,74 @@ test("a missionFit-only listening rejection adds the missing question instead of
   assert.match(prompt, /Remplace les questions signalées/);
   assert.doesNotMatch(prompt, /reconstruis le scénario|CONTEXTE INITIAL/);
 });
+
+test("editorial re-reviews re-check earlier defects and never reject for the planned duration", async () => {
+  const { reviewActivityEditorial } = await import("../src/lib/schedule/activity-editorial");
+  const prompts: string[] = [];
+  await reviewActivityEditorial({ format: "interactive" }, listeningActivity, async (p) => {
+    prompts.push(p);
+    return JSON.stringify({ approved: true, issues: [] });
+  }, ["editorialQuality : titre hors sujet"]);
+  assert.match(prompts[0], /VERSION CORRIGÉE APRÈS REVUE/);
+  assert.match(prompts[0], /titre hors sujet/);
+  assert.match(prompts[0], /ne refuse jamais l’activité pour sa durée/);
+  await reviewActivityEditorial({ format: "interactive" }, listeningActivity, async (p) => {
+    prompts.push(p);
+    return JSON.stringify({ approved: true, issues: [] });
+  });
+  assert.doesNotMatch(prompts[1], /VERSION CORRIGÉE APRÈS REVUE/);
+});
+
+test("editorial suggestions never block; only listed blocking issues reject", async () => {
+  const { reviewActivityEditorial } = await import("../src/lib/schedule/activity-editorial");
+  const vocabulary = { ...listeningActivity, skill: "vocabulary" };
+  let prompt = "";
+  await reviewActivityEditorial({ format: "interactive" }, vocabulary, async (p) => {
+    prompt = p;
+    return JSON.stringify({ approved: false, issues: [], suggestions: ["Les questions 2 et 4 se recoupent."] });
+  });
+  assert.match(prompt, /issues contient UNIQUEMENT des défauts bloquants/);
+  assert.match(prompt, /le principe de la pratique/);
+  await assert.rejects(
+    () => reviewActivityEditorial({ format: "interactive" }, vocabulary, async () =>
+      JSON.stringify({ approved: false, issues: ["Question 1 : deux bonnes réponses."], suggestions: [] })),
+    /editorialQuality : Question 1/,
+  );
+});
+
+test("a draft rejected only for quality ships when rounds run out; critical rejections never ship", async () => {
+  const { AcceptableDraftRejection, QualityReviewError } = await import("../src/lib/ai/validated-json");
+  let calls = 0;
+  const shipped = await generateActivityJson(
+    "original",
+    listeningActivity,
+    async () => JSON.stringify({ version: ++calls }),
+    (value) => {
+      throw new AcceptableDraftRejection("editorialQuality : titre perfectible", value);
+    },
+  );
+  assert.deepEqual(shipped, { version: 6 });
+  await assert.rejects(
+    () =>
+      generateActivityJson("original", listeningActivity, async () => "{}", () => {
+        throw new QualityReviewError("Contrôle qualité de l’écoute (answerSupport) : q1 a deux bonnes réponses", true);
+      }),
+    /n’a pas pu être validée après 6 tentatives/,
+  );
+});
+
+test("once the time budget is spent, the latest quality-only draft ships without another round", async () => {
+  const { AcceptableDraftRejection, generateValidatedJson } = await import("../src/lib/ai/validated-json");
+  let calls = 0;
+  const shipped = await generateValidatedJson(
+    "prompt",
+    async () => JSON.stringify({ version: ++calls }),
+    (value) => {
+      throw new AcceptableDraftRejection("editorialQuality : redondance", value);
+    },
+    undefined,
+    { maxAttempts: 6, deadline: Date.now() - 1 },
+  );
+  assert.equal(calls, 1);
+  assert.deepEqual(shipped, { version: 1 });
+});

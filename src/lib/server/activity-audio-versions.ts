@@ -1,3 +1,4 @@
+import { allowedElevenVoice } from "../elevenlabs-voice-policy";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -244,6 +245,7 @@ export async function quoteActivityAudio(
           );
         }
       }
+      if (voice && !allowedElevenVoice(voice)) throw new Error("La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.");
       if (!voice || voice.language !== "fr" || voice.gender !== speaker.gender)
         throw new Error(
           `Choisissez une voix française adaptée à ${speaker.name}.`,

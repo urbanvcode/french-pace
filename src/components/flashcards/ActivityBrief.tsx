@@ -19,6 +19,7 @@ export default function ActivityBrief({
   onHelp,
   vocabularySeries,
   grammarReference,
+  story,
 }: {
   activity: Activity;
   instructions: string;
@@ -30,9 +31,11 @@ export default function ActivityBrief({
   onHelp: () => void;
   vocabularySeries?: ReactNode;
   grammarReference?: ReactNode;
+  story?: { title?: string; text: string };
 }) {
   const brief = instructionsWithDocument(instructions);
   const [documentHidden, setDocumentHidden] = useState(false);
+  const [storyHidden, setStoryHidden] = useState(false);
   return (
     <div className={s.brief}>
       <header className={s.briefHeader}>
@@ -71,6 +74,39 @@ export default function ActivityBrief({
             </p>
           ) : (
             <DialogueText turns={brief.turns} seed={activity.id} />
+          )}
+        </section>
+      )}
+      {story && (
+        <section className={s.document} aria-label="Le récit">
+          <header>
+            <div>
+              <span className={s.eyebrow}>LE RÉCIT</span>
+              {story.title && <h4 className={s.storyTitle}>{story.title}</h4>}
+            </div>
+            <button
+              type="button"
+              className={s.documentToggle}
+              aria-expanded={!storyHidden}
+              onClick={() => setStoryHidden((hidden) => !hidden)}
+            >
+              {storyHidden ? <Eye size={15} /> : <EyeOff size={15} />}
+              {storyHidden ? "Afficher le récit" : "Masquer le récit"}
+            </button>
+          </header>
+          {storyHidden ? (
+            <p className={s.documentHidden}>Récit masqué : répondez de mémoire.</p>
+          ) : (
+            <div className={s.storyText}>
+              {story.text
+                .split(/\n+/u)
+                .filter((paragraph) => paragraph.trim())
+                .map((paragraph, i) => (
+                  <p key={i}>
+                    <InteractiveText text={paragraph} />
+                  </p>
+                ))}
+            </div>
           )}
         </section>
       )}

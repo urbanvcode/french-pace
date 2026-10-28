@@ -1,3 +1,4 @@
+import { allowedElevenVoice } from "@/lib/elevenlabs-voice-policy";
 import { z } from "zod";
 import { failure } from "@/lib/http";
 import { elevenClient, elevenError } from "@/lib/server/elevenlabs-lab";
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
       {
         hasMore: result.hasMore,
         total: result.totalCount,
-        voices: result.voices.map((voice) => ({
+        voices: result.voices.filter(allowedElevenVoice).map((voice) => ({
           id: voice.voiceId,
           name: voice.name,
           gender: voice.gender.toLowerCase(),

@@ -209,6 +209,16 @@ test("all six listening activities are available on demand with format constrain
 });
 
 test("listening attempts generate, save, resume, correct and repeat without creating lessons", async () => {
+  // Generated dialogues must sound spoken (checkSpokenDialogue); the shared
+  // fixture's lines are quoted as evidence, so markers are appended after them.
+  const endings = [" Ben, ça te va ?", " Bon, tu préfères quoi ?", " Du coup, on y va ?"];
+  const spokenExercise = {
+    ...listeningExercise,
+    turns: listeningExercise.turns.map((turn, i) => ({
+      ...turn,
+      text: turn.text + (endings[i] || ""),
+    })),
+  };
   const { db } = await import("../src/lib/db");
   const service = await import("../src/lib/server/scheduled-activities");
   const schedule = await db.studySchedule.create({
@@ -266,21 +276,21 @@ test("listening attempts generate, save, resume, correct and repeat without crea
       calls++;
       if (calls === 2)
         return JSON.stringify({
-          ...listeningExercise,
-          questions: listeningExercise.questions.map((q, i) =>
+          ...spokenExercise,
+          questions: spokenExercise.questions.map((q, i) =>
             i ? q : { ...q, evidence: "Une citation absente du dialogue." },
           ),
         });
       if (calls === 3)
         return JSON.stringify({
-          ...listeningExercise,
-          turns: listeningExercise.turns.map((turn, i) =>
+          ...spokenExercise,
+          turns: spokenExercise.turns.map((turn, i) =>
             i ? turn : { ...turn, speakerId: "unknown" },
           ),
         });
       return calls === 1
         ? '{"format":"listening",'
-        : JSON.stringify(listeningExercise);
+        : JSON.stringify(spokenExercise);
     },
     async (exercise, onProgress) => {
       assert.equal(exercise.format, "listening");
@@ -489,5 +499,30 @@ test("on-demand listening saves multiple objectives and selects a compatible pri
       listeningObjectives: ["details", "details"],
     }).success,
     false,
+  );
+});
+
+test("on-demand listening refuses objectives the chosen document cannot carry", () => {
+  const base = {
+    requestId: "3b919f1e-fb3d-4988-a3a1-839d2b6dc618",
+    dateKey: "2026-10-28",
+    skill: "listening",
+    format: "listening",
+    level: "B1",
+    minutes: 15,
+  };
+  assert.throws(
+    () => onDemandSchema.parse({ ...base, listeningPresentation: "argument", listeningObjectives: ["details", "chronology"] }),
+    /ne convient pas/,
+  );
+  assert.throws(
+    () => onDemandSchema.parse({ ...base, listeningPresentation: "news", listeningObjectives: ["announcement"] }),
+    /ne convient pas/,
+  );
+  assert.doesNotThrow(() =>
+    onDemandSchema.parse({ ...base, listeningPresentation: "news", listeningObjectives: ["details", "chronology"] }),
+  );
+  assert.doesNotThrow(() =>
+    onDemandSchema.parse({ ...base, listeningPresentation: "dialogue", listeningObjectives: ["announcement", "chronology"] }),
   );
 });

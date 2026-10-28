@@ -31,6 +31,9 @@ import { skillColorFor } from "@/lib/skill-appearance";
 import {
   listeningTypes,
   listeningTypeLabels,
+  listeningObjectivesByPresentation,
+  listeningObjectiveMismatch,
+  type ListeningPresentation,
 } from "@/lib/schedule/listening-content";
 import s from "./OnDemandActivity.module.css";
 
@@ -209,13 +212,83 @@ export default function OnDemandActivity({
                   ))}
                 </div>
               </div>
+              {skill === "listening" && (
+                <div
+                  className={s.group}
+                  role="group"
+                  aria-label="Document à écouter"
+                >
+                  <span className={s.sectionLabel}>
+                    02 <b>Le document à écouter</b>
+                  </span>
+                  <div className={s.documentFormats}>
+                    {[
+                      {
+                        id: "dialogue",
+                        Icon: MessageCircle,
+                        label: "Conversation",
+                        hint: "Un échange entre plusieurs personnes",
+                      },
+                      {
+                        id: "news",
+                        Icon: Newspaper,
+                        label: "Bulletin d’actualité",
+                        hint: "Une voix présente un fait réel, récent ou archivé",
+                      },
+                      {
+                        id: "explainer",
+                        Icon: BookOpenText,
+                        label: "Comprendre un sujet",
+                        hint: "Une voix explique un sujet réel à partir de sources",
+                      },
+                      {
+                        id: "argument",
+                        Icon: Megaphone,
+                        label: "Point de vue argumenté",
+                        hint: "Une thèse, ses raisons et ses objections",
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`${s.format} ${listeningPresentation === item.id ? s.formatSelected : ""}`}
+                        aria-pressed={listeningPresentation === item.id}
+                        onClick={() => {
+                          setListeningPresentation(item.id);
+                          // Keep only objectives this document can carry.
+                          const fits = listeningObjectivesByPresentation[item.id as ListeningPresentation] as readonly string[];
+                          setListeningObjectives((previous) => {
+                            const kept = previous.filter((id) => fits.includes(id));
+                            return kept.length ? kept : ["details"];
+                          });
+                        }}
+                      >
+                        <item.Icon size={20} />
+                        <span>
+                          <strong>{item.label}</strong>
+                          <small>{item.hint}</small>
+                        </span>
+                        {listeningPresentation === item.id && (
+                          <Check size={20} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  {listeningPresentation !== "dialogue" && (
+                    <small className={s.topicHint}>
+                      Une seule voix, des faits tirés d’une source réelle (Wikipédia
+                      ou l’actualité). Une archive conserve sa date d’origine.
+                    </small>
+                  )}
+                </div>
+              )}
               <div
                 role="group"
                 aria-label="Type d’activité"
                 className={s.group}
               >
                 <span className={s.sectionLabel}>
-                  02{" "}
+                  {skill === "listening" ? "03" : "02"}{" "}
                   <b>
                     {skill === "listening"
                       ? "Vos objectifs d’écoute · plusieurs choix possibles"
@@ -280,10 +353,16 @@ export default function OnDemandActivity({
                             count: 0,
                           },
                         ]
-                  ).map(({ id, label, hint, icon: Icon, count }) => (
+                  ).map(({ id, label, hint, icon: Icon, count }) => {
+                    const unfit =
+                      skill === "listening" &&
+                      !(listeningObjectivesByPresentation[listeningPresentation as ListeningPresentation] as readonly string[]).includes(id);
+                    return (
                     <button
                       key={id}
                       type="button"
+                      disabled={unfit}
+                      title={unfit ? listeningObjectiveMismatch[id as keyof typeof listeningObjectiveMismatch] : undefined}
                       className={`${s.format} ${(skill === "listening" ? listeningObjectives.includes(id) : skill === "reading" ? readingCount === count : format === id) ? s.formatSelected : ""}`}
                       aria-pressed={
                         skill === "listening"
@@ -308,7 +387,11 @@ export default function OnDemandActivity({
                       <Icon size={21} />
                       <span>
                         <strong>{label}</strong>
-                        <small>{hint}</small>
+                        <small>
+                          {unfit
+                            ? listeningObjectiveMismatch[id as keyof typeof listeningObjectiveMismatch] || "Ne convient pas à ce document."
+                            : hint}
+                        </small>
                       </span>
                       {(skill === "listening"
                         ? listeningObjectives.includes(id)
@@ -316,75 +399,14 @@ export default function OnDemandActivity({
                           ? readingCount === count
                           : format === id) && <Check size={15} />}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
-              {skill === "listening" && (
-                <div
-                  className={s.group}
-                  role="group"
-                  aria-label="Document à écouter"
-                >
-                  <span className={s.sectionLabel}>
-                    <b>Document à écouter</b>
-                  </span>
-                  <div className={s.documentFormats}>
-                    {[
-                      {
-                        id: "dialogue",
-                        Icon: MessageCircle,
-                        label: "Conversation",
-                        hint: "Un échange entre plusieurs personnes",
-                      },
-                      {
-                        id: "news",
-                        Icon: Newspaper,
-                        label: "Bulletin d’actualité",
-                        hint: "Une voix présente un fait réel, récent ou archivé",
-                      },
-                      {
-                        id: "explainer",
-                        Icon: BookOpenText,
-                        label: "Comprendre un sujet",
-                        hint: "Une voix explique un sujet réel à partir de sources",
-                      },
-                      {
-                        id: "argument",
-                        Icon: Megaphone,
-                        label: "Point de vue argumenté",
-                        hint: "Une thèse, ses raisons et ses objections",
-                      },
-                    ].map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`${s.format} ${listeningPresentation === item.id ? s.formatSelected : ""}`}
-                        aria-pressed={listeningPresentation === item.id}
-                        onClick={() => setListeningPresentation(item.id)}
-                      >
-                        <item.Icon size={20} />
-                        <span>
-                          <strong>{item.label}</strong>
-                          <small>{item.hint}</small>
-                        </span>
-                        {listeningPresentation === item.id && (
-                          <Check size={20} />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  {listeningPresentation !== "dialogue" && (
-                    <small className={s.topicHint}>
-                      Un seul locuteur · faits sourcés · sujet facultatif. Sans
-                      sujet, l’IA choisit parmi des publications réelles. Une
-                      archive conserve sa date d’origine.
-                    </small>
-                  )}
-                </div>
-              )}
               <label className={s.topic}>
                 <span className={s.sectionLabel}>
-                  03 <b>Sujet ou notion · facultatif</b>
+                  {skill === "listening" ? "04" : "03"}{" "}
+                  <b>{skill === "listening" ? "Sujet · facultatif" : "Sujet ou notion · facultatif"}</b>
                 </span>
                 <input
                   aria-label="Sujet ou notion"
@@ -394,11 +416,15 @@ export default function OnDemandActivity({
                   placeholder={
                     skill === "grammar"
                       ? "Ex. opposition et concession"
-                      : "Ex. mobilité et environnement"
+                      : skill === "listening" && listeningPresentation !== "dialogue"
+                        ? "Ex. l’intelligence artificielle, le télétravail"
+                        : "Ex. mobilité et environnement"
                   }
                 />
                 <small className={s.topicHint}>
-                  Laissez vide pour découvrir un sujet choisi au hasard.
+                  {skill === "listening" && listeningPresentation !== "dialogue"
+                    ? "Laissez vide pour un sujet réel choisi par l’IA. Un sujet en anglais est aussi recherché en français."
+                    : "Laissez vide pour découvrir un sujet choisi au hasard."}
                 </small>
               </label>
               <div className={s.parameters}>

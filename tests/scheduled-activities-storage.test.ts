@@ -54,7 +54,7 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       id: "mission1",
       skill: "vocabulary",
       title: "Reformuler sans répétition",
-      minutes: 33,
+      minutes: 12,
       learningStage: "application",
       cefrLevel: "B1",
       guidance:
@@ -83,7 +83,7 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
             dateKey: "2026-10-13",
             weekNumber: 1,
             dayLabel: "Mardi",
-            totalMinutes: 33,
+            totalMinutes: 12,
             activitiesJson: JSON.stringify([activity]),
           },
         },

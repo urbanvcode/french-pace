@@ -4,6 +4,7 @@ import { db } from "../db";
 import type { Activity } from "../schedule/planner";
 import { getEasyNewsForDate, hydrateNewsStory } from "../easy-news";
 import { generateValidatedJson } from "../ai/validated-json";
+import { cleanHeadline } from "../news-title";
 
 type Source = {
   id: string;
@@ -14,6 +15,49 @@ type Source = {
   newsId?: string;
   wikiKey?: string;
 };
+/** Wikipedia's REST API drops connections and returns brief 5xx; retry those, not 4xx. */
+async function fetchWikipedia(url: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(15000),
+        headers: { "User-Agent": "FrenchPrep/1.0 (language learning)" },
+      });
+      if (response.status < 500 || attempt >= 3) return response;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+  }
+}
+async function frenchTitlesFor(topic: string) {
+  try {
+    const params = new URLSearchParams({
+      action: "query",
+      generator: "search",
+      gsrsearch: topic,
+      gsrlimit: "3",
+      prop: "langlinks",
+      lllang: "fr",
+      format: "json",
+      formatversion: "2",
+    });
+    const response = await fetchWikipedia(
+      `https://en.wikipedia.org/w/api.php?${params}`,
+    );
+    if (!response.ok) return [];
+    const data = await response.json();
+    const pages: { index?: number; langlinks?: { title: string }[] }[] =
+      data.query?.pages || [];
+    return pages
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+      .flatMap((page) => page.langlinks?.map((link) => link.title) || [])
+      .filter((title) => title.toLocaleLowerCase("fr") !== topic.toLocaleLowerCase("fr"))
+      .slice(0, 3);
+  } catch {
+    return [];
+  }
+}
 export async function listeningFactualSource(
   activity: Activity,
   generate?: (prompt: string) => Promise<string>,
@@ -30,22 +74,19 @@ export async function listeningFactualSource(
   const explicitTopic = requestedTopic !== "Sujet réel choisi par l’IA" ? requestedTopic : "";
   const candidates: Source[] = [];
   if (explicitTopic && activity.listeningPresentation !== "news") {
-    try {
-      const params = new URLSearchParams({ q: explicitTopic, limit: "6" });
-      const response = await fetch(
-        `https://fr.wikipedia.org/w/rest.php/v1/search/page?${params}`,
-        {
-          signal: AbortSignal.timeout(15000),
-          headers: { "User-Agent": "FrenchPrep/1.0 (language learning)" },
-        },
-      );
-      if (response.ok) {
+    const searchFrench = async (query: string, limit: number) => {
+      try {
+        const params = new URLSearchParams({ q: query, limit: String(limit) });
+        const response = await fetchWikipedia(
+          `https://fr.wikipedia.org/w/rest.php/v1/search/page?${params}`,
+        );
+        if (!response.ok) return;
         const data = await response.json();
         for (const page of data.pages || []) {
           const text = cheerio
             .load(page.excerpt || page.description || "")
             .text();
-          if (text)
+          if (text && !candidates.some((c) => c.id === `wiki-${page.id}`))
             candidates.push({
               id: `wiki-${page.id}`,
               wikiKey: page.key,
@@ -55,10 +96,17 @@ export async function listeningFactualSource(
               text,
             });
         }
+      } catch {
+        /* Try the real news archive below. */
       }
-    } catch {
-      /* Try the real news archive below. */
-    }
+    };
+    // Learners may type the topic in English; its French articles are found
+    // through the English article's interlanguage links.
+    const [, translated] = await Promise.all([
+      searchFrench(explicitTopic, 6),
+      frenchTitlesFor(explicitTopic),
+    ]);
+    for (const title of translated) await searchFrench(title, 2);
   }
   if (!candidates.length || activity.listeningPresentation === "news") {
     if (activity.listeningReferenceDate)
@@ -71,7 +119,7 @@ export async function listeningFactualSource(
       candidates.push({
         id: story.id,
         newsId: story.id,
-        title: story.title,
+        title: cleanHeadline(story.title),
         url: story.sourceUrl,
         publishedAt: story.publishedAt?.toISOString() || null,
         text: story.rawText || story.excerpt,
@@ -118,14 +166,10 @@ export async function listeningFactualSource(
     );
   const source = candidates.find((c) => c.id === selected.id)!;
   if (source.wikiKey) {
-    const response = await fetch(
+    const response = await fetchWikipedia(
       `https://fr.wikipedia.org/w/rest.php/v1/page/${encodeURIComponent(source.wikiKey)}/html`,
-      {
-        signal: AbortSignal.timeout(15000),
-        headers: { "User-Agent": "FrenchPrep/1.0 (language learning)" },
-      },
-    );
-    if (!response.ok)
+    ).catch(() => null);
+    if (!response?.ok)
       throw new Error(
         "Le texte de référence est temporairement inaccessible. Réessayez plus tard.",
       );

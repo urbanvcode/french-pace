@@ -192,3 +192,11 @@ test("listening and interactive MCQs spread correct answers but keep option-refe
   assert.equal(balanced.questions[4].correctIndex, 0);
   assert.deepEqual(balanced.questions[4].options, ["Juste", "Faux", "Autre", "A et B"]);
 });
+
+test("interactive activities need enough questions for their planned time", async () => {
+  const { interactiveQuestionFloor } = await import("../src/lib/schedule/activity-content");
+  assert.equal(interactiveQuestionFloor(10), 3);
+  assert.equal(interactiveQuestionFloor(24), 6);
+  assert.equal(interactiveQuestionFloor(32), 8);
+  assert.equal(interactiveQuestionFloor(60), 8);
+});

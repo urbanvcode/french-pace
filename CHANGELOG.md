@@ -2,6 +2,46 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.6+48 — 2026-10-28
+
+- In a custom listening activity, choose the document first; only the objectives it can carry stay available, with a short reason on the others (a point of view no longer accepts a chronology, a news bulletin no longer accepts a comparison, announcements stay in conversations). This avoids long preparations where the writer and the reviewer disagreed.
+- A topic typed in English (for example “Artificial Intelligence”) now also finds the matching French Wikipedia articles for news, explainers and points of view.
+- When no usable source is found, the activity is marked as failed with its reason instead of staying “pending”.
+- Custom conversations are now checked for natural spoken French, like planned ones.
+- One-voice documents (news, explainer, point of view) are written to be heard, like a radio column, instead of an article read aloud.
+- The listening player names the document type or the chosen objectives instead of “Objectifs d’écoute combinés”.
+- The quiet-room scene is labelled “Pièce calme” instead of “En conversation”, which was wrong for one-voice documents.
+- News headlines no longer start with franceinfo’s “• Direct” badge and stray spacing, in sources and in the news archive.
+- Number the creation steps consistently and explain the topic field for one-voice documents.
+
+## 1.7.6+47 — 2026-10-28
+
+- Listening explainers and arguments no longer fail with “fetch failed” when Wikipedia briefly drops the connection: the source is fetched again before giving up.
+- Show a clear French message instead of “fetch failed” when an online service does not respond, and log the network cause for diagnosis.
+
+## 1.7.6+46 — 2026-10-28
+
+- A new version of an activity no longer repeats an exercise already done that day in another activity, such as matching the same words to their definitions again; the day's words return in a different format or situation.
+- Give interactive activities enough questions for their planned time (about one per four minutes, three to eight) instead of as few as three for half an hour.
+- Keep the instructions to the questions actually present, without announcing steps the activity does not contain.
+
+## 1.7.6+45 — 2026-10-28
+
+- Generating a new version of an activity no longer ends in an error when the only remaining objections are about quality preferences: after four minutes, or when correction rounds run out, the latest version with correct answers is kept.
+- Wrong, ambiguous or duplicated answers, answers given away and invented facts still block a version and keep being corrected.
+- Separate reviewer objections that block a version from suggestions; overlap between vocabulary questions is no longer an objection.
+- Run the fast automatic checks before the AI review, so a draft with a mechanical problem is corrected without waiting for a review.
+- Send only short summaries of previous versions to the AI instead of the full exercises, answers and feedback, so new versions are prepared faster.
+
+## 1.7.6+45 — 2026-10-28
+
+- Exclude Gaëlle from ElevenLabs voice selection, automatic casting and new audio generation, including saved voice choices; retain dialogue characters and existing audio.
+
+## 1.7.6+44 — 2026-10-28
+
+- Re-check vocabulary, grammar-recall and reading activities against the problems found earlier instead of reviewing each corrected version from scratch, so a new practice for the same activity converges instead of failing after six versions.
+- Stop rejecting practice activities for their planned duration, which comes from the schedule and cannot be changed by the activity.
+
 ## 1.7.6+43 — 2026-10-28
 
 - Turn the word card colours into soft smoke behind frosted glass: the colours spread across the whole header and drift slowly, and your pointer pushes and swirls them instead of pulling them into one spot.

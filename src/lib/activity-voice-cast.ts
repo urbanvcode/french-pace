@@ -1,3 +1,4 @@
+import { allowedElevenVoice } from "./elevenlabs-voice-policy";
 import type { ElevenLabAccount } from "./audio-lab-elevenlabs";
 type Voice = NonNullable<ElevenLabAccount["voices"]>[number];
 const tested = [
@@ -15,6 +16,7 @@ export function activityVoiceCast(
   goals: { speakerId: string; personality: string; intention: string }[] = [],
   seed = "",
 ) {
+  voices = voices.filter(allowedElevenVoice);
   const cast: Record<string, string> = {},
     used = new Set<string>();
   for (const speaker of speakers) {

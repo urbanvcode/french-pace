@@ -70,7 +70,12 @@ import {
   type ListeningAudioProgress,
 } from "@/lib/listening-audio";
 import type { ListeningExercise } from "@/lib/schedule/listening-content";
-import { listeningTypeLabels } from "@/lib/schedule/listening-content";
+import {
+  listeningTypeLabels,
+  listeningPresentationLabels,
+  type ListeningPresentation,
+} from "@/lib/schedule/listening-content";
+import { cleanHeadline } from "@/lib/news-title";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import AmbienceVolumeControl from "./AmbienceVolumeControl";
 import ListeningPreparationProgress from "./ListeningPreparationProgress";
@@ -142,6 +147,7 @@ export default function ActivityListeningPlayer({
   level = "B1",
   completed,
   objectives,
+  presentation,
   onReveal,
 }: {
   exercise: Omit<ListeningExercise, "questions">;
@@ -149,6 +155,7 @@ export default function ActivityListeningPlayer({
   level?: string;
   completed: boolean;
   objectives?: ListeningExercise["listeningType"][];
+  presentation?: ListeningPresentation;
   onReveal: () => Promise<void>;
 }) {
   const storageKey = `frenchprep:listening:${attemptId}`;
@@ -576,9 +583,11 @@ export default function ActivityListeningPlayer({
           <div>
             <small>ÉCOUTE GUIDÉE · {level}</small>
             <h3>
-              {objectives && objectives.length > 1
-                ? "Objectifs d’écoute combinés"
-                : listeningTypeLabels[exercise.listeningType]}
+              {presentation && presentation !== "dialogue"
+                ? listeningPresentationLabels[presentation]
+                : objectives && objectives.length > 1
+                  ? objectives.map((id) => listeningTypeLabels[id]).join(" · ")
+                  : listeningTypeLabels[exercise.listeningType]}
             </h3>
           </div>
         </div>
@@ -636,7 +645,7 @@ export default function ActivityListeningPlayer({
           {exercise.sources.map((source) => (
             <p key={source.url}>
               <a href={source.url} target="_blank" rel="noreferrer">
-                {source.title}
+                {cleanHeadline(source.title)}
               </a>
               {source.publishedAt && (
                 <small>

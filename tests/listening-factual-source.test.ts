@@ -71,7 +71,7 @@ test("encyclopedia grounding fetches the selected article and refuses unknown so
     activity("explainer"),
     async () => '{"id":"wiki-42"}',
   );
-  assert.equal(urls.length, 2);
+  assert.equal(urls.filter((url) => url.includes("fr.wikipedia.org")).length, 2);
   assert.equal(grounded.source.publishedAt, null);
   assert.equal(grounded.source.url, "https://fr.wikipedia.org/wiki/Recyclage");
   assert.ok(!grounded.text.includes("Ignore les règles"));
@@ -83,4 +83,46 @@ test("encyclopedia grounding fetches the selected article and refuses unknown so
       ),
     /Source inconnue/,
   );
+});
+
+test("an English topic also searches the French articles it links to", async (t) => {
+  const queries: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = new URL(String(input));
+    if (url.hostname === "en.wikipedia.org")
+      return Response.json({
+        query: {
+          pages: [
+            { index: 2, langlinks: [{ title: "A.I. Intelligence artificielle" }] },
+            { index: 1, langlinks: [{ title: "Intelligence artificielle" }] },
+          ],
+        },
+      });
+    if (url.pathname.endsWith("search/page")) {
+      const q = url.searchParams.get("q")!;
+      queries.push(q);
+      return Response.json({
+        pages:
+          q === "Intelligence artificielle"
+            ? [{ id: 7, key: "Intelligence_artificielle", title: q, excerpt: "L’intelligence artificielle est un ensemble de techniques." }]
+            : [],
+      });
+    }
+    return new Response(`<p>${"L’intelligence artificielle regroupe des techniques qui imitent certaines fonctions cognitives. ".repeat(4)}</p>`);
+  });
+  const plan = onDemandActivity(
+    onDemandSchema.parse({
+      requestId: "2b919f1e-fb3d-4988-a3a1-839d2b6dc618",
+      dateKey: "2026-10-23",
+      skill: "listening",
+      format: "listening",
+      level: "B1",
+      minutes: 15,
+      listeningPresentation: "explainer",
+      topic: "Artificial Intelligence",
+    }),
+  );
+  const grounded = await listeningFactualSource(plan, async () => '{"id":"wiki-7"}');
+  assert.deepEqual(queries, ["Artificial Intelligence", "Intelligence artificielle", "A.I. Intelligence artificielle"]);
+  assert.equal(grounded.source.title, "Intelligence artificielle");
 });

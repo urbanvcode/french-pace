@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { cleanHeadline } from "../news-title";
 
 function isPrivateAddress(address: string) {
   const value = address.toLowerCase();
@@ -229,8 +230,8 @@ export async function fetchArticle(value: string) {
     );
   return {
     title:
-      $("h1").first().text().trim() ||
-      $("title").text().trim() ||
+      cleanHeadline($("h1").first().text()) ||
+      cleanHeadline($("title").text()) ||
       "Article importé",
     rawText,
     sourceType: "website",

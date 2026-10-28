@@ -17,6 +17,17 @@ export function failure(error: unknown) {
       },
       { status: 400 },
     );
+  // Node's fetch hides the network cause (reset, DNS, timeout) behind "fetch failed".
+  if (error instanceof TypeError && error.message === "fetch failed") {
+    console.error("[http] outbound fetch failed", error.cause ?? error);
+    return Response.json(
+      {
+        error:
+          "Un service en ligne n’a pas répondu (connexion interrompue). Réessayez dans un instant.",
+      },
+      { status: 400 },
+    );
+  }
   return Response.json(
     {
       error:

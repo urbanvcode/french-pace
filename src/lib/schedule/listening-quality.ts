@@ -1,7 +1,7 @@
 import { activityEditorialGuidance } from "./activity-editorial";
 import { listeningGroundingGuidance } from "./listening-grounding";
 import { z } from "zod";
-import { generateValidatedJson } from "../ai/validated-json";
+import { generateValidatedJson, QualityReviewError } from "../ai/validated-json";
 import {
   validateListeningExercise,
   type ListeningExercise,
@@ -232,7 +232,8 @@ export async function reviewListeningExercise(
     !review.deliveryFit ||
     review.issues.length
   )
-    throw new Error(
+    throw new QualityReviewError(
       `Contrôle qualité de l’écoute (${["missionFit", "answerSupport", "levelFit", "freshSituation", "deliveryFit"].filter((key) => !review[key as "missionFit" | "answerSupport" | "levelFit" | "freshSituation" | "deliveryFit"]).join(", ") || "issues"}) : ${review.issues.join(" ; ") || "mission, réponses, niveau ou nouveauté à revoir"}`,
+      !review.answerSupport,
     );
 }

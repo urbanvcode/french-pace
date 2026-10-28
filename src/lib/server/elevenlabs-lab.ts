@@ -1,3 +1,4 @@
+import { allowedElevenVoice } from "../elevenlabs-voice-policy";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import type { ElevenLabs } from "@elevenlabs/elevenlabs-js";
 import { localApiKey } from "./local-api-keys";
@@ -91,7 +92,7 @@ export async function elevenAccount(
           name: model.name || model.modelId,
           rate: modelRate(model),
         })),
-      voices: voices.map((voice) => ({
+      voices: voices.filter((voice) => allowedElevenVoice({ name: voice.name || "" })).map((voice) => ({
         id: voice.voiceId,
         name: voice.name || voice.voiceId,
         gender: voice.labels?.gender || "",
@@ -152,6 +153,7 @@ export async function quoteEleven(
     }
     if (!voice)
       throw new Error(`Voix de ${speaker.name} inaccessible sur ce compte.`);
+    if (!allowedElevenVoice(voice)) throw new Error("La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.");
     if (voice.language !== "fr")
       throw new Error(`Choisissez une voix française pour ${speaker.name}.`);
     if (voice.gender && voice.gender !== speaker.gender)

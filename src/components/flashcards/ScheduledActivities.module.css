@@ -105,6 +105,20 @@
 .preparationFailed summary {
   cursor: pointer;
 }
+.storyTitle {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.storyText {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.storyText p {
+  margin: 0;
+}
 .documentHidden {
   margin: 0;
   color: var(--muted);

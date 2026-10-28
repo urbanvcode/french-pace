@@ -29,6 +29,40 @@ export const listeningTypeLabels: Record<
   announcement: "Annonces et consignes",
   dictation: "Dictée courte",
 };
+export const listeningPresentations = [
+  "dialogue",
+  "news",
+  "explainer",
+  "argument",
+] as const;
+export type ListeningPresentation = (typeof listeningPresentations)[number];
+export const listeningPresentationLabels: Record<ListeningPresentation, string> = {
+  dialogue: "Conversation",
+  news: "Bulletin d’actualité",
+  explainer: "Comprendre un sujet",
+  argument: "Point de vue argumenté",
+};
+/**
+ * Objectives each document can genuinely carry. An argument has no event
+ * sequence and a one-voice talk is not a public announcement: forcing those
+ * turns an opinion piece into a history and makes the review loop for minutes.
+ */
+export const listeningObjectivesByPresentation: Record<
+  ListeningPresentation,
+  readonly (typeof listeningTypes)[number][]
+> = {
+  dialogue: listeningTypes,
+  news: ["details", "chronology", "inference", "dictation"],
+  explainer: ["details", "chronology", "comparison", "inference", "dictation"],
+  argument: ["details", "comparison", "inference", "dictation"],
+};
+export const listeningObjectiveMismatch: Partial<
+  Record<(typeof listeningTypes)[number], string>
+> = {
+  chronology: "Un point de vue défend une thèse ; il n’a pas d’étapes à remettre en ordre.",
+  comparison: "Un bulletin rapporte un fait daté plutôt que deux options à comparer.",
+  announcement: "Les annonces et consignes se travaillent dans une conversation.",
+};
 export const listeningExerciseSchema = z.object({
   format: z.literal("listening"),
   listeningType: z.enum(listeningTypes),
@@ -289,6 +323,14 @@ export const spokenDialogueGuidance = `ORALITÉ RÉELLE (dialogue) : écris une 
 - Le registre suit la relation : tutoiement et oral familier entre amis, vouvoiement et oral courant avec un service ; jamais une langue écrite lue à voix haute.
 - Garde les indices nécessaires aux questions dans des répliques naturelles, sans les réciter ni les regrouper.`;
 
+/** One voice talking to listeners, not an article read aloud. */
+export const spokenMonologueGuidance = `ORALITÉ RÉELLE (une seule voix) : écris un texte destiné à être dit, comme une chronique radio, pas un article lu à voix haute.
+- Phrases de longueur variée, majoritairement courtes ; une idée principale par phrase ; pas de parenthèses, listes, abréviations ni notes.
+- Annonce le plan et guide l’auditeur : « d’abord », « ensuite », « autrement dit », « prenons un exemple », « retenons surtout que » ; reformule une idée importante une fois, sans réciter les réponses du quiz.
+- Adresse-toi parfois à l’auditeur (« vous avez sans doute entendu… », « imaginez… ») et pose une question rhétorique quand elle sert le propos.
+- Écris les nombres, dates et sigles comme on les prononce naturellement et explique un sigle à sa première mention.
+- Registre courant adapté au niveau CECR, sans hésitations artificielles ni tics de conversation (pas de « euh », « ben », « tu vois »).`;
+
 const ORAL_MARKERS =
   /\b(ben|bah|bon|en fait|du coup|tu vois|vous voyez|ouais|hein|enfin|attends|écoute|euh|bref|genre|quoi)\b/giu;
 
@@ -357,6 +399,6 @@ Le format racine est obligatoirement "listening". ${activity.listeningType ? `TY
 Génère un document sonore original, jamais un lien à chercher ni une leçon externe. Les répliques turns seront lues par synthèse vocale. Choisis de 1 à 4 interlocuteurs : une annonce ou un message vocal peut avoir une seule voix ; une conversation peut en avoir 2, 3 ou 4, sans être limitée à un duo. Quand la mission le permet, varie les duos et les petits groupes de trois ou quatre selon les variantes récentes. Chaque personne a un rôle utile, un objectif propre, des interventions identifiables et un prénom distinct ; personne n’est ajouté juste pour augmenter le nombre. Adapte la taille du groupe au niveau CECR, sans surcharge ni personnes fictives au téléphone. Si la mission demande un dialogue, il faut au moins deux interlocuteurs. Donne à chaque interlocuteur un id stable, un prénom et un gender female ou male pour choisir sa voix initiale. Chaque turn a speakerId et text ; text ne contient que les paroles, sans noms de locuteurs ni didascalies. Emploie des phrases naturelles adaptées au niveau et une longueur raisonnable pour ${activity.minutes} minutes de pratique, généralement 1 à 4 minutes d’audio, jamais ${activity.minutes} minutes d’audio continu.
 ${activity.listeningQuestionMode === "mcq" ? "Crée 4 à 8 QCM de compréhension uniquement, tous appuyés par le document et adaptés à l’objectif choisi. Ne demande aucune saisie écrite, dictée ni manipulation d’éléments. Donne une seule bonne réponse par question, des distracteurs crédibles et une citation exacte avec evidenceTurnIndex. Les questions ne dévoilent pas le texte entendu." : `Crée 4 à 8 questions auxquelles le document permet de répondre. Chaque question a une evidence exacte copiée du document sonore, jamais une citation inventée. Respecte tous les objectifs de la mission : une chronologie teste l’ordre des étapes, une comparaison les différences ; si la mission oppose obligations et recommandations, interroge cette distinction. Si le livrable demande un résumé, fais choisir une synthèse fidèle parmi quatre propositions. Pour une inférence, les indices entendus doivent suffire. Pour une annonce, teste horaires, lieux, actions et contraintes. Pour les questions de dictée (listeningObjective=dictation, ou une activité uniquement de dictée), fais choisir la transcription exacte parmi quatre variantes proches, sans dévoiler la réponse dans la question.`}
 QCM : practiceFormat="choice", responseType="choice", exactement quatre options distinctes et correctIndex 0..3, bonnes réponses réparties. Tâche interactive uniquement : practiceFormat="typed_gap", responseType="text", task obligatoire pour le classement ou la remise en ordre; aucune saisie écrite. Le résumé est un QCM purpose="summary". Chaque question a id unique, question et explanation détaillée. Les consignes et questions ne doivent pas dévoiler les réponses ni le texte à écouter. Les corrections et preuves restent séparées. Pas de grammaire hors contexte, pas de simulation TCF/TEF. Aucune réponse statique de secours.
-${!activity.listeningPresentation || activity.listeningPresentation === "dialogue" ? spokenDialogueGuidance : ""}
+${!activity.listeningPresentation || activity.listeningPresentation === "dialogue" ? spokenDialogueGuidance : spokenMonologueGuidance}
 Retourne uniquement le JSON complet, sans Markdown, selon ce schéma : ${JSON.stringify(z.toJSONSchema(listeningExerciseSchema))}`;
 }
