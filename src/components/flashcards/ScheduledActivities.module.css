@@ -481,6 +481,7 @@
 .historyMenuHeader strong { font-size: 14px; }
 .historyMenuHeader small { color: var(--muted); font-size: 11px; }
 .historyMenuHeader .icon { width: 34px; height: 34px; }
+.historyMenuActions { display: flex; align-items: center; gap: 6px; }
 .historyMenuList { overflow: auto; padding: 5px 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .historyMenuRow { display: flex; align-items: center; gap: 5px; padding: 5px; border-bottom: 1px solid var(--line); }
 .historyMenuRow:last-child { border-bottom: 0; }

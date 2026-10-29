@@ -12,6 +12,7 @@ import {
   evaluateActivityAttempt,
   findScheduledActivity,
   generateActivityAttempt,
+  isAbandonedAttempt,
   listScheduledActivities,
   repeatActivityAttempt,
   saveActivityResponses,
@@ -145,13 +146,44 @@ async function queuedPOST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const body = await jsonBody(request);
+    // Starting over removes every version of the activity, prepared ones included.
+    if (body.all === true) {
+      const { scheduleId, activityId } = z
+        .object({ scheduleId: z.string().min(1), activityId: z.string().min(1) })
+        .parse(body);
+      const attempts = await db.scheduledActivityAttempt.findMany({
+        where: { scheduleId, activityId },
+      });
+      if (
+        attempts.some(
+          (attempt) =>
+            ["generating", "evaluating"].includes(attempt.status) &&
+            !isAbandonedAttempt(attempt),
+        )
+      )
+        return Response.json(
+          { error: "Attendez la fin de la génération ou de la correction en cours avant de recommencer." },
+          { status: 409 },
+        );
+      await db.$transaction(async (tx) => {
+        await tx.scheduledActivityAttempt.deleteMany({ where: { scheduleId, activityId } });
+        const writingPromptIds = attempts.flatMap((a) => (a.writingPromptId ? [a.writingPromptId] : []));
+        const practiceSessionIds = attempts.flatMap((a) => (a.practiceSessionId ? [a.practiceSessionId] : []));
+        if (writingPromptIds.length)
+          await tx.writingPrompt.deleteMany({ where: { id: { in: writingPromptIds } } });
+        if (practiceSessionIds.length)
+          await tx.practiceSession.deleteMany({ where: { id: { in: practiceSessionIds } } });
+      });
+      return Response.json({ ok: true, deleted: attempts.map((a) => a.id) });
+    }
     const { attemptId, scheduleId, activityId } = z
       .object({
         attemptId: z.string().min(1),
         scheduleId: z.string().min(1),
         activityId: z.string().min(1),
       })
-      .parse(await jsonBody(request));
+      .parse(body);
     const attempt = await db.scheduledActivityAttempt.findFirstOrThrow({
       where: { id: attemptId, scheduleId, activityId },
     });

@@ -92,6 +92,13 @@ export const PREPARED_REQUEST_PREFIX = "prep-";
 export function isPreparedRequest(requestId: string) {
   return requestId.startsWith(PREPARED_REQUEST_PREFIX);
 }
+/** A generation or correction whose lease ran out: its server job died (restart, crash). */
+export function isAbandonedAttempt(attempt: { status: string; leaseUntil: Date | null }) {
+  return (
+    ["generating", "evaluating"].includes(attempt.status) &&
+    (!attempt.leaseUntil || attempt.leaseUntil.getTime() < Date.now())
+  );
+}
 
 export async function listScheduledActivities(scheduleId?: string) {
   const schedules = await db.studySchedule.findMany({
@@ -786,7 +793,14 @@ export async function generateActivityAttempt(
     prompt +
     threadPrompt +
     ladderPrompt +
-    depthLadderGuidance(activityForPrompt, ownPracticed) +
+    // Only versions the learner worked on are steps to build on; a prepared
+    // or abandoned version they never answered is not "part one".
+    depthLadderGuidance(
+      activityForPrompt,
+      practicedFrom(
+        recent.filter((item) => item.status === "completed" || (item.responseJson && item.responseJson !== "{}")),
+      ),
+    ) +
     (sameDayExercises.length
       ? `
 DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.stringify(sameDayExercises.slice(0, 4).map(compactRecentExercise))}. Les mots et notions du jour peuvent revenir, mais jamais dans le même exercice : n’utilise pas le même format sur le même ensemble de mots (par exemple une nouvelle association terme-définition des mêmes mots), ni les mêmes définitions ou phrases. Choisis un autre format ou une autre situation.`

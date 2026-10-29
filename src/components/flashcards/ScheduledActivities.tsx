@@ -45,6 +45,7 @@ import {
   CopyPlus,
   History,
   Languages,
+  ListRestart,
   LoaderCircle,
   Plus,
   Sparkles,
@@ -651,6 +652,40 @@ export default function ScheduledActivities({
       setBusy(false);
     }
   }
+  async function restartActivity() {
+    const accepted = await confirm({
+      title: "Recommencer cette activité à zéro ?",
+      message:
+        "Toutes les pratiques de cette activité seront supprimées : exercices, réponses, corrections et versions préparées à l’avance. Une nouvelle première version sera ensuite créée, sans s’appuyer sur les anciennes. La validation du programme reste inchangée.",
+      confirmLabel: "Recommencer à zéro",
+      destructive: true,
+    });
+    if (!accepted || inFlight.current) return;
+    setBusy(true);
+    setError("");
+    try {
+      await persist();
+      const reset = await fetch(endpoint, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true, scheduleId, activityId }),
+      });
+      const data = await reset.json();
+      if (!reset.ok) throw new Error(data.error || "Impossible de recommencer cette activité.");
+      for (const id of data.deleted as string[])
+        localStorage.removeItem(`frenchprep:activity-draft:${id}`);
+      writingSave.current = null;
+      install(null);
+      requestId.current = "";
+      await refreshHistory();
+    } catch (cause) {
+      setError((cause as Error).message);
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    await generateAttempt(true);
+  }
   if (loading)
     return (
       <p role="status">
@@ -867,6 +902,7 @@ export default function ScheduledActivities({
                         {detail?.history.length === 1 ? "" : "s"}
                       </small>
                     </div>
+                    <span className={s.historyMenuActions}>
                     {detail?.task && (
                       <TooltipButton
                         className={s.icon}
@@ -881,6 +917,21 @@ export default function ScheduledActivities({
                         <Plus size={18} />
                       </TooltipButton>
                     )}
+                    {detail?.task && !!detail.history.length && (
+                      <TooltipButton
+                        className={s.icon}
+                        tooltip="Recommencer à zéro"
+                        aria-label="Recommencer à zéro"
+                        disabled={busy || !ready}
+                        onClick={() => {
+                          setHistoryOpen(false);
+                          void restartActivity();
+                        }}
+                      >
+                        <ListRestart size={18} />
+                      </TooltipButton>
+                    )}
+                    </span>
                   </div>
                   <div className={s.historyMenuList}>
                     {!detail?.history.length && (

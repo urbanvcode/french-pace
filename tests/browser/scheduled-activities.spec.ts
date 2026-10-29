@@ -580,6 +580,69 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     )
     .toBe(true);
 });
+test("starting over explains the reset, removes every version and creates a fresh first one", async ({ page }) => {
+  await setup(page);
+  let value: any = null,
+    generation = 0,
+    resets = 0;
+  let history: any[] = [];
+  await page.route("**/api/scheduled-activities**", async (route) => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    if (method === "GET") {
+      if (url.searchParams.has("attempt")) return route.fulfill({ json: { attempt: value } });
+      return route.fulfill({
+        json: {
+          task,
+          resources: { candidates: [], selected: null, createHref: "/grammar?topic=subjonctif-present", topicKey: "grammar:subjonctif-present" },
+          history,
+          attempt: value,
+        },
+      });
+    }
+    const body = route.request().postDataJSON();
+    if (method === "DELETE") {
+      expect(body).toMatchObject({ all: true, scheduleId: "browser-schedule", activityId: "browser-mission" });
+      resets++;
+      const deleted = history.map((item) => item.id);
+      history = [];
+      value = null;
+      return route.fulfill({ json: { ok: true, deleted } });
+    }
+    if (body.action === "generate") {
+      generation++;
+      value = attempt(`attempt-${generation}`);
+      history.unshift({ id: value.id, status: value.status, format: "interactive", title: exercise.title, createdAt: value.createdAt, helpUsed: false });
+      return route.fulfill({ json: { attempt: value } });
+    }
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await openBrief(page);
+  const mission = page.getByRole("region", { name: "Mission planifiée" });
+  await expect(mission.getByRole("heading", { name: "Préparer une sortie" })).toBeVisible();
+  await expect.poll(() => generation).toBe(1);
+  await mission.getByRole("button", { name: /^Historique/ }).click();
+  await mission.getByRole("button", { name: "Nouvelle pratique", exact: true }).first().click();
+  await expect.poll(() => generation).toBe(2);
+  await mission.getByRole("button", { name: /^Historique/ }).click();
+  await mission.getByRole("button", { name: "Recommencer à zéro" }).click();
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
+  await expect(dialog.getByText("Recommencer cette activité à zéro ?")).toBeVisible();
+  await expect(dialog.getByText(/Toutes les pratiques de cette activité seront supprimées/)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("restart-dialog.png"), animations: "disabled" });
+  // Cancelling keeps everything.
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  expect(resets).toBe(0);
+  await mission.getByRole("button", { name: /^Historique/ }).click();
+  await mission.getByRole("button", { name: "Recommencer à zéro" }).click();
+  await dialog.getByRole("button", { name: "Recommencer à zéro" }).click();
+  await expect.poll(() => resets).toBe(1);
+  await expect.poll(() => generation).toBe(3);
+  expect(history.map((item) => item.id)).toEqual(["attempt-3"]);
+  await mission.getByRole("button", { name: /^Historique/ }).click();
+  await expect(mission.getByRole("button", { name: "Historique (1)" })).toBeVisible();
+});
 test("discovery offers material first and remembers a selected matching resource", async ({
   page,
 }) => {

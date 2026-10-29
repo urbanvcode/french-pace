@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.7+14 — 2026-10-29
+
+- Every activity's « Vos pratiques » history now has a « Recommencer à zéro » button. A confirmation explains that all versions, answers, corrections and background-prepared versions will be removed, then a fresh first version is created without building on the old ones; the programme validation is kept.
+- « Nouvelle pratique » now builds on versions you actually worked on (answered or corrected); a version that failed, was prepared in the background or was never answered no longer counts as the part to continue from.
+
 ## 1.7.7+2 — 2026-10-29
 
 - Listening activities keep their earlier « Nouvelle pratique » behaviour, with a fresh situation for each version; the deeper-version ladder now applies only to reading, grammar, writing and speaking activities.
