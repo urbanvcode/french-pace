@@ -58,6 +58,7 @@ import {
   vocabularyLadderGuidance,
   type PracticedExercise,
 } from "@/lib/schedule/vocabulary-ladder";
+import { depthLadderGuidance } from "@/lib/schedule/depth-ladder";
 import {
   publicListeningTask,
   listeningAnswerComplete,
@@ -785,6 +786,7 @@ export async function generateActivityAttempt(
     prompt +
     threadPrompt +
     ladderPrompt +
+    depthLadderGuidance(activityForPrompt, ownPracticed) +
     (sameDayExercises.length
       ? `
 DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.stringify(sameDayExercises.slice(0, 4).map(compactRecentExercise))}. Les mots et notions du jour peuvent revenir, mais jamais dans le même exercice : n’utilise pas le même format sur le même ensemble de mots (par exemple une nouvelle association terme-définition des mêmes mots), ni les mêmes définitions ou phrases. Choisis un autre format ou une autre situation.`

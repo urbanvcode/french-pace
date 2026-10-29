@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.7+1 — 2026-10-29
+
+- « Nouvelle pratique » now goes deeper instead of only sideways: each new version keeps the same subject and continues it (about two thirds depth, one third new ground) rather than swapping in a look-alike situation with new names and numbers.
+- Versions climb a ladder: the second deepens the same situation with a new complication and more inference, the third widens it with another voice or document to cross-check, and later ones move to the top of the level with nuance, intention and register.
+- Questions the learner missed in earlier versions are revisited with new evidence, never as the same question; grammar gets less predictable contexts and edge cases, and writing gets one extra constraint.
+- Listening quality checks accept a continuation of the same subject as a valid new version.
+
 ## 1.7.6+59 — 2026-10-28
 
 - Grammar lessons no longer stack several highlight colours on the same words: only verb forms are coloured (for example présent, imparfait, conditionnel), clauses such as the « si » clause and the result clause are underlined with their own line style, and meanings such as « hypothèse » or « condition ouverte » appear as a tag on the comparison row.
