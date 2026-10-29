@@ -36,8 +36,9 @@ test("a first version gets no depth guidance", () => {
   assert.equal(depthLadderGuidance(reading, []), "");
 });
 
-test("vocabulary keeps its own ladder", () => {
+test("vocabulary and listening keep their own rules", () => {
   assert.equal(depthLadderGuidance({ ...reading, skill: "vocabulary" }, [{ exercise: version }]), "");
+  assert.equal(depthLadderGuidance({ ...reading, skill: "listening" }, [{ exercise: version }]), "");
 });
 
 test("each new version climbs one rung and revisits misses with new evidence", () => {

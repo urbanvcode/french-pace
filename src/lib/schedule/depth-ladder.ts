@@ -3,7 +3,8 @@ import type { PracticedExercise } from "./vocabulary-ladder";
 
 /** A new version of the same activity goes one step deeper on the same
  * subject instead of swapping it for a look-alike: about two thirds depth,
- * one third new ground. Vocabulary has its own per-word ladder. */
+ * one third new ground. Vocabulary has its own per-word ladder; listening
+ * keeps its own fresh-situation rules. */
 const DEPTH_LADDER = [
   {
     key: "approfondir",
@@ -29,7 +30,7 @@ const cut = (text: string, length = 140) =>
  * the next rung of depth, what stays and what changes, and the learner's
  * misses to revisit through new evidence rather than the same question. */
 export function depthLadderGuidance(activity: Activity, practiced: PracticedExercise[]) {
-  if (!practiced.length || activity.skill === "vocabulary") return "";
+  if (!practiced.length || activity.skill === "vocabulary" || activity.skill === "listening") return "";
   const rung = DEPTH_LADDER[Math.min(practiced.length, DEPTH_LADDER.length) - 1];
   const missed = practiced
     .flatMap(({ exercise, verdicts }) =>

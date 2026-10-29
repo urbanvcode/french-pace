@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.7+2 — 2026-10-29
+
+- Listening activities keep their earlier « Nouvelle pratique » behaviour, with a fresh situation for each version; the deeper-version ladder now applies only to reading, grammar, writing and speaking activities.
+
 ## 1.7.7+1 — 2026-10-29
 
 - « Nouvelle pratique » now goes deeper instead of only sideways: each new version keeps the same subject and continues it (about two thirds depth, one third new ground) rather than swapping in a look-alike situation with new names and numbers.
