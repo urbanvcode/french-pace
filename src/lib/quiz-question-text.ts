@@ -24,7 +24,7 @@ export function quizPromptLayout(question: {
   question: string;
   instruction?: string;
   sourceText?: string;
-}) {
+}): { instruction: string; source: string; context?: string; speaker?: string } {
   const quotation = question.question.match(
     /^(.*?)«\s*([^«»]+?)\s*»\s*([\s\S]+)$/u,
   );
@@ -43,7 +43,8 @@ export function quizPromptLayout(question: {
   }
   // Saved scenario questions often concatenate several context sentences and
   // a final interrogative. Keep the original wording, but give each its role.
-  if (!question.instruction && !question.sourceText) {
+  // A short instruction must not hide that situation when no sentence is given.
+  if (!question.sourceText?.trim()) {
     const scenario = question.question.match(
       /^([\s\S]+[.!])\s+((?:Quelle?s?|Quels?|Quel|Comment|Pourquoi|Que|À quoi|Dans quel)[^?]*\?)$/u,
     );
@@ -61,9 +62,16 @@ export function quizPromptLayout(question: {
     (lines.length === 2
       ? lines[0].replace(/:\s*$/, "").trim()
       : question.question);
+  // Whatever the question says beyond its instruction and sentence (a
+  // situation, the precise question asked) must still be shown.
+  let rest = question.question;
+  for (const part of [instruction, source]) if (part) rest = rest.replace(part, " ");
+  rest = rest.replace(/\s+/gu, " ").replace(/^[\s:.,;-]+|[\s:,;-]+$/gu, "").trim();
+  const context = question.instruction?.trim() && rest.split(" ").length >= 4 ? rest : undefined;
   return {
     instruction,
     source: source.replace(/^(?:«|<<)\s*|\s*(?:»|>>)$/gu, ""),
+    ...(context ? { context } : {}),
   };
 }
 
@@ -110,7 +118,8 @@ export function vocabularyPromptLayout(question: {
   const parsed = quizPromptLayout(question);
   return {
     title: "Choisissez la bonne réponse",
-    context: "",
+    // « Léo ne souhaite pas acheter… Quelle action choisit-il ? » needs its situation.
+    context: parsed.context || "",
     instruction: parsed.instruction,
     source: parsed.source,
   };

@@ -5,6 +5,7 @@ import { frenchFunctionGloss } from "@/lib/french-function-gloss";
 import WordContextHelp from "./WordContextHelp";
 import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
 import WordMeaningCheck from "./WordMeaningCheck";
+import { verifiedContextForm } from "@/lib/word-context-result";
 import type { WordContextResult } from "@/lib/word-context-result";
 import { frenchQuantity, splitFrenchQuantities } from "@/lib/french-quantities";
 import {
@@ -1705,10 +1706,12 @@ export default function InteractiveText({
           : "new";
     const englishMeaning = meaning?.english || wordDetails?.english;
     // Lead with the clicked form (« serait ») and its meaning here ("would be").
+    const verifiedForm = verifiedContextForm(formAnalysis, checkedMeaning, menu?.word || "");
+    const contextualPartOfSpeech = verifiedForm?.partOfSpeech || meaning?.partOfSpeech;
     const clickedForm =
-      formAnalysis &&
-      normalizeWord(formAnalysis.form) !== normalizeWord(formAnalysis.canonical)
-        ? formAnalysis
+      verifiedForm &&
+      normalizeWord(verifiedForm.form) !== normalizeWord(verifiedForm.canonical)
+        ? verifiedForm
         : null;
     const formMeaning =
       clickedForm &&
@@ -2106,14 +2109,14 @@ export default function InteractiveText({
                       )}
                     {focusStyle && (
                       <div className={wordMenuStyles.factPills}>
-                        {meaning?.partOfSpeech && (
-                          <span>{capitalize(meaning.partOfSpeech)}</span>
+                        {contextualPartOfSpeech && (
+                          <span>{capitalize(contextualPartOfSpeech)}</span>
                         )}
                         {wordLevel && <span>{wordLevel}</span>}
-                        {formAnalysis && !clickedForm && (
+                        {verifiedForm && !clickedForm && (
                           <span aria-label="Analyse de la forme cliquée">
                             {capitalize(
-                              formAnalysis.label.replace(
+                              verifiedForm!.label.replace(
                                 /^forme attestée · /,
                                 "",
                               ),
@@ -2157,12 +2160,12 @@ export default function InteractiveText({
                           Ajouté à votre dictionnaire
                         </div>
                       )}
-                    {!focusStyle && formAnalysis && !clickedForm && (
+                    {!focusStyle && verifiedForm && !clickedForm && (
                       <div
                         className={wordMenuStyles.formSummary}
                         aria-label="Analyse de la forme cliquée"
                       >
-                        {formAnalysis.label}
+                        {verifiedForm?.label}
                       </div>
                     )}
 

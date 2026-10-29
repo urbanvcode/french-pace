@@ -59,6 +59,130 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
     } else await page.getByRole("button", { name: "Suivante", exact: true }).click();
   }
 });
+test("a story made of notes and a message shows each in its own box, the message as a message", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recognition", brief: undefined, focusItems: ["une caution", "déménager", "louer"] };
+  const questions = [0, 1, 2].map((i) => ({ id: `q${i}`, question: `Selon les documents, que doit faire Léo ? (${i + 1})`, practiceFormat: "choice", responseType: "choice", options: ["louer", "déménager", "économiser", "recycler"] }));
+  // As generated today: two documents written into one text with labels.
+  const labelled = {
+    title: "Deux messages pour Léo",
+    text: "Texte A — Les notes de Léo : La colocation est meublée et coûte 540 euros par mois, avec l’eau et le chauffage. Il doit déménager le 15 et voudrait louer un logement à cette date. Texte B — Le message de la gestionnaire : Pour réserver la colocation, chaque locataire verse une caution de 540 euros à la signature. Si le dossier de Léo est complet lundi, il pourra prendre les clés du studio le 15.",
+  };
+  let story: Record<string, unknown> = labelled;
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task: { ...task, activity: vocabulary }, resources: null, history: [],
+    attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, story, questions } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const passage = page.getByRole("region", { name: "Le récit" });
+  await expect(passage.getByRole("article", { name: "Les notes de Léo" })).toContainText("La colocation est meublée");
+  const message = passage.getByRole("article", { name: "Le message de la gestionnaire" });
+  await expect(message).not.toContainText("De la gestionnaire");
+  await expect(message).toContainText("chaque locataire verse une caution");
+  await expect(passage.getByText("Texte A —")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("story-documents-labelled.png") });
+  // With room, the two documents sit side by side; on a phone they stack.
+  const notesBox = await passage.getByRole("article", { name: "Les notes de Léo" }).boundingBox();
+  const messageBox = await message.boundingBox();
+  expect(Math.abs(notesBox!.y - messageBox!.y)).toBeLessThan(4);
+  expect(messageBox!.x).toBeGreaterThan(notesBox!.x + notesBox!.width - 1);
+  // Side by side, both boxes have the same height.
+  expect(Math.abs(notesBox!.height - messageBox!.height)).toBeLessThan(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stackedNotes = await passage.getByRole("article", { name: "Les notes de Léo" }).boundingBox();
+  const stackedMessage = await message.boundingBox();
+  expect(stackedMessage!.y).toBeGreaterThan(stackedNotes!.y + stackedNotes!.height - 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("story-documents-mobile.png") });
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  // As generated from now on: structured documents with sender and recipient.
+  story = {
+    title: "Deux messages pour Léo",
+    text: labelled.text,
+    documents: [
+      { kind: "note", title: "Les notes de Léo", text: "La colocation est meublée et coûte 540 euros par mois. Il doit déménager le 15." },
+      { kind: "message", title: "Réservation de la colocation", from: "Mme Martin", to: "Léo", text: "Bonjour Léo, pour réserver la chambre, versez une caution de 540 euros à la signature. Bien cordialement." },
+    ],
+  };
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const structured = passage.getByRole("article", { name: "Réservation de la colocation" });
+  await expect(structured).toContainText("De Mme Martin");
+  await expect(structured).toContainText("À Léo");
+  await page.screenshot({ path: test.info().outputPath("story-documents-structured.png") });
+});
+test("a vocabulary question with a situation shows it in a box and asks its real question as the heading", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const vocabulary = { ...activity, skill: "vocabulary", learningStage: "recall" };
+  const questions = [
+    { id: "q6", question: "Pour financer ses projets futurs sans emprunter, Sarah met systématiquement une partie de son salaire de côté chaque mois. Quel verbe décrit son action ?", practiceFormat: "choice", responseType: "choice", options: ["recycler", "économiser", "louer", "préserver"] },
+    { id: "q7", question: "Quelle mesure est durable ?", practiceFormat: "choice", responseType: "choice", options: ["Réutiliser les tasses", "Tout jeter", "Augmenter les déchets", "Gaspiller l’eau"] },
+  ];
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task: { ...task, activity: vocabulary }, resources: null, history: [],
+    attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions } },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const situation = page.getByLabel("La situation", { exact: true });
+  await expect(situation).toContainText("Sarah met systématiquement une partie de son salaire de côté");
+  await expect(page.getByRole("heading", { name: "Quel verbe décrit son action ?", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choisissez la bonne réponse", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("vocabulary-situation.png") });
+  // A question without a situation keeps the usual title.
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Choisissez la bonne réponse", exact: true })).toBeVisible();
+});
+test("a message and a text to complete show as a message and a titled text, with named people", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const gap = (id: string, options: string[]) => ({ id, options });
+  const texts = {
+    ...exercise,
+    title: "Conseiller selon une condition",
+    instructions: "2 parties : Le message, L’annonce.",
+    questions: [
+      {
+        id: "s1-q1", section: "Le message", questionType: "phrase_completion", question: "Complétez le message.",
+        practiceFormat: "conversation_gaps", responseType: "conversation", textLayout: "message", options: [],
+        speakerNames: { A: "Léo", B: "Mme Martin" },
+        turns: [
+          { speaker: "A", french: "Bonjour Madame Martin,", english: "Hello Mrs Martin," },
+          { speaker: "A", french: "Si le studio {{g1}} encore libre lundi, je viendrai le visiter à 18 h.", english: "If the studio is still free on Monday, I will come and see it at 6 pm." },
+          { speaker: "A", french: "Si vous acceptiez une caution plus basse, je {{g2}} le bail dès cette semaine.", english: "If you accepted a lower deposit, I would sign the lease this week." },
+          { speaker: "A", french: "Bien cordialement, Léo", english: "Kind regards, Léo" },
+        ],
+        gaps: [gap("g1", ["est", "était", "sera", "serait"]), gap("g2", ["signerais", "signerai", "signais", "signe"])],
+      },
+      {
+        id: "s2-q1", section: "L’annonce", questionType: "phrase_completion", question: "Complétez l’annonce.",
+        practiceFormat: "conversation_gaps", responseType: "conversation", textLayout: "text", options: [],
+        textTitle: "Chambre à louer — quartier de la gare",
+        turns: [
+          { speaker: "A", french: "Chambre meublée de 14 m² dans une colocation calme, à cinq minutes de la gare.", english: "Furnished 14 m² room in a quiet flatshare." },
+          { speaker: "A", french: "Si votre dossier {{g1}} complet avant vendredi, vous pourrez emménager le 1er du mois.", english: "If your file is complete before Friday, you can move in on the 1st." },
+          { speaker: "A", french: "Si vous aviez un animal, il {{g2}} demander l’accord des colocataires.", english: "If you had a pet, you would have to ask the flatmates." },
+        ],
+        gaps: [gap("g1", ["est", "était", "sera", "serait"]), gap("g2", ["faudrait", "faudra", "fallait", "faut"])],
+      },
+    ],
+  };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [], attempt: { ...attempt(), exercise: texts },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const message = page.getByRole("article", { name: "Le message" });
+  await expect(message).toBeVisible();
+  await expect(message.getByText("Mme Martin")).toBeVisible();
+  await expect(page.getByText("Interlocuteur A")).toHaveCount(0);
+  await page.getByRole("button", { name: /^\d était$/ }).click();
+  await expect(message.getByRole("button", { name: "Lacune 1 : était" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("grammar-message.png"), fullPage: true });
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  const notice = page.getByRole("article", { name: "Chambre à louer — quartier de la gare" });
+  await expect(notice.getByRole("heading", { name: "Chambre à louer — quartier de la gare" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("grammar-notice.png"), fullPage: true });
+});
 test("a grammar activity in parts labels each part, keeps the story to its part and plays listening sentences", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 1440, height: 1050 });

@@ -2,6 +2,68 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.7+26 — 2026-10-29
+
+- A vocabulary story made of several documents (someone's notes, a message, a notice) now shows each in its own box, side by side and the same height when there is room, stacked on a phone. A message reads as a message, with « De » and « À » when the sender and recipient are known; notes and texts keep their own title.
+- New stories send these documents separately; stories generated earlier as « Texte A — … : … / Texte B — … : … » are split into the same boxes, without the « Texte A — » labels.
+
+## 1.7.7+25 — 2026-10-29
+
+- Restored the rounded border and padding on multi-word Mots du jour chips such as une caution, including their hover and keyboard focus styling.
+
+## 1.7.7+24 — 2026-10-29
+
+- The story’s Mots du jour chips now show word previews on hover and open the word card on click or keyboard activation, treating multi-word entries as one expression and using the story as context.
+
+## 1.7.7+23 — 2026-10-29
+
+- Vocabulary questions with a situation now show it in a « La situation » box, with the real question (« Quel verbe décrit son action ? ») as the heading instead of a generic « Choisissez la bonne réponse ».
+- Matching corrections show your pairs as « indice → mot » instead of stored code, and a matching question counts as answered only when every clue is matched.
+- Vocabulary activities have a new step on the word ladder: find the word among your other learned words in a short text with gaps, each gap offering four learned words already in the form the sentence needs.
+- A grammar part « Les mots appris » (a short text built around five learned words, each gap offering four different learned words in the same form) is written and checked, but paused: it is left out of grammar activities until it no longer produces meaning errors such as « sa sœur peut lui emprunter cent euros ». Its checks stay in place: options from your list (verbs recognised in any form, irregular ones through the dictionary) and no four forms of one verb.
+- Generation now receives your learned words (today's words, then your most recently studied saved vocabulary) as data.
+- Fixed the word history not recognising « une … » words and conjugated verbs, so practice with « la caution » or « loue » now counts for « une caution » and « louer ».
+
+## 1.7.7+22 — 2026-10-29
+
+- Three new grammar parts where you apply the notion inside a whole text, choosing each gap's form: « Le message » (an email or text from one person to another, shown with « De » and « À »), « Le récit à compléter » (a titled story) and « L’annonce » (an ad or notice to residents). Each has five gaps and two follow-up questions; nothing is typed.
+- Grammar activities now always include texts to complete: at least one part, and two once there are three parts or more. A story to read and a story to complete never appear in the same activity.
+- Answer checks for grammar parts must now write out the right answer, and it must be the option the key points to; a gap whose right form is missing from its options is caught and rewritten.
+- New code checks reject an answer key with the future or conditional after a condition « si » (« si vous rentreriez »), or a form that does not agree with « vous » / « nous » (« si vous aime »), before the activity reaches you.
+- Gap texts can no longer be corrected while a gap is still empty. The correction shows your choices as « Lacune 1 : calculais · Lacune 2 : — » and the expected forms from the answer key, instead of stored codes, and explanations say « lacune 1 » instead of « g1 ».
+- English translations of gap texts no longer show gap codes such as « {{g4}} ».
+- Questions now show their situation whenever the question text contains one: in vocabulary questions (« Léo ne souhaite pas acheter… Quelle action choisit-il ? » only showed its last sentence) and in grammar questions that also had a short instruction.
+
+## 1.7.7+21 — 2026-10-29
+
+- Grammar dialogues now name their two people (« Léa », « Hugo ») instead of « Interlocuteur A / B », in the bubbles and their round avatars; older dialogues keep the previous labels.
+- The dialogue part's reply questions now show the line being answered (« Léa : Je peux payer la caution… ») and ask for the other person's reply, instead of an instruction alone; they no longer refer to « A » or « B », and they no longer name the construction expected (« cette hypothèse », « condition possible »), which gave the answer away.
+- A question whose situation is written in its text (« Samira imagine que… Quelle réponse… ? ») now shows that situation even when it also has a short instruction; before, only the instruction appeared.
+
+## 1.7.7+20 — 2026-10-29
+
+- Verifying a word’s meaning now also corrects its sentence-specific grammatical analysis in the word card and subsequent hovers, including participles used as adjectives such as élevé; the underlying dictionary entry is preserved.
+
+## 1.7.7+19 — 2026-10-29
+
+- Word popovers now colour verb endings in the present, subjunctive, imperative and simple past as well as the imperfect, future and conditional; capitalized tense labels also work. Irregular forms without a useful stem remain whole.
+
+## 1.7.7+18 — 2026-10-29
+
+- Story reading breaks now keep quoted speech and its closing marks together, so cited passages display with consistent inline emphasis instead of leaving stray quotation marks at the start of a paragraph.
+
+## 1.7.7+17 — 2026-10-29
+
+- Fixed « Recommencer à zéro » on a grammar activity failing with « Question s3-q2 : énoncé répété »: questions that share an instruction such as « Complétez la phrase. » but show or play different sentences are no longer counted as the same question.
+- If the final checks still reject a grammar part after it was rewritten, the activity now goes ahead without that part (keeping at least two) instead of showing an error.
+
+## 1.7.7+16 — 2026-10-29
+
+- Fixed « Recommencer à zéro » on a grammar activity failing with « checks.0.optionReasons : Too small »: one malformed or unneeded answer check (such as an empty one for the dialogue) no longer rejects a whole part; a question that really lacks its check is still caught.
+- Grammar parts now survive the AI's common slips instead of failing the activity: missing or invented question formats, answer checks placed inside the exercise, a correction question without its highlighted passage (recovered from its answer options), and a dialogue with every gap in one person's lines or two linked gaps in one sentence.
+- A grammar part whose answers stay invalid gets one fresh attempt; if it still fails, the activity is built from the other parts (at least two) rather than showing an error. Provider failures still stop at once.
+- Listening questions that share their wording but play different sentences are no longer rejected as repeated questions.
+
 ## 1.7.7+15 — 2026-10-29
 
 - Grammar activities are now built in parts sized to their time, about one part per ten minutes (two to four parts): a 40-minute activity has four different parts and about fifteen questions instead of six multiple-choice questions.

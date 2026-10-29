@@ -92,10 +92,48 @@ export function readTaskResponse(
     return null;
   }
 }
+type GapQuestion = {
+  responseType?: string;
+  gaps?: { id: string }[];
+  blanks?: { id: string }[];
+  matchLeft?: string[];
+};
+const savedList = (response: string) => {
+  try {
+    const saved: unknown = JSON.parse(response || "[]");
+    return Array.isArray(saved) ? (saved as Record<string, unknown>[]) : [];
+  } catch {
+    return [];
+  }
+};
+/** A gap text (dialogue, message, story) or a listening gap fill stores its
+ * choices as [{"id":"g1","answer":"…"}]; read them in gap order. */
+function gapAnswers(question: GapQuestion, response: string) {
+  const list = savedList(response);
+  return (question.gaps || question.blanks || []).map((gap) => {
+    const answer = list.find((item) => item?.id === gap.id)?.answer;
+    return typeof answer === "string" ? answer.trim() : "";
+  });
+}
+/** A matching stores [{"left":"…","right":"…"}]; read it in the order of the clues. */
+function matchedPairs(question: GapQuestion, response: string) {
+  const list = savedList(response);
+  const lefts = question.matchLeft?.length ? question.matchLeft : list.map((pair) => String(pair?.left ?? ""));
+  return lefts.map((left) => {
+    const right = list.find((pair) => pair?.left === left)?.right;
+    return { left, right: typeof right === "string" ? right : "" };
+  });
+}
+const gapped = (question: GapQuestion) =>
+  (question.responseType === "conversation" && !!question.gaps?.length) ||
+  (question.responseType === "listening_gaps" && !!question.blanks?.length);
 export function listeningAnswerComplete(
-  question: { task?: PublicListeningTask },
+  question: { task?: PublicListeningTask } & GapQuestion,
   response = "",
 ) {
+  if (gapped(question)) return gapAnswers(question, response).every(Boolean);
+  if (question.responseType === "matching" && question.matchLeft?.length)
+    return matchedPairs(question, response).every((pair) => !!pair.right);
   if (!question.task) return !!response.trim();
   const answer = readTaskResponse(question.task, response);
   return (
@@ -105,9 +143,18 @@ export function listeningAnswerComplete(
   );
 }
 export function listeningResponseText(
-  question: { task?: PublicListeningTask },
+  question: { task?: PublicListeningTask } & GapQuestion,
   response = "",
 ) {
+  if (gapped(question))
+    return gapAnswers(question, response)
+      .map((answer, index) => `Lacune ${index + 1} : ${answer || "—"}`)
+      .join(" · ");
+  // « indice → mot », like the expected answer beside it.
+  if (question.responseType === "matching")
+    return matchedPairs(question, response)
+      .map((pair) => `${pair.left.replace(/[.\s]+$/u, "")} → ${pair.right || "—"}`)
+      .join(" ; ");
   if (!question.task) return response;
   const answer = readTaskResponse(question.task, response);
   if (!answer) return "Réponse non renseignée";

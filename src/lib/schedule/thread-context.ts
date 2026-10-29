@@ -110,11 +110,16 @@ export function validateBriefExercise(activity: Activity, exercise: Exercise) {
       brief.targets.words.some((w) => mentions(q.promptAudioText!, w))
     )
       delete q.promptAudioText;
-  // A grammar dialogue whose gaps are choices between forms is clicked, not typed.
+  // A text whose gaps are choices (forms in grammar, learned words in
+  // vocabulary) is clicked, not typed.
   const typed = questions.filter(
     (q) =>
       TYPED_FORMATS.includes(q.practiceFormat || "") &&
-      !(activity.skill === "grammar" && q.practiceFormat === "conversation_gaps" && q.responseType === "conversation"),
+      !(
+        (activity.skill === "grammar" || activity.skill === "vocabulary") &&
+        q.practiceFormat === "conversation_gaps" &&
+        q.responseType === "conversation"
+      ),
   );
   if (typed.length)
     throw new Error(

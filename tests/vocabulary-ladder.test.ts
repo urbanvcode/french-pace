@@ -58,8 +58,8 @@ test("ladder guidance keeps the words, moves past done steps, starts with mistak
     previousStory: true,
   });
   assert.match(guidance, /ne les retire jamais/);
-  assert.match(guidance, /- un bail : déjà travaillé aujourd’hui en matching, choice ; prochaines étapes : story, sentence_builder, listen_build/);
-  assert.match(guidance, /- un loyer : déjà travaillé aujourd’hui en matching ; prochaines étapes : story, choice, sentence_builder, listen_build/);
+  assert.match(guidance, /- un bail : déjà travaillé aujourd’hui en matching, choice ; prochaines étapes : story, conversation_gaps, sentence_builder, listen_build/);
+  assert.match(guidance, /- un loyer : déjà travaillé aujourd’hui en matching ; prochaines étapes : story, choice, conversation_gaps, sentence_builder, listen_build/);
   assert.match(guidance, /Commence par les charges/);
   assert.match(guidance, /RÉCIT : fournis story/);
   assert.match(guidance, /nouveau chapitre/);
@@ -90,4 +90,34 @@ test("interactive exercises accept a story and listen_build questions", () => {
   const listen = exercise.questions.find((question) => question.id === "l1")!;
   assert.equal(listen.audioText, "Karim paie le loyer chaque mois");
   assert.deepEqual([...(listen.tokens || [])].sort(), "Karim paie le loyer chaque mois".split(" ").sort());
+});
+
+test("a text with gaps counts as practice for the right word of each gap", () => {
+  const text = validateActivityExercise({
+    format: "interactive",
+    title: "Le déménagement",
+    instructions: "Complétez le texte avec les mots appris.",
+    hints: [],
+    questions: [
+      {
+        id: "t1", question: "Complétez le texte avec les mots appris.", practiceFormat: "conversation_gaps", responseType: "conversation",
+        questionType: "phrase_completion", textLayout: "text", textTitle: "Le nouveau studio", options: [], correctIndex: 0,
+        explanation: "Chaque mot convient au sens de la phrase.",
+        turns: [
+          { speaker: "A", french: "Nora {{g1}} un studio près de la gare.", english: "Nora rents a studio near the station." },
+          { speaker: "A", french: "Le propriétaire demande {{g2}} de deux mois.", english: "The landlord asks for a two-month deposit." },
+        ],
+        gaps: [
+          { id: "g1", options: ["loue", "déménage", "économise", "recycle"], correctIndex: 0 },
+          { id: "g2", options: ["une caution", "un loyer", "un bail", "une charge"], correctIndex: 0 },
+        ],
+      },
+      ...(matching as { questions: unknown[] }).questions.slice(0, 2),
+    ],
+  });
+  const history = vocabularyDayHistory(["louer", "une caution", "un bail"], [{ exercise: text, verdicts: { t1: "incorrect" } }]);
+  assert.ok(history.get("louer")!.steps.has("conversation_gaps"));
+  assert.ok(history.get("une caution")!.steps.has("conversation_gaps"));
+  // A distractor is not practice.
+  assert.ok(!history.get("un bail")!.steps.has("conversation_gaps"));
 });

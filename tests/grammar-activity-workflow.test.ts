@@ -40,7 +40,7 @@ function section(kind: GrammarSectionKind) {
           questionType: "dialogue_completion",
           question: "Complétez le dialogue.",
           practiceFormat: "conversation_gaps",
-          responseType: "conversation",
+          responseType: "conversation", speakerNames: { A: "Léo", B: "Samira" },
           options: [],
           correctIndex: 0,
           explanation: "Chaque forme suit la condition.",
@@ -54,6 +54,29 @@ function section(kind: GrammarSectionKind) {
         },
         choice(kind, 2, "contextual_use"),
         choice(kind, 3, "contextual_use"),
+      ],
+    };
+  // A message, a story or a notice to complete: one author, five gaps, one question.
+  if (kind === "message" || kind === "story_gaps" || kind === "notice" || kind === "words")
+    return {
+      ...base,
+      questions: [
+        {
+          id: "q1",
+          questionType: "phrase_completion",
+          question: "Complétez le texte.",
+          practiceFormat: "conversation_gaps",
+          responseType: "conversation",
+          textLayout: kind === "message" ? "message" : "text",
+          ...(kind === "message" ? { speakerNames: { A: "Léo", B: "Mme Martin" } } : { textTitle: `Titre ${kind}` }),
+          options: [],
+          correctIndex: 0,
+          explanation: "Chaque forme suit la condition.",
+          turns: [1, 2, 3, 4, 5].map((g) => ({ speaker: "A", french: `${kind}${g}alpha {{g${g}}} ${kind}${g}beta ${kind}${g}gamma.`, english: `Paragraph ${g}.` })),
+          gaps: [1, 2, 3, 4, 5].map((g) => ({ id: `g${g}`, options: [`${kind}${g}a`, `${kind}${g}b`, `${kind}${g}c`, `${kind}${g}d`], correctIndex: 0 })),
+        },
+        choice(kind, 2, kind === "story_gaps" ? "contrast_choice" : "contextual_use"),
+        choice(kind, 3, kind === "story_gaps" ? "contrast_choice" : "contextual_use"),
       ],
     };
   const types: Record<string, string[]> = {
@@ -77,14 +100,14 @@ function section(kind: GrammarSectionKind) {
   };
 }
 function reviewed(exercise: ReturnType<typeof section>) {
-  const questions = exercise.questions as { id: string; responseType: string; correctIndex: number; gaps?: { id: string; correctIndex: number }[] }[];
+  const questions = exercise.questions as { id: string; responseType: string; options: string[]; correctIndex: number; gaps?: { id: string; options: string[]; correctIndex: number }[] }[];
   const reasons = ["Bonne forme pour ce contexte.", "Ne suit pas la condition posée.", "Change le moment de l’action.", "Change le degré de certitude."];
   return {
     exercise,
     checks: questions
       .filter((q) => q.responseType === "choice")
-      .map((q) => ({ id: q.id, correctIndex: q.correctIndex, optionReasons: reasons, optionReasonsEnglish: ["Right form here.", "Ignores the condition.", "Changes the time.", "Changes the certainty."] })),
-    gapChecks: questions.flatMap((q) => (q.gaps || []).map((gap) => ({ id: gap.id, correctIndex: gap.correctIndex, optionReasons: reasons }))),
+      .map((q) => ({ id: q.id, correctIndex: q.correctIndex, answer: q.options[q.correctIndex], optionReasons: reasons, optionReasonsEnglish: ["Right form here.", "Ignores the condition.", "Changes the time.", "Changes the certainty."] })),
+    gapChecks: questions.flatMap((q) => (q.gaps || []).map((gap) => ({ id: gap.id, correctIndex: gap.correctIndex, answer: gap.options[gap.correctIndex], optionReasons: reasons }))),
   };
 }
 const kindOf = (prompt: string) => GRAMMAR_SECTION_KINDS.find((kind) => prompt.includes(`(code ${kind})`))!;
@@ -110,7 +133,7 @@ test("a 40-minute grammar activity is four different parts, each drafted and ind
   assert.ok(result.story, "the story part keeps its story");
   assert.match(result.instructions, /4 parties/);
   const dialogue = result.questions.find((q) => q.responseType === "conversation")!;
-  assert.match(dialogue.explanation, /g1 — d1a : Bonne forme/);
+  assert.match(dialogue.explanation, /Lacune 1 — d1a : Bonne forme/);
   for (const q of result.questions.filter((q) => q.responseType === "choice")) {
     assert.match(q.explanation.split("\n")[q.correctIndex], /Bonne forme/);
     assert.match(q.explanationEnglish.split("\n")[q.correctIndex], /Right form/);
@@ -125,9 +148,9 @@ test("a part that copies a sentence from an earlier version is rewritten by its 
   const previous = validateActivityExercise(section("form"));
   const reworded = section("form");
   // Same sentences, only the instruction changed: still a copy.
-  reworded.questions = reworded.questions.map((q) => ({ ...q, instruction: "Une tout autre consigne.", question: `Une tout autre consigne. ${(q as { sourceText?: string }).sourceText}` }));
+  (reworded as { questions: unknown[] }).questions = reworded.questions.map((q) => ({ ...q, instruction: "Une tout autre consigne.", question: `Une tout autre consigne. ${(q as { sourceText?: string }).sourceText}` }));
   const fresh = section("form");
-  fresh.questions = fresh.questions.map((q, i) => ({ ...q, sourceText: sentence("fresh", i + 1), question: `Consigne. ${sentence("fresh", i + 1)}` }));
+  (fresh as { questions: unknown[] }).questions = fresh.questions.map((q, i) => ({ ...q, sourceText: sentence("fresh", i + 1), question: `Consigne. ${sentence("fresh", i + 1)}` }));
   const result = await generateGrammarActivity(
     "Mission",
     activity,
@@ -156,6 +179,48 @@ test("extra editor checks for replaced draft questions are ignored", async () =>
   assert.equal(result.format === "interactive" && result.questions.length, 8);
 });
 
+test("missing response types and an empty check for the dialogue itself do not fail a part", async () => {
+  // As in the first live reset: the editor dropped every responseType and
+  // added {"id":"q1","optionReasons":[]} for the dialogue question.
+  const calls: string[] = [];
+  const result = await generateGrammarActivity(
+    "Mission",
+    activity,
+    author(calls, (kind) => {
+      const final = reviewed(section(kind)) as { exercise: { questions: Record<string, unknown>[] }; checks: unknown[] };
+      for (const question of final.exercise.questions) delete question.responseType;
+      final.checks.unshift({ id: "q1", correctIndex: 0, optionReasons: [], optionReasonsEnglish: [] });
+      return final;
+    }),
+    validateActivityExercise,
+    { plan: ["meaning", "dialogue"] },
+  );
+  assert.equal(calls.length, 4);
+  assert.ok(result.format === "interactive" && result.questions.some((q) => q.responseType === "conversation"));
+});
+
+test("a dialogue with every gap in the adviser's lines, two per sentence, is untangled instead of failing", async () => {
+  // The live dialogue: B gives both pieces of advice, each with linked gaps.
+  const calls: string[] = [];
+  const advice = (kind: GrammarSectionKind) => {
+    const part = section(kind);
+    if (kind !== "dialogue") return reviewed(part);
+    const dialogue = part.questions[0] as { turns: { speaker: string; french: string; english: string }[] };
+    dialogue.turns = [
+      { speaker: "A", french: "La colocation coûte moins cher, mais j’hésite encore.", english: "The flatshare is cheaper, but I am still hesitating." },
+      { speaker: "B", french: "Si tu {{g1}} une chambre près du bureau, tu {{g2}} moins de temps dans les transports.", english: "If you rented a room near the office, you would spend less time commuting." },
+      { speaker: "A", french: "Et pour le logement seul, il faut aussi prévoir la caution.", english: "And for living alone, you also need the deposit." },
+      { speaker: "B", french: "Oui. Si tu {{g3}} davantage d’argent, tu {{g4}} plus facilement un appartement seul.", english: "Yes. If you had more money, you would find a flat more easily." },
+    ];
+    return reviewed(part);
+  };
+  const result = await generateGrammarActivity("Mission", activity, author(calls, advice), validateActivityExercise, { plan: ["form", "dialogue"] });
+  assert.equal(calls.length, 4);
+  const dialogue = result.format === "interactive" ? result.questions.find((q) => q.responseType === "conversation") : undefined;
+  assert.deepEqual(dialogue?.gaps?.map((gap) => gap.id), ["g1", "g3"]);
+  assert.match(dialogue?.turns?.[1].french || "", /\{\{g1\}\} une chambre près du bureau, tu d2a moins/);
+});
+
 test("an inconsistent editor key gets one local correction", async () => {
   const calls: string[] = [];
   const result = await generateGrammarActivity(
@@ -173,12 +238,28 @@ test("an inconsistent editor key gets one local correction", async () => {
   assert.deepEqual(calls.filter((call) => call.endsWith(":form")), ["content:form", "checking:form", "checking:form"]);
 });
 
-test("persistent invalid editor output stops at three calls per part", async () => {
+test("a part that stays invalid gets one fresh attempt, then stops: three calls each", async () => {
   const calls: string[] = [];
   await assert.rejects(
     generateGrammarActivity("Mission", activity, author(calls, (kind) => ({ exercise: section(kind), checks: [] })), validateActivityExercise, { plan: ["form"] }),
   );
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 6);
+});
+
+test("a part that keeps failing is left out when two good parts remain", async () => {
+  const calls: string[] = [];
+  const result = await generateGrammarActivity(
+    "Mission",
+    activity,
+    author(calls, (kind) => (kind === "listen" ? { exercise: section(kind), checks: [] } : reviewed(section(kind)))),
+    validateActivityExercise,
+    { plan: ["form", "listen", "correct"] },
+  );
+  assert.equal(calls.filter((call) => call.endsWith(":listen")).length, 6);
+  assert.ok(result.format === "interactive");
+  if (result.format !== "interactive") return;
+  assert.deepEqual([...new Set(result.questions.map((q) => q.section))], [GRAMMAR_SECTION_LABELS.form, GRAMMAR_SECTION_LABELS.correct]);
+  assert.match(result.instructions, /2 parties/);
 });
 
 test("a listening part must play exactly its correct option", async () => {
@@ -296,8 +377,100 @@ test("scheduled grammar generation saves a 40-minute activity in parts", async (
       (await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: result.attempt.id } })).generatedJson,
     );
     assert.equal(new Set(saved.questions.map((q: { section: string }) => q.section)).size, 4);
-    assert.ok(saved.questions.length >= 15);
+    // Four parts, two of them whole texts to complete, which count once each.
+    assert.ok(saved.questions.length >= 12);
+    assert.ok(saved.questions.filter((q: { responseType: string }) => q.responseType === "conversation").length >= 2);
   } finally {
     await db.studySchedule.delete({ where: { id: schedule.id } });
   }
+});
+
+test("a correction question without errorSpan gets the passage its options replace", async () => {
+  const { errorSpanFor } = await import("../src/lib/schedule/grammar-activity-workflow");
+  // Both from a live editor answer that left errorSpan out.
+  assert.equal(
+    errorSpanFor("Si tu déménages plus près, tu économiserais du temps chaque semaine.", [
+      "tu économiseras du temps chaque semaine",
+      "tu économisais du temps chaque semaine",
+      "tu économiserait du temps chaque semaine",
+      "tu économisé du temps chaque semaine",
+    ]),
+    "tu économiserais du temps chaque semaine",
+  );
+  assert.equal(errorSpanFor("Si Nora trouverait une colocation, elle déménagera en juin.", ["trouvera", "trouve", "trouvait", "a trouvé"]), "trouverait");
+});
+
+test("a faulty form offered again as a distractor is still found as the passage to correct", async () => {
+  const { errorSpanFor } = await import("../src/lib/schedule/grammar-activity-workflow");
+  // From a live answer: « garderait » is both the error and a distractor.
+  assert.equal(errorSpanFor("S’il partage les frais avec un colocataire, il garderait davantage d’argent pour ses sorties.", ["gardera", "garderait", "gardait", "a gardé"]), "garderait");
+  assert.equal(errorSpanFor("S’il vivait plus près du centre, il économisera sur ses trajets.", ["économiserait", "économisait", "a économisé", "économise"]), "économisera");
+});
+
+test("a part the final checks still reject after its rewrite is left out", async () => {
+  const calls: string[] = [];
+  let validated = 0;
+  const result = await generateGrammarActivity(
+    "Mission",
+    activity,
+    author(calls),
+    (value) => {
+      validated++;
+      const exercise = validateActivityExercise(value);
+      if (exercise.format === "interactive" && exercise.questions.some((q) => q.section === GRAMMAR_SECTION_LABELS.listen))
+        throw new Error("Question s2-q2 : énoncé répété.");
+      return exercise;
+    },
+    { plan: ["form", "listen", "correct"] },
+  );
+  assert.equal(validated, 3);
+  assert.ok(result.format === "interactive" && !result.questions.some((q) => q.section === GRAMMAR_SECTION_LABELS.listen));
+});
+
+test("a message, a story to complete and a notice are gap texts with their own layout", async () => {
+  const calls: string[] = [];
+  const result = await generateGrammarActivity("Mission", activity, author(calls), validateActivityExercise, { plan: ["message", "story_gaps", "notice"] });
+  assert.equal(calls.length, 6);
+  assert.ok(result.format === "interactive");
+  if (result.format !== "interactive") return;
+  const texts = result.questions.filter((q) => q.responseType === "conversation");
+  assert.deepEqual(texts.map((q) => q.textLayout), ["message", "text", "text"]);
+  assert.deepEqual(texts.map((q) => q.gaps?.length), [5, 5, 5]);
+  assert.equal(texts[0].speakerNames?.B, "Mme Martin");
+  assert.match(texts[0].explanation, /Lacune 1 — message1a : Bonne forme/);
+  assert.deepEqual([...new Set(result.questions.map((q) => q.section))], ["Le message", "Le récit à compléter", "L’annonce"]);
+});
+
+test("a gap whose written answer is not the keyed option is sent back, as in the live « calculeras » key", async () => {
+  const calls: string[] = [];
+  const result = await generateGrammarActivity(
+    "Mission",
+    activity,
+    author(calls, (kind, count) => {
+      const final = reviewed(section(kind)) as { gapChecks: { answer: string }[] };
+      // First edit: the right form is « calcules », but the key points at another option.
+      if (kind === "message" && count === 1) final.gapChecks[0].answer = "calcules";
+      return final;
+    }),
+    validateActivityExercise,
+    { plan: ["form", "message"] },
+  );
+  assert.deepEqual(calls.filter((call) => call.endsWith(":message")), ["content:message", "checking:message", "checking:message"]);
+  assert.ok(result.format === "interactive");
+});
+
+test("a translation never shows gap codes", async () => {
+  const result = await generateGrammarActivity(
+    "Mission",
+    activity,
+    author([], (kind) => {
+      const part = section(kind);
+      if (kind === "dialogue") (part.questions[0] as { turns: { english: string }[] }).turns[0].english = "If you {{g1}} the studio, you {{g4}} pay more.";
+      return reviewed(part);
+    }),
+    validateActivityExercise,
+    { plan: ["form", "dialogue"] },
+  );
+  const dialogue = result.format === "interactive" ? result.questions.find((q) => q.responseType === "conversation") : undefined;
+  assert.equal(dialogue?.turns?.[0].english, "If you … the studio, you … pay more.");
 });

@@ -201,7 +201,16 @@ async function validatedAttempts<T>(
     options.onAcceptable?.(acceptable.draft, issue);
     return acceptable.draft;
   }
-  throw new Error(
+  throw new InvalidGenerationError(
     `L’IA a renvoyé une série invalide ou incomplète après ${maxAttempts === 3 ? "trois" : maxAttempts} essais. Détail : ${issue}`,
   );
+}
+
+/** Every attempt answered, but none passed validation (as opposed to a
+ * provider failure), so a caller may try a different request. */
+export class InvalidGenerationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidGenerationError";
+  }
 }

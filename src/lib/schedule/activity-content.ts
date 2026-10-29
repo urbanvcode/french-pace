@@ -28,6 +28,21 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
       .object({
         title: z.string().trim().max(120).optional(),
         text: z.string().trim().min(40).max(1800),
+        // A story made of several documents (notes, a message, a notice) is
+        // shown as separate boxes; text keeps their full wording for audio.
+        documents: z
+          .array(
+            z.object({
+              kind: z.enum(["message", "note", "text"]).default("text"),
+              title: z.string().trim().max(120).optional(),
+              from: z.string().trim().max(60).optional(),
+              to: z.string().trim().max(60).optional(),
+              text: z.string().trim().min(10).max(1200),
+            }),
+          )
+          .min(2)
+          .max(3)
+          .optional(),
       })
       .optional(),
     // Up to four grammar parts of about four questions each.

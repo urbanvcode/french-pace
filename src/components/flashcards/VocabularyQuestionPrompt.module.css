@@ -18,6 +18,37 @@
   line-height: 1.7;
   text-wrap: pretty;
 }
+/* A situation, then the question asked about it (same look as grammar). */
+.situation {
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--muted) 3%, var(--paper));
+}
+.situationLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.situation p {
+  margin: 0;
+  max-width: 75ch;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.prompt h2.question {
+  margin: 6px 0 0;
+  font-size: clamp(21px, 2.2vw, 26px);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
 .instruction {
   margin: 0;
   color: var(--ink);

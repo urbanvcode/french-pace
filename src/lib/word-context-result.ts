@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 export const contextHelpSchema = z.object({
+  grammar: z.object({
+    partOfSpeech: z.string().trim().min(1).max(80),
+    canonical: z.string().trim().min(1).max(150),
+    label: z.string().trim().max(250),
+  }).optional(),
   construction: z.string().trim().min(1).max(250),
   role: z.string().trim().min(1).max(500),
   meaning: z.string().trim().min(1).max(500),
@@ -30,4 +35,23 @@ export function savedWordContextResult(
     )
       return { word: input.word, sentence: input.sentence, help: help.data };
   } catch {}
+}
+
+
+/** Sentence verification overrides lexical guesses, never the dictionary entry. */
+export function verifiedContextForm<T extends { form: string; canonical: string; partOfSpeech: string; label: string; kind: "inflection" | "dérivation" }>(
+  form: T | null | undefined,
+  help: WordContextResult["help"] | null | undefined,
+  surface: string,
+): T | null | undefined {
+  if (!help) return form;
+  let grammar = help.grammar;
+  // Previously saved verifications have prose only. Recover only an explicit
+  // leading classification, not incidental mentions elsewhere in the explanation.
+  if (!grammar && /^adjectif\b/iu.test(help.role.trim())) {
+    const agreement = help.role.match(/\b(masculin|féminin)\s+(singulier|pluriel)\b/iu);
+    grammar = { partOfSpeech: "adjectif", canonical: surface, label: agreement?.[0] || "" };
+  }
+  if (!grammar) return form;
+  return { ...form, form: surface, ...grammar, kind: "inflection" } as T;
 }

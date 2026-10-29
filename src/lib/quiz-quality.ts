@@ -14,6 +14,8 @@ export const quizQualityGuidance = `QUALITÉ PÉDAGOGIQUE OBLIGATOIRE
 type ChoiceQuestion = {
   id?: string;
   question: string;
+  sourceText?: string;
+  audioText?: string;
   responseType?: string;
   options: string[];
   correctIndex: number;
@@ -38,7 +40,9 @@ export async function validateQuizQuality(
   const forms = new Map<string, string[]>();
   for (const [index, question] of questions.entries()) {
     const label = `Question ${question.id || index + 1}`;
-    const signature = key(question.question);
+    // Questions often share their wording (« Complétez la phrase. ») and differ
+    // by the sentence shown or heard; the learner sees all three.
+    const signature = key(`${question.question} ${question.sourceText || ""} ${question.audioText || ""}`);
     if (seen.has(signature))
       throw new Error(
         `${label} : énoncé répété. Variez la compétence ou la situation, pas seulement l’identifiant.`,

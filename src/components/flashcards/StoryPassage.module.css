@@ -117,11 +117,30 @@
   font-size: 12px;
 }
 .word {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  display: inline-flex;
   color: var(--ink);
   font-size: 13px;
+}
+.word :global(mark.word-highlight),
+.word :global(mark.interactive-expression) {
+  display: inline-block;
+  padding: 4px 10px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: inherit;
+  font-weight: inherit !important;
+  cursor: pointer;
+}
+.word :global(mark.word-highlight:hover),
+.word :global(mark.interactive-expression:hover) {
+  background: var(--surface) !important;
+}
+.word :global(mark.word-highlight:focus-visible),
+.word :global(mark.interactive-expression:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 @media (max-width: 560px) {
   .header {
@@ -134,4 +153,69 @@
   .body {
     font-size: 16px;
   }
+}
+
+/* A story made of several documents: one box each; a message reads as a message. */
+/* Side by side when there is room, stacked on narrow screens. */
+.documents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  /* Boxes on one row share the height of the tallest. */
+  align-items: stretch;
+  gap: 16px;
+}
+.documents .document {
+  align-content: start;
+}
+.document {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.message {
+  background: color-mix(in srgb, var(--muted) 4%, var(--paper));
+}
+.documentHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.messageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.messageMeta small {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.document .body {
+  max-width: none;
+  font-size: 16px;
+  line-height: 1.75;
+}
+.story .document .body :global(mark.word-highlight) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: inherit !important;
+  font-weight: 600 !important;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--skill, var(--ink)) 60%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }

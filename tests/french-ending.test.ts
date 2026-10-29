@@ -10,9 +10,20 @@ test("regular tense endings are split from the stem", () => {
 });
 
 test("irregular or unmarked forms are left whole", () => {
-  assert.equal(frenchEnding("viennent", "indicatif présent · 3e personne du pluriel"), undefined);
+  assert.deepEqual(frenchEnding("viennent", "indicatif présent · 3e personne du pluriel"), { stem: "vienn", ending: "ent" });
   assert.equal(frenchEnding("sommes", "indicatif présent · 1re personne du pluriel"), undefined);
   assert.equal(frenchEnding("fut", "indicatif passé simple · 3e personne du singulier"), undefined);
   assert.equal(frenchEnding("rentrant", "gérondif présent"), undefined);
   assert.equal(frenchPersonPronoun("conditionnel présent · 3e personne du singulier"), "il / elle / on");
+});
+
+
+test("hover labels and other tense endings are supported", () => {
+  assert.deepEqual(frenchEnding("avais", "Indicatif imparfait · 3e personne du singulier"), { stem: "av", ending: "ais" });
+  assert.deepEqual(frenchEnding("avais", "Indicatif imparfait · 1re personne du singulier"), { stem: "av", ending: "ais" });
+  assert.deepEqual(frenchEnding("choisis", "Indicatif présent · 3e personne du singulier", "choisir"), { stem: "chois", ending: "is" });
+  assert.deepEqual(frenchEnding("choisis", "Indicatif présent · 2e personne du singulier", "choisir"), { stem: "chois", ending: "is" });
+  assert.deepEqual(frenchEnding("parlent", "Subjonctif présent · 3e personne du pluriel", "parler"), { stem: "parl", ending: "ent" });
+  assert.deepEqual(frenchEnding("parle", "Impératif présent · 2e personne du singulier", "parler"), { stem: "parl", ending: "e" });
+  assert.deepEqual(frenchEnding("parlèrent", "Indicatif passé simple · 3e personne du pluriel", "parler"), { stem: "parl", ending: "èrent" });
 });

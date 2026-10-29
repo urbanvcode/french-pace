@@ -1,12 +1,13 @@
 import type { ActivityExercise } from "./activity-content";
 import type { Activity } from "./planner";
+import { wordStem } from "./vocabulary-ladder";
 
 type Question = Extract<ActivityExercise, { format: "interactive" }>["questions"][number];
 
 /** A grammar activity is a short circuit of parts, each a different kind of
  * real decision on the notion: about one part per ten minutes, so a long
  * activity is not six multiple-choice questions finished in ten. */
-export const GRAMMAR_SECTION_KINDS = ["story", "meaning", "form", "dialogue", "listen", "correct"] as const;
+export const GRAMMAR_SECTION_KINDS = ["story", "meaning", "form", "dialogue", "message", "story_gaps", "notice", "words", "listen", "correct"] as const;
 export type GrammarSectionKind = (typeof GRAMMAR_SECTION_KINDS)[number];
 
 export const GRAMMAR_SECTION_LABELS: Record<GrammarSectionKind, string> = {
@@ -14,28 +15,54 @@ export const GRAMMAR_SECTION_LABELS: Record<GrammarSectionKind, string> = {
   meaning: "Comprendre le sens",
   form: "Choisir la forme",
   dialogue: "Le dialogue",
+  message: "Le message",
+  story_gaps: "Le récit à compléter",
+  notice: "L’annonce",
+  words: "Les mots appris",
   listen: "Écouter et distinguer",
   correct: "Repérer et corriger",
 };
 
-/** Expected questions per part; the dialogue counts its multi-gap exchange once. */
+/** Parts where the learner applies the notion inside a whole text (a
+ * conversation, a message, a story, a notice), choosing each gap's form. */
+export const GAP_TEXT_KINDS: GrammarSectionKind[] = ["dialogue", "message", "story_gaps", "notice", "words"];
+export const GAP_TEXT_LAYOUT: Partial<Record<GrammarSectionKind, "conversation" | "message" | "text">> = {
+  dialogue: "conversation",
+  message: "message",
+  story_gaps: "text",
+  notice: "text",
+  words: "text",
+};
+
+/** Expected questions per part; a gap text counts once however many gaps it has. */
 export const GRAMMAR_SECTION_SIZE: Record<GrammarSectionKind, number> = {
   story: 4,
   meaning: 4,
   form: 4,
   dialogue: 3,
+  message: 3,
+  story_gaps: 3,
+  notice: 3,
+  words: 3,
   listen: 4,
   correct: 4,
 };
 
 const STEP_KINDS: [RegExp, GrammarSectionKind][] = [
   [/récit|racont|histoire|\blis/iu, "story"],
+  [/message|courriel|e-?mail|lettre|écri/iu, "message"],
+  [/annonce|affiche|\bavis\b|règlement/iu, "notice"],
   [/dialogu|conversation|répon|répliqu|conseil/iu, "dialogue"],
   [/complét|trou|choisi|conjug|forme/iu, "form"],
   [/corrig|erreur|fautiv|vérifi/iu, "correct"],
   [/sens|interpr|compar|différen|expliqu|reformul/iu, "meaning"],
   [/écout|entend|oral|prononc/iu, "listen"],
 ];
+
+/** Parts left out of the plan until they are reliable. « Les mots appris »
+ * produced a meaning error no check catches (« sa sœur peut lui emprunter
+ * cent euros » keyed for « prêter »); paused 29 Oct 2026 at the learner's request. */
+export const PAUSED_SECTION_KINDS: GrammarSectionKind[] = ["words"];
 
 export function grammarSectionCount(minutes: number) {
   return Math.min(4, Math.max(2, Math.round(minutes / 10)));
@@ -53,12 +80,29 @@ export function grammarSectionPlan(
   const fromSteps = unique(
     (activity.steps || []).flatMap((step) => STEP_KINDS.filter(([pattern]) => pattern.test(step)).map(([, kind]) => kind)),
   ).slice(0, worked ? 1 : 2);
-  const rotation = GRAMMAR_SECTION_KINDS.map(
-    (_, index) => GRAMMAR_SECTION_KINDS[(index + worked * 2) % GRAMMAR_SECTION_KINDS.length],
-  );
+  const active = GRAMMAR_SECTION_KINDS.filter((kind) => !PAUSED_SECTION_KINDS.includes(kind));
+  const rotation = active.map((_, index) => active[(index + worked * 2) % active.length]);
   const rest = [...rotation.filter((kind) => !previous.includes(kind)), ...rotation.filter((kind) => previous.includes(kind))];
-  const chosen = unique([...fromSteps, ...rest]).slice(0, grammarSectionCount(activity.minutes));
-  return GRAMMAR_SECTION_KINDS.filter((kind) => chosen.includes(kind));
+  const count = grammarSectionCount(activity.minutes);
+  // Two stories in one activity are one too many.
+  const clashes = (kind: GrammarSectionKind, picked: GrammarSectionKind[]) =>
+    (kind === "story" && picked.includes("story_gaps")) || (kind === "story_gaps" && picked.includes("story"));
+  const picked: GrammarSectionKind[] = [];
+  for (const kind of unique([...fromSteps, ...rest]))
+    if (picked.length < count && !clashes(kind, picked)) picked.push(kind);
+  // Applying the notion in a whole text is the point: one such part at
+  // least, two once there are three parts or more.
+  const wanted = Math.min(count >= 3 ? 2 : 1, count);
+  for (const apply of rest.filter((kind) => GAP_TEXT_KINDS.includes(kind))) {
+    if (picked.filter((kind) => GAP_TEXT_KINDS.includes(kind)).length >= wanted) break;
+    if (picked.includes(apply)) continue;
+    const slot = picked.findLastIndex((kind) => !GAP_TEXT_KINDS.includes(kind) && !fromSteps.includes(kind));
+    if (slot < 0) break;
+    const without = picked.filter((_, index) => index !== slot);
+    if (clashes(apply, without)) continue;
+    picked[slot] = apply;
+  }
+  return GRAMMAR_SECTION_KINDS.filter((kind) => picked.includes(kind));
 }
 
 /** Kinds a saved version used, read back from its questions' part labels. */
@@ -78,11 +122,19 @@ const ANGLES = [
 ];
 
 const choice = `practiceFormat="choice", responseType="choice", options (4 chaînes distinctes), correctIndex (0..3)`;
+/** How every gap text is written, whatever it looks like. */
+const FORM_GAPS = "chaque trou avec exactement 4 formes concurrentes du même verbe, une seule possible dans ce contexte";
+const gapText = (layout: "message" | "text", body: string, gaps = FORM_GAPS) =>
+  `1) Une question questionType="phrase_completion", practiceFormat="conversation_gaps", responseType="conversation", textLayout="${layout}", options=[], correctIndex=0. ${body} Chaque paragraphe est un élément de turns {"speaker":"A","french":"…","english":"…"} (traduction anglaise fidèle). Place 5 trous {{g1}} à {{g5}} dans le texte, un seul par phrase : l’autre moitié de la construction est écrite et impose la forme du trou. gaps [{id,options,correctIndex}] dans l’ordre des trous, ${gaps}. Ce texte à trous à choix est autorisé : l’élève applique la notion dans un vrai texte, rien n’est à saisir.`;
 const CONTRACTS: Record<GrammarSectionKind, string> = {
   story: `Fournis story {"title":"…","text":"…"} : un court récit original de 5 à 7 phrases au niveau CECR demandé, qui emploie la notion au moins quatre fois dans des emplois qui s’opposent (par exemple réel et imaginé, avant et après, certain et incertain, selon la notion). Puis exactement 4 QCM (${choice}), questionType contrast_choice ou contextual_use : chacun reprend dans sourceText UNE phrase exacte du récit et demande ce que sa forme révèle (sens, chronologie, certitude, point de vue). La réponse se déduit de la forme verbale, jamais d’un connecteur ou d’un fait raconté ailleurs.`,
   meaning: `Exactement 4 QCM (${choice}). Deux questionType=contrast_choice : une phrase dans sourceText, quatre interprétations mutuellement exclusives. Deux questionType=transformation : sourceText décrit une situation sans employer la notion (aucune construction ciblée, sinon la bonne option la recopie) ; la question demande quelle phrase exprime la même idée avec la notion ; les quatre options sont des phrases complètes, une seule fidèle au sens ET correcte.`,
   form: `Exactement 4 QCM questionType=form_choice (${choice}). sourceText contient une phrase avec un seul trou ___ ; les quatre options gardent le même verbe, le même sujet et la même personne et diffèrent par la forme ciblée. Au moins deux distracteurs viennent de la règle voisine la plus proche (celle qu’on confond avec la notion), et le contexte seul rend une seule forme défendable. Dans cette partie, la contrainte vient de la phrase, jamais de la consigne : ne nomme pas le temps, le mode ou la construction attendus (cela prime sur la règle générale qui demande d’annoncer la contrainte) ; c’est l’autre moitié de la phrase, écrite, qui impose la forme. Retire des options toute forme qui resterait correcte dans cette phrase (par exemple un présent possible dans la conséquence d’un si + présent).`,
-  dialogue: `Exactement 3 questions. 1) Une question questionType="dialogue_completion", practiceFormat="conversation_gaps", responseType="conversation", options=[], correctIndex=0 : turns de 6 à 8 répliques entre speaker "A" et "B" (french et english), avec 4 trous {{g1}} à {{g4}} placés dans les répliques ; gaps [{id,options,correctIndex}] dans l’ordre des trous, chaque trou avec exactement 4 formes concurrentes du même verbe, une seule possible dans ce contexte. Un seul trou par phrase : l’autre moitié de la construction est écrite et impose la forme du trou (deux trous liés comme « si tu {{g1}}…, tu {{g2}}… » admettent deux couples corrects). Ce dialogue à trous à choix est autorisé : chaque trou est un choix de forme en contexte, rien n’est à saisir. 2) et 3) Deux QCM questionType=contextual_use (${choice}) : une réplique du dialogue appelle une réponse ; les quatre options sont des répliques complètes, une seule correcte et adaptée.`,
+  dialogue: `Exactement 3 questions. 1) Une question questionType="dialogue_completion", practiceFormat="conversation_gaps", responseType="conversation", options=[], correctIndex=0 : speakerNames {"A":"Prénom","B":"Prénom"} avec les prénoms des deux personnes de la mission (jamais « A » ou « B » dans un texte montré à l’élève), turns de 6 à 8 répliques entre speaker "A" et "B" (french et english), avec 4 trous {{g1}} à {{g4}} placés dans les répliques ; gaps [{id,options,correctIndex}] dans l’ordre des trous, chaque trou avec exactement 4 formes concurrentes du même verbe, une seule possible dans ce contexte. Un seul trou par phrase : l’autre moitié de la construction est écrite et impose la forme du trou (deux trous liés comme « si tu {{g1}}…, tu {{g2}}… » admettent deux couples corrects). Ce dialogue à trous à choix est autorisé : chaque trou est un choix de forme en contexte, rien n’est à saisir. 2) et 3) Deux QCM questionType=contextual_use (${choice}), chacun un court échange à part : sourceText contient la réplique à laquelle on répond, au format « Prénom : … » (une vraie phrase de cette personne) ; la question demande la réponse adaptée de l’autre personne, sans nommer la construction attendue (ni « condition possible », ni « hypothèse », ni un temps) : c’est la réplique qui l’impose. Les quatre options sont des répliques complètes, une seule correcte et adaptée.`,
+  message: `Exactement 3 questions. ${gapText("message", `speakerNames {"A":"Prénom de l’expéditeur","B":"destinataire"} : l’expéditeur est une personne de la mission ; le destinataire est un prénom, ou « Mme Martin » / « l’agence » pour un propriétaire ou une agence. Le message (courriel ou SMS) fait 3 à 5 paragraphes, du bonjour à la signature, dans le registre qui convient au destinataire, et sert un but concret de la mission (demander, proposer, prévenir, conseiller).`)} 2) et 3) Deux QCM questionType=contextual_use (${choice}), deux échanges différents : sourceText est une réponse du destinataire au format « Nom : … » ; la question demande ce que l’expéditeur répond ensuite, sans nommer la construction attendue ; les quatre options sont des phrases complètes, une seule correcte et adaptée.`,
+  story_gaps: `Exactement 3 questions. ${gapText("text", `textTitle est le titre court du récit. Le récit fait 3 à 5 paragraphes, raconte une suite concrète de la situation de la mission avec ses personnes, et emploie la notion dans des emplois qui s’opposent.`)} 2) et 3) Deux QCM questionType=contextual_use (${choice}) sur la suite du récit, sans recopier aucune phrase du récit : sourceText est une phrase NOUVELLE qui pose ce qui arrive ensuite (« Le lendemain, … ») ; la question demande quelle phrase peut suivre ; les quatre options sont des phrases complètes et nouvelles, une seule correcte et cohérente avec le récit.`,
+  notice: `Exactement 3 questions. ${gapText("text", `textTitle est le titre de l’annonce, de l’affiche ou de l’avis (par exemple « Chambre à louer — quartier de la gare »). Le texte fait 3 à 5 courts paragraphes, comme une vraie annonce, un avis aux résidents ou un règlement lié à la mission : conditions, prix, démarches, ce qui se passera si…`)} 2) et 3) Deux QCM questionType=contextual_use (${choice}), deux lecteurs différents : sourceText est la question d’un lecteur au format « Prénom : … » ; la question demande quelle réponse correspond à l’annonce, sans nommer la construction attendue ; les quatre options sont des phrases complètes, une seule correcte et fidèle au texte.`,
+  words: `Exactement 3 questions. Cette partie teste le SENS des mots appris, pas le choix d’un temps : la forme est déjà donnée, l’élève choisit le mot. Commence par choisir dans MOTS APPRIS cinq mots qui vont bien ensemble, puis écris pour eux un court texte où chacun est naturellement le seul mot possible ; ne force jamais un mot dans une phrase où il n’a pas de sens (« elle emprunte les dépenses » est faux). La situation peut s’éloigner de la mission si ces mots l’exigent. ${gapText("text", `textTitle est le titre court du texte. Le texte fait 3 à 5 paragraphes ; la notion de grammaire peut fixer la forme des verbes autour des trous.`, "chaque trou propose exactement 4 MOTS DIFFÉRENTS de la liste MOTS APPRIS (quatre verbes différents, ou quatre noms différents), jamais quatre formes du même mot ; les quatre sont à la même forme, celle qu’exige la phrase (un verbe conjugué au temps et à la personne voulus, un nom avec son article et son nombre) ; la bonne réponse est toujours un mot de la liste, et un seul mot a du sens dans la situation. Au moins trois trous sont des verbes appris, conjugués")} 2) et 3) Deux QCM questionType=contextual_use (${choice}) : sourceText est une phrase nouvelle avec un seul trou ___ ; les quatre options sont des mots de la liste MOTS APPRIS à la même forme, un seul a du sens. Ne nomme pas la construction attendue.`,
   listen: `Exactement 4 QCM questionType=form_choice (${choice}) d’écoute. audioText contient une phrase courte et naturelle qui emploie la notion ; audioText est EXACTEMENT identique à options[correctIndex]. Les trois autres options sont la même phrase avec une autre forme proche, de préférence une forme qui se prononce presque pareil (par exemple -ai / -ais, -é / -ait, -rai / -rais) quand la notion le permet. question demande d’écouter et de choisir la phrase entendue, sans recopier la phrase ; chaque question nomme une situation différente. sourceText reste vide.`,
   correct: `Exactement 4 QCM (${choice}). Deux questionType=error_detection : quatre phrases complètes en options, une seule contient une erreur sur la notion ; correctIndex désigne la phrase fautive. Deux questionType=sentence_correction : sourceText contient une seule erreur sur la notion, errorSpan est le passage fautif exact présent dans sourceText, et les quatre options sont des remplacements de ce passage ; aucune phrase de cet exercice ne montre ailleurs la forme corrigée.`,
 };
@@ -113,7 +165,7 @@ const splitSentences = (text: string) =>
   text.split(/(?<=[.!?…])\s+/u).map((sentence) => sentence.trim()).filter(Boolean);
 const fullSentence = (text: string) => words(text).size >= 6;
 /** Naming the expected tense in a form question turns a decision into a lookup. */
-const TENSE_NAMES = /présent|imparfait|futur|conditionnel|passé composé|plus-que-parfait|subjonctif|indicatif|infinitif|participe/iu;
+const TENSE_NAMES = /(?<!\p{L})(?:présent|imparfait|futur|conditionnel|passé composé|plus-que-parfait|subjonctif|indicatif|infinitif|participe|condition (?:possible|réelle|irréelle|réalisable)|hypoth[eè]se|irréel|potentiel)(?!\p{L})/iu;
 
 /** The French sentences an exercise shows or makes the learner build. */
 export function exerciseSentences(exercise: ActivityExercise): string[] {
@@ -173,9 +225,12 @@ export function answerGiveaways(exercise: ActivityExercise) {
 
 /** Two gaps in one sentence ("si tu {{g1}}…, tu {{g2}}…") admit two correct
  * pairs. Writers keep producing them, so the later gap is filled with its
- * answer: the written form then decides the remaining one. Left as is when
- * that would leave a speaker without a gap. */
-function untangleGaps(question: Question) {
+ * answer: the written form then decides the remaining one. Runs on the raw
+ * draft too, before the schema; left as is when fewer than two gaps would remain. */
+export function untangleGaps(question: {
+  turns?: { speaker: string; french: string }[];
+  gaps?: { id: string; options: string[]; correctIndex: number }[];
+}) {
   const turns = question.turns || [];
   const gaps = question.gaps || [];
   const filled = new Set<string>();
@@ -197,14 +252,109 @@ function untangleGaps(question: Question) {
   }));
   if (!filled.size) return;
   const remaining = gaps.filter((gap) => !filled.has(gap.id));
-  const speakers = new Set(next.filter((turn) => /\{\{[^}]+\}\}/u.test(turn.french)).map((turn) => turn.speaker));
-  if (remaining.length < 2 || speakers.size < 2) return;
+  if (remaining.length < 2) return;
   question.turns = next;
   question.gaps = remaining;
 }
 
+/** A condition « si » never takes the future or the conditional (« si vous
+ * rentreriez » is wrong), yet editors keyed it twice. A gap's options are one
+ * verb in several forms; its future and conditional are the pair of the same
+ * person sharing the longest stem (rentre-rez / rentre-riez, not the present
+ * and imperfect rent-rez / rent-riez of a stem ending in r). Without that
+ * pair, a conditional is an imperfect lengthened by « er » (louerait / louait). */
+function futureOrConditional(key: string, options: string[]) {
+  const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim();
+  const k = fold(key);
+  const all = [...new Set(options.map(fold))];
+  // Person by person: je -rai/-rais, tu -ras/-rais, il -ra/-rait, nous -rons/-rions…
+  const FUTURE = ["ai", "as", "a", "ons", "ez", "ont"];
+  const CONDITIONAL = ["ais", "ais", "ait", "ions", "iez", "aient"];
+  let best: { stem: string; forms: string[] } | null = null;
+  for (const future of all)
+    for (const conditional of all)
+      FUTURE.forEach((ending, person) => {
+        const other = CONDITIONAL[person];
+        if (!future.endsWith(`r${ending}`) || !conditional.endsWith(`r${other}`)) return;
+        const stem = future.slice(0, -(ending.length + 1));
+        if (stem !== conditional.slice(0, -(other.length + 1))) return;
+        if (!best || stem.length > best.stem.length) best = { stem, forms: [future, conditional] };
+      });
+  if (best) return (best as { forms: string[] }).forms.includes(k);
+  const ending = /r(ais|ait|ions|iez|aient)$/u.exec(k);
+  const prefix = (a: string, b: string) => {
+    let n = 0;
+    while (n < a.length && n < b.length && a[n] === b[n]) n++;
+    return n;
+  };
+  return !!ending && all.some((option) => option !== k && option.endsWith(ending[1]) && option.length < k.length && prefix(option, k) >= 3);
+}
+/** Text just before a gap that opens a condition: « si », « s’il », and up to
+ * three words of subject (« si j’ » too), but not « je ne sais pas si » (whether). */
+const CONDITION_BEFORE = /(?:^|[^\p{L}])(?:si|s[’']ils?)\s+(?:[\p{L}-]+\s+|\p{L}+[’']){0,3}$/iu;
+const WHETHER = /(?:sais|savoir|demande|demander|ignore|vérifie|vérifier)\s+(?:pas\s+)?$/iu;
+function opensCondition(before: string) {
+  const match = CONDITION_BEFORE.exec(before);
+  return !!match && !WHETHER.test(before.slice(0, match.index + (match[0].match(/^[^\p{L}]/u) ? 1 : 0)));
+}
+/** A form right after the subject « vous » / « nous » (« si vous {{g5}} »,
+ * « Nous ___ ») must be that person: « si vous aime » is keyed wrong. */
+function wrongPerson(before: string, key: string) {
+  // A subject opens the clause or follows a conjunction; « il vous aime » is an object.
+  const subject = /(?:^\s*|(?:^|[^\p{L}])(?:si|quand|lorsque|que|et|mais)\s+)(vous|nous)\s+$/iu.exec(before);
+  if (!subject) return false;
+  const form = key.trim().split(/\s+/u)[0].normalize("NFC").toLocaleLowerCase("fr");
+  return subject[1].toLocaleLowerCase("fr") === "vous"
+    ? !/(?:ez|êtes|faites|dites)$/u.test(form)
+    : !/(?:ons|sommes)$/u.test(form);
+}
+export function siClauseErrors(questions: Question[]) {
+  const errors: string[] = [];
+  const check = (id: string, before: string, key: string, options: string[]) => {
+    if (opensCondition(before) && futureOrConditional(key, options))
+      errors.push(`${id} (« ${key} » : jamais de futur ni de conditionnel après « si »)`);
+    else if (wrongPerson(before, key)) errors.push(`${id} (« ${key} » ne s’accorde pas avec le sujet)`);
+  };
+  for (const question of questions) {
+    for (const turn of question.turns || [])
+      for (const match of turn.french.matchAll(/\{\{([^}]+)\}\}/gu)) {
+        const gap = question.gaps?.find((item) => item.id === match[1]);
+        const sentenceStart = Math.max(turn.french.lastIndexOf(".", match.index), turn.french.lastIndexOf("!", match.index), turn.french.lastIndexOf("?", match.index)) + 1;
+        if (gap) check(`${question.id} trou ${gap.id}`, turn.french.slice(sentenceStart, match.index), gap.options[gap.correctIndex], gap.options);
+      }
+    const blank = question.sourceText ? question.sourceText.search(/_{2,}/u) : -1;
+    if (question.responseType === "choice" && blank >= 0)
+      check(question.id, question.sourceText!.slice(0, blank), question.options[question.correctIndex], question.options);
+  }
+  return errors;
+}
+
 /** Structural rules of a part that the schema alone cannot check. */
-export function checkGrammarSection(kind: GrammarSectionKind, exercise: ActivityExercise) {
+/** An option is a learned word when it is that word or a form of it
+ * (« loue », « louera » for « louer » ; « une caution » for « caution »). */
+export function isLearnedWord(option: string, learned: string[]) {
+  const text = option
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("fr")
+    .replace(/^(?:(?:une|un|des|les|le|la|se)\s+|[ls]['’]\s*)/u, "")
+    .trim();
+  // « dois prêter » is learned through « prêter »: look at each word.
+  const parts = [text, ...text.split(/\s+/u)];
+  return learned.some((word) => {
+    const stem = wordStem(word);
+    return stem.length >= 3 && parts.some((part) => part.startsWith(stem));
+  });
+}
+
+export function checkGrammarSection(
+  kind: GrammarSectionKind,
+  exercise: ActivityExercise,
+  learned: string[] = [],
+  // Every form of the learned verbs (« dois » for « devoir »), from the dictionary.
+  learnedForms: string[] = [],
+) {
+  const known = [...learned, ...learnedForms];
   if (exercise.format !== "interactive") throw new Error("Chaque partie de grammaire est un exercice interactive.");
   const questions = exercise.questions;
   const choices = questions.filter((question) => question.responseType === "choice");
@@ -215,28 +365,100 @@ export function checkGrammarSection(kind: GrammarSectionKind, exercise: Activity
     throw new Error("Chaque QCM propose exactement quatre options.");
   if (kind === "story" && !exercise.story) throw new Error("La partie Le récit fournit story avec un court récit.");
   if (kind !== "story" && exercise.story) delete exercise.story;
-  if (kind === "dialogue") {
-    const dialogue = questions.filter((question) => question.responseType === "conversation");
-    if (dialogue.length !== 1 || choices.length !== 2)
-      throw new Error("La partie Le dialogue contient un dialogue à trous (responseType conversation) et deux QCM.");
-    if (dialogue[0].gaps?.some((gap) => gap.options.length !== 4))
-      throw new Error("Chaque trou du dialogue propose exactement quatre formes.");
-    untangleGaps(dialogue[0]);
-    const linked = (dialogue[0].turns || []).flatMap((turn) =>
+  if (GAP_TEXT_KINDS.includes(kind)) {
+    const label = GRAMMAR_SECTION_LABELS[kind];
+    const texts = questions.filter((question) => question.responseType === "conversation");
+    if (texts.length !== 1 || choices.length !== expected - 1)
+      throw new Error(`La partie ${label} contient un texte à trous (responseType conversation) et ${expected - 1} QCM.`);
+    const text = texts[0];
+    if (text.gaps?.some((gap) => gap.options.length !== 4))
+      throw new Error("Chaque trou propose exactement quatre formes.");
+    untangleGaps(text);
+    const linked = (text.turns || []).flatMap((turn) =>
       splitSentences(turn.french).filter((sentence) => (sentence.match(/\{\{[^}]+\}\}/gu) || []).length > 1),
     );
     if (linked.length)
       throw new Error(
-        `Le dialogue a deux trous dans une même phrase (« ${linked[0]} ») : deux couples de formes y seraient corrects. Écris l’une des deux formes et ne garde qu’un trou par phrase.`,
+        `Le texte a deux trous dans une même phrase (« ${linked[0]} ») : deux couples de formes y seraient corrects. Écris l’une des deux formes et ne garde qu’un trou par phrase.`,
+      );
+    if ((kind === "dialogue" || kind === "message") && !text.speakerNames)
+      throw new Error(
+        kind === "dialogue"
+          ? "Le dialogue fournit speakerNames {\"A\":\"Prénom\",\"B\":\"Prénom\"} : l’élève doit savoir qui parle."
+          : "Le message fournit speakerNames {\"A\":\"expéditeur\",\"B\":\"destinataire\"} : l’élève doit savoir qui écrit à qui.",
+      );
+    // « Les mots appris » asks for the learned word that fits: the right one
+    // is always learned, and so is at least one distractor (a learner's list
+    // spans many themes, so a few may come from outside it).
+    // Four forms of one verb test the tense, not the word.
+    const sameWord = kind === "words" && (text.gaps || []).find((gap) => new Set(gap.options.map((option) => wordStem(option).slice(0, 4))).size < 3);
+    if (sameWord)
+      throw new Error(
+        `Le trou ${sameWord.id} (« ${sameWord.options.join(" / ")} ») propose des formes du même mot : cette partie teste le sens, propose quatre mots appris différents à la même forme.`,
+      );
+    if (kind === "words" && learned.length) {
+      const unknown = (text.gaps || []).find(
+        (gap) =>
+          !isLearnedWord(gap.options[gap.correctIndex], known) ||
+          gap.options.filter((option) => isLearnedWord(option, known)).length < 2,
+      );
+      if (unknown)
+        throw new Error(
+          `Le trou ${unknown.id} (« ${unknown.options.join(" / ")} ») : la bonne réponse et au moins un distracteur doivent venir de MOTS APPRIS, à la forme qu’exige la phrase. Mots disponibles : ${learned.slice(0, 30).join(", ")}.`,
+        );
+      const outside = choices.find((question) => !isLearnedWord(question.options[question.correctIndex] || "", known));
+      if (outside)
+        throw new Error(
+          `questions[id=${outside.id}] : la bonne réponse (« ${outside.options[outside.correctIndex]} ») n’est pas un mot de MOTS APPRIS. Choisis une phrase où un mot appris est le seul possible. Mots disponibles : ${learned.slice(0, 30).join(", ")}.`,
+        );
+    }
+    // A question that quotes a gap's sentence, filled in, gives that gap away.
+    const filled = (text.turns || []).flatMap((turn) =>
+      splitSentences(turn.french)
+        .filter((sentence) => /\{\{[^}]+\}\}/u.test(sentence))
+        .map((sentence) =>
+          sentence.replace(/\{\{([^}]+)\}\}/gu, (marker, id) => {
+            const gap = text.gaps?.find((item) => item.id === id);
+            return gap ? gap.options[gap.correctIndex] : marker;
+          }),
+        ),
+    );
+    const revealing = choices.find((question) =>
+      [question.sourceText || "", ...question.options].some((shown) => filled.some((sentence) => similarity(shown, sentence) >= 0.8)),
+    );
+    if (revealing)
+      throw new Error(
+        `questions[id=${revealing.id}] : cette question montre une phrase du texte avec son trou rempli, ce qui donne la réponse. Prends une phrase sans trou ou une autre situation.`,
+      );
+    // « B imagine que… » means nothing to a learner who sees names.
+    const anonymous = choices.find((question) =>
+      /(?<![\p{L}’'])[AB](?![\p{L}’'])\s*(?::|imagine|conseille|répond|dit|pense|propose)/u.test(`${question.question} ${question.sourceText || ""}`),
+    );
+    if (anonymous)
+      throw new Error(`questions[id=${anonymous.id}] : appelle les personnes par leur prénom, pas « A » ou « B ».`);
+    const replies = choices.filter((question) => question.questionType === "contextual_use");
+    const silent = replies.find((question) => words(question.sourceText || "").size < 4);
+    if (silent)
+      throw new Error(
+        `questions[id=${silent.id}] : sourceText doit contenir la réplique à laquelle on répond (« Prénom : … »), sinon l’élève choisit sans contexte.`,
       );
   } else if (choices.length !== questions.length) {
     throw new Error(`La partie ${GRAMMAR_SECTION_LABELS[kind]} n’utilise que des QCM à quatre options.`);
   }
-  if (kind === "form") {
-    const named = questions.find((question) => TENSE_NAMES.test(question.instruction || question.question.replace(question.sourceText || "", "")));
+  const wrongKeys = siClauseErrors(questions);
+  if (wrongKeys.length)
+    throw new Error(
+      `Clé fausse : ${wrongKeys.join(" ; ")}. Corrige la bonne réponse (et les options si la bonne forme n’y figure pas) ainsi que ses explications.`,
+    );
+  if (kind === "form" || GAP_TEXT_KINDS.includes(kind)) {
+    const named = questions.find(
+      (question) =>
+        question.responseType === "choice" &&
+        TENSE_NAMES.test(`${question.instruction || ""} ${question.question.replace(question.sourceText || "", "")}`),
+    );
     if (named)
       throw new Error(
-        `questions[id=${named.id}] : la consigne nomme la forme attendue (« ${named.instruction || named.question} »), ce qui donne la réponse. Retire ce nom : la phrase doit imposer la forme.`,
+        `questions[id=${named.id}] : la consigne nomme la forme ou la construction attendue (« ${named.instruction || named.question} »), ce qui donne la réponse. Retire ce nom : la phrase ou la réplique doit imposer la forme.`,
       );
   }
   if (kind === "meaning") {

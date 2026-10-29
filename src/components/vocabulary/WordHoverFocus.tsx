@@ -40,7 +40,7 @@ export default function WordHoverFocus({ data }: { data: WordHoverData }) {
     !!data.surfaceForm &&
     normalizeWord(data.surfaceForm) !== normalizeWord(base);
   const form = inflected ? data.surfaceForm! : base;
-  const split = inflected ? frenchEnding(form, data.formLabel) : undefined;
+  const split = inflected ? frenchEnding(form, data.formLabel, base) : undefined;
   const meaning = data.formMeaning || data.translation;
   const pills = grammarPills(data);
   return (

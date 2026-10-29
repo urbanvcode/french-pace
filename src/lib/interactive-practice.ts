@@ -135,6 +135,12 @@ export const interactiveFields = {
   sentenceTemplate: z.string().trim().min(1).max(1200).optional(),
   blanks: z.array(listeningBlankSchema).min(2).max(6).optional(),
   turns: z.array(conversationTurnSchema).min(2).max(12).optional(),
+  // First names shown instead of « Interlocuteur A / B ».
+  speakerNames: z.object({ A: z.string().trim().min(1).max(40), B: z.string().trim().min(1).max(40) }).optional(),
+  // A gap text shown as a conversation (default), a message from A to B, or a
+  // plain text (a story or a notice) whose turns are its paragraphs.
+  textLayout: z.enum(["conversation", "message", "text"]).optional(),
+  textTitle: z.string().trim().min(1).max(120).optional(),
   gaps: z.array(conversationGapSchema).min(2).max(8).optional(),
   responseType: z
     .enum([
@@ -166,6 +172,10 @@ export const interactiveFields = {
   audioText: z.string().trim().max(2000).optional(),
 };
 export type InteractiveQuestion = {
+  questionType?: string;
+  speakerNames?: { A: string; B: string };
+  textLayout?: "conversation" | "message" | "text";
+  textTitle?: string;
   gradingPolicy?: "grammar_strict" | "spelling_tolerant";
   learningObjective?: string;
   grammarTargets?: string[];
@@ -290,7 +300,12 @@ export function validateInteractiveQuestion(q: InteractiveQuestion) {
           g.correctIndex! >= 0 &&
           g.correctIndex! < g.options.length,
       ) &&
-      new Set(markers.map((m) => m.speaker)).size === 2
+      // A grammar dialogue may test only the adviser's replies, and a message
+      // or a text has a single author.
+      (new Set(markers.map((m) => m.speaker)).size === 2 ||
+        q.questionType === "dialogue_completion" ||
+        q.textLayout === "message" ||
+        q.textLayout === "text")
     );
   }
   if (q.responseType === "listening_gaps") {
@@ -417,6 +432,9 @@ export function publicInteractiveFields(q: InteractiveQuestion) {
     matchRightLanguage: q.matchRightLanguage || "en",
     tokens: q.tokens,
     turns: q.turns,
+    speakerNames: q.speakerNames,
+    textLayout: q.textLayout,
+    textTitle: q.textTitle,
     sentenceTemplate: q.sentenceTemplate,
     blanks: q.blanks?.map(({ id }) => ({ id })),
     gaps: q.gaps?.map(({ id, options }) => ({ id, options })),

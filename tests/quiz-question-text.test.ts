@@ -122,3 +122,21 @@ test("all five vocabulary questions separate context, task and gap", () => {
   assert.match(layouts[3].context, /gaz polluants/);
   assert.match(layouts[4].instruction, /^Remettez/);
 });
+
+test("a situation or precise question beyond the instruction and sentence stays visible", async () => {
+  const { quizPromptLayout, vocabularyPromptLayout } = await import("../src/lib/quiz-question-text");
+  // From today's grammar activity: only the instruction and sentence were shown.
+  const grammar = quizPromptLayout({
+    question: "Le collègue voudrait pouvoir signer le bail le lendemain, mais le propriétaire n’a pas encore confirmé la réservation.",
+    instruction: "Choisissez la forme qui complète la phrase.",
+    sourceText: "Si le propriétaire confirmait la réservation, le collègue ___ le bail dès le lendemain.",
+  });
+  assert.equal(grammar.context, "Le collègue voudrait pouvoir signer le bail le lendemain, mais le propriétaire n’a pas encore confirmé la réservation.");
+  // A question that only repeats its instruction and sentence gets no extra block.
+  assert.equal(quizPromptLayout({ question: "Complétez la phrase. Si Léo ___ seul, il serait calme.", instruction: "Complétez la phrase.", sourceText: "Si Léo ___ seul, il serait calme." }).context, undefined);
+  // From today's vocabulary activity: the situation before « Quelle action choisit-il ? » was dropped.
+  assert.match(
+    vocabularyPromptLayout({ question: "Léo ne souhaite pas acheter un appartement ; il préfère payer un montant mensuel. Quelle action choisit-il ?", responseType: "choice" }).context,
+    /Léo ne souhaite pas acheter/,
+  );
+});

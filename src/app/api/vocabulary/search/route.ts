@@ -1,3 +1,4 @@
+import { verifiedContextForm } from "@/lib/word-context-result";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import {
   reuseVocabularyCard,
@@ -433,9 +434,11 @@ export async function GET(request: Request) {
         };
       } catch {}
     }
+    const contextHelp = context ? await cachedContextHelp(query, context) : null;
+    formAnalysis = verifiedContextForm(formAnalysis, contextHelp, query) ?? null;
     return Response.json({
       matches: matches.length > 1 ? matches : [],
-      contextHelp: context ? await cachedContextHelp(query, context) : null,
+      contextHelp,
       contextualWord: contextualWord
         ? {
             french: contextualWord.french,
