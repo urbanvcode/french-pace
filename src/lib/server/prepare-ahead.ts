@@ -8,6 +8,7 @@ import {
   generateActivityAttempt,
   isPreparedRequest,
   PREPARED_REQUEST_PREFIX,
+  isAbandonedAttempt,
 } from "./scheduled-activities";
 
 /** Failed background preparations allowed per activity before leaving it to the learner. */
@@ -43,13 +44,15 @@ export async function activitiesToPrepare(today = localDate()) {
   );
   const attempts = await db.scheduledActivityAttempt.findMany({
     where: { scheduleId: schedule.id, activityId: { in: candidates.map((a) => a.id) } },
-    select: { activityId: true, status: true, generatedJson: true, requestId: true },
+    select: { activityId: true, status: true, generatedJson: true, requestId: true, leaseUntil: true },
   });
   const activityIds = candidates
     .filter((activity) => {
       const own = attempts.filter((a) => a.activityId === activity.id);
       const usable = own.some(
-        (a) => a.generatedJson || ["pending", "generating", "evaluating"].includes(a.status),
+        (a) =>
+          a.generatedJson ||
+          (["pending", "generating", "evaluating"].includes(a.status) && !isAbandonedAttempt(a)),
       );
       const preparedFailures = own.filter(
         (a) => a.status === "failed" && isPreparedRequest(a.requestId),

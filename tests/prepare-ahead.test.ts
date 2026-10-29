@@ -69,3 +69,12 @@ test("background preparation targets the current study day only and hides its fa
     delete process.env.FRENCHPREP_TEST_DATABASE_URL;
   }
 });
+
+test("a generation whose lease ran out is abandoned, a live one is not", async () => {
+  const { isAbandonedAttempt } = await import("../src/lib/server/scheduled-activities");
+  const past = new Date(Date.now() - 60_000), future = new Date(Date.now() + 60_000);
+  assert.equal(isAbandonedAttempt({ status: "generating", leaseUntil: past }), true);
+  assert.equal(isAbandonedAttempt({ status: "evaluating", leaseUntil: null }), true);
+  assert.equal(isAbandonedAttempt({ status: "generating", leaseUntil: future }), false);
+  assert.equal(isAbandonedAttempt({ status: "in_progress", leaseUntil: past }), false);
+});

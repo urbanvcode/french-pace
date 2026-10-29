@@ -24,6 +24,40 @@ export function parseGeneratedJson(text: string): unknown {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
   try {
+    return parseJsonPayload(clean);
+  } catch (error) {
+    // Models sometimes close one object too many deep inside a long answer
+    // ("]}},{" for "]},{"), and repeat it when shown their output. A closer
+    // that matches nothing open is dropped; the schema still checks the result.
+    const repaired = dropStrayClosers(clean);
+    if (repaired === clean) throw error;
+    return parseJsonPayload(repaired);
+  }
+}
+
+function dropStrayClosers(text: string) {
+  const stack: string[] = [];
+  let out = "",
+    quoted = false,
+    escaped = false;
+  for (const char of text) {
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") {
+      if (stack.at(-1) !== (char === "}" ? "{" : "[")) continue;
+      stack.pop();
+    }
+    out += char;
+  }
+  return out;
+}
+
+function parseJsonPayload(clean: string): unknown {
+  try {
     return JSON.parse(clean);
   } catch {
     /* inspect complete containers */

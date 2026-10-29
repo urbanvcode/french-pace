@@ -62,6 +62,21 @@ test("malformed complete responses never fall through to a valid nested dialogue
   );
 });
 
+test("one closer too many inside a long answer is dropped instead of failing the activity", () => {
+  // The live grammar dialogue closed its question twice: "]}},{" for "]},{".
+  const text =
+    '{"exercise":{"questions":[{"id":"q1","gaps":[{"id":"g1","options":["avais","aurais"]}]}},{"id":"q2","question":"Réplique « } » citée"}]},"checks":[]}';
+  assert.deepEqual(parseGeneratedJson(text), {
+    exercise: {
+      questions: [
+        { id: "q1", gaps: [{ id: "g1", options: ["avais", "aurais"] }] },
+        { id: "q2", question: "Réplique « } » citée" },
+      ],
+    },
+    checks: [],
+  });
+});
+
 test("malformed listening JSON triggers a syntax repair before activity validation", async () => {
   const prompts: string[] = [];
   const valid = {

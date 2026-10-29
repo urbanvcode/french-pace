@@ -38,6 +38,7 @@ export function publicQuestion(q: PracticeQuestion) {
     ...practiceModelAudio(q),
     id: q.id,
     questionType: q.questionType,
+    section: (q as { section?: string }).section,
     question: correctionPrompt(q).question,
     questionEnglish: q.questionEnglish,
     errorSpan:

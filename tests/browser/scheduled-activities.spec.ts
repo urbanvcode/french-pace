@@ -59,6 +59,45 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
     } else await page.getByRole("button", { name: "Suivante", exact: true }).click();
   }
 });
+test("a grammar activity in parts labels each part, keeps the story to its part and plays listening sentences", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  const mcq = (id: string, section: string, question: string, extra: Record<string, unknown> = {}) => ({
+    id, section, question, questionType: "form_choice", practiceFormat: "choice", responseType: "choice",
+    options: ["choisirait", "choisira", "choisissait", "a choisi"], ...extra,
+  });
+  const parts = {
+    ...exercise,
+    title: "Conseiller Léo selon une condition",
+    instructions: "3 parties : Le récit, Choisir la forme, Écouter et distinguer.",
+    story: { title: "Le choix de Léo", text: "Léo hésite encore entre deux logements. Si le studio coûtait moins cher, il le choisirait sans attendre. S’il garde la colocation, il économisera de l’argent." },
+    questions: [
+      mcq("s1-q1", "Le récit", "Que révèle « il le choisirait » sur le prix du studio ?"),
+      mcq("s2-q1", "Choisir la forme", "Si Léo trouvait un garant, il ___ le studio."),
+      mcq("s3-q1", "Écouter et distinguer", "Écoutez Léo et choisissez la phrase entendue.", {
+        audioText: "Il choisirait le studio.",
+        options: ["Il choisirait le studio.", "Il choisira le studio.", "Il choisissait le studio.", "Il a choisi le studio."],
+      }),
+    ],
+  };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: {
+    task, resources: null, history: [], attempt: { ...attempt(), exercise: parts },
+  } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  await expect(page.getByText("Partie 1 · Le récit")).toBeVisible();
+  await expect(page.getByText("Si le studio coûtait moins cher")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("grammar-part-story.png"), fullPage: true });
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByText("Partie 2 · Choisir la forme")).toBeVisible();
+  // The story belongs to its own part only.
+  await expect(page.getByText("Si le studio coûtait moins cher")).toHaveCount(0);
+  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(page.getByText("Partie 3 · Écouter et distinguer")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Écouter la phrase" })).toBeVisible();
+  // Hearing each option would give the answer away.
+  await expect(page.getByRole("button", { name: /Écouter la réponse/ })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("grammar-part-listen.png"), fullPage: true });
+});
 const exercise = {
   format: "interactive",
   title: "Préparer une sortie",

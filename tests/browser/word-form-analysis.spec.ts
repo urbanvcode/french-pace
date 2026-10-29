@@ -52,10 +52,13 @@ test("small and full cards explain the clicked conjugation consistently", async 
   await page.locator("#regle .interactive-word").first().click();
   const small = page.locator(".global-word-menu");
   const analysis = small.getByLabel("Analyse de la forme cliquée");
-  await expect(analysis).toContainText("tenons");
+  await expect(small.locator(".word-popover-title")).toHaveText("tenons");
   await expect(analysis).toContainText("Infinitif : tenir");
   await expect(analysis).toContainText("avec nous");
   await expect(analysis).not.toContainText("apparenté");
+  await expect(small.locator(".word-popover-translation")).toContainText(
+    "hold",
+  );
   await small
     .getByRole("button", { name: "Ouvrir la fiche", exact: true })
     .click();

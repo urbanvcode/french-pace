@@ -19,15 +19,15 @@ import {
 } from "@/lib/server/scheduled-activities";
 
 export const runtime = "nodejs";
+// Background preparations use "prep-<uuid>"; a learner may open or resume one.
+const activityRequestId = z
+  .string()
+  .regex(/^(?:prep-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     if (params.get("progress")) {
-      // Background preparations use "prep-<uuid>"; a learner may open one mid-preparation.
-      const requestId = z
-        .string()
-        .regex(/^(?:prep-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
-        .parse(params.get("progress"));
+      const requestId = activityRequestId.parse(params.get("progress"));
       return Response.json({ preparation: await activityGenerationProgress(requestId) }, { headers: { "Cache-Control": "no-store" } });
     }
     if (params.get("attempt"))
@@ -88,7 +88,7 @@ async function queuedPOST(request: Request) {
         .object({
           scheduleId: z.string().min(1),
           activityId: z.string().min(1),
-          requestId: z.string().uuid(),
+          requestId: activityRequestId,
           provider: z.enum(providers),
           response: z.string().max(250000).optional(),
         })
@@ -187,7 +187,10 @@ export async function DELETE(request: Request) {
     const attempt = await db.scheduledActivityAttempt.findFirstOrThrow({
       where: { id: attemptId, scheduleId, activityId },
     });
-    if (["generating", "evaluating"].includes(attempt.status)) {
+    if (
+      ["generating", "evaluating"].includes(attempt.status) &&
+      !isAbandonedAttempt(attempt)
+    ) {
       return Response.json(
         { error: "Attendez la fin de la génération ou de la correction." },
         { status: 409 },

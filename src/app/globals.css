@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter/wght.css";
 :root {
+  /* Frosted glass shared by the « Épuré » reading aids. */
+  --glass-fill: color-mix(in srgb, var(--paper) 62%, transparent);
+  --glass-blur: blur(40px) saturate(1.9);
+  --glass-border: color-mix(in srgb, var(--line) 70%, transparent);
+  --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
   --bg: #f5f7f6;
   --paper: #fff;
   --ink: #172820;
@@ -4988,6 +4994,9 @@ html[data-reduced-motion="true"] *::after {
 
 /* App-wide dark palette; retain component layouts while swapping shared surfaces. */
 html[data-theme="dark"] {
+  --glass-fill: color-mix(in srgb, var(--paper) 68%, transparent);
+  --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color-scheme: dark;
   --bg: #111916;
   --paper: #1b2521;
@@ -15409,8 +15418,8 @@ html:not([data-theme="dark"])
   color: var(--ink);
   padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(24, 35, 30, 0.12), 0 2px 6px rgba(24, 35, 30, 0.03);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.11), 0 2px 6px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -15426,25 +15435,32 @@ html:not([data-theme="dark"])
   flex-wrap: wrap;
   gap: 3px 8px;
 }
-.word-hover-surface {
+.word-hover-lemma {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .word-hover-headword {
   min-width: 0;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   line-height: 1.3;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .word-hover-grammar {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 800;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 650;
   letter-spacing: 0.05em;
   line-height: 1.5;
   text-transform: uppercase;
+}
+.word-hover-base-meaning {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11px;
 }
 .word-hover-meaning,
 .word-hover-note,
@@ -15464,10 +15480,180 @@ html:not([data-theme="dark"])
   gap: 6px;
   font-size: 12px;
 }
+/* Focus hover: meaning first, ending tied to its tense, soft glass. */
+.word-hover-box-focus {
+  --focus-tense: #5b63c9;
+  gap: 0;
+  min-width: 150px;
+  padding: 11px 14px 12px;
+  border-radius: 16px;
+  border-color: var(--glass-border);
+  /* Standard property only: the CSS build keeps just the last of a prefixed pair. */
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+html[data-theme="dark"] .word-hover-box-focus {
+  --focus-tense: #9aa1f0;
+}
+.word-hover-focus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.word-hover-focus > * {
+  animation: wordHoverRow 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.word-hover-focus > :nth-child(2) { animation-delay: 30ms; }
+.word-hover-focus > :nth-child(3) { animation-delay: 60ms; }
+.word-hover-focus > :nth-child(4) { animation-delay: 90ms; }
+.word-hover-focus > :nth-child(5) { animation-delay: 120ms; }
+.word-hover-focus-form {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.word-hover-focus-ending {
+  color: var(--focus-tense);
+  transition: color 0.3s ease;
+}
+.word-hover-focus[data-loading] .word-hover-focus-ending {
+  color: inherit;
+}
+.word-hover-focus-meaning {
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.word-hover-focus-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 140px;
+  margin: 6px 0 2px;
+}
+.word-hover-focus-skeleton i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 7%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 15%, transparent) 50%,
+    color-mix(in srgb, var(--ink) 7%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: wordHoverShimmer 1.1s ease-in-out infinite;
+}
+.word-hover-focus-skeleton i + i {
+  width: 62%;
+}
+.visually-hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.word-hover-focus-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.word-hover-focus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.6;
+}
+.word-hover-focus-pill[data-tense]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--focus-tense);
+}
+.word-hover-focus-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.word-hover-focus-origin {
+  align-self: stretch;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+}
+.word-hover-focus-origin > [lang="fr"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.word-hover-focus-status {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@keyframes wordHoverRow {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wordHoverShimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@keyframes wordHoverFocusOpen {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--hover-enter-y)) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.interactive-word-hover-tooltip:has(.word-hover-box-focus) {
+  animation: wordHoverFocusOpen 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* A solid arrow would not match the glass, so the focus hover floats free. */
+.interactive-word-hover-tooltip:has(.word-hover-box-focus)::before {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .interactive-word-hover-tooltip {
+  .interactive-word-hover-tooltip,
+  .interactive-word-hover-tooltip:has(.word-hover-box-focus),
+  .word-hover-focus > *,
+  .word-hover-focus-skeleton i {
     animation: none;
   }
+}
+html[data-reduced-motion="true"] .interactive-word-hover-tooltip,
+html[data-reduced-motion="true"] .word-hover-focus > *,
+html[data-reduced-motion="true"] .word-hover-focus-skeleton i {
+  animation: none !important;
 }
 @keyframes wordHoverOpen {
   from {
@@ -51872,7 +52058,7 @@ html[data-theme="dark"]
 .grammar-v3-rule-copy { font-family:var(--font-sans,Inter,Arial,sans-serif); color:var(--ink); font-size:15px; }
 
 .interactive-expression { border-radius:3px; background:transparent; color:inherit; }
-.word-expression-context { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px 14px; border-bottom:1px solid var(--line); background:var(--soft); }
+.word-expression-context { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px 14px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--paper)); }
 .word-expression-context b { width:100%; font-size:12px; }
 .word-expression-context > span { width:100%; font-size:11px; color:var(--muted); }
 .word-expression-context button { font-size:12px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--paper); cursor:pointer; }

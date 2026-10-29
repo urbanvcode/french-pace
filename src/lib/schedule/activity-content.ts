@@ -30,7 +30,8 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
         text: z.string().trim().min(40).max(1800),
       })
       .optional(),
-    questions: z.array(grammarQuestionSchema).min(3).max(10),
+    // Up to four grammar parts of about four questions each.
+    questions: z.array(grammarQuestionSchema).min(3).max(18),
     hints: z.array(z.string().max(1000)).max(5).default([]),
   }),
   z.object({
@@ -169,7 +170,7 @@ export const activityFeedbackSchema = z.object({
       }),
     )
     .min(3)
-    .max(10),
+    .max(18),
 });
 export function activityGenerationPrompt(
   activity: Activity,

@@ -110,7 +110,12 @@ export function validateBriefExercise(activity: Activity, exercise: Exercise) {
       brief.targets.words.some((w) => mentions(q.promptAudioText!, w))
     )
       delete q.promptAudioText;
-  const typed = questions.filter((q) => TYPED_FORMATS.includes(q.practiceFormat || ""));
+  // A grammar dialogue whose gaps are choices between forms is clicked, not typed.
+  const typed = questions.filter(
+    (q) =>
+      TYPED_FORMATS.includes(q.practiceFormat || "") &&
+      !(activity.skill === "grammar" && q.practiceFormat === "conversation_gaps" && q.responseType === "conversation"),
+  );
   if (typed.length)
     throw new Error(
       "missionFit : aucune réponse à saisir ; remplacez typed_gap, transform, translation, repair, dialogue ou conversation_gaps par choice, matching ou sentence_builder.",

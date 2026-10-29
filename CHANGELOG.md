@@ -2,10 +2,79 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.7+15 — 2026-10-29
+
+- Grammar activities are now built in parts sized to their time, about one part per ten minutes (two to four parts): a 40-minute activity has four different parts and about fifteen questions instead of six multiple-choice questions.
+- Each part is a different kind of decision on the notion: « Le récit » (a short story whose forms you interpret), « Comprendre le sens », « Choisir la forme » (against the rule it is confused with), « Le dialogue » (a conversation whose gaps are choices between forms), « Écouter et distinguer » (hear a sentence and pick the form you heard, including near-homophones such as -ai / -ais) and « Repérer et corriger ». Nothing is typed, and matching or tile-building is still not used for grammar.
+- The parts follow the activity's steps, and each new version changes the mix of parts. « Nouvelle pratique » for grammar now climbs its own ladder: contrast with the neighbouring rule, then tricky cases and realistic mistakes, then the notion mixed into connected French, with the story continuing as a new chapter.
+- A new grammar version is rejected and rewritten when it reuses a sentence from an earlier version or another activity of the day, even with a reworded instruction, or when one question shows the answer to another (such as a corrected sentence quoted elsewhere).
+- Questions show their part (« Partie 2 · Choisir la forme »), the story only appears during its own part, and listening questions play their sentence while hiding the per-option audio that would give the answer away.
+
 ## 1.7.7+14 — 2026-10-29
 
 - Every activity's « Vos pratiques » history now has a « Recommencer à zéro » button. A confirmation explains that all versions, answers, corrections and background-prepared versions will be removed, then a fresh first version is created without building on the old ones; the programme validation is kept.
 - « Nouvelle pratique » now builds on versions you actually worked on (answered or corrected); a version that failed, was prepared in the background or was never answered no longer counts as the part to continue from.
+
+## 1.7.7+13 — 2026-10-29
+
+- The « Expression complète » header in the word card (shown for multi-word expressions such as « la colocation ») no longer uses a green-tinted panel. In « Épuré » it is part of the glass, with a small label and the separate words as round pills, and it stays clear of the close button.
+
+## 1.7.7+12 — 2026-10-29
+
+- Clicking a word already in your dictionary no longer flashes the new-word card with « Ajouter » first. While the card checks your collection it shows a shimmering placeholder (« Épuré ») or « Recherche dans votre collection… » (« Classique »), and « Ajouter », « Traduire » and the saved-card actions appear only once it knows whether the word is saved.
+
+## 1.7.7+11 — 2026-10-29
+
+- Fixed grammar activities of 30 minutes or more never generating: the grammar editor always writes six checked questions, but a time rule then asked for eight, so every answer was rejected and ended in « JSON invalide » or « Too big » errors. Six reviewed grammar questions are now accepted whatever the activity length.
+
+## 1.7.7+10 — 2026-10-29
+
+- The « Vérifier le sens dans cette phrase » answer in the word card now shows cited words with inline emphasis instead of « » marks, like the help panels.
+
+## 1.7.7+9 — 2026-10-29
+
+- Fixed the « Épuré » word card's sound button only responding on its edge: an invisible bar behind the close button covered its middle. The whole button now plays the word through the usual audio, with the player at the bottom.
+- The round icon backgrounds in the « Épuré » word card and help panels no longer look clipped; the circle is now drawn behind the icon instead of around it.
+- The « Ajouter » button in the « Épuré » word card is now black (light in dark mode) instead of blue.
+
+## 1.7.7+8 — 2026-10-29
+
+- Fixed grammar activities failing with « checks : Too big: expected array to have exactly 6 items »: when the AI editor also returned checks for draft questions it had replaced, the whole exercise was rejected. Those extra checks are now ignored; every final question must still have its own matching check.
+
+## 1.7.7+7 — 2026-10-29
+
+- Fixed an activity prepared in the background getting stuck as an empty « Préparation de la pratique » when the server stopped mid-preparation: « Pratiquer » failed with « requestId: Invalid UUID », and the practice could not be deleted. It now resumes the preparation, the stuck practice shows as « À réessayer » and can be deleted, and background preparation no longer counts it as ready.
+
+## 1.7.7+6 — 2026-10-29
+
+- The « Épuré » glass is lighter and more glass-like: more of the page colour comes through, with a much stronger blur so text behind it stays unreadable, plus a soft top highlight. The hover, word card, selection toolbar and help panels now share the same glass.
+- The help panels that open from « Vérifier le sens », « Dans cette phrase », « Expliquer », « Grammaire », « Traduire » and « Exemples » get the « Épuré » style: frosted glass, the icon in a soft round chip (no green), a shimmering placeholder instead of the spinner, the analysed word in the system font, and the source, English and examples as soft rounded blocks that settle in one after another.
+- The « Vérifier le sens » answer in the word card now appears as a labelled « Sens dans cette phrase » block that fades in.
+- Fixed icons looking clipped: the frequency bars in the word card are now even, the icon tiles no longer lift into the edge, and the selection toolbar has more room above its icons.
+- The « Épuré » hover no longer shows a solid arrow that did not match the glass.
+
+## 1.7.7+5 — 2026-10-29
+
+- The « Épuré » word hover is now truly frosted: the background blur was being dropped by the CSS build, so text under the hover showed through. The hover now blurs what is behind it.
+- New « Épuré » word card: frosted panel, the word with a round listen button beside it, meaning and definition, then the facts as pills (word type, level, form, frequency, « Nouveau » or « Dans votre dictionnaire »). The sentence checks are rounded rows, Exemples / Ouvrir la fiche / Tuteur are round icon tiles, and « Ajouter » is a single pill-shaped button instead of the large « Ajoutez ce mot » box.
+- New « Épuré » selection toolbar: a frosted capsule with each action's icon above its label, round « more » and close buttons, a shimmering placeholder while « Traduire » works, and the translation sliding in below.
+- The word card and selection toolbar pop in with the same soft spring as the hover, and their rows fade in one after another; motion is off with reduced motion.
+- The setting is now Settings → Apparence → « Aides de lecture » and switches the hover, the word card and the selection toolbar together between « Épuré » (default) and « Classique ».
+
+## 1.7.7+4 — 2026-10-29
+
+- New « Épuré » word hover: the word as written, its meaning in this form ("would be"), then the grammar as small pills (« Conditionnel présent », « il / elle / on ») and the dictionary word underneath (« être — to be »).
+- In the new hover, regular tense endings are coloured and matched to the tense pill (« ser**ait** » for the conditionnel, « choisir**ont** » for the futur), so the ending visibly carries the tense.
+- The new hover is frosted glass and pops in with a soft spring, shows a shimmering placeholder while it looks a word up, and fades its rows in one after another when the result arrives; all motion is off with reduced motion.
+- Settings → Apparence → « Aperçu au survol des mots » switches between the new « Épuré » hover (default) and the previous « Classique » one.
+
+## 1.7.7+3 — 2026-10-29
+
+- Hovering a conjugated verb now shows the word as written first, with its infinitive beside it (« serait ← être »), instead of only the infinitive.
+- The hover and the word card give the meaning of that form in English when it can be built reliably from the local dictionary (« serait » → "would be", « choisira » → "will choose", « est » → "is"), with the dictionary meaning underneath (« être · to be »). Imparfait and subjonctif keep the dictionary meaning rather than a guess.
+- The word card leads with the clicked form, followed by its infinitive or base word and a short tense-and-person line (« Conditionnel présent · avec il / elle / on »), replacing the separate form box.
+- « Écouter » in the word card now plays the clicked form (« viennent »), and the infinitive's pronunciation is no longer shown under a conjugated form.
+- The hover and the word card no longer use green: the headword, grammar label, frequency bars and « Dans cette phrase » icon now use neutral or non-green colours, with a cleaner system-font title.
 
 ## 1.7.7+2 — 2026-10-29
 

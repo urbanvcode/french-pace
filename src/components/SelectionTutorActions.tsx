@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
+import { useWordHoverStyle } from "@/lib/word-hover-style";
 import { createPortal } from "react-dom";
 import {
   BotMessageSquare,
@@ -32,6 +33,7 @@ type SelectionState = {
 };
 export default function SelectionTutorActions() {
   const [selection, setSelection] = useState<SelectionState | null>(null);
+  const readingStyle = useWordHoverStyle();
   const [translation, setTranslation] = useState("");
   const [translating, setTranslating] = useState(false);
   const [more, setMore] = useState(false);
@@ -237,10 +239,12 @@ export default function SelectionTutorActions() {
     }
   };
   if (!selection) return null;
+  const focusStyle = readingStyle === "focus";
   return createPortal(
     <div
       key={selection.id}
       className={`selection-tutor-popover ${s.popover}`}
+      data-style={readingStyle}
       popover="manual"
       ref={popoverRef}
       onMouseDown={(event) => {
@@ -347,7 +351,7 @@ export default function SelectionTutorActions() {
           )}
         </div>
       )}
-      {translation && (
+      {translation ? (
         <div
           className={`selection-quick-translation ${s.translation}`}
           role="status"
@@ -355,6 +359,15 @@ export default function SelectionTutorActions() {
           <span>Traduction rapide</span>
           <p>{translation}</p>
         </div>
+      ) : (
+        focusStyle &&
+        translating && (
+          <div className={`${s.translation} ${s.translationLoading}`}>
+            <span>Traduction rapide</span>
+            <i />
+            <i />
+          </div>
+        )
       )}
       {helpAction && (
         <LearningHelpPanel

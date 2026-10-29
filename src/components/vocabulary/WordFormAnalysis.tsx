@@ -8,21 +8,28 @@ export type WordForm = {
   kind: "inflection" | "dérivation";
 };
 
-export default function WordFormAnalysis({ analysis }: { analysis: WordForm }) {
-  const isVerb =
-    analysis.kind === "inflection" && analysis.partOfSpeech === "verbe";
-  const persons: Record<string, string> = {
-    "1re personne du singulier": "je",
-    "2e personne du singulier": "tu",
-    "3e personne du singulier": "il / elle / on",
-    "1re personne du pluriel": "nous",
-    "2e personne du pluriel": "vous",
-    "3e personne du pluriel": "ils / elles",
-  };
-  const label = analysis.label.replace(
+const persons: Record<string, string> = {
+  "1re personne du singulier": "je",
+  "2e personne du singulier": "tu",
+  "3e personne du singulier": "il / elle / on",
+  "1re personne du pluriel": "nous",
+  "2e personne du pluriel": "vous",
+  "3e personne du pluriel": "ils / elles",
+};
+
+/** "indicatif présent · 1re personne du pluriel" → "Indicatif présent · avec « nous »" */
+export function formLabelWithPronouns(value: string) {
+  const label = value.replace(
     /(?:1re|2e|3e) personne du (?:singulier|pluriel)/g,
     (person) => `avec « ${persons[person]} »`,
   );
+  return label.charAt(0).toLocaleUpperCase("fr") + label.slice(1);
+}
+
+export default function WordFormAnalysis({ analysis }: { analysis: WordForm }) {
+  const isVerb =
+    analysis.kind === "inflection" && analysis.partOfSpeech === "verbe";
+  const label = formLabelWithPronouns(analysis.label);
   return formatQuotedNodes((
     <div
       className="word-popover-form-analysis"
@@ -40,7 +47,7 @@ export default function WordFormAnalysis({ analysis }: { analysis: WordForm }) {
         {isVerb ? "Infinitif" : "Mot de base"} :{" "}
         <strong lang="fr">{analysis.canonical}</strong>
       </small>
-      <small>{label.charAt(0).toLocaleUpperCase("fr") + label.slice(1)}</small>
+      <small>{label}</small>
     </div>
   ));
 }

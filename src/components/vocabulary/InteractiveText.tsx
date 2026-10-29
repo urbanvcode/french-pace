@@ -27,7 +27,10 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import WordFormAnalysis, { type WordForm } from "./WordFormAnalysis";
+import { formLabelWithPronouns, type WordForm } from "./WordFormAnalysis";
+import { englishFormGloss } from "@/lib/english-form-gloss";
+import { useWordHoverStyle } from "@/lib/word-hover-style";
+import WordHoverFocus from "./WordHoverFocus";
 import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
 import Link from "next/link";
@@ -180,6 +183,9 @@ function sentenceContext(context: string, word: string) {
   const end = ends.length ? Math.min(...ends) : after.length;
   return source.slice(start, index + word.length + end).trim() || source;
 }
+
+const capitalize = (value: string) =>
+  value.charAt(0).toLocaleUpperCase("fr") + value.slice(1);
 
 export default function InteractiveText({
   language = "fr",
@@ -446,9 +452,15 @@ export default function InteractiveText({
     contextLabel?: string;
     canonical?: string;
     surfaceForm?: string;
+    formMeaning?: string;
+    baseMeaning?: string;
     loading?: boolean;
   } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hoverStyle = useWordHoverStyle();
+  // One setting styles the hover, the word card and the selection toolbar.
+  const readingStyle = hoverStyle;
+  const focusStyle = readingStyle === "focus";
 
   const tooltipPosition = (rect: DOMRect) => {
     return {
@@ -676,6 +688,15 @@ export default function InteractiveText({
         const formLabel = data.formAnalysis
           ? data.formAnalysis.label
           : undefined;
+        // « serait » reads as "would be"; the dictionary's "to be" stays beside it.
+        const baseMeaning =
+          data.contextualWord?.english || data.word?.english || undefined;
+        const formMeaning =
+          !data.contextHelp?.meaning &&
+          data.formAnalysis?.kind === "inflection" &&
+          data.formAnalysis.partOfSpeech === "verbe"
+            ? englishFormGloss(baseMeaning, formLabel)
+            : undefined;
         setHoverTooltip((prev) =>
           hoverVersion.current === version && prev && prev.word === word
             ? {
@@ -706,6 +727,8 @@ export default function InteractiveText({
                   data.contextualWord?.french ||
                   data.word?.french,
                 surfaceForm: data.formAnalysis?.form,
+                formMeaning,
+                baseMeaning: formMeaning ? baseMeaning : undefined,
                 loading: false,
               }
             : prev,
@@ -1681,6 +1704,19 @@ export default function InteractiveText({
           ? "incomplete"
           : "new";
     const englishMeaning = meaning?.english || wordDetails?.english;
+    // Lead with the clicked form (« serait ») and its meaning here ("would be").
+    const clickedForm =
+      formAnalysis &&
+      normalizeWord(formAnalysis.form) !== normalizeWord(formAnalysis.canonical)
+        ? formAnalysis
+        : null;
+    const formMeaning =
+      clickedForm &&
+      !checkedMeaning &&
+      clickedForm.kind === "inflection" &&
+      clickedForm.partOfSpeech === "verbe"
+        ? englishFormGloss(englishMeaning, clickedForm.label)
+        : undefined;
     const job = menu ? queuedWords[menuJobKey(menu)] || null : null;
     const generationPending =
       !!job &&
@@ -1722,52 +1758,72 @@ export default function InteractiveText({
               pointerEvents: "none",
             }}
           >
-            <div className="interactive-word-hover-box">
-              <span className="word-hover-heading">
-                <strong className="word-hover-headword">
-                  {hoverTooltip.canonical || hoverTooltip.word}
-                </strong>
-                {hoverTooltip.surfaceForm &&
-                  normalizeWord(hoverTooltip.surfaceForm) !==
-                    normalizeWord(
-                      hoverTooltip.canonical || hoverTooltip.word,
-                    ) && (
-                    <span className="word-hover-surface">
-                      {hoverTooltip.surfaceForm}
+            {hoverStyle === "focus" ? (
+              <div className="interactive-word-hover-box word-hover-box-focus">
+                <WordHoverFocus data={hoverTooltip} />
+              </div>
+            ) : (
+              <div className="interactive-word-hover-box">
+                {(() => {
+                  const base = hoverTooltip.canonical || hoverTooltip.word;
+                  const inflected =
+                    !!hoverTooltip.surfaceForm &&
+                    normalizeWord(hoverTooltip.surfaceForm) !==
+                      normalizeWord(base);
+                  return (
+                    <span className="word-hover-heading">
+                      <strong className="word-hover-headword" lang="fr">
+                        {inflected ? hoverTooltip.surfaceForm : base}
+                      </strong>
+                      {inflected && (
+                        <span className="word-hover-lemma" lang="fr">
+                          <span aria-hidden="true">←</span> {base}
+                        </span>
+                      )}
                     </span>
-                  )}
-              </span>
-              {(hoverTooltip.partOfSpeech || hoverTooltip.formLabel) && (
-                <span className="word-hover-grammar">
-                  {[hoverTooltip.partOfSpeech, hoverTooltip.formLabel]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              )}
-              {hoverTooltip.translation && (
-                <span className="word-hover-meaning">
-                  {formatQuotedNodes(hoverTooltip.translation)}
-                </span>
-              )}
-              {hoverTooltip.contextLabel && (
-                <span className="word-hover-note">
-                  {formatQuotedNodes(hoverTooltip.contextLabel)}
-                </span>
-              )}
-              {hoverTooltip.loading && (
-                <span className="word-hover-status">
-                  <Loader2 size={12} className="spin" aria-hidden="true" />
-                  Recherche…
-                </span>
-              )}
-              {!hoverTooltip.loading &&
-                !hoverTooltip.translation &&
-                !hoverTooltip.formLabel && (
-                  <span className="word-hover-status">
-                    Cliquer pour le dictionnaire
+                  );
+                })()}
+                {(hoverTooltip.partOfSpeech || hoverTooltip.formLabel) && (
+                  <span className="word-hover-grammar">
+                    {[hoverTooltip.partOfSpeech, hoverTooltip.formLabel]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 )}
-            </div>
+                {hoverTooltip.formMeaning ? (
+                  <span className="word-hover-meaning" lang="en">
+                    {hoverTooltip.formMeaning}
+                    <span className="word-hover-base-meaning">
+                      {hoverTooltip.canonical} · {hoverTooltip.baseMeaning}
+                    </span>
+                  </span>
+                ) : (
+                  hoverTooltip.translation && (
+                    <span className="word-hover-meaning">
+                      {formatQuotedNodes(hoverTooltip.translation)}
+                    </span>
+                  )
+                )}
+                {hoverTooltip.contextLabel && (
+                  <span className="word-hover-note">
+                    {formatQuotedNodes(hoverTooltip.contextLabel)}
+                  </span>
+                )}
+                {hoverTooltip.loading && (
+                  <span className="word-hover-status">
+                    <Loader2 size={12} className="spin" aria-hidden="true" />
+                    Recherche…
+                  </span>
+                )}
+                {!hoverTooltip.loading &&
+                  !hoverTooltip.translation &&
+                  !hoverTooltip.formLabel && (
+                    <span className="word-hover-status">
+                      Cliquer pour le dictionnaire
+                    </span>
+                  )}
+              </div>
+            )}
           </div>
         )}
         {menu && (
@@ -1779,6 +1835,8 @@ export default function InteractiveText({
             role="dialog"
             aria-label={`Actions pour ${menu.word}`}
             data-word-state={wordState}
+            data-style={readingStyle}
+            data-checking={checking ? "true" : undefined}
             style={{ inset: "auto", margin: 0, left: menu.x, top: menu.y }}
           >
             {menuQuantity ? (
@@ -1836,7 +1894,7 @@ export default function InteractiveText({
                 )}
                 <div className="word-popover-header">
                   <div className="word-popover-top-bar">
-                    <div className="word-popover-badges">
+                    <div className="word-popover-badges" hidden={focusStyle}>
                       {meaning?.partOfSpeech && (
                         <span className="word-popover-pos">
                           {meaning.partOfSpeech}
@@ -1864,11 +1922,31 @@ export default function InteractiveText({
                   </div>
 
                   <div className="word-popover-body">
-                    <h3 className="word-popover-title" lang="fr">
-                      {meaning?.french || menu.word}
-                    </h3>
+                    <div className={wordMenuStyles.titleLine}>
+                      <h3 className="word-popover-title" lang="fr">
+                        {clickedForm?.form || meaning?.french || menu.word}
+                      </h3>
+                      {focusStyle && (
+                        <button
+                          type="button"
+                          className={wordMenuStyles.titleAudio}
+                          data-word-action="audio"
+                          aria-label="Écouter"
+                          title="Écouter"
+                          disabled={language === "en" && !meaning?.french}
+                          onClick={() =>
+                            void playFrenchAudio(
+                              clickedForm?.form || meaning?.french || menu.word,
+                            )
+                          }
+                        >
+                          <Volume2 size={16} />
+                        </button>
+                      )}
+                    </div>
 
-                    {pronunciationText ? (
+                    {/* The saved pronunciation is the infinitive's, not the clicked form's. */}
+                    {pronunciationText && !clickedForm ? (
                       <div
                         className="word-popover-pronunciation"
                         aria-label="Prononciation"
@@ -1877,10 +1955,23 @@ export default function InteractiveText({
                       </div>
                     ) : null}
 
-                    {checking ? (
+                    {checking && focusStyle ? (
+                      <div className={wordMenuStyles.cardSkeleton} role="status">
+                        <span>Recherche dans votre collection…</span>
+                        <i />
+                        <i />
+                        <i />
+                      </div>
+                    ) : checking ? (
                       <div className="word-popover-checking" role="status">
                         <Loader2 size={13} className="spin" />
                         <span>Recherche dans votre collection…</span>
+                      </div>
+                    ) : formMeaning ? (
+                      <div className="word-popover-translation" lang="en">
+                        <strong className={wordMenuStyles.formMeaning}>
+                          {formMeaning}
+                        </strong>
                       </div>
                     ) : checkedMeaning || englishMeaning ? (
                       <div className="word-popover-translation" lang="en">
@@ -1898,13 +1989,37 @@ export default function InteractiveText({
                       </div>
                     ) : null}
 
+                    {clickedForm && (
+                      <div
+                        className={wordMenuStyles.formOrigin}
+                        aria-label="Analyse de la forme cliquée"
+                      >
+                        <span>
+                          {clickedForm.kind === "dérivation"
+                            ? "Même famille que"
+                            : clickedForm.partOfSpeech === "verbe"
+                              ? "Infinitif :"
+                              : "Mot de base :"}{" "}
+                          <strong lang="fr">{clickedForm.canonical}</strong>
+                          {formMeaning && englishMeaning && (
+                            <span lang="en"> · {englishMeaning}</span>
+                          )}
+                        </span>
+                        <span>
+                          {formatQuotedNodes(
+                            formLabelWithPronouns(clickedForm.label),
+                          )}
+                        </span>
+                      </div>
+                    )}
+
                     {checkedMeaning && (
                       <div
                         className="word-popover-definition"
                         data-context-check-result="true"
                       >
-                        <p>{checkedMeaning.role}</p>
-                        <p>{checkedMeaning.explanation}</p>
+                        <p>{formatQuotedNodes(checkedMeaning.role)}</p>
+                        <p>{formatQuotedNodes(checkedMeaning.explanation)}</p>
                       </div>
                     )}
 
@@ -1913,88 +2028,143 @@ export default function InteractiveText({
                         <p>{meaning.definitionFrench}</p>
                       </div>
                     )}
-                    {!hasSavedCard && !checking && matches.length === 0 && (
-                      <div
-                        className={wordMenuStyles.addGuidance}
-                        role={
-                          generationPending || isAddingWord
-                            ? "status"
-                            : job?.status === "failed"
-                              ? "alert"
-                              : undefined
-                        }
-                      >
-                        <span
-                          className={wordMenuStyles.guidanceIcon}
-                          aria-hidden="true"
-                        >
-                          {generationPending || isAddingWord ? (
-                            <Loader2
-                              size={19}
-                              className={job?.status === "paused" ? "" : "spin"}
-                            />
-                          ) : (
-                            <BookPlus size={20} />
-                          )}
-                        </span>
-                        <div className={wordMenuStyles.guidanceCopy}>
-                          <strong className="word-popover-empty-lead">
-                            {generationPending || isAddingWord
-                              ? job?.status === "paused" ||
-                                job?.status === "pausing"
-                                ? "Création en pause"
-                                : "Votre fiche se prépare"
-                              : job?.status === "failed" ||
-                                  job?.status === "stopped"
-                                ? "Création interrompue"
-                                : hasPersonalEntry
-                                  ? "Complétez votre fiche"
-                                  : "Ajoutez ce mot à votre dictionnaire"}
-                          </strong>
-                          <p>
-                            {generationPending || isAddingWord
-                              ? job?.status === "paused" ||
-                                job?.status === "pausing"
-                                ? "Reprenez la création depuis la file. Votre progression est conservée."
-                                : "Vous pouvez continuer à lire. La fiche apparaîtra ici dès qu’elle sera prête."
-                              : job?.status === "failed" ||
-                                  job?.status === "stopped"
-                                ? "Réessayez pour reprendre la préparation de votre fiche."
-                                : "Gardez son sens et ses exemples pour le retrouver et le réviser."}
-                          </p>
-                          {!generationPending && !isAddingWord && (
-                            <div className={wordMenuStyles.guidanceBenefits}>
-                              <span>Sens</span>
-                              <span>Exemples</span>
-                              <span>Révision</span>
-                            </div>
-                          )}
-                          {job?.error && (
-                            <p className={wordMenuStyles.generationError}>
-                              {job.error}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {hasSavedCard && job?.status === "completed" && (
-                      <div className={wordMenuStyles.savedNotice} role="status">
-                        <CheckCircle2 size={14} />
-                        Ajouté à votre dictionnaire
-                      </div>
-                    )}
-                    {formAnalysis &&
-                      (normalizeWord(formAnalysis.form) ===
-                      normalizeWord(formAnalysis.canonical) ? (
+                    {!hasSavedCard &&
+                      !checking &&
+                      matches.length === 0 &&
+                      // The focus card says it with its « Ajouter » button
+                      // unless a card is being made or failed.
+                      (!focusStyle ||
+                        generationPending ||
+                        isAddingWord ||
+                        !!job?.error ||
+                        job?.status === "failed" ||
+                        job?.status === "stopped") && (
                         <div
-                          className={wordMenuStyles.formSummary}
-                          aria-label="Analyse de la forme cliquée"
+                          className={wordMenuStyles.addGuidance}
+                          role={
+                            generationPending || isAddingWord
+                              ? "status"
+                              : job?.status === "failed"
+                                ? "alert"
+                                : undefined
+                          }
                         >
-                          {formAnalysis.label}
+                          <span
+                            className={wordMenuStyles.guidanceIcon}
+                            aria-hidden="true"
+                          >
+                            {generationPending || isAddingWord ? (
+                              <Loader2
+                                size={19}
+                                className={
+                                  job?.status === "paused" ? "" : "spin"
+                                }
+                              />
+                            ) : (
+                              <BookPlus size={20} />
+                            )}
+                          </span>
+                          <div className={wordMenuStyles.guidanceCopy}>
+                            <strong className="word-popover-empty-lead">
+                              {generationPending || isAddingWord
+                                ? job?.status === "paused" ||
+                                  job?.status === "pausing"
+                                  ? "Création en pause"
+                                  : "Votre fiche se prépare"
+                                : job?.status === "failed" ||
+                                    job?.status === "stopped"
+                                  ? "Création interrompue"
+                                  : hasPersonalEntry
+                                    ? "Complétez votre fiche"
+                                    : "Ajoutez ce mot à votre dictionnaire"}
+                            </strong>
+                            <p>
+                              {generationPending || isAddingWord
+                                ? job?.status === "paused" ||
+                                  job?.status === "pausing"
+                                  ? "Reprenez la création depuis la file. Votre progression est conservée."
+                                  : "Vous pouvez continuer à lire. La fiche apparaîtra ici dès qu’elle sera prête."
+                                : job?.status === "failed" ||
+                                    job?.status === "stopped"
+                                  ? "Réessayez pour reprendre la préparation de votre fiche."
+                                  : "Gardez son sens et ses exemples pour le retrouver et le réviser."}
+                            </p>
+                            {!generationPending && !isAddingWord && (
+                              <div className={wordMenuStyles.guidanceBenefits}>
+                                <span>Sens</span>
+                                <span>Exemples</span>
+                                <span>Révision</span>
+                              </div>
+                            )}
+                            {job?.error && (
+                              <p className={wordMenuStyles.generationError}>
+                                {job.error}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      ) : (
-                        <WordFormAnalysis analysis={formAnalysis} />
-                      ))}
+                      )}
+                    {focusStyle && (
+                      <div className={wordMenuStyles.factPills}>
+                        {meaning?.partOfSpeech && (
+                          <span>{capitalize(meaning.partOfSpeech)}</span>
+                        )}
+                        {wordLevel && <span>{wordLevel}</span>}
+                        {formAnalysis && !clickedForm && (
+                          <span aria-label="Analyse de la forme cliquée">
+                            {capitalize(
+                              formAnalysis.label.replace(
+                                /^forme attestée · /,
+                                "",
+                              ),
+                            )}
+                          </span>
+                        )}
+                        {!checking && (
+                          <span>
+                            <WordFrequencyIndicator
+                              rank={frequencyRank(
+                                meaning?.french ||
+                                  formAnalysis?.canonical ||
+                                  menu.word,
+                              )}
+                              estimate={wordDetails?.usageFrequency}
+                            />
+                          </span>
+                        )}
+                        {hasSavedCard ? (
+                          <span data-pill="saved">
+                            <CheckCircle2 size={12} />
+                            Dans votre dictionnaire
+                          </span>
+                        ) : (
+                          !checking && (
+                            <span data-pill="new">
+                              {hasPersonalEntry ? "À compléter" : "Nouveau"}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    )}
+                    {!focusStyle &&
+                      hasSavedCard &&
+                      job?.status === "completed" && (
+                        <div
+                          className={wordMenuStyles.savedNotice}
+                          role="status"
+                        >
+                          <CheckCircle2 size={14} />
+                          Ajouté à votre dictionnaire
+                        </div>
+                      )}
+                    {!focusStyle && formAnalysis && !clickedForm && (
+                      <div
+                        className={wordMenuStyles.formSummary}
+                        aria-label="Analyse de la forme cliquée"
+                      >
+                        {formAnalysis.label}
+                      </div>
+                    )}
 
                     {quickTranslation && (
                       <div className="word-popover-quick-tr">
@@ -2002,7 +2172,7 @@ export default function InteractiveText({
                         <strong lang="en">{quickTranslation}</strong>
                       </div>
                     )}
-                    {!checking && (
+                    {!focusStyle && !checking && (
                       <div className={wordMenuStyles.frequencyRow}>
                         <span>Fréquence d’usage</span>
                         <WordFrequencyIndicator
@@ -2067,9 +2237,12 @@ export default function InteractiveText({
                   <button
                     type="button"
                     data-word-action="audio"
+                    hidden={focusStyle}
                     disabled={language === "en" && !meaning?.french}
                     onClick={() =>
-                      void playFrenchAudio(meaning?.french || menu.word)
+                      void playFrenchAudio(
+                        clickedForm?.form || meaning?.french || menu.word,
+                      )
                     }
                   >
                     <Volume2 size={14} />

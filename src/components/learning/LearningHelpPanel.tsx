@@ -12,6 +12,7 @@ import {
 import { loadLearningHelp, type HelpRequest } from "@/lib/learning-help-client";
 import { learningHelpTitles, type LearningHelp } from "@/lib/learning-help";
 import LearningHelpContent from "./LearningHelpContent";
+import { useWordHoverStyle } from "@/lib/word-hover-style";
 import s from "./LearningHelp.module.css";
 
 export default function LearningHelpPanel({
@@ -32,6 +33,7 @@ export default function LearningHelpPanel({
   const [help, setHelp] = useState<LearningHelp | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const readingStyle = useWordHoverStyle();
   const { action, text, context, provider } = request;
   useEffect(() => {
     let active = true;
@@ -143,6 +145,7 @@ export default function LearningHelpPanel({
       popover="manual"
       data-learning-help-panel
       data-action={action}
+      data-style={readingStyle}
       className={s.panel}
       aria-label={learningHelpTitles[action]}
       aria-busy={!help && !error}
@@ -160,12 +163,22 @@ export default function LearningHelpPanel({
           <X size={16} />
         </button>
       </header>
-      {!help && !error && (
-        <p className={s.loading} role="status">
-          <Loader2 size={15} className="spin" />
-          Préparation de l’aide…
-        </p>
-      )}
+      {!help &&
+        !error &&
+        (readingStyle === "focus" ? (
+          <div className={s.skeleton} role="status">
+            <span>Préparation de l’aide…</span>
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+        ) : (
+          <p className={s.loading} role="status">
+            <Loader2 size={15} className="spin" />
+            Préparation de l’aide…
+          </p>
+        ))}
       {help && (
         <LearningHelpContent
           help={help}

@@ -68,6 +68,8 @@ export const grammarQuestionSchema = z
         "Name the grammar objective only. This never changes the selected practiceFormat or responseType.",
       ),
     question: short,
+    // The part of a multi-part activity this question belongs to, shown to the learner.
+    section: z.string().trim().min(2).max(60).optional(),
     correctedSentence: z.string().max(2000).optional(),
     errorSpan: z
       .string()

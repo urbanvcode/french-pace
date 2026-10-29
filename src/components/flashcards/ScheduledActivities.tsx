@@ -82,6 +82,7 @@ function isQualityRejection(message: string) {
   );
 }
 import StageLabel from "@/components/schedule/StageLabel";
+import { GRAMMAR_SECTION_LABELS } from "@/lib/schedule/grammar-sections";
 import type {
   activityAttemptView,
   activityHistory,
@@ -745,6 +746,11 @@ export default function ScheduledActivities({
     );
   const resources = detail?.resources;
   const exercise = attempt?.exercise;
+  // Parts of a grammar activity, in order, for the « Partie n » label.
+  const sections =
+    exercise && exercise.format !== "writing"
+      ? [...new Set(exercise.questions.flatMap((question) => (question.section ? [question.section] : [])))]
+      : [];
   const feedback = attempt?.feedback as {
     summary: string;
     nextStep: string;
@@ -1273,7 +1279,9 @@ export default function ScheduledActivities({
           </article>
         </div>
       )}
-      {exercise?.format === "interactive" && exercise.story && !showQuizResults && (
+      {exercise?.format === "interactive" && exercise.story && !showQuizResults &&
+        // In a grammar activity in parts, the story belongs to its own part only.
+        (!exercise.questions[readingIndex]?.section || exercise.questions[readingIndex].section === GRAMMAR_SECTION_LABELS.story) && (
         // The questions are about the story, so it sits beside them rather
         // than inside the folded brief.
         <StoryPassage
@@ -1345,6 +1353,11 @@ export default function ScheduledActivities({
                             ? "Grammaire"
                             : "Vocabulaire"}
                       </span>
+                      {question.section && (
+                        <span className={s.sectionPill}>
+                          Partie {sections.indexOf(question.section) + 1} · {question.section}
+                        </span>
+                      )}
                       <span>
                         Question {i + 1} sur {exercise.questions.length}
                       </span>
@@ -1359,6 +1372,12 @@ export default function ScheduledActivities({
                       <h2 className={s.quizPrompt}>
                         <QuizQuestionText text={question.question} />
                       </h2>
+                    )}
+                    {question.responseType === "choice" && question.audioText && (
+                      <div className={s.listenPrompt}>
+                        <PracticeAudioButton text={question.audioText} label="Écouter la phrase" />
+                        <span>Écouter la phrase</span>
+                      </div>
                     )}
                     {question.task ? <ListeningTaskAnswer task={question.task} value={responses[question.id] || ""} onChange={value => changeAnswer(question.id, value)} disabled={busy || !!feedback} /> : question.responseType === "choice" ? (
                       <div
@@ -1422,11 +1441,14 @@ export default function ScheduledActivities({
                                 <Check size={17} aria-hidden="true" />
                               )}
                             </button>
-                            <PracticeAudioButton
-                              text={option}
-                              label="Écouter la réponse"
-                              accessibleLabel={`Écouter la réponse ${String.fromCharCode(65 + index)}`}
-                            />
+                            {/* Hearing each option would answer a listen-and-choose question. */}
+                            {!question.audioText && (
+                              <PracticeAudioButton
+                                text={option}
+                                label="Écouter la réponse"
+                                accessibleLabel={`Écouter la réponse ${String.fromCharCode(65 + index)}`}
+                              />
+                            )}
                           </div>
                         ))}
                       </div>

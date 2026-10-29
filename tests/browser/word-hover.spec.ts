@@ -203,14 +203,14 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
       await expect(hover).toHaveAttribute("data-placement", "below");
     }
     await expect(hover).toContainText("while returning");
-    await expect(hover.locator(".word-hover-headword")).toHaveText("rentrer");
+    await expect(hover.locator(".word-hover-headword")).toHaveText("rentrant");
     await expect(hover.locator(".word-hover-grammar")).toHaveText(
       "verbe · gérondif présent",
     );
     await expect(hover.locator(".word-hover-meaning")).toHaveText(
       "while returning",
     );
-    await expect(hover.locator(".word-hover-surface")).toHaveText("rentrant");
+    await expect(hover.locator(".word-hover-lemma")).toHaveText("← rentrer");
     await expect(hover).toHaveCSS("animation-name", "wordHoverOpen");
     await expect(hover).toHaveCSS("opacity", "1");
     await expect(hover.locator(".word-hover-note")).toContainText(
@@ -290,7 +290,7 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
     .first();
   await noun.hover();
   await expect(hover.locator(".word-hover-headword")).toHaveText("un échange");
-  await expect(hover.locator(".word-hover-surface")).toHaveCount(0);
+  await expect(hover.locator(".word-hover-lemma")).toHaveCount(0);
   await expect(hover.locator(".word-hover-meaning")).toHaveText(
     "an exchange; a conversation or discussion; a swap or trade",
   );
@@ -319,4 +319,118 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
   await noun.hover();
   await expect(hover).toBeVisible();
   await expect(hover).toHaveCSS("animation-name", "none");
+});
+
+test.describe("Épuré reading aids", () => {
+  test.use({ readingStyle: "focus" });
+  test("focus hover leads with the form's meaning and its grammar as pills", async ({
+    page,
+  }) => {
+    await page.route("**/api/ai/queue", (route) =>
+      route.fulfill({
+        json: {
+          jobs: [],
+          words: [],
+          settings: { paused: false, autoClose: false },
+        },
+      }),
+    );
+    await page.route("**/api/vocabulary/queue", (route) =>
+      route.fulfill({ json: { jobs: [] } }),
+    );
+    await page.route("**/api/vocabulary/search*", async (route) => {
+      if (route.request().method() === "POST")
+        return route.fulfill({
+          json: {
+            preview: {
+              french: "la découverte",
+              english: "discovery",
+              cefrLevel: "B1",
+              definitionFrench:
+                "En rentrant, nous avons découvert une promenade.",
+              examples: [],
+            },
+          },
+        });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return route.fulfill({
+        json: {
+          word: {
+            french: "rentrer",
+            english: "to return",
+            partOfSpeech: "verbe",
+          },
+          formAnalysis: {
+            form: "rentrant",
+            canonical: "rentrer",
+            partOfSpeech: "verbe",
+            label: "gérondif présent",
+            kind: "inflection",
+          },
+          matches: [],
+        },
+      });
+    });
+    await page.goto("/vocabulary?mode=dictionary");
+    await page
+      .getByRole("textbox", { name: "Mot à chercher", exact: true })
+      .fill("découverte");
+    await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+    await page
+      .locator("dialog .interactive-word")
+      .filter({ hasText: /^rentrant$/ })
+      .first()
+      .hover();
+    const hover = page.locator(".word-hover-focus");
+    await expect(hover.locator(".word-hover-focus-skeleton")).toBeVisible();
+    await expect(hover.locator(".word-hover-focus-form")).toHaveText(
+      "rentrant",
+    );
+    await expect(hover.locator(".word-hover-focus-meaning")).toHaveText(
+      "returning",
+    );
+    await expect(hover.locator(".word-hover-focus-pill")).toHaveText([
+      "Gérondif présent",
+    ]);
+    await expect(hover.locator(".word-hover-focus-origin")).toHaveText(
+      "rentrer — to return",
+    );
+    await expect(hover.locator(".word-hover-focus-skeleton")).toHaveCount(0);
+    await page
+      .locator("dialog .interactive-word")
+      .filter({ hasText: /^rentrant$/ })
+      .first()
+      .click();
+    const card = page.locator('.global-word-menu[data-style="focus"]');
+    await expect(card.locator(".word-popover-title")).toHaveText("rentrant");
+    await expect(
+      card.getByRole("button", { name: "Écouter", exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      card.getByText("Gérondif présent", { exact: false }),
+    ).toBeVisible();
+    await page.route("**/api/vocabulary/context", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      return route.fulfill({
+        json: {
+          help: {
+            construction: "rentrant",
+            role: "Gérondif du verbe rentrer.",
+            meaning: "while returning",
+            explanation: "Le gérondif situe la découverte pendant le retour.",
+          },
+        },
+      });
+    });
+    await card
+      .getByRole("button", { name: "Dans cette phrase", exact: true })
+      .click();
+    const panel = page.locator("[data-learning-help-panel]");
+    await expect(panel).toHaveAttribute("data-style", "focus");
+    await expect(panel.getByRole("status")).toBeVisible();
+    await page.screenshot({ path: "test-results/focus-help-loading.png" });
+    await expect(panel).toContainText("pendant le retour");
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: "test-results/focus-help-panel.png" });
+  });
 });

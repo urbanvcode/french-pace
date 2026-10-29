@@ -7,8 +7,8 @@
   background: var(--paper) !important;
   color: var(--ink);
   box-shadow:
-    0 20px 55px #15251d24,
-    0 3px 10px #15251d08 !important;
+    0 20px 55px #0000001f,
+    0 3px 10px #0000000a !important;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   transform-origin: var(--word-menu-origin-x, 50%)
@@ -43,11 +43,44 @@
   padding: 0;
 }
 .menu.menu :global(.word-popover-title) {
-  margin: 0 0 6px !important;
-  font-family: var(--serif);
-  font-size: 28px !important;
+  margin: 0 0 4px !important;
+  font-family: inherit !important;
+  font-size: 26px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em;
   line-height: 1.15 !important;
-  color: var(--green) !important;
+  color: var(--ink) !important;
+}
+/* « serait » → Infinitif : être, then its tense and person. */
+.formOrigin {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.formOrigin strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.formMeaning {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.menu.menu :global(.word-popover-checking),
+.menu.menu :global(.word-popover-quick-tr) :global(.quick-tr-tag) {
+  color: var(--muted) !important;
+}
+.menu.menu :global(.word-popover-quick-tr) {
+  border-top-color: var(--line) !important;
+}
+.menu.menu :global(.word-popover-quick-tr) strong {
+  color: var(--ink) !important;
 }
 .menu.menu :global(.word-popover-pronunciation) {
   margin: 0 0 4px;
@@ -59,7 +92,7 @@
 .menu.menu :global(.word-popover-translation) {
   margin: 0;
   color: var(--muted) !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
   line-height: 1.5;
 }
 .menu.menu :global(.word-popover-definition) {
@@ -188,7 +221,7 @@
   background: var(--line);
 }
 .menu.menu .frequencyRow :global(.word-frequency-bars) i:global(.active) {
-  background: var(--green);
+  background: var(--ink);
 }
 .menu.menu .frequencyRow :global(.word-frequency-label) {
   color: var(--ink);
@@ -264,7 +297,7 @@
   background: color-mix(in srgb, var(--ink) 4%, var(--paper)) !important;
 }
 .menu.menu [data-word-action="context"] > svg {
-  color: var(--green);
+  color: #5b63c9;
 }
 .menu.menu [data-word-action="audio"] > svg {
   color: var(--blue);
@@ -341,4 +374,421 @@
   .menu.menu :global(.tutor-word-actions) > :is(button, a):active {
     transform: none;
   }
+}
+
+.menu.menu [hidden] {
+  display: none !important;
+}
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.titleLine > :global(.word-popover-title) {
+  min-width: 0;
+}
+
+/* Focus card: frosted panel, facts as pills, AI actions as rows, the rest as
+   round icon tiles, and one pill-shaped primary action. */
+.menu.menu[data-style="focus"] {
+  width: 330px;
+  border-color: var(--glass-border) !important;
+  border-radius: 22px !important;
+  background: var(--glass-fill) !important;
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow) !important;
+  animation: menuFocusOpen 380ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.menu.menu[data-style="focus"] :global(.word-popover-header) {
+  padding: 16px 18px 12px !important;
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+/* Only the close button floats; the bar must not cover the title's sound button. */
+.menu.menu[data-style="focus"] :global(.word-popover-top-bar) {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  pointer-events: none;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-close) {
+  pointer-events: auto;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-close) {
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent) !important;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-title) {
+  margin: 0 !important;
+  font-size: 28px !important;
+}
+.menu.menu[data-style="focus"] .titleLine {
+  padding-right: 36px;
+}
+.titleAudio {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--blue) 13%, transparent);
+  color: var(--blue);
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    background 160ms ease;
+}
+.titleAudio:hover {
+  background: color-mix(in srgb, var(--blue) 20%, transparent);
+}
+.titleAudio:active {
+  transform: scale(0.9);
+}
+.titleAudio:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-pronunciation) {
+  margin: 3px 0 0;
+  text-transform: lowercase;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-translation) {
+  margin-top: 6px;
+  color: var(--ink) !important;
+  font-size: 15px !important;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-definition) {
+  color: var(--muted) !important;
+  font-size: 12.5px;
+}
+.factPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+.factPills > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.factPills > [data-pill="saved"] {
+  color: var(--ink);
+}
+.factPills > [data-pill="new"] {
+  background: color-mix(in srgb, #3564d3 11%, transparent);
+  color: #3564d3;
+}
+.factPills :global(.word-frequency-indicator) {
+  gap: 5px;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.factPills :global(.word-frequency-bars) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+}
+.factPills > span :global(.word-frequency-bars) i,
+.factPills > span :global(.word-frequency-bars) i:nth-child(n) {
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+.factPills > span :global(.word-frequency-bars) i:global(.active) {
+  background: var(--ink);
+}
+.factPills :global(.word-frequency-label) {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+}
+.menu.menu[data-style="focus"] .addGuidance {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-color: transparent;
+}
+
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+  gap: 4px;
+  padding: 4px 12px 14px;
+}
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > * {
+  grid-column: 1 / -1;
+  animation: menuFocusRow 360ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(2) { animation-delay: 25ms; }
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(3) { animation-delay: 50ms; }
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(4) { animation-delay: 75ms; }
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(n + 5) { animation-delay: 100ms; }
+/* AI rows */
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], :global(.word-menu-match-button)) {
+  order: 1;
+  min-height: 42px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent) !important;
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"]):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+}
+/* Icon tiles */
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]) {
+  order: 2;
+  grid-column: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 11px 2px 4px;
+  border-radius: 12px;
+  /* The circle is painted behind the icon so the icon is never clipped. */
+  background: radial-gradient(
+      circle 20px at 50% 20px,
+      var(--tile-fill) 19.5px,
+      transparent 20px
+    )
+    no-repeat !important;
+  --tile-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted) !important;
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"])
+  > svg {
+  width: 18px;
+  height: 18px;
+  margin-bottom: 11px;
+  color: var(--ink);
+  overflow: visible;
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
+  {
+  --tile-fill: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible) {
+  color: var(--ink) !important;
+}
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :global(.word-collection-action) {
+  order: 3;
+  justify-content: center;
+  min-height: 44px;
+  margin: 10px 0 0;
+  border-radius: 999px;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  box-shadow: 0 6px 16px #0000002e;
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--paper)) !important;
+  color: var(--paper) !important;
+}
+.menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action)
+  > svg {
+  color: var(--paper) !important;
+}
+.menu.menu[data-style="focus"] :global(.word-collection-action-detail) {
+  display: none;
+}
+.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :not(button, a) {
+  order: 4;
+}
+@keyframes menuFocusOpen {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes menuFocusRow {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.menu[data-style="focus"],
+  .menu.menu[data-style="focus"] :global(.tutor-word-actions) > * {
+    animation: none;
+  }
+}
+/* « Vérifier le sens » answer: a labelled inset that settles in. */
+.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result] {
+  margin-top: 10px;
+  padding: 10px 12px !important;
+  border-radius: 14px;
+  background: color-mix(in srgb, #5b63c9 8%, transparent) !important;
+  color: var(--ink) !important;
+  animation: menuFocusRow 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result]::before {
+  content: "Sens dans cette phrase";
+  display: block;
+  margin-bottom: 4px;
+  color: #5b63c9;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result] p + p {
+  margin-top: 5px;
+  color: var(--muted);
+}
+.menu.menu[data-style="focus"] :global(.word-popover-translation) {
+  animation: menuFocusRow 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.menu.menu[data-style="focus"] [data-word-action="verify"]:disabled > svg {
+  color: #5b63c9;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result],
+  .menu.menu[data-style="focus"] :global(.word-popover-translation) {
+    animation: none;
+  }
+}
+
+/* Until the collection lookup answers, the card does not know whether the
+   word is saved, so it shows neither « Ajouter » nor the saved-card actions. */
+.menu.menu[data-checking="true"]
+  :global(.tutor-word-actions)
+  > :is(:global(.word-collection-action), [data-word-action="translate"], [data-word-action="card"], [data-word-action="secondary"], :global(.word-collection-feedback)) {
+  display: none !important;
+}
+.cardSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cardSkeleton > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.cardSkeleton i {
+  display: block;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 7%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 15%, transparent) 50%,
+    color-mix(in srgb, var(--ink) 7%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: cardShimmer 1.1s ease-in-out infinite;
+}
+.cardSkeleton i:first-of-type {
+  width: 55%;
+  height: 13px;
+}
+.cardSkeleton i:last-of-type {
+  width: 78%;
+}
+@keyframes cardShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardSkeleton i {
+    animation: none;
+  }
+}
+
+/* « Expression complète »: part of the glass, parts as pills, clear of the
+   floating close button. */
+.menu.menu[data-style="focus"] :global(.word-expression-context) {
+  gap: 6px;
+  padding: 16px 56px 4px 18px;
+  border-bottom: 0;
+  background: transparent;
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) b {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) > span {
+  margin-top: -3px;
+  font-size: 11.5px;
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) button {
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+  transition: background 140ms ease;
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) + :global(.word-popover-header) {
+  padding-top: 8px !important;
+}
+.menu.menu[data-style="focus"] :global(.word-expression-context) + :global(.word-popover-header) :global(.word-popover-top-bar) {
+  top: 12px;
 }

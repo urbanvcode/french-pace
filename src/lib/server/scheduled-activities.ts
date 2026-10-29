@@ -46,6 +46,7 @@ import { vocabularySeriesSummaries } from "./vocabulary-series";
 import { normalizeWord } from "@/lib/vocabulary";
 import { validateQuizQuality } from "@/lib/quiz-quality";
 import { generateGrammarActivity } from "@/lib/schedule/grammar-activity-workflow";
+import { GRAMMAR_SECTION_SIZE, grammarSectionPlan, grammarSectionsOf } from "@/lib/schedule/grammar-sections";
 import { activityMaxRounds, generateActivityJson } from "@/lib/schedule/activity-generation";
 import { getFrenchInflections } from "@/lib/french-morphology";
 import {
@@ -517,7 +518,12 @@ export async function activityAttemptView(id: string) {
     scheduleId: attempt.scheduleId,
     activityId: attempt.activityId,
     activity: JSON.parse(attempt.activityJson) as Activity,
-    status: attempt.status,
+    // A dead job reports what its failure would have left, so nothing waits on it.
+    status: isAbandonedAttempt(attempt)
+      ? attempt.status === "evaluating"
+        ? "in_progress"
+        : "failed"
+      : attempt.status,
     provider: attempt.provider,
     exercise: publicExercise,
     responses: JSON.parse(attempt.responseJson) as Record<string, string>,
@@ -541,7 +547,12 @@ export async function activityHistory(scheduleId: string, activityId: string) {
   });
   return attempts.map((a) => ({
     id: a.id,
-    status: a.status,
+    // A dead job can be retried or deleted like any failed one.
+    status: isAbandonedAttempt(a)
+      ? a.status === "evaluating"
+        ? "in_progress"
+        : "failed"
+      : a.status,
     format: a.format,
     title: a.generatedJson
       ? JSON.parse(a.generatedJson).title
@@ -789,18 +800,21 @@ export async function generateActivityAttempt(
           ),
         })
       : "";
+  // Only versions the learner worked on are steps to build on; a prepared
+  // or abandoned version they never answered is not "part one".
+  const workedVersions = practicedFrom(
+    recent.filter((item) => item.status === "completed" || (item.responseJson && item.responseJson !== "{}")),
+  );
+  const grammarPlan = grammarSectionPlan(
+    activityForPrompt,
+    workedVersions.length,
+    workedVersions[0] ? grammarSectionsOf(workedVersions[0].exercise) : [],
+  );
   const sourcedPrompt =
     prompt +
     threadPrompt +
     ladderPrompt +
-    // Only versions the learner worked on are steps to build on; a prepared
-    // or abandoned version they never answered is not "part one".
-    depthLadderGuidance(
-      activityForPrompt,
-      practicedFrom(
-        recent.filter((item) => item.status === "completed" || (item.responseJson && item.responseJson !== "{}")),
-      ),
-    ) +
+    depthLadderGuidance(activityForPrompt, workedVersions) +
     (sameDayExercises.length
       ? `
 DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.stringify(sameDayExercises.slice(0, 4).map(compactRecentExercise))}. Les mots et notions du jour peuvent revenir, mais jamais dans le même exercice : n’utilise pas le même format sur le même ensemble de mots (par exemple une nouvelle association terme-définition des mêmes mots), ni les mêmes définitions ou phrases. Choisis un autre format ou une autre situation.`
@@ -820,7 +834,8 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
   });
   try {
     const activity: Activity = JSON.parse(attempt.activityJson);
-    const grammarDeadline = AbortSignal.timeout(120000);
+    // Grammar parts are written side by side, but the AI queue limits how many run at once.
+    const grammarDeadline = AbortSignal.timeout(Math.max(120000, 75000 * grammarPlan.length));
     // Defects found by earlier listening reviews of this attempt, so later
     // reviews re-check them instead of starting over on each repaired draft.
     const reviewHistory: string[] = [];
@@ -942,7 +957,11 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
           "Cet exercice répète une pratique récente. Créez une nouvelle situation avec des consignes ou phrases différentes.",
         );
       if (exercise.format === "interactive") {
-        const floor = interactiveQuestionFloor(activity.minutes);
+        // The grammar workflow (the only editorially reviewed path) sizes the
+        // activity through its parts; each part has a fixed number of questions.
+        const floor = editorialReviewed
+          ? grammarPlan.reduce((total, kind) => total + GRAMMAR_SECTION_SIZE[kind], 0)
+          : interactiveQuestionFloor(activity.minutes);
         if (exercise.questions.length < floor)
           throw new Error(
             `L’activité ne contient que ${exercise.questions.length} questions pour ${activity.minutes} minutes. Conserve les questions valides et ajoute-en pour atteindre au moins ${floor} questions, dans des formats variés sur les mêmes mots ou notions. Mets à jour la consigne pour qu’elle décrive uniquement les questions présentes.`,
@@ -1042,6 +1061,10 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
               }
             },
             (value) => validateFreshExercise(value, true),
+            {
+              plan: grammarPlan,
+              previous: [...ownPracticed.map((item) => item.exercise), ...sameDayExercises],
+            },
           )
       : await generateActivityJson(
           sourcedPrompt,
