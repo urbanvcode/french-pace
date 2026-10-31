@@ -65,8 +65,8 @@ export type DashboardSummary = {
   dueWords: number;
   savedWords: number;
   grammarLessons: number;
-  completedThisWeek: number;
-  weeklyActivityTypes: Array<{
+  completedTotal: number;
+  activityTotals: Array<{
     kind: "activity" | "conversation" | "writing" | "speaking";
     label: string;
     count: number;
@@ -121,14 +121,13 @@ export async function getDashboardSummary(
 ): Promise<DashboardSummary> {
   // Align the plan preview with the date key used by Planifier.
   const todayKey = localDate(now);
-  const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   // Conversation turns are grouped in their conversation or lesson history;
   // they should not appear as separate activities in the global dashboard feed.
   const speakingActivityWhere = {
     kind: { notIn: ["conversation", ...NON_PRACTICE_SPEAKING_KINDS] },
   };
   const scheduled = await db.scheduledActivityAttempt.findMany({
-    where: { completedAt: { gte: since, lte: now } },
+    where: { completedAt: { lte: now } },
     select: { practiceSessionId: true, submissionId: true },
   });
   // A guided activity can also save a practice session or a production.
@@ -148,7 +147,7 @@ export async function getDashboardSummary(
     activeConversations,
     today,
     scheduleActivityCount,
-    weekCounts,
+    totalCounts,
     revisions,
     conversations,
     quizzes,
@@ -204,24 +203,24 @@ export async function getDashboardSummary(
         where: {
           reference: revisionReference,
           status: "completed",
-          completedAt: { gte: since, lte: now },
+          completedAt: { lte: now },
           id: { notIn: practiceIds },
         },
       }),
       db.dailyConversationAttempt.count({
-        where: { completedAt: { gte: since, lte: now } },
+        where: { completedAt: { lte: now } },
       }),
-      db.quizAttempt.count({ where: { createdAt: { gte: since, lte: now } } }),
+      db.quizAttempt.count({ where: { createdAt: { lte: now } } }),
       db.writingSubmission.count({
         where: {
-          submittedAt: { gte: since, lte: now },
+          submittedAt: { lte: now },
           id: { notIn: submissionIds },
         },
       }),
       db.speakingSubmission.count({
         where: {
           ...speakingActivityWhere,
-          submittedAt: { gte: since, lte: now },
+          submittedAt: { lte: now },
           id: { notIn: submissionIds },
         },
       }),
@@ -231,7 +230,7 @@ export async function getDashboardSummary(
           grammarExerciseSetId: { not: null },
           OR: [{ reference: null }, { reference: { not: revisionReference } }],
           status: "completed",
-          completedAt: { gte: since, lte: now },
+          completedAt: { lte: now },
           id: { notIn: practiceIds },
         },
       }),
@@ -506,16 +505,17 @@ export async function getDashboardSummary(
     dueWords,
     savedWords,
     grammarLessons,
-    completedThisWeek: weekCounts.reduce((sum, count) => sum + count, 0),
-    weeklyActivityTypes: [
+    completedTotal: totalCounts.reduce((sum, count) => sum + count, 0),
+    activityTotals: [
       {
         kind: "activity",
         label: "Activités & révisions",
-        count: weekCounts[0] + weekCounts[2] + weekCounts[5] + weekCounts[6],
+        count:
+          totalCounts[0] + totalCounts[2] + totalCounts[5] + totalCounts[6],
       },
-      { kind: "conversation", label: "Conversations", count: weekCounts[1] },
-      { kind: "writing", label: "Écrits", count: weekCounts[3] },
-      { kind: "speaking", label: "Oral", count: weekCounts[4] },
+      { kind: "conversation", label: "Conversations", count: totalCounts[1] },
+      { kind: "writing", label: "Écrits", count: totalCounts[3] },
+      { kind: "speaking", label: "Oral", count: totalCounts[4] },
     ],
     resumable: resumable.slice(0, 4),
     plan,

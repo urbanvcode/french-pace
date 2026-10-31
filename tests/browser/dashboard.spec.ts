@@ -1,5 +1,125 @@
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
+import { localDate } from "../../src/lib/schedule/planner";
+
+async function installDashboardPlan() {
+  const dateKey = localDate(new Date());
+  await db.studySchedule.create({
+    data: {
+      title: "Dashboard browser fixture",
+      track: "learning",
+      currentLevel: "B1",
+      targetLevel: "B2",
+      planMode: "pace",
+      hoursPerDay: 1,
+      startDate: dateKey,
+      endDate: dateKey,
+      profileJson: "{}",
+      summaryJson: "{}",
+      active: true,
+      days: {
+        create: {
+          dateKey,
+          weekNumber: 1,
+          dayLabel: "Séance",
+          totalMinutes: 20,
+          activitiesJson: JSON.stringify(
+            [0, 1].map((i) => ({
+              id: `dashboard-fixture-${i}`,
+              skill: "grammar",
+              title: `Révision ${i + 1}`,
+              minutes: 10,
+              cefrLevel: "B1",
+              guidance: "Réviser les temps du passé.",
+              checked: false,
+            })),
+          ),
+        },
+      },
+    },
+  });
+}
+
+test.afterEach(async () => {
+  await db.studySchedule.deleteMany({
+    where: { title: "Dashboard browser fixture" },
+  });
+});
+
+test("dashboard creation offers both studios without navigating away", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const create = page.getByRole("button", {
+    name: "Créer une activité ou une leçon",
+  });
+  await create.hover();
+  await expect(
+    page.getByRole("button", { name: /Une activité Une pratique/ }),
+  ).toBeVisible();
+  expect(await create.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(255, 255, 255)",
+  );
+  await page.getByRole("button", { name: /Une leçon Un support/ }).click();
+  const lesson = page.locator(".lesson-creator");
+  await expect(lesson).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await lesson
+    .getByRole("button", { name: "Expression écrite", exact: true })
+    .click();
+  await expect(lesson).toHaveAttribute("data-skill", "writing");
+  await lesson.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(
+    lesson.getByRole("heading", {
+      name: "À quoi doit ressembler cette séance ?",
+    }),
+  ).toBeVisible();
+  await lesson.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(create).toBeFocused();
+  await create.click();
+  await page.getByRole("button", { name: /Une activité Une pratique/ }).click();
+  const activity = page.getByRole("dialog", {
+    name: "Une activité pour aujourd’hui",
+  });
+  await expect(activity).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await activity.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(create).toBeFocused();
+});
+
+test("word details use spare space without making the mobile card taller", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await installDashboardPlan();
+  // More activities make genuine spare space in the adjacent word feature.
+  const schedule = await db.studySchedule.findFirstOrThrow({
+    where: { title: "Dashboard browser fixture" },
+  });
+  await db.scheduleDay.updateMany({
+    where: { scheduleId: schedule.id },
+    data: {
+      activitiesJson: JSON.stringify(
+        Array.from({ length: 10 }, (_, i) => ({
+          id: `extra-space-${i}`,
+          title: `Révision ${i + 1}`,
+          skill: "grammar",
+          minutes: 10,
+        })),
+      ),
+    },
+  });
+  await page.goto("/");
+  const words = page.getByRole("region", { name: "Le mot du jour" });
+  const extras = words.locator('[class*="wordExtras"]');
+  await expect(extras).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(extras).toBeHidden();
+  await expect(words.locator('[class*="wordExtraSpace"]')).toHaveCSS(
+    "height",
+    "0px",
+  );
+});
 
 test("homepage keeps the programme and review actionable at desktop and mobile sizes", async ({
   page,
@@ -32,13 +152,13 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     // The sidebar animates its margin when crossing the mobile breakpoint.
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    )
-    .toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      )
+      .toBe(true);
     for (const link of await home.getByRole("link").all()) {
       const box = await link.boundingBox();
       if (box) expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
@@ -50,6 +170,7 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
 test("homepage completion preserves the full programme and updates progress", async ({
   page,
 }) => {
+  await installDashboardPlan();
   await page.goto("/");
   const plan = page.getByRole("region", { name: "Programme du jour" });
   const progress = plan.getByRole("progressbar");
@@ -84,6 +205,7 @@ test("homepage completion preserves the full programme and updates progress", as
 test("homepage reports failed saves without changing progress", async ({
   page,
 }) => {
+  await installDashboardPlan();
   await page.goto("/");
   const plan = page.getByRole("region", { name: "Programme du jour" });
   const complete = plan.getByRole("button", { name: /^Terminer :/ }).first();
@@ -145,7 +267,10 @@ test("dashboard presents saved grammar lessons separately and combines activity 
   const planBox = await page
     .getByRole("region", { name: "Programme du jour" })
     .boundingBox();
-  expect(wordBox!.y).toBeLessThan(planBox!.y);
+  expect(Math.abs(wordBox!.y - planBox!.y)).toBeLessThan(2);
+  expect(planBox!.x).toBeLessThan(wordBox!.x);
+  await expect(stats).not.toContainText("7 derniers jours");
+  await expect(stats).toContainText("séances terminées au total");
   const news = page.getByRole("region", { name: "À la une" });
   const images = news.locator("img");
   if (await images.count())

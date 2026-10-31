@@ -2,6 +2,7 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { vocabularyHeadword } from "@/lib/vocabulary-headword";
+import { conjugationEnding } from "@/lib/conjugation-ending";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -2910,12 +2911,28 @@ export default function WordCard({
                               <div
                                 className={`conjugation-form-list ${paradigm.kind === "non_personnel" ? "non-personal" : ""}`}
                               >
-                                {paradigm.forms.map((form, index) => (
-                                  <div key={`${form.pronoun}-${index}`}>
-                                    <span>{form.pronoun}</span>
-                                    <b>{form.form}</b>
-                                  </div>
-                                ))}
+                                {paradigm.forms.map((form, index) => {
+                                  const { stem, ending } = conjugationEnding(
+                                    form.form,
+                                    form.pronoun,
+                                    paradigm.tense,
+                                    paradigm.mood,
+                                    paradigm.kind,
+                                  );
+                                  return (
+                                    <div key={`${form.pronoun}-${index}`}>
+                                      <span>{form.pronoun}</span>
+                                      <b>
+                                        {stem}
+                                        {ending && (
+                                          <strong className="word-conjugation-ending">
+                                            {ending}
+                                          </strong>
+                                        )}
+                                      </b>
+                                    </div>
+                                  );
+                                })}
                               </div>
                               {paradigm.note && (
                                 <p className="conjugation-note">

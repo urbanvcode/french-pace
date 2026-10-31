@@ -611,21 +611,21 @@
   min-height: 44px;
   margin: 10px 0 0;
   border-radius: 999px;
-  background: var(--ink) !important;
-  color: var(--paper) !important;
+  background: #202124 !important;
+  color: #fff !important;
   box-shadow: 0 6px 16px #0000002e;
 }
 .menu.menu[data-style="focus"]
   :global(.tutor-word-actions)
   > :global(.word-collection-action):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--ink) 86%, var(--paper)) !important;
-  color: var(--paper) !important;
+  background: #35363a !important;
+  color: #fff !important;
 }
 .menu.menu[data-style="focus"]
   :global(.tutor-word-actions)
   > :global(.word-collection-action)
   > svg {
-  color: var(--paper) !important;
+  color: #fff !important;
 }
 .menu.menu[data-style="focus"] :global(.word-collection-action-detail) {
   display: none;

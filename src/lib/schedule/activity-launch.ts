@@ -5,7 +5,9 @@ import { studentActivityCopy } from "./student-copy";
 export function supportsScheduledPractice(activity: Activity) {
   return ["grammar", "vocabulary"].includes(activity.skill) ||
     (activity.skill === "listening" && !["simulation", "exam"].includes(activity.category || "") && !activity.lessonDraft?.examFormat && activity.lessonDraft?.listeningScope !== "full") ||
-    (activity.skill === "reading" && activity.category === "reading");
+    (activity.skill === "reading" && activity.category === "reading") ||
+    // Écrit tasks open in Activités; full exam simulations stay in Examens.
+    (activity.skill === "writing" && !["simulation", "exam"].includes(activity.category || "") && !activity.lessonDraft?.examFormat);
 }
 export function scheduledActivityLink(activity: Activity, scheduleId?: string) {
   if (!scheduleId || !supportsScheduledPractice(activity))

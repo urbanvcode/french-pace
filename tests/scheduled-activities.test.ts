@@ -38,11 +38,10 @@ test("schedule launch carries identity, preserves other skills and detects recal
   );
   assert.equal(scheduledActivityLink({ ...mission, skill: "reading", category: "input" }, "schedule-1"), null);
   assert.match(scheduledActivityLink({ ...mission, skill: "listening" }, "schedule-1")!, /tab=activities/);
-  for (const skill of ["speaking", "writing"])
-    assert.equal(
-      scheduledActivityLink({ ...mission, skill }, "schedule-1"),
-      null,
-    );
+  assert.equal(scheduledActivityLink({ ...mission, skill: "speaking" }, "schedule-1"), null);
+  // Écrit tasks open in Activités; exam simulations stay in Examens.
+  assert.match(scheduledActivityLink({ ...mission, skill: "writing", category: "writing" }, "schedule-1")!, /tab=activities/);
+  assert.equal(scheduledActivityLink({ ...mission, skill: "writing", category: "simulation" }, "schedule-1"), null);
   assert.equal(activityNeedsRecall(mission), true);
   assert.equal(
     activityTopicKey(mission),

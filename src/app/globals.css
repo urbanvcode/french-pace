@@ -39513,7 +39513,6 @@ html[data-theme="dark"] .agenda-session-badge {
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme="dark"] .revision-heading-stats > span,
 html[data-theme="dark"] .revision-resume-icon,
 html[data-theme="dark"] .revision-question-main,
 html[data-theme="dark"] .revision-quiz-aside,

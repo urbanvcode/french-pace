@@ -346,8 +346,14 @@
   margin-left: auto;
   flex-shrink: 0;
 }
-.customIcon { justify-content: center; min-width: 24px; min-height: 24px; }
-.tableScroll .customRow { background: color-mix(in srgb, var(--ink) 2%, var(--paper)); }
+.customIcon {
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+.tableScroll .customRow {
+  background: color-mix(in srgb, var(--ink) 2%, var(--paper));
+}
 .cardTop {
   display: flex;
   align-items: center;
@@ -758,4 +764,344 @@
   font-size: 11px;
   line-height: 1.4;
   margin-top: 8px;
+}
+
+/* Library composition: labelled navigation, a quiet toolbar, compact shelves. */
+.collection {
+  gap: 24px;
+}
+.collection .heading {
+  padding: 8px 3px 0;
+  gap: 18px;
+}
+.collection .heading h2 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+.collection .heading p {
+  font-size: 12px;
+}
+.headingActions {
+  gap: 12px;
+}
+.total {
+  display: none;
+}
+.createAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #fff !important;
+  background: #29292e;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.createAction:hover {
+  background: #45454c;
+  color: #fff !important;
+}
+.library {
+  min-width: 0;
+}
+.rangeOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rangeOptions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  text-align: left;
+  color: var(--muted);
+  background: none;
+  font-size: 11px;
+  transition: background 180ms;
+}
+.rangeOptions button b {
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+.rangeOptions button[aria-pressed="true"] {
+  color: #fff;
+  background: #303035;
+  box-shadow: none;
+  border-color: transparent;
+}
+.rangeOptions button:hover {
+  background: var(--practice-tile);
+}
+.rangeOptions button[aria-pressed="true"]:hover {
+  background: #45454b;
+  color: #fff;
+}
+:global(html[data-theme="dark"])
+  .collection
+  .rangeOptions
+  button[aria-pressed="true"] {
+  background: #414149 !important;
+  color: #fff !important;
+}
+.workspace {
+  display: grid;
+  gap: 19px;
+  min-width: 0;
+}
+.collection .toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 15px;
+  background: var(--practice-tile);
+  border-radius: 22px;
+}
+.search {
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  height: 40px;
+}
+.search input {
+  font-size: 11px;
+}
+.skillOptions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.skillOptions .icon {
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+.skillOptions .icon svg {
+  width: 14px;
+}
+.skillOptions .icon[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: none;
+}
+.skillOptions .icon[aria-pressed="true"] svg {
+  color: var(--control-color);
+}
+.toolbarEnd {
+  margin: 0;
+  gap: 5px;
+}
+.toolbarEnd .icon {
+  width: 33px;
+  height: 33px;
+  border: 0;
+  border-radius: 9px;
+}
+.toolbarEnd .iconGroup {
+  padding: 2px;
+  gap: 2px;
+}
+.collection .advanced {
+  border-radius: 18px;
+  padding: 18px;
+  background: var(--practice-tile);
+}
+.resultsHeading {
+  font-size: 10px;
+  padding-inline: 3px;
+}
+.selection {
+  font-weight: 500;
+}
+.selectionDot {
+  display: none;
+}
+.collection .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  gap: 14px;
+}
+.collection .activityCard {
+  height: auto;
+  min-height: 290px;
+  padding: 21px;
+  border-radius: 22px;
+  background: var(--practice-tile);
+  box-shadow: 0 5px 20px #00000003;
+}
+.collection .activityCard:hover {
+  background: var(--paper);
+  box-shadow: 0 12px 30px #00000008;
+}
+.cardTop {
+  margin-bottom: 18px;
+  gap: 9px;
+}
+.skillMark {
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--skill) 8%, var(--paper));
+}
+.skillMark svg {
+  width: 19px;
+}
+.cardCategory > span {
+  font-size: 10px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.cardCategory small {
+  font-size: 9px;
+}
+.cardTop .status {
+  font-size: 8px;
+  padding: 4px 6px;
+  border-radius: 999px;
+}
+.collection .activityCard h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+.cardMission {
+  margin-bottom: 18px;
+  flex: 0 0 auto;
+}
+.cardMission > span {
+  display: none;
+}
+.summary {
+  font-size: 11px;
+  color: var(--muted);
+  -webkit-line-clamp: 2;
+}
+.cardContext {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 9px;
+}
+.cardFacts {
+  border: 0;
+  padding: 13px 0 10px;
+}
+.cardMeta {
+  font-size: 9px;
+}
+.cardMeta svg {
+  width: 12px;
+}
+.activityDates {
+  font-size: 8px;
+  margin-top: 5px;
+}
+.cardFooter {
+  padding-top: 12px;
+}
+.stage {
+  font-size: 9px;
+}
+.rowActions {
+  gap: 5px;
+}
+.rowActions .icon {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+}
+.collection .rowActions .play {
+  background: #303035;
+  border-color: transparent;
+  color: #fff;
+}
+.collection .rowActions .play:hover {
+  background: #49494e;
+  color: #fff;
+}
+.collection .tableScroll {
+  border-radius: 20px;
+  background: var(--practice-tile);
+}
+.collection table th {
+  background: transparent;
+  color: var(--muted);
+  font-size: 9px;
+}
+.collection table td {
+  font-size: 10px;
+}
+.collection :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -3px;
+}
+@media (max-width: 1100px) {
+  .rangeOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .rangeOptions button {
+    width: auto;
+    gap: 8px;
+    font-size: 10px;
+    padding: 8px 11px;
+    min-height: 38px;
+  }
+}
+@media (max-width: 650px) {
+  .collection .heading {
+    align-items: flex-start;
+  }
+  .collection .heading h2 {
+    font-size: 24px;
+  }
+  .collection .heading p {
+    font-size: 11px;
+  }
+  .collection .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .toolbarEnd {
+    grid-row: 3;
+    justify-content: space-between;
+  }
+  .skillOptions .icon {
+    padding-inline: 8px;
+  }
+  .rangeOptions button {
+    flex: 0 0 auto;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .collection .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collection .activityCard {
+    min-height: 270px;
+    padding: 20px;
+  }
+  .createAction {
+    font-size: 10px;
+    padding: 11px 14px;
+  }
 }

@@ -56,6 +56,7 @@ import {
   Trash2,
   XCircle,
   Headphones,
+  PenLine,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
@@ -851,6 +852,8 @@ export default function ScheduledActivities({
                 <SpellCheck size={22} />
               ) : a.skill === "listening" ? (<Headphones size={22} />) : a.skill === "reading" ? (
                 <BookOpenText size={22} />
+              ) : a.skill === "writing" ? (
+                <PenLine size={22} />
               ) : (
                 <Languages size={22} />
               )}{" "}
@@ -858,7 +861,9 @@ export default function ScheduledActivities({
                 ? "Grammaire"
                 : a.skill === "listening" ? "Écoute" : a.skill === "reading"
                   ? "Lecture"
-                  : "Vocabulaire"}{" "}
+                  : a.skill === "writing"
+                    ? "Écriture"
+                    : "Vocabulaire"}{" "}
               · {a.cefrLevel} · {formatMinutes(a.minutes)}
               {!attempt?.writingPrompt && !showQuizResults && (
                 <ChevronDown aria-hidden="true" size={16} className={expandedBriefId === a.id ? s.briefChevronOpen : undefined} />
@@ -1160,8 +1165,11 @@ export default function ScheduledActivities({
         <WritingEditor
           key={attempt.id}
           embedded
-          assistanceHidden={!helpVisible}
-          activityBrief={brief}
+          // An écrit task shows its own consigne, documents and writing help.
+          examTask={a.skill === "writing"}
+          documents={exercise?.format === "writing" ? exercise.documents : undefined}
+          assistanceHidden={a.skill !== "writing" && !helpVisible}
+          activityBrief={a.skill === "writing" ? undefined : brief}
           suggestionContext={{ title: a.title, instructions: [a.guidance, a.objective].filter(Boolean).join("\n"), focusItems: a.focusItems }}
           prompts={[attempt.writingPrompt]}
           initialId={attempt.writingPrompt.id}

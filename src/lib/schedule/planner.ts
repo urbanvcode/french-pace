@@ -16,6 +16,8 @@ export type Activity = {
   listeningQuestionMode?: "mcq" | "mixed";
   listeningType?: import("./listening-content").ListeningExercise["listeningType"];
   readingPassageCount?: 1 | 2;
+  /** The écrit format of a writing activity (TCF task, TEF section…). */
+  writingTask?: import("./writing-task").WritingTask;
   id: string;
   objective?: string;
   conceptId?: string;

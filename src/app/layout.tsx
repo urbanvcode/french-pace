@@ -10,6 +10,7 @@ import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
 import appPackage from "../../package.json";
+import chrome from "@/components/ShellChrome.module.css";
 import "./globals.css";
 import "./flashcards/revision.css";
 export const metadata: Metadata = {
@@ -35,21 +36,32 @@ export default function RootLayout({
         <GlobalAudioControl />
         <LessonCreator />
         <main className="main">
-          <header className="topbar">
-            <span>Apprendre avec intention.</span>
+          <header className={`topbar ${chrome.topbar}`}>
+            <div className={chrome.identity}>
+              <span>
+                L’atelier<span aria-hidden="true">.</span>
+              </span>
+              <small>Français, à votre rythme.</small>
+            </div>
             <SpotlightSearch />
-            <span className="row small">
-              <span className="flag">FR</span> Français · A1–C2
+            <span className={chrome.language}>
+              <span>FR</span> A1–C2
             </span>
           </header>
           <div className="page">{children}</div>
-          <footer className="footer">
-            <span>
-              FrenchPrep · Entraînement indépendant au TCF et au TEF Canada. Les
-              estimations ne sont pas des résultats officiels.
+          <footer className={`footer ${chrome.footer}`}>
+            <div className={chrome.signature}>
+              <b>
+                FrenchPrep<span aria-hidden="true">.</span>
+              </b>
+              <span>Un peu de français, chaque jour.</span>
+            </div>
+            <span className={chrome.disclaimer}>
+              Entraînement indépendant au TCF et au TEF Canada. Les estimations
+              ne sont pas des résultats officiels.
             </span>
             <span
-              className="footer-version"
+              className={`footer-version ${chrome.version}`}
               aria-label={`Version ${appPackage.version.replace("+", ".")}`}
             >
               v{appPackage.version.replace("+", ".")}

@@ -33,7 +33,9 @@ export default function StoryPassage({
         </span>
         <div className={s.heading}>
           <span className={s.eyebrow}>Le récit · lisez avant de répondre</span>
-          <h3>{story.title || "Le récit"}</h3>
+          <h3>
+            <InteractiveText text={story.title || "Le récit"} contextText={story.text} />
+          </h3>
           <span className={s.meta}>{minutes} min de lecture</span>
         </div>
         <div className={s.actions}>
@@ -70,7 +72,12 @@ export default function StoryPassage({
               >
                 <header className={s.documentHeader}>
                   <Icon size={16} aria-hidden="true" />
-                  <span>{document.title || (document.kind === "message" ? "Message" : "Document")}</span>
+                  <span>
+                    <InteractiveText
+                      text={document.title || (document.kind === "message" ? "Message" : "Document")}
+                      contextText={document.text}
+                    />
+                  </span>
                 </header>
                 {document.kind === "message" && (document.from || document.to) && (
                   <div className={s.messageMeta}>

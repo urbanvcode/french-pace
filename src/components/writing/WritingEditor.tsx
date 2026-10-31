@@ -67,6 +67,8 @@ export default function WritingEditor({
   activityBrief,
   suggestionContext,
   initialEvaluation = false,
+  examTask = false,
+  documents,
 }: {
   prompts: WritingPrompt[];
   initialId: string;
@@ -79,6 +81,9 @@ export default function WritingEditor({
   suggestionContext?: WritingActivityContext;
   activityBrief?: import("react").ReactNode;
   initialEvaluation?: boolean;
+  /** An écrit activity: studio help and the full writing rubric. */
+  examTask?: boolean;
+  documents?: import("@/lib/writing/documents").WritingDocument[];
 }) {
   const task = prompts.find((item) => item.id === initialId)!;
   const { provider, ready } = useAIProvider(),
@@ -429,6 +434,8 @@ export default function WritingEditor({
             {(!assistanceHidden || activityBrief) && (
               <WritingAssistance
                 activityMode={embedded}
+                examTask={examTask}
+                documents={documents}
                 briefContent={activityBrief}
                 hideHelp={assistanceHidden}
                 task={task}
@@ -592,7 +599,9 @@ export default function WritingEditor({
                       ? "Évaluation en cours…"
                       : manualResponse
                         ? "Valider l’évaluation"
-                        : "Évaluer l’activité"}
+                        : examTask
+                          ? "Évaluer mon texte"
+                          : "Évaluer l’activité"}
                     <ArrowRight size={17} />
                   </button>
                 ) : (
@@ -645,7 +654,7 @@ export default function WritingEditor({
                 reste enregistré séparément.
               </p>
             )}
-            {embedded ? (
+            {embedded && !examTask ? (
               <ActivityWritingEvaluation
                 result={result}
                 sourceText={current.userText}

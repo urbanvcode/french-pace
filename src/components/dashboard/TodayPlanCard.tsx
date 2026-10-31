@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, CalendarCheck } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import type { HomePlanPreview } from "@/lib/dashboard-summary";
@@ -71,14 +71,27 @@ export default function TodayPlanCard({
     <section className={`home-panel ${s.plan}`} aria-label="Programme du jour">
       <div className="home-section-heading">
         <div>
-          <span className="eyebrow">AUJOURD’HUI, À VOTRE RYTHME</span>
+          <span className={s.kicker}>VOTRE SÉANCE · AUJOURD’HUI</span>
           <h2>
             {plan.state === "complete"
               ? "Programme du jour terminé"
               : "Votre programme du jour"}
           </h2>
         </div>
-        <CalendarCheck size={18} />
+        <div
+          className={s.completionRing}
+          style={
+            {
+              "--completion": `${plan.activities.length ? (checkedCount / plan.activities.length) * 100 : 0}%`,
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          <span>
+            {checkedCount}
+            <small>/{plan.activities.length}</small>
+          </span>
+        </div>
       </div>
       {plan.activities.length > 0 ? (
         <>

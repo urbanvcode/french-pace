@@ -92,7 +92,7 @@ test("custom activities can be deleted from cards and lists, while planned activ
   expect(deleted).toBe(2);
 });
 
-test("on-demand popup offers the four current skills and opens today's chosen practice", async ({
+test("on-demand popup offers the five current skills and opens today's chosen practice", async ({
   page,
 }) => {
   await page.route("**/api/providers", (route) =>
@@ -196,12 +196,19 @@ test("on-demand popup offers the four current skills and opens today's chosen pr
     dialog
       .getByRole("group", { name: "Compétence", exact: true })
       .getByRole("button"),
-  ).toHaveCount(4);
-  await expect(
-    dialog.getByRole("button", { name: "Créer et commencer" }),
-  ).toBeEnabled();
+  ).toHaveCount(5);
+  // Écriture offers every écrit format; task 3 says it comes with documents.
+  await dialog.getByRole("button", { name: /^Écriture/ }).click();
+  const writingTypes = dialog.getByRole("group", { name: "Type d’écrit" });
+  await writingTypes.getByRole("button", { name: /Tâche 3/ }).click();
+  await expect(writingTypes.getByRole("button", { name: /Tâche 3/ })).toContainText("2 documents à lire");
+  await writingTypes.getByRole("button", { name: "TEF Canada", exact: true }).click();
+  await expect(writingTypes.getByRole("button", { name: /Section A/ })).toHaveAttribute("aria-pressed", "true");
+  await writingTypes.getByRole("button", { name: "TCF Canada", exact: true }).click();
+  await writingTypes.getByRole("button", { name: /Tâche 3/ }).click();
+  await page.screenshot({ path: test.info().outputPath("on-demand-writing.png"), fullPage: true });
   await dialog
-    .getByRole("button", { name: /Lecture Lire et comprendre/ })
+    .getByRole("button", { name: /^Lecture/ })
     .click();
   await expect(
     dialog.getByRole("button", { name: /Deux textes et quiz/ }),
@@ -210,6 +217,7 @@ test("on-demand popup offers the four current skills and opens today's chosen pr
   await expect(
     dialog.getByRole("button", { name: /Un texte et quiz/ }),
   ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
   await dialog.getByLabel("Sujet ou notion").fill("Mobilité et environnement");
   await dialog.getByRole("button", { name: "B2", exact: true }).click();
   await dialog.getByRole("button", { name: "20 min", exact: true }).click();
@@ -300,8 +308,9 @@ test("listening generator offers solo news, explanation and argument without for
       modes.getByRole("button", { name: new RegExp(label) }),
     ).toHaveAttribute("aria-pressed", "true");
   }
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(dialog.getByLabel("Sujet ou notion")).toHaveValue("");
-  await expect(dialog.getByText(/Un seul locuteur/)).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Vos choix de l’étape 1" })).toContainText("Point de vue argumenté");
   await dialog.screenshot({
     path: test.info().outputPath("solo-listening-generator.png"),
   });

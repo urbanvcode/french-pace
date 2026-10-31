@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, Sparkles, Volume2, LoaderCircle } from "lucide-react";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
 import QuotedText from "@/components/ui/QuotedText";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import s from "./Dashboard.module.css";
 const WordCard = dynamic(() => import("@/components/vocabulary/WordCard"), {
@@ -99,6 +100,48 @@ export default function DailyWordSpotlight({
               {audioError}
             </p>
           )}
+          <div className={s.wordExtraSpace}>
+            <div
+              className={s.wordExtras}
+              data-has-relations={
+                !!(
+                  featured.details?.synonyms.length ||
+                  featured.details?.antonyms.length
+                )
+              }
+            >
+              {featured.details?.examples[1] && (
+                <div className={s.extraExample}>
+                  <span>UN AUTRE CONTEXTE</span>
+                  <p>
+                    <QuotedText text={featured.details.examples[1].french} />
+                  </p>
+                  <small>{featured.details.examples[1].english}</small>
+                </div>
+              )}
+              <div className={s.wordRelations}>
+                {(["synonyms", "antonyms"] as const).map((kind) => {
+                  const relations = featured.details?.[kind]?.slice(0, 2);
+                  return relations?.length ? (
+                    <div key={kind}>
+                      <span>
+                        {kind === "synonyms" ? "SENS PROCHES" : "SENS OPPOSÉS"}
+                      </span>
+                      <div>
+                        {relations.map((relation) => (
+                          <InteractiveText
+                            key={relation.form}
+                            text={relation.form}
+                            contextText={definition || featured.french}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+            </div>
+          </div>
           {others.length > 0 && (
             <div className={s.moreWords}>
               <span>Et si vous retrouviez aussi…</span>

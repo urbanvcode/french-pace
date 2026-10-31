@@ -9,15 +9,30 @@ const planTitle = `Wizard plan ${Date.now()}`;
 async function seedPlan() {
   const today = localDate();
   const config = {
-    track: "exam" as const, examType: "tcf", currentLevel: "B1", targetLevel: "B2",
-    hoursPerDay: 1, startDate: addDays(today, -1), totalDays: 10, selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+    track: "exam" as const,
+    examType: "tcf",
+    currentLevel: "B1",
+    targetLevel: "B2",
+    hoursPerDay: 1,
+    startDate: addDays(today, -1),
+    totalDays: 10,
+    selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
   };
   await db.studySchedule.updateMany({ data: { active: false } });
   await db.studySchedule.create({
     data: {
-      title: planTitle, track: "exam", examType: "tcf", currentLevel: "B1", targetLevel: "B2",
-      hoursPerDay: 1, startDate: config.startDate, endDate: addDays(today, 9), planMode: "pace",
-      profileJson: JSON.stringify({ ...config, version: 4 }), summaryJson: "{}", active: true,
+      title: planTitle,
+      track: "exam",
+      examType: "tcf",
+      currentLevel: "B1",
+      targetLevel: "B2",
+      hoursPerDay: 1,
+      startDate: config.startDate,
+      endDate: addDays(today, 9),
+      planMode: "pace",
+      profileJson: JSON.stringify({ ...config, version: 4 }),
+      summaryJson: "{}",
+      active: true,
       days: { create: generateFullCurriculum(config) },
     },
   });
@@ -36,7 +51,9 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeFocused();
-  expect(await dialog.evaluate(el => getComputedStyle(el).outlineStyle)).toBe("none");
+  expect(await dialog.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
+    "none",
+  );
   for (const [skill, title] of [
     ["listening", "Compréhension orale"],
     ["reading", "Compréhension écrite"],
@@ -54,7 +71,10 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
         .getByRole("navigation", { name: "Étapes de création" })
         .getByRole("button", { name: /Contenu/ }),
     ).toHaveAttribute("aria-current", "step");
-    await dialog.getByRole("button", { name: /ÉTAPE 1 Format/ }).click();
+    await dialog
+      .getByRole("navigation", { name: "Étapes de création" })
+      .getByRole("button", { name: "Format", exact: true })
+      .click();
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));

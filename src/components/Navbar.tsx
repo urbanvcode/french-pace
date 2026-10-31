@@ -28,25 +28,16 @@ import {
 import { skillColors } from "@/lib/skill-appearance";
 import "./Navbar.css";
 const navColours: Record<string, string> = {
-  "/": "#8487ad",
-  "/exams": "#b68b58",
-  "/easy-news": "#6b99b2",
-  "/tutor": "#9b7eb4",
   "/daily-french": skillColors["daily-french"],
   "/vocabulary": skillColors.vocabulary,
   "/grammar": skillColors.grammar,
-  "/text-analysis": "#b28c64",
   "/listening": skillColors.listening,
   "/reading": skillColors.reading,
   "/writing": skillColors.writing,
   "/speaking": skillColors.speaking,
-  "/lessons": "#9c89ba",
-  "/flashcards": "#c0829c",
-  "/schedule": "#739aaf",
-  "/settings": "#89919e",
 };
 const navStyle = (href: string) =>
-  ({ "--nav-color": navColours[href] || "#89919e" }) as CSSProperties;
+  ({ "--nav-color": navColours[href] || "var(--nav-muted)" }) as CSSProperties;
 export default function Navbar() {
   const path = usePathname();
   const [darkMode, setDarkMode] = useState(false);
@@ -184,13 +175,21 @@ export default function Navbar() {
         onPointerUp={(event) => {
           const start = edgeGesture.current;
           edgeGesture.current = null;
-          if (start && event.clientX - start.x > 40 &&
-              Math.abs(event.clientY - start.y) < 60) setVisibility(false);
+          if (
+            start &&
+            event.clientX - start.x > 40 &&
+            Math.abs(event.clientY - start.y) < 60
+          )
+            setVisibility(false);
         }}
-        onPointerCancel={() => { edgeGesture.current = null; }}
+        onPointerCancel={() => {
+          edgeGesture.current = null;
+        }}
         onClick={() => setVisibility(false)}
       >
-        <span className="sidebar-edge-grip" aria-hidden="true"><ChevronRight size={13} /></span>
+        <span className="sidebar-edge-grip" aria-hidden="true">
+          <ChevronRight size={13} />
+        </span>
       </button>
       {!hidden && (
         <button
@@ -200,22 +199,24 @@ export default function Navbar() {
           onClick={() => setVisibility(true)}
         />
       )}
-          <button
-            ref={hideButton}
-            type="button"
-            className="sidebar-hide sidebar-edge-close"
-            aria-label="Masquer la barre latérale"
-            title="Masquer la navigation"
-            aria-controls="app-sidebar"
-            hidden={hidden}
-            aria-expanded={!hidden}
-            onClick={() => setVisibility(true)}
-          >
-            <span className="sidebar-edge-grip" aria-hidden="true"><ChevronLeft size={13} /></span>
-          </button>
+      <button
+        ref={hideButton}
+        type="button"
+        className="sidebar-hide sidebar-edge-close"
+        aria-label="Masquer la barre latérale"
+        title="Masquer la navigation"
+        aria-controls="app-sidebar"
+        aria-expanded={!hidden}
+        hidden={hidden}
+        onClick={() => setVisibility(true)}
+      >
+        <span className="sidebar-edge-grip" aria-hidden="true">
+          <ChevronLeft size={13} />
+        </span>
+      </button>
       <aside
         id="app-sidebar"
-        className="sidebar sidebar-modern"
+        className="sidebar sidebar-modern sidebar-glass"
         aria-label="Navigation principale"
         aria-hidden={hidden}
         inert={hidden}
@@ -226,89 +227,51 @@ export default function Navbar() {
               <BookOpen size={23} />
             </span>
             French<span>Prep</span>
-            <i />
+            <i aria-hidden="true" />
           </Link>
-
         </div>
+        <p className="sidebar-caption">Votre atelier de français</p>
 
         <nav aria-label="Parcourir FrenchPrep">
-          <div className="nav-label">AUJOURD’HUI</div>
-          <Link
-            href="/"
-            style={navStyle("/")}
-            aria-current={path === "/" ? "page" : undefined}
-            className={`nav-link ${path === "/" ? "active" : ""}`}
+          <section
+            className="nav-section nav-overview"
+            aria-label="Aujourd’hui"
           >
-            <LayoutDashboard size={19} />
-            <span>Tableau de bord</span>
-            <ChevronRight className="nav-arrow" size={14} />
-          </Link>
-          <Link
-            href="/exams"
-            style={navStyle("/exams")}
-            aria-current={path.startsWith("/exams") ? "page" : undefined}
-            className={`nav-link ${path.startsWith("/exams") ? "active" : ""}`}
-          >
-            <CalendarCheck size={19} />
-            <span>Examens et résultats</span>
-            <ChevronRight className="nav-arrow" size={14} />
-          </Link>
-
-          <div className="nav-label nav-label-section">APPRENDRE</div>
-          {[
-            { href: "/easy-news", name: "Actualités faciles", icon: Newspaper },
-            { href: "/tutor", name: "Tuteur IA", icon: BotMessageSquare },
-            {
-              href: "/daily-french",
-              name: "Daily French",
-              icon: MessageCircleMore,
-            },
-            { href: "/vocabulary", name: "Vocabulaire", icon: Languages },
-            { href: "/grammar", name: "Grammaire", icon: SpellCheck },
-            {
-              href: "/text-analysis",
-              name: "Analyse de texte",
-              icon: ScanText,
-            },
-          ].map(({ href, name, icon: Icon }) => (
             <Link
-              key={href}
-              href={href}
-              style={navStyle(href)}
-              aria-current={
-                path === href || path.startsWith(`${href}/`)
-                  ? "page"
-                  : undefined
-              }
-              className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
+              href="/"
+              style={navStyle("/")}
+              aria-current={path === "/" ? "page" : undefined}
+              className={`nav-link ${path === "/" ? "active" : ""}`}
             >
-              <Icon size={19} />
-              <span>{name}</span>
+              <LayoutDashboard size={19} />
+              <span>Tableau de bord</span>
               <ChevronRight className="nav-arrow" size={14} />
             </Link>
-          ))}
+          </section>
 
-          <button
-            type="button"
-            className={`nav-link nav-group-toggle ${competenceActive ? "active" : ""}`}
-            aria-expanded={competencesOpen}
-            onClick={() => setCompetencesOpen((open) => !open)}
-          >
-            <BookOpen size={19} />
-            <span>Compétences</span>
-            <ChevronDown
-              className={`nav-group-chevron ${competencesOpen ? "open" : ""}`}
-              size={15}
-            />
-          </button>
-          <div
-            className="nav-competence-reveal"
-            data-open={competencesOpen}
-            aria-hidden={!competencesOpen}
-            inert={!competencesOpen}
-          >
-            <div className="nav-competence-children" aria-label="Compétences">
-              {competenceLinks.map(({ href, name, icon: Icon }) => (
+          <section className="nav-section" aria-label="Apprendre">
+            <div className="nav-label">APPRENDRE</div>
+            <div className="nav-learning-links">
+              {[
+                {
+                  href: "/easy-news",
+                  name: "Actualités faciles",
+                  icon: Newspaper,
+                },
+                { href: "/tutor", name: "Tuteur IA", icon: BotMessageSquare },
+                {
+                  href: "/daily-french",
+                  name: "Daily French",
+                  icon: MessageCircleMore,
+                },
+                { href: "/vocabulary", name: "Vocabulaire", icon: Languages },
+                { href: "/grammar", name: "Grammaire", icon: SpellCheck },
+                {
+                  href: "/text-analysis",
+                  name: "Analyse de texte",
+                  icon: ScanText,
+                },
+              ].map(({ href, name, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
@@ -318,38 +281,89 @@ export default function Navbar() {
                       ? "page"
                       : undefined
                   }
-                  className={`nav-link nav-child ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
+                  className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
                 >
-                  <Icon size={17} />
+                  <Icon size={19} />
                   <span>{name}</span>
-                  <ChevronRight className="nav-arrow" size={13} />
+                  <ChevronRight className="nav-arrow" size={14} />
                 </Link>
               ))}
             </div>
-          </div>
 
-          <div className="nav-label nav-label-section">VOTRE ESPACE</div>
-          {[
-            { href: "/lessons", name: "Mes leçons", icon: Library },
-            { href: "/flashcards", name: "Activités & révision", icon: Layers },
-            { href: "/schedule", name: "Planifier", icon: CalendarCheck },
-          ].map(({ href, name, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              style={navStyle(href)}
-              aria-current={
-                path === href || path.startsWith(`${href}/`)
-                  ? "page"
-                  : undefined
-              }
-              className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
+            <button
+              type="button"
+              className={`nav-link nav-group-toggle ${competenceActive ? "active" : ""}`}
+              aria-expanded={competencesOpen}
+              onClick={() => setCompetencesOpen((open) => !open)}
             >
-              <Icon size={19} />
-              <span>{name}</span>
-              <ChevronRight className="nav-arrow" size={14} />
-            </Link>
-          ))}
+              <BookOpen size={19} />
+              <span>Compétences</span>
+              <ChevronDown
+                className={`nav-group-chevron ${competencesOpen ? "open" : ""}`}
+                size={15}
+              />
+            </button>
+            <div
+              className="nav-competence-reveal"
+              data-open={competencesOpen}
+              aria-hidden={!competencesOpen}
+              inert={!competencesOpen}
+            >
+              <div className="nav-competence-children" aria-label="Compétences">
+                {competenceLinks.map(({ href, name, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    style={navStyle(href)}
+                    aria-current={
+                      path === href || path.startsWith(`${href}/`)
+                        ? "page"
+                        : undefined
+                    }
+                    className={`nav-link nav-child ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
+                  >
+                    <Icon size={17} />
+                    <span>{name}</span>
+                    <ChevronRight className="nav-arrow" size={13} />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section
+            className="nav-section nav-personal"
+            aria-label="Votre espace"
+          >
+            <div className="nav-label">VOTRE ESPACE</div>
+            <div className="nav-personal-links">
+              {[
+                { href: "/lessons", name: "Mes leçons", icon: Library },
+                {
+                  href: "/flashcards",
+                  name: "Activités & révision",
+                  icon: Layers,
+                },
+                { href: "/schedule", name: "Planifier", icon: CalendarCheck },
+              ].map(({ href, name, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  style={navStyle(href)}
+                  aria-current={
+                    path === href || path.startsWith(`${href}/`)
+                      ? "page"
+                      : undefined
+                  }
+                  className={`nav-link ${path === href || path.startsWith(`${href}/`) ? "active" : ""}`}
+                >
+                  <Icon size={19} />
+                  <span>{name}</span>
+                  <ChevronRight className="nav-arrow" size={14} />
+                </Link>
+              ))}
+            </div>
+          </section>
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-theme-control">

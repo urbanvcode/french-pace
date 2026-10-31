@@ -31,6 +31,10 @@ import WritingPlan from "./WritingPlan";
 import WritingExample from "./WritingExample";
 import WritingTranslation from "./WritingTranslation";
 import { parseWritingBrief } from "@/lib/writing/presentation";
+import {
+  splitWritingDocuments,
+  type WritingDocument,
+} from "@/lib/writing/documents";
 import WritingFormulas from "./WritingFormulas";
 import { ACTIVITY_AID_VERSION } from "@/lib/writing/activity-assistance";
 
@@ -125,6 +129,8 @@ export default function WritingAssistance({
   activityMode = false,
   briefContent,
   hideHelp = false,
+  examTask = false,
+  documents,
 }: {
   task: WritingPrompt;
   text: string;
@@ -134,12 +140,16 @@ export default function WritingAssistance({
   activityMode?: boolean;
   briefContent?: import("react").ReactNode;
   hideHelp?: boolean;
+  /** An écrit activity: a full exam-format task with the studio's help. */
+  examTask?: boolean;
+  documents?: WritingDocument[];
 }) {
   const visibleTabs: Tab[] = activityMode && hideHelp ? ["brief"] : tabOrder;
-  const labels: Record<Tab, string> = activityMode
+  const practice = activityMode && !examTask;
+  const labels: Record<Tab, string> = practice
     ? { ...tabLabels, ideas: "Pistes", outline: "Étapes" }
     : tabLabels;
-  const descriptions = activityMode
+  const descriptions = practice
     ? {
         ideas:
           "Des situations et des formulations pour réemployer la notion ciblée.",
@@ -299,12 +309,14 @@ export default function WritingAssistance({
     setCopied(false);
   }
 
+  const split = splitWritingDocuments(task.instructions);
+  const sourceDocuments = documents?.length ? documents : split.documents;
   const {
     scene,
     task: taskText,
     requirements,
     lengthNotes,
-  } = parseWritingBrief(task.instructions);
+  } = parseWritingBrief(split.instructions);
   const englishBrief = task.englishInstructions
     ? formatEnglishInstructions(task.englishInstructions)
     : null;
@@ -344,7 +356,7 @@ export default function WritingAssistance({
               }}
               className={s.tab}
               tooltip={
-                activityMode && key !== "brief"
+                practice && key !== "brief"
                   ? `${labels[key]} · ${descriptions[key]}`
                   : labels[key]
               }
@@ -469,6 +481,34 @@ export default function WritingAssistance({
                 </p>
               </section>
             )}
+            {sourceDocuments.length > 0 && (
+              <section className={s.documents} aria-label="Documents à lire">
+                <span className={s.sectionLabel}>
+                  <InteractiveText
+                    text={sourceDocuments.length > 1 ? "LES DOCUMENTS" : "LE DOCUMENT"}
+                  />
+                </span>
+                {sourceDocuments.map((document, index) => (
+                  <article className={s.documentCard} key={index}>
+                    <header>
+                      <span className={s.documentNumber}>
+                        Document {index + 1}
+                      </span>
+                      {document.title && (
+                        <strong>
+                          <InteractiveText text={document.title} />
+                        </strong>
+                      )}
+                    </header>
+                    {document.text.split(/\n+/).map((paragraph, line) => (
+                      <p lang="fr" key={line}>
+                        <InteractiveText text={paragraph} />
+                      </p>
+                    ))}
+                  </article>
+                ))}
+              </section>
+            )}
             {requirements.length > 0 && (
               <section className={s.requirements}>
                 <header className={s.requirementsHeader}>
@@ -555,7 +595,7 @@ export default function WritingAssistance({
             <header className={s.assistHeading}>
               <div>
                 <span className={s.sectionLabel}>
-                  {activityMode ? "AIDE À LA PRATIQUE" : "AIDE À LA RÉDACTION"}
+                  {practice ? "AIDE À LA PRATIQUE" : "AIDE À LA RÉDACTION"}
                 </span>
                 <h2>
                   <InteractiveText text={labels[tab]} />

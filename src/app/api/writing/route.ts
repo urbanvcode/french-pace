@@ -35,9 +35,12 @@ async function queuedPOST(req: Request) {
     const activityAttempt = await db.scheduledActivityAttempt.findUnique({
       where: { writingPromptId: task.id },
     });
-    const activity = activityAttempt
+    const linked = activityAttempt
       ? JSON.parse(activityAttempt.activityJson)
       : null;
+    // An écrit activity is a real exam-format task: it is corrected with the
+    // full writing rubric, while still completing its activity.
+    const activity = linked?.skill === "writing" ? null : linked;
     const practiceInstructions = activityAttempt?.generatedJson
       ? JSON.parse(activityAttempt.generatedJson).instructions
       : task.instructions;

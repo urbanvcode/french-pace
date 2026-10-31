@@ -6,7 +6,13 @@ import { normalizeWord } from "../../src/lib/vocabulary";
 let seededWordId = "";
 test.beforeAll(async () => {
   const word = await db.vocabularyItem.create({
-    data: { french: "campagne", english: "countryside", partOfSpeech: "nom", saved: true, normalizedKey: normalizeWord("campagne") },
+    data: {
+      french: "campagne",
+      english: "countryside",
+      partOfSpeech: "nom",
+      saved: true,
+      normalizedKey: normalizeWord("campagne"),
+    },
   });
   seededWordId = word.id;
 });
@@ -17,7 +23,10 @@ test.beforeEach(async ({ page }) => {
   );
 });
 test.afterAll(async () => {
-  if (seededWordId) await db.vocabularyItem.delete({ where: { id: seededWordId } }).catch(() => undefined);
+  if (seededWordId)
+    await db.vocabularyItem
+      .delete({ where: { id: seededWordId } })
+      .catch(() => undefined);
 });
 
 test("word-card formats retain selections across families and alternate generated exercises", async ({
@@ -157,7 +166,9 @@ test("repeat practice confirms one phrase and French matching audio never select
   );
   await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
-  await expect(page.locator(".revision-question-main .practice-audio-control")).toHaveCount(1);
+  await expect(
+    page.locator(".revision-question-main .practice-audio-control"),
+  ).toHaveCount(1);
   const confirm = page.getByRole("button", {
     name: "Valider la pratique",
     exact: true,
@@ -217,9 +228,13 @@ test("revision sends the selected format and precise focus to its generator", as
       });
     const body = route.request().postDataJSON();
     if (body.action === "startRevision") generated = body;
-    return route.fulfill({ status: 503, json: { error: "Génération simulée." } });
+    return route.fulfill({
+      status: 503,
+      json: { error: "Génération simulée." },
+    });
   });
   await page.goto("/flashcards?tab=revision");
+  await page.locator(".revision-extra-settings > summary").click();
   const formats = page.getByRole("group", {
     name: "Type de réponse",
     exact: true,
@@ -265,7 +280,9 @@ test("revision sends the selected format and precise focus to its generator", as
   await page
     .getByRole("button", { name: "Générer ma révision avec l’IA", exact: true })
     .click();
-  await expect.poll(() => generated?.practiceFormat).toBe("translation,matching");
+  await expect
+    .poll(() => generated?.practiceFormat)
+    .toBe("translation,matching");
   expect(generated?.focus).toBe("négation avec jamais et plus");
 });
 
@@ -285,7 +302,8 @@ test("revision supports tile removal, typed and matched answers without modifyin
     {
       id: "text",
       responseType: "text",
-      question: "Il faut que nous ____ (prendre) le train de 8h pour arriver à l'heure.",
+      question:
+        "Il faut que nous ____ (prendre) le train de 8h pour arriver à l'heure.",
       expectedAnswer: "prenions",
     },
     {
@@ -386,7 +404,10 @@ test("revision supports tile removal, typed and matched answers without modifyin
   expect(
     await page
       .locator('[class*="columns"]')
-      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length),
+      .evaluate(
+        (element) =>
+          getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      ),
   ).toBe(2);
   await page
     .getByRole("button", { name: "Associer a dog", exact: true })
@@ -436,7 +457,10 @@ test("word practice generates prompts for every interactive format with an exact
         focus: "négation avec jamais et plus",
       },
     });
-    expect(response.ok(), type + ": " + (await response.text()).slice(0, 300)).toBeTruthy();
+    expect(
+      response.ok(),
+      type + ": " + (await response.text()).slice(0, 300),
+    ).toBeTruthy();
     const { prompt } = await response.json();
     expect(prompt).toContain("campagne");
     expect(prompt).toContain("négation avec jamais et plus");

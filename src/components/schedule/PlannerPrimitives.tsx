@@ -69,12 +69,14 @@ export function PlannerDialog({
   title,
   titleIcon,
   wide = false,
+  className = "",
   children,
   onClose,
 }: {
   title: string;
   titleIcon?: React.ReactNode;
   wide?: boolean;
+  className?: string;
   children: React.ReactNode;
   onClose: () => void;
 }) {
@@ -86,7 +88,7 @@ export function PlannerDialog({
   }, []);
   return (
     <dialog
-      className={`pl-dialog ${dialogStyles.frame} ${wide ? dialogStyles.wide : ""}`}
+      className={`pl-dialog ${dialogStyles.frame} ${wide ? dialogStyles.wide : ""} ${className}`}
       ref={ref}
       onCancel={(event) => {
         event.preventDefault();

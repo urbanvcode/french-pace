@@ -1750,3 +1750,34 @@ test("a link to a deleted version opens the activity's current version instead o
   await expect(page.getByRole("heading", { name: "Question 1 sur 3", exact: true })).toBeVisible();
   await expect(page.getByText(/n’existe plus|prisma/i)).toHaveCount(0);
 });
+
+test("an écrit activity opens in Activités with its documents and the full writing help", async ({ page }) => {
+  await setup(page);
+  const writing = { ...activity, skill: "writing", category: "writing", title: "TCF · Tâche 3 · Deux documents", writingTask: { exam: "tcf", task: "task3" } };
+  const documents = [
+    { title: "La colocation", text: "Depuis mon déménagement, je loue un appartement avec deux autres personnes. Nous partageons le loyer et les factures, ce qui réduit les dépenses." },
+    { title: "Vivre seul", text: "Je loue un petit studio depuis six mois. J’apprécie le calme, mais je paie seul le loyer et j’ai dû verser une caution importante." },
+  ];
+  const instructions = "Vous écrivez à un jeune collègue qui hésite entre la colocation et un logement seul. Lisez les deux documents, puis rédigez-lui un message de 120 à 180 mots.";
+  const prompt = {
+    id: "task3-writing", lessonId: null, promptType: "task3", title: "Colocation ou logement seul ?",
+    instructions: `${instructions}\n\nDocument 1 — La colocation\n« ${documents[0].text} »\n\nDocument 2 — Vivre seul\n« ${documents[1].text} »`,
+    englishInstructions: "You are writing to a young colleague.", examType: "tcf", minWords: 120, maxWords: 180,
+    tagsJson: "[]", generated: false, suggestedWords: 150, targetCefr: "B1", createdAt: "2026-10-29T06:00:00Z",
+  };
+  const value = { ...attempt(), activity: writing, exercise: { format: "writing", title: prompt.title, instructions, documents, suggestedWords: 150, hints: [] }, writingPrompt: prompt };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task: { ...task, activity: writing }, resources: null, history: [{ id: value.id, status: "in_progress" }], attempt: value } }));
+  await page.route("**/api/writing/draft**", (route) => route.fulfill({ json: { draft: null } }));
+  await page.route("**/api/writing/history**", (route) => route.fulfill({ json: { items: [], total: 0 } }));
+  await page.route("**/api/writing/assist**", (route) => route.fulfill({ json: { versions: [] } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+  const docs = page.getByRole("region", { name: "Documents à lire" });
+  await expect(docs.getByText("Document 1", { exact: true })).toBeVisible();
+  await expect(docs.getByText("Vivre seul", { exact: true })).toBeVisible();
+  await expect(page.getByText("120–180 mots").first()).toBeVisible();
+  // Studio help, not the grammar-practice variants.
+  for (const name of ["Idées", "Plan", "Exemple", "Formules"])
+    await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Évaluer mon texte" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("ecrit-activity.png"), fullPage: true });
+});

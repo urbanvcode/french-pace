@@ -958,6 +958,14 @@ html body .word-card-modern .conjugation-form-list > div > span {
   font-size: 11px;
   color: var(--muted) !important;
 }
+html body .word-card-modern .conjugation-form-list .word-conjugation-ending {
+  color: var(--violet);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  border-radius: 3px;
+  padding-block: 1px;
+  box-decoration-break: clone;
+}
 html body .word-card-modern .conjugation-mood-tabs button {
   border: 0;
   background: var(--soft) !important;
@@ -1488,7 +1496,10 @@ html body .lexical-modal.word-card-modern {
     inset 0 1px 0 #ffffffb3,
     inset 0 0 0 1px #ffffff40;
 }
-html body .word-card-modern :is(.lexical-tabs, .lexical-content, .lexical-footer) {
+html
+  body
+  .word-card-modern
+  :is(.lexical-tabs, .lexical-content, .lexical-footer) {
   background: color-mix(in srgb, var(--paper) 72%, transparent) !important;
   border-color: color-mix(in srgb, var(--line) 70%, transparent) !important;
 }

@@ -61,6 +61,7 @@ import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import { VOCABULARY_THEMES } from "@/lib/vocabulary-themes";
+import "./PracticeWorkspace.css";
 
 type Mode = "vocabulary" | "grammar" | "mixed" | "flashcards" | "essentials";
 type Topic = {
@@ -858,16 +859,15 @@ export default function RevisionStudio({
     setHistoryPage(1);
   }
 
-  return formatQuotedNodes((
-    <div className="revision-studio">
+  return formatQuotedNodes(
+    <div className="revision-studio practice-workspace">
       <header className="revision-heading">
         <div>
-          <span className="revision-eyebrow">VOTRE ESPACE D’APPRENTISSAGE</span>
-          <h1>Activités & révision</h1>
-          <p>
-            Vos activités quotidiennes et vos séances de révision, réunies au
-            même endroit.
-          </p>
+          <span className="revision-eyebrow">VOTRE ATELIER DE PRATIQUE</span>
+          <h1>
+            Activités <span>& révision</span>
+          </h1>
+          <p>Un peu de pratique. Des acquis qui restent.</p>
         </div>
         <div className="revision-heading-stats">
           <span>
@@ -881,9 +881,14 @@ export default function RevisionStudio({
         </div>
       </header>
 
-      <nav className="revision-tabs" aria-label="Activités et révision">
+      <nav
+        className="revision-tabs practice-destinations"
+        aria-label="Activités et révision"
+      >
         <button
           type="button"
+          aria-label="Activités du jour"
+          aria-pressed={view === "activities"}
           className={view === "activities" ? "active" : ""}
           onClick={() => {
             setView("activities");
@@ -894,6 +899,8 @@ export default function RevisionStudio({
         </button>
         <button
           type="button"
+          aria-label="Révision"
+          aria-pressed={view !== "activities"}
           className={view !== "activities" ? "active" : ""}
           onClick={() => {
             setView(session?.status === "in_progress" ? "quiz" : "setup");
@@ -942,11 +949,11 @@ export default function RevisionStudio({
       )}
 
       {view === "setup" && (
-        <section className="revision-setup panel">
+        <section className="revision-setup panel" data-mode={mode}>
           <div className="revision-section-heading">
             <div>
               <span className="revision-eyebrow">PRÉPARER UNE SÉANCE</span>
-              <h2>Qu’aimeriez-vous réviser ?</h2>
+              <h2>Composez votre séance.</h2>
               <p>
                 Choisissez votre contenu et votre objectif. Vous pourrez faire
                 une pause à tout moment.
@@ -1010,7 +1017,7 @@ export default function RevisionStudio({
           )}
 
           <div className="revision-setup-grid">
-            <section className="revision-setup-block">
+            <section className="revision-setup-block revision-mode-block">
               <div className="revision-step">
                 <span>01</span>
                 <div>
@@ -1044,7 +1051,17 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <span className="revision-radio" />{" "}
+                    <span className="revision-mode-icon">
+                      {option.id === "vocabulary" ? (
+                        <Languages size={19} />
+                      ) : option.id === "grammar" ? (
+                        <GraduationCap size={19} />
+                      ) : option.id === "flashcards" ? (
+                        <BookOpen size={19} />
+                      ) : (
+                        <Grid2X2 size={19} />
+                      )}
+                    </span>{" "}
                     <span>
                       <b>{option.title}</b>
                       <small>{option.description}</small>
@@ -1052,108 +1069,25 @@ export default function RevisionStudio({
                   </button>
                 ))}
               </div>
-              {mode === "flashcards" && series.length > 0 && (
-                <label className="revision-series-choice">
-                  <span>
-                    <b>Utiliser une série créée</b>
-                    <small>
-                      Générez une séance à partir des mots d’un thème choisi.
-                    </small>
-                  </span>
-                  <VisualOptions
-                    label="Utiliser une série créée"
-                    value={selectedSeriesId}
-                    onChange={(nextSeriesId) => {
-                      const nextSeries = series.find(
-                        (item) => item.id === nextSeriesId,
-                      );
-                      setSelectedSeriesId(nextSeriesId);
-                      if (nextSeries && targetValue > nextSeries.wordCount) {
-                        const allowed = (
-                          targetMode === "time" ? [5, 10, 15] : [5, 10, 20]
-                        ).filter((value) => value <= nextSeries.wordCount);
-                        if (allowed.length)
-                          setTargetValue(allowed[allowed.length - 1]);
-                      }
-                      clearManualGeneration();
-                      setError("");
-                    }}
-                    options={[
-                      {
-                        value: "",
-                        label: "Mots à réviser",
-                        icon: <PracticeFormatIcon format="due" />,
-                      },
-                      ...series.map((item) => ({
-                        value: item.id,
-                        label: item.title,
-                        detail: `${item.wordCount} mots`,
-                        icon: <PracticeFormatIcon format="set" />,
-                      })),
-                    ]}
-                  />
-                </label>
-              )}
-              {(mode === "mixed" || mode === "flashcards") &&
-                !selectedSeriesId && (
-                  <label className="revision-toggle-row">
-                    <span>
-                      <b>
-                        {mode === "flashcards"
-                          ? "Inclure toutes les cartes"
-                          : "Ajouter des mots enregistrés"}
-                      </b>
-                      <small>
-                        Les mots à revoir passent en premier, puis les autres
-                        mots enregistrés.
-                      </small>
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={includeOtherSaved}
-                      onChange={(event) => {
-                        setIncludeOtherSaved(event.target.checked);
-                        clearManualGeneration();
-                      }}
-                    />
-                  </label>
-                )}
             </section>
-
-            {mode === "vocabulary" && (
-              <section className="revision-setup-block revision-vocabulary-catalog">
-                <div className="revision-step">
-                  <span>02</span>
-                  <div>
-                    <h3>Choisir un ou plusieurs thèmes</h3>
-                    <p>
-                      Chaque thème affiche le nombre de mots déjà enregistrés
-                      dans votre dictionnaire. Vous pouvez en sélectionner
-                      plusieurs.
-                    </p>
-                  </div>
-                </div>
-                {series.length > 0 && (
-                  <label
-                    className={`revision-series-choice in-catalog ${randomVocabulary ? "is-disabled" : ""}`}
-                  >
+            {(mode === "flashcards" || mode === "mixed") && (
+              <section className="revision-setup-block revision-card-source">
+                {mode === "flashcards" && series.length > 0 && (
+                  <label className="revision-series-choice">
                     <span>
                       <b>Utiliser une série créée</b>
                       <small>
-                        Choisissez une série enregistrée au lieu de thèmes.
+                        Générez une séance à partir des mots d’un thème choisi.
                       </small>
                     </span>
                     <VisualOptions
                       label="Utiliser une série créée"
-                      disabled={randomVocabulary}
                       value={selectedSeriesId}
                       onChange={(nextSeriesId) => {
                         const nextSeries = series.find(
                           (item) => item.id === nextSeriesId,
                         );
                         setSelectedSeriesId(nextSeriesId);
-                        setRandomVocabulary(false);
-                        if (nextSeriesId) setSelectedVocabularyThemes([]);
                         if (nextSeries && targetValue > nextSeries.wordCount) {
                           const allowed = (
                             targetMode === "time" ? [5, 10, 15] : [5, 10, 20]
@@ -1179,6 +1113,107 @@ export default function RevisionStudio({
                       ]}
                     />
                   </label>
+                )}
+                {(mode === "mixed" || mode === "flashcards") &&
+                  !selectedSeriesId && (
+                    <label className="revision-toggle-row">
+                      <span>
+                        <b>
+                          {mode === "flashcards"
+                            ? "Inclure toutes les cartes"
+                            : "Ajouter des mots enregistrés"}
+                        </b>
+                        <small>
+                          Les mots à revoir passent en premier, puis les autres
+                          mots enregistrés.
+                        </small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={includeOtherSaved}
+                        onChange={(event) => {
+                          setIncludeOtherSaved(event.target.checked);
+                          clearManualGeneration();
+                        }}
+                      />
+                    </label>
+                  )}
+              </section>
+            )}
+
+            {mode === "vocabulary" && (
+              <section className="revision-setup-block revision-vocabulary-catalog">
+                <div className="revision-step">
+                  <span>02</span>
+                  <div>
+                    <h3>Choisir un ou plusieurs thèmes</h3>
+                    <p>
+                      Chaque thème affiche le nombre de mots déjà enregistrés
+                      dans votre dictionnaire. Vous pouvez en sélectionner
+                      plusieurs.
+                    </p>
+                  </div>
+                </div>
+                {series.length > 0 && (
+                  <details
+                    className="revision-series-disclosure"
+                    open={!!selectedSeriesId}
+                  >
+                    <summary>
+                      Utiliser une série enregistrée{" "}
+                      <span>
+                        {selectedSeries?.title || `${series.length} séries`}
+                      </span>
+                    </summary>
+                    <label
+                      className={`revision-series-choice in-catalog ${randomVocabulary ? "is-disabled" : ""}`}
+                    >
+                      <span>
+                        <b>Utiliser une série créée</b>
+                        <small>
+                          Choisissez une série enregistrée au lieu de thèmes.
+                        </small>
+                      </span>
+                      <VisualOptions
+                        label="Utiliser une série créée"
+                        disabled={randomVocabulary}
+                        value={selectedSeriesId}
+                        onChange={(nextSeriesId) => {
+                          const nextSeries = series.find(
+                            (item) => item.id === nextSeriesId,
+                          );
+                          setSelectedSeriesId(nextSeriesId);
+                          setRandomVocabulary(false);
+                          if (nextSeriesId) setSelectedVocabularyThemes([]);
+                          if (
+                            nextSeries &&
+                            targetValue > nextSeries.wordCount
+                          ) {
+                            const allowed = (
+                              targetMode === "time" ? [5, 10, 15] : [5, 10, 20]
+                            ).filter((value) => value <= nextSeries.wordCount);
+                            if (allowed.length)
+                              setTargetValue(allowed[allowed.length - 1]);
+                          }
+                          clearManualGeneration();
+                          setError("");
+                        }}
+                        options={[
+                          {
+                            value: "",
+                            label: "Mots à réviser",
+                            icon: <PracticeFormatIcon format="due" />,
+                          },
+                          ...series.map((item) => ({
+                            value: item.id,
+                            label: item.title,
+                            detail: `${item.wordCount} mots`,
+                            icon: <PracticeFormatIcon format="set" />,
+                          })),
+                        ]}
+                      />
+                    </label>
+                  </details>
                 )}
                 {!selectedSeriesId &&
                   selectedVocabularyThemes.length === 0 &&
@@ -1396,7 +1431,7 @@ export default function RevisionStudio({
               </section>
             )}
 
-            <section className="revision-setup-block">
+            <section className="revision-setup-block revision-goal-block">
               <div className="revision-step">
                 <span>{mode === "vocabulary" ? "03" : "03"}</span>
                 <div>
@@ -1504,20 +1539,30 @@ export default function RevisionStudio({
             </div>
           )}
           {mode !== "flashcards" && (
-            <PracticeTargetControls
-              format={practiceFormat}
-              focus={practiceFocus}
-              onFormat={(value) => {
-                setPracticeFormat(value);
-                setManualPrompt("");
-                setManualResponse("");
-              }}
-              onFocus={(value) => {
-                setPracticeFocus(value);
-                setManualPrompt("");
-                setManualResponse("");
-              }}
-            />
+            <details className="revision-extra-settings" open={!!practiceFocus}>
+              <summary>
+                <Filter size={17} />
+                <span>
+                  Personnaliser les questions
+                  <small>Formats de réponse et point précis à travailler</small>
+                </span>
+                <span>Options</span>
+              </summary>
+              <PracticeTargetControls
+                format={practiceFormat}
+                focus={practiceFocus}
+                onFormat={(value) => {
+                  setPracticeFormat(value);
+                  setManualPrompt("");
+                  setManualResponse("");
+                }}
+                onFocus={(value) => {
+                  setPracticeFocus(value);
+                  setManualPrompt("");
+                  setManualResponse("");
+                }}
+              />
+            </details>
           )}
           <div className="revision-start-row">
             <button
@@ -2248,8 +2293,8 @@ export default function RevisionStudio({
           </section>
         </div>
       )}
-    </div>
-  ));
+    </div>,
+  );
 }
 
 function formatSavedResponse(question: Question) {

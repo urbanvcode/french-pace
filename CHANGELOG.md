@@ -2,6 +2,172 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.8 — 2026-11-01 · WIP prerelease
+
+> **WIP prerelease · 1 November 2026**
+>
+> This build previews the ongoing UI refresh and AI generation improvements. Screens and generation behaviour are still being refined. **Version 1.8 is reserved for the completed UI update.**
+
+### A clearer, more polished interface
+
+- **Refreshed navigation and app shell.** The sidebar now uses a rounded glass surface, compact learning tiles, clearer selected states and an anchored bottom shelf. Updated headers, footers and appearance controls bring a more consistent feel across the app.
+- **Quieter visual design.** Neutral surfaces, lighter typography and monochrome primary actions reduce visual clutter, while competency icons keep their useful colours. Light and dark themes receive matching treatment.
+- **Layouts that adapt.** The refreshed dashboard, creation studios and revision setup make better use of desktop space and stack for smaller screens. Keyboard focus, whole-control selection and reduced-motion behaviour have received attention throughout the refresh.
+
+### A more useful daily dashboard
+
+- **Your programme at a glance.** A redesigned daily programme includes a completion ring, with dedicated areas for free practice, news, resumable sessions and recent history.
+- **Create without leaving the dashboard.** A new creation menu opens either the activity studio or the lesson studio directly on the page, making it easier to start the next task.
+- **A richer word of the day.** The spotlight can reveal saved synonyms, antonyms and an extra example when space allows, while staying compact on mobile.
+- **More meaningful statistics.** Session totals now reflect lifetime activity rather than a rolling seven-day window, with linked activity and submission records deduplicated.
+
+### Redesigned activity, lesson and revision workspaces
+
+- **Focused creation studios.** Activity creation separates skill and format choices from topic, level and duration. The lesson studio adds a persistent skill rail, source cards, a scrolling workspace and fixed navigation actions, keeping existing sources and generation options available.
+- **An easier activity library to browse.** Horizontal status filters and counts leave more room for compact cards. Search, competency filters, advanced filters, sorting and pagination remain available.
+- **Revision setup with more breathing room.** Content choices, a searchable theme/notion catalogue and a separate goal panel make preparation easier to scan. Saved series and extra question settings appear when needed; layout fixes prevent the goal panel from overlapping the choices.
+
+### Writing practice, integrated into Activities
+
+- **More ways to practise writing.** Create TCF tasks 1–3, TEF sections A–B, or general French opinion texts, emails and syntheses directly from Activities. Planned writing tasks open in the same workspace.
+- **Documents presented clearly.** Source documents appear in individual cards beneath the instructions. Older tasks with embedded documents are split into the same presentation where recognised.
+- **Help that follows the task.** Ideas, outlines, examples, useful expressions, translations, accent input and word suggestions remain available. AI assistance uses the mission and source documents, while correction preserves the relevant exam format and rubric.
+- **Stronger generation checks.** Writing generation and repair explicitly require a writing task, validate the required document count and redirect accidental quiz drafts back to the requested writing format.
+
+### AI practice that builds on learning
+
+- **Deeper follow-up practice.** Reading, grammar, writing and speaking versions build on work the learner actually attempted, revisiting missed concepts with new evidence and additional complexity. Listening retains fresh situations for new versions.
+- **Grammar in varied parts.** Timed grammar practice combines different decisions: interpreting a story, choosing a form, completing dialogues, listening for distinctions and spotting errors. Connected gap texts add messages, stories and announcements with follow-up questions.
+- **More targeted repair.** Validation catches missing answer options, inconsistent keys, repeated sentences and answers exposed elsewhere. Repair guidance focuses on the reported defect; grammar can retain valid parts when a repeatedly invalid part must be dropped, provided at least two remain.
+- **Learned vocabulary in context.** Vocabulary practice uses saved words in connected text and recognises relevant inflected forms. The experimental learned-word grammar part remains paused while meaning-quality issues are refined.
+
+### Better reading aids and recovery
+
+- **Cleaner word help.** The Épuré reading aids bring consistent glass surfaces, loading placeholders and clearer form-first word information to hovers, word cards and selection tools. The classic presentation remains selectable.
+- **More informative conjugations.** Highlighted endings make forms easier to recognise, including in conjugation tables. Story titles, headings and daily-word chips support contextual word lookup.
+- **Clearer documents and answers.** Multi-document stories use separate cards, matching feedback shows readable word pairs, and gap corrections show the chosen forms rather than internal codes.
+- **A fresh start when needed.** Activities can restart their practice history with confirmation, and interrupted background preparation can be retried rather than remaining an empty session.
+
+### Build status
+
+This is a development checkpoint for the ongoing redesign. Automated checks cover application types, unit/API behaviour and selected browser workflows; they do not establish the quality of every live AI-generated response.
+
+- TypeScript checking and all **704 unit/API tests passed**.
+- All **3 focused activity-creator browser tests passed** after updating the two-step flow assertions.
+- Browser checks passed for the dashboard, lesson wizard, interactive revision and responsive creation/revision layouts. The broader activity run was stopped after failures around vocabulary prompt presentation, discovery resource actions, quotation rendering and short-word hover help; creator assertions were updated for the two-step flow.
+- A clean production build is **not verified**: the standard command hit a locked Prisma DLL; the Turbopack compile was stopped after failing to complete, and a webpack diagnostic build rejected the global body selector in the dashboard CSS module. These remain follow-up work for the redesign.
+
+<details>
+<summary>Detailed development entries for this release</summary>
+
+### 1.7.8+10 — 2026-10-30
+
+- Fixed the flashcard revision goal overlapping the content choices by separating card sources into their own grid panel; checked all four revision modes at desktop, tablet, and phone widths.
+- Removed the legacy dark-mode backgrounds behind the saved-word and due-word counters.
+- Kept saved-series controls neutral in dark mode instead of inheriting the old green accent.
+
+### 1.7.8+9 — 2026-10-30
+
+- Rebuilt Activities & revision with neutral surfaces, a compact Activities/Revision switch, and lighter typography in light and dark modes.
+- Replaced the activity filter rail with labelled horizontal status controls and counts, giving the compact card library the full page width; retained search, skill filters, advanced filters, sortable lists, and pagination.
+- Reorganised revision setup into horizontal content choices, a searchable theme/notion catalogue, and a separate goal panel, with saved series and optional question settings disclosed on demand.
+- Refreshed revision session and history surfaces, removed green branding, and corrected dark-mode selection contrast.
+
+### 1.7.8+8 — 2026-10-30
+
+- Replaced the dashboard’s creation link with a hover/click chooser for activities and lessons; both studios open on the current page without redirecting to a competency.
+- Fixed the dark creation button’s hover text contrast and restored keyboard focus after closing either studio.
+- Rebuilt the lesson generator as a neutral glass studio with a persistent skill rail, source cards, a scrolling workspace, and fixed navigation actions; all existing lesson sources and generation options remain available.
+- Made the word-of-the-day card reveal saved synonyms, antonyms, and an extra example only when spare vertical space is available, keeping its mobile layout compact.
+- Redesigned the shared header and footer throughout the app with neutral typography, lighter controls, a quieter language indicator, and a new footer signature.
+
+### 1.7.8+7 — 2026-10-30
+
+- Rebuilt the dashboard around an editorial welcome, a daily programme with a completion ring, and a charcoal word-of-the-day feature alongside it.
+- Replaced green dashboard branding with neutral glass surfaces, monochrome actions, softer typography, and responsive layouts in light and dark themes; activity skill icons retain their colours.
+- Reorganised free practice, compact news stories, resumable sessions, and recent history into dedicated dashboard areas.
+- Changed dashboard session statistics from a rolling seven-day window to actual lifetime totals, preserving deduplication of guided activities and their linked practice or submission records.
+
+### 1.7.8+6 — 2026-10-30
+
+- Removed Examens et résultats from sidebar navigation and made Tableau de bord a full-width shortcut.
+- Rebuilt Apprendre as compact tiles and Votre espace as one grouped panel.
+- Made unselected sidebar icons neutral, showing competency colours only on the selected item.
+- Restored the sidebar-edge collapse tab and fixed its downward jump while pressed.
+- Moved keyboard focus outlines inside sidebar controls to prevent clipping.
+- Added gentle hover lift, press feedback and brief icon animations, respecting reduced-motion preferences.
+
+### 1.7.8+5 — 2026-10-30
+
+- Restored the FrenchPrep logo dot in a neutral colour.
+- Rebuilt the sidebar as an inset rounded glass panel with a dedicated header, independent navigation scrolling, an anchored bottom shelf, and an integrated hide button.
+- Added dashboard/exam shortcut tiles and a two-column competency tile layout; preserved competency colours with neutral general navigation.
+- Fixed sidebar glass blur being dropped during CSS processing and kept mobile navigation rows horizontal.
+
+### 1.7.8+4 — 2026-10-30
+
+- Redesigned the sidebar with frosted glass, monochrome branding, simpler icons, neutral raised selections, and a quieter appearance switch in light and dark themes. Reserved navigation colours for learning competencies.
+
+### 1.7.8+3 — 2026-10-30
+
+- Changed the word-hover menu’s Ajouter button to neutral black and charcoal on hover and keyboard focus, removing its green tint.
+
+### 1.7.8+2 — 2026-10-30
+
+- Enabled word hover previews and word-card access in story titles and story document headings, using the text as lookup context.
+
+### 1.7.8+1 — 2026-10-30
+
+- Highlighted verb endings in word-card conjugation tables with subtle accent shading and bold text across moods, participles, and constructions.
+
+### 1.7.7+36 — 2026-10-29
+
+- Added the matching activity icon and skill colour to the second-step activity recap.
+
+### 1.7.7+35 — 2026-10-29
+
+- The second activity creation step now recaps the skill and format selected in step one, including writing exam/task or listening document/objectives, with a Modifier shortcut to revise them.
+
+### 1.7.7+34 — 2026-10-29
+
+- Added a small vertical gap between listening options so adjacent selected highlights stay visually separate.
+
+### 1.7.7+33 — 2026-10-29
+
+- Writing activities now show Écriture in both card and list views when viewing all competencies; the label previously checked the selected filter instead of the activity type and incorrectly displayed Vocabulaire.
+
+### 1.7.7+32 — 2026-10-29
+
+- Activity options now indicate selection with a subtle activity-colour surface and stronger text instead of checkmarks.
+- Added a neutral divider between listening document choices and objectives, vertical on desktop and horizontal on mobile.
+
+### 1.7.7+31 — 2026-10-29
+
+- Activity creation now uses two compact steps: activity choices first, then topic, level and duration. Skills sit across the top, and listening choices use columns instead of a long scrolling form; choices are retained when moving back and forth.
+- Replaced compressed selection circles with fixed-size rounded-square check indicators.
+
+### 1.7.7+30 — 2026-10-29
+
+- Rebuilt activity creation as a glass studio with a skill navigation rail, prominent introduction, dedicated activity workspace, lighter task choice rows, and a persistent summary/start bar; mobile uses a horizontal skill picker. Activity colours and all existing creation options are preserved.
+
+### 1.7.7+29 — 2026-10-29
+
+- Restyled the on-demand activity creation dialog with frosted glass, neutral typography and segmented controls, a monochrome primary action, and matching dark-mode surfaces while retaining activity type colours.
+
+### 1.7.7+28 — 2026-10-29
+
+- Fixed planned écrit activities (such as a TCF tâche 3) failing after six attempts with « Format non pris en charge pour cette mission ». The AI was drifting into a question quiz because of the day's earlier quizzes. Generation and every repair now insist on a writing task with its documents, and a quiz draft is sent back with that exact instruction instead of a vague error.
+
+### 1.7.7+27 — 2026-10-29
+
+- Écrit activities now open in Activités instead of sending you to the Expression écrite studio in Compétences. Planned « Écriture » activities are prepared and done there, like grammar, vocabulary, reading and listening.
+- « Créer une activité » has a new Écriture skill with every écrit format: TCF tâches 1, 2 and 3, TEF sections A and B, and in Français général a texte d’opinion, a courriel or a synthèse.
+- Tasks that come with documents (TCF tâche 3, TEF, synthèse) now show each document in its own card under the consigne, instead of running on inside « La situation ». Tasks you already created in the studio, such as « Colocation ou logement seul ? », are split the same way.
+- An écrit activity keeps the full writing workspace: accent helper, word suggestions, the Idées, Plan, Exemple and Formules helpers and the translation of the consigne. The AI help knows the activity’s mission and words of the day and builds on the documents, and the correction uses the same TCF/TEF writing rubric as the studio.
+- Écrit activities show « Écriture » with a pen icon in the activity list, and the Compétences filter has an Écriture choice.
+
+</details>
+
 ## 1.7.7+26 — 2026-10-29
 
 - A vocabulary story made of several documents (someone's notes, a message, a notice) now shows each in its own box, side by side and the same height when there is room, stacked on a phone. A message reads as a message, with « De » and « À » when the sender and recipient are known; notes and texts keep their own title.
@@ -889,7 +1055,7 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Rebuild the Grammar Lab landing page with a compact lesson composer and all 99 catalogue topics, grouped by level with searchable categories, tags and distinct grammar-type icons.
 - Separate generated lessons from demonstration lessons, with compact saved rows, server-side search, category/level/tag filters, sorting and eight-lesson pagination.
 - Regenerate saved experimental lessons in place and delete them through a revision-guarded confirmation; preserve the usable lesson when generation fails.
-- Align the workspace with the app’s violet grammar colour and add restrained Apple-style transitions, responsive layouts, dark surfaces and reduced-motion support.
+- Align the workspace with the app’s violet grammar colour and add subtle transitions, responsive layouts, dark surfaces and reduced-motion support.
 - Keep custom lesson creation available alongside catalogue selection without adding the preview to navigation or changing the production grammar page.
 
 - Add a separate, link-only Grammaire Lab preview with guided lessons, a complete reference view and optional checks; keep the existing grammar workspace available.

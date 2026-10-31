@@ -8,6 +8,7 @@ import {
   listeningObjectivesByPresentation,
   listeningPresentationLabels,
 } from "./listening-content";
+import { writingTaskCatalog, writingTaskSpec } from "./writing-task";
 
 export const onDemandSchema = z
   .object({
@@ -20,7 +21,7 @@ export const onDemandSchema = z
         return false;
       }
     }, "Date invalide"),
-    skill: z.enum(["grammar", "vocabulary", "reading", "listening"]),
+    skill: z.enum(["grammar", "vocabulary", "reading", "listening", "writing"]),
     format: z.enum(["interactive", "writing", "reading", "listening"]),
     listeningPresentation: z.enum(listeningPresentations).default("dialogue"),
     listeningType: z.enum(listeningTypes).default("details"),
@@ -37,6 +38,8 @@ export const onDemandSchema = z
     level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
     topic: z.string().trim().max(250).default(""),
     readingPassageCount: z.union([z.literal(1), z.literal(2)]).default(2),
+    writingExam: z.enum(["tcf", "tef", "general"]).default("tcf"),
+    writingTask: z.string().trim().max(30).default("task1"),
     minutes: z.number().int().min(5).max(60),
   })
   .refine(
@@ -55,6 +58,18 @@ export const onDemandSchema = z
     {
       message: "Un objectif choisi ne convient pas à ce document sonore.",
       path: ["listeningObjectives"],
+    },
+  )
+  .refine(
+    (value) =>
+      value.skill !== "writing" ||
+      (value.format === "writing" &&
+        writingTaskCatalog[value.writingExam].tasks.some(
+          (task) => task.id === value.writingTask,
+        )),
+    {
+      message: "Choisissez un type d’écrit proposé pour ce parcours.",
+      path: ["writingTask"],
     },
   )
   .refine(
@@ -94,6 +109,10 @@ export function onDemandActivity(
       ? "Sujet réel choisi par l’IA"
       : topics[randomInt(topics.length)]);
   const objectives = input.listeningObjectives || [input.listeningType];
+  const writing =
+    input.skill === "writing"
+      ? writingTaskSpec({ exam: input.writingExam, task: input.writingTask })
+      : null;
   const primary =
     objectives.find((objective) => objective !== "dictation") || "dictation";
   const type =
@@ -103,7 +122,9 @@ export function onDemandActivity(
         : objectives.length > 1
           ? "Objectifs d’écoute combinés"
           : listeningTypeLabels[primary]
-      : input.format === "writing"
+      : writing
+        ? `${writing.exam === "general" ? "Écrit" : writing.exam.toUpperCase()} · ${writing.label}`
+        : input.format === "writing"
         ? "Production écrite"
         : input.format === "reading"
           ? "Lecture et compréhension"
@@ -130,16 +151,27 @@ export function onDemandActivity(
     ...(input.skill === "reading"
       ? { readingPassageCount: input.readingPassageCount }
       : {}),
-    objective: input.skill === "listening"
+    ...(writing ? { writingTask: { exam: writing.exam, task: writing.id } } : {}),
+    objective: writing
+      ? `Réaliser une production écrite au format ${writing.examLabel}, ${writing.label.toLowerCase()}.`
+      : input.skill === "listening"
       ? "Comprendre un document sonore et repérer les informations utiles."
       : input.skill === "reading"
         ? "Comprendre un texte et justifier ses réponses à partir du document."
         : input.skill === "grammar"
           ? "Reconnaître et employer la notion grammaticale en contexte."
           : "Comprendre et réutiliser le vocabulaire en contexte.",
-    guidance: `Pratiquez « ${topic} » au niveau ${input.level}. ${type}, adapté à ${input.minutes} minutes.${input.skill === "listening" ? ` Objectifs : ${objectives.map((objective) => listeningTypeLabels[objective]).join(" ; ")}.` : ""}`,
+    guidance: `Pratiquez « ${topic} » au niveau ${input.level}. ${type}, adapté à ${input.minutes} minutes.${input.skill === "listening" ? ` Objectifs : ${objectives.map((objective) => listeningTypeLabels[objective]).join(" ; ")}.` : ""}${writing ? ` ${writing.genre}` : ""}`,
     focusItems: [topic],
-    steps: [
+    steps: writing
+      ? [
+          writing.documents
+            ? "Lisez la consigne puis chaque document."
+            : "Lisez la consigne et repérez le destinataire.",
+          `Rédigez ${writing.bounds.min}${writing.bounds.max ? ` à ${writing.bounds.max}` : " mots ou plus"}${writing.bounds.max ? " mots" : ""}, avec vos propres phrases.`,
+          "Faites évaluer votre texte, puis réécrivez les passages corrigés.",
+        ]
+      : [
       input.skill === "listening"
         ? "Écoutez le document une première fois sans transcription."
         : "Lisez la consigne et repérez la notion ciblée.",
