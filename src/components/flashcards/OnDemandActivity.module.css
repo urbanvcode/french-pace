@@ -628,8 +628,8 @@ dialog.dialog[open] {
 }
 .skills {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
 }
 .skill {
   display: flex;
@@ -764,6 +764,7 @@ dialog.dialog[open] {
   }
   .skills {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: visible;
     padding: 0;
     gap: 3px;

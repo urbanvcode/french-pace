@@ -1,75 +1,136 @@
 "use client";
-
-import { formatQuotedNodes } from "@/components/ui/QuotedText";
-
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Languages, Lightbulb, MessageCircle, RotateCcw, Sparkles, Volume2, WandSparkles } from "lucide-react";
-import type { DailyFrenchContent } from "@/lib/daily-french";
-import InteractiveText from "@/components/vocabulary/InteractiveText";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  BookPlus,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  Flag,
+  Lightbulb,
+  Link2,
+  LoaderCircle,
+  MessageCircle,
+  Quote,
+  RotateCcw,
+  Send,
+  Sparkles,
+  SpellCheck,
+  WandSparkles,
+} from "lucide-react";
+import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
+import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { playFrenchAudio } from "@/lib/audioSettings";
-import { getLearningPreferences } from "@/components/settings/LearningPreferences";
+import { dailyFrenchPersonas } from "@/lib/daily-french-personas";
+import { turnEmotion } from "@/lib/listening-scene";
+import type { DailyFrenchContent } from "@/lib/daily-french";
+import ConversationText, {
+  ConversationContext,
+  FrenchWords,
+  useConversationAudio,
+} from "./ConversationText";
+import { categoryStyle, sceneIcon } from "./scenes";
+import s from "./DailyFrench.module.css";
+import c from "./ConversationScene.module.css";
 
-type Annotation = DailyFrenchContent["turns"][number]["coach"][number];
-type Conversation = { id: string; topic: string; category: string; level: string; version: number; titleFrench: string; settingFrench: string; objectiveFrench: string; createdAt: string; content: DailyFrenchContent };
-type Attempt = { id: string; answers: Record<string, number>; currentTurn: number; completed: boolean };
+type Conversation = {
+  id: string;
+  topic: string;
+  category: string;
+  level: string;
+  version: number;
+  titleFrench: string;
+  settingFrench: string;
+  objectiveFrench: string;
+  createdAt: string;
+  content: DailyFrenchContent;
+};
+type Attempt = {
+  id: string;
+  answers: Record<string, number>;
+  currentTurn: number;
+  completed: boolean;
+};
 
-type AddWord = (word: string, contextFrench: string, contextEnglish?: string) => Promise<void>;
-
-function DailyFrenchText({ text, onAddWord }: { text: string; onAddWord: AddWord }) {
-  return <InteractiveText text={text} showVocabularyLink={false} onAddToVocabulary={word => onAddWord(word, text)} />;
-}
-
-function HighlightedText({ text, annotations, selected, onSelect, onAddWord }: { text: string; annotations: Annotation[]; selected: number; onSelect: (index: number) => void; onAddWord: AddWord }) {
-  const matches = annotations.map((annotation, index) => ({ index, target: annotation.target })).filter(match => match.target && text.toLocaleLowerCase("fr").includes(match.target.toLocaleLowerCase("fr"))).sort((a, b) => text.toLocaleLowerCase("fr").indexOf(a.target.toLocaleLowerCase("fr")) - text.toLocaleLowerCase("fr").indexOf(b.target.toLocaleLowerCase("fr")));
-  if (!matches.length) return <DailyFrenchText text={text} onAddWord={onAddWord} />;
+function HighlightedText({
+  text,
+  notes,
+  selected,
+  onSelect,
+}: {
+  text: string;
+  notes: DailyFrenchContent["turns"][number]["coach"];
+  selected: number;
+  onSelect: (index: number) => void;
+}) {
+  const matches = notes
+    .map((note, index) => ({
+      index,
+      target: note.target,
+      start: text
+        .toLocaleLowerCase("fr")
+        .indexOf(note.target.toLocaleLowerCase("fr")),
+    }))
+    .filter((item) => item.start >= 0)
+    .sort((a, b) => a.start - b.start);
   const parts: React.ReactNode[] = [];
   let cursor = 0;
   for (const match of matches) {
-    const start = text.toLocaleLowerCase("fr").indexOf(match.target.toLocaleLowerCase("fr"), cursor);
-    if (start < cursor) continue;
-    if (start > cursor) parts.push(<DailyFrenchText key={`plain-${cursor}`} text={text.slice(cursor, start)} onAddWord={onAddWord} />);
-    const end = start + match.target.length;
-    parts.push(<button type="button" key={`target-${match.index}`} className={`daily-french-highlight ${selected === match.index ? "active" : ""}`} onClick={() => onSelect(match.index)}>{text.slice(start, end)}</button>);
-    cursor = end;
+    if (match.start < cursor) continue;
+    if (match.start > cursor)
+      parts.push(
+        <FrenchWords
+          key={`p${cursor}`}
+          text={text.slice(cursor, match.start)}
+          context={text}
+        />,
+      );
+    parts.push(
+      <span
+        key={`n${match.index}`}
+        className={`${c.highlight} ${selected === match.index ? c.highlightSelected : ""}`}
+        onMouseEnter={() => onSelect(match.index)}
+        onFocus={() => onSelect(match.index)}
+      >
+        <FrenchWords
+          text={text.slice(match.start, match.start + match.target.length)}
+          context={text}
+        />
+      </span>,
+    );
+    cursor = match.start + match.target.length;
   }
-  if (cursor < text.length) parts.push(<DailyFrenchText key={`plain-${cursor}`} text={text.slice(cursor)} onAddWord={onAddWord} />);
+  if (cursor < text.length)
+    parts.push(
+      <FrenchWords
+        key={`p${cursor}`}
+        text={text.slice(cursor)}
+        context={text}
+      />,
+    );
   return <>{parts}</>;
 }
 
-function FullConversationReview({ content, answers, showEnglish, onAddWord }: { content: DailyFrenchContent; answers: Record<string, number>; showEnglish: boolean; onAddWord: AddWord }) {
-  return <section className="daily-french-transcript" aria-label="Conversation complète">
-    <header><span className="daily-french-eyebrow">RELIRE LA SCÈNE</span><h3>La conversation complète</h3><p>Relisez l’échange comme une conversation.</p></header>
-    <div className="daily-french-transcript-list">{content.turns.map((item, turnIndex) => {
-      const answerIndex = answers[String(turnIndex)];
-      const answer = typeof answerIndex === "number" ? item.options[answerIndex] : null;
-      const correct = item.options[item.correctIndex];
-      return <article className="daily-french-transcript-turn" key={turnIndex}>
-        <div className="daily-french-chat-row partner">
-          <div className="daily-french-chat-bubble"><small>{item.speaker}</small><p><DailyFrenchText text={item.partnerFrench} onAddWord={onAddWord} /></p>{showEnglish && <p className="daily-french-transcript-english" lang="en">{item.partnerEnglish}</p>}</div>
-        </div>
-        <div className="daily-french-chat-row learner">
-          <div className={`daily-french-chat-bubble ${answerIndex === item.correctIndex ? "correct" : answer ? "incorrect" : "unanswered"}`}>
-            <small>Vous</small><p>{answer ? <DailyFrenchText text={answer.french} onAddWord={onAddWord} /> : "Réponse non enregistrée"}</p>
-            {showEnglish && answer && <p className="daily-french-transcript-english" lang="en">{answer.english}</p>}
-            {answer && answerIndex !== item.correctIndex && <div className="daily-french-transcript-correction"><small>La réponse la plus naturelle</small><p><DailyFrenchText text={correct.french} onAddWord={onAddWord} /></p>{showEnglish && <p className="daily-french-transcript-english" lang="en">{correct.english}</p>}<span>{correct.feedbackFrench}</span></div>}
-          </div>
-        </div>
-      </article>;
-    })}</div>
-  </section>;
-}
-
-export default function DailyFrenchConversation({ conversation, initialAttempt, restartOnOpen }: { conversation: Conversation; initialAttempt: Attempt | null; restartOnOpen: boolean }) {
+export default function DailyFrenchConversation({
+  conversation,
+  initialAttempt,
+  restartOnOpen,
+}: {
+  conversation: Conversation;
+  initialAttempt: Attempt | null;
+  restartOnOpen: boolean;
+}) {
   const router = useRouter();
   const { provider } = useAIProvider();
   const [attempt, setAttempt] = useState<Attempt | null>(initialAttempt);
   const [index, setIndex] = useState(initialAttempt?.currentTurn || 0);
   const [selectedCoach, setSelectedCoach] = useState(0);
-  const [showEnglish, setShowEnglish] = useState(() => getLearningPreferences().translationHints);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [savedWordId, setSavedWordId] = useState<string | null>(null);
@@ -79,117 +140,855 @@ export default function DailyFrenchConversation({ conversation, initialAttempt, 
   const startedForRestart = useRef(false);
   const autoPlayedTurn = useRef<string | null>(null);
   const turn = conversation.content.turns[index];
-  const activeNote = turn?.coach[Math.min(selectedCoach, (turn?.coach.length || 1) - 1)];
+  const activeNote =
+    turn?.coach[Math.min(selectedCoach, (turn?.coach.length || 1) - 1)];
   const selectedAnswer = attempt?.answers[String(index)];
   const answeredCount = Object.keys(attempt?.answers || {}).length;
-  const score = Object.entries(attempt?.answers || {}).filter(([turnIndex, choice]) => conversation.content.turns[Number(turnIndex)]?.correctIndex === choice).length;
+  const score = Object.entries(attempt?.answers || {}).filter(
+    ([turnIndex, choice]) =>
+      conversation.content.turns[Number(turnIndex)]?.correctIndex === choice,
+  ).length;
+
+  const people = useMemo(
+    () => dailyFrenchPersonas(conversation.content, conversation.id),
+    [conversation.content, conversation.id],
+  );
+  const playback = useConversationAudio(people);
+  const translations = useRef(new Map<string, string>());
+  const [typing, setTyping] = useState(false);
+  const thread = useRef<HTMLDivElement>(null);
+  const person =
+    people.find((item) => item.name === turn?.speaker) ?? people[0];
+
+  useEffect(() => {
+    if (!attempt || attempt.completed) return;
+    const reduced =
+      document.documentElement.dataset.reducedMotion === "true" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTyping(!reduced);
+    const timer = window.setTimeout(() => setTyping(false), reduced ? 0 : 420);
+    return () => window.clearTimeout(timer);
+  }, [attempt?.id, attempt?.completed, index]);
+
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [typing, selectedAnswer, index]);
 
   useEffect(() => {
     const key = attempt && `${attempt.id}:${index}`;
-    if (!key || attempt?.completed || !turn || document.documentElement.dataset.audioAutoplay !== "true" || autoPlayedTurn.current === key) return;
+    if (
+      !key ||
+      attempt?.completed ||
+      !turn ||
+      typing ||
+      document.documentElement.dataset.audioAutoplay !== "true" ||
+      autoPlayedTurn.current === key
+    )
+      return;
     autoPlayedTurn.current = key;
-    void playFrenchAudio(turn.partnerFrench).catch(() => {});
-  }, [attempt?.id, attempt?.completed, index, turn]);
+    void playback
+      .play(`autoplay:${key}`, turn.partnerFrench, turn.speaker)
+      .catch(() => {});
+  }, [attempt?.id, attempt?.completed, index, turn, typing]);
 
   async function startFresh() {
-    setBusy(true); setError("");
+    playback.stop();
+    setBusy(true);
+    setError("");
     try {
-      const result = await post<Attempt>(`/api/daily-french/${encodeURIComponent(conversation.id)}/attempts`, {});
-      setAttempt(result); setIndex(0); setSelectedCoach(0); setSavedWordId(null);
+      const result = await post<Attempt>(
+        `/api/daily-french/${encodeURIComponent(conversation.id)}/attempts`,
+        {},
+      );
+      setAttempt({ ...result, completed: false });
+      setIndex(0);
+      setSelectedCoach(0);
+      setSavedWordId(null);
       router.replace(`/daily-french/${conversation.id}?attemptId=${result.id}`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de démarrer cette conversation."); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de démarrer cette conversation.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
-  useEffect(() => { if (restartOnOpen && !initialAttempt && !startedForRestart.current) { startedForRestart.current = true; void startFresh(); } }, [restartOnOpen, initialAttempt]);
+  useEffect(() => {
+    if (restartOnOpen && !initialAttempt && !startedForRestart.current) {
+      startedForRestart.current = true;
+      void startFresh();
+    }
+  }, [restartOnOpen, initialAttempt]);
 
-  async function saveProgress(nextAnswers: Record<string, number>, nextTurn: number, completed = false) {
+  async function saveProgress(
+    nextAnswers: Record<string, number>,
+    nextTurn: number,
+    completed = false,
+  ) {
     if (!attempt) return;
-    const result = await patch<{ id: string; currentTurn: number; completedAt: string | null }>(`/api/daily-french/attempts/${encodeURIComponent(attempt.id)}`, { answers: nextAnswers, currentTurn: nextTurn, completed });
-    setAttempt({ id: result.id, answers: nextAnswers, currentTurn: result.currentTurn, completed: !!result.completedAt });
+    const result = await patch<{
+      id: string;
+      currentTurn: number;
+      completedAt: string | null;
+    }>(`/api/daily-french/attempts/${encodeURIComponent(attempt.id)}`, {
+      answers: nextAnswers,
+      currentTurn: nextTurn,
+      completed,
+    });
+    setAttempt({
+      id: result.id,
+      answers: nextAnswers,
+      currentTurn: result.currentTurn,
+      completed: !!result.completedAt,
+    });
   }
 
   async function chooseOption(optionIndex: number) {
     if (!attempt || !turn || busy) return;
+    const previous = attempt;
     const answers = { ...attempt.answers, [String(index)]: optionIndex };
-    setAttempt({ ...attempt, answers }); setBusy(true); setError("");
-    try { await saveProgress(answers, index); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Votre réponse n’a pas pu être enregistrée."); }
-    finally { setBusy(false); }
+    setAttempt({ ...attempt, answers });
+    setBusy(true);
+    setError("");
+    try {
+      await saveProgress(answers, index);
+    } catch (cause) {
+      setAttempt(previous);
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Votre réponse n’a pas pu être enregistrée.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function moveTo(next: number) {
-    if (!attempt || next < 0 || next >= conversation.content.turns.length || busy) return;
+    if (
+      !attempt ||
+      next < 0 ||
+      next >= conversation.content.turns.length ||
+      busy
+    )
+      return;
     if (next > index && selectedAnswer === undefined) return;
-    const completed = index === conversation.content.turns.length - 1 && next === index && selectedAnswer !== undefined;
-    setBusy(true); setError("");
-    try { await saveProgress(attempt.answers, next, completed); setIndex(next); setSelectedCoach(0); setSavedWordId(null); if (completed) router.refresh(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer votre progression."); }
-    finally { setBusy(false); }
+    const completed =
+      index === conversation.content.turns.length - 1 &&
+      next === index &&
+      selectedAnswer !== undefined;
+    setBusy(true);
+    setError("");
+    try {
+      await saveProgress(attempt.answers, next, completed);
+      playback.stop();
+      setIndex(next);
+      setSelectedCoach(0);
+      setSavedWordId(null);
+      if (completed) router.refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible d’enregistrer votre progression.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function saveDictionaryWord(word: string, contextFrench: string, contextEnglish?: string) {
+  async function saveDictionaryWord(
+    word: string,
+    contextFrench: string,
+    contextEnglish?: string,
+  ) {
     const providerForLookup = provider === "manual" ? "gemini" : provider;
-    const result = await post<{ word: { id: string } }>("/api/vocabulary/search", {
-      query: word,
-      level: conversation.level,
-      provider: providerForLookup,
-      requireFullDetails: true,
-      contextSentence: contextFrench,
-      contextSentenceEnglish: contextEnglish || (contextFrench === turn?.partnerFrench ? turn.partnerEnglish : undefined),
-      tags: ["Daily French", conversation.category, conversation.topic],
-    });
+    const result = await post<{ word: { id: string } }>(
+      "/api/vocabulary/search",
+      {
+        query: word,
+        level: conversation.level,
+        provider: providerForLookup,
+        requireFullDetails: true,
+        contextSentence: contextFrench,
+        contextSentenceEnglish:
+          contextEnglish ||
+          (contextFrench === turn?.partnerFrench
+            ? turn.partnerEnglish
+            : undefined),
+        tags: ["Daily French", conversation.category, conversation.topic],
+      },
+    );
     setSavedWordId(result.word.id);
   }
 
   async function addToVocabulary() {
-    if (!activeNote || !["word", "expression"].includes(activeNote.type) || !turn) return;
-    setBusy(true); setError("");
-    try { await saveDictionaryWord(activeNote.target, turn.partnerFrench, turn.partnerEnglish); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer ce mot."); }
-    finally { setBusy(false); }
+    if (
+      !activeNote ||
+      !["word", "expression"].includes(activeNote.type) ||
+      !turn
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      await saveDictionaryWord(
+        activeNote.target,
+        turn.partnerFrench,
+        turn.partnerEnglish,
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible d’enregistrer ce mot.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function addClickedWord(word: string, contextFrench: string, contextEnglish?: string) {
-    setBusy(true); setError("");
-    try { await saveDictionaryWord(word, contextFrench, contextEnglish); }
-    catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Impossible d’ajouter ce mot au vocabulaire.");
+  async function addClickedWord(
+    word: string,
+    contextFrench: string,
+    contextEnglish?: string,
+  ) {
+    setBusy(true);
+    setError("");
+    try {
+      await saveDictionaryWord(word, contextFrench, contextEnglish);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible d’ajouter ce mot au vocabulaire.",
+      );
       throw cause;
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function makeNewVersion(response?: string) {
-    setBusy(true); setError("");
+    setBusy(true);
+    setError("");
     try {
-      const result = await post<{ prompt?: string; id?: string }>("/api/daily-french/generate", { topic: conversation.topic, category: conversation.category, level: conversation.level, provider, response: response || undefined });
-      if (result.prompt) { setManualPrompt(result.prompt); setShowNewVersion(true); }
-      else if (result.id) router.push(`/daily-french/${result.id}`);
+      const result = await post<{ prompt?: string; id?: string }>(
+        "/api/daily-french/generate",
+        {
+          topic: conversation.topic,
+          category: conversation.category,
+          level: conversation.level,
+          provider,
+          response: response || undefined,
+        },
+      );
+      if (result.prompt) {
+        setManualPrompt(result.prompt);
+        setShowNewVersion(true);
+      } else if (result.id) router.push(`/daily-french/${result.id}`);
       else throw new Error("La nouvelle version n’a pas été créée.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de générer une variante."); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de générer une variante.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
-  return formatQuotedNodes(<div className="daily-french-conversation-page">
-    <Link href="/daily-french" className="daily-french-back"><ArrowLeft size={15} /> Toutes les conversations</Link>
-    <header className="daily-french-conversation-header"><div><div className="daily-french-history-tags"><span>{conversation.level}</span><span>{conversation.category}</span><span>Version {conversation.version}</span></div><h1>{conversation.titleFrench}</h1><p>{conversation.settingFrench}</p></div><div className="daily-french-conversation-controls"><button type="button" onClick={() => void startFresh()} disabled={busy}><RotateCcw size={14} /> Mêmes lignes</button><button type="button" onClick={() => void makeNewVersion()} disabled={busy}><WandSparkles size={14} /> Nouvelle version</button></div></header>
-    {showNewVersion && manualPrompt && <div className="daily-french-version-manual"><ManualExchange prompt={manualPrompt} response={manualResponse} setResponse={setManualResponse} placeholder={'{"titleFrench":"…","turns":[…]}'} /><button type="button" className="daily-french-primary-cta" disabled={busy || !manualResponse.trim()} onClick={() => void makeNewVersion(manualResponse)}>{busy ? "Création…" : "Créer cette variante"}</button></div>}
-    <ErrorMessage message={error} />
-    <div className="daily-french-workspace">
-      <main className="daily-french-chat-card">
-        <div className="daily-french-chat-topline"><div><span className="daily-french-eyebrow">VOTRE OBJECTIF</span><p>{conversation.objectiveFrench}</p></div><button type="button" className={`daily-french-language-toggle ${showEnglish ? "active" : ""}`} onClick={() => setShowEnglish(!showEnglish)} aria-pressed={showEnglish}><Languages size={15} />{showEnglish ? "Masquer l’anglais" : "Traduire"}</button></div>
-        {attempt ? <div className="daily-french-progress"><span><MessageCircle size={14} /> Tour {index + 1} sur {conversation.content.turns.length}</span><div><i style={{ width: `${Math.round((index + 1) / conversation.content.turns.length * 100)}%` }} /></div><span>{answeredCount} réponses · {score} naturelles</span></div> : null}
-        {!attempt ? <div className="daily-french-start-state"><span className="daily-french-start-icon"><MessageCircle size={24} /></span><h2>Vous êtes dans la scène.</h2><p>{conversation.content.turns[0].speaker} : {conversation.content.turns[0].partnerFrench}</p>{showEnglish && <p lang="en">{conversation.content.turns[0].partnerEnglish}</p>}<button type="button" className="daily-french-primary-cta" disabled={busy} onClick={() => void startFresh()}><Sparkles size={16} />{busy ? "Préparation…" : "Commencer cette conversation"}</button></div> : attempt.completed ? <div className="daily-french-completed"><div className="daily-french-completed-heading"><span><CheckCircle2 size={24} /></span><div><span className="daily-french-eyebrow">CONVERSATION TERMINÉE</span><h2>{score} réponses naturelles sur {conversation.content.turns.length}</h2></div></div><p>Relisez l’échange complet, puis recommencez avec les mêmes lignes pour essayer autrement.</p><button type="button" className="daily-french-primary-cta" disabled={busy} onClick={() => void startFresh()}><RotateCcw size={15} /> Recommencer la conversation</button><FullConversationReview content={conversation.content} answers={attempt.answers} showEnglish={showEnglish} onAddWord={addClickedWord} /></div> : turn && <>
-          <div className="daily-french-dialogue"><div className="daily-french-speaker-row"><span className="daily-french-avatar">{turn.speaker.slice(0, 1).toLocaleUpperCase("fr")}</span><span>{turn.speaker}</span><button type="button" title="Écouter la phrase" aria-label="Écouter la phrase" onClick={() => void playFrenchAudio(turn.partnerFrench).catch(cause => setError(cause instanceof Error ? cause.message : "Lecture audio impossible."))}><Volume2 size={14} /></button></div><div className="daily-french-speech-bubble"><HighlightedText text={turn.partnerFrench} annotations={turn.coach} selected={selectedCoach} onSelect={setSelectedCoach} onAddWord={addClickedWord} />{showEnglish && <span className="daily-french-english" lang="en">{turn.partnerEnglish}</span>}</div></div>
-          <section className="daily-french-reply-section"><span className="daily-french-eyebrow">À VOUS DE RÉPONDRE</span><h2>{turn.promptFrench}</h2>{showEnglish && <p className="daily-french-prompt-english" lang="en">{turn.promptEnglish}</p>}<div className="daily-french-options">{turn.options.map((option, optionIndex) => <button type="button" key={`${index}-${optionIndex}`} className={`daily-french-answer ${selectedAnswer === optionIndex ? optionIndex === turn.correctIndex ? "correct" : "incorrect" : ""} ${selectedAnswer !== undefined && optionIndex === turn.correctIndex ? "best" : ""}`} onClick={() => void chooseOption(optionIndex)} disabled={busy}><span>{String.fromCharCode(65 + optionIndex)}</span><span><b>{option.french}{showEnglish && <small lang="en">{option.english}</small>}</b>{selectedAnswer === optionIndex && <small className="daily-french-feedback">{option.feedbackFrench}</small>}</span>{selectedAnswer !== undefined && optionIndex === turn.correctIndex && <Check size={16} />}</button>)}</div></section>
-          <div className="daily-french-turn-nav"><button type="button" onClick={() => void moveTo(index - 1)} disabled={busy || index === 0}><ChevronLeft size={16} /> Précédent</button><span>{String(index + 1).padStart(2, "0")} / {String(conversation.content.turns.length).padStart(2, "0")}</span><button type="button" onClick={() => void moveTo(index === conversation.content.turns.length - 1 ? index : index + 1)} disabled={busy || selectedAnswer === undefined}>{index === conversation.content.turns.length - 1 ? "Terminer" : "Continuer"}<ChevronRight size={16} /></button></div>
-        </>}
-      </main>
+  const SceneGlyph = sceneIcon(conversation.topic, conversation.category);
+  const NoteGlyph =
+    activeNote?.type === "grammar"
+      ? SpellCheck
+      : activeNote?.type === "connector"
+        ? Link2
+        : activeNote?.type === "expression"
+          ? Quote
+          : BookOpen;
+  const visibleTurns = conversation.content.turns.slice(
+    0,
+    attempt?.completed ? undefined : index + 1,
+  );
+  const currentAnswer =
+    selectedAnswer === undefined ? undefined : turn?.options[selectedAnswer];
+  const speaking =
+    playback.audio?.playing && playback.audio.speaker === person?.name;
 
-      <aside className="daily-french-coach-card" aria-live="polite"><div className="daily-french-coach-top"><span className="daily-french-coach-ai"><Sparkles size={15} /></span><div><span className="daily-french-eyebrow">LE COACH DE LA SCÈNE</span><h2>À remarquer</h2></div></div>{attempt && !attempt.completed && turn ? <><p className="daily-french-coach-intro">Une idée utile pour ce moment de la conversation.</p><div className="daily-french-coach-tabs" role="group" aria-label="Notions de cette réplique">{turn.coach.map((note, noteIndex) => <button type="button" key={`${note.type}-${note.target}`} className={selectedCoach === noteIndex ? "active" : ""} onClick={() => { setSelectedCoach(noteIndex); setSavedWordId(null); }}>{note.type === "word" ? "Mot" : note.type === "expression" ? "Expression" : note.type === "connector" ? "Connecteur" : "Grammaire"}</button>)}</div>{activeNote && <article className="daily-french-coach-note"><span className={`daily-french-note-type ${activeNote.type}`}>{activeNote.type === "word" ? "MOT UTILE" : activeNote.type === "expression" ? "EXPRESSION" : activeNote.type === "connector" ? "CONNECTEUR" : "GRAMMAIRE"}</span><h3>{activeNote.title}</h3><p className="daily-french-coach-target">« {activeNote.target} »{activeNote.english && <span> · {activeNote.english}</span>}</p>{activeNote.simplifiedPronunciation && <p className="daily-french-pronunciation">Prononciation simple : <b>{activeNote.simplifiedPronunciation}</b></p>}<p className="daily-french-coach-explanation">{activeNote.explanationFrench}</p>{showEnglish && activeNote.explanationEnglish && <p className="daily-french-coach-translation" lang="en">{activeNote.explanationEnglish}</p>}{["word", "expression"].includes(activeNote.type) && <>{savedWordId ? <Link className="daily-french-vocab-saved" href={`/vocabulary?mode=dictionary&open=${encodeURIComponent(savedWordId)}`}><CheckCircle2 size={15} /> Enregistré · voir la fiche</Link> : <button type="button" className="daily-french-save-word" onClick={() => void addToVocabulary()} disabled={busy}><BookOpen size={14} /> Ajouter au vocabulaire</button>}</>}</article>}</> : attempt?.completed ? <div className="daily-french-coach-idle"><CheckCircle2 size={21} /><p>Votre essai est dans l’historique. Vous pouvez le rejouer avec les mêmes lignes.</p></div> : <div className="daily-french-coach-idle"><Lightbulb size={21} /><p>À chaque tour, un mot, une règle ou un connecteur utile apparaîtra ici — juste au bon moment.</p></div>}
-        <div className="daily-french-coach-foot"><span>Notes générées avec le dialogue</span><span>{index + 1}/{conversation.content.turns.length}</span></div>
-      </aside>
-    </div>
-    <footer className="daily-french-conversation-footer"><Link href="/daily-french#historique"><ArrowLeft size={14} /> Enregistrer et quitter</Link><span>Votre progression est enregistrée automatiquement.</span></footer>
-  </div>);
+  function replies() {
+    return (
+      <div className={c.suggestions}>
+        {turn.options.map((option, optionIndex) => (
+          <article
+            className={c.suggestion}
+            key={`${index}-${optionIndex}`}
+            aria-label={`Suggestion ${optionIndex + 1}`}
+          >
+            <ConversationText
+              text={option.french}
+              english={option.english}
+              label={`réponse ${optionIndex + 1}`}
+            />
+            <ControlButton
+              variant={selectedAnswer === optionIndex ? "primary" : "secondary"}
+              disabled={busy}
+              aria-label={`Répondre : ${option.french}`}
+              onClick={() => void chooseOption(optionIndex)}
+            >
+              {selectedAnswer === optionIndex ? (
+                <Check size={14} />
+              ) : (
+                <Send size={14} />
+              )}{" "}
+              Répondre
+            </ControlButton>
+          </article>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <ConversationContext.Provider
+      value={{
+        provider,
+        onAddWord: addClickedWord,
+        playback,
+        translations: translations.current,
+      }}
+    >
+      {formatQuotedNodes(
+        <div
+          className={`${s.studio} ${c.scene}`}
+          style={categoryStyle(conversation.category)}
+        >
+          <nav className={c.nav} aria-label="Navigation de la scène">
+            <Link href="/daily-french#historique" className={s.pillLink}>
+              <ArrowLeft size={14} /> Toutes les conversations
+            </Link>
+            <ControlGroup aria-label="Réglages de la conversation">
+              <ControlButton
+                variant="icon"
+                tooltip="Rejouer avec les mêmes lignes"
+                disabled={busy}
+                onClick={() => void startFresh()}
+              >
+                <RotateCcw size={17} />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip="Créer une nouvelle version"
+                disabled={busy}
+                onClick={() => void makeNewVersion()}
+              >
+                <WandSparkles size={17} />
+              </ControlButton>
+            </ControlGroup>
+          </nav>
+          <header className={c.sceneHeader}>
+            <div className={c.sceneCategory}>
+              <SceneGlyph size={16} />
+              <span>Daily French / {conversation.category}</span>
+              <span className={c.level}>{conversation.level}</span>
+            </div>
+            <ConversationText
+              text={conversation.titleFrench}
+              label="titre de la scène"
+              controls={false}
+              heading="h1"
+              className={c.title}
+            />
+            <ConversationText
+              text={conversation.settingFrench}
+              label="mise en situation"
+              controls={false}
+              className={c.setting}
+            />
+          </header>
+          {showNewVersion && manualPrompt && (
+            <div className={s.manual}>
+              <ManualExchange
+                prompt={manualPrompt}
+                response={manualResponse}
+                setResponse={setManualResponse}
+                placeholder={'{"titleFrench":"…","turns":[…]}'}
+              />
+              <ControlButton
+                variant="primary"
+                disabled={busy || !manualResponse.trim()}
+                onClick={() => void makeNewVersion(manualResponse)}
+              >
+                <Sparkles size={15} /> Créer cette variante
+              </ControlButton>
+            </div>
+          )}
+          <ErrorMessage message={error} />
+          <div className={c.workspace}>
+            <main className={c.chat} aria-label="Conversation en cours">
+              <header className={c.chatHeader}>
+                <span>
+                  <MessageCircle size={17} />{" "}
+                  {attempt?.completed
+                    ? "Votre conversation"
+                    : "En conversation"}
+                </span>
+                <span className={c.saved}>
+                  <Check size={12} />{" "}
+                  {busy ? "Enregistrement…" : "Progression enregistrée"}
+                </span>
+              </header>
+              {!attempt ? (
+                <div className={c.welcome}>
+                  <div className={c.welcomePortrait}>
+                    <ListeningAvatar
+                      seed={person.seed}
+                      gender={person.gender}
+                      emotion="calm"
+                    />
+                  </div>
+                  <span className={c.eyebrow}>{person.name} vous attend</span>
+                  <h2>Une rencontre. À vous de jouer.</h2>
+                  <ConversationText
+                    text={conversation.content.turns[0].partnerFrench}
+                    english={conversation.content.turns[0].partnerEnglish}
+                    label="première réplique"
+                    speaker={person.name}
+                  />
+                  <ControlButton
+                    variant="primary"
+                    disabled={busy}
+                    onClick={() => void startFresh()}
+                  >
+                    {busy ? (
+                      <LoaderCircle size={16} className="spin" />
+                    ) : (
+                      <MessageCircle size={16} />
+                    )}{" "}
+                    Commencer cette conversation
+                  </ControlButton>
+                </div>
+              ) : (
+                <>
+                  {attempt.completed && (
+                    <header className={c.completion}>
+                      <CheckCircle2 size={27} />
+                      <div>
+                        <h2>Conversation terminée.</h2>
+                        <p>
+                          {score} réponses naturelles sur{" "}
+                          {conversation.content.turns.length}. Retrouvez votre
+                          échange ci-dessous.
+                        </p>
+                      </div>
+                      <ControlButton
+                        disabled={busy}
+                        onClick={() => void startFresh()}
+                      >
+                        <RotateCcw size={15} /> Recommencer la conversation
+                      </ControlButton>
+                    </header>
+                  )}
+                  <div className={c.progress}>
+                    <span>
+                      {attempt.completed
+                        ? "Échange complet"
+                        : `Tour ${String(index + 1).padStart(2, "0")} / ${String(conversation.content.turns.length).padStart(2, "0")}`}
+                    </span>
+                    <progress
+                      aria-label="Progression de la scène"
+                      value={answeredCount}
+                      max={conversation.content.turns.length}
+                    />
+                    <span>
+                      {answeredCount} / {conversation.content.turns.length}
+                    </span>
+                  </div>
+                  <section
+                    aria-label={
+                      attempt.completed
+                        ? "Conversation complète"
+                        : "Fil de la conversation"
+                    }
+                    className={c.thread}
+                    ref={thread}
+                    tabIndex={0}
+                  >
+                    {visibleTurns.map((item, turnIndex) => {
+                      const cast = people.find(
+                        (entry) => entry.name === item.speaker,
+                      )!;
+                      const answerIndex = attempt.answers[String(turnIndex)];
+                      const answer =
+                        answerIndex === undefined
+                          ? undefined
+                          : item.options[answerIndex];
+                      const isCurrent =
+                        turnIndex === index && !attempt.completed;
+                      return (
+                        <article
+                          className={c.exchange}
+                          key={`${attempt.id}-${turnIndex}`}
+                          aria-label={`Échange ${turnIndex + 1}`}
+                        >
+                          <div className={c.partnerRow}>
+                            <div className={c.smallPortrait}>
+                              <ListeningAvatar
+                                seed={cast.seed}
+                                gender={cast.gender}
+                                small
+                                emotion={turnEmotion({
+                                  text: item.partnerFrench,
+                                })}
+                                speaking={
+                                  !!(
+                                    playback.audio?.playing &&
+                                    playback.audio.speaker === cast.name &&
+                                    isCurrent
+                                  )
+                                }
+                              />
+                            </div>
+                            <div className={c.partnerMessage}>
+                              <span className={c.sender}>{item.speaker}</span>
+                              {isCurrent && typing ? (
+                                <div
+                                  className={c.typing}
+                                  role="status"
+                                  aria-label={`${item.speaker} prépare sa réplique`}
+                                >
+                                  <i />
+                                  <i />
+                                  <i />
+                                </div>
+                              ) : (
+                                <ConversationText
+                                  text={item.partnerFrench}
+                                  english={item.partnerEnglish}
+                                  label={`réplique ${turnIndex + 1}`}
+                                  speaker={item.speaker}
+                                >
+                                  {isCurrent ? (
+                                    <HighlightedText
+                                      text={item.partnerFrench}
+                                      notes={item.coach}
+                                      selected={selectedCoach}
+                                      onSelect={(note) => {
+                                        setSelectedCoach(note);
+                                        setSavedWordId(null);
+                                      }}
+                                    />
+                                  ) : undefined}
+                                </ConversationText>
+                              )}
+                            </div>
+                          </div>
+                          {answer && (
+                            <div className={c.learnerRow}>
+                              <div className={c.learnerMessage}>
+                                <span className={c.sender}>
+                                  Vous <Check size={12} />
+                                </span>
+                                <ConversationText
+                                  key={answer.french}
+                                  text={answer.french}
+                                  english={answer.english}
+                                  label={`votre message ${turnIndex + 1}`}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          {attempt.completed &&
+                            answer &&
+                            answerIndex !== item.correctIndex && (
+                              <div className={c.reviewCorrection}>
+                                <span className={c.eyebrow}>
+                                  Une formulation plus naturelle
+                                </span>
+                                <ConversationText
+                                  text={item.options[item.correctIndex].french}
+                                  english={
+                                    item.options[item.correctIndex].english
+                                  }
+                                  label={`suggestion du coach ${turnIndex + 1}`}
+                                />
+                              </div>
+                            )}
+                        </article>
+                      );
+                    })}
+                  </section>
+                  {!attempt.completed && turn && !typing && (
+                    <section
+                      className={c.replyArea}
+                      aria-label="Choisir votre réponse"
+                      key={`${attempt.id}-${index}`}
+                    >
+                      {currentAnswer ? (
+                        <>
+                          <div className={c.feedback} key={selectedAnswer}>
+                            <span className={c.feedbackIcon}>
+                              {selectedAnswer === turn.correctIndex ? (
+                                <CheckCircle2 size={18} />
+                              ) : (
+                                <Lightbulb size={18} />
+                              )}
+                            </span>
+                            <div>
+                              <span className={c.eyebrow}>
+                                {selectedAnswer === turn.correctIndex
+                                  ? "Bien dans la conversation"
+                                  : "Le conseil du coach"}
+                              </span>
+                              <ConversationText
+                                text={currentAnswer.feedbackFrench}
+                                label={`conseil du tour ${index + 1}`}
+                              />
+                              {selectedAnswer !== turn.correctIndex && (
+                                <ConversationText
+                                  text={turn.options[turn.correctIndex].french}
+                                  english={
+                                    turn.options[turn.correctIndex].english
+                                  }
+                                  label="formulation plus naturelle"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          <details className={c.retry}>
+                            <summary>Essayer une autre réponse</summary>
+                            {replies()}
+                          </details>
+                        </>
+                      ) : (
+                        <>
+                          <span className={c.eyebrow}>
+                            <Send size={12} /> À vous de répondre
+                          </span>
+                          <ConversationText
+                            text={turn.promptFrench}
+                            english={turn.promptEnglish}
+                            label="votre intention"
+                            heading="h2"
+                            className={c.prompt}
+                          />
+                          <p className={c.replyHint}>
+                            Explorez les mots, écoutez, puis envoyez votre
+                            réponse.
+                          </p>
+                          {replies()}
+                        </>
+                      )}
+                      <footer className={c.turnNav}>
+                        <ControlButton
+                          variant="icon"
+                          tooltip="Précédent"
+                          disabled={busy || index === 0}
+                          onClick={() => void moveTo(index - 1)}
+                        >
+                          <ChevronLeft size={17} />
+                        </ControlButton>
+                        <span>
+                          {index + 1} / {conversation.content.turns.length}
+                        </span>
+                        <ControlButton
+                          variant="primary"
+                          disabled={busy || selectedAnswer === undefined}
+                          onClick={() =>
+                            void moveTo(
+                              index === conversation.content.turns.length - 1
+                                ? index
+                                : index + 1,
+                            )
+                          }
+                        >
+                          {index === conversation.content.turns.length - 1 ? (
+                            <Check size={16} />
+                          ) : (
+                            <ArrowRight size={16} />
+                          )}
+                          {index === conversation.content.turns.length - 1
+                            ? "Terminer"
+                            : "Continuer"}
+                        </ControlButton>
+                      </footer>
+                    </section>
+                  )}
+                </>
+              )}
+            </main>
+            <aside className={c.sidebar}>
+              <section
+                className={c.persona}
+                aria-label={`Personnage : ${person.name}`}
+              >
+                <div className={c.personaBackdrop}>
+                  <SceneGlyph size={140} strokeWidth={0.7} />
+                  <span className={c.stageLabel}>Dans la scène</span>
+                  <div className={c.portrait}>
+                    <ListeningAvatar
+                      seed={person.seed}
+                      gender={person.gender}
+                      speaking={!!speaking}
+                      emotion={turnEmotion({ text: turn?.partnerFrench ?? "" })}
+                    />
+                  </div>
+                  <span
+                    className={`${c.presence} ${speaking ? c.speaking : ""}`}
+                  >
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+                <div className={c.personaIdentity}>
+                  <h2>{person.name}</h2>
+                  <ConversationText
+                    text={person.roleFrench}
+                    label="rôle du personnage"
+                    controls={false}
+                    speaker={person.name}
+                  />
+                  <span className={c.status} role="status">
+                    {speaking
+                      ? "En train de parler…"
+                      : attempt?.completed
+                        ? "À la prochaine rencontre"
+                        : selectedAnswer !== undefined
+                          ? "Prêt pour la suite"
+                          : attempt
+                            ? "À vous de répondre"
+                            : "Prêt à commencer"}
+                  </span>
+                </div>
+              </section>
+              <section className={c.mission} aria-label="Votre défi">
+                <span className={c.eyebrow}>
+                  <Flag size={13} /> Votre défi
+                </span>
+                <ConversationText
+                  text={conversation.objectiveFrench}
+                  label="objectif"
+                  controls={false}
+                />
+              </section>
+              <section className={c.coach} aria-label="Le coach de la scène">
+                <header>
+                  <Lightbulb size={17} />
+                  <h2>Un coup de pouce</h2>
+                </header>
+                {attempt && !attempt.completed && turn && activeNote ? (
+                  <>
+                    <div
+                      className={c.coachTabs}
+                      role="group"
+                      aria-label="Notions de cette réplique"
+                    >
+                      {turn.coach.map((note, noteIndex) => (
+                        <ControlButton
+                          key={`${note.type}-${note.target}`}
+                          aria-pressed={selectedCoach === noteIndex}
+                          onClick={() => {
+                            setSelectedCoach(noteIndex);
+                            setSavedWordId(null);
+                          }}
+                        >
+                          {note.type === "word"
+                            ? "Mot"
+                            : note.type === "expression"
+                              ? "Expression"
+                              : note.type === "connector"
+                                ? "Connecteur"
+                                : "Grammaire"}
+                        </ControlButton>
+                      ))}
+                    </div>
+                    <div
+                      className={c.coachNote}
+                      key={`${index}-${selectedCoach}`}
+                    >
+                      <span className={c.noteCategory}>
+                        <NoteGlyph size={14} /> À retenir
+                      </span>
+                      <ConversationText
+                        text={activeNote.title}
+                        label="notion du coach"
+                        controls={false}
+                        heading="h3"
+                      />
+                      <ConversationText
+                        text={activeNote.target}
+                        english={activeNote.english}
+                        label="expression à retenir"
+                        controls={false}
+                        className={c.coachTarget}
+                      />
+                      {activeNote.simplifiedPronunciation && (
+                        <p className={c.pronunciation}>
+                          Prononciation{" "}
+                          <b>{activeNote.simplifiedPronunciation}</b>
+                        </p>
+                      )}
+                      <ConversationText
+                        text={activeNote.explanationFrench}
+                        english={activeNote.explanationEnglish}
+                        label="explication du coach"
+                        controls={false}
+                      />
+                      {activeNote.definitionFrench && (
+                        <ConversationText
+                          text={activeNote.definitionFrench}
+                          label="définition"
+                          controls={false}
+                        />
+                      )}
+                      {["word", "expression"].includes(activeNote.type) && (
+                        <div className={c.saveWord}>
+                          {savedWordId ? (
+                            <Link
+                              className={s.pillLink}
+                              href={`/vocabulary?mode=dictionary&open=${encodeURIComponent(savedWordId)}`}
+                            >
+                              <CheckCircle2 size={14} /> Enregistré · voir la
+                              fiche
+                            </Link>
+                          ) : (
+                            <ControlButton
+                              disabled={busy}
+                              onClick={() => void addToVocabulary()}
+                            >
+                              <BookPlus size={14} /> Ajouter au vocabulaire
+                            </ControlButton>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className={c.coachIdle}>
+                    {attempt?.completed
+                      ? "Votre échange est conservé. Rejouez la scène pour essayer ses expressions autrement."
+                      : "Survolez les mots pour les explorer. Les repères du coach suivront votre échange."}
+                  </p>
+                )}
+              </section>
+            </aside>
+          </div>
+          <footer className={c.foot}>
+            <Link className={s.pillLink} href="/daily-french#historique">
+              <ArrowLeft size={14} /> Enregistrer et quitter
+            </Link>
+            <span>
+              Version {conversation.version} · Reprenez à votre rythme.
+            </span>
+          </footer>
+        </div>,
+      )}
+    </ConversationContext.Provider>
+  );
 }

@@ -40,11 +40,26 @@ function hexToRgb(hex: string) {
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
 }
 
+function choosePalette(): string[] {
+  const shuffled = [...COLORS];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [
+      shuffled[swapIndex],
+      shuffled[index],
+    ];
+  }
+  return shuffled.slice(0, 2);
+}
+
 function createPuffs(): Puff[] {
-  return COLORS.flatMap((color, colorIndex) =>
+  const palette = choosePalette();
+  return palette.flatMap((color, colorIndex) =>
     Array.from({ length: PUFFS_PER_COLOR }, (_, index) => {
       // Spread each colour across the width so no hue pools in one place.
-      const homeX = (colorIndex + index * COLORS.length + 0.5) / (COLORS.length * PUFFS_PER_COLOR);
+      const homeX =
+        (colorIndex + index * palette.length + 0.5) /
+        (palette.length * PUFFS_PER_COLOR);
       const homeY = 0.2 + ((colorIndex * 7 + index * 3) % 10) / 14;
       return {
         x: homeX,
@@ -53,7 +68,7 @@ function createPuffs(): Puff[] {
         vy: 0,
         homeX,
         homeY,
-        radius: 0.15 + ((colorIndex + index * 5) % 4) * 0.03,
+        radius: 0.17 + ((colorIndex + index * 5) % 4) * 0.035,
         rgb: hexToRgb(color),
         phase: colorIndex * 1.9 + index * 2.7,
       };
@@ -120,8 +135,8 @@ function SmokeField() {
         const cx = ((puff.x + BLEED) / SPAN) * width;
         const cy = ((puff.y + BLEED) / SPAN) * height;
         const gradient = context.createRadialGradient(cx, cy, 0, cx, cy, radius);
-        gradient.addColorStop(0, `rgba(${puff.rgb}, 0.5)`);
-        gradient.addColorStop(0.45, `rgba(${puff.rgb}, 0.24)`);
+        gradient.addColorStop(0, `rgba(${puff.rgb}, 0.34)`);
+        gradient.addColorStop(0.45, `rgba(${puff.rgb}, 0.16)`);
         gradient.addColorStop(1, `rgba(${puff.rgb}, 0)`);
         context.fillStyle = gradient;
         context.fillRect(0, 0, width, height);

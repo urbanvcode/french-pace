@@ -1,41 +1,62 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, History, PencilLine } from "lucide-react";
-import AccentKeyboard from "@/components/AccentKeyboard";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import { ArrowUp, BookOpen, CheckCheck, LoaderCircle } from "lucide-react";
 import WritingEvaluation from "@/components/writing/WritingEvaluation";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { analysisWordCount } from "@/lib/text-analysis";
 import type { z } from "zod";
 import type { freeWritingSchema } from "@/lib/writing/free-writing";
+import TextComposer from "./TextComposer";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import s from "./TextAnalysisWorkspace.module.css";
+
 type Result = z.infer<typeof freeWritingSchema>;
-type Entry = { id: string; text: string; date: string; result: Result };
-export default function FreeWriting() {
+type Entry = { id: string; text: string; result: Result };
+export type FreeWritingHandle = {
+  open: (id: string) => Promise<void>;
+  reset: () => void;
+  dismissResult: () => void;
+  useText: (text: string) => void;
+  hasDraft: () => boolean;
+};
+export default function FreeWriting({
+  ref,
+  active,
+  transferDisabled,
+  onSaved,
+  onEntryChange,
+  onBusyChange,
+  onTransfer,
+}: {
+  ref: Ref<FreeWritingHandle>;
+  active: boolean;
+  transferDisabled: boolean;
+  onSaved: () => Promise<void>;
+  onEntryChange: (id: string | undefined) => void;
+  onBusyChange: (busy: boolean) => void;
+  onTransfer: (text: string) => void;
+}) {
   const { provider, ready } = useAIProvider();
-  const scope = useRef<HTMLElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const resultSection = useRef<HTMLElement>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const loadingVersion = useRef(0);
   const [text, setText] = useState(""),
     [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false),
+    [opening, setOpening] = useState(false),
     [error, setError] = useState("");
   const [prompt, setPrompt] = useState(""),
     [response, setResponse] = useState("");
   const [submitted, setSubmitted] = useState("");
-  const [entry, setEntry] = useState<{ text: string; result: Result } | null>(
-    null,
-  );
-  const [history, setHistory] = useState<Entry[]>([]),
-    [showHistory, setShowHistory] = useState(false);
-  async function refresh(restore = false) {
-    const r = await fetch("/api/writing/free");
-    if (!r.ok) throw new Error("Impossible de charger les écrits enregistrés.");
-    const items: Entry[] = (await r.json()).items;
-    setHistory(items);
-    const id = new URLSearchParams(window.location.search).get("submission");
-    const selected = items.find((item) => item.id === id);
-    if (restore && selected)
-      setEntry({ text: selected.text, result: selected.result });
-  }
+  const [entry, setEntry] = useState<Entry | null>(null);
   useEffect(() => {
     try {
       setText(localStorage.getItem("frenchprep:free-writing") || "");
@@ -43,8 +64,15 @@ export default function FreeWriting() {
       /* storage unavailable */
     }
     setLoaded(true);
-    void refresh(true).catch((e) => setError(e.message));
+    const id = new URLSearchParams(window.location.search).get("submission");
+    if (id) void open(id);
+    return () => {
+      loadingVersion.current++;
+    };
   }, []);
+  useEffect(() => {
+    onBusyChange(busy || opening);
+  }, [busy, opening, onBusyChange]);
   useEffect(() => {
     if (loaded) {
       try {
@@ -54,154 +82,203 @@ export default function FreeWriting() {
       }
     }
   }, [text, loaded]);
+  useEffect(() => {
+    onEntryChange(entry?.id);
+  }, [entry?.id, onEntryChange]);
+  useImperativeHandle(ref, () => ({
+    open,
+    reset() {
+      replaceDraft("");
+    },
+    dismissResult() {
+      setEntry(null);
+      if (activeRef.current)
+        window.history.replaceState(null, "", "/text-analysis?mode=writing");
+    },
+    useText: replaceDraft,
+    hasDraft() {
+      return !!text.trim();
+    },
+  }));
+  function replaceDraft(value: string) {
+    loadingVersion.current++;
+    setOpening(false);
+    setText(value);
+    setEntry(null);
+    setPrompt("");
+    setResponse("");
+    setError("");
+    requestAnimationFrame(() =>
+      editor.current?.querySelector("textarea")?.focus(),
+    );
+  }
+  async function open(id: string) {
+    const version = ++loadingVersion.current;
+    setOpening(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/writing/free/${encodeURIComponent(id)}`,
+      );
+      const data = await response.json();
+      if (!response.ok)
+        throw new Error(data.error || "Impossible de charger cet écrit.");
+      if (version !== loadingVersion.current) return;
+      setEntry(data);
+      setPrompt("");
+      if (activeRef.current)
+        window.history.replaceState(
+          null,
+          "",
+          `/text-analysis?mode=writing&submission=${encodeURIComponent(id)}`,
+        );
+      requestAnimationFrame(() =>
+        resultSection.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        }),
+      );
+    } catch (issue) {
+      if (version === loadingVersion.current)
+        setError(
+          issue instanceof Error ? issue.message : "Écrit indisponible.",
+        );
+    } finally {
+      if (version === loadingVersion.current) setOpening(false);
+    }
+  }
   async function evaluate(manual = false) {
     const source = manual ? submitted : text;
     setBusy(true);
     setError("");
     try {
-      const data = await post<{ prompt?: string; result?: Result }>(
-        "/api/writing/free",
-        { userText: source, provider, ...(manual ? { response } : {}) },
-      );
+      const data = await post<{
+        id?: string;
+        prompt?: string;
+        result?: Result;
+      }>("/api/writing/free", {
+        userText: source,
+        provider,
+        ...(manual ? { response } : {}),
+      });
       if (data.prompt) {
         setPrompt(data.prompt);
         setSubmitted(source);
         setResponse("");
       }
-      if (data.result) {
-        setEntry({ text: source, result: data.result });
+      if (data.result && data.id) {
+        setEntry({ id: data.id, text: source, result: data.result });
         setPrompt("");
         setResponse("");
-        await refresh();
+        if (activeRef.current)
+          window.history.replaceState(
+            null,
+            "",
+            `/text-analysis?mode=writing&submission=${encodeURIComponent(data.id)}`,
+          );
+        await onSaved();
+        if (activeRef.current)
+          requestAnimationFrame(() =>
+            resultSection.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            }),
+          );
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Évaluation impossible.");
+    } catch (issue) {
+      setError(
+        issue instanceof Error ? issue.message : "Évaluation impossible.",
+      );
     } finally {
       setBusy(false);
     }
   }
   return (
     <div className={s.freeWriting}>
-      <div className={s.toolbar}>
-        <span className="muted">
-          Un espace pour essayer, corriger et progresser à votre rythme.
+      <div className={s.readingToolbar}>
+        <span>
+          <CheckCheck size={14} /> Écriture libre
         </span>
-        <button
-          className="button small"
-          aria-expanded={showHistory}
-          onClick={() => setShowHistory(!showHistory)}
-        >
-          <History size={16} /> Mes écrits ({history.length})
-        </button>
+        <span>À votre rythme, sans sujet imposé</span>
       </div>
-      {showHistory && (
-        <section
-          className={s.writingHistory}
-          aria-label="Historique des écrits libres"
-        >
-          {!history.length && <p>Aucun écrit évalué pour le moment.</p>}
-          {history.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                setEntry({ text: item.text, result: item.result });
-                setShowHistory(false);
-              }}
-            >
-              <span>{item.text.slice(0, 100)}</span>
-              <small>
-                {new Date(item.date).toLocaleDateString("fr-FR")} ·{" "}
-                {item.result.estimatedCefr}
-              </small>
-            </button>
-          ))}
-        </section>
-      )}
-      <section ref={scope} className={`${s.composer} ${s.draftComposer}`}>
-        <h2>Qu’avez-vous envie d’écrire ?</h2>
-        <p className="muted">
-          Une pensée, un récit, un message, quelques phrases… Aucun sujet ni
-          niveau imposé. Votre bilan distingue les erreurs des suggestions et
-          vous aide à améliorer votre propre texte.
-        </p>
-        <textarea
-          aria-label="Votre texte libre en français"
-          placeholder="Écrivez librement en français…"
-          lang="fr"
-          value={text}
-          maxLength={20000}
-          disabled={busy}
-          onChange={(e) => {
-            setText(e.target.value);
-            setPrompt("");
-          }}
-        />
-        <AccentKeyboard
-          scope={scope}
-          suggestionsKey="free-writing"
-          disabled={busy}
-          onInsert={(value) => {
+      <div ref={editor}>
+        <TextComposer
+          mode="writing"
+          initializing={!loaded}
+          text={text}
+          onChange={(value) => {
             setText(value);
             setPrompt("");
           }}
-        />
-        <div className={s.composeFooter}>
-          <span className={analysisWordCount(text) > 3000 ? s.invalid : ""}>
-            {analysisWordCount(text)} / 3 000 mots
-          </span>
-          <button
-            className="button primary"
-            disabled={
-              !loaded ||
-              !ready ||
-              busy ||
-              text.trim().length < 3 ||
-              analysisWordCount(text) > 3000
-            }
-            onClick={() => void evaluate()}
-          >
-            {busy ? (
-              <LoaderCircle size={17} className="spin" />
-            ) : (
-              <PencilLine size={17} />
-            )}{" "}
-            {busy ? "Évaluation en cours…" : "Évaluer mon texte"}
-          </button>
-        </div>
-        <small className="muted">
-          Brouillon conservé sur cet appareil. Le niveau estimé dépend de la
-          longueur et de la variété du texte ; il ne constitue pas un résultat
-          officiel.
-        </small>
-        {prompt && (
-          <>
-            <ManualExchange
-              prompt={prompt}
-              response={response}
-              setResponse={setResponse}
-            />
-            <button
-              className="button primary"
-              disabled={busy || !response.trim()}
-              onClick={() => void evaluate(true)}
-            >
-              Valider le bilan
-            </button>
-          </>
-        )}
-      </section>
+          onSubmit={() => void evaluate()}
+          onTransfer={() => onTransfer(text)}
+          transferDisabled={transferDisabled}
+          busy={busy || opening}
+          disabled={!loaded || !ready || text.trim().length < 3}
+        >
+          {prompt && (
+            <div className={s.manualComposer}>
+              <ManualExchange
+                prompt={prompt}
+                response={response}
+                setResponse={setResponse}
+              />
+              <ControlButton
+                variant="primary"
+
+                disabled={busy || !response.trim()}
+                onClick={() => void evaluate(true)}
+              >
+                Valider le bilan
+              </ControlButton>
+            </div>
+          )}
+        </TextComposer>
+      </div>
       <ErrorMessage message={error} />
+      {opening && (
+        <p className={s.loadingNote} role="status">
+          <LoaderCircle size={16} className="spin" /> Ouverture du bilan…
+        </p>
+      )}
       {entry && (
-        <section className={s.freeResult} aria-label="Bilan de votre écrit">
-          <p className={s.levelEvidence}>{entry.result.levelEvidence}</p>
+        <section
+          ref={resultSection}
+          className={s.freeResult}
+          aria-label="Bilan de votre écrit"
+        >
+          <header className={s.resultBar}>
+            <span>
+              <CheckCheck size={16} /> Bilan de votre écrit
+            </span>
+            <ControlGroup aria-label="Actions du bilan">
+              <ControlButton
+                variant="icon"
+                tooltip="Explorer cette version"
+                disabled={busy || transferDisabled}
+                onClick={() => onTransfer(entry.text)}
+              >
+                <BookOpen size={16} />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip="Revenir au brouillon"
+                onClick={() =>
+                  editor.current?.scrollIntoView({ behavior: "smooth" })
+                }
+              >
+                <ArrowUp size={16} />
+              </ControlButton>
+            </ControlGroup>
+          </header>
           {text !== entry.text && (
-            <p className="muted">
-              Ce bilan porte sur la version évaluée. Évaluez votre brouillon
-              pour obtenir un nouveau bilan.
+            <p className={s.versionNote}>
+              Ce bilan porte sur la version enregistrée. Votre brouillon reste
+              disponible au-dessus.
             </p>
           )}
           <WritingEvaluation
-            key={JSON.stringify(entry)}
+            key={entry.id}
             freeWriting
             result={entry.result}
             sourceText={entry.text}
@@ -209,9 +286,13 @@ export default function FreeWriting() {
             onUse={(value) => {
               setText(value);
               setPrompt("");
-              scope.current?.scrollIntoView({ behavior: "smooth" });
+              editor.current?.scrollIntoView({ behavior: "smooth" });
             }}
           />
+          <details className={s.levelEvidence}>
+            <summary>À propos du niveau estimé</summary>
+            <p>{entry.result.levelEvidence}</p>
+          </details>
         </section>
       )}
     </div>

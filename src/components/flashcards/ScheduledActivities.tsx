@@ -17,6 +17,7 @@ import ActivityVocabularySeries from "./ActivityVocabularySeries";
 import ActivityPreparationProgress from "./ActivityPreparationProgress";
 import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
+import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
 import ListeningTaskAnswer from "./ListeningTaskAnswer";
 import { listeningAnswerComplete, listeningResponseText } from "@/lib/listening-tasks";
@@ -57,6 +58,7 @@ import {
   XCircle,
   Headphones,
   PenLine,
+  Mic,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
@@ -89,7 +91,11 @@ import type {
   activityHistory,
   activityResources,
 } from "@/lib/server/scheduled-activities";
-import type { InteractiveQuestion } from "@/lib/interactive-practice";
+import {
+  assessWrittenAnswer,
+  parseConversationAnswer,
+  type InteractiveQuestion,
+} from "@/lib/interactive-practice";
 import s from "./ScheduledActivities.module.css";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
 
@@ -749,7 +755,7 @@ export default function ScheduledActivities({
   const exercise = attempt?.exercise;
   // Parts of a grammar activity, in order, for the « Partie n » label.
   const sections =
-    exercise && exercise.format !== "writing"
+    exercise && exercise.format !== "writing" && exercise.format !== "speaking"
       ? [...new Set(exercise.questions.flatMap((question) => (question.section ? [question.section] : [])))]
       : [];
   const feedback = attempt?.feedback as {
@@ -782,7 +788,7 @@ export default function ScheduledActivities({
         exercise?.format === "writing" ? exercise.suggestedWords : undefined
       }
       helpVisible={helpVisible}
-      hints={exercise?.hints}
+      hints={exercise && "hints" in exercise ? exercise.hints : undefined}
       vocabularySeries={a.skill === "vocabulary" && resources ? <ActivityVocabularySeries series={resources.candidates} selectedId={resources.selected?.id} context={vocabularyDraftFor(a).theme} busy={busy} onOpen={(id) => void openResource(id)} onCreate={() => setCreateSeries(true)} /> : undefined}
       resource={
         resources
@@ -850,7 +856,7 @@ export default function ScheduledActivities({
             <div className={s.meta}>
               {a.skill === "grammar" ? (
                 <SpellCheck size={22} />
-              ) : a.skill === "listening" ? (<Headphones size={22} />) : a.skill === "reading" ? (
+              ) : a.skill === "speaking" ? (<Mic size={22} />) : a.skill === "listening" ? (<Headphones size={22} />) : a.skill === "reading" ? (
                 <BookOpenText size={22} />
               ) : a.skill === "writing" ? (
                 <PenLine size={22} />
@@ -859,7 +865,7 @@ export default function ScheduledActivities({
               )}{" "}
               {a.skill === "grammar"
                 ? "Grammaire"
-                : a.skill === "listening" ? "Écoute" : a.skill === "reading"
+                : a.skill === "speaking" ? "Expression orale" : a.skill === "listening" ? "Écoute" : a.skill === "reading"
                   ? "Lecture"
                   : a.skill === "writing"
                     ? "Écriture"
@@ -1185,6 +1191,7 @@ export default function ScheduledActivities({
           onRegisterSave={registerWritingSave}
         />
       )}
+      {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
       {exercise?.format === "listening" && attempt && (
         <ActivityListeningPlayer key={attempt.id} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
@@ -1488,7 +1495,42 @@ export default function ScheduledActivities({
                             Question {i + 1} / {exercise.questions.length}
                           </span>
                         </div>
-                        {result.verdict !== "correct" && (
+                        {result.verdict !== "correct" && ["listening_gaps", "conversation"].includes(question.responseType || "") ? (
+                          <div className={s.gapReview} aria-label="Correction des réponses">
+                            <div className={s.gapReviewHeading}>
+                              <span>LACUNE</span>
+                              <span>VOTRE RÉPONSE</span>
+                              <span>RÉPONSE ATTENDUE</span>
+                            </div>
+                            {(question.responseType === "listening_gaps"
+                              ? (question.blanks || []).map((blank) => ({
+                                  id: blank.id,
+                                  expected: blank.expectedAnswer || "",
+                                  acceptedAnswers: blank.acceptedAnswers,
+                                }))
+                              : (question.gaps || []).map((gap) => ({
+                                  id: gap.id,
+                                  expected: gap.options[gap.correctIndex ?? 0] || "",
+                                  acceptedAnswers: [],
+                                }))
+                            ).map((gap, blankIndex) => {
+                              const submitted = parseConversationAnswer(responses[question.id] || "").find((item) => item.id === gap.id)?.answer || "";
+                              const expected = gap.expected;
+                              const assessment = assessWrittenAnswer(submitted, expected, gap.acceptedAnswers);
+                              const isCorrect = assessment.verdict === "correct";
+                              return (
+                                <div className={`${s.gapReviewRow} ${isCorrect ? s.gapReviewCorrect : s.gapReviewIncorrect}`} key={gap.id}>
+                                  <span className={s.gapReviewNumber}>
+                                    {isCorrect ? <CheckCircle2 size={16} aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
+                                    <span>{blankIndex + 1}</span>
+                                  </span>
+                                  <strong className={s.gapReviewAnswer}>{submitted || "Aucune réponse"}</strong>
+                                  <strong className={s.gapReviewAnswer}>{expected || "—"}</strong>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : result.verdict !== "correct" && (
                           <div className={s.quizAnswerPair}>
                             <div>
                               <small>VOTRE RÉPONSE</small>

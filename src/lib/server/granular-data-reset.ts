@@ -20,6 +20,17 @@ export async function resetGranularData(
     await tx.writingPrompt.deleteMany({ where: { id: { in: attempts.flatMap(a => a.writingPromptId ? [a.writingPromptId] : []) } } });
     await tx.practiceSession.deleteMany({ where: { id: { in: attempts.flatMap(a => a.practiceSessionId ? [a.practiceSessionId] : []) } } });
   }
+  async function scheduledSpeakingData(resultsOnly = false) {
+    const attempts = await tx.scheduledActivityAttempt.findMany({
+      where: {
+        OR: [{ format: "speaking" }, { activityJson: { contains: '"skill":"speaking"' } }],
+        ...(resultsOnly ? { status: "completed" } : {}),
+      },
+      select: { id: true, practiceSessionId: true },
+    });
+    await tx.scheduledActivityAttempt.deleteMany({ where: { id: { in: attempts.map(attempt => attempt.id) } } });
+    await tx.practiceSession.deleteMany({ where: { id: { in: attempts.flatMap(attempt => attempt.practiceSessionId ? [attempt.practiceSessionId] : []) } } });
+  }
   async function lessonData(skill?: string, historyOnly = false) {
     const lessons = await tx.lesson.findMany({
       where: skill ? { primarySkill: skill } : {},
@@ -146,10 +157,12 @@ export async function resetGranularData(
       });
       break;
     case "speaking":
+      await scheduledSpeakingData();
       await tx.speakingSubmission.deleteMany();
       await tx.speakingPrompt.deleteMany();
       break;
     case "speaking-results":
+      await scheduledSpeakingData(true);
       await tx.speakingSubmission.deleteMany();
       break;
     case "exams":

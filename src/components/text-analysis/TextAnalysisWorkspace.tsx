@@ -25,9 +25,9 @@ import {
   Plus,
   RefreshCw,
   ScanText,
-  Search,
   Square,
   Trash2,
+  TextCursorInput,
   Volume2,
   X,
   BookOpen,
@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorMessage, ManualExchange, post, patch } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -57,13 +58,11 @@ import {
 } from "@/lib/text-analysis";
 import s from "./TextAnalysisWorkspace.module.css";
 import AnchoredPopover from "./AnchoredPopover";
-import FreeWriting from "./FreeWriting";
-import AccentKeyboard from "@/components/AccentKeyboard";
+import FreeWriting, { type FreeWritingHandle } from "./FreeWriting";
+import TextComposer from "./TextComposer";
+import TextHistory from "./TextHistory";
+import type { TextMode } from "@/lib/text-workspace";
 
-type HistoryItem = Pick<
-  AnalysisRecord,
-  "id" | "title" | "source" | "status" | "createdAt"
->;
 type CardJob = {
   jobId: string;
   ready: boolean;
@@ -114,7 +113,8 @@ const Icon = ({
   label: string;
   buttonRef?: React.Ref<HTMLButtonElement>;
 }) => (
-  <TooltipButton
+  <ControlButton
+    variant="icon"
     ref={buttonRef}
     tooltip={label}
     aria-label={label}
@@ -122,7 +122,7 @@ const Icon = ({
     {...props}
   >
     {children}
-  </TooltipButton>
+  </ControlButton>
 );
 
 function Disclosure({
@@ -223,8 +223,13 @@ function pointLabel(feature: SentenceResult["features"][number]) {
 }
 
 export default function TextAnalysisWorkspace() {
-  const [workspaceMode, setWorkspaceMode] = useState("reading");
-  const composerScope = useRef<HTMLElement>(null);
+  const [workspaceMode, setWorkspaceMode] = useState<TextMode>("reading");
+  const activeMode = useRef(workspaceMode);
+  activeMode.current = workspaceMode;
+  const writingRef = useRef<FreeWritingHandle>(null);
+  const [writingId, setWritingId] = useState<string>();
+  const [writingBusy, setWritingBusy] = useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("mode") === "writing")
       setWorkspaceMode("writing");
@@ -234,12 +239,8 @@ export default function TextAnalysisWorkspace() {
   const [draft, setDraft] = useState(""),
     [loaded, setLoaded] = useState(false),
     [language, setLanguage] = useState<"en" | "fr">("en");
-  const [record, setRecord] = useState<AnalysisRecord | null>(null),
-    [history, setHistory] = useState<HistoryItem[]>([]),
-    [historyOpen, setHistoryOpen] = useState(false),
-    [total, setTotal] = useState(0),
-    [query, setQuery] = useState(""),
-    [page, setPage] = useState(1);
+  const [record, setRecord] = useState<AnalysisRecord | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [selected, setSelected] = useState<string | null>(null),
@@ -257,28 +258,15 @@ export default function TextAnalysisWorkspace() {
     [cardPrompt, setCardPrompt] = useState(""),
     [cardResponse, setCardResponse] = useState(""),
     [notice, setNotice] = useState("");
-  const historyAnchor = useRef<HTMLButtonElement>(null),
-    vocabularyAnchor = useRef<HTMLButtonElement>(null);
+  const vocabularyAnchor = useRef<HTMLButtonElement>(null);
   const [vocabularyOpen, setVocabularyOpen] = useState(false);
   const run = useRef(0),
     cardRun = useRef(0),
     recordId = useRef<string | null>(null),
-    mounted = useRef(true),
-    historyFetch = useRef(0);
+    mounted = useRef(true);
   const refreshHistory = useCallback(async () => {
-    const version = ++historyFetch.current;
-    const res = await fetch(
-      `/api/text-analysis?${new URLSearchParams({ q: query, page: String(page) })}`,
-    );
-    if (!res.ok) throw new Error("Historique indisponible.");
-    const value = await res.json();
-    if (version === historyFetch.current && mounted.current) {
-      setHistory(value.items);
-      setTotal(value.total);
-      const lastPage = Math.max(1, Math.ceil(value.total / 20));
-      if (page > lastPage) setPage(lastPage);
-    }
-  }, [query, page]);
+    setHistoryRevision((value) => value + 1);
+  }, []);
   useEffect(() => {
     mounted.current = true;
     try {
@@ -303,13 +291,6 @@ export default function TextAnalysisWorkspace() {
         localStorage.setItem("frenchprep:text-analysis:language", language);
       } catch {}
   }, [draft, loaded, language]);
-  useEffect(() => {
-    const timer = setTimeout(
-      () => void refreshHistory().catch((e) => setError(e.message)),
-      200,
-    );
-    return () => clearTimeout(timer);
-  }, [refreshHistory]);
   const paragraphs = useMemo(
     () => (record ? paragraphAnalysis(record) : []),
     [record],
@@ -398,7 +379,8 @@ export default function TextAnalysisWorkspace() {
     setVocabSelected([]);
     setRenaming(false);
     setVocabularyOpen(false);
-    window.history.replaceState(null, "", `/text-analysis?id=${next.id}`);
+    if (activeMode.current === "reading")
+      window.history.replaceState(null, "", `/text-analysis?id=${next.id}`);
   }
   async function open(id: string) {
     run.current++;
@@ -513,19 +495,20 @@ export default function TextAnalysisWorkspace() {
       }))
     )
       return;
-    if (recordId.current === id) {
-      run.current++;
-      cardRun.current++;
-      recordId.current = null;
-      setRecord(null);
-      setBusy(false);
-      setCardBusy(false);
-      setJob(null);
-      setPrompt("");
-      window.history.replaceState(null, "", "/text-analysis");
-    }
     try {
       await request(`/api/text-analysis/${id}`, "DELETE");
+      if (recordId.current === id) {
+        run.current++;
+        cardRun.current++;
+        recordId.current = null;
+        setRecord(null);
+        setBusy(false);
+        setCardBusy(false);
+        setJob(null);
+        setPrompt("");
+        if (activeMode.current === "reading")
+          window.history.replaceState(null, "", "/text-analysis");
+      }
       await refreshHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Suppression impossible.");
@@ -794,7 +777,10 @@ export default function TextAnalysisWorkspace() {
           <h3>
             <T text={`Paragraphe ${source.paragraph + 1}`} />
           </h3>
-          <div className="row">
+          <ControlGroup
+            className={s.iconToolbar}
+            aria-label="Actions du paragraphe"
+          >
             <Icon
               label={reveal ? "Filtrer les points" : "Tous les points"}
               aria-pressed={reveal}
@@ -819,7 +805,7 @@ export default function TextAnalysisWorkspace() {
             >
               <Volume2 size={16} />
             </Icon>
-          </div>
+          </ControlGroup>
         </div>
         <div
           className={s.detailTabs}
@@ -1198,182 +1184,207 @@ export default function TextAnalysisWorkspace() {
       </article>
     );
   }
+  function selectMode(mode: TextMode, fresh = false) {
+    setWorkspaceMode(mode);
+    setVocabularyOpen(false);
+    const url =
+      mode === "writing"
+        ? `/text-analysis?mode=writing${!fresh && writingId ? `&submission=${encodeURIComponent(writingId)}` : ""}`
+        : `/text-analysis${!fresh && record ? `?id=${encodeURIComponent(record.id)}` : ""}`;
+    window.history.replaceState(null, "", url);
+  }
+  async function transferToWriting(text: string) {
+    if (writingBusy) return;
+    if (
+      writingRef.current?.hasDraft() &&
+      !(await confirm({
+        title: "Remplacer le brouillon d’écriture ?",
+        message:
+          "Ce texte remplacera le brouillon d’écriture conservé sur cet appareil. Les bilans enregistrés restent dans l’historique.",
+      }))
+    )
+      return;
+    writingRef.current?.useText(text);
+    selectMode("writing", true);
+  }
+  async function newDocument() {
+    const hasDraft =
+      workspaceMode === "reading"
+        ? !!draft.trim()
+        : writingRef.current?.hasDraft();
+    if (
+      hasDraft &&
+      !(await confirm({
+        title: "Commencer un nouveau texte ?",
+        message:
+          "Le brouillon actuel sera effacé. Vos analyses et bilans enregistrés restent dans l’historique.",
+      }))
+    )
+      return;
+    if (workspaceMode === "writing") writingRef.current?.reset();
+    else {
+      run.current++;
+      cardRun.current++;
+      recordId.current = null;
+      setRecord(null);
+      setDraft("");
+      setJob(null);
+      setPrompt("");
+      setCardPrompt("");
+      setError("");
+    }
+    selectMode(workspaceMode, true);
+  }
   return (
     <div className={s.workspace}>
       <header className={s.hero}>
         <div>
-          <span className="eyebrow">
-            <T text="ATELIER DE TEXTE" />
+          <span className={s.kicker}>
+            <T text="VOTRE ATELIER" />
           </span>
           <h1>
             <T text="Analyse de texte" />
           </h1>
           <p>
-            <T text="Comprenez un texte existant ou écrivez librement pour progresser." />
+            <T text="Un même espace pour comprendre, écrire et affiner votre français." />
           </p>
         </div>
+        <span className={s.heroMark} aria-hidden="true">
+          <BookOpen size={27} strokeWidth={1.25} />
+          <span />
+          <Pencil size={25} strokeWidth={1.25} />
+        </span>
       </header>
-      <nav className={s.modeTabs} aria-label="Mode de texte">
-        <button
-          aria-pressed={workspaceMode === "reading"}
-          onClick={() => setWorkspaceMode("reading")}
-        >
-          <ScanText size={17} /> Comprendre un texte
-        </button>
-        <button
-          aria-pressed={workspaceMode === "writing"}
-          onClick={() => {
-            setWorkspaceMode("writing");
+      <div className={s.commandBar}>
+        <nav className={s.modeTabs} aria-label="Mode de texte">
+          <ControlButton
+            aria-pressed={workspaceMode === "reading"}
+            onClick={() => selectMode("reading")}
+          >
+            <BookOpen size={16} /> Comprendre un texte
+          </ControlButton>
+          <ControlButton
+            aria-pressed={workspaceMode === "writing"}
+            onClick={() => selectMode("writing")}
+          >
+            <Pencil size={16} /> Écriture libre
+          </ControlButton>
+        </nav>
+        <ControlGroup className={s.iconToolbar} aria-label="Actions du texte">
+          <Icon
+            label="Afficher ou masquer l’historique"
+            aria-expanded={historyOpen}
+            disabled={generating || writingBusy}
+            onClick={() => {
+              setVocabularyOpen(false);
+              setHistoryOpen(!historyOpen);
+            }}
+          >
+            <History size={17} />
+          </Icon>
+          <Icon
+            label="Nouveau texte"
+            disabled={generating || cardBusy || writingBusy}
+            onClick={() => void newDocument()}
+          >
+            <Plus size={18} />
+          </Icon>
+        </ControlGroup>
+      </div>
+      {historyOpen && (
+        <TextHistory
+          revision={historyRevision}
+          currentReading={record?.id}
+          currentWriting={writingId}
+          onClose={() => setHistoryOpen(false)}
+          onOpen={(item) => {
             setHistoryOpen(false);
-            setVocabularyOpen(false);
+            setWorkspaceMode(item.mode);
+            if (item.mode === "reading") void open(item.id);
+            else void writingRef.current?.open(item.id);
           }}
-        >
-          <Pencil size={17} /> Écriture libre
-        </button>
-      </nav>
+          onDelete={async (item) => {
+            setHistoryOpen(false);
+            setError("");
+            try {
+              if (item.mode === "reading") await remove(item.id);
+              else if (
+                await confirm({
+                  title: "Supprimer cet écrit ?",
+                  message:
+                    "Le texte évalué et son bilan seront supprimés. Votre brouillon est conservé sur cet appareil.",
+                  destructive: true,
+                })
+              ) {
+                await request(`/api/writing/submissions/${item.id}`, "DELETE");
+                if (writingId === item.id) writingRef.current?.dismissResult();
+                await refreshHistory();
+              }
+            } catch (issue) {
+              setError(
+                issue instanceof Error
+                  ? issue.message
+                  : "Suppression impossible.",
+              );
+            }
+          }}
+        />
+      )}
+      <ErrorMessage
+        message={
+          error || (workspaceMode === "reading" ? record?.error || "" : "")
+        }
+      />
       <div hidden={workspaceMode !== "writing"}>
-        <FreeWriting />
+        <FreeWriting
+          active={workspaceMode === "writing"}
+          transferDisabled={generating || cardBusy}
+          ref={writingRef}
+          onSaved={refreshHistory}
+          onEntryChange={setWritingId}
+          onBusyChange={setWritingBusy}
+          onTransfer={async (text) => {
+            if (generating || cardBusy) return;
+            if (
+              draft.trim() &&
+              draft !== text &&
+              !(await confirm({
+                title: "Remplacer le brouillon de lecture ?",
+                message:
+                  "Ce texte remplacera le brouillon de lecture conservé sur cet appareil. Vos analyses enregistrées restent dans l’historique.",
+              }))
+            )
+              return;
+            setDraft(text);
+            setRecord(null);
+            recordId.current = null;
+            selectMode("reading", true);
+          }}
+        />
       </div>
       <div hidden={workspaceMode !== "reading"}>
-        <div className={s.toolbar}>
-          <div className="row">
-            <Icon
-              label="Nouvelle analyse"
-              disabled={generating || cardBusy}
-              onClick={() => {
-                run.current++;
-                cardRun.current++;
-                recordId.current = null;
-                setRecord(null);
-                setJob(null);
-                setPrompt("");
-                setCardPrompt("");
-                setError("");
-                window.history.replaceState(null, "", "/text-analysis");
-              }}
-            >
-              <Plus size={19} />
-            </Icon>
-            <Icon
-              label="Afficher ou masquer l’historique"
-              buttonRef={historyAnchor}
-              aria-expanded={historyOpen}
-              aria-pressed={historyOpen}
-              onClick={() => {
-                setVocabularyOpen(false);
-                setHistoryOpen(!historyOpen);
-              }}
-            >
-              <History size={19} />
-            </Icon>
-          </div>
+        <div className={s.readingToolbar}>
+          <span>
+            <BookOpen size={14} /> {record ? "Votre lecture" : "Compréhension"}
+          </span>
           <div className={s.language}>
-            <Languages size={16} />
-            <span>
-              <T text="Langue d’aide" />
-            </span>
-            {(["en", "fr"] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                aria-pressed={language === lang}
-                className={language === lang ? s.chosen : ""}
-                onClick={() => setLanguage(lang)}
-              >
-                {lang === "en" ? "EN" : "FR"}
-              </button>
-            ))}
+            <Languages size={15} />
+            <span>Langue d’aide</span>
+            <div>
+              {(["en", "fr"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  aria-pressed={language === lang}
+                  onClick={() => setLanguage(lang)}
+                >
+                  {lang.toUpperCase()}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        <ErrorMessage message={error || record?.error || ""} />
         {notice && <p role="status">{notice}</p>}
-        {historyOpen && (
-          <AnchoredPopover
-            anchor={historyAnchor}
-            label="Historique des analyses"
-            onClose={() => setHistoryOpen(false)}
-          >
-            <div className={s.popoverHeading}>
-              <h2>Historique</h2>
-              <Icon
-                label="Fermer l’historique"
-                onClick={() => setHistoryOpen(false)}
-              >
-                <X size={15} />
-              </Icon>
-            </div>
-            <label className={s.search}>
-              <Search size={15} />
-              <input
-                aria-label="Rechercher les analyses"
-                placeholder="Rechercher un titre…"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <div className={s.compactHistory}>
-              {history.length ? (
-                history.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`${s.compactHistoryRow} ${record?.id === item.id ? s.currentHistory : ""}`}
-                  >
-                    <TooltipButton
-                      tooltip={item.title}
-                      className={s.historyTitle}
-                      onClick={() => {
-                        setHistoryOpen(false);
-                        void open(item.id);
-                      }}
-                    >
-                      {item.title}
-                    </TooltipButton>
-                    <Icon
-                      label="Supprimer cette analyse"
-                      onClick={() => {
-                        setHistoryOpen(false);
-                        void remove(item.id);
-                      }}
-                    >
-                      <Trash2 size={13} />
-                    </Icon>
-                  </div>
-                ))
-              ) : (
-                <p className={s.popoverEmpty}>
-                  {query
-                    ? "Aucune analyse trouvée."
-                    : "Vos analyses apparaîtront ici."}
-                </p>
-              )}
-            </div>
-            <div className={s.popoverFooter}>
-              <small>{total} analyses</small>
-              <div className="row">
-                <Icon
-                  label="Page précédente"
-                  disabled={page === 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  <ChevronLeft size={14} />
-                </Icon>
-                <span>
-                  {page} / {Math.max(1, Math.ceil(total / 20))}
-                </span>
-                <Icon
-                  label="Page suivante"
-                  disabled={page * 20 >= total}
-                  onClick={() => setPage(page + 1)}
-                >
-                  <ChevronRight size={14} />
-                </Icon>
-              </div>
-            </div>
-          </AnchoredPopover>
-        )}
         {vocabularyOpen && record && (
           <AnchoredPopover
             anchor={vocabularyAnchor}
@@ -1456,66 +1467,19 @@ export default function TextAnalysisWorkspace() {
             </div>
           </AnchoredPopover>
         )}
-        <div className={`${s.main} ${s.noHistory}`}>
+        <div className={s.main}>
           <div className={s.content}>
             {!record ? (
-              <section
-                ref={composerScope}
-                className={`${s.composer} ${s.draftComposer}`}
-              >
-                <h2>
-                  <T text="Que souhaitez-vous comprendre ?" />
-                </h2>
-                <p className="muted">
-                  <T text="Une expression, une phrase ou plusieurs paragraphes — jusqu’à 3 000 mots." />
-                </p>
-                <textarea
-                  aria-label="Texte français à analyser"
-                  placeholder="Collez votre texte ici…"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  maxLength={120000}
-                />
-                <AccentKeyboard
-                  scope={composerScope}
-                  suggestionsKey="text-analysis"
-                  onInsert={(value) => setDraft(value)}
-                  disabled={busy}
-                />
-                <div className={s.composeFooter}>
-                  <span
-                    className={analysisWordCount(draft) > 3000 ? s.invalid : ""}
-                  >
-                    {analysisWordCount(draft)} / 3 000 <T text="mots" />
-                  </span>
-                  <div className="row">
-                    <Icon
-                      label="Effacer le brouillon"
-                      disabled={!draft || busy}
-                      onClick={() => setDraft("")}
-                    >
-                      <X size={18} />
-                    </Icon>
-                    <Icon
-                      label="Analyser le texte"
-                      disabled={
-                        !loaded ||
-                        !ready ||
-                        busy ||
-                        !draft.trim() ||
-                        analysisWordCount(draft) > 3000
-                      }
-                      onClick={() => void create()}
-                    >
-                      {generating ? (
-                        <LoaderCircle size={20} className="spin" />
-                      ) : (
-                        <ScanText size={20} />
-                      )}
-                    </Icon>
-                  </div>
-                </div>
-              </section>
+              <TextComposer
+                mode="reading"
+                initializing={!loaded}
+                text={draft}
+                onChange={setDraft}
+                onSubmit={() => void create()}
+                onTransfer={() => transferToWriting(draft)}
+                busy={busy}
+                disabled={!loaded || !ready || !draft.trim()}
+              />
             ) : (
               <>
                 <header className={s.recordHeader}>
@@ -1566,40 +1530,51 @@ export default function TextAnalysisWorkspace() {
                       </h2>
                     </div>
                   )}
-                  <div className="row">
-                    <Icon
-                      label="Renommer"
-                      onClick={() => {
-                        setTitle(record.title);
-                        setRenaming(true);
-                      }}
+                  <div className={s.recordActions}>
+                    <ControlButton
+                      disabled={generating || writingBusy}
+                      onClick={() => transferToWriting(record.source)}
                     >
-                      <Pencil size={16} />
-                    </Icon>
-                    <Icon
-                      label="Copier le texte"
-                      onClick={() =>
-                        void safe(async () => {
-                          await navigator.clipboard.writeText(record.source);
-                          setNotice("Texte copié.");
-                        })
-                      }
+                      <Pencil size={15} /> Écrire à partir de ce texte
+                    </ControlButton>
+                    <ControlGroup
+                      className={s.iconToolbar}
+                      aria-label="Actions de l’analyse"
                     >
-                      <ClipboardCopy size={16} />
-                    </Icon>
-                    <Icon
-                      label="Créer une nouvelle analyse de ce texte"
-                      disabled={generating || cardBusy}
-                      onClick={() => void create(record.source)}
-                    >
-                      <RefreshCw size={16} />
-                    </Icon>
-                    <Icon
-                      label="Supprimer"
-                      onClick={() => void remove(record.id)}
-                    >
-                      <Trash2 size={16} />
-                    </Icon>
+                      <Icon
+                        label="Renommer"
+                        onClick={() => {
+                          setTitle(record.title);
+                          setRenaming(true);
+                        }}
+                      >
+                        <TextCursorInput size={16} />
+                      </Icon>
+                      <Icon
+                        label="Copier le texte"
+                        onClick={() =>
+                          void safe(async () => {
+                            await navigator.clipboard.writeText(record.source);
+                            setNotice("Texte copié.");
+                          })
+                        }
+                      >
+                        <ClipboardCopy size={16} />
+                      </Icon>
+                      <Icon
+                        label="Créer une nouvelle analyse de ce texte"
+                        disabled={generating || cardBusy}
+                        onClick={() => void create(record.source)}
+                      >
+                        <RefreshCw size={16} />
+                      </Icon>
+                      <Icon
+                        label="Supprimer"
+                        onClick={() => void remove(record.id)}
+                      >
+                        <Trash2 size={16} />
+                      </Icon>
+                    </ControlGroup>
                   </div>
                 </header>
                 {record.status !== "complete" && (
@@ -1649,16 +1624,17 @@ export default function TextAnalysisWorkspace() {
                       response={manual}
                       setResponse={setManual}
                     />
-                    <Icon
-                      label="Valider la réponse JSON"
+                    <ControlButton
+                      variant="primary"
+                      aria-label="Valider la réponse JSON"
                       disabled={!manual.trim() || busy}
                       onClick={() => {
                         setManual("");
                         void advance(record, manual);
                       }}
                     >
-                      <Check size={18} />
-                    </Icon>
+                      <Check size={18} /> Valider l’analyse
+                    </ControlButton>
                   </section>
                 )}
                 {summary && sources.length > 1 && (

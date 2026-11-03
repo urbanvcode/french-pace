@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";
 import SkillLibrary from "@/components/SkillLibrary";
 import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import {
@@ -30,6 +31,21 @@ export default async function SpeakingPage({
   searchParams: Promise<{ mode?: string; promptId?: string }>;
 }) {
   const search = await searchParams;
+  if (search.mode === "script") {
+    const schedule = await db.studySchedule.findFirst({
+      where: { active: true },
+      orderBy: { createdAt: "desc" },
+      select: { examType: true, track: true, currentLevel: true },
+    });
+    const exam =
+      schedule?.track === "exam" &&
+      (schedule.examType === "tcf" || schedule.examType === "tef")
+        ? schedule.examType
+        : "general";
+    return (
+      <SpeakingScriptMode exam={exam} level={schedule?.currentLevel || "B1"} />
+    );
+  }
   const examItems = await getExamLibraryItems("speaking");
   const requestedMode = search.mode || (search.promptId ? "lesson" : undefined);
   const activeMode =
@@ -432,6 +448,79 @@ export default async function SpeakingPage({
                 gap: "1.25rem",
               }}
             >
+              {/* Mode 0: prepare what to say, without AI judging speech */}
+              <Link
+                href="/speaking?mode=script"
+                style={{
+                  textDecoration: "none",
+                  color: "inherit",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  padding: "1.5rem",
+                  borderRadius: "14px",
+                  background: "var(--surface, #fff)",
+                  border: "1.5px solid var(--border, #e2e8f0)",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
+                  transition: "all 0.2s ease",
+                }}
+                className="speaking-mode-card"
+              >
+                <div className="stack" style={{ gap: "0.75rem" }}>
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: "10px",
+                      background: "#f3e8f6",
+                      color: "#8f5a9d",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Mic size={22} />
+                  </div>
+                  <div>
+                    <span className="badge small" style={{ marginBottom: 4 }}>
+                      Sans enregistrement
+                    </span>
+                    <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.15rem" }}>
+                      Préparer ce que je dis
+                    </h3>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: "0.88rem",
+                        color: "var(--text-muted, #64748b)",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      Apprenez quoi dire et ce que cela veut dire, répétez à
+                      voix haute, jouez la scène puis simulez l’épreuve.
+                    </p>
+                  </div>
+                </div>
+                <div
+                  className="row between align-center"
+                  style={{
+                    marginTop: "1.25rem",
+                    paddingTop: "0.75rem",
+                    borderTop: "1px solid var(--border, #f1f5f9)",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      color: "var(--accent, #6366f1)",
+                    }}
+                  >
+                    Choisir ma tâche
+                  </span>
+                  <ArrowRight size={16} className="accent" />
+                </div>
+              </Link>
               {/* Mode 1: Free Flow */}
               <Link
                 href="/speaking?mode=conversation"

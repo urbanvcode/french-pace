@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
+  Archive,
+  LayoutGrid,
+  List,
+  Radio,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -42,13 +47,19 @@ import {
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
   easyNewsDailyDigestSpeechSegments,
+  easyNewsDailyDigestSpeechText,
   type EasyNewsDailyDigest,
 } from "@/lib/easy-news-digest";
 import {
   EasyNewsCategory,
   EasyNewsCategoryIcon,
-  easyNewsCategoryClass,
 } from "@/components/easy-news/EasyNewsCategory";
+
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import NewsDialog from "./NewsDialog";
+import NewsAudioStudio from "./NewsAudioStudio";
+import s from "./EasyNews.module.css";
 
 type NewsCard = {
   id: string;
@@ -110,6 +121,10 @@ export default function EasyNewsHome({
   const { provider, ready: providerReady } = useAIProvider();
   const [category, setCategory] = useState("Toutes");
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [limit, setLimit] = useState(9);
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [refreshing, setRefreshing] = useState(false);
   const [listeningStoryId, setListeningStoryId] = useState<string | null>(null);
   const [storyAudioPaused, setStoryAudioPaused] = useState(false);
@@ -118,14 +133,20 @@ export default function EasyNewsHome({
     (selectedDate || todayDateKey).slice(0, 7),
   );
   const calendarRef = useRef<HTMLDivElement>(null);
-  const [editionAction, setEditionAction] = useState<"add" | "delete" | null>(
-    null,
-  );
+  const [editionAction, setEditionAction] = useState<"add" | null>(null);
   const [editionUrl, setEditionUrl] = useState("");
   const [editionActionBusy, setEditionActionBusy] = useState(false);
   const [editionActionError, setEditionActionError] = useState("");
   const [error, setError] = useState("");
   const [digestOpen, setDigestOpen] = useState(false);
+  const [audioPanelOpen, setAudioPanelOpen] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [broadcastHost, setBroadcastHost] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const [audioPanelHost, setAudioPanelHost] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [digestStatus, setDigestStatus] = useState<
     "idle" | "loading" | "manual" | "ready" | "error"
   >("idle");
@@ -145,8 +166,6 @@ export default function EasyNewsHome({
   );
   const [digestCopied, setDigestCopied] = useState(false);
   const digestAudioRun = useRef(0);
-  const digestOpenButton = useRef<HTMLButtonElement>(null);
-  const digestCloseButton = useRef<HTMLButtonElement>(null);
   const categories = ["Toutes", ...EASY_NEWS_CATEGORIES];
   const karaokePropsForDigestText = (text: string) => {
     const isActive =
@@ -190,26 +209,6 @@ export default function EasyNewsHome({
   useEffect(() => {
     setArchiveMonth((selectedDate || todayDateKey).slice(0, 7));
   }, [selectedDate, todayDateKey]);
-
-  useEffect(() => {
-    if (!calendarOpen) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !calendarRef.current?.contains(event.target)
-      )
-        setCalendarOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setCalendarOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [calendarOpen]);
 
   useEffect(() => {
     const syncDigestAudio = (event: Event) => {
@@ -288,9 +287,16 @@ export default function EasyNewsHome({
         `${story.title} ${story.sourceName} ${story.category} ${story.excerpt}`.toLocaleLowerCase(
           "fr",
         );
-      return matchesCategory && (!needle || haystack.includes(needle));
+      return (
+        matchesCategory &&
+        (!needle || haystack.includes(needle)) &&
+        (status === "all" ||
+          (status === "read" ? !!story.completedAt : !story.completedAt))
+      );
     });
-  }, [category, edition.stories, query]);
+  }, [category, edition.stories, query, status]);
+
+  useEffect(() => setLimit(9), [category, query, status, edition.dateKey]);
 
   const loadDigest = useCallback(
     async (response?: string, regenerate = false) => {
@@ -340,20 +346,8 @@ export default function EasyNewsHome({
 
   useEffect(() => {
     if (!digestOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.body.classList.add("easy-news-digest-open");
-    digestCloseButton.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDigestOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.body.classList.remove("easy-news-digest-open");
-      window.removeEventListener("keydown", closeOnEscape);
-      digestOpenButton.current?.focus();
-    };
+    return () => document.body.classList.remove("easy-news-digest-open");
   }, [digestOpen]);
 
   useEffect(() => {
@@ -411,15 +405,17 @@ export default function EasyNewsHome({
     setDigestOpen(true);
   }
 
-  function listenToDigest() {
+  function listenToDigest(startAt?: number) {
     if (!digestData) return;
-    if (digestAudioPlaying) {
+    setDigestError("");
+    if (digestAudioPlaying && startAt === undefined) {
       if (digestAudioPaused) resumeFrenchAudio();
       else pauseFrenchAudio();
       return;
     }
     const audioSegments = easyNewsDailyDigestSpeechSegments(digestData);
     const run = ++digestAudioRun.current;
+    stopFrenchAudio();
     setDigestAudioPlaying(true);
     setDigestAudioPaused(false);
     const speakSegment = (index: number) => {
@@ -431,7 +427,7 @@ export default function EasyNewsHome({
       }
       setDigestActiveSpeechText(audioSegments[index]);
       void playFrenchAudio(audioSegments[index], {
-        customSettings: { language: "fr" },
+        customSettings: { language: "fr", karaokeEnabled: true },
         onEnded: () => speakSegment(index + 1),
         onStop: () => {
           if (digestAudioRun.current !== run) return;
@@ -459,7 +455,7 @@ export default function EasyNewsHome({
         );
       });
     };
-    speakSegment(0);
+    speakSegment(startAt ?? 0);
   }
 
   async function refresh() {
@@ -542,826 +538,964 @@ export default function EasyNewsHome({
     setCalendarOpen(false);
   }
 
-  return formatQuotedNodes((
-    <div className="easy-news-page">
-      <header className="easy-news-hero">
-        <div className="easy-news-hero-copy">
-          <span className="eyebrow">
-            <Newspaper size={14} /> ACTUALITÉ · FRANÇAIS A1–C2
-          </span>
-          <h1>Les nouvelles, en français.</h1>
-          <p>
-            Des articles et bulletins récents, avec leur texte source, leur
-            audio quand il est disponible et des outils pour apprendre à votre
-            niveau.
-          </p>
-          <div className="easy-news-source-note">
-            <Sparkles size={15} /> Les sources sont sélectionnées
-            automatiquement. Aucune URL à fournir.
+  const feature =
+    !query.trim() &&
+    category === "Toutes" &&
+    status === "all" &&
+    layout === "grid"
+      ? visibleStories[0]
+      : null;
+  const libraryStories = feature ? visibleStories.slice(1) : visibleStories;
+  const readCount = edition.stories.filter((story) => story.completedAt).length;
+
+  function storyCard(story: NewsCard, index: number, lead = false) {
+    const Heading = lead ? "h2" : "h3";
+    const playing = listeningStoryId === story.id && !storyAudioPaused;
+    return (
+      <article
+        className={`${s.story} ${lead ? s.lead : ""}`}
+        key={story.id}
+        style={{ "--story-order": Math.min(index, 6) } as React.CSSProperties}
+        aria-label={story.title}
+      >
+        <Link
+          href={`/easy-news/${story.id}`}
+          className={s.art}
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {story.imageUrl ? (
+            <img
+              src={story.imageUrl}
+              alt=""
+              loading={lead || index < 3 ? "eager" : "lazy"}
+              decoding="async"
+            />
+          ) : (
+            <span className={s.artFallback}>
+              <EasyNewsCategoryIcon
+                category={story.category}
+                size={lead ? 64 : 42}
+              />
+              <span>Un regard sur le monde</span>
+            </span>
+          )}
+          {lead && (
+            <span className={s.featureBadge}>
+              <Newspaper size={12} /> À la une
+            </span>
+          )}
+          {story.videoAvailable && (
+            <span className={s.videoBadge}>
+              <Video size={12} /> Vidéo
+            </span>
+          )}
+        </Link>
+        <div className={s.storyCopy}>
+          <div className={s.storyMeta}>
+            <EasyNewsCategory category={story.category} />
+            <span>{story.sourceName}</span>
           </div>
+          <Heading>
+            <Link href={`/easy-news/${story.id}`}>{story.title}</Link>
+          </Heading>
+          {story.excerpt && <p className={s.excerpt}>{story.excerpt}</p>}
+          <div className={s.storyFacts}>
+            <span>{dateLabel(story.publishedAt)}</span>
+            {story.audioAvailable && (
+              <span>
+                <Headphones size={12} /> Audio source
+              </span>
+            )}
+            {story.completedAt && (
+              <span>
+                <CheckCircle2 size={12} /> Étudié
+              </span>
+            )}
+          </div>
+          <footer className={s.storyActions}>
+            <ControlGroup aria-label={`Outils : ${story.title}`}>
+              <ControlButton
+                variant="icon"
+                tooltip={
+                  listeningStoryId === story.id
+                    ? storyAudioPaused
+                      ? "Reprendre l’extrait audio"
+                      : "Mettre l’extrait audio en pause"
+                    : "Écouter l’extrait audio"
+                }
+                aria-pressed={listeningStoryId === story.id}
+                onClick={() => toggleStoryAudio(story)}
+              >
+                {playing ? (
+                  <Pause size={15} />
+                ) : listeningStoryId === story.id ? (
+                  <Play size={15} />
+                ) : (
+                  <Volume2 size={15} />
+                )}
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip={`Lire chez ${story.sourceName}`}
+                onClick={() =>
+                  window.open(story.sourceUrl, "_blank", "noopener,noreferrer")
+                }
+              >
+                <ExternalLink size={15} />
+              </ControlButton>
+            </ControlGroup>
+            <Link
+              href={`/easy-news/${story.id}`}
+              className={s.readLink}
+              aria-label={`Étudier : ${story.title}`}
+            >
+              Lire et comprendre <ArrowRight size={14} />
+            </Link>
+          </footer>
         </div>
-        <div className="easy-news-hero-mark" aria-hidden="true">
-          <Newspaper size={35} strokeWidth={1.45} />
-          <span>AUJOURD’HUI</span>
+      </article>
+    );
+  }
+
+  return formatQuotedNodes(
+    <div className={`${s.studio} ${s.home}`}>
+      <header className={s.masthead}>
+        <div>
+          <span className={s.kicker}>
+            <Newspaper size={14} /> Actualités faciles
+          </span>
+          <h1>
+            Le monde, à votre rythme<span>.</span>
+          </h1>
+          <p>
+            Des nouvelles à lire, à écouter et à comprendre. Un peu de français,
+            chaque jour.
+          </p>
+        </div>
+        <div className={s.editionStamp}>
+          <span>{isArchive ? "Dans les archives" : "Votre édition"}</span>
+          <strong>
+            {new Intl.DateTimeFormat("fr-FR", {
+              day: "numeric",
+              month: "long",
+            }).format(new Date(`${edition.dateKey}T12:00:00`))}
+          </strong>
+          <span>{edition.stories.length} sujets · RFI & franceinfo</span>
         </div>
       </header>
-
-      <section
-        className="easy-news-catalog panel"
-        aria-labelledby="easy-news-catalog-title"
-      >
-        <div className="easy-news-heading-row">
-          <div>
-            <span className="eyebrow">VOTRE FIL D’ACTUALITÉ</span>
-            <h2 id="easy-news-catalog-title">À lire et à écouter</h2>
-            <p className="muted small">
-              {edition.isFallback
-                ? `Dernière édition disponible · ${edition.dateKey}`
-                : `Édition du ${dateLabel(`${edition.dateKey}T12:00:00`)}`}{" "}
-              · {edition.stories.length} sujets
-            </p>
-          </div>
-          <div className="easy-news-heading-actions">
-            {edition.stories.length > 0 && (
-              <button
-                ref={digestOpenButton}
-                className="button small easy-news-digest-open"
-                type="button"
-                onClick={openDigest}
-              >
-                <Sparkles size={15} />
-                {isArchive ? "Résumé de l’édition" : "Résumé du jour"}
-              </button>
-            )}
-            {isArchive ? (
-              <>
-                <button
-                  className="button small"
-                  type="button"
-                  onClick={() => {
-                    setEditionActionError("");
-                    setEditionAction("add");
-                  }}
-                >
-                  <Plus size={15} /> Ajouter un article
-                </button>
-                {edition.stories.length > 0 && (
-                  <button
-                    className="button small danger"
-                    type="button"
-                    onClick={() => {
-                      setEditionActionError("");
-                      setEditionAction("delete");
-                    }}
-                    title="Supprimer cette édition"
-                  >
-                    <Trash2 size={15} /> Supprimer la journée
-                  </button>
-                )}
-              </>
-            ) : (
-              <button
-                className="button small easy-news-refresh"
-                type="button"
-                onClick={() => void refresh()}
-                disabled={refreshing}
-              >
-                {refreshing ? (
-                  <LoaderCircle size={15} className="spin" />
-                ) : (
-                  <RefreshCw size={15} />
-                )}
-                {refreshing ? "Actualisation…" : "Actualiser"}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {(error || edition.lastError) && (
-          <div className="easy-news-notice" role="status">
-            <span>
-              {error ||
-                `Certaines sources sont momentanément indisponibles : ${edition.lastError}`}
-            </span>
-            {!error && edition.stories.length > 0 && (
-              <small>Les sujets déjà chargés restent disponibles.</small>
-            )}
-          </div>
-        )}
-        {edition.isFallback && (
-          <div className="easy-news-fallback">
-            <CalendarDays size={16} /> Aucune nouvelle édition n’est encore
-            disponible. Voici les sujets les plus récents, avec leur date de
-            publication.
-          </div>
-        )}
-
-        <div className="easy-news-tools">
-          <label className="easy-news-search">
-            <Search size={17} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher un sujet, un média…"
-              aria-label="Rechercher dans les actualités"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Effacer la recherche"
-              >
-                ×
-              </button>
-            )}
-          </label>
-          <div
-            className="easy-news-categories"
-            role="group"
-            aria-label="Filtrer par rubrique"
+      <div className={s.navigation}>
+        <div className={s.editionNav}>
+          <ControlButton
+            variant={isArchive ? "secondary" : "primary"}
+            onClick={() => navigateToEdition(todayDateKey)}
           >
-            {categories.map((value) => (
-              <button
-                type="button"
-                key={value}
-                className={`${category === value ? "active" : ""} ${value === "Toutes" ? "easy-news-filter-all" : easyNewsCategoryClass(value)}`}
-                aria-pressed={category === value}
-                onClick={() => setCategory(value)}
-              >
-                {value === "Toutes" ? (
-                  <Newspaper size={13} aria-hidden="true" />
-                ) : (
-                  <EasyNewsCategoryIcon category={value} size={13} />
-                )}
-                {value}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="easy-news-edition-picker" ref={calendarRef}>
-          <button
-            className={`easy-news-calendar-trigger${calendarOpen ? " active" : ""}`}
-            type="button"
+            <Newspaper size={15} /> Aujourd’hui
+          </ControlButton>
+          <ControlButton
+            onClick={() => setCalendarOpen(true)}
+            aria-haspopup="dialog"
             aria-expanded={calendarOpen}
-            onClick={() => setCalendarOpen((open) => !open)}
           >
-            <CalendarDays size={16} />
-            <span>Archives</span>
-            <b>{archiveDates.length}</b>
-          </button>
-          {calendarOpen && (
-            <div className="easy-news-calendar-panel">
-              <div className="easy-news-calendar-heading">
-                <div>
-                  <b>Calendrier des éditions</b>
-                  <span>{archiveDates.length} journées enregistrées</span>
-                </div>
-                <div className="easy-news-calendar-month-nav">
-                  {(isArchive || archiveMonth !== todayDateKey.slice(0, 7)) && (
-                    <button
-                      className="easy-news-calendar-today"
-                      type="button"
-                      onClick={() => navigateToEdition(todayDateKey)}
-                    >
-                      Aujourd’hui
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Mois précédent"
+            <Archive size={15} /> Archives{" "}
+            <span className={s.count}>{archiveDates.length}</span>
+          </ControlButton>
+          {isArchive && (
+            <span className={s.archiveLabel}>
+              Édition du {dateLabel(`${edition.dateKey}T12:00:00`)}
+            </span>
+          )}
+        </div>
+        <ControlGroup aria-label="Gérer l’édition">
+          {isArchive ? (
+            <>
+              <ControlButton
+                variant="icon"
+                tooltip="Ajouter un article"
+                onClick={() => {
+                  setEditionActionError("");
+                  setEditionAction("add");
+                }}
+              >
+                <Plus size={17} />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip="Supprimer cette édition"
+                disabled={editionActionBusy || !edition.stories.length}
+                onClick={async () => {
+                  setEditionActionError("");
+                  if (
+                    await confirm({
+                      title: "Supprimer cette journée ?",
+                      message: `L’édition du ${dateLabel(`${edition.dateKey}T12:00:00`)} et son résumé seront supprimés. Les articles partagés avec d’autres éditions seront conservés.`,
+                      confirmLabel: "Supprimer l’édition",
+                      destructive: true,
+                    })
+                  )
+                    await deleteEdition();
+                }}
+              >
+                <Trash2 size={17} />
+              </ControlButton>
+            </>
+          ) : (
+            <ControlButton
+              variant="icon"
+              tooltip={
+                refreshing ? "Actualisation…" : "Actualiser les actualités"
+              }
+              disabled={refreshing}
+              onClick={() => void refresh()}
+            >
+              <RefreshCw
+                size={17}
+                className={refreshing ? "spin" : undefined}
+              />
+            </ControlButton>
+          )}
+        </ControlGroup>
+      </div>
+      {(error || edition.lastError || editionActionError) && (
+        <div className={s.notice} role="status">
+          {error ||
+            editionActionError ||
+            `Certaines sources sont indisponibles : ${edition.lastError}`}
+        </div>
+      )}
+      {edition.isFallback && (
+        <div className={s.notice}>
+          <CalendarDays size={16} /> Voici la dernière édition disponible, datée
+          du {dateLabel(`${edition.dateKey}T12:00:00`)}.
+        </div>
+      )}
+      <div className={s.browseTools}>
+        <label className={s.search}>
+          <Search size={17} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Un sujet, un média, une curiosité…"
+            aria-label="Rechercher dans les actualités"
+          />
+          {query && (
+            <ControlButton
+              variant="icon"
+              tooltip="Effacer la recherche"
+              onClick={() => setQuery("")}
+            >
+              <X size={14} />
+            </ControlButton>
+          )}
+        </label>
+        <div
+          className={s.statusFilters}
+          role="group"
+          aria-label="Filtrer par progression"
+        >
+          {[
+            ["all", "Tous les articles", edition.stories.length],
+            ["unread", "À découvrir", edition.stories.length - readCount],
+            ["read", "Déjà étudiés", readCount],
+          ].map(([id, label, count]) => (
+            <ControlButton
+              key={id}
+              aria-pressed={status === id}
+              onClick={() => setStatus(String(id))}
+            >
+              {label}
+              <span className={s.count}>{count}</span>
+            </ControlButton>
+          ))}
+        </div>
+      </div>
+      <div
+        className={s.categoryRail}
+        role="group"
+        aria-label="Filtrer par rubrique"
+      >
+        {categories.map((value) => (
+          <ControlButton
+            key={value}
+            aria-pressed={category === value}
+            onClick={() => setCategory(value)}
+          >
+            {value === "Toutes" ? (
+              <Newspaper size={13} />
+            ) : (
+              <EasyNewsCategoryIcon category={value} size={13} />
+            )}
+            {value}
+          </ControlButton>
+        ))}
+      </div>
+      {feature && (
+        <section className={s.spotlight} aria-label="À la une">
+          {storyCard(feature, 0, true)}
+          <aside className={s.briefing}>
+            <div className={s.briefingGraphic} aria-hidden="true">
+              <span className={s.orbit} />
+              <Radio size={40} strokeWidth={1.2} />
+              <div className={s.wave}>
+                {[9, 19, 31, 17, 39, 25, 14, 33, 22, 12, 27, 16].map(
+                  (height, i) => (
+                    <i
+                      key={i}
+                      style={
+                        {
+                          "--wave-height": `${height}px`,
+                          "--wave-delay": `${i * -90}ms`,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ),
+                )}
+              </div>
+            </div>
+            <span className={s.kicker}>Le rendez-vous du jour</span>
+            <h2>
+              L’essentiel.
+              <br />
+              Et les mots pour le dire.
+            </h2>
+            <p>
+              Retrouvez les grands titres dans un résumé en français facile. À
+              lire ou à écouter, à votre rythme.
+            </p>
+            <ControlButton variant="primary" onClick={openDigest}>
+              <Sparkles size={15} />{" "}
+              {isArchive ? "Résumé de l’édition" : "Résumé du jour"}
+            </ControlButton>
+            <span className={s.briefingFoot}>Français facile · A2–B1</span>
+          </aside>
+        </section>
+      )}
+      <section className={s.library} aria-labelledby="news-library-title">
+        <header className={s.libraryHeader}>
+          <div>
+            <span className={s.kicker}>
+              {query || category !== "Toutes" || status !== "all"
+                ? "Votre sélection"
+                : "Continuez votre découverte"}
+            </span>
+            <h2 id="news-library-title">
+              {query
+                ? `Résultats pour « ${query} »`
+                : category !== "Toutes"
+                  ? category
+                  : status === "read"
+                    ? "Vos lectures étudiées"
+                    : feature
+                      ? "À explorer aussi"
+                      : "À lire et à écouter"}{" "}
+              <span>{libraryStories.length}</span>
+            </h2>
+          </div>
+          <div className={s.libraryActions}>
+            {!feature && edition.stories.length > 0 && (
+              <ControlButton onClick={openDigest}>
+                <Sparkles size={14} /> Résumé de l’édition
+              </ControlButton>
+            )}
+            <ControlGroup aria-label="Affichage des actualités">
+              <ControlButton
+                variant="icon"
+                tooltip="Afficher en grille"
+                aria-pressed={layout === "grid"}
+                onClick={() => setLayout("grid")}
+              >
+                <LayoutGrid size={16} />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip="Afficher en liste"
+                aria-pressed={layout === "list"}
+                onClick={() => setLayout("list")}
+              >
+                <List size={17} />
+              </ControlButton>
+            </ControlGroup>
+          </div>
+        </header>
+        {visibleStories.length ? (
+          <>
+            <div
+              className={`${s.stories} ${layout === "list" ? s.list : ""}`}
+              key={`${category}-${status}-${query}-${layout}`}
+            >
+              {libraryStories
+                .slice(0, limit)
+                .map((story, index) => storyCard(story, index))}
+            </div>
+            {libraryStories.length > limit && (
+              <div className={s.loadMore}>
+                <ControlButton onClick={() => setLimit(limit + 9)}>
+                  Voir plus d’articles <Plus size={15} />
+                  <span className={s.count}>
+                    {libraryStories.length - limit}
+                  </span>
+                </ControlButton>
+              </div>
+            )}
+            {!libraryStories.length && feature && (
+              <p className={s.quiet}>
+                Vous avez fait le tour des titres de cette édition.
+              </p>
+            )}
+          </>
+        ) : (
+          <div className={s.empty}>
+            <Newspaper size={35} strokeWidth={1.2} />
+            <h3>
+              {edition.stories.length
+                ? "Une autre curiosité ?"
+                : isArchive
+                  ? "Une page à écrire."
+                  : "Les nouvelles arrivent bientôt."}
+            </h3>
+            <p>
+              {edition.stories.length
+                ? "Aucun sujet ne correspond à cette sélection. Essayez une autre rubrique ou un autre mot."
+                : isArchive
+                  ? "Ajoutez un article de RFI ou de franceinfo à cette édition."
+                  : "Les sources ne sont pas encore disponibles. Vous pouvez réessayer ou parcourir les archives."}
+            </p>
+            <ControlButton
+              onClick={() => {
+                if (edition.stories.length) {
+                  setQuery("");
+                  setCategory("Toutes");
+                  setStatus("all");
+                } else if (isArchive) setEditionAction("add");
+                else void refresh();
+              }}
+              disabled={refreshing}
+            >
+              {edition.stories.length
+                ? "Voir tous les articles"
+                : isArchive
+                  ? "Ajouter un article"
+                  : "Réessayer"}
+              <ArrowRight size={14} />
+            </ControlButton>
+          </div>
+        )}
+      </section>
+      <footer className={s.newsFoot}>
+        <Newspaper size={14} />
+        <span>Des sources reconnues. Un français plus accessible.</span>
+        <span>RFI & franceinfo</span>
+      </footer>
+      <NewsDialog
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        labelledBy="news-archive-title"
+        className={s.archiveDialog}
+      >
+        {(closeArchive) => (
+          <div ref={calendarRef}>
+            <header className={s.dialogHeading}>
+              <div>
+                <span className={s.kicker}>Votre bibliothèque d’actualité</span>
+                <h2 id="news-archive-title">Les éditions précédentes</h2>
+              </div>
+              <ControlButton
+                variant="icon"
+                tooltip="Fermer les archives"
+                data-autofocus
+                onClick={closeArchive}
+              >
+                <X size={18} />
+              </ControlButton>
+            </header>
+            <div className={s.archiveBody}>
+              <section
+                className={s.calendar}
+                aria-label="Calendrier des éditions"
+              >
+                <header>
+                  <ControlButton
+                    variant="icon"
+                    tooltip="Mois précédent"
                     onClick={() => {
                       const [year, month] = archiveMonth.split("-").map(Number);
-                      const previous = new Date(year, month - 2, 1, 12);
-                      setArchiveMonth(dateKeyFor(previous).slice(0, 7));
+                      setArchiveMonth(
+                        dateKeyFor(new Date(year, month - 2, 1, 12)).slice(
+                          0,
+                          7,
+                        ),
+                      );
                     }}
                   >
-                    <ChevronLeft size={16} />
-                  </button>
-                  <strong>
+                    <ChevronLeft size={17} />
+                  </ControlButton>
+                  <h3>
                     {new Intl.DateTimeFormat("fr-FR", {
                       month: "long",
                       year: "numeric",
                     }).format(new Date(`${archiveMonth}-01T12:00:00`))}
-                  </strong>
-                  <button
-                    type="button"
-                    aria-label="Mois suivant"
+                  </h3>
+                  <ControlButton
+                    variant="icon"
+                    tooltip="Mois suivant"
                     disabled={archiveMonth >= todayDateKey.slice(0, 7)}
                     onClick={() => {
                       const [year, month] = archiveMonth.split("-").map(Number);
-                      const next = new Date(year, month, 1, 12);
-                      setArchiveMonth(dateKeyFor(next).slice(0, 7));
+                      setArchiveMonth(
+                        dateKeyFor(new Date(year, month, 1, 12)).slice(0, 7),
+                      );
                     }}
                   >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-              <div className="easy-news-calendar-grid" role="grid">
-                {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map(
-                  (day) => (
-                    <span className="weekday" key={day} role="columnheader">
+                    <ChevronRight size={17} />
+                  </ControlButton>
+                </header>
+                <div className={s.calendarGrid}>
+                  {["L", "M", "M", "J", "V", "S", "D"].map((day, i) => (
+                    <span key={i} className={s.weekday}>
                       {day}
                     </span>
-                  ),
-                )}
-                {calendarDates.map((dateKey, index) => {
-                  const count = dateKey
-                    ? archiveStoryCounts.get(dateKey) || 0
-                    : 0;
-                  const hasDigest =
-                    !!dateKey && archiveDigestDates.has(dateKey);
-                  const isFuture = !!dateKey && dateKey > todayDateKey;
-                  return dateKey ? (
-                    <button
-                      key={dateKey}
-                      type="button"
-                      role="gridcell"
-                      className={`${dateKey === (selectedDate || edition.dateKey) ? "selected" : ""}${count ? " has-edition" : ""}${hasDigest ? " has-digest" : ""}`}
-                      disabled={isFuture}
-                      aria-label={`${dateLabel(`${dateKey}T12:00:00`)}${count ? `, ${count} articles` : ", aucune édition enregistrée"}${hasDigest ? ", résumé enregistré" : ""}`}
-                      onClick={() => navigateToEdition(dateKey)}
-                    >
-                      <span>{Number(dateKey.slice(-2))}</span>
-                      {hasDigest && <i aria-hidden="true" />}
-                    </button>
-                  ) : (
-                    <span className="empty-day" key={`empty-${index}`} />
-                  );
-                })}
-              </div>
-              <p className="easy-news-calendar-hint">
-                <span>
-                  <i className="edition-legend" aria-hidden="true" />
-                  Actualités enregistrées
-                </span>
-                <span>
-                  <i className="digest-legend" aria-hidden="true" />
-                  Résumé sauvegardé
-                </span>
-              </p>
-            </div>
-          )}
-        </div>
-
-        {visibleStories.length ? (
-          <div className="easy-news-stories-grid">
-            {visibleStories.map((story, index) => (
-              <article
-                className={`easy-news-story-card ${easyNewsCategoryClass(story.category)}`}
-                key={story.id}
-              >
-                <Link
-                  href={`/easy-news/${story.id}`}
-                  className="easy-news-story-art"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  {story.imageUrl ? (
-                    <img
-                      src={story.imageUrl}
-                      alt=""
-                      loading={index < 3 ? "eager" : "lazy"}
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="easy-news-story-art-placeholder">
-                      <EasyNewsCategoryIcon
-                        category={story.category}
-                        size={30}
-                      />
-                      <span>Le fil du jour</span>
-                    </span>
+                  ))}
+                  {calendarDates.map((dateKey, i) =>
+                    dateKey ? (
+                      <ControlButton
+                        key={dateKey}
+                        className={s.day}
+                        aria-pressed={
+                          dateKey === (selectedDate || edition.dateKey)
+                        }
+                        aria-label={`${dateLabel(`${dateKey}T12:00:00`)}, ${archiveStoryCounts.get(dateKey) || 0} articles${archiveDigestDates.has(dateKey) ? ", résumé enregistré" : ""}`}
+                        disabled={dateKey > todayDateKey}
+                        onClick={() => navigateToEdition(dateKey)}
+                      >
+                        <span>{Number(dateKey.slice(-2))}</span>
+                        {archiveStoryCounts.has(dateKey) && <i />}
+                      </ControlButton>
+                    ) : (
+                      <span key={`empty-${i}`} />
+                    ),
                   )}
-                  {story.videoAvailable && (
-                    <span className="easy-news-media-badge">
-                      <Video size={13} /> Vidéo
-                    </span>
-                  )}
-                </Link>
-                <div className="easy-news-story-content">
-                  <div className="easy-news-story-kicker">
-                    <EasyNewsCategory category={story.category} />
-                    <span className="easy-news-story-source">
-                      {story.sourceName}
-                    </span>
-                  </div>
-                  <Link
-                    href={`/easy-news/${story.id}`}
-                    className="easy-news-story-title"
-                  >
-                    {story.title}
-                  </Link>
-                  {story.excerpt && (
-                    <p className="easy-news-story-excerpt">{story.excerpt}</p>
-                  )}
-                  <div className="easy-news-story-details">
-                    <span>
-                      <CalendarDays size={14} /> {dateLabel(story.publishedAt)}
-                    </span>
-                    {story.audioAvailable && (
-                      <span>
-                        <Headphones size={14} /> Audio natif
-                      </span>
-                    )}
-                    {story.completedAt && (
-                      <span className="is-read">
-                        <CheckCircle2 size={14} /> Déjà étudié
-                      </span>
-                    )}
-                  </div>
-                  <div className="easy-news-story-actions">
-                    <button
-                      type="button"
-                      className="easy-news-listen-button app-tooltip-trigger"
-                      onClick={() => toggleStoryAudio(story)}
-                      aria-pressed={listeningStoryId === story.id}
-                      aria-label={
-                        listeningStoryId === story.id
-                          ? storyAudioPaused
-                            ? "Reprendre l’extrait audio"
-                            : "Mettre l’extrait audio en pause"
-                          : "Écouter l’extrait audio"
-                      }
-                      data-tooltip={
-                        listeningStoryId === story.id
-                          ? storyAudioPaused
-                            ? "Reprendre l’extrait audio"
-                            : "Mettre en pause"
-                          : "Écouter l’extrait audio"
-                      }
-                    >
-                      {listeningStoryId === story.id && !storyAudioPaused ? (
-                        <Pause size={15} fill="currentColor" />
-                      ) : listeningStoryId === story.id && storyAudioPaused ? (
-                        <Play size={15} fill="currentColor" />
-                      ) : (
-                        <Volume2 size={15} />
-                      )}
-                    </button>
-                    <a
-                      className="easy-news-source-link app-tooltip-trigger"
-                      href={story.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Lire chez ${story.sourceName}`}
-                      data-tooltip={`Lire chez ${story.sourceName}`}
-                    >
-                      <ExternalLink size={15} />
-                    </a>
-                    <Link
-                      href={`/easy-news/${story.id}`}
-                      className="easy-news-study-link app-tooltip-trigger"
-                      aria-label={`Étudier : ${story.title}`}
-                      data-tooltip="Étudier cet article"
-                    >
-                      <BookOpen size={15} aria-hidden="true" />
-                    </Link>
-                  </div>
                 </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="easy-news-empty">
-            <Newspaper size={24} />
-            <h3>
-              {edition.stories.length
-                ? "Aucun sujet ne correspond"
-                : isArchive
-                  ? "Aucune actualité pour cette date"
-                  : "Le fil n’a pas encore d’articles"}
-            </h3>
-            <p>
-              {edition.stories.length
-                ? "Essayez une autre rubrique ou un autre terme."
-                : isArchive
-                  ? "Ajoutez un article de RFI ou de franceinfo pour créer cette édition."
-                  : "Réessayez dans quelques instants. Les sources sont interrogées à l’ouverture de cette page."}
-            </p>
-            {!edition.stories.length && (
-              <button
-                className="button primary small"
-                type="button"
-                onClick={() =>
-                  isArchive ? setEditionAction("add") : void refresh()
-                }
-                disabled={refreshing}
+                <footer>
+                  <span>
+                    <i /> Édition enregistrée
+                  </span>
+                  <ControlButton
+                    variant="quiet"
+                    onClick={() => navigateToEdition(todayDateKey)}
+                  >
+                    Aujourd’hui
+                  </ControlButton>
+                </footer>
+              </section>
+              <section
+                className={s.recentEditions}
+                aria-label="Éditions récentes"
               >
-                {isArchive ? (
-                  <>
-                    <Plus size={14} /> Ajouter un article
-                  </>
-                ) : refreshing ? (
-                  "Actualisation…"
-                ) : (
-                  "Réessayer"
+                <span className={s.kicker}>
+                  {archiveDates.length} journées enregistrées
+                </span>
+                {archiveDates.slice(0, 6).map((item) => (
+                  <ControlButton
+                    key={item.dateKey}
+                    onClick={() => navigateToEdition(item.dateKey)}
+                  >
+                    <CalendarDays size={17} />
+                    <span>
+                      <b>{dateLabel(`${item.dateKey}T12:00:00`)}</b>
+                      <small>
+                        {item.storyCount} articles{" "}
+                        {item.hasDigest ? "· Résumé disponible" : ""}
+                      </small>
+                    </span>
+                    <ArrowRight size={14} />
+                  </ControlButton>
+                ))}
+                {!archiveDates.length && (
+                  <p>Vos éditions apparaîtront ici au fil des jours.</p>
                 )}
-              </button>
-            )}
+              </section>
+            </div>
           </div>
         )}
-      </section>
-
-      {digestOpen && (
-        <div
-          className="easy-news-digest-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDigestOpen(false);
-          }}
-        >
-          <section
-            className="easy-news-digest-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="easy-news-digest-title"
-            aria-describedby="easy-news-digest-description"
-          >
-            <header className="easy-news-digest-header">
-              <div>
-                <span className="eyebrow">L’ACTUALITÉ EN FRANÇAIS FACILE</span>
-                <h2 id="easy-news-digest-title">
-                  {(() => {
-                    const text =
-                      digestData?.headline ||
-                      (isArchive ? "Résumé de l’édition" : "Résumé du jour");
-                    return (
-                      <InteractiveText
-                        text={text}
-                        {...karaokePropsForDigestText(text)}
-                      />
-                    );
-                  })()}
-                </h2>
-                <p id="easy-news-digest-description">
-                  {(() => {
-                    const text =
-                      digestData?.subtitle ||
-                      (digestStatus === "loading"
-                        ? "Préparation de la synthèse…"
-                        : "Les événements essentiels, expliqués en français facile.");
-                    return (
-                      <InteractiveText
-                        text={text}
-                        {...karaokePropsForDigestText(text)}
-                      />
-                    );
-                  })()}
-                </p>
-              </div>
-              <div className="easy-news-digest-header-actions">
-                <button
-                  className={`easy-news-digest-audio app-tooltip-trigger${digestAudioPlaying ? " active" : ""}`}
-                  type="button"
-                  data-tooltip={
-                    digestAudioPlaying
-                      ? digestAudioPaused
-                        ? "Reprendre la lecture"
-                        : "Mettre en pause"
-                      : "Écouter en français"
-                  }
-                  aria-label={
-                    digestAudioPlaying
-                      ? digestAudioPaused
-                        ? "Reprendre la lecture du résumé"
-                        : "Mettre en pause le résumé"
-                      : "Écouter le résumé en français"
-                  }
-                  onClick={listenToDigest}
-                  disabled={!digestData || digestStatus !== "ready"}
-                >
-                  {digestAudioPlaying && !digestAudioPaused ? (
-                    <Pause size={17} fill="currentColor" />
-                  ) : digestAudioPaused ? (
-                    <Play size={17} />
-                  ) : (
-                    <Volume2 size={17} />
-                  )}
-                </button>
-                <button
-                  className="easy-news-digest-regenerate"
-                  type="button"
-                  title={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
-                  aria-label={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
-                  onClick={() => void loadDigest(undefined, true)}
-                  disabled={digestStatus === "loading" || !providerReady}
-                >
-                  <RefreshCw
-                    size={17}
-                    className={digestStatus === "loading" ? "spin" : ""}
-                  />
-                </button>
-                <button
-                  ref={digestCloseButton}
-                  className="easy-news-digest-close"
-                  type="button"
-                  onClick={() => setDigestOpen(false)}
-                  aria-label="Fermer le résumé du jour"
-                >
-                  <X size={19} />
-                </button>
-              </div>
-            </header>
-
-            <div className="easy-news-digest-body">
-              <div className="easy-news-digest-meta">
-                <span>
-                  <CalendarDays size={14} />{" "}
-                  {dateLabel(edition.dateKey + "T12:00:00")}
-                </span>
-                <span>
-                  <Newspaper size={14} />{" "}
-                  {digestData?.sections.length ||
-                    digestStoryCount ||
-                    edition.stories.length}{" "}
-                  actualités retenues
-                </span>
-                <span className="easy-news-digest-level">
-                  Français facile · A2–B1
-                </span>
-              </div>
-
-              {digestStatus === "loading" && (
-                <div className="easy-news-digest-loading" role="status">
-                  <LoaderCircle size={22} className="spin" />
-                  <div>
-                    <b>Les nouvelles prennent forme…</b>
-                    <p>Nous rassemblons les principaux événements du jour.</p>
-                  </div>
+      </NewsDialog>
+      <NewsDialog
+        open={digestOpen}
+        onClose={() => setDigestOpen(false)}
+        labelledBy={
+          broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"
+        }
+        describedBy={broadcastOpen ? undefined : "easy-news-digest-description"}
+        className={`easy-news-digest-dialog ${s.digest} ${audioPanelOpen ? s.withAudioPanel : ""} ${broadcastOpen ? s.withBroadcast : ""}`}
+      >
+        {(closeDigest) => (
+          <>
+            <div className={s.digestReadingPane}>
+              <header className="easy-news-digest-header">
+                <div>
+                  <span className="eyebrow">
+                    L’ACTUALITÉ EN FRANÇAIS FACILE
+                  </span>
+                  <h2 id="easy-news-digest-title">
+                    {(() => {
+                      const text =
+                        digestData?.headline ||
+                        (isArchive ? "Résumé de l’édition" : "Résumé du jour");
+                      return (
+                        <InteractiveText
+                          text={text}
+                          {...karaokePropsForDigestText(text)}
+                        />
+                      );
+                    })()}
+                  </h2>
+                  <p id="easy-news-digest-description">
+                    {(() => {
+                      const text =
+                        digestData?.subtitle ||
+                        (digestStatus === "loading"
+                          ? "Préparation de la synthèse…"
+                          : "Les événements essentiels, expliqués en français facile.");
+                      return (
+                        <InteractiveText
+                          text={text}
+                          {...karaokePropsForDigestText(text)}
+                        />
+                      );
+                    })()}
+                  </p>
                 </div>
-              )}
-
-              {digestStatus === "ready" && (
-                <>
-                  {digestData && (
-                    <div className="easy-news-digest-reading">
-                      <p className="easy-news-digest-introduction" lang="fr">
-                        <InteractiveText
-                          text={digestData.introduction}
-                          {...karaokePropsForDigestText(
-                            digestData.introduction,
-                          )}
-                        />
-                      </p>
-                      <div className="easy-news-digest-sections">
-                        {digestData.sections.map((section, index) => {
-                          const source = digestSources[section.sourceIndex - 1];
-                          if (!source) return null;
-                          const localStory = edition.stories.find(
-                            (story) => story.sourceUrl === source.sourceUrl,
-                          );
-                          return (
-                            <article
-                              className="easy-news-digest-section"
-                              key={`${source.sourceUrl}-${index}`}
-                            >
-                              <a
-                                className="easy-news-digest-image"
-                                href={source.sourceUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`Voir l’image et la source ${source.source}`}
-                              >
-                                {source.imageUrl ? (
-                                  <img src={source.imageUrl} alt="" />
-                                ) : (
-                                  <EasyNewsCategoryIcon
-                                    category={source.category}
-                                    size={28}
-                                  />
-                                )}
-                              </a>
-                              <div className="easy-news-digest-section-copy">
-                                <div className="easy-news-digest-section-head">
-                                  <EasyNewsCategory
-                                    category={source.category}
-                                  />
-                                  <a
-                                    className="easy-news-digest-source"
-                                    href={source.sourceUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    {source.source}
-                                    <ExternalLink size={12} />
-                                  </a>
-                                  {localStory && (
-                                    <Link
-                                      className="easy-news-digest-study-link"
-                                      href={`/easy-news/${encodeURIComponent(localStory.id)}`}
-                                      title="Étudier cet article dans Easy News"
-                                      aria-label={`Étudier dans Easy News : ${source.title}`}
-                                    >
-                                      <BookOpen size={14} />
-                                    </Link>
-                                  )}
-                                </div>
-                                <p lang="fr">
-                                  <InteractiveText
-                                    text={section.summary}
-                                    {...karaokePropsForDigestText(
-                                      section.summary,
-                                    )}
-                                  />
-                                </p>
-                              </div>
-                            </article>
-                          );
-                        })}
-                      </div>
-                      <p className="easy-news-digest-closing" lang="fr">
-                        <InteractiveText
-                          text={digestData.closing}
-                          {...karaokePropsForDigestText(digestData.closing)}
-                        />
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {digestStatus === "manual" && (
-                <div className="easy-news-digest-manual">
-                  <div>
-                    <b>Votre compte IA est en mode manuel</b>
-                    <p>
-                      Copiez la demande, générez le JSON des actualités
-                      retenues, puis collez la réponse complète ci-dessous.
-                    </p>
-                    <button
-                      className="button small"
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(digestPrompt);
-                          setDigestCopied(true);
-                        } catch {
-                          setDigestError("Impossible de copier la demande.");
+                <ControlGroup aria-label="Outils du résumé">
+                  {digestStatus === "ready" && digestData && (
+                    <NewsAudioStudio
+                      key={easyNewsDailyDigestSpeechText(digestData)}
+                      dateKey={edition.dateKey}
+                      sourceScript={easyNewsDailyDigestSpeechText(digestData)}
+                      provider={provider}
+                      panelTarget={audioPanelHost}
+                      onPanelChange={setAudioPanelOpen}
+                      broadcastTarget={broadcastHost}
+                      onBroadcastChange={setBroadcastOpen}
+                      digest={digestData}
+                      sources={digestSources}
+                      activeText={digestActiveSpeechText}
+                      progress={digestKaraoke}
+                      defaultError={digestError}
+                      onDefaultChapter={(index) => listenToDigest(index)}
+                      onReadSource={(url) => {
+                        const story = edition.stories.find(
+                          (item) => item.sourceUrl === url,
+                        );
+                        if (story) {
+                          setDigestOpen(false);
+                          router.push(`/easy-news/${story.id}`);
                         }
                       }}
-                    >
-                      <Copy size={14} />
-                      {digestCopied ? "Demande copiée" : "Copier la demande"}
-                    </button>
-                    <details>
-                      <summary>Afficher la demande complète</summary>
-                      <textarea value={digestPrompt} readOnly rows={8} />
-                    </details>
-                  </div>
-                  <label>
-                    Réponse du résumé
-                    <textarea
-                      value={digestResponse}
-                      onChange={(event) =>
-                        setDigestResponse(event.target.value)
-                      }
-                      placeholder="Collez ici le JSON avec « introduction » et « sections »…"
-                      rows={7}
-                    />
-                  </label>
-                  <button
-                    className="button primary"
-                    type="button"
-                    onClick={() => void loadDigest(digestResponse)}
-                    disabled={!digestResponse.trim()}
-                  >
-                    <CheckCircle2 size={16} /> Enregistrer le résumé
-                  </button>
-                </div>
-              )}
-
-              {digestError && (
-                <div className="easy-news-digest-error" role="alert">
-                  <span>{digestError}</span>
-                  {digestStatus === "error" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDigestStatus("idle");
-                        setDigestError("");
+                      onReviewWords={() => {
+                        setDigestOpen(false);
+                        router.push("/vocabulary");
                       }}
-                    >
-                      Réessayer
-                    </button>
+                      playing={digestAudioPlaying}
+                      paused={digestAudioPaused}
+                      onDefaultPlay={() => listenToDigest()}
+                      onStopDefault={() => {
+                        digestAudioRun.current++;
+                        stopFrenchAudio();
+                        setDigestAudioPlaying(false);
+                        setDigestAudioPaused(false);
+                        setDigestActiveSpeechText("");
+                      }}
+                    />
                   )}
-                </div>
-              )}
 
-              {digestStatus === "idle" && !providerReady && (
-                <div className="easy-news-digest-loading" role="status">
-                  <LoaderCircle size={22} className="spin" />
-                  <div>
-                    <b>Préparation…</b>
-                    <p>Connexion au mode de génération habituel.</p>
+                  <ControlButton
+                    variant="icon"
+                    tooltip={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
+                    type="button"
+                    title={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
+                    aria-label={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
+                    onClick={() => void loadDigest(undefined, true)}
+                    disabled={digestStatus === "loading" || !providerReady}
+                  >
+                    <RefreshCw
+                      size={17}
+                      className={digestStatus === "loading" ? "spin" : ""}
+                    />
+                  </ControlButton>
+                  <ControlButton
+                    variant="icon"
+                    tooltip="Fermer le résumé du jour"
+                    data-autofocus
+                    type="button"
+                    onClick={closeDigest}
+                    aria-label="Fermer le résumé du jour"
+                  >
+                    <X size={19} />
+                  </ControlButton>
+                </ControlGroup>
+              </header>
+
+              <div className="easy-news-digest-body">
+                <div className="easy-news-digest-meta">
+                  <span>
+                    <CalendarDays size={14} />{" "}
+                    {dateLabel(edition.dateKey + "T12:00:00")}
+                  </span>
+                  <span>
+                    <Newspaper size={14} />{" "}
+                    {digestData?.sections.length ||
+                      digestStoryCount ||
+                      edition.stories.length}{" "}
+                    actualités retenues
+                  </span>
+                  <span className="easy-news-digest-level">
+                    Français facile · A2–B1
+                  </span>
+                </div>
+
+                {digestStatus === "loading" && (
+                  <div className="easy-news-digest-loading" role="status">
+                    <LoaderCircle size={22} className="spin" />
+                    <div>
+                      <b>Les nouvelles prennent forme…</b>
+                      <p>Nous rassemblons les principaux événements du jour.</p>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+                )}
 
-      {editionAction && (
-        <div
-          className="easy-news-digest-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !editionActionBusy)
-              setEditionAction(null);
-          }}
-        >
-          <section
-            className="easy-news-edition-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="easy-news-edition-dialog-title"
-          >
-            <span className="easy-news-digest-mark" aria-hidden="true">
-              {editionAction === "add" ? (
-                <Plus size={20} />
-              ) : (
-                <Trash2 size={20} />
-              )}
-            </span>
-            <div className="easy-news-edition-dialog-heading">
-              <span className="eyebrow">
-                {dateLabel(`${edition.dateKey}T12:00:00`)}
-              </span>
-              <h2 id="easy-news-edition-dialog-title">
-                {editionAction === "add"
-                  ? "Ajouter un article à cette journée"
-                  : "Supprimer cette journée ?"}
-              </h2>
-            </div>
-            {editionAction === "add" ? (
-              <>
-                <label className="easy-news-edition-url-field">
-                  Lien d’un article RFI ou franceinfo
-                  <input
-                    autoFocus
-                    type="url"
-                    value={editionUrl}
-                    onChange={(event) => setEditionUrl(event.target.value)}
-                    placeholder="https://www.franceinfo.fr/..."
-                  />
-                </label>
-                <p className="muted small">
-                  Le titre, le texte et l’image seront récupérés depuis la
-                  source.
-                </p>
-              </>
-            ) : (
-              <p className="muted">
-                L’édition du {dateLabel(`${edition.dateKey}T12:00:00`)}, son
-                résumé et les articles utilisés uniquement ce jour seront
-                supprimés. Les articles partagés avec une autre journée seront
-                conservés.
-              </p>
-            )}
-            {editionActionError && (
-              <div className="easy-news-digest-error" role="alert">
-                {editionActionError}
+                {digestStatus === "ready" && (
+                  <>
+                    {digestData && (
+                      <div className="easy-news-digest-reading">
+                        <p className="easy-news-digest-introduction" lang="fr">
+                          <InteractiveText
+                            text={digestData.introduction}
+                            {...karaokePropsForDigestText(
+                              digestData.introduction,
+                            )}
+                          />
+                        </p>
+                        <div className="easy-news-digest-sections">
+                          {digestData.sections.map((section, index) => {
+                            const source =
+                              digestSources[section.sourceIndex - 1];
+                            if (!source) return null;
+                            const localStory = edition.stories.find(
+                              (story) => story.sourceUrl === source.sourceUrl,
+                            );
+                            return (
+                              <article
+                                className="easy-news-digest-section"
+                                key={`${source.sourceUrl}-${index}`}
+                              >
+                                <a
+                                  className="easy-news-digest-image"
+                                  href={source.sourceUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`Voir l’image et la source ${source.source}`}
+                                >
+                                  {source.imageUrl ? (
+                                    <img src={source.imageUrl} alt="" />
+                                  ) : (
+                                    <EasyNewsCategoryIcon
+                                      category={source.category}
+                                      size={28}
+                                    />
+                                  )}
+                                </a>
+                                <div className="easy-news-digest-section-copy">
+                                  <div className="easy-news-digest-section-head">
+                                    <EasyNewsCategory
+                                      category={source.category}
+                                    />
+                                    <a
+                                      className="easy-news-digest-source"
+                                      href={source.sourceUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {source.source}
+                                      <ExternalLink size={12} />
+                                    </a>
+                                    {localStory && (
+                                      <Link
+                                        className="easy-news-digest-study-link"
+                                        href={`/easy-news/${encodeURIComponent(localStory.id)}`}
+                                        title="Étudier cet article dans Easy News"
+                                        aria-label={`Étudier dans Easy News : ${source.title}`}
+                                      >
+                                        <BookOpen size={14} />
+                                      </Link>
+                                    )}
+                                  </div>
+                                  <p lang="fr">
+                                    <InteractiveText
+                                      text={section.summary}
+                                      {...karaokePropsForDigestText(
+                                        section.summary,
+                                      )}
+                                    />
+                                  </p>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                        <p className="easy-news-digest-closing" lang="fr">
+                          <InteractiveText
+                            text={digestData.closing}
+                            {...karaokePropsForDigestText(digestData.closing)}
+                          />
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {digestStatus === "manual" && (
+                  <div className="easy-news-digest-manual">
+                    <div>
+                      <b>Votre compte IA est en mode manuel</b>
+                      <p>
+                        Copiez la demande, générez le JSON des actualités
+                        retenues, puis collez la réponse complète ci-dessous.
+                      </p>
+                      <ControlButton
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(digestPrompt);
+                            setDigestCopied(true);
+                          } catch {
+                            setDigestError("Impossible de copier la demande.");
+                          }
+                        }}
+                      >
+                        <Copy size={14} />
+                        {digestCopied ? "Demande copiée" : "Copier la demande"}
+                      </ControlButton>
+                      <details>
+                        <summary>Afficher la demande complète</summary>
+                        <textarea value={digestPrompt} readOnly rows={8} />
+                      </details>
+                    </div>
+                    <label>
+                      Réponse du résumé
+                      <textarea
+                        value={digestResponse}
+                        onChange={(event) =>
+                          setDigestResponse(event.target.value)
+                        }
+                        placeholder="Collez ici le JSON avec « introduction » et « sections »…"
+                        rows={7}
+                      />
+                    </label>
+                    <ControlButton
+                      variant="primary"
+                      type="button"
+                      onClick={() => void loadDigest(digestResponse)}
+                      disabled={!digestResponse.trim()}
+                    >
+                      <CheckCircle2 size={16} /> Enregistrer le résumé
+                    </ControlButton>
+                  </div>
+                )}
+
+                {digestError && (
+                  <div className="easy-news-digest-error" role="alert">
+                    <span>{digestError}</span>
+                    {digestStatus === "error" && (
+                      <ControlButton
+                        type="button"
+                        onClick={() => {
+                          setDigestStatus("idle");
+                          setDigestError("");
+                        }}
+                      >
+                        Réessayer
+                      </ControlButton>
+                    )}
+                  </div>
+                )}
+
+                {digestStatus === "idle" && !providerReady && (
+                  <div className="easy-news-digest-loading" role="status">
+                    <LoaderCircle size={22} className="spin" />
+                    <div>
+                      <b>Préparation…</b>
+                      <p>Connexion au mode de génération habituel.</p>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-            <div className="easy-news-edition-dialog-actions">
-              <button
-                className="button"
-                type="button"
-                disabled={editionActionBusy}
-                onClick={() => setEditionAction(null)}
+            </div>
+            <div ref={setAudioPanelHost} className={s.audioPanelHost} />
+            <div ref={setBroadcastHost} className={s.broadcastHost} />
+          </>
+        )}
+      </NewsDialog>
+
+      <NewsDialog
+        open={editionAction === "add"}
+        onClose={() => setEditionAction(null)}
+        labelledBy="news-add-title"
+        className={s.addDialog}
+      >
+        {(closeAdd) => (
+          <>
+            <header className={s.dialogHeading}>
+              <div>
+                <span className={s.kicker}>
+                  {dateLabel(`${edition.dateKey}T12:00:00`)}
+                </span>
+                <h2 id="news-add-title">Une nouvelle lecture</h2>
+              </div>
+              <ControlButton
+                variant="icon"
+                tooltip="Fermer l’ajout d’article"
+                onClick={closeAdd}
               >
-                Annuler
-              </button>
-              <button
-                className={`button ${editionAction === "delete" ? "danger" : "primary"}`}
-                type="button"
-                disabled={
-                  editionActionBusy ||
-                  (editionAction === "add" && !editionUrl.trim())
-                }
-                onClick={() =>
-                  editionAction === "add"
-                    ? void addStoryToEdition()
-                    : void deleteEdition()
-                }
+                <X size={17} />
+              </ControlButton>
+            </header>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void addStoryToEdition();
+              }}
+            >
+              <label>
+                Lien d’un article RFI ou franceinfo
+                <input
+                  data-autofocus
+                  type="url"
+                  required
+                  value={editionUrl}
+                  onChange={(event) => setEditionUrl(event.target.value)}
+                  placeholder="https://www.franceinfo.fr/..."
+                />
+              </label>
+              <p>
+                Le titre, le texte et l’image seront récupérés depuis la source.
+              </p>
+              {editionActionError && <p role="alert">{editionActionError}</p>}
+              <ControlButton
+                type="submit"
+                variant="primary"
+                disabled={editionActionBusy || !editionUrl.trim()}
               >
                 {editionActionBusy ? (
                   <LoaderCircle size={15} className="spin" />
-                ) : editionAction === "add" ? (
-                  <Plus size={15} />
                 ) : (
-                  <Trash2 size={15} />
+                  <Plus size={15} />
                 )}
-                {editionActionBusy
-                  ? "Patientez…"
-                  : editionAction === "add"
-                    ? "Ajouter l’article"
-                    : "Supprimer l’édition"}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-    </div>
-  ));
+                {editionActionBusy ? "Ajout en cours…" : "Ajouter l’article"}
+              </ControlButton>
+            </form>
+          </>
+        )}
+      </NewsDialog>
+      {confirmDialog}
+    </div>,
+  );
 }

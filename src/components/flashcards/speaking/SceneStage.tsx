@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  Mic,
+  Play,
+  RotateCcw,
+  Volume2,
+} from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import ConversationText from "@/components/daily-french/ConversationText";
+import QuotedText from "@/components/ui/QuotedText";
+import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
+import ListeningAvatar from "../ListeningAvatar";
+import type { useSpeakingAudio } from "./useSpeakingAudio";
+import s from "./Speaking.module.css";
+
+type Phase = "ready" | "listen" | "speak" | "compare";
+
+/** Time to answer: enough to say the model line calmly, plus thinking time. */
+function answerSeconds(text: string) {
+  const words = text.split(/\s+/u).filter(Boolean).length;
+  return Math.min(25, Math.max(6, Math.round(words * 0.7 + 4)));
+}
+
+export function Ring({
+  value,
+  total,
+  label,
+  className = "",
+}: {
+  value: number;
+  total: number;
+  label: string;
+  className?: string;
+}) {
+  const radius = 44;
+  const length = 2 * Math.PI * radius;
+  return (
+    <div className={`${s.ring} ${className}`} role="timer" aria-label={label}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className={s.ringTrack} cx="50" cy="50" r={radius} />
+        <circle
+          className={s.ringValue}
+          cx="50"
+          cy="50"
+          r={radius}
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - (total ? value / total : 0))}
+        />
+      </svg>
+      <span>
+        {value >= 60
+          ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`
+          : value}
+      </span>
+    </div>
+  );
+}
+
+export default function SceneStage({
+  script,
+  turns,
+  audio,
+  attemptId,
+  partnerName,
+  partnerGender,
+  onDone,
+}: {
+  script: SpeakingScriptLine[];
+  turns: number;
+  audio: ReturnType<typeof useSpeakingAudio>;
+  attemptId: string;
+  partnerName: string;
+  partnerGender: "female" | "male";
+  onDone: () => void;
+}) {
+  const [moment, setMoment] = useState(0);
+  const [phase, setPhase] = useState<Phase>("ready");
+  const partnerLine = script.findIndex(
+    (line) => line.turn === moment && line.speakerId === "partner",
+  );
+  const youLine = script.findIndex(
+    (line) => line.turn === moment && line.speakerId === "you",
+  );
+  const mine = script[youLine];
+  const total = answerSeconds(mine?.text || "");
+  const [left, setLeft] = useState(total);
+  const run = useRef(0);
+
+  async function begin(index = moment) {
+    const request = ++run.current;
+    setMoment(index);
+    const partner = script.findIndex(
+      (line) => line.turn === index && line.speakerId === "partner",
+    );
+    const own = script.find(
+      (line) => line.turn === index && line.speakerId === "you",
+    );
+    setLeft(answerSeconds(own?.text || ""));
+    if (partner >= 0) {
+      setPhase("listen");
+      await audio.playOne(partner).catch(() => {});
+      if (request !== run.current) return;
+    }
+    setPhase("speak");
+  }
+
+  useEffect(() => {
+    if (phase !== "speak") return;
+    if (left <= 0) {
+      setPhase("compare");
+      return;
+    }
+    const timer = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [phase, left]);
+
+  useEffect(() => () => {
+    run.current++;
+  }, []);
+
+  function compare() {
+    run.current++;
+    setPhase("compare");
+    if (youLine >= 0) void audio.playOne(youLine).catch(() => {});
+  }
+  function go(index: number) {
+    run.current++;
+    audio.stop();
+    void begin(index);
+  }
+
+  const last = moment === turns - 1;
+  return (
+    <>
+      <div className={s.progress} aria-hidden="true">
+        <span>Moment {String(moment + 1).padStart(2, "0")}</span>
+        <div className={s.progressTrack}>
+          <span style={{ width: `${((moment + (phase === "compare" ? 1 : 0)) / turns) * 100}%` }} />
+        </div>
+        <span>
+          {moment + 1} / {turns}
+        </span>
+      </div>
+      <div className={`${s.body} ${s.stage}`}>
+        {phase === "ready" ? (
+          <div className={s.yourTurn}>
+            <span className={s.eyebrow}>Sans le texte</span>
+            <h3>Jouez la scène de mémoire</h3>
+            <p>
+              {partnerLine >= 0 || script.some((line) => line.speakerId === "partner")
+                ? `${partnerName} vous parle. À chaque tour, vous voyez seulement votre intention : répondez à voix haute, puis comparez avec votre réplique.`
+                : "Vous voyez seulement l’intention de chaque partie : dites-la à voix haute, puis comparez avec votre script."}
+            </p>
+            <ControlButton variant="primary" onClick={() => void begin(0)}>
+              <Play size={15} /> Commencer la scène
+            </ControlButton>
+          </div>
+        ) : (
+          <>
+            {partnerLine >= 0 && (
+              <div className={s.partnerRow} key={`partner-${moment}`}>
+                <span className={s.portrait}>
+                  <ListeningAvatar
+                    small
+                    seed={`${attemptId}:partner`}
+                    gender={partnerGender}
+                    speaking={phase === "listen"}
+                  />
+                </span>
+                <div className={`${s.bubble} ${s.partnerBubble}`}>
+                  <span className={s.sender}>{partnerName}</span>
+                  <ConversationText
+                    text={script[partnerLine].text}
+                    english={script[partnerLine].english}
+                    speaker={partnerName}
+                    label={`${partnerName}, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+            {phase === "listen" && (
+              <span className={s.status} role="status">
+                {partnerName} parle…
+              </span>
+            )}
+            {phase === "speak" && mine && (
+              <div className={s.yourTurn} key={`speak-${moment}`}>
+                <span className={s.eyebrow}>
+                  <Mic size={12} aria-hidden="true" /> À vous
+                </span>
+                <h3>
+                  <QuotedText text={mine.intent} />
+                </h3>
+                <p lang="en">{mine.cue}</p>
+                <Ring
+                  className={s.pulse}
+                  value={left}
+                  total={total}
+                  label={`${left} secondes pour répondre`}
+                />
+                <div className={s.row}>
+                  <ControlButton onClick={compare}>
+                    <Eye size={15} /> Comparer maintenant
+                  </ControlButton>
+                  {partnerLine >= 0 && (
+                    <ControlButton
+                      variant="icon"
+                      tooltip={`Réécouter ${partnerName}`}
+                      onClick={() => void audio.playOne(partnerLine).catch(() => {})}
+                    >
+                      <Volume2 size={15} />
+                    </ControlButton>
+                  )}
+                </div>
+              </div>
+            )}
+            {phase === "compare" && mine && (
+              <div className={s.youRow} key={`mine-${moment}`}>
+                <div className={`${s.bubble} ${s.youBubble}`}>
+                  <span className={s.sender}>Votre réplique · {mine.intent}</span>
+                  <ConversationText
+                    text={mine.text}
+                    english={mine.english}
+                    speaker="Vous"
+                    label={`votre réplique, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <div className={s.foot}>
+        <ControlButton
+          variant="icon"
+          tooltip="Moment précédent"
+          disabled={phase === "ready" || moment === 0}
+          onClick={() => go(moment - 1)}
+        >
+          <ArrowLeft size={16} />
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip="Rejouer ce moment"
+          disabled={phase === "ready"}
+          onClick={() => go(moment)}
+        >
+          <RotateCcw size={15} />
+        </ControlButton>
+        <span>Dites votre réplique avant de la voir.</span>
+        {phase === "compare" && last ? (
+          <ControlButton variant="primary" onClick={onDone}>
+            Passer à la simulation <ArrowRight size={16} />
+          </ControlButton>
+        ) : (
+          <ControlButton
+            variant="primary"
+            disabled={phase !== "compare"}
+            onClick={() => go(moment + 1)}
+          >
+            Moment suivant <ArrowRight size={16} />
+          </ControlButton>
+        )}
+      </div>
+    </>
+  );
+}

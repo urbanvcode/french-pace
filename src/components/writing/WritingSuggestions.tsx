@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { BookMarked, Lightbulb, TextCursorInput } from "lucide-react";
 import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import WritingSuggestionOptions from "./WritingSuggestionOptions";
 import { suggestionType } from "@/lib/writing/suggestion-types";
 import { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
@@ -421,8 +422,9 @@ export default function WritingSuggestions({
     : "Activer les suggestions";
   return (
     <>
-      <span className={s.toggle}>
-        <TooltipButton
+      <ControlGroup className={s.toggle} aria-label="Aides à l’écriture">
+        <ControlButton
+          variant="icon"
           tooltip={`${label}${preference.overridden ? " · choix de cet éditeur" : " · préférence générale"}`}
           aria-label={label}
           aria-pressed={preference.enabled}
@@ -434,9 +436,9 @@ export default function WritingSuggestions({
           }}
         >
           <TextCursorInput size={18} />
-        </TooltipButton>
+        </ControlButton>
         <WritingSuggestionOptions preference={preference} disabled={disabled} />
-      </span>
+      </ControlGroup>
       <span className={s.srOnly} role="status" aria-live="polite">
         {notice}
       </span>

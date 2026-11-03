@@ -1,0 +1,143 @@
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 15px;
+  border: 1px solid var(--line, #e6e6eb);
+  border-radius: 999px;
+  background: var(--paper, #fff);
+  color: var(--ink, #29292e);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background 160ms,
+    border-color 160ms,
+    box-shadow 160ms,
+    transform 160ms;
+}
+.control svg {
+  flex-shrink: 0;
+  stroke-width: 1.7;
+}
+.control :global(.spin) {
+  color: currentColor;
+}
+.control:hover:not(:disabled) {
+  background: var(--soft, #f0f0f3);
+  color: var(--ink, #29292e);
+  border-color: color-mix(
+    in srgb,
+    var(--ink, #29292e) 15%,
+    var(--line, #e6e6eb)
+  );
+}
+.control:focus-visible {
+  outline: 2px solid var(--muted, #73737b) !important;
+  outline-offset: -3px !important;
+}
+.control.secondary[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ink, #29292e);
+  color: var(--paper, #fff);
+  border-color: transparent;
+}
+.control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.primary {
+  min-height: 44px;
+  padding: 12px 18px;
+  background: #29292e;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 3px 8px #00000008;
+}
+.primary:hover:not(:disabled) {
+  background: #45454c;
+  border-color: transparent;
+  color: #fff;
+}
+.control.icon {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50%;
+}
+.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted, #73737b);
+}
+.group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1px solid var(--line, #e6e6eb);
+  border-radius: 999px;
+  background: var(--paper, #fff);
+  box-shadow:
+    0 2px 3px #20202c04,
+    0 8px 24px #20202c05;
+}
+.group .icon {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+}
+.group .icon:hover:not(:disabled),
+.group .icon[aria-expanded="true"],
+.group .icon[aria-pressed="true"] {
+  background: var(--soft, #f0f0f3);
+}
+/* Legacy app dark rules target every button; preserve the shared variants. */
+:global(html[data-theme="dark"]) .control.secondary,
+:global(html[data-theme="dark"]) .control.icon {
+  background: var(--paper, #242427) !important;
+  color: var(--ink, #f2f2f4) !important;
+  border-color: var(--line, #ffffff16) !important;
+}
+:global(html[data-theme="dark"]) .control.primary {
+  background: #e8e8ed !important;
+  border-color: transparent !important;
+  color: #242426 !important;
+}
+:global(html[data-theme="dark"]) .control.primary:hover:not(:disabled) {
+  background: #fff !important;
+}
+:global(html[data-theme="dark"]) .control.quiet,
+:global(html[data-theme="dark"]) .group .control.icon {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--muted, #a2a2ac) !important;
+}
+:global(html[data-theme="dark"]) .control.secondary:hover:not(:disabled),
+:global(html[data-theme="dark"]) .control.icon:hover:not(:disabled),
+:global(html[data-theme="dark"]) .group .control.icon[aria-expanded="true"] {
+  background: var(--soft, #2d2d32) !important;
+  color: var(--ink, #f2f2f4) !important;
+}
+:global(html[data-theme="dark"])
+  .control.secondary[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--ink, #f2f2f4) !important;
+  color: var(--paper, #242427) !important;
+  border-color: transparent !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .control {
+    transition: none;
+  }
+}

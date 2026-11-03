@@ -3,6 +3,8 @@ import { useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
+  Mic,
+  MessagesSquare,
   LoaderCircle,
   SpellCheck,
   Languages,
@@ -40,6 +42,11 @@ import {
   writingTaskCatalog,
   type WritingExam,
 } from "@/lib/schedule/writing-task";
+import {
+  speakingTaskCatalog,
+  speakingTaskSpec,
+  type SpeakingExam,
+} from "@/lib/schedule/speaking-task";
 import s from "./OnDemandActivity.module.css";
 
 export default function OnDemandActivity({
@@ -48,19 +55,25 @@ export default function OnDemandActivity({
   hideTrigger = false,
   onDismiss,
   triggerLabel,
+  initialSkill = "grammar",
+  initialSpeakingExam = "tcf",
 }: {
   buttonClass: string;
   initialOpen?: boolean;
   hideTrigger?: boolean;
   onDismiss?: () => void;
   triggerLabel?: string;
+  initialSkill?: string;
+  initialSpeakingExam?: SpeakingExam;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(initialOpen);
   const [step, setStep] = useState(1);
-  const [skill, setSkill] = useState("grammar");
+  const [skill, setSkill] = useState(initialSkill);
   const [format, setFormat] = useState("interactive");
   const [readingCount, setReadingCount] = useState(2);
+  const [speakingExam, setSpeakingExam] = useState<SpeakingExam>(initialSpeakingExam);
+  const [speakingTask, setSpeakingTask] = useState(speakingTaskSpec({ exam: initialSpeakingExam, task: "" }).id);
   const [writingExam, setWritingExam] = useState<WritingExam>("tcf");
   const [writingTask, setWritingTask] = useState("task1");
   const [listeningObjectives, setListeningObjectives] = useState<string[]>([
@@ -82,6 +95,7 @@ export default function OnDemandActivity({
     reading: "Lecture",
     listening: "Écoute",
     writing: "Écriture",
+    speaking: "Expression orale",
   };
   const skillDescriptions: Record<string, string> = {
     grammar: "Trouvez les bons réflexes, une règle à la fois.",
@@ -89,6 +103,7 @@ export default function OnDemandActivity({
     reading: "Prenez le temps de lire entre les lignes.",
     listening: "Habituez votre oreille au français de tous les jours.",
     writing: "Faites passer vos idées, avec les mots justes.",
+    speaking: "Apprenez quoi dire, puis entraînez-vous à voix haute.",
   };
 
   const ActivityIcon =
@@ -98,9 +113,10 @@ export default function OnDemandActivity({
       reading: BookOpenText,
       listening: Headphones,
       writing: PenLine,
+      speaking: Mic,
     }[skill] || SpellCheck;
   const selectedFormat =
-    skill === "listening"
+    skill === "speaking" ? `${speakingTaskSpec({ exam: speakingExam, task: speakingTask }).examLabel} · ${speakingTaskSpec({ exam: speakingExam, task: speakingTask }).label}` : skill === "listening"
       ? listeningPresentationLabels[
           listeningPresentation as ListeningPresentation
         ]
@@ -181,7 +197,7 @@ export default function OnDemandActivity({
                       dateKey: today,
                       skill,
                       format:
-                        skill === "listening"
+                        skill === "speaking" ? "speaking" : skill === "listening"
                           ? "listening"
                           : skill === "reading"
                             ? "reading"
@@ -195,6 +211,7 @@ export default function OnDemandActivity({
                       listeningQuestionMode: "mixed",
                       listeningPresentation,
                       readingPassageCount: readingCount,
+                      ...(skill === "speaking" ? { speakingExam, speakingTask } : {}),
                       ...(skill === "writing"
                         ? { writingExam, writingTask }
                         : {}),
@@ -297,6 +314,7 @@ export default function OnDemandActivity({
                       hint: "Les tâches d’examen",
                       icon: PenLine,
                     },
+                    { id: "speaking", label: "Expression orale", hint: "Apprendre quoi dire", icon: Mic },
                   ].map(({ id, label, hint, icon: Icon }) => (
                     <button
                       type="button"
@@ -304,6 +322,7 @@ export default function OnDemandActivity({
                       className={`${s.skill} ${skill === id ? s.selected : ""}`}
                       style={{ "--choice": skillColorFor(id) } as CSSProperties}
                       aria-pressed={skill === id}
+                      aria-label={`${label} ${hint}`}
                       onClick={() => setSkill(id)}
                     >
                       <span className={s.skillIcon}>
@@ -402,6 +421,66 @@ export default function OnDemandActivity({
                       )}
                     </div>
                   )}
+                  {skill === "speaking" && (
+                    <div
+                      className={s.group}
+                      role="group"
+                      aria-label="Type d’oral"
+                    >
+                      <span className={s.sectionLabel}>
+                        <b>Votre tâche orale</b>
+                      </span>
+                      <div className={s.exams}>
+                        {(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map(
+                          (exam) => (
+                            <button
+                              type="button"
+                              key={exam}
+                              aria-pressed={speakingExam === exam}
+                              className={
+                                speakingExam === exam ? s.chipSelected : ""
+                              }
+                              onClick={() => {
+                                setSpeakingExam(exam);
+                                setSpeakingTask(
+                                  speakingTaskCatalog[exam].tasks[0].id,
+                                );
+                              }}
+                            >
+                              {speakingTaskCatalog[exam].label}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <div className={s.formats}>
+                        {speakingTaskCatalog[speakingExam].tasks.map((task) => (
+                          <button
+                            key={task.id}
+                            type="button"
+                            className={`${s.format} ${speakingTask === task.id ? s.formatSelected : ""}`}
+                            aria-pressed={speakingTask === task.id}
+                            onClick={() => setSpeakingTask(task.id)}
+                          >
+                            {task.mode === "interaction" ? (
+                              <MessagesSquare size={21} />
+                            ) : (
+                              <Mic size={21} />
+                            )}
+                            <span>
+                              <strong>{task.label}</strong>
+                              <small>
+                                {task.hint} ·{" "}
+                                {task.mode === "interaction"
+                                  ? "en dialogue"
+                                  : "seul"}
+                                , {Math.round((task.timeSec / 60) * 10) / 10} min
+                              </small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {skill === "writing" && (
                     <div
                       className={s.group}
@@ -461,7 +540,7 @@ export default function OnDemandActivity({
                       </div>
                     </div>
                   )}
-                  {skill !== "writing" && (
+                  {skill !== "writing" && skill !== "speaking" && (
                     <div
                       role="group"
                       aria-label="Type d’activité"

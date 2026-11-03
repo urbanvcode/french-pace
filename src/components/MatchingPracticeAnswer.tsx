@@ -163,7 +163,7 @@ export default function MatchingPracticeAnswer({
                           question.question || matchingPromptLabel(left)
                         }
                         language={question.matchLeftLanguage || "fr"}
-                        clickToOpen
+                        clickToOpen={false}
                       />
                     </b>
                   </span>
@@ -226,7 +226,7 @@ export default function MatchingPracticeAnswer({
                       text={right}
                       contextText={left || active || question.question || right}
                       language={question.matchRightLanguage || "fr"}
-                      clickToOpen
+                      clickToOpen={false}
                     />
                   </b>
                   {expectedRight && (

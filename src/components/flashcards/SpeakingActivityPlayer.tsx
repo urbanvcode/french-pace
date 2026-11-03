@@ -1,0 +1,837 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BookOpenText,
+  Sparkles,
+  Volume2,
+  Check,
+  Clock3,
+  Copy,
+  Mic,
+  UserRound,
+} from "lucide-react";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import QuotedText from "@/components/ui/QuotedText";
+import ConversationText, {
+  ConversationContext,
+  FrenchWords,
+  useConversationAudio,
+} from "@/components/daily-french/ConversationText";
+import { post } from "@/components/ui";
+import { AVAILABLE_VOICES, getAudioSettings } from "@/lib/audioSettings";
+import { useAIProvider } from "@/lib/use-ai-provider";
+import {
+  chosenOption,
+  emptySpeakingProgress,
+  speakingScript,
+  type PublicSpeakingExercise,
+  type SpeakingAnswer,
+  type SpeakingProgress,
+  type SpeakingStage,
+} from "@/lib/schedule/speaking-content";
+import { speakingTaskSpec } from "@/lib/schedule/speaking-task";
+import type { activityAttemptView } from "@/lib/server/scheduled-activities";
+import type { ListeningAudio } from "@/lib/listening-audio";
+import ListeningAvatar from "./ListeningAvatar";
+import ActivityAudioStudio from "./ActivityAudioStudio";
+import LearnStage from "./speaking/LearnStage";
+import RepeatStage from "./speaking/RepeatStage";
+import SceneStage from "./speaking/SceneStage";
+import ExamStage from "./speaking/ExamStage";
+import SideCard, { type MarkKind, type SideTab } from "./speaking/SideCard";
+import type { SpeakingNotes } from "@/lib/speaking-notes";
+import {
+  practiceSpeaker,
+  useSpeakingAudio,
+  type Gender,
+} from "./speaking/useSpeakingAudio";
+import s from "./speaking/Speaking.module.css";
+
+type Attempt = Awaited<ReturnType<typeof activityAttemptView>>;
+type View = SpeakingStage | "summary";
+
+const steps: { id: SpeakingStage; label: string }[] = [
+  { id: "build", label: "Apprendre" },
+  { id: "repeat", label: "Répéter" },
+  { id: "roleplay", label: "Jouer la scène" },
+  { id: "simulate", label: "Simuler" },
+];
+
+const duration = (seconds: number) =>
+  seconds % 60
+    ? `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")}`
+    : `${seconds / 60} min`;
+
+export default function SpeakingActivityPlayer({
+  attempt,
+  exercise,
+  onUpdate,
+}: {
+  attempt: Attempt;
+  exercise: PublicSpeakingExercise;
+  onUpdate: (attempt: Attempt) => void;
+}) {
+  const { provider } = useAIProvider();
+  const completed = attempt.status === "completed";
+  const [progress, setProgress] = useState<SpeakingProgress>(
+    attempt.speakingProgress || emptySpeakingProgress(exercise),
+  );
+  const progressRef = useRef(progress);
+  const revision = useRef(attempt.revision);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [phrasesInline, setPhrasesInline] = useState(false);
+  const [railTab, setRailTab] = useState<SideTab>("mission");
+  // Per-viewer conveniences: which kinds are marked and the conversation voice.
+  const [marks, setMarks] = useState<Record<MarkKind, boolean>>(() => {
+    const all = { phrases: true, grammar: true, vocabulary: true };
+    try {
+      return { ...all, ...JSON.parse(localStorage.getItem("frenchprep:oral-marks") || "{}") };
+    } catch {
+      return all;
+    }
+  });
+  function toggleMark(kind: MarkKind) {
+    const next = { ...marks, [kind]: !marks[kind] };
+    setMarks(next);
+    try {
+      localStorage.setItem("frenchprep:oral-marks", JSON.stringify(next));
+    } catch {}
+  }
+  const [notes, setNotes] = useState<SpeakingNotes | null>(null);
+  const [notesBusy, setNotesBusy] = useState(false);
+  const [notesError, setNotesError] = useState("");
+  useEffect(() => {
+    let live = true;
+    fetch(
+      `/api/scheduled-activities/speaking-notes?attemptId=${encodeURIComponent(attempt.id)}`,
+      { cache: "no-store" },
+    )
+      .then((response) => response.json())
+      .then((data) => {
+        if (live && data.notes) setNotes(data.notes);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [attempt.id]);
+  async function analyse(refresh = false) {
+    setNotesBusy(true);
+    setNotesError("");
+    try {
+      const data = await post<{ notes: SpeakingNotes }>(
+        "/api/scheduled-activities/speaking-notes",
+        { attemptId: attempt.id, provider, refresh },
+      );
+      setNotes(data.notes);
+    } catch (cause) {
+      setNotesError(
+        cause instanceof Error ? cause.message : "Analyse impossible.",
+      );
+    } finally {
+      setNotesBusy(false);
+    }
+  }
+  const voiceKey = `frenchprep:oral-voice:${attempt.id}`;
+  const [voice, setVoice] = useState<"app" | "eleven">(() => {
+    try {
+      return localStorage.getItem(voiceKey) === "eleven" ? "eleven" : "app";
+    } catch {
+      return "app";
+    }
+  });
+  const [studioAudio, setStudioAudio] = useState<ListeningAudio | null>(null);
+  function chooseVoice(next: "app" | "eleven") {
+    setVoice(next);
+    try {
+      localStorage.setItem(voiceKey, next);
+    } catch {}
+  }
+  const translations = useRef(new Map<string, string>());
+
+  const settledAt = (index: number, value = progress) => {
+    const turn = exercise.turns[index];
+    const answer = value.turns[index];
+    return (
+      chosenOption(turn, answer) !== null &&
+      (answer.tilesChecked || answer.revealed)
+    );
+  };
+  const settledCount = exercise.turns.filter((_, index) => settledAt(index)).length;
+  const built = settledCount === exercise.turns.length;
+  const firstOpen = exercise.turns.findIndex((_, index) => !settledAt(index));
+  const [view, setView] = useState<View>(
+    completed ? "summary" : built ? "repeat" : "build",
+  );
+  const [moment, setMoment] = useState(Math.max(0, firstOpen));
+
+  const spec = speakingTaskSpec(exercise.task);
+  const partnerName = exercise.partner?.name || "Votre partenaire";
+  const partnerGender: Gender = exercise.partner?.gender || "female";
+  const learnerGender: Gender =
+    (AVAILABLE_VOICES.find((voice) => voice.id === getAudioSettings().voice)
+      ?.gender as Gender | undefined) || "male";
+  const script = useMemo(
+    () => speakingScript(exercise, progress),
+    [exercise, progress],
+  );
+  const audio = useSpeakingAudio({ script, partnerGender, learnerGender });
+  // The default voice plays everything unless ElevenLabs is chosen and a
+  // generated version exists.
+  const useCached = audio.useCached;
+  useEffect(() => {
+    useCached(voice === "eleven" ? studioAudio : null);
+  }, [voice, studioAudio, useCached]);
+  const highlightPhrases = useMemo(
+    () =>
+      exercise.phraseBank
+        .map((phrase) =>
+          phrase.french
+            .replace(/(?:\.\.\.|…)\s*$/u, "")
+            .replace(/[\s.!?;:,]+$/u, "")
+            .trim(),
+        )
+        .filter((phrase) => phrase.length > 2),
+    [exercise.phraseBank],
+  );
+  // How many places each kind marks across the whole scene, for the status
+  // shown in its tab (the current moment may hold none of them).
+  const markCounts = useMemo(() => {
+    const scene = [
+      exercise.situation,
+      ...exercise.turns.flatMap((turn) => [
+        turn.partnerFrench || "",
+        ...turn.options.map((option) => option.french),
+      ]),
+    ]
+      .join("\n")
+      .toLocaleLowerCase("fr")
+      .replace(/[’‘]/gu, "'");
+    const count = (quotes: string[]) =>
+      quotes.reduce((total, quote) => {
+        const needle = quote.toLocaleLowerCase("fr").replace(/[’‘]/gu, "'").trim();
+        if (!needle) return total;
+        let found = 0;
+        for (let at = scene.indexOf(needle); at >= 0; at = scene.indexOf(needle, at + needle.length))
+          found++;
+        return total + found;
+      }, 0);
+    return {
+      phrases: count(highlightPhrases),
+      grammar: notes ? count(notes.grammar.map((item) => item.text)) : 0,
+      vocabulary: notes ? count(notes.vocabulary.map((item) => item.french)) : 0,
+    };
+  }, [exercise, highlightPhrases, notes]);
+  const people = useMemo(
+    () => [
+      {
+        name: partnerName,
+        gender: partnerGender,
+        roleFrench: exercise.partner?.role || "Votre interlocuteur",
+        seed: `${attempt.id}:partner`,
+      },
+      {
+        name: "Vous",
+        gender: learnerGender,
+        roleFrench: "Vous",
+        seed: `${attempt.id}:you`,
+      },
+      {
+        name: practiceSpeaker,
+        gender: learnerGender,
+        roleFrench: "Vous",
+        seed: `${attempt.id}:you`,
+      },
+    ],
+    [partnerName, partnerGender, learnerGender, exercise.partner?.role, attempt.id],
+  ) as unknown as Parameters<typeof useConversationAudio>[0];
+  const live = useConversationAudio(people);
+  const [clip, setClip] = useState<{
+    key: string;
+    speaker?: string;
+    playing: boolean;
+  } | null>(null);
+  // ElevenLabs is only for the conversation itself: once a version exists and
+  // is chosen, partner lines and the learner's settled replies play it in
+  // every step. Reply options, key phrases, expressions and instructions
+  // always use the app voice.
+  const playback = {
+    audio: live.audio ?? clip,
+    play: async (key: string, text: string, speaker?: string) => {
+      audio.stop();
+      live.stop();
+      const index = script.findIndex(
+        (line) =>
+          line.text === text &&
+          line.text === line.modelText &&
+          (line.speakerId === "you"
+            ? speaker === "Vous"
+            : speaker === partnerName),
+      );
+      if (audio.cached && index >= 0) {
+        setClip({ key, speaker, playing: true });
+        try {
+          await audio.playOne(index);
+        } finally {
+          setClip(null);
+        }
+      } else await live.play(key, text, speaker);
+    },
+    stop: () => {
+      audio.stop();
+      live.stop();
+      setClip(null);
+    },
+  };
+
+  async function save(next: SpeakingProgress) {
+    progressRef.current = next;
+    setProgress(next);
+    setSaving(true);
+    const job = queue.current
+      .catch(() => {})
+      .then(async () => {
+        const saved = await post<{ revision: number }>(
+          "/api/scheduled-activities",
+          {
+            action: "save",
+            attemptId: attempt.id,
+            responses: progressRef.current,
+            revision: revision.current,
+          },
+        );
+        revision.current = saved.revision;
+        const response = await fetch(
+          `/api/scheduled-activities?attempt=${encodeURIComponent(attempt.id)}`,
+          { cache: "no-store" },
+        );
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "Sauvegarde impossible.");
+        const stored = (data.attempt as Attempt).speakingProgress;
+        // The server keeps tries append-only; adopt its record of them.
+        if (stored) {
+          const merged = {
+            ...progressRef.current,
+            turns: progressRef.current.turns.map((answer, index) => ({
+              ...answer,
+              tried: stored.turns[index].tried,
+              revealed: stored.turns[index].revealed,
+            })),
+          };
+          progressRef.current = merged;
+          setProgress(merged);
+        }
+        onUpdate(data.attempt);
+      });
+    queue.current = job;
+    try {
+      await job;
+      setError("");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Sauvegarde impossible.",
+      );
+      throw cause;
+    } finally {
+      if (queue.current === job) setSaving(false);
+    }
+  }
+  function answer(index: number, patch: Partial<SpeakingAnswer>) {
+    if (completed) return;
+    void save({
+      ...progressRef.current,
+      turns: progressRef.current.turns.map((value, position) =>
+        position === index ? { ...value, ...patch } : value,
+      ),
+    }).catch(() => {});
+  }
+  function markDone(stage: SpeakingStage) {
+    const current = progressRef.current;
+    if (!completed && !current.stagesDone.includes(stage))
+      void save({
+        ...current,
+        stagesDone: [...current.stagesDone, stage],
+      }).catch(() => {});
+  }
+  function open(next: View) {
+    audio.stop();
+    live.stop();
+    setView(next);
+  }
+  async function finish() {
+    setBusy(true);
+    setError("");
+    audio.stop();
+    try {
+      await save({
+        ...progressRef.current,
+        stagesDone: [
+          ...new Set([...progressRef.current.stagesDone, "simulate" as const]),
+        ],
+      });
+      const data = await post<{ attempt: Attempt }>(
+        "/api/scheduled-activities",
+        { action: "evaluate", attemptId: attempt.id, provider: "manual" },
+      );
+      onUpdate(data.attempt);
+      setView("summary");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Validation impossible.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const feedback = attempt.feedback as {
+    firstTry?: number;
+    rebuilt?: number;
+    spoken?: number;
+    score?: number;
+    total?: number;
+    summary?: string;
+    nextStep?: string;
+  } | null;
+  const stageTitle =
+    view === "summary"
+      ? "Bilan"
+      : steps.find((step) => step.id === view)?.label;
+
+  return (
+    <ConversationContext.Provider
+      value={{
+        provider,
+        playback: playback as ReturnType<typeof useConversationAudio>,
+        translations: translations.current,
+        highlightPhrases: marks.phrases ? highlightPhrases : undefined,
+        grammarPhrases:
+          marks.grammar && notes
+            ? notes.grammar.map((item) => ({
+                text: item.text,
+                title: item.title,
+                explanation: item.explanation,
+              }))
+            : undefined,
+        vocabulary: marks.vocabulary && notes ? notes.vocabulary : undefined,
+        onAddWord: async (word, french, english) => {
+          await post("/api/vocabulary/search", {
+            query: word,
+            provider: provider === "manual" ? "gemini" : provider,
+            level: attempt.activity.cefrLevel || "B1",
+            requireFullDetails: true,
+            contextSentence: french,
+            contextSentenceEnglish: english,
+            tags: ["Expression orale", spec.examLabel],
+          });
+        },
+      }}
+    >
+      <section className={s.oral} aria-label="Atelier d’expression orale">
+        <header className={s.top}>
+          <div className={s.heading}>
+            <div className={s.chips}>
+              <Mic size={14} aria-hidden="true" />
+              <span>
+                {spec.examLabel} · {spec.label}
+              </span>
+              <span className={s.chip}>{attempt.activity.cefrLevel || "B1"}</span>
+              <span className={s.chip}>
+                <Clock3 size={10} aria-hidden="true" /> {duration(spec.timeSec)}{" "}
+                de parole
+              </span>
+            </div>
+            <p>
+              <QuotedText text={exercise.activityMission} />
+            </p>
+          </div>
+          <div className={s.steps}>
+          <ol
+            className={s.stepper}
+            aria-label="Étapes de l’atelier"
+            aria-describedby={!built && !completed ? "oral-steps-hint" : undefined}
+          >
+            {steps.map((step, index) => {
+              const done = progress.stagesDone.includes(step.id);
+              return (
+                <li key={step.id}>
+                  <button
+                    type="button"
+                    aria-current={view === step.id ? "step" : undefined}
+                    disabled={step.id !== "build" && !built && !completed}
+                    onClick={() => {
+                      if (view === "build" && step.id !== "build") markDone("build");
+                      open(step.id);
+                    }}
+                  >
+                    <span className={`${s.stepNumber} ${done ? s.stepDone : ""}`}>
+                      {done && view !== step.id ? (
+                        <Check size={12} aria-label="terminé" />
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    {step.label}
+                  </button>
+                </li>
+              );
+            })}
+            {completed && (
+              <li>
+                <button
+                  type="button"
+                  aria-current={view === "summary" ? "step" : undefined}
+                  onClick={() => open("summary")}
+                >
+                  <span className={s.stepNumber}>
+                    <Check size={12} aria-hidden="true" />
+                  </span>
+                  Bilan
+                </button>
+              </li>
+            )}
+          </ol>
+          {!built && !completed && (
+            <small id="oral-steps-hint" className={s.stepsHint}>
+              Les étapes 2 à 4 s’ouvrent quand vos {exercise.turns.length}{" "}
+              répliques sont prêtes · {settledCount}/{exercise.turns.length}
+            </small>
+          )}
+          </div>
+        </header>
+
+        {error && (
+          <p role="alert" className={s.error}>
+            {error}
+            <ControlButton
+              disabled={saving}
+              onClick={() => void save(progressRef.current).catch(() => {})}
+            >
+              Réessayer
+            </ControlButton>
+          </p>
+        )}
+
+        <div className={s.workspace}>
+          <div className={s.card}>
+            <div className={s.cardHead}>
+              <span>
+                <Mic size={15} aria-hidden="true" /> {stageTitle}
+              </span>
+              <div className={s.headTools}>
+                <small role="status">
+                  {saving
+                    ? "Enregistrement…"
+                    : completed
+                      ? "Activité terminée"
+                      : "Votre voix n’est jamais enregistrée"}
+                </small>
+                <ControlGroup aria-label="Outils de l’atelier">
+                  <ControlButton
+                    variant="icon"
+                    tooltip={
+                      phrasesInline
+                        ? "Masquer les expressions utiles"
+                        : "Expressions utiles"
+                    }
+                    aria-expanded={phrasesInline}
+                    aria-controls="oral-phrases"
+                    onClick={() => setPhrasesInline(!phrasesInline)}
+                  >
+                    <BookOpenText size={16} />
+                  </ControlButton>
+                </ControlGroup>
+                <ControlGroup
+                  className={s.voiceGroup}
+                  aria-label="Voix de la conversation"
+                  data-voice={voice}
+                >
+                  {/* One highlight slides between the two voices. */}
+                  <span className={s.voiceThumb} aria-hidden="true" />
+                  <ControlButton
+                    variant="icon"
+                    className={s.voiceOption}
+                    tooltip="Voix de l’application (gratuite)"
+                    aria-pressed={voice === "app"}
+                    onClick={() => chooseVoice("app")}
+                  >
+                    <Volume2 size={16} />
+                  </ControlButton>
+                  <ControlButton
+                    variant="icon"
+                    className={s.voiceOption}
+                    tooltip="Voix ElevenLabs pour la conversation"
+                    aria-pressed={voice === "eleven"}
+                    onClick={() => chooseVoice("eleven")}
+                  >
+                    <Sparkles size={16} />
+                  </ControlButton>
+                  {/* The studio keeps its slot and slides open, so nothing jumps. */}
+                  <span
+                    className={s.studioSlot}
+                    data-open={voice === "eleven"}
+                    inert={voice !== "eleven"}
+                  >
+                    <span>
+                      <ActivityAudioStudio
+                        attemptId={attempt.id}
+                        exercise={exercise}
+                        onSelect={setStudioAudio}
+                      />
+                    </span>
+                  </span>
+                </ControlGroup>
+              </div>
+            </div>
+            {phrasesInline && (
+              <section
+                id="oral-phrases"
+                className={s.inlinePhrases}
+                aria-label="Expressions utiles"
+              >
+                {exercise.phraseBank.map((phrase, index) => (
+                  <div className={s.phrase} key={index}>
+                    <ConversationText
+                      className={s.phraseText}
+                      text={phrase.french}
+                      english={phrase.english}
+                      label={`expression utile ${index + 1}`}
+                    >
+                      <FrenchWords text={phrase.french} highlight={false} />
+                    </ConversationText>
+                    <small>
+                      <QuotedText text={phrase.use} />
+                    </small>
+                  </div>
+                ))}
+              </section>
+            )}
+            {view === "build" && (
+              <LearnStage
+                exercise={exercise}
+                answers={progress.turns}
+                index={moment}
+                onIndex={(index) => {
+                  audio.stop();
+                  live.stop();
+                  setMoment(index);
+                }}
+                onAnswer={answer}
+                onDone={() => {
+                  markDone("build");
+                  open("repeat");
+                }}
+                attemptId={attempt.id}
+                partnerName={partnerName}
+                partnerGender={partnerGender}
+                speaking={live.audio?.speaker === partnerName}
+                locked={completed}
+                pending={saving}
+              />
+            )}
+            {view === "repeat" && (
+              <RepeatStage
+                exercise={exercise}
+                script={script}
+                audio={audio}
+                attemptId={attempt.id}
+                partnerName={partnerName}
+                partnerGender={partnerGender}
+                onDone={() => {
+                  markDone("repeat");
+                  open("roleplay");
+                }}
+              />
+            )}
+            {view === "roleplay" && (
+              <SceneStage
+                script={script}
+                turns={exercise.turns.length}
+                audio={audio}
+                attemptId={attempt.id}
+                partnerName={partnerName}
+                partnerGender={partnerGender}
+                onDone={() => {
+                  markDone("roleplay");
+                  open("simulate");
+                }}
+              />
+            )}
+            {view === "simulate" && (
+              <ExamStage
+                exercise={exercise}
+                spec={spec}
+                script={script}
+                checks={progress.selfChecks}
+                onCheck={(index) => {
+                  if (completed) return;
+                  void save({
+                    ...progressRef.current,
+                    selfChecks: progressRef.current.selfChecks.map(
+                      (value, position) => (position === index ? !value : value),
+                    ),
+                  }).catch(() => {});
+                }}
+                onFinish={() => void finish()}
+                busy={busy}
+                locked={completed}
+              />
+            )}
+            {view === "summary" && feedback && (
+              <>
+                <div className={s.body}>
+                  <div className={s.stats}>
+                    <div className={s.stat}>
+                      <strong>
+                        {feedback.firstTry ?? 0}/{exercise.turns.length}
+                      </strong>
+                      <span>moments trouvés du premier coup</span>
+                    </div>
+                    <div className={s.stat}>
+                      <strong>
+                        {feedback.rebuilt ?? 0}/{exercise.turns.length}
+                      </strong>
+                      <span>expressions reconstruites de mémoire</span>
+                    </div>
+                    <div className={s.stat}>
+                      <strong>
+                        {feedback.spoken ?? 0}/{exercise.turns.length}
+                      </strong>
+                      <span>répliques dites à voix haute</span>
+                    </div>
+                  </div>
+                  {feedback.summary && (
+                    <p className={s.summaryNote}>
+                      <QuotedText text={feedback.summary} />
+                    </p>
+                  )}
+                  {feedback.nextStep && (
+                    <p className={s.tip}>
+                      <UserRound size={16} aria-hidden="true" />
+                      <QuotedText text={feedback.nextStep} />
+                    </p>
+                  )}
+                  <div className={s.sectionHead}>
+                    <span className={s.eyebrow}>Votre script</span>
+                    <ControlButton
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(
+                            script
+                              .map(
+                                (line) =>
+                                  `${line.speakerId === "you" ? "Vous" : partnerName} : ${line.text}`,
+                              )
+                              .join("\n"),
+                          )
+                          .then(() => setCopied(true))
+                          .catch(() => setCopied(false));
+                      }}
+                    >
+                      {copied ? <Check size={15} /> : <Copy size={15} />}
+                      {copied ? "Script copié" : "Copier mon script"}
+                    </ControlButton>
+                  </div>
+                  <div className={s.script}>
+                    {script.map((line, index) =>
+                      line.speakerId === "you" ? (
+                        <div className={s.youRow} key={index}>
+                          <div className={`${s.bubble} ${s.youBubble}`}>
+                            <span className={s.sender}>Vous · {line.intent}</span>
+                            <ConversationText
+                              text={line.text}
+                              english={line.english}
+                              speaker="Vous"
+                              label={`votre ligne ${index + 1}`}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={s.partnerRow} key={index}>
+                          <span className={s.portrait}>
+                            <ListeningAvatar
+                              small
+                              seed={`${attempt.id}:partner`}
+                              gender={partnerGender}
+                            />
+                          </span>
+                          <div className={`${s.bubble} ${s.partnerBubble}`}>
+                            <span className={s.sender}>{partnerName}</span>
+                            <ConversationText
+                              text={line.text}
+                              english={line.english}
+                              speaker={partnerName}
+                              label={`${partnerName}, ligne ${index + 1}`}
+                            />
+                          </div>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div className={s.foot}>
+                  <span>Rejouez la scène quand vous voulez.</span>
+                  <ControlButton onClick={() => open("roleplay")}>
+                    Jouer la scène
+                  </ControlButton>
+                </div>
+              </>
+            )}
+          </div>
+
+          <aside className={s.rail} aria-label="Repères de la scène">
+            <div className={`${s.railCard} ${s.persona}`}>
+              <div
+                className={`${s.personaStage} ${exercise.partner ? "" : s.personaSolo}`}
+              >
+                <span className={s.personaLabel}>
+                  {exercise.partner ? "Dans la scène" : "Prise de parole seule"}
+                </span>
+                {exercise.partner ? (
+                  <ListeningAvatar
+                    seed={`${attempt.id}:partner`}
+                    gender={partnerGender}
+                    speaking={
+                      live.audio?.speaker === partnerName ||
+                      (audio.active !== null &&
+                        script[audio.active]?.speakerId === "partner")
+                    }
+                  />
+                ) : (
+                  <Mic aria-hidden="true" />
+                )}
+              </div>
+              <div className={s.personaText}>
+                <strong>{exercise.partner ? partnerName : "Vous"}</strong>
+                <span>
+                  {exercise.partner
+                    ? exercise.partner.role || "Votre interlocuteur"
+                    : `${duration(spec.timeSec)} pour développer votre propos`}
+                </span>
+              </div>
+            </div>
+
+            <SideCard
+              exercise={exercise}
+              tab={railTab}
+              onTab={setRailTab}
+              marks={marks}
+              markCounts={markCounts}
+              onMark={toggleMark}
+              notes={notes}
+              notesBusy={notesBusy}
+              notesError={notesError}
+              onAnalyse={(refresh) => void analyse(refresh)}
+            />
+          </aside>
+        </div>
+      </section>
+    </ConversationContext.Provider>
+  );
+}

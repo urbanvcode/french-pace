@@ -9,7 +9,7 @@ export const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 export const DEFAULT_WEEKDAYS = [1, 2, 3, 4, 5];
 export type Activity = {
   customTopic?: string;
-  requestedFormat?: "interactive" | "writing" | "reading" | "listening";
+  requestedFormat?: "interactive" | "writing" | "reading" | "listening" | "speaking";
   listeningObjectives?: import("./listening-content").ListeningExercise["listeningType"][];
   listeningPresentation?: "dialogue" | "news" | "explainer" | "argument";
   listeningReferenceDate?: string;
@@ -18,6 +18,7 @@ export type Activity = {
   readingPassageCount?: 1 | 2;
   /** The écrit format of a writing activity (TCF task, TEF section…). */
   writingTask?: import("./writing-task").WritingTask;
+  speakingTask?: import("./speaking-task").SpeakingTask;
   id: string;
   objective?: string;
   conceptId?: string;

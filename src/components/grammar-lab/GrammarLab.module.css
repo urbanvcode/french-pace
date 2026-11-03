@@ -967,6 +967,15 @@
   border: 0;
   background: transparent;
 }
+.sentenceTools :global(.grammar-translation-button) {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.sentenceTools :global(.grammar-translation-button):hover {
+  background: var(--soft);
+  color: var(--ink);
+}
 .sentenceTools svg {
   display: block;
   flex: none;

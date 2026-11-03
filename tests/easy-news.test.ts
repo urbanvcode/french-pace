@@ -142,6 +142,9 @@ test("daily digest preparation selects a small diverse set and validates article
   assert.match(prompt, /3 à 5 événements/);
   assert.match(prompt, /objet JSON valide/);
   assert.match(prompt, /Le conseil municipal annonce un nouveau plan/);
+  assert.match(prompt, /UNE information principale/);
+  assert.match(prompt, /bandeau de télévision/);
+  assert.match(prompt, /date de publication et celle des événements/);
   assert.doesNotMatch(prompt, /Recevez à 8h30/);
 
   const digest = JSON.stringify({
@@ -607,9 +610,12 @@ before(async () => {
   const testDatabase = path.join(testDirectory, "news.db");
   Object.assign(process.env, { NODE_ENV: "test" });
   process.env.FRENCHPREP_TEST_DATABASE_URL = `file:${testDatabase.replaceAll("\\", "/")}`;
-  const sourceDatabase = new DatabaseSync(process.env.FRENCHPREP_TEST_TEMPLATE_DATABASE!, {
-    readOnly: true,
-  });
+  const sourceDatabase = new DatabaseSync(
+    process.env.FRENCHPREP_TEST_TEMPLATE_DATABASE!,
+    {
+      readOnly: true,
+    },
+  );
   const targetDatabase = new DatabaseSync(testDatabase);
   for (const row of sourceDatabase
     .prepare(

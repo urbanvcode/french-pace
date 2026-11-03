@@ -7,6 +7,7 @@ import {
   Pencil,
   Sparkles,
   Target,
+  FilePenLine,
 } from "lucide-react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
@@ -19,6 +20,7 @@ import {
 import s from "./WritingWorkspace.module.css";
 import AccentKeyboard from "@/components/AccentKeyboard";
 import CorrectionHighlight from "./CorrectionHighlight";
+import ControlButton from "@/components/ui/ControlButton";
 
 export default function WritingEvaluation({
   result,
@@ -89,7 +91,7 @@ export default function WritingEvaluation({
     />,
   );
   return (
-    <div className={s.evaluation}>
+    <div className={`${s.evaluation} ${freeWriting ? s.freeEvaluation : ""}`}>
       <header className={s.resultHeader}>
         <div>
           <span className={s.eyebrow}>Votre bilan de rédaction</span>
@@ -210,12 +212,20 @@ export default function WritingEvaluation({
               }
             }}
           >
+            {freeWriting &&
+              (value === "review" ? (
+                <FilePenLine size={15} />
+              ) : value === "model" ? (
+                <Sparkles size={15} />
+              ) : (
+                <Pencil size={15} />
+              ))}
             {label}
           </button>
         ))}
       </div>
       {tab === "review" ? (
-        <div className={s.reviewBody}>
+        <div className={s.reviewBody} data-view="review">
           <section>
             <h3>
               {freeWriting
@@ -315,7 +325,8 @@ export default function WritingEvaluation({
                     <InteractiveText text={item.explanation} />
                   </p>
                 )}
-                <button
+                <ControlButton
+                  variant="quiet"
                   className={s.textButton}
                   disabled={
                     busy ||
@@ -328,7 +339,7 @@ export default function WritingEvaluation({
                   onClick={() => apply(index)}
                 >
                   <Pencil size={16} /> Appliquer dans l’atelier
-                </button>
+                </ControlButton>
                 {sourceText.indexOf(
                   item.original,
                   sourceText.indexOf(item.original) + 1,
@@ -371,14 +382,16 @@ export default function WritingEvaluation({
             <InteractiveText text={result.rewrite} />
           </div>
           <div className={s.actions}>
-            <button
+            <ControlButton
+              variant="primary"
               className={s.primary}
               disabled={busy}
               onClick={() => onUse(result.rewrite)}
             >
               <Pencil size={18} /> Retravailler cette version
-            </button>
-            <button
+            </ControlButton>
+            <ControlButton
+              variant="secondary"
               className={s.secondary}
               onClick={async () => {
                 try {
@@ -391,7 +404,7 @@ export default function WritingEvaluation({
             >
               <Copy size={18} />
               {copied ? "Copié" : "Copier"}
-            </button>
+            </ControlButton>
           </div>
         </section>
       ) : (
@@ -418,21 +431,23 @@ export default function WritingEvaluation({
             onInsert={(value) => setRevision(value)}
           />
           <div className={s.actions}>
-            <button
+            <ControlButton
+              variant="secondary"
               className={s.secondary}
               disabled={busy}
               onClick={() => onUse(revision)}
             >
               <Pencil size={18} /> Continuer dans l’éditeur
-            </button>
+            </ControlButton>
             {onEvaluate && (
-              <button
+              <ControlButton
+                variant="primary"
                 className={s.primary}
                 disabled={busy || revision.trim().length < 20}
                 onClick={() => onEvaluate(revision)}
               >
                 <Sparkles size={18} /> Évaluer cette version
-              </button>
+              </ControlButton>
             )}
           </div>
         </section>

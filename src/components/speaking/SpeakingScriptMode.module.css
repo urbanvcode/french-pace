@@ -1,0 +1,403 @@
+:global(body):has(.page),
+.page {
+  --bg: #f5f5f7;
+  --paper: #fff;
+  --ink: #29292e;
+  --muted: #7a7a85;
+  --line: #e6e6ec;
+  --soft: #eeeef3;
+  --soft-strong: #e6e6ed;
+}
+:global(html[data-theme="dark"] body):has(.page),
+:global(html[data-theme="dark"]) .page {
+  --bg: #19191d;
+  --paper: #25252b;
+  --ink: #f1f1f5;
+  --muted: #a4a4b0;
+  --line: #ffffff16;
+  --soft: #303037;
+  --soft-strong: #3b3b44;
+}
+.page {
+  --oral-accent: #9c6caa;
+  --oral-soft: color-mix(in srgb, var(--oral-accent) 8%, var(--paper));
+  --oral-line: color-mix(in srgb, var(--oral-accent) 26%, var(--line));
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+  display: grid;
+  gap: 30px;
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .page {
+  --oral-accent: #c9a2d4;
+}
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11px;
+  text-decoration: none;
+}
+.back:hover {
+  background: var(--soft);
+}
+.back:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -3px;
+}
+.eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+.hero h1 {
+  margin: 12px 0 14px;
+  font-size: clamp(36px, 5.5vw, 58px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.hero h1 > span {
+  color: var(--oral-accent);
+}
+.hero p {
+  max-width: 600px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.heroArt {
+  position: relative;
+  flex-shrink: 0;
+  width: 250px;
+  height: 160px;
+  display: grid;
+  place-items: center;
+}
+.heroArt::before {
+  content: "";
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--oral-accent) 12%, transparent),
+    transparent 70%
+  );
+}
+.heroIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--oral-accent);
+  box-shadow: 0 10px 30px #20202c0a;
+}
+.bubbleA,
+.bubbleB {
+  position: absolute;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 11px;
+  box-shadow: 0 6px 20px #20202c08;
+  white-space: nowrap;
+}
+.bubbleA {
+  top: 6px;
+  left: -6px;
+  border-radius: 14px 14px 14px 4px;
+  transform: rotate(-4deg);
+}
+.bubbleB {
+  bottom: 10px;
+  right: -4px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--oral-soft);
+  border-color: var(--oral-line);
+  transform: rotate(3deg);
+}
+
+.page [role="group"] button[aria-pressed="true"]:not([aria-label]):not(.task),
+.page [role="group"] button[aria-pressed="true"]:not([aria-label]):not(.task):hover {
+  background: var(--ink) !important;
+  border-color: transparent !important;
+  color: var(--paper) !important;
+}
+.composer {
+  display: grid;
+  gap: 22px;
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 8px 40px #24243805;
+}
+.composerHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.composerHead h2,
+.journey h2 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.task {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 180ms,
+    box-shadow 180ms,
+    transform 180ms;
+}
+.task:hover {
+  border-color: var(--oral-line);
+  box-shadow: 0 6px 22px #24243808;
+  transform: translateY(-1px);
+}
+.task:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -3px;
+}
+/* Stronger than the legacy dark pressed-button rule. */
+.page .tasks > .task.taskActive[aria-pressed="true"],
+.page .tasks > .task.taskActive[aria-pressed="true"]:hover {
+  border-color: var(--oral-line) !important;
+  background: var(--oral-soft) !important;
+  color: var(--ink) !important;
+}
+.taskTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.taskIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--oral-accent);
+}
+.taskCheck {
+  color: var(--oral-accent);
+}
+.task strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.taskHint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.taskMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.taskMeta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 10px;
+}
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.topic,
+.setting {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.topic > span,
+.setting > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.topic input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.topic input:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -2px;
+}
+.composerFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.composerFoot p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+}
+.composerFoot p span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 12px;
+}
+
+.journey {
+  display: grid;
+  gap: 6px;
+}
+.journey ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.journey li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.journeyIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--oral-soft);
+  color: var(--oral-accent);
+}
+.journeyStep {
+  color: var(--muted);
+  font-size: 10px;
+}
+.journey strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.journey li p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task {
+    transition: none;
+  }
+  .task:hover {
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .heroArt {
+    display: none;
+  }
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .journey ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .page {
+    padding: 18px 16px 48px;
+  }
+  .composer {
+    padding: 20px 16px;
+  }
+  .composerHead > [role="group"] {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .setting > [role="group"] {
+    justify-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .journey ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composerFoot > button {
+    width: 100%;
+  }
+}

@@ -1,9 +1,11 @@
 "use client";
 import QuotedText from "@/components/ui/QuotedText";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, X } from "lucide-react";
+import { Check, ShieldQuestion, Sparkle, Trash2, X } from "lucide-react";
+import ControlButton, { ControlGroup } from "./ControlButton";
+import s from "./ConfirmDialog.module.css";
 
 export type ConfirmDialogRequest = {
   title: string;
@@ -20,74 +22,121 @@ function ConfirmDialog({
   request: ConfirmDialogRequest | null;
   onResolve: (confirmed: boolean) => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const closingRef = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [closing, setClosing] = useState(false);
+  const titleId = useId();
+  const messageId = useId();
 
   useEffect(() => {
     if (!request) return;
-    cancelRef.current?.focus();
+    const element = dialogRef.current;
+    const opener = document.activeElement;
     const previousOverflow = document.body.style.overflow;
+    closingRef.current = false;
+    setClosing(false);
     document.body.style.overflow = "hidden";
+    element?.showModal();
+    cancelRef.current?.focus({ preventScroll: true });
     return () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      element?.close();
       document.body.style.overflow = previousOverflow;
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
     };
   }, [request]);
+
+  const settle = useCallback(
+    (confirmed: boolean) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+      setClosing(true);
+      const reduceMotion =
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.reducedMotion === "true";
+      closeTimer.current = setTimeout(
+        () => onResolve(confirmed),
+        reduceMotion ? 0 : 170,
+      );
+    },
+    [onResolve],
+  );
 
   if (!request || typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="app-confirm-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onResolve(false);
+    <dialog
+      ref={dialogRef}
+      className={`app-confirm-backdrop ${s.dialog}`}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      aria-busy={closing}
+      data-destructive={request.destructive || undefined}
+      data-closing={closing || undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        settle(false);
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          onResolve(false);
-        }
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        )
+          settle(false);
       }}
     >
-      <section
-        className={`app-confirm-dialog ${request.destructive ? "is-destructive" : ""}`}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="app-confirm-title"
-        aria-describedby="app-confirm-message"
-      >
-        <div className="app-confirm-icon" aria-hidden="true">
+      <div className={s.graphic} aria-hidden="true">
+        <span className={s.halo} />
+        <span className={s.medallion}>
           {request.destructive ? (
-            <AlertTriangle size={21} />
+            <Trash2 size={29} strokeWidth={1.45} />
           ) : (
-            <Check size={21} />
+            <ShieldQuestion size={30} strokeWidth={1.45} />
           )}
-        </div>
-        <span className="eyebrow">CONFIRMATION</span>
-        <h2 id="app-confirm-title">
+        </span>
+        <span className={s.glint}>
+          <Sparkle size={12} strokeWidth={1.5} />
+        </span>
+      </div>
+      <div className={s.copy}>
+        <h2 id={titleId}>
           <QuotedText text={request.title} />
         </h2>
-        <p id="app-confirm-message">
+        <p id={messageId}>
           <QuotedText text={request.message} />
         </p>
-        <div className="app-confirm-actions">
-          <button
-            ref={cancelRef}
-            type="button"
-            className="app-confirm-cancel"
-            onClick={() => onResolve(false)}
-          >
-            <X size={15} /> {request.cancelLabel || "Annuler"}
-          </button>
-          <button
-            type="button"
-            className="app-confirm-accept"
-            onClick={() => onResolve(true)}
-          >
-            {request.destructive && <AlertTriangle size={15} />}
-            {request.confirmLabel || "Confirmer"}
-          </button>
-        </div>
-      </section>
-    </div>,
+      </div>
+      <ControlGroup className={s.actions} aria-label="Confirmer votre choix">
+        <ControlButton
+          ref={cancelRef}
+          variant="icon"
+          tooltip={request.cancelLabel || "Annuler"}
+          className={`${s.action} ${s.cancel}`}
+          disabled={closing}
+          onClick={() => settle(false)}
+        >
+          <X size={21} />
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip={request.confirmLabel || "Confirmer"}
+          className={`${s.action} ${s.accept}`}
+          disabled={closing}
+          onClick={() => settle(true)}
+        >
+          <Check size={22} />
+        </ControlButton>
+      </ControlGroup>
+    </dialog>,
     document.body,
   );
 }

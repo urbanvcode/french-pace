@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { cleanHeadline } from "../news-title";
+import { newsImageDimensions, type NewsImageAsset } from "../news-images";
 
 function isPrivateAddress(address: string) {
   const value = address.toLowerCase();
@@ -100,7 +101,10 @@ export function isTrustedPublisherMediaUrl(
   }
 }
 
-export function extractPublisherImageUrl(html: string, articleUrl: string) {
+export function extractPublisherImage(
+  html: string,
+  articleUrl: string,
+): NewsImageAsset | undefined {
   const $ = cheerio.load(html);
   const candidates = [
     $("meta[property='og:image:secure_url']").attr("content"),
@@ -115,10 +119,58 @@ export function extractPublisherImageUrl(html: string, articleUrl: string) {
     )
       continue;
     try {
-      return new URL(candidate, articleUrl).href;
+      const primary = new URL(candidate, articleUrl).href;
+      const assetKey = (value: string) =>
+        new URL(value, articleUrl).pathname
+          .split("/")
+          .at(-1)
+          ?.replace(/\.[^.]+$/u, "");
+      const identity = assetKey(primary);
+      const options: NewsImageAsset[] = [
+        { url: primary, ...newsImageDimensions(primary) },
+      ];
+      // Choose only variants of the lead photograph, never a larger related-story tile.
+      $(
+        "picture source[srcset], picture img[srcset], article img[srcset]",
+      ).each((_, node) => {
+        for (const part of ($(node).attr("srcset") || "").split(
+          /,\s+(?=https?:|\/)/u,
+        )) {
+          const match = part.trim().match(/^(\S+)\s+(\d+)w$/u);
+          if (
+            !match ||
+            !isTrustedPublisherMediaUrl(match[1], articleUrl, "image")
+          )
+            continue;
+          try {
+            if (!identity || assetKey(match[1]) !== identity) continue;
+            const url = new URL(match[1], articleUrl).href;
+            options.push({
+              url,
+              ...newsImageDimensions(url),
+              width: Number(match[2]),
+            });
+          } catch {}
+        }
+      });
+      const crop = primary.match(/\/(\d+)x(\d+):(\d+)x(\d+)\//u);
+      const originalWidth = crop ? Number(crop[3]) - Number(crop[1]) : Infinity;
+      const realSizes = options.filter(
+        (image) => (image.width || 0) <= originalWidth * 1.05,
+      );
+      const format = (url: string) =>
+        /format\(webp\)/u.test(url) ? 2 : /format\(avif\)/u.test(url) ? 0 : 1;
+      return (realSizes.length ? realSizes : options).sort(
+        (a, b) =>
+          (b.width || 0) - (a.width || 0) || format(b.url) - format(a.url),
+      )[0];
     } catch {}
   }
   return undefined;
+}
+
+export function extractPublisherImageUrl(html: string, articleUrl: string) {
+  return extractPublisherImage(html, articleUrl)?.url;
 }
 
 export function extractPublisherVideoUrl(html: string, articleUrl: string) {

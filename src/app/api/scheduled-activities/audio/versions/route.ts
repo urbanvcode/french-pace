@@ -24,8 +24,8 @@ async function context(id: unknown) {
     where: { id: attemptId },
   });
   const exercise = validateActivityExercise(JSON.parse(attempt.generatedJson));
-  if (exercise.format !== "listening")
-    throw new Error("Cette activité n’est pas une écoute.");
+  if (exercise.format !== "listening" && exercise.format !== "speaking")
+    throw new Error("Cette activité n’a pas de script audio.");
   return { attemptId, exercise, attempt };
 }
 export async function GET(request: Request) {
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     const body = await jsonBody(request);
     const { attemptId, exercise, attempt } = await context(body.attemptId);
     if (body.action === "choice-questions") {
+      if (exercise.format !== "listening") throw new Error("Cette conversion concerne uniquement l’écoute.");
       if (attempt.feedbackJson || attempt.status === "completed")
         throw new Error(
           "Cette activité terminée garde ses questions et ses résultats.",

@@ -510,6 +510,13 @@
   border-color: var(--line);
   color: var(--muted);
 }
+.studio :global(.grammar-translation-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
 .studio :global(.grammar-v3-ask-panel) {
   max-width: min(370px, calc(100vw - 48px));
 }

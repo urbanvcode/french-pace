@@ -1,0 +1,475 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  AudioLines,
+  Check,
+  Eye,
+  Mic,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import ConversationText, {
+  FrenchWords,
+} from "@/components/daily-french/ConversationText";
+import QuotedText from "@/components/ui/QuotedText";
+import {
+  chosenOption,
+  normalizeSpeakingPhrase,
+  speakingTiles,
+  type PublicSpeakingExercise,
+  type SpeakingAnswer,
+} from "@/lib/schedule/speaking-content";
+import ListeningAvatar from "../ListeningAvatar";
+import { practiceSpeaker } from "./useSpeakingAudio";
+import s from "./Speaking.module.css";
+
+type Turn = PublicSpeakingExercise["turns"][number];
+
+function settled(turn: Turn, answer: SpeakingAnswer) {
+  return (
+    chosenOption(turn, answer) !== null &&
+    (answer.tilesChecked || answer.revealed)
+  );
+}
+
+export default function LearnStage({
+  exercise,
+  answers,
+  index,
+  onIndex,
+  onAnswer,
+  onDone,
+  attemptId,
+  partnerName,
+  partnerGender,
+  speaking,
+  locked,
+  pending,
+}: {
+  exercise: PublicSpeakingExercise;
+  answers: SpeakingAnswer[];
+  index: number;
+  onIndex: (index: number) => void;
+  onAnswer: (index: number, patch: Partial<SpeakingAnswer>) => void;
+  onDone: () => void;
+  attemptId: string;
+  partnerName: string;
+  partnerGender: "female" | "male";
+  speaking: boolean;
+  locked: boolean;
+  pending: boolean;
+}) {
+  const turn = exercise.turns[index];
+  const answer = answers[index];
+  const chosen = chosenOption(turn, answer);
+  const ready = settled(turn, answer);
+  const last = index === exercise.turns.length - 1;
+  const [showEarlier, setShowEarlier] = useState(false);
+  const momentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    momentRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [index]);
+
+  const earlier = exercise.turns
+    .slice(0, index)
+    .map((item, position) => ({
+      item,
+      option: item.options[chosenOption(item, answers[position]) ?? -1],
+      position,
+    }));
+  const visibleEarlier = showEarlier ? earlier : earlier.slice(-1);
+
+  function choose(option: number) {
+    if (locked || pending || chosen !== null || answer.tried.includes(option))
+      return;
+    onAnswer(index, { tried: [...answer.tried, option] });
+  }
+
+  return (
+    <>
+      <div className={s.progress} aria-hidden="true">
+        <span>Moment {String(index + 1).padStart(2, "0")}</span>
+        <div className={s.progressTrack}>
+          <span
+            style={{
+              width: `${(answers.filter((value, position) => settled(exercise.turns[position], value)).length / exercise.turns.length) * 100}%`,
+            }}
+          />
+        </div>
+        <span>
+          {index + 1} / {exercise.turns.length}
+        </span>
+      </div>
+      <div className={s.body}>
+        {earlier.length > 0 && (
+          <div className={s.earlier} aria-label="Échange déjà préparé">
+            {earlier.length > 1 && (
+              <ControlButton
+                variant="quiet"
+                className={s.earlierToggle}
+                aria-expanded={showEarlier}
+                onClick={() => setShowEarlier(!showEarlier)}
+              >
+                {showEarlier
+                  ? "Masquer le début de l’échange"
+                  : `Revoir les ${earlier.length - 1} moments précédents`}
+              </ControlButton>
+            )}
+            {visibleEarlier.map(({ item, option, position }) => (
+              <div key={position} className={s.thread}>
+                {item.partnerFrench && (
+                  <div className={s.partnerRow}>
+                    <span className={s.portrait}>
+                      <ListeningAvatar
+                        small
+                        seed={`${attemptId}:partner`}
+                        gender={partnerGender}
+                      />
+                    </span>
+                    <div className={`${s.bubble} ${s.partnerBubble}`}>
+                      <span className={s.sender}>{partnerName}</span>
+                      <ConversationText
+                        text={item.partnerFrench}
+                        english={item.partnerEnglish}
+                        speaker={partnerName}
+                        label={`${partnerName}, moment ${position + 1}`}
+                      />
+                    </div>
+                  </div>
+                )}
+                {option && (
+                  <div className={s.youRow}>
+                    <div className={`${s.bubble} ${s.youBubble}`}>
+                      <span className={s.sender}>
+                        Vous <Check size={11} aria-hidden="true" />
+                      </span>
+                      <ConversationText
+                        text={option.french}
+                        english={option.english}
+                        speaker="Vous"
+                        label={`votre réplique, moment ${position + 1}`}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {turn.partnerFrench && (
+          <div className={s.partnerRow} key={`partner-${index}`}>
+            <span className={s.portrait}>
+              <ListeningAvatar
+                small
+                seed={`${attemptId}:partner`}
+                gender={partnerGender}
+                speaking={speaking}
+              />
+            </span>
+            <div className={`${s.bubble} ${s.partnerBubble}`}>
+              <span className={s.sender}>{partnerName}</span>
+              <ConversationText
+                text={turn.partnerFrench}
+                english={turn.partnerEnglish}
+                speaker={partnerName}
+                label={`${partnerName}, moment ${index + 1}`}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className={s.moment} ref={momentRef} key={`moment-${index}`}>
+          <div className={s.intent}>
+            <span className={s.eyebrow}>
+              <Mic size={12} aria-hidden="true" /> À vous · Moment {index + 1}
+            </span>
+            <h3>
+              <QuotedText text={turn.intent} />
+            </h3>
+            <p lang="en">{turn.cueEnglish}</p>
+          </div>
+
+          <div
+            className={s.ways}
+            role="group"
+            aria-label="Comment le dire ?"
+          >
+            <span className={s.eyebrow}>Comment le dire ?</span>
+            {turn.options.map((option, position) => {
+              const tried = answer.tried.includes(position);
+              const isChosen = chosen === position;
+              const trap = tried && option.fits === false;
+              const lockedWay = locked || chosen !== null || tried;
+              return (
+                <div
+                  key={`${index}-${position}`}
+                  className={`${s.way} ${isChosen || (chosen !== null && option.fits) ? s.wayFits : ""} ${trap ? s.wayTrap : ""} ${lockedWay ? s.wayLocked : ""}`}
+                  onClick={(event) => {
+                    if (
+                      (event.target as Element).closest(
+                        "button, a, [role=button], [role=dialog], .interactive-word, mark",
+                      )
+                    )
+                      return;
+                    choose(position);
+                  }}
+                >
+                  <ControlButton
+                    variant="icon"
+                    className={s.wayMark}
+                    tooltip={
+                      isChosen
+                        ? "Votre façon de le dire"
+                        : trap
+                          ? "Ne convient pas ici"
+                          : `Dire de cette façon (${position + 1})`
+                    }
+                    aria-pressed={isChosen}
+                    disabled={lockedWay || pending}
+                    onClick={() => choose(position)}
+                  >
+                    {isChosen ? (
+                      <Check size={14} />
+                    ) : trap ? (
+                      <X size={14} />
+                    ) : (
+                      position + 1
+                    )}
+                  </ControlButton>
+                  <ConversationText
+                    text={option.french}
+                    english={option.english}
+                    speaker={practiceSpeaker}
+                    label={`façon ${position + 1}`}
+                  >
+                    {/* Highlighting before the choice would point at the answer. */}
+                    <FrenchWords
+                      text={option.french}
+                      english={option.english}
+                      highlight={chosen !== null}
+                    />
+                  </ConversationText>
+                  {option.note && (tried || chosen !== null) && (
+                    <p className={s.wayNote} role={tried ? "status" : undefined}>
+                      <strong>
+                        {option.fits
+                          ? isChosen
+                            ? "Bien dit"
+                            : "Aussi naturel"
+                          : "Piège"}
+                      </strong>
+                      <QuotedText text={option.note} />
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+            {pending && chosen === null && (
+              <span className={s.status} role="status">
+                Vérification…
+              </span>
+            )}
+            {chosen === null && answer.tried.length > 0 && !pending && (
+              <span className={s.status} role="status">
+                Ce n’est pas la bonne intention ici. Essayez une autre façon.
+              </span>
+            )}
+          </div>
+
+          {chosen !== null && turn.keyPhrase && (
+            <KeyPhrase
+              key={`tiles-${index}`}
+              turn={turn}
+              index={index}
+              answer={answer}
+              locked={locked}
+              onAnswer={(patch) => onAnswer(index, patch)}
+            />
+          )}
+
+          {ready && turn.keyPhrase && (
+            <section className={s.section} aria-label="Dites-le à voix haute">
+              <div className={s.sectionHead}>
+                <div>
+                  <span className={s.eyebrow}>Dites-le à voix haute</span>
+                  <p>
+                    Écoutez, puis répétez deux ou trois fois. Rien n’est
+                    enregistré.
+                  </p>
+                </div>
+              </div>
+              {turn.sayIt && (
+                <p className={s.tip}>
+                  <AudioLines size={16} aria-hidden="true" />
+                  <QuotedText text={turn.sayIt} />
+                </p>
+              )}
+              <div className={s.row}>
+                <ControlButton
+                  aria-pressed={answer.spoken}
+                  disabled={locked}
+                  onClick={() => onAnswer(index, { spoken: !answer.spoken })}
+                >
+                  {answer.spoken ? <Check size={14} /> : <Mic size={14} />}
+                  {answer.spoken
+                    ? "Dit à voix haute"
+                    : "Je l’ai dit à voix haute"}
+                </ControlButton>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      <div className={s.foot}>
+        <ControlButton
+          variant="icon"
+          tooltip="Moment précédent"
+          disabled={index === 0}
+          onClick={() => onIndex(index - 1)}
+        >
+          <ArrowLeft size={16} />
+        </ControlButton>
+        <span>
+          {index + 1} / {exercise.turns.length}
+        </span>
+        <ControlButton
+          variant="primary"
+          disabled={!ready}
+          onClick={() => (last ? onDone() : onIndex(index + 1))}
+        >
+          {last ? "Passer à la répétition" : "Moment suivant"}
+          <ArrowRight size={16} />
+        </ControlButton>
+      </div>
+    </>
+  );
+}
+
+function KeyPhrase({
+  turn,
+  index,
+  answer,
+  locked,
+  onAnswer,
+}: {
+  turn: Turn;
+  index: number;
+  answer: SpeakingAnswer;
+  locked: boolean;
+  onAnswer: (patch: Partial<SpeakingAnswer>) => void;
+}) {
+  const phrase = turn.keyPhrase!;
+  const bank = speakingTiles(phrase, index);
+  const words = [...phrase.tiles, ...phrase.distractors];
+  const built = answer.tiles.map((id) => words[id]).join(" ");
+  const right =
+    normalizeSpeakingPhrase(built) === normalizeSpeakingPhrase(phrase.french);
+  const done = answer.revealed || (answer.tilesChecked && right);
+  const frozen = locked || done;
+  return (
+    <section className={s.section} aria-label="Retenir l’expression">
+      <div className={s.sectionHead}>
+        <div>
+          <span className={s.eyebrow}>Retenir l’expression</span>
+          <p>
+            {done
+              ? phrase.english || "L’expression à réutiliser."
+              : `Reconstruisez de mémoire : ${(phrase.english || "l’expression clé de votre réplique").replace(/[.!?]*$/u, "")}`}
+          </p>
+        </div>
+      </div>
+      {done ? (
+        <div className={s.keyPhrase}>
+          <ConversationText
+            text={phrase.french}
+            english={phrase.english}
+            speaker={practiceSpeaker}
+            label="expression à retenir"
+          >
+            <FrenchWords text={phrase.french} english={phrase.english} />
+          </ConversationText>
+        </div>
+      ) : (
+        <>
+          <div
+            className={s.answerSlot}
+            aria-label="Votre expression"
+            data-empty="Touchez les mots dans l’ordre"
+            data-state={
+              answer.tilesChecked ? (right ? "right" : "wrong") : undefined
+            }
+          >
+            {answer.tiles.map((id, position) => (
+              <ControlButton
+                key={id}
+                className={s.tile}
+                disabled={frozen}
+                aria-label={`Retirer ${words[id]}`}
+                onClick={() =>
+                  onAnswer({
+                    tiles: answer.tiles.filter((_, at) => at !== position),
+                    tilesChecked: false,
+                  })
+                }
+              >
+                {words[id]}
+              </ControlButton>
+            ))}
+          </div>
+          <div className={s.bank} aria-label="Mots disponibles">
+            {bank.map((tile) => (
+              <ControlButton
+                key={tile.id}
+                className={`${s.tile} ${answer.tiles.includes(tile.id) ? s.tileUsed : ""}`}
+                disabled={frozen || answer.tiles.includes(tile.id)}
+                onClick={() =>
+                  onAnswer({
+                    tiles: [...answer.tiles, tile.id],
+                    tilesChecked: false,
+                  })
+                }
+              >
+                {tile.text}
+              </ControlButton>
+            ))}
+          </div>
+          <div className={s.row}>
+            <ControlButton
+              variant="primary"
+              disabled={frozen || answer.tiles.length === 0}
+              onClick={() => onAnswer({ tilesChecked: true })}
+            >
+              <Check size={15} /> Vérifier
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              tooltip="Recommencer l’expression"
+              disabled={frozen || answer.tiles.length === 0}
+              onClick={() => onAnswer({ tiles: [], tilesChecked: false })}
+            >
+              <RotateCcw size={15} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              tooltip="Voir l’expression"
+              disabled={frozen}
+              onClick={() => onAnswer({ revealed: true })}
+            >
+              <Eye size={15} />
+            </ControlButton>
+            {answer.tilesChecked && !right && (
+              <span className={s.status} role="status">
+                Pas tout à fait. Retirez un mot et réessayez.
+              </span>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

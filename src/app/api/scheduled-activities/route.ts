@@ -1,3 +1,4 @@
+import { speakingProgressSchema } from "@/lib/schedule/speaking-content";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -122,7 +123,7 @@ async function queuedPOST(request: Request) {
     if (action === "save") {
       const input = z
         .object({
-          responses: z.record(z.string(), z.string().max(2000)),
+          responses: z.union([speakingProgressSchema, z.record(z.string(), z.string().max(2000))]),
           revision: z.number().int().min(0),
         })
         .parse(body);

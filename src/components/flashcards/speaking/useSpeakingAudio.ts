@@ -1,0 +1,228 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AVAILABLE_VOICES,
+  getAudioSettings,
+  playFrenchAudio,
+  stopFrenchAudio,
+} from "@/lib/audioSettings";
+import type { ListeningAudio } from "@/lib/listening-audio";
+import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
+
+export type Gender = "female" | "male";
+
+/** Speaker name for reply options and key phrases: the learner's voice, but
+ * never the generated conversation audio. */
+export const practiceSpeaker = "Vous · exemple";
+
+/** One player for every stage: live app voices by speaker gender, or the
+ * cached studio version when it holds the exact line. */
+export function useSpeakingAudio({
+  script,
+  partnerGender,
+  learnerGender,
+}: {
+  script: SpeakingScriptLine[];
+  partnerGender: Gender;
+  learnerGender: Gender;
+}) {
+  const [speed, setSpeed] = useState(1);
+  const [cached, setCached] = useState<ListeningAudio | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState<{ line: number; ms: number } | null>(
+    null,
+  );
+  const sequence = useRef(0);
+  const clip = useRef<HTMLAudioElement | null>(null);
+  const settle = useRef<(() => void) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function stop() {
+    sequence.current++;
+    stopFrenchAudio();
+    clip.current?.pause();
+    clip.current = null;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    settle.current?.();
+    settle.current = null;
+    setActive(null);
+    setWaiting(null);
+  }
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
+  useEffect(() => () => stopRef.current(), []);
+
+  // The studio reports its selection on every render; only a different
+  // version interrupts what is playing.
+  const cachedUrl = useRef<string | null>(null);
+  const useCached = useCallback((audio: ListeningAudio | null) => {
+    const url = audio?.url ?? null;
+    if (url === cachedUrl.current) return;
+    cachedUrl.current = url;
+    stopRef.current();
+    setCached(audio);
+  }, []);
+
+  function voiceFor(gender: Gender) {
+    const settings = getAudioSettings();
+    const current = AVAILABLE_VOICES.find(
+      (voice) => voice.id === settings.voice,
+    );
+    return current?.gender === gender
+      ? settings.voice
+      : AVAILABLE_VOICES.find(
+          (voice) => voice.engine === settings.engine && voice.gender === gender,
+        )?.id;
+  }
+
+  async function playClip(index: number, request: number) {
+    const place = script[index]?.audioIndex;
+    const segment = cached?.segments.find((item) => item.turnIndex === place);
+    if (!cached || !segment) return null;
+    const audio = new Audio(cached.url);
+    clip.current = audio;
+    audio.playbackRate = speed;
+    await new Promise<void>((resolve, reject) => {
+      let done = false;
+      let frame = 0;
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      // `timeupdate` fires only every ~250 ms, which let the next line's start
+      // leak through; check every frame and stop just before the boundary.
+      const stopAt = Math.max(segment.start, segment.end - 0.05);
+      const finish = (error?: Error) => {
+        if (done) return;
+        done = true;
+        cancelAnimationFrame(frame);
+        if (deadline) clearTimeout(deadline);
+        audio.removeEventListener("playing", watch);
+        audio.pause();
+        if (clip.current === audio) clip.current = null;
+        settle.current = null;
+        if (error && request === sequence.current) reject(error);
+        else resolve();
+      };
+      const tick = () => {
+        if (audio.currentTime >= stopAt) finish();
+        else frame = requestAnimationFrame(tick);
+      };
+      const watch = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(tick);
+        // Background tabs throttle frames; a timer still ends the line.
+        if (deadline) clearTimeout(deadline);
+        deadline = setTimeout(
+          () => finish(),
+          ((stopAt - audio.currentTime) / speed) * 1000 + 30,
+        );
+      };
+      settle.current = () => finish();
+      audio.addEventListener("playing", watch);
+      audio.onended = () => finish();
+      audio.onerror = () =>
+        finish(new Error("Lecture de la version audio impossible."));
+      audio.onloadedmetadata = () => {
+        audio.currentTime = segment.start;
+        void audio
+          .play()
+          .catch(() =>
+            finish(new Error("Lecture de la version audio impossible.")),
+          );
+      };
+      audio.load();
+    });
+    return ((segment.end - segment.start) / speed) * 1000;
+  }
+
+  /** Plays one line and resolves with how long it took to say. */
+  async function speak(index: number, request = sequence.current) {
+    const line = script[index];
+    if (!line) return 0;
+    setActive(index);
+    try {
+      if (line.text === line.modelText) {
+        const elapsed = await playClip(index, request);
+        if (elapsed !== null) return elapsed;
+      }
+      const voice = voiceFor(
+        line.speakerId === "partner" ? partnerGender : learnerGender,
+      );
+      let started = 0;
+      let elapsed = 0;
+      await new Promise<void>((resolve, reject) => {
+        settle.current = resolve;
+        playFrenchAudio(line.text, {
+          customSettings: { speed, ...(voice ? { voice } : {}) },
+          onStart: () => {
+            started = performance.now();
+          },
+          onEnded: () => {
+            elapsed = started ? performance.now() - started : 0;
+            resolve();
+          },
+          onStop: () => resolve(),
+          onError: () => resolve(),
+        }).then(() => resolve(), reject);
+      });
+      settle.current = null;
+      return elapsed;
+    } finally {
+      if (request === sequence.current) setActive(null);
+    }
+  }
+
+  /** A silent turn for the learner, sized to the line they just heard. */
+  function pause(line: number, ms: number, request: number) {
+    if (request !== sequence.current) return Promise.resolve();
+    setWaiting({ line, ms });
+    return new Promise<void>((resolve) => {
+      settle.current = resolve;
+      timer.current = setTimeout(resolve, ms);
+    }).finally(() => {
+      settle.current = null;
+      if (request === sequence.current) setWaiting(null);
+    });
+  }
+
+  async function playOne(index: number) {
+    stop();
+    return speak(index, sequence.current);
+  }
+
+  /** Runs lines in order; after each of the learner's lines, leaves a
+   * repetition pause. Resolves true when it reached the end. */
+  async function run(
+    from: number,
+    to: number,
+    options: {
+      gap: number;
+      onLine?: (index: number) => void;
+    },
+  ) {
+    stop();
+    const request = sequence.current;
+    for (let index = from; index <= to; index++) {
+      if (request !== sequence.current) return false;
+      options.onLine?.(index);
+      const elapsed = await speak(index, request);
+      if (request !== sequence.current) return false;
+      if (script[index].speakerId === "you")
+        await pause(index, Math.max(1200, elapsed * options.gap), request);
+    }
+    return request === sequence.current;
+  }
+
+  return {
+    speed,
+    setSpeed,
+    cached,
+    useCached,
+    active,
+    waiting,
+    playOne,
+    run,
+    stop,
+    playing: active !== null || waiting !== null,
+  };
+}

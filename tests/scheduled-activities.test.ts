@@ -38,7 +38,7 @@ test("schedule launch carries identity, preserves other skills and detects recal
   );
   assert.equal(scheduledActivityLink({ ...mission, skill: "reading", category: "input" }, "schedule-1"), null);
   assert.match(scheduledActivityLink({ ...mission, skill: "listening" }, "schedule-1")!, /tab=activities/);
-  assert.equal(scheduledActivityLink({ ...mission, skill: "speaking" }, "schedule-1"), null);
+  assert.match(scheduledActivityLink({ ...mission, skill: "speaking" }, "schedule-1")!, /tab=activities/);
   // Écrit tasks open in Activités; exam simulations stay in Examens.
   assert.match(scheduledActivityLink({ ...mission, skill: "writing", category: "writing" }, "schedule-1")!, /tab=activities/);
   assert.equal(scheduledActivityLink({ ...mission, skill: "writing", category: "simulation" }, "schedule-1"), null);
@@ -185,7 +185,7 @@ test("listening and interactive MCQs spread correct answers but keep option-refe
     questions: [choice("1"), choice("2"), choice("3"), choice("4"), choice("5", ["Juste", "Faux", "Autre", "A et B"])],
   });
   const balanced = balanceChoiceAnswers(exercise, "attempt-xyz");
-  if (balanced.format === "writing") throw new Error("unexpected format");
+  if (balanced.format === "writing" || balanced.format === "speaking") throw new Error("unexpected format");
   assert.equal(new Set(balanced.questions.slice(0, 4).map((q) => q.correctIndex)).size, 4);
   assert.ok(balanced.questions.slice(0, 4).every((q) => q.options[q.correctIndex] === "Juste"));
   assert.equal(balanced.questions[4].correctIndex, 0);

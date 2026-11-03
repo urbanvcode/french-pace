@@ -20,13 +20,132 @@ export function studioSourceFragment(
   return fragment;
 }
 
+const AUXILIARY_WORDS = new Set(
+  "ai as a avons avez ont avais avait avions aviez avaient aurai auras aura aurons aurez auront aurais aurait aurions auriez auraient suis es est sommes êtes sont étais était étions étiez étaient serai seras sera serons serez seront serais serait serions seriez seraient"
+    .split(" ")
+    .map((word) => word.toLocaleLowerCase("fr")),
+);
+const PAST_PARTICIPLE_WORD =
+  /^(?:[\p{L}\p{M}]+(?:é|i|u|is|it|ert|aint|oint|int|ort|us|û)|fait|dit|pris|mis|écrit|lu|vu|bu|pu|su|eu|été|né|mort|clos|acquis|inclus|absous)(?:e?s?)?$/iu;
+
+function wholeWordRanges(text: string, value: string) {
+  const word = value.trim();
+  if (!word) return [];
+  const escaped = word
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/[’']/g, "[’']");
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`,
+    "giu",
+  );
+  return [...text.matchAll(pattern)].map((match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+  }));
+}
+
+/** Resolve auxiliary annotations as words, using an annotated participle as context. */
+export function studioSentenceRanges(sentence: LabSentence) {
+  const rawRanges = sentence.annotations.map((annotation) =>
+    annotationRange(sentence, annotation),
+  );
+  return sentence.annotations.flatMap((annotation, index) => {
+    const raw = rawRanges[index];
+    if (!raw) return [];
+    const word = annotation.text.trim().toLocaleLowerCase("fr");
+    const before = sentence.text[raw.start - 1] || "";
+    const after = sentence.text[raw.end] || "";
+    const alreadyAWord =
+      !/[\p{L}\p{M}\p{N}]/u.test(before) &&
+      !/[\p{L}\p{M}\p{N}]/u.test(after);
+    if (!AUXILIARY_WORDS.has(word) || alreadyAWord)
+      return [{ ...raw, annotationIndex: index }];
+
+    const candidates = wholeWordRanges(sentence.text, annotation.text);
+    const participles = sentence.annotations.flatMap((part, partIndex) => {
+      if (partIndex === index) return [];
+      const form = part.text
+        .trim()
+        .replace(/[.,;:!?]+$/u, "")
+        .toLocaleLowerCase("fr");
+      return PAST_PARTICIPLE_WORD.test(form)
+        ? wholeWordRanges(sentence.text, part.text.replace(/[.,;:!?]+$/u, ""))
+        : [];
+    });
+    const paired = candidates
+      .flatMap((candidate) =>
+        participles
+          .filter((participle) => {
+            const gap = sentence.text.slice(candidate.end, participle.start);
+            return (
+              participle.start >= candidate.end &&
+              gap.length <= 40 &&
+              !/[.!?;]/u.test(gap) &&
+              gap.trim().split(/\s+/u).filter(Boolean).length <= 4
+            );
+          })
+          .map((participle) => ({
+            candidate,
+            distance: participle.start - candidate.end,
+          })),
+      )
+      .sort((a, b) => a.distance - b.distance);
+    const corrected = paired[0]?.candidate;
+    return corrected
+      ? [{ ...corrected, conceptId: annotation.conceptId, annotationIndex: index }]
+      : [{ ...raw, annotationIndex: index }];
+  });
+}
+
 /** Resolve only a unique literal span; never guess between repeated substrings. */
 export function studioSourceSpan(
   sentence: LabSentence,
-  span: { text: string; occurrence: number },
+  span: { text: string; occurrence: number; role?: string },
 ) {
   const text = studioSourceFragment(sentence, span.text, span.occurrence);
   const candidate = { text, occurrence: span.occurrence };
+  if (/auxiliaire/iu.test(span.role || "")) {
+    const core = text.trim();
+    const leading = text.length - text.trimStart().length;
+    const escapedCore = core
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/[’']/g, "[’']");
+    const tokenPattern = new RegExp(
+      `(?<![\\p{L}\\p{M}\\p{N}])${escapedCore}(?![\\p{L}\\p{M}\\p{N}])`,
+      "giu",
+    );
+    const rawRange = annotationRange(sentence, {
+      text,
+      occurrence: span.occurrence,
+      conceptId: "source",
+    });
+    const tokenStarts = core
+      ? [...sentence.text.matchAll(tokenPattern)]
+          .map((match) => (match.index ?? 0) - leading)
+          .filter(
+            (start) =>
+              start >= 0 &&
+              sentence.text
+                .slice(start, start + text.length)
+                .toLocaleLowerCase("fr") === text.toLocaleLowerCase("fr"),
+          )
+      : [];
+    const start =
+      tokenStarts.find((position) => position >= (rawRange?.start ?? 0)) ??
+      tokenStarts.at(-1);
+    if (start !== undefined) {
+      let occurrence = 0;
+      let cursor = sentence.text.indexOf(text);
+      while (cursor >= 0 && cursor < start) {
+        occurrence++;
+        cursor = sentence.text.indexOf(text, cursor + 1);
+      }
+      return {
+        text: sentence.text.slice(start, start + text.length),
+        occurrence,
+      };
+    }
+  }
   if (annotationRange(sentence, { ...candidate, conceptId: "source" }))
     return candidate;
   const start = sentence.text.indexOf(text);
@@ -53,6 +172,24 @@ export function studioSourceSpan(
 
 /** Coalesce redundant spans for one concept; never choose between different concepts. */
 export function normalizeStudioAnnotations(sentence: LabSentence): LabSentence {
+  const ranges = studioSentenceRanges(sentence);
+  if (ranges.length === sentence.annotations.length) {
+    sentence = {
+      ...sentence,
+      annotations: sentence.annotations.map((annotation, index) => {
+        const range = ranges.find((item) => item.annotationIndex === index);
+        if (!range) return annotation;
+        const text = sentence.text.slice(range.start, range.end);
+        let occurrence = 0;
+        let cursor = sentence.text.indexOf(text);
+        while (cursor >= 0 && cursor < range.start) {
+          occurrence++;
+          cursor = sentence.text.indexOf(text, cursor + 1);
+        }
+        return { ...annotation, text, occurrence };
+      }),
+    };
+  }
   sentence = {
     ...sentence,
     annotations: sentence.annotations.map((a) => ({

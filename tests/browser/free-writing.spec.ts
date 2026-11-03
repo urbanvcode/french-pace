@@ -26,7 +26,12 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
   await page.route("**/api/providers", (route) =>
     route.fulfill({ json: [{ id: "codex-cli", configured: true }] }),
   );
-  const entries: unknown[] = [];
+  const entries: {
+    id: string;
+    text: string;
+    date: string;
+    result: typeof result;
+  }[] = [];
   await page.route("**/api/writing/free", async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({ json: { items: entries } });
@@ -40,6 +45,23 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
     });
     return route.fulfill({ json: { id: "free-one", result } });
   });
+  await page.route("**/api/text-workspace/history?**", (route) =>
+    route.fulfill({
+      json: {
+        items: entries.map((entry) => ({
+          id: entry.id,
+          title: entry.text,
+          mode: "writing",
+          status: entry.result.estimatedCefr,
+          date: entry.date,
+        })),
+        total: entries.length,
+      },
+    }),
+  );
+  await page.route("**/api/writing/free/free-one", (route) =>
+    route.fulfill({ json: entries[0] }),
+  );
   await page.goto("/text-analysis");
   await page
     .getByRole("button", { name: "Écriture libre", exact: true })
@@ -80,6 +102,20 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
     page.getByRole("heading", { name: "Clarté de votre intention" }),
   ).toBeVisible();
   await expect(page.getByText("Ancien barème", { exact: true })).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Afficher ou masquer l’historique" })
+    .click();
+  const history = page.getByRole("dialog", { name: "Historique des textes" });
+  await expect(history).toBeVisible();
+  await expect(
+    history.getByRole("textbox", { name: "Rechercher dans l’historique" }),
+  ).toBeFocused();
+  await history
+    .getByRole("button", { name: /Je suis aller au marché/ })
+    .click();
+  await expect(history).toHaveCount(0);
+  await expect(page).toHaveURL(/mode=writing&submission=free-one/);
+  await expect(editor).toHaveValue("Je suis aller au marché.");
   await page.screenshot({
     path: "test-results/free-writing-desktop.png",
     fullPage: true,

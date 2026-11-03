@@ -123,6 +123,22 @@ test("text analysis explores words, sentences and both languages with persistent
       });
     return route.fulfill({ json: record });
   });
+  await page.route("**/api/text-workspace/history?**", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: record.id,
+            title: record.title,
+            mode: "reading",
+            status: record.status,
+            date: record.createdAt,
+          },
+        ],
+        total: 1,
+      },
+    }),
+  );
   await page.goto("/text-analysis");
   await expect(
     page.getByRole("link", { name: "Analyse de texte" }),
@@ -157,11 +173,11 @@ test("text analysis explores words, sentences and both languages with persistent
       exact: true,
     })
     .click();
-  const history = page.getByRole("dialog", { name: "Historique des analyses" });
+  const history = page.getByRole("dialog", { name: "Historique des textes" });
   await expect(history).toBeVisible();
   await expect(history).not.toContainText(record.source);
   await expect(
-    history.getByRole("textbox", { name: "Rechercher les analyses" }),
+    history.getByRole("textbox", { name: "Rechercher dans l’historique" }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(history).toHaveCount(0);

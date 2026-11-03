@@ -1,12 +1,14 @@
 "use client";
 import {
   useCallback,
+  useMemo,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import {
+  AlertCircle,
   AudioLines,
   FileText,
   ChevronRight,
@@ -27,6 +29,7 @@ import {
 } from "lucide-react";
 import QuotedText from "@/components/ui/QuotedText";
 import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton from "@/components/ui/ControlButton";
 import ElevenVoiceBrowser from "@/components/settings/ElevenVoiceBrowser";
 import ElevenVoicePreview from "@/components/settings/ElevenVoicePreview";
 import { activityVoiceCast } from "@/lib/activity-voice-cast";
@@ -36,19 +39,52 @@ import type {
   ActivityAudioChoice,
   ActivityAudioVersion,
 } from "@/lib/activity-audio-versions";
-import type { ListeningExercise } from "@/lib/schedule/listening-content";
+import { activityAudioExercise, type AudioExercise } from "@/lib/activity-audio-exercise";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import s from "./ActivityAudioStudio.module.css";
 
+const engines = [
+  {
+    id: "elevenlabs",
+    name: "ElevenLabs",
+    detail: "Dialogue expressif · crédits",
+    icon: Cloud,
+    paid: true,
+  },
+  {
+    id: "local-natural",
+    name: "Local · Naturel",
+    detail: "Expressif réglé · sans crédit API",
+    icon: Cpu,
+    paid: false,
+  },
+  {
+    id: "local-design",
+    name: "Local · VoiceDesign",
+    detail: "Identités décrites · sans crédit API",
+    icon: Cpu,
+    paid: false,
+  },
+  {
+    id: "standard",
+    name: "Français standard",
+    detail: "Voix Edge · sans crédit ElevenLabs",
+    icon: Headphones,
+    paid: false,
+  },
+] as const;
+const closeDelay = 160;
+
 export default function ActivityAudioStudio({
   attemptId,
-  exercise,
+  exercise: inputExercise,
   onSelect,
 }: {
   attemptId: string;
-  exercise: Omit<ListeningExercise, "questions">;
+  exercise: AudioExercise;
   onSelect: (audio: ListeningAudio | null) => void;
 }) {
+  const exercise = useMemo(() => activityAudioExercise(inputExercise), [inputExercise]);
   const [provider, setProvider] =
       useState<ActivityAudioChoice["provider"]>("elevenlabs"),
     [versions, setVersions] = useState<ActivityAudioVersion[]>([]),
@@ -68,20 +104,32 @@ export default function ActivityAudioStudio({
   const [menuOpen, setMenuOpen] = useState(true);
   const { provider: aiProvider, ready: aiReady } = useAIProvider();
   const panelRef = useRef<HTMLDivElement>(null);
+  // Panels fade out briefly before they unmount; reopening cancels the exit.
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const dismiss = useRef(() => {});
+  dismiss.current = () => {
+    if (!studioOpen || closing) return;
+    const finish = () => {
+      setOpen(false);
+      setSettingsOpen(false);
+      setStudioOpen(false);
+      setClosing(false);
+    };
+    window.clearTimeout(closeTimer.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return finish();
+    setClosing(true);
+    closeTimer.current = window.setTimeout(finish, closeDelay);
+  };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   useEffect(() => {
     const close = (event: PointerEvent) => {
-      if (!panelRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-        setSettingsOpen(false);
-        setStudioOpen(false);
-      }
+      if (!panelRef.current?.contains(event.target as Node))
+        dismiss.current();
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        setSettingsOpen(false);
-        setStudioOpen(false);
-      }
+      if (event.key === "Escape") dismiss.current();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", escape);
@@ -337,30 +385,62 @@ export default function ActivityAudioStudio({
       setBusy(false);
     }
   }
+  const engine = engines.find((option) => option.id === provider)!;
+  const progressing = versions.find(
+    (version) => version.status === "running" || version.status === "queued",
+  );
+  const readyCount = versions.filter(
+    (version) => version.status === "ready" && version.audio,
+  ).length;
+  const percent = (version: ActivityAudioVersion) =>
+    version.total > 0
+      ? Math.round((Math.min(version.completed, version.total) / version.total) * 100)
+      : 0;
+  const panelHead = (title: string, back: () => void, meta?: string) => (
+    <header className={s.panelHead}>
+      <ControlButton
+        variant="icon"
+        tooltip="Retour au studio audio"
+        className={s.back}
+        onClick={back}
+      >
+        <ArrowLeft size={16} />
+      </ControlButton>
+      <strong>{title}</strong>
+      {meta && <small>{meta}</small>}
+    </header>
+  );
   return (
     <div
       ref={panelRef}
       className={s.studio}
+      data-closing={closing || undefined}
       aria-label="Studio audio de l’activité"
     >
-      <TooltipButton
-        className={s.studioTrigger}
+      <ControlButton
+        variant="icon"
+        className={s.trigger}
         tooltip="Studio audio"
         aria-label="Studio audio"
         aria-expanded={studioOpen}
+        data-active={active || undefined}
         onClick={() => {
-          setStudioOpen(!studioOpen);
+          if (studioOpen && !closing) return dismiss.current();
+          window.clearTimeout(closeTimer.current);
+          setClosing(false);
+          setStudioOpen(true);
           setMenuOpen(!quote && !estimating && !error);
           setSettingsOpen(false);
           setOpen(false);
         }}
       >
         {busy ? (
-          <LoaderCircle size={20} className={s.spinning} />
+          <LoaderCircle size={16} className={s.spinning} />
         ) : (
-          <AudioLines size={20} />
+          <AudioLines size={16} />
         )}
-      </TooltipButton>
+        {active && <span className={s.triggerDot} aria-hidden="true" />}
+      </ControlButton>
       <span className={s.summary} role="status">
         {refining
           ? "Préparation de l’interprétation…"
@@ -372,118 +452,136 @@ export default function ActivityAudioStudio({
       </span>
       {studioOpen && menuOpen && (
         <div
-          className={`${s.settingsPopover} ${s.studioMenu}`}
+          className={`${s.panel} ${s.studioMenu}`}
           popover="manual"
           data-audio-panel
           role="region"
           aria-label="Options du studio audio"
         >
-          <strong>Studio audio</strong>
-          <button
-            type="button"
-            className={s.menuAction}
-            aria-label="Réglages audio et voix"
-            onClick={() => {
-              setMenuOpen(false);
-              setSettingsOpen(true);
-            }}
-          >
-            <Settings2 size={20} />
-            <span>
-              Voix et moteur audio
-              <small>Attribution automatique et personnalisation</small>
+          <header className={s.menuHead}>
+            <span className={s.menuGlyph}>
+              <AudioLines size={18} />
             </span>
-          </button>
-          <button
-            type="button"
-            className={s.menuAction}
-            aria-label="Enregistrements conservés"
-            onClick={() => {
-              setMenuOpen(false);
-              setOpen(true);
-            }}
-          >
-            <History size={20} />
-            <span>
-              Enregistrements et préparations
+            <div>
+              <strong>Studio audio</strong>
               <small>
-                Retrouver les audios et les interprétations préparées
+                La voix de l’application reste gratuite. Rien n’est généré
+                sans votre accord.
               </small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className={s.menuAction}
-            aria-label="Nouvelle version audio"
-            disabled={busy || active || !aiReady}
-            onClick={() => {
-              setMenuOpen(false);
-              void estimate();
-            }}
-          >
-            <Plus size={20} />
-            <span>
-              Nouvelle version
-              <small>Préparer l’interprétation et estimer le coût</small>
-            </span>
-          </button>
+            </div>
+          </header>
+          {progressing && (
+            <div className={s.liveProgress} aria-hidden="true">
+              <span>
+                <LoaderCircle size={14} className={s.spinning} />
+                {progressing.status === "queued"
+                  ? "Génération en attente"
+                  : "Génération en cours"}
+                <b>
+                  {progressing.completed > 0 ? `${percent(progressing)} %` : ""}
+                </b>
+              </span>
+              <i
+                className={s.track}
+                data-indeterminate={!progressing.completed || undefined}
+              >
+                <i style={{ width: `${percent(progressing)}%` }} />
+              </i>
+            </div>
+          )}
+          <div className={s.menuList}>
+            <button
+              type="button"
+              className={s.menuAction}
+              aria-label="Réglages audio et voix"
+              onClick={() => {
+                setMenuOpen(false);
+                setSettingsOpen(true);
+              }}
+            >
+              <span className={s.menuIcon}>
+                <Settings2 size={17} />
+              </span>
+              <span className={s.menuText}>
+                Voix et moteur audio
+                <small>
+                  {engine.name} · {engine.paid ? "crédits" : "gratuit"}
+                </small>
+              </span>
+              <ChevronRight size={16} className={s.chevron} />
+            </button>
+            <button
+              type="button"
+              className={s.menuAction}
+              aria-label="Enregistrements conservés"
+              onClick={() => {
+                setMenuOpen(false);
+                setOpen(true);
+              }}
+            >
+              <span className={s.menuIcon}>
+                <History size={17} />
+              </span>
+              <span className={s.menuText}>
+                Enregistrements et préparations
+                <small>
+                  {versions.length
+                    ? `${readyCount} ${readyCount === 1 ? "audio prêt" : "audios prêts"} · ${versions.length - readyCount} autre${versions.length - readyCount === 1 ? "" : "s"}`
+                    : "Aucun enregistrement pour l’instant"}
+                </small>
+              </span>
+              {versions.length > 0 && (
+                <span className={s.count}>{versions.length}</span>
+              )}
+              <ChevronRight size={16} className={s.chevron} />
+            </button>
+            <button
+              type="button"
+              className={`${s.menuAction} ${s.menuPrimary}`}
+              aria-label="Nouvelle version audio"
+              disabled={busy || active || !aiReady}
+              onClick={() => {
+                setMenuOpen(false);
+                void estimate();
+              }}
+            >
+              <span className={s.menuIcon}>
+                <Plus size={17} />
+              </span>
+              <span className={s.menuText}>
+                Nouvelle version
+                <small>
+                  Préparer l’interprétation, puis voir le coût avant de
+                  générer
+                </small>
+              </span>
+              <ChevronRight size={16} className={s.chevron} />
+            </button>
+          </div>
         </div>
       )}
       {studioOpen && settingsOpen && (
         <div
-          className={s.settingsPopover}
+          className={`${s.panel} ${s.settingsPanel}`}
           popover="manual"
           data-audio-panel
           role="region"
           aria-label="Réglages audio et voix"
         >
-          <button
-            type="button"
-            className={s.menuBack}
-            aria-label="Retour au studio audio"
-            onClick={() => {
-              setSettingsOpen(false);
-              setMenuOpen(true);
-            }}
-          >
-            <ArrowLeft size={20} /> Studio audio
-          </button>
-          <p>
+          {panelHead("Voix et moteur audio", () => {
+            setSettingsOpen(false);
+            setMenuOpen(true);
+          })}
+          <p className={s.lead}>
             Les voix françaises sont attribuées automatiquement selon les rôles.
             Vous pouvez les remplacer ici.
           </p>
-          <div className={s.providers}>
-            {(
-              [
-                {
-                  id: "elevenlabs",
-                  name: "ElevenLabs",
-                  detail: "Dialogue expressif · crédits",
-                  icon: Cloud,
-                },
-                {
-                  id: "local-natural",
-                  name: "Local · Naturel",
-                  detail: "Expressif réglé · sans crédit API",
-                  icon: Cpu,
-                },
-                {
-                  id: "local-design",
-                  name: "Local · VoiceDesign",
-                  detail: "Identités décrites · sans crédit API",
-                  icon: Cpu,
-                },
-                {
-                  id: "standard",
-                  name: "Français standard",
-                  detail: "Voix Edge · sans crédit ElevenLabs",
-                  icon: Headphones,
-                },
-              ] as const
-            ).map((option) => (
+          <h4 className={s.sectionLabel}>Moteur</h4>
+          <div className={s.engines} role="group" aria-label="Moteur audio">
+            {engines.map((option) => (
               <button
                 type="button"
-                className={`${s.provider} ${provider === option.id ? s.chosen : ""}`}
+                className={s.engine}
                 key={option.id}
                 aria-pressed={provider === option.id}
                 onClick={() => {
@@ -491,35 +589,59 @@ export default function ActivityAudioStudio({
                   setQuote(null);
                 }}
               >
-                <option.icon size={20} />
+                <span className={s.engineTop}>
+                  <span className={s.engineIcon}>
+                    <option.icon size={16} />
+                  </span>
+                  <span
+                    className={s.costTag}
+                    data-paid={option.paid || undefined}
+                  >
+                    {option.paid ? "Crédits" : "Gratuit"}
+                  </span>
+                </span>
                 <strong>{option.name}</strong>
                 <small>{option.detail}</small>
+                <span className={s.engineCheck} aria-hidden="true">
+                  <Check size={12} />
+                </span>
               </button>
             ))}
           </div>
-          {provider === "elevenlabs" && (
+          {provider === "elevenlabs" ? (
             <>
+              <h4 className={s.sectionLabel}>Compte ElevenLabs</h4>
               <div className={s.balance}>
-                <Wallet size={20} />
+                <span className={s.balanceIcon}>
+                  <Wallet size={16} />
+                </span>
                 {account.configured ? (
-                  <strong>
-                    {account.remaining?.toLocaleString("fr-FR")} crédits
-                    disponibles
-                  </strong>
+                  <span className={s.balanceText}>
+                    <strong>
+                      {account.remaining?.toLocaleString("fr-FR")} crédits
+                      disponibles
+                    </strong>
+                    <small>Débités seulement après votre confirmation</small>
+                  </span>
                 ) : (
-                  <a href="/settings/audio-lab">
-                    Connecter ElevenLabs dans les réglages audio
-                  </a>
+                  <span className={s.balanceText}>
+                    <a href="/settings/audio-lab">
+                      Connecter ElevenLabs dans les réglages audio
+                    </a>
+                    <small>Les autres moteurs restent disponibles</small>
+                  </span>
                 )}
-                <TooltipButton
-                  className={s.icon}
+                <ControlButton
+                  variant="icon"
+                  className={s.inlineIcon}
                   tooltip="Actualiser les crédits et les voix"
                   aria-label="Actualiser les crédits"
                   onClick={() => void connection()}
                 >
-                  <RefreshCw size={20} />
-                </TooltipButton>
+                  <RefreshCw size={15} />
+                </ControlButton>
               </div>
+              <h4 className={s.sectionLabel}>Voix des personnages</h4>
               <div className={s.voices}>
                 {exercise.speakers.map((speaker) => {
                   const voice = account.voices?.find(
@@ -527,53 +649,65 @@ export default function ActivityAudioStudio({
                   );
                   return (
                     <div className={s.voice} key={speaker.id}>
-                      <span>
+                      <span className={s.avatar} aria-hidden="true">
+                        {speaker.name.slice(0, 1)}
+                      </span>
+                      <span className={s.voiceText}>
                         <strong>{speaker.name}</strong>
                         <small>
                           {voice?.name || "Choisir une voix française"}
                         </small>
                       </span>
-                      <ElevenVoicePreview
-                        url={voice?.preview}
-                        name={voice?.name || speaker.name}
-                      />
-                      <TooltipButton
-                        className={s.icon}
-                        tooltip={`Choisir la voix de ${speaker.name}`}
-                        aria-label={`Choisir la voix de ${speaker.name}`}
-                        onClick={() => setBrowsing(speaker.id)}
-                      >
-                        <Library size={20} />
-                      </TooltipButton>
+                      <span className={s.voiceTools}>
+                        <ElevenVoicePreview
+                          url={voice?.preview}
+                          name={voice?.name || speaker.name}
+                        />
+                        <TooltipButton
+                          className={s.inlineButton}
+                          tooltip={`Choisir la voix de ${speaker.name}`}
+                          aria-label={`Choisir la voix de ${speaker.name}`}
+                          onClick={() => setBrowsing(speaker.id)}
+                        >
+                          <Library size={15} />
+                        </TooltipButton>
+                      </span>
                     </div>
                   );
                 })}
               </div>
               {browsing && (
-                <ElevenVoiceBrowser
-                  gender={
-                    exercise.speakers.find((s) => s.id === browsing)!.gender
-                  }
-                  onClose={() => setBrowsing(null)}
-                  onChoose={(voice) => {
-                    setQuote(null);
-                    setAccount((current) => ({
-                      ...current,
-                      voices: [
-                        ...(current.voices || []).filter(
-                          (v) => v.id !== voice.id,
-                        ),
-                        voice,
-                      ],
-                    }));
-                    setVoices((current) => ({
-                      ...current,
-                      [browsing]: voice.id,
-                    }));
-                  }}
-                />
+                <div className={s.browser}>
+                  <ElevenVoiceBrowser
+                    gender={
+                      exercise.speakers.find((s) => s.id === browsing)!.gender
+                    }
+                    onClose={() => setBrowsing(null)}
+                    onChoose={(voice) => {
+                      setQuote(null);
+                      setAccount((current) => ({
+                        ...current,
+                        voices: [
+                          ...(current.voices || []).filter(
+                            (v) => v.id !== voice.id,
+                          ),
+                          voice,
+                        ],
+                      }));
+                      setVoices((current) => ({
+                        ...current,
+                        [browsing]: voice.id,
+                      }));
+                    }}
+                  />
+                </div>
               )}
             </>
+          ) : (
+            <p className={s.freeNote}>
+              <Check size={14} /> Ce moteur ne consomme aucun crédit
+              ElevenLabs. Les voix sont choisies automatiquement.
+            </p>
           )}
         </div>
       )}
@@ -583,20 +717,13 @@ export default function ActivityAudioStudio({
         !settingsOpen &&
         !open && (
           <div
-            className={`${s.settingsPopover} ${s.preparationPanel}`}
+            className={`${s.panel} ${s.preparationPanel}`}
             popover="manual"
             data-audio-panel
             role="region"
             aria-label="Préparation audio"
           >
-            <button
-              type="button"
-              className={s.menuBack}
-              aria-label="Retour au studio audio"
-              onClick={() => setMenuOpen(true)}
-            >
-              <ArrowLeft size={20} /> Studio audio
-            </button>
+            {panelHead("Nouvelle version", () => setMenuOpen(true))}
             {estimating && (
               <div className={s.waitingPanel} role="status" aria-live="polite">
                 <div className={s.waitingArtwork} aria-hidden="true">
@@ -613,7 +740,7 @@ export default function ActivityAudioStudio({
                 <h4>Préparation de la nouvelle version…</h4>
                 <p>
                   {refining
-                    ? "Les intentions, les réactions et les pauses prennent forme pour donner vie au dialogue."
+                    ? "Voice Director lit le dialogue et prépare les intentions, les réactions et les pauses."
                     : "Les voix et les passages sont préparés pour votre nouvelle écoute."}
                 </p>
                 <ol
@@ -621,7 +748,9 @@ export default function ActivityAudioStudio({
                   aria-label="Étapes de préparation"
                 >
                   <li aria-current="step">
-                    <LoaderCircle size={20} className={s.spinning} />
+                    <span className={s.stepIcon}>
+                      <LoaderCircle size={15} className={s.spinning} />
+                    </span>
                     <span>
                       {refining
                         ? "Interprétation du dialogue"
@@ -630,9 +759,19 @@ export default function ActivityAudioStudio({
                     </span>
                   </li>
                   <li>
-                    <Wallet size={20} />
+                    <span className={s.stepIcon}>
+                      <Wallet size={15} />
+                    </span>
                     <span>
                       Estimation du coût<small>À suivre</small>
+                    </span>
+                  </li>
+                  <li>
+                    <span className={s.stepIcon}>
+                      <AudioLines size={15} />
+                    </span>
+                    <span>
+                      Génération de l’audio<small>Après votre accord</small>
                     </span>
                   </li>
                 </ol>
@@ -643,32 +782,45 @@ export default function ActivityAudioStudio({
               </div>
             )}
             {!estimating && error && (
-              <div role="alert">
+              <div className={s.errorPanel} role="alert">
+                <span className={s.errorIcon}>
+                  <AlertCircle size={18} />
+                </span>
                 <p>{error}</p>
-                <button
-                  type="button"
-                  className={s.menuAction}
+                <ControlButton
+                  variant="secondary"
                   disabled={busy}
                   onClick={() => void estimate()}
                 >
-                  <RefreshCw size={20} /> Réessayer la préparation
-                </button>
+                  <RefreshCw size={14} /> Réessayer la préparation
+                </ControlButton>
               </div>
             )}
             {!estimating && quote && (
               <>
                 <header className={s.readyHeading}>
                   <span className={s.readyIcon}>
-                    <AudioLines size={20} />
+                    <AudioLines size={18} />
                   </span>
                   <div>
                     <span className={s.stageLabel}>NOUVELLE ÉCOUTE</span>
                     <h4>Votre version est prête</h4>
                   </div>
                   <span className={s.readyBadge}>
-                    <Check size={20} /> Prête
+                    <Check size={12} /> Prête
                   </span>
                 </header>
+                <ol className={s.flow} aria-label="Étapes de la version">
+                  <li data-done="true">
+                    <Check size={11} /> Interprétation
+                  </li>
+                  <li data-done="true">
+                    <Check size={11} /> Coût
+                  </li>
+                  <li aria-current="step">
+                    <span>3</span> Audio
+                  </li>
+                </ol>
                 <div className={s.costCard}>
                   <span className={s.costLabel}>
                     {quote.provider === "elevenlabs"
@@ -692,48 +844,70 @@ export default function ActivityAudioStudio({
                       ? "ElevenLabs · facturation au lancement"
                       : `Sans crédit ElevenLabs · ${quote.total} ${quote.total === 1 ? "passage" : "passages"}`}
                   </small>
+                  {quote.provider === "elevenlabs" && (
+                    <div className={s.creditBalance}>
+                      <Wallet size={14} />
+                      <span>Crédits disponibles</span>
+                      <strong>
+                        {typeof account.remaining === "number"
+                          ? account.remaining.toLocaleString("fr-FR")
+                          : "…"}
+                      </strong>
+                      <TooltipButton
+                        className={s.inlineButton}
+                        tooltip="Actualiser les crédits disponibles"
+                        aria-label="Actualiser les crédits disponibles"
+                        onClick={() => void connection()}
+                      >
+                        <RefreshCw size={13} />
+                      </TooltipButton>
+                    </div>
+                  )}
+                  {quote.provider === "elevenlabs" &&
+                    typeof account.remaining === "number" && (
+                      <div
+                        className={s.afterBalance}
+                        data-short={
+                          account.remaining < quote.estimatedCredits ||
+                          undefined
+                        }
+                      >
+                        {account.remaining < quote.estimatedCredits
+                          ? "Solde insuffisant pour cette estimation"
+                          : `Solde estimé après génération : ≈ ${(account.remaining - quote.estimatedCredits).toLocaleString("fr-FR")}`}
+                      </div>
+                    )}
                 </div>
-                {quote.provider === "elevenlabs" && (
-                  <div className={s.creditBalance}>
-                    <Wallet size={20} />
-                    <span>Crédits disponibles</span>
-                    <strong>
-                      {typeof account.remaining === "number"
-                        ? account.remaining.toLocaleString("fr-FR")
-                        : "…"}
-                    </strong>
-                    <TooltipButton
-                      className={s.balanceRefresh}
-                      tooltip="Actualiser les crédits disponibles"
-                      aria-label="Actualiser les crédits disponibles"
-                      onClick={() => void connection()}
-                    >
-                      <RefreshCw size={20} />
-                    </TooltipButton>
-                  </div>
-                )}
                 <div
                   className={s.castChips}
                   aria-label="Personnages du dialogue"
                 >
                   {exercise.speakers.map((speaker) => (
                     <span key={speaker.id}>
-                      <span className={s.castDot} />
+                      <span className={s.castDot}>
+                        {speaker.name.slice(0, 1)}
+                      </span>
                       {speaker.name}
+                      {quote.voiceNames?.[speaker.id] && (
+                        <small>{quote.voiceNames[speaker.id]}</small>
+                      )}
                     </span>
                   ))}
                 </div>
                 <details className={s.directionDetails}>
                   <summary>
+                    <Sparkles size={14} className={s.directorIcon} />
                     <span>Interprétation préparée</span>
                     <small>
                       {quote.cues.length}{" "}
                       {quote.cues.length === 1 ? "indication" : "indications"}
                     </small>
+                    <ChevronRight size={14} className={s.summaryChevron} />
                   </summary>
                   <p>
-                    Les paroles d’origine sont conservées. Les indications
-                    guident les voix et le rythme.
+                    Voice Director a lu le dialogue et ajouté des indications de
+                    jeu : émotion, rythme et pauses. Les paroles d’origine sont
+                    conservées.
                   </p>
                   {quote.cues.length ? (
                     <ul className={s.directionList}>
@@ -766,16 +940,29 @@ export default function ActivityAudioStudio({
                   )}
                 </details>
                 <footer className={s.generationFooter}>
-                  <TooltipButton
-                    className={s.generateButton}
-                    tooltip="Générer cette version audio"
-                    aria-label="Générer cette version audio"
-                    disabled={busy || active}
-                    onClick={() => void generate()}
-                  >
-                    <Sparkles size={20} />
-                    <span>Générer l’audio</span>
-                  </TooltipButton>
+                  <div className={s.confirmRow}>
+                    <ControlButton
+                      variant="secondary"
+                      aria-label="Garder la préparation pour plus tard"
+                      onClick={() => {
+                        setQuote(null);
+                        setMenuOpen(true);
+                      }}
+                    >
+                      Plus tard
+                    </ControlButton>
+                    <ControlButton
+                      variant="primary"
+                      className={s.generateButton}
+                      tooltip="Générer cette version audio"
+                      aria-label="Générer cette version audio"
+                      disabled={busy || active}
+                      onClick={() => void generate()}
+                    >
+                      <Sparkles size={15} />
+                      <span>Générer l’audio</span>
+                    </ControlButton>
+                  </div>
                   <small>
                     {quote.provider === "elevenlabs"
                       ? "Les crédits sont utilisés uniquement après ce clic. Le coût final dépend du fournisseur."
@@ -788,24 +975,20 @@ export default function ActivityAudioStudio({
         )}
       {studioOpen && open && (
         <div
-          className={`${s.settingsPopover} ${s.versions}`}
+          className={`${s.panel} ${s.versions}`}
           popover="manual"
           data-audio-panel
           role="region"
           aria-label="Versions audio conservées"
         >
-          <button
-            type="button"
-            className={s.menuBack}
-            aria-label="Retour au studio audio"
-            onClick={() => {
+          {panelHead(
+            "Enregistrements",
+            () => {
               setOpen(false);
               setMenuOpen(true);
-            }}
-          >
-            <ArrowLeft size={20} /> Studio audio
-          </button>
-          <strong>Votre bibliothèque audio</strong>
+            },
+            versions.length ? `${versions.length}` : undefined,
+          )}
           {[
             {
               title: "Audios prêts à écouter",
@@ -855,9 +1038,21 @@ export default function ActivityAudioStudio({
                         minute: "2-digit",
                       })
                     : "";
+                  const status =
+                    version.status === "running"
+                      ? "En cours"
+                      : version.status === "queued"
+                        ? "En attente"
+                        : version.status === "failed"
+                          ? "Interrompue"
+                          : "Sans audio";
                   return (
                     <div
-                      className={`${s.version} ${section.kind === "draft" ? s.draftVersion : ""} ${section.kind === "audio" && selected === version.id ? s.chosen : ""}`}
+                      className={`${s.version} ${section.kind === "draft" ? s.draftVersion : ""}`}
+                      data-selected={
+                        (section.kind === "audio" && selected === version.id) ||
+                        undefined
+                      }
                       key={version.id}
                     >
                       {section.kind === "audio" ? (
@@ -868,8 +1063,10 @@ export default function ActivityAudioStudio({
                           aria-pressed={selected === version.id}
                           onClick={() => choose(version)}
                         >
-                          <Headphones size={20} />
-                          <span>
+                          <span className={s.versionIcon}>
+                            <Headphones size={15} />
+                          </span>
+                          <span className={s.versionText}>
                             <strong>{label}</strong>
                             <small>
                               {date}
@@ -879,14 +1076,20 @@ export default function ActivityAudioStudio({
                             </small>
                           </span>
                           <span className={s.selectionMark}>
-                            {selected === version.id && <Check size={20} />}
+                            {selected === version.id ? (
+                              <>
+                                <Check size={12} /> En écoute
+                              </>
+                            ) : (
+                              "Écouter"
+                            )}
                           </span>
                         </button>
                       ) : section.kind === "draft" ? (
                         <div className={s.preparedCard}>
                           <div className={s.preparedHeader}>
-                            <span className={s.preparedArtwork}>
-                              <FileText size={20} />
+                            <span className={s.versionIcon}>
+                              <FileText size={15} />
                             </span>
                             <div>
                               <strong>Interprétation {index + 1}</strong>
@@ -900,7 +1103,7 @@ export default function ActivityAudioStudio({
                           </div>
                           <div className={s.preparedState}>
                             <span>
-                              <Sparkles size={20} />
+                              <Sparkles size={13} />
                               Prête à générer
                             </span>
                             <small>Audio non généré</small>
@@ -922,8 +1125,8 @@ export default function ActivityAudioStudio({
                                 )}
                               </strong>
                             </div>
-                            <button
-                              type="button"
+                            <ControlButton
+                              variant="secondary"
                               className={s.reviewPrepared}
                               aria-label={`Examiner la préparation ${label}`}
                               onClick={() => {
@@ -935,25 +1138,40 @@ export default function ActivityAudioStudio({
                               }}
                             >
                               Examiner
-                              <ChevronRight size={20} />
-                            </button>
+                              <ChevronRight size={14} />
+                            </ControlButton>
                           </div>
                         </div>
                       ) : (
                         <div className={s.draftContent}>
-                          <LoaderCircle
-                            size={20}
-                            className={
-                              version.status === "running"
-                                ? s.spinning
-                                : undefined
-                            }
-                          />
+                          <span className={s.versionIcon}>
+                            {version.status === "failed" ? (
+                              <AlertCircle size={15} />
+                            ) : (
+                              <LoaderCircle
+                                size={15}
+                                className={
+                                  version.status === "running"
+                                    ? s.spinning
+                                    : undefined
+                                }
+                              />
+                            )}
+                          </span>
                           <div>
                             <strong>{label}</strong>
                             <small>{date}</small>
                             <small>{version.stage}</small>
                           </div>
+                          <span
+                            className={s.statusPill}
+                            data-status={version.status}
+                          >
+                            {status}
+                            {version.status === "running" &&
+                              version.completed > 0 &&
+                              ` · ${percent(version)} %`}
+                          </span>
                         </div>
                       )}
                       {version.status === "running" && (
@@ -988,7 +1206,7 @@ export default function ActivityAudioStudio({
                             disabled={busy}
                             onClick={() => void removeVersion(version)}
                           >
-                            <Trash2 size={20} />
+                            <Trash2 size={15} />
                           </TooltipButton>
                         )}
                       {version.error && (
@@ -1000,9 +1218,14 @@ export default function ActivityAudioStudio({
               </section>
             ))}
           {versions.length === 0 && (
-            <p className={s.historyHint}>
-              Vos préparations et enregistrements apparaîtront ici.
-            </p>
+            <div className={s.empty}>
+              <span className={s.versionIcon}>
+                <History size={15} />
+              </span>
+              <p className={s.historyHint}>
+                Vos préparations et enregistrements apparaîtront ici.
+              </p>
+            </div>
           )}
         </div>
       )}

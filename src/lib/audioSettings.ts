@@ -494,7 +494,7 @@ export async function playFrenchAudio(
 
   const settings = getAudioSettings();
   const requestedEngine = options?.customSettings?.engine || settings.engine;
-  const isKaraokeAllowed = settings.karaokeEnabled ?? true;
+  const isKaraokeAllowed = options?.customSettings?.karaokeEnabled ?? settings.karaokeEnabled ?? true;
   const requestedVoice = options?.customSettings?.voice || settings.voice;
   const requestedLanguage = options?.customSettings?.language || "fr";
   const resolvedVoice = resolveLanguageVoice(

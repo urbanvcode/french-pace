@@ -10,6 +10,25 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { CSSProperties } from "react";
+import s from "./EasyNews.module.css";
+
+const CATEGORY_COLORS: Record<string, string> = {
+  International: "#7489ab",
+  Politique: "#9382a9",
+  Société: "#7c86a0",
+  Économie: "#a58a67",
+  Environnement: "#9a8b69",
+  "Sciences & technologie": "#728da5",
+  Culture: "#ad8196",
+  Sports: "#ad886e",
+  "Actualité générale": "#8c839f",
+};
+export function easyNewsCategoryStyle(category: string): CSSProperties {
+  return {
+    "--news-category-ink": CATEGORY_COLORS[category] || "#8c839f",
+  } as CSSProperties;
+}
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   International: Globe2,
@@ -23,22 +42,6 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "Actualité générale": Newspaper,
 };
 
-const CATEGORY_SLUGS: Record<string, string> = {
-  International: "international",
-  Politique: "politique",
-  Société: "societe",
-  Économie: "economie",
-  Environnement: "environnement",
-  "Sciences & technologie": "sciences",
-  Culture: "culture",
-  Sports: "sports",
-  "Actualité générale": "general",
-};
-
-export function easyNewsCategoryClass(category: string) {
-  return `easy-news-category--${CATEGORY_SLUGS[category] || "general"}`;
-}
-
 export function EasyNewsCategory({
   category,
   className = "",
@@ -49,7 +52,8 @@ export function EasyNewsCategory({
   const Icon = CATEGORY_ICONS[category] || Newspaper;
   return (
     <span
-      className={`easy-news-category ${easyNewsCategoryClass(category)} ${className}`.trim()}
+      className={`${s.category} ${className}`.trim()}
+      style={easyNewsCategoryStyle(category)}
     >
       <Icon size={13} aria-hidden="true" />
       <span>{category}</span>

@@ -101,6 +101,8 @@ interface InteractiveTextProps {
   targetWord?: string;
   targetWordForms?: string[];
   highlightPhrases?: string[];
+  /** Grammar patterns to mark, each with a short explanation on hover. */
+  grammarPhrases?: { text: string; explanation: string; title?: string }[];
   onWordClick?: (word: string) => void;
   onAnalysisClick?: (
     word: string,
@@ -127,7 +129,7 @@ interface InteractiveTextProps {
 interface TextSpan {
   start: number;
   end: number;
-  type: "target" | "expression" | "connector" | "keyword" | "number";
+  type: "target" | "expression" | "connector" | "keyword" | "number" | "grammar";
   data?: any;
 }
 const menuJobKey = (value: { word: string; context?: string }) =>
@@ -198,6 +200,7 @@ export default function InteractiveText({
   targetWord,
   targetWordForms = [],
   highlightPhrases = [],
+  grammarPhrases,
   onWordClick,
   onAnalysisClick,
   onAddToVocabulary,
@@ -1039,6 +1042,28 @@ export default function InteractiveText({
       }
     }
 
+    // 1b. Grammar patterns
+    for (const item of [...(grammarPhrases || [])].sort(
+      (a, b) => b.text.length - a.text.length,
+    )) {
+      const needle = item.text.trim();
+      if (needle.length < 2) continue;
+      const regex = new RegExp(
+        `(?<=^|[\\s,.;:!?«»"\'’‘\\(\\)\\[\\]{}—–-])${escapeRegex(needle).replace(/[’‘']/g, "['’‘]")}(?=$|[\\s,.;:!?«»"\'’‘\\(\\)\\[\\]{}—–-])`,
+        "gi",
+      );
+      let m: RegExpExecArray | null;
+      while ((m = regex.exec(text)) !== null) {
+        if (!isOverlapping(m.index, m.index + m[0].length))
+          matchedSpans.push({
+            start: m.index,
+            end: m.index + m[0].length,
+            type: "grammar",
+            data: item,
+          });
+      }
+    }
+
     // 2. Connectors (sorted descending by length in allConnectors)
     if (highlightConnectors && allConnectors.length > 0) {
       for (const c of allConnectors) {
@@ -1243,6 +1268,7 @@ export default function InteractiveText({
     text,
     tokenizeRecognizedText,
     targetWords,
+    grammarPhrases,
     highlightConnectors,
     allConnectors,
     highlightKeyWords,
@@ -1255,6 +1281,42 @@ export default function InteractiveText({
 
   const displayToken = (token: string) =>
     language === "fr" ? token.replace(/\s+(?=[?!;:])/gu, "\u00a0") : token;
+
+  /** A grammar form inside an expression or key word keeps its own mark,
+   * nested in the outer one, rather than losing to it. */
+  const renderWithGrammar = (
+    chunk: string,
+    keyPrefix: string,
+  ): React.ReactNode[] => {
+    const lower = chunk.toLocaleLowerCase("fr");
+    const found = (grammarPhrases || [])
+      .map((item) => ({
+        item,
+        at: lower.indexOf(item.text.trim().toLocaleLowerCase("fr")),
+      }))
+      .filter(({ item, at }) => at >= 0 && item.text.trim().length > 1)
+      .sort((a, b) => a.at - b.at)[0];
+    if (!found) return [renderKaraokeTokens(chunk, keyPrefix)];
+    const end = found.at + found.item.text.trim().length;
+    return [
+      renderKaraokeTokens(chunk.slice(0, found.at), `${keyPrefix}-a`),
+      <mark
+        key={`${keyPrefix}-grammar`}
+        className="grammar-highlight"
+        onMouseEnter={(e) =>
+          handleMouseEnterInfo(
+            e,
+            found.item.title || chunk.slice(found.at, end),
+            found.item.explanation,
+          )
+        }
+        onMouseLeave={handleMouseLeaveWord}
+      >
+        {renderKaraokeTokens(chunk.slice(found.at, end), `${keyPrefix}-g`)}
+      </mark>,
+      ...renderWithGrammar(chunk.slice(end), `${keyPrefix}-b`),
+    ];
+  };
 
   const renderKaraokeTokens = (chunk: string, keyPrefix: string) => {
     const regex =
@@ -1529,7 +1591,7 @@ export default function InteractiveText({
           }
           onMouseLeave={handleMouseLeaveWord}
         >
-          {renderKaraokeTokens(matchedText, `target-${span.start}`)}
+          {renderWithGrammar(matchedText, `target-${span.start}`)}
         </mark>,
       );
     } else if (span.type === "connector") {
@@ -1621,12 +1683,29 @@ export default function InteractiveText({
             openMenu(e, kw.french);
           }}
         >
-          {renderKaraokeTokens(matchedText, `keyword-${span.start}`)}
+          {renderWithGrammar(matchedText, `keyword-${span.start}`)}
           {showKeywordLevelBadge && (
             <span className="keyword-mini-badge" aria-hidden="true">
               {level}
             </span>
           )}
+        </mark>,
+      );
+    } else if (span.type === "grammar") {
+      elements.push(
+        <mark
+          key={`grammar-${span.start}`}
+          className="grammar-highlight"
+          onMouseEnter={(e) =>
+            handleMouseEnterInfo(
+              e,
+              span.data.title || matchedText,
+              span.data.explanation,
+            )
+          }
+          onMouseLeave={handleMouseLeaveWord}
+        >
+          {renderKaraokeTokens(matchedText, `grammar-${span.start}`)}
         </mark>,
       );
     } else if (span.type === "number") {
@@ -1822,7 +1901,9 @@ export default function InteractiveText({
                   !hoverTooltip.translation &&
                   !hoverTooltip.formLabel && (
                     <span className="word-hover-status">
-                      Cliquer pour le dictionnaire
+                      {clickToOpen
+                        ? "Cliquer pour le dictionnaire"
+                        : "Sens indisponible"}
                     </span>
                   )}
               </div>

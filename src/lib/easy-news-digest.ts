@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cleanEasyNewsArticleText } from "@/lib/easy-news-shared";
 
-export const EASY_NEWS_DAILY_DIGEST_PROMPT_VERSION = "v4";
+export const EASY_NEWS_DAILY_DIGEST_PROMPT_VERSION = "v5";
 export const EASY_NEWS_DAILY_DIGEST_MAX_STORIES = 5;
 
 export type EasyNewsDigestSourceStory = {
@@ -29,7 +29,7 @@ export type EasyNewsDailyDigest = {
   headline: string;
   subtitle: string;
   introduction: string;
-  sections: Array<{ sourceIndex: number; summary: string }>;
+  sections: Array<{ sourceIndex: number; headline?: string; summary: string }>;
   closing: string;
 };
 
@@ -151,8 +151,17 @@ Qualité du récit :
 - Termine par une vraie conclusion de présentateur : rappelle en une ou deux phrases ce qui relie les principales nouvelles, sans ajouter de fait, puis ferme le bulletin avec une formule courte et naturelle (« Voilà les principaux faits à retenir aujourd’hui. »). Ne laisse pas le récit s’arrêter brusquement après le dernier sujet.
 - Le titre ne dépasse pas 100 caractères et le sous-titre reste une phrase courte.
 
+Mise en scène pour un journal télévisé :
+- Le titre doit annoncer UNE information principale, en 8 à 12 mots si possible. Ne fabrique pas un titre interminable qui juxtapose tous les sujets sans rapport (évite « entre X et Y », « marque une journée entre… »).
+- Après le titre et le sous-titre, l’introduction est une prise d’antenne courte : salutation, date de cette édition, puis un sommaire de deux phrases au maximum. Vise 30 à 45 mots. Ne raconte pas déjà tous les chiffres ni toutes les conclusions.
+- Chaque section a aussi un headline de 5 à 10 mots : un bandeau de télévision concret, factuel et facile à comprendre. Ce bandeau est visuel, il ne fait pas partie du texte parlé.
+- Dans le summary, donne le fait principal dès la première phrase, puis son contexte indispensable. Privilégie des phrases de 12 à 20 mots, une idée par phrase et des repères clairs pour les pronoms. Écris pour être écouté, sans parenthèses, sigles inexpliqués ni indications de mise en scène.
+- Les transitions annoncent un changement de sujet ou de lieu ; elles n’inventent pas de lien causal entre deux nouvelles indépendantes. Ne commence pas chaque section par la même formule.
+- Utilise la date exacte ${input.dateKey} pour l’édition. Distingue la date de publication et celle des événements ; ne présente pas comme survenu aujourd’hui un fait plus ancien. Ne transforme pas une annonce ou une hypothèse en fait accompli.
+- Conclus en 15 à 30 mots avec une fermeture naturelle, sans nouveau résumé détaillé ni promesse de rendez-vous futur inventée.
+
 Réponds uniquement avec un objet JSON valide, sans Markdown, selon cette forme :
-{"headline":"Titre informatif et précis","subtitle":"Une phrase courte qui présente les autres enjeux de la journée.","introduction":"Ouverture orale qui présente la journée et situe les faits.","sections":[{"sourceIndex":1,"summary":"Trois à cinq phrases qui poursuivent le bulletin avec une transition naturelle."}],"closing":"Conclusion courte qui relie les nouvelles et ferme le bulletin."}
+{"headline":"Titre informatif centré sur la nouvelle principale","subtitle":"Une phrase courte qui présente les autres enjeux de la journée.","introduction":"Prise d’antenne courte avec la date et un sommaire oral.","sections":[{"sourceIndex":1,"headline":"Bandeau factuel pour ce sujet","summary":"Trois à cinq phrases qui poursuivent le bulletin avec une transition naturelle."}],"closing":"Conclusion courte qui ferme le bulletin."}
 
 SUJETS SÉLECTIONNÉS :
 ${source}`;
@@ -167,6 +176,7 @@ const digestSchema = z.object({
     .array(
       z.object({
         sourceIndex: z.number().int().positive(),
+        headline: z.string().trim().min(5).max(100).optional(),
         summary: z.string().trim().min(35).max(1_200),
       }),
     )

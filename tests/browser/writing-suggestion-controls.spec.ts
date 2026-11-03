@@ -156,6 +156,122 @@ test("all types off pauses requests and the menu fits on mobile", async ({
   await expect.poll(() => requests).toBe(0);
 });
 
+test("editor suggestion controls stay centered, animate and fit light, dark and reduced-motion layouts", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("frenchprep:sidebar-hidden", "true"),
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/text-analysis");
+  const tools = page.getByRole("group", {
+    name: "Aides à l’écriture",
+    exact: true,
+  });
+  const trigger = tools.getByRole("button", {
+    name: "Types de suggestions",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Types de suggestions pour cet éditeur",
+    exact: true,
+  });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(trigger).toBeEnabled();
+    const toggle = tools.getByRole("button", {
+      name: /(?:Activer|Désactiver) les suggestions/,
+      exact: false,
+    });
+    await toggle.hover();
+    await expect(toggle).toHaveCSS("border-radius", "50%");
+    await trigger.focus();
+    await expect(trigger).toHaveCSS("border-radius", "50%");
+    await tools.screenshot({
+      path: `.tmp-ui/suggestion-toolbar-${width}.png`,
+      animations: "disabled",
+    });
+    const aligned = await tools.evaluate((group) => {
+      const capsule = group.getBoundingClientRect();
+      return [...group.querySelectorAll("button")].every((button) => {
+        const box = button.getBoundingClientRect(),
+          icon = button.querySelector("svg")!.getBoundingClientRect();
+        return (
+          box.left >= capsule.left &&
+          box.right <= capsule.right &&
+          box.top >= capsule.top &&
+          box.bottom <= capsule.bottom &&
+          Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2)) <
+            1 &&
+          Math.abs(icon.top + icon.height / 2 - (box.top + box.height / 2)) < 1
+        );
+      });
+    });
+    expect(aligned).toBe(true);
+    const animated = await trigger.evaluate(async (button) => {
+      (button as HTMLButtonElement).click();
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      return document
+        .getElementById(button.getAttribute("aria-controls")!)!
+        .getAnimations()
+        .some((animation) => animation.playState === "running");
+    });
+    expect(animated).toBe(true);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toBeFocused();
+    const word = dialog.getByRole("switch", { name: "Mots", exact: true });
+    const thumb = word.locator("span").last();
+    const before = await thumb.boundingBox();
+    const wasChecked = await word.isChecked();
+    await word.click();
+    await expect(word).toHaveAttribute("aria-checked", String(!wasChecked));
+    await expect
+      .poll(
+        async () =>
+          ((await thumb.boundingBox())!.x - before!.x) * (wasChecked ? -1 : 1),
+      )
+      .toBeGreaterThan(10);
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `.tmp-ui/suggestion-options-${width}.png`,
+      fullPage: true,
+      animations: "disabled",
+    });
+    await dialog.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+  await trigger.click();
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  await page.screenshot({
+    path: ".tmp-ui/suggestion-options-dark.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.getByRole("heading", { name: "Du sens aux nuances." }).click();
+  await expect(dialog).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  expect(
+    await dialog.evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
+  await dialog.press("Escape");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    document.documentElement.dataset.reducedMotion = "true";
+  });
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  expect(
+    await dialog.evaluate((element) => element.getAnimations().length),
+  ).toBe(0);
+});
+
 test("learning panels use full-surface controls, preserve preferences and fit small screens", async ({
   page,
 }) => {

@@ -61,7 +61,7 @@ function questionText(question: Record<string, unknown>) {
 export function vocabularyDayHistory(words: string[], practiced: PracticedExercise[]) {
   const history = new Map(words.map((word) => [word, { steps: new Set<string>(), mistakes: 0 }]));
   for (const { exercise, verdicts } of practiced) {
-    if (exercise.format === "writing") continue;
+    if (exercise.format === "writing" || exercise.format === "speaking") continue;
     const hasStory = exercise.format === "interactive" && !!exercise.story;
     for (const question of exercise.questions) {
       const text = questionText(question as unknown as Record<string, unknown>);

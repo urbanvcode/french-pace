@@ -875,6 +875,266 @@
 .evaluation {
   padding: 28px;
 }
+
+/* The free-writing report belongs to the neutral text studio. */
+.freeEvaluation {
+  padding: 28px;
+  color: var(--ink);
+}
+.freeEvaluation .resultHeader {
+  align-items: flex-start;
+}
+.freeEvaluation .eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+.freeEvaluation .resultHeader h2 {
+  margin-top: 8px;
+  font-size: clamp(25px, 2.5vw, 34px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.freeEvaluation .resultHeader p {
+  font-size: 12px;
+}
+.freeEvaluation .total {
+  min-width: 130px;
+  max-width: 190px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.freeEvaluation .total strong {
+  font-weight: 500;
+  font-size: 38px;
+}
+.freeEvaluation .total > span,
+.freeEvaluation .total small {
+  color: var(--muted);
+}
+.freeEvaluation .total small {
+  font-size: 10px;
+}
+.freeEvaluation .diagnosis {
+  font-size: 14px;
+  line-height: 1.85;
+}
+.freeEvaluation .scores {
+  gap: 0;
+  margin: 24px 0 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.freeEvaluation .scores > div,
+.freeEvaluation .scores > details {
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  padding: 18px 20px;
+  background: transparent;
+}
+.freeEvaluation .scores > :last-child {
+  border-right: 0;
+}
+.freeEvaluation .scores span {
+  min-height: 0;
+  margin-bottom: 14px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.freeEvaluation .scores strong {
+  font-weight: 500;
+  font-size: 25px;
+}
+.freeEvaluation .scores > div > small {
+  display: none;
+}
+.freeEvaluation > .tabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 7px;
+  padding: 0;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+}
+.freeEvaluation > .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.freeEvaluation > .tabs button[aria-selected="true"] {
+  background: #303035;
+  color: #fff;
+  box-shadow: none;
+}
+.freeEvaluation .reviewBody[data-view="review"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.freeEvaluation .reviewBody[data-view="review"] > section {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+}
+.freeEvaluation .reviewBody[data-view="review"] > section:first-child {
+  grid-column: 1 / -1;
+  background: var(--bg);
+}
+.freeEvaluation .reviewBody[data-view="review"] > .corrections {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+.freeEvaluation .reviewBody h3 {
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.freeEvaluation .reviewBody p {
+  font-size: 13px;
+  line-height: 1.85;
+}
+.freeEvaluation .annotatedText {
+  background: var(--bg);
+  border: 0;
+  font-size: 15px;
+}
+.freeEvaluation .annotation {
+  display: inline;
+  padding: 2px 3px;
+  border: 0;
+  border-bottom: 2px solid #c69945;
+  border-radius: 3px;
+  background: color-mix(in srgb, #e3b44f 14%, var(--paper));
+  color: var(--ink);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+}
+.freeEvaluation .annotation.optional {
+  border-bottom: 2px dotted var(--muted);
+  background: var(--soft);
+}
+.freeEvaluation .corrections article {
+  padding: 15px;
+  border-radius: 11px;
+  background: var(--bg);
+}
+.freeEvaluation .correctionTitle strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.freeEvaluation .beforeAfter {
+  font-size: 14px;
+  gap: 9px;
+}
+.freeEvaluation .beforeAfter ins {
+  color: var(--ink);
+}
+.freeEvaluation .textButton {
+  font-size: 11px;
+}
+.freeEvaluation .priorities {
+  background: var(--bg) !important;
+}
+.freeEvaluation .primary {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+:global(html[data-theme="dark"]) .freeEvaluation .primary {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--paper) !important;
+}
+:global(html[data-theme="dark"]) .freeEvaluation > .tabs button {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--muted) !important;
+}
+:global(html[data-theme="dark"])
+  .freeEvaluation
+  > .tabs
+  button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper)) !important;
+  color: var(--ink) !important;
+}
+@media (max-width: 900px) {
+  .freeEvaluation .reviewBody[data-view="review"] {
+    grid-template-columns: 1fr;
+  }
+  .freeEvaluation .reviewBody[data-view="review"] > .corrections {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+@media (max-width: 600px) {
+  .freeEvaluation {
+    padding: 20px 16px;
+  }
+  .freeEvaluation .resultHeader {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .freeEvaluation .total {
+    width: 100%;
+    max-width: none;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 16px;
+  }
+  .freeEvaluation .total small {
+    width: auto;
+    margin: 0 0 0 auto;
+  }
+  .freeEvaluation .scores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .freeEvaluation .scores > div {
+    padding: 14px 10px;
+  }
+  .freeEvaluation .scores span {
+    font-size: 10px;
+    margin-bottom: 9px;
+  }
+  .freeEvaluation .scores strong {
+    font-size: 23px;
+  }
+  .freeEvaluation > .tabs {
+    width: 100%;
+  }
+  .freeEvaluation > .tabs button {
+    flex: 1;
+    padding: 9px 6px;
+    gap: 5px;
+    font-size: 10px;
+  }
+  .freeEvaluation > .tabs svg {
+    display: none;
+  }
+  .freeEvaluation .reviewBody[data-view="review"] > section {
+    padding: 16px;
+  }
+}
 .resultHeader {
   display: flex;
   justify-content: space-between;
@@ -2201,4 +2461,9 @@
 .annotation:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
+}
+.freeEvaluation .primary,
+.freeEvaluation .secondary,
+.freeEvaluation .textButton {
+  border-radius: 999px;
 }

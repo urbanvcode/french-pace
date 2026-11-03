@@ -15,12 +15,14 @@ export default function ListeningAvatar({
   small = false,
   emotion = "neutral",
   speaking = false,
+  outfit = "casual",
 }: {
   seed: string;
   gender: "female" | "male";
   small?: boolean;
   emotion?: ListeningEmotion;
   speaking?: boolean;
+  outfit?: "casual" | "presenter";
 }) {
   const hash = appearanceHash(seed);
   const pick = (salt: number, count: number) =>
@@ -44,9 +46,10 @@ export default function ListeningAvatar({
     "#8d929d",
   ][pick(29, 7)];
   const shape = pick(47, 3);
-  const hairStyle = gender === "female"
-    ? [1, 3, 5, 6, 7, 8][pick(83, 6)]
-    : [0, 2, 4][pick(83, 3)];
+  const hairStyle =
+    gender === "female"
+      ? [1, 3, 5, 6, 7, 8][pick(83, 6)]
+      : [0, 2, 4][pick(83, 3)];
   const glasses = pick(53, 4) === 0;
   const freckles = pick(71, 4) === 0;
   const beard = gender === "male" && pick(91, 5) === 0;
@@ -64,6 +67,7 @@ export default function ListeningAvatar({
   return (
     <svg
       viewBox="0 0 100 100"
+      preserveAspectRatio={outfit === "presenter" ? "xMidYMax meet" : undefined}
       aria-hidden="true"
       data-speaker-gender={gender}
       data-appearance={hash}
@@ -77,7 +81,9 @@ export default function ListeningAvatar({
       }
     >
       <circle cx="50" cy="50" r="48" fill="currentColor" opacity=".1" />
-      {[1, 6, 7, 8].includes(hairStyle) && <path d="M26 40h48v33H26z" fill={hair} />}
+      {[1, 6, 7, 8].includes(hairStyle) && (
+        <path d="M26 40h48v33H26z" fill={hair} />
+      )}
       {hairStyle === 5 && <circle cx="55" cy="13" r="12" fill={hair} />}
       <path
         d="M19 95c1-23 13-34 31-34s30 11 31 34"
@@ -85,7 +91,22 @@ export default function ListeningAvatar({
         opacity=".85"
       />
       <path d="M43 58h14v10c-4 5-10 5-14 0z" fill={skin} />
-      {pick(107, 3) === 0 ? (
+      {outfit === "presenter" ? (
+        <>
+          <path d="m37 65 13 6 13-6-5 30H42z" fill="#eeeef4" />
+          <path d="m37 65 9 30H28l-4-12zm26 0 13 18-4 12H54z" fill="#34394e" />
+          <path
+            d="m37 65-4 13 9 2-4 5 8 10m17-30 4 13-9 2 4 5-8 10"
+            fill="none"
+            stroke="#6f7590"
+            strokeWidth="1"
+          />
+          {gender === "male" && (
+            <path d="m47 73 3-2 3 2-2 5 3 17h-8l3-17z" fill="#8d82b5" />
+          )}
+          <circle cx="63" cy="79" r="1.4" fill="#bac0d0" />
+        </>
+      ) : pick(107, 3) === 0 ? (
         <>
           <path d="m37 65 13 9 13-9-5 15-8-6-8 6z" fill="#fff" opacity=".85" />
           <path d="M50 75v20" stroke="#fff" opacity=".35" strokeWidth="2" />

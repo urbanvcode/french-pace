@@ -39,11 +39,45 @@ export function validateStudioExamples(
   const examples = studioExamplesSchema.parse(value),
     ids = new Set(lesson.concepts.map((c) => c.id));
   for (const example of examples) {
-    example.sentence = normalizeStudioAnnotations(example.sentence);
     example.breakdown = example.breakdown.map((part) => ({
       ...part,
-      ...studioSourceSpan(example.sentence, part),
+      ...studioSourceSpan(example.sentence, part, part.role),
     }));
+    const annotations = example.sentence.annotations.map((annotation) => {
+      const auxiliary = example.breakdown.find(
+        (part) =>
+          /auxiliaire/iu.test(part.role) &&
+          (!part.conceptId || part.conceptId === annotation.conceptId) &&
+          part.text.trim().toLocaleLowerCase("fr") ===
+            annotation.text.trim().toLocaleLowerCase("fr"),
+      );
+      if (!auxiliary) return annotation;
+      const range = annotationRange(example.sentence, {
+        text: auxiliary.text,
+        occurrence: auxiliary.occurrence,
+        conceptId: annotation.conceptId,
+      });
+      const start = range
+        ? example.sentence.text.indexOf(annotation.text, range.start)
+        : -1;
+      if (
+        !range ||
+        start < range.start ||
+        start + annotation.text.length > range.end
+      )
+        return annotation;
+      let occurrence = 0;
+      let cursor = example.sentence.text.indexOf(annotation.text);
+      while (cursor >= 0 && cursor < start) {
+        occurrence++;
+        cursor = example.sentence.text.indexOf(annotation.text, cursor + 1);
+      }
+      return { ...annotation, occurrence };
+    });
+    example.sentence = normalizeStudioAnnotations({
+      ...example.sentence,
+      annotations,
+    });
     // A fragment is explained once: a repeated span keeps its first role.
     const seen = new Set<string>();
     example.breakdown = example.breakdown.filter((part) => {

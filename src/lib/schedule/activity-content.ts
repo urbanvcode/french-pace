@@ -9,8 +9,12 @@ import { quizQualityGuidance } from "@/lib/quiz-quality";
 import { listeningExerciseSchema, listeningGenerationPrompt, validateListeningExercise } from "./listening-content";
 import { activityWritingTask, writingTaskSpec } from "./writing-task";
 
+import { modelOptionIndex, speakingExerciseSchema, speakingGenerationPrompt, validateSpeakingExercise } from "./speaking-content";
+import { speakingFormatReminder } from "./speaking-task";
+
 export const activityExerciseSchema = z.discriminatedUnion("format", [
   listeningExerciseSchema,
+  speakingExerciseSchema,
   z.object({
     format: z.literal("writing"),
     title: z.string().min(3).max(180),
@@ -96,7 +100,7 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
  * position. Rotation keeps sequence options in cyclic order; options that
  * point at other options ("A et B", "toutes les réponses") stay put. */
 export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: string): ActivityExercise {
-  if (exercise.format === "writing") return exercise;
+  if (exercise.format === "writing" || exercise.format === "speaking") return exercise;
   let offset = 0;
   for (const character of attemptId) offset = (offset * 31 + character.charCodeAt(0)) >>> 0;
   let choiceNumber = 0;
@@ -148,7 +152,9 @@ export function compactRecentExercise(exercise: ActivityExercise) {
               ? { story: `${exercise.story.title || ""} ${cut(exercise.story.text, 320)}`.trim() }
               : {}),
           }),
-    ...(exercise.format === "writing"
+    ...(exercise.format === "speaking"
+      ? { situation: exercise.situation, turns: exercise.turns.map(turn => ({ moment: turn.intent, reply: turn.options[modelOptionIndex(turn)].french })) }
+      : exercise.format === "writing"
       ? {}
       : {
           questions: exercise.questions.map((question) =>
@@ -170,9 +176,9 @@ export function activityExerciseSignature(exercise: ActivityExercise) {
     format: exercise.format,
     instructions: exercise.instructions,
     passages: exercise.format === "reading" ? exercise.passages : undefined,
-    turns: exercise.format === "listening" ? exercise.turns : undefined,
+    turns: exercise.format === "listening" || exercise.format === "speaking" ? exercise.turns : undefined,
     questions:
-      exercise.format !== "writing"
+      exercise.format !== "writing" && exercise.format !== "speaking"
         ? exercise.questions.map((q) => ({
             question: q.question,
             options: q.options,
@@ -227,6 +233,7 @@ export function activityGenerationPrompt(
   recent: unknown[],
   requestId: string,
 ) {
+  if (activity.skill === "speaking") return `${speakingGenerationPrompt(activity, recent, requestId)}\n\n${activityEditorialGuidance}\n\n${speakingFormatReminder(activity)}`;
   if (activity.skill === "writing")
     return `${writingTaskGenerationPrompt(activity, recent, requestId)}
 
@@ -314,7 +321,7 @@ export function validateActivityExercise(
             : item;
         }),
       };
-    } else if (record.format !== "writing" && record.format !== "interactive" && record.format !== "reading" && record.format !== "listening") {
+    } else if (record.format !== "writing" && record.format !== "interactive" && record.format !== "reading" && record.format !== "listening" && record.format !== "speaking") {
       if (Array.isArray(record.questions) && record.suggestedWords === undefined)
         candidate = { ...record, format: "interactive" };
       else if (typeof record.suggestedWords === "number" && record.questions === undefined)
@@ -324,6 +331,7 @@ export function validateActivityExercise(
   candidate = normalizeClickableQuestions(candidate);
   const exercise = activityExerciseSchema.parse(candidate);
   if (exercise.format === "listening") validateListeningExercise(exercise);
+  if (exercise.format === "speaking") return validateSpeakingExercise(exercise);
   if (exercise.format !== "writing") {
     if (exercise.format === "reading" && exercise.questions.some((q) =>
       !["choice", "typed_gap"].includes(q.practiceFormat || ""),

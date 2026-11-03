@@ -170,6 +170,7 @@ const TENSE_NAMES = /(?<!\p{L})(?:présent|imparfait|futur|conditionnel|passé c
 /** The French sentences an exercise shows or makes the learner build. */
 export function exerciseSentences(exercise: ActivityExercise): string[] {
   if (exercise.format === "writing") return [];
+  if (exercise.format === "speaking") return exercise.turns.flatMap(turn => [turn.partnerFrench || "", ...turn.options.map(option => option.french)]).filter(Boolean);
   const out: string[] = [];
   if (exercise.format === "interactive" && exercise.story) out.push(...splitSentences(exercise.story.text));
   for (const question of exercise.questions) {

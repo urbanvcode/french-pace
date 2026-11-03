@@ -1522,7 +1522,7 @@ html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
   inset: -12%;
   width: 124%;
   height: 124%;
-  filter: blur(26px) saturate(1.45);
+  filter: blur(26px) saturate(1.25);
   -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
   mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
 }
@@ -1532,17 +1532,17 @@ html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #ffffff33, #ffffff00 40%),
-    color-mix(in srgb, var(--paper) 20%, transparent);
+    linear-gradient(180deg, #ffffff4d, #ffffff0d 48%),
+    color-mix(in srgb, var(--paper) 30%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.1);
   backdrop-filter: blur(22px) saturate(1.1);
 }
 /* Muted header text sits over colour; give it more weight than on paper. */
 html body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 62%, #fff);
+  --muted: color-mix(in srgb, var(--ink) 84%, #fff);
 }
 html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 78%, #000);
+  --muted: color-mix(in srgb, var(--ink) 88%, #000);
 }
 html[data-theme="dark"] .word-card-aura-field {
   opacity: 0.8;

@@ -34,6 +34,7 @@ import {
   Plus,
   Headphones,
   PenLine,
+  Mic,
 } from "lucide-react";
 import { ErrorMessage } from "@/components/ui";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -94,6 +95,7 @@ const competencies = [
   { id: "vocabulary", label: "Vocabulaire", icon: Languages },
   { id: "reading", label: "Lecture", icon: BookOpenText },
   { id: "writing", label: "Écriture", icon: PenLine },
+  { id: "speaking", label: "Expression orale", icon: Mic },
   { id: "listening", label: "Écoute", icon: Headphones },
 ];
 
@@ -623,7 +625,7 @@ export default function ActivityCollection({
               <span className={s.selectionDot} />
               {ranges.find((r) => r.id === range)?.label}
               {skill !== "all" &&
-                ` · ${skill === "grammar" ? "Grammaire" : skill === "listening" ? "Écoute" : skill === "reading" ? "Lecture" : skill === "writing" ? "Écriture" : "Vocabulaire"}`}
+                ` · ${skill === "speaking" ? "Expression orale" : skill === "grammar" ? "Grammaire" : skill === "listening" ? "Écoute" : skill === "reading" ? "Lecture" : skill === "writing" ? "Écriture" : "Vocabulaire"}`}
             </span>
             <span role="status">
               {filtered.length} / {tasks.length} activités ·{" "}
@@ -640,6 +642,8 @@ export default function ActivityCollection({
                   Icon =
                     a.skill === "grammar"
                       ? SpellCheck
+                      : a.skill === "speaking"
+                        ? Mic
                       : a.skill === "listening"
                         ? Headphones
                         : a.skill === "reading"
@@ -678,6 +682,8 @@ export default function ActivityCollection({
                         <span>
                           {a.skill === "grammar"
                             ? "Grammaire"
+                            : a.skill === "speaking"
+                              ? "Expression orale"
                             : a.skill === "listening"
                               ? "Écoute"
                               : a.skill === "reading"
@@ -812,7 +818,9 @@ export default function ActivityCollection({
                       Icon =
                         a.skill === "grammar"
                           ? SpellCheck
-                          : a.skill === "listening"
+                          : a.skill === "speaking"
+                            ? Mic
+                            : a.skill === "listening"
                             ? Headphones
                             : a.skill === "reading"
                               ? BookOpenText
@@ -861,6 +869,8 @@ export default function ActivityCollection({
                             <Icon size={16} />
                             {a.skill === "grammar"
                               ? "Grammaire"
+                              : a.skill === "speaking"
+                                ? "Expression orale"
                               : a.skill === "listening"
                                 ? "Écoute"
                                 : a.skill === "reading"

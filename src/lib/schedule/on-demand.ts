@@ -8,6 +8,7 @@ import {
   listeningObjectivesByPresentation,
   listeningPresentationLabels,
 } from "./listening-content";
+import { speakingTaskCatalog, speakingTaskSpec } from "./speaking-task";
 import { writingTaskCatalog, writingTaskSpec } from "./writing-task";
 
 export const onDemandSchema = z
@@ -21,8 +22,8 @@ export const onDemandSchema = z
         return false;
       }
     }, "Date invalide"),
-    skill: z.enum(["grammar", "vocabulary", "reading", "listening", "writing"]),
-    format: z.enum(["interactive", "writing", "reading", "listening"]),
+    skill: z.enum(["grammar", "vocabulary", "reading", "listening", "writing", "speaking"]),
+    format: z.enum(["interactive", "writing", "reading", "listening", "speaking"]),
     listeningPresentation: z.enum(listeningPresentations).default("dialogue"),
     listeningType: z.enum(listeningTypes).default("details"),
     listeningObjectives: z
@@ -38,10 +39,13 @@ export const onDemandSchema = z
     level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
     topic: z.string().trim().max(250).default(""),
     readingPassageCount: z.union([z.literal(1), z.literal(2)]).default(2),
+    speakingExam: z.enum(["tcf", "tef", "general"]).default("tcf"),
+    speakingTask: z.string().trim().max(30).default("task1"),
     writingExam: z.enum(["tcf", "tef", "general"]).default("tcf"),
     writingTask: z.string().trim().max(30).default("task1"),
     minutes: z.number().int().min(5).max(60),
   })
+  .refine(value => (value.skill === "speaking") === (value.format === "speaking") && (value.skill !== "speaking" || speakingTaskCatalog[value.speakingExam].tasks.some(task => task.id === value.speakingTask)), { message: "Choisissez une tâche orale de ce parcours et le format speaking.", path: ["speakingTask"] })
   .refine(
     (value) => (value.skill === "listening") === (value.format === "listening"),
     {
@@ -113,9 +117,10 @@ export function onDemandActivity(
     input.skill === "writing"
       ? writingTaskSpec({ exam: input.writingExam, task: input.writingTask })
       : null;
+  const speaking = input.skill === "speaking" ? speakingTaskSpec({ exam: input.speakingExam, task: input.speakingTask }) : null;
   const primary =
     objectives.find((objective) => objective !== "dictation") || "dictation";
-  const type =
+  const type = speaking ? `${speaking.examLabel} · ${speaking.label}` :
     input.format === "listening"
       ? monologue
         ? listeningPresentationLabels[input.listeningPresentation]
@@ -151,8 +156,9 @@ export function onDemandActivity(
     ...(input.skill === "reading"
       ? { readingPassageCount: input.readingPassageCount }
       : {}),
+    ...(speaking ? { speakingTask: { exam: speaking.exam, task: speaking.id } } : {}),
     ...(writing ? { writingTask: { exam: writing.exam, task: writing.id } } : {}),
-    objective: writing
+    objective: speaking ? `Préparer vos réponses pour ${speaking.examLabel}, ${speaking.label.toLowerCase()}, puis pratiquer à voix haute.` : writing
       ? `Réaliser une production écrite au format ${writing.examLabel}, ${writing.label.toLowerCase()}.`
       : input.skill === "listening"
       ? "Comprendre un document sonore et repérer les informations utiles."
@@ -161,9 +167,9 @@ export function onDemandActivity(
         : input.skill === "grammar"
           ? "Reconnaître et employer la notion grammaticale en contexte."
           : "Comprendre et réutiliser le vocabulaire en contexte.",
-    guidance: `Pratiquez « ${topic} » au niveau ${input.level}. ${type}, adapté à ${input.minutes} minutes.${input.skill === "listening" ? ` Objectifs : ${objectives.map((objective) => listeningTypeLabels[objective]).join(" ; ")}.` : ""}${writing ? ` ${writing.genre}` : ""}`,
+    guidance: `Pratiquez « ${topic} » au niveau ${input.level}. ${type}, adapté à ${input.minutes} minutes.${input.skill === "listening" ? ` Objectifs : ${objectives.map((objective) => listeningTypeLabels[objective]).join(" ; ")}.` : ""}${writing ? ` ${writing.genre}` : ""}${speaking ? ` ${speaking.genre}` : ""}`,
     focusItems: [topic],
-    steps: writing
+    steps: speaking ? ["Choisissez les réponses et reconstruisez les phrases.", "Écoutez et répétez à voix haute avec le script.", "Simulez la tâche et cochez votre auto-vérification."] : writing
       ? [
           writing.documents
             ? "Lisez la consigne puis chaque document."

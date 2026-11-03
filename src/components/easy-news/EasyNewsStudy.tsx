@@ -3,6 +3,8 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 import Link from "next/link";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import s from "./EasyNews.module.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -26,7 +28,7 @@ import {
 } from "lucide-react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { EasyNewsCategory } from "@/components/easy-news/EasyNewsCategory";
-import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import {
   getKaraokeProgress,
@@ -508,7 +510,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
     complete = false,
   ) {
     try {
-      const result = await post<{ quizScore?: number; quizTotal?: number }>(
+      const result = await patch<{ quizScore?: number; quizTotal?: number }>(
         `/api/easy-news/${encodeURIComponent(story.id)}/progress`,
         {
           completed: complete,
@@ -683,72 +685,75 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
     },
   ];
 
-  return formatQuotedNodes((
-    <div className="easy-news-study-page">
+  return formatQuotedNodes(
+    <div className={`${s.studio} ${s.reader} easy-news-study-page`}>
       <Link href="/easy-news" className="easy-news-back">
         <ArrowLeft size={15} /> Toutes les actualités
       </Link>
-      <header className="easy-news-story-heading">
-        <div className="easy-news-story-meta">
-          <EasyNewsCategory category={story.category} />
-          <span>{story.sourceName}</span>
-          <span>{dateLabel(story.publishedAt)}</span>
-        </div>
-        <h1>{story.title}</h1>
-        <a
-          className="source-link"
-          href={story.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Lire la source originale <ExternalLink size={14} />
-        </a>
-      </header>
+      <div className={s.readerIntro}>
+        <header className="easy-news-story-heading">
+          <div className="easy-news-story-meta">
+            <EasyNewsCategory category={story.category} />
+            <span>{story.sourceName}</span>
+            <span>{dateLabel(story.publishedAt)}</span>
+          </div>
+          <h1>
+            <InteractiveFrench text={story.title} />
+          </h1>
+          <a
+            className="source-link"
+            href={story.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lire la source originale <ExternalLink size={14} />
+          </a>
+        </header>
 
+        {(imageUrl || videoUrl) && (
+          <section
+            className="easy-news-media panel"
+            aria-label="Médias de la source"
+          >
+            {imageUrl && (
+              <figure>
+                <img
+                  src={imageUrl}
+                  alt={`Image de l’article : ${story.title}`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>Image publiée par {story.sourceName}</figcaption>
+              </figure>
+            )}
+            {videoUrl && (
+              <figure>
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={imageUrl || undefined}
+                >
+                  <source src={videoUrl} />
+                  Votre navigateur ne prend pas en charge la vidéo.
+                </video>
+                <figcaption>Vidéo publiée par {story.sourceName}</figcaption>
+              </figure>
+            )}
+          </section>
+        )}
+      </div>
       {sourceWarning && (
         <div className="easy-news-notice" role="status">
           <span>{sourceWarning}</span>
-          <button
+          <ControlButton
             type="button"
             onClick={() => void loadSource()}
             disabled={loadingSource}
           >
             {loadingSource ? "Chargement…" : "Réessayer"}
-          </button>
+          </ControlButton>
         </div>
-      )}
-
-      {(imageUrl || videoUrl) && (
-        <section
-          className="easy-news-media panel"
-          aria-label="Médias de la source"
-        >
-          {imageUrl && (
-            <figure>
-              <img
-                src={imageUrl}
-                alt={`Image de l’article : ${story.title}`}
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption>Image publiée par {story.sourceName}</figcaption>
-            </figure>
-          )}
-          {videoUrl && (
-            <figure>
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                poster={imageUrl || undefined}
-              >
-                <source src={videoUrl} />
-                Votre navigateur ne prend pas en charge la vidéo.
-              </video>
-              <figcaption>Vidéo publiée par {story.sourceName}</figcaption>
-            </figure>
-          )}
-        </section>
       )}
 
       <div className="easy-news-study-grid">
@@ -775,90 +780,96 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               </p>
             </div>
             <div className="easy-news-reader-actions">
-              {audioUrl && (
-                <>
-                  <audio
-                    ref={publisherAudioRef}
-                    src={audioUrl}
-                    preload="none"
-                    onEnded={() => setPlayingPublisherAudio(false)}
-                  />
-                  <button
-                    type="button"
-                    className="easy-news-tts-button app-tooltip-trigger"
-                    data-tooltip={
-                      playingPublisherAudio
-                        ? "Arrêter l’audio original"
-                        : "Écouter l’audio original"
-                    }
-                    aria-label={
-                      playingPublisherAudio
-                        ? "Arrêter l’audio original"
-                        : "Écouter l’audio original"
-                    }
-                    aria-pressed={playingPublisherAudio}
-                    onClick={togglePublisherAudio}
-                  >
-                    <Headphones size={17} />
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                className={`easy-news-tts-button app-tooltip-trigger${readerAudioMode === readerMode ? " active" : ""}`}
-                data-tooltip={
-                  readerAudioMode === readerMode
-                    ? readerAudioPaused
-                      ? "Reprendre la lecture"
-                      : "Mettre en pause"
-                    : readerMode === "easy"
-                      ? "Écouter l’article en français facile"
-                      : "Écouter le texte original"
-                }
-                aria-label={
-                  readerAudioMode === readerMode
-                    ? readerAudioPaused
-                      ? "Reprendre la lecture de cette version"
-                      : "Mettre en pause la lecture de cette version"
-                    : readerMode === "easy"
-                      ? "Écouter l’article en français facile"
-                      : "Écouter le texte original"
-                }
-                aria-pressed={readerAudioMode === readerMode}
-                disabled={
-                  readerMode === "easy"
-                    ? !explanation.trim()
-                    : !sourceReady || !sourceText.trim()
-                }
-                onClick={() =>
-                  void listen(
-                    readerMode === "easy" ? explanation : sourceText,
-                    readerMode,
-                  )
-                }
-              >
-                {readerAudioMode === readerMode && !readerAudioPaused ? (
-                  <Pause size={17} fill="currentColor" />
-                ) : readerAudioMode === readerMode && readerAudioPaused ? (
-                  <Play size={17} fill="currentColor" />
-                ) : (
-                  <Volume2 size={17} />
+              <ControlGroup aria-label="Audio de l’article">
+                {audioUrl && (
+                  <>
+                    <audio
+                      ref={publisherAudioRef}
+                      src={audioUrl}
+                      preload="none"
+                      onEnded={() => setPlayingPublisherAudio(false)}
+                    />
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
+                        playingPublisherAudio
+                          ? "Arrêter l’audio original"
+                          : "Écouter l’audio original"
+                      }
+                      type="button"
+                      className="easy-news-tts-button app-tooltip-trigger"
+
+                      aria-label={
+                        playingPublisherAudio
+                          ? "Arrêter l’audio original"
+                          : "Écouter l’audio original"
+                      }
+                      aria-pressed={playingPublisherAudio}
+                      onClick={togglePublisherAudio}
+                    >
+                      <Headphones size={17} />
+                    </ControlButton>
+                  </>
                 )}
-              </button>
+                <ControlButton
+                  variant="icon"
+                  tooltip={
+                    readerAudioMode === readerMode
+                      ? readerAudioPaused
+                        ? "Reprendre la lecture de cette version"
+                        : "Mettre en pause la lecture de cette version"
+                      : readerMode === "easy"
+                        ? "Écouter l’article en français facile"
+                        : "Écouter le texte original"
+                  }
+                  type="button"
+                  className={`easy-news-tts-button app-tooltip-trigger${readerAudioMode === readerMode ? " active" : ""}`}
+
+                  aria-label={
+                    readerAudioMode === readerMode
+                      ? readerAudioPaused
+                        ? "Reprendre la lecture de cette version"
+                        : "Mettre en pause la lecture de cette version"
+                      : readerMode === "easy"
+                        ? "Écouter l’article en français facile"
+                        : "Écouter le texte original"
+                  }
+                  aria-pressed={readerAudioMode === readerMode}
+                  disabled={
+                    readerMode === "easy"
+                      ? !explanation.trim()
+                      : !sourceReady || !sourceText.trim()
+                  }
+                  onClick={() =>
+                    void listen(
+                      readerMode === "easy" ? explanation : sourceText,
+                      readerMode,
+                    )
+                  }
+                >
+                  {readerAudioMode === readerMode && !readerAudioPaused ? (
+                    <Pause size={17} fill="currentColor" />
+                  ) : readerAudioMode === readerMode && readerAudioPaused ? (
+                    <Play size={17} fill="currentColor" />
+                  ) : (
+                    <Volume2 size={17} />
+                  )}
+                </ControlButton>
+              </ControlGroup>
               <div
                 className="easy-news-reader-tabs"
                 role="group"
                 aria-label="Version de l’article"
               >
-                <button
+                <ControlButton
                   type="button"
                   aria-pressed={readerMode === "easy"}
                   className={readerMode === "easy" ? "active" : ""}
                   onClick={() => selectReaderMode("easy")}
                 >
                   <Sparkles size={14} /> Français facile
-                </button>
-                <button
+                </ControlButton>
+                <ControlButton
                   type="button"
                   aria-pressed={readerMode === "source"}
                   disabled={loadingSource && !sourceReady}
@@ -866,7 +877,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   onClick={() => selectReaderMode("source")}
                 >
                   <FileText size={14} /> Original
-                </button>
+                </ControlButton>
               </div>
             </div>
           </div>
@@ -903,8 +914,9 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   setResponse={setManualExplanation}
                   placeholder="Collez ici l’article expliqué en plusieurs paragraphes…"
                 />
-                <button
-                  className="button primary small"
+                <ControlButton
+                  variant="primary"
+
                   type="button"
                   disabled={loadingExplanation || !manualExplanation.trim()}
                   onClick={() => void requestExplanation(manualExplanation)}
@@ -912,7 +924,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   {loadingExplanation
                     ? "Validation…"
                     : "Enregistrer l’explication"}
-                </button>
+                </ControlButton>
               </div>
             ) : (
               <div className="easy-news-loading">
@@ -925,8 +937,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   <>
                     <Newspaper size={20} />
                     <span>L’explication complète sera affichée ici.</span>
-                    <button
-                      className="button small"
+                    <ControlButton
                       type="button"
                       disabled={!ready || !sourceReady}
                       onClick={() => {
@@ -935,7 +946,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       }}
                     >
                       <Sparkles size={14} /> Réessayer
-                    </button>
+                    </ControlButton>
                   </>
                 )}
               </div>
@@ -953,14 +964,16 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   key={`${index}-${paragraph.slice(0, 24)}`}
                 >
                   <span>{String(index + 1).padStart(2, "0")}</span>
-                  <InteractiveText
-                    text={paragraph}
-                    connectors={activeConnectorItems}
-                    highlightConnectors
-                    keyWords={activeKeywordItems}
-                    highlightKeyWords
-                    {...karaokePropsForParagraph(paragraphs, index, "source")}
-                  />
+                  <div>
+                    <InteractiveText
+                      text={paragraph}
+                      connectors={activeConnectorItems}
+                      highlightConnectors
+                      keyWords={activeKeywordItems}
+                      highlightKeyWords
+                      {...karaokePropsForParagraph(paragraphs, index, "source")}
+                    />
+                  </div>
                 </section>
               ))}
             </div>
@@ -976,8 +989,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
           {readerMode === "easy" && explanationError && (
             <div className="easy-news-explanation-error">
               <ErrorMessage message={explanationError} />
-              <button
-                className="button small"
+              <ControlButton
                 type="button"
                 disabled={loadingExplanation || !ready}
                 onClick={() => {
@@ -988,7 +1000,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 {loadingExplanation
                   ? "Nouvel essai…"
                   : "Réessayer l’explication"}
-              </button>
+              </ControlButton>
             </div>
           )}
           <div className="easy-news-source-credit">
@@ -1039,14 +1051,13 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               {analysisError && (
                 <div className="easy-news-analysis-error" role="alert">
                   <p>{analysisError}</p>
-                  <button
-                    className="button small"
+                  <ControlButton
                     type="button"
                     disabled={!ready || loadingAnalysis}
                     onClick={() => void prepareAnalysis()}
                   >
                     Réessayer
-                  </button>
+                  </ControlButton>
                 </div>
               )}
             </div>
@@ -1059,14 +1070,15 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 setResponse={setManualAnalysis}
                 placeholder="Collez le JSON complet avec les mots, verbes, grammaire, connecteurs, locutions et questions…"
               />
-              <button
-                className="button primary small"
+              <ControlButton
+                variant="primary"
+
                 type="button"
                 disabled={loadingAnalysis || !manualAnalysis.trim()}
                 onClick={() => void prepareAnalysis(manualAnalysis)}
               >
                 {loadingAnalysis ? "Validation…" : "Enregistrer l’analyse"}
-              </button>
+              </ControlButton>
             </div>
           )}
           {pack && (
@@ -1076,7 +1088,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 aria-label="Rubriques de l’analyse"
               >
                 {tabs.map(({ id, label, icon: Icon, count }) => (
-                  <button
+                  <ControlButton
                     key={id}
                     type="button"
                     aria-pressed={analysisTab === id}
@@ -1086,7 +1098,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                     <Icon size={13} />
                     <span>{label}</span>
                     <small>{count}</small>
-                  </button>
+                  </ControlButton>
                 ))}
               </nav>
               <div className="easy-news-analysis-content">
@@ -1122,7 +1134,13 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                               <InteractiveFrench text={item.context} />
                             </q>
                           </div>
-                          <button
+                          <ControlButton
+                            variant="icon"
+                            tooltip={
+                              savedNewsWords[item.french]
+                                ? `Fiche complète créée pour ${item.french}`
+                                : `Créer une fiche complète pour ${item.french}`
+                            }
                             type="button"
                             className="easy-news-add-word"
                             title={
@@ -1149,7 +1167,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                             ) : (
                               <Plus size={15} />
                             )}
-                          </button>
+                          </ControlButton>
                         </article>
                       ))
                     ) : (
@@ -1174,8 +1192,9 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       setResponse={setWordCardResponse}
                       placeholder="Collez le JSON complet de la fiche lexicale…"
                     />
-                    <button
-                      className="button primary small"
+                    <ControlButton
+                      variant="primary"
+
                       type="button"
                       disabled={
                         !pendingWordCard ||
@@ -1190,7 +1209,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       {savingWord && pendingWordCard?.french === savingWord
                         ? "Création de la fiche…"
                         : "Enregistrer la fiche complète"}
-                    </button>
+                    </ControlButton>
                   </section>
                 )}
                 {analysisTab === "verbs" && (
@@ -1295,7 +1314,9 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                             <InteractiveFrench text={item.explanation} />
                           </p>
                           <small>
-                            « <InteractiveFrench text={item.quote} /> »
+                            <strong>
+                              <InteractiveFrench text={item.quote} />
+                            </strong>
                           </small>
                         </article>
                       ))
@@ -1317,7 +1338,9 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                         <article key={item.phrase}>
                           <div className="easy-news-analysis-item-heading">
                             <b>
-                              « <InteractiveFrench text={item.phrase} /> »
+                              <strong>
+                                <InteractiveFrench text={item.phrase} />
+                              </strong>
                             </b>
                             <span className="easy-news-item-level">
                               {item.cefrLevel}
@@ -1369,7 +1392,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                             const selected =
                               answers[String(questionIndex)] === optionIndex;
                             return (
-                              <button
+                              <ControlButton
                                 type="button"
                                 key={`${optionIndex}-${option}`}
                                 className={`${selected ? "selected" : ""} ${answered && isCorrect ? "correct" : ""} ${selected && !isCorrect ? "incorrect" : ""}`}
@@ -1387,7 +1410,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                                   {String.fromCharCode(65 + optionIndex)}
                                 </span>
                                 {option}
-                              </button>
+                              </ControlButton>
                             );
                           })}
                         </div>
@@ -1401,18 +1424,20 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                             </b>{" "}
                             <InteractiveFrench text={question.explanation} />
                             <small>
-                              Preuve : «{" "}
-                              <InteractiveFrench
-                                text={question.evidenceQuote}
-                              />{" "}
-                              »
+                              Preuve :{" "}
+                              <strong>
+                                <InteractiveFrench
+                                  text={question.evidenceQuote}
+                                />
+                              </strong>
                             </small>
                           </p>
                         )}
                       </article>
                     ))}
-                    <button
-                      className="button primary small"
+                    <ControlButton
+                      variant="primary"
+
                       type="button"
                       onClick={() => {
                         if (
@@ -1438,7 +1463,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       ) : (
                         "Terminer"
                       )}
-                    </button>
+                    </ControlButton>
                   </section>
                 )}
               </div>
@@ -1452,6 +1477,6 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
           )}
         </aside>
       </div>
-    </div>
-  ));
+    </div>,
+  );
 }

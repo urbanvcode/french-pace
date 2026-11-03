@@ -1,47 +1,30 @@
 .toggle {
+  margin-left: 8px;
+  align-self: center;
+}
+/* Accent keys have legacy sizing; utility controls keep one circular hit area. */
+.toggle[role="group"] > button {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 8px;
-  flex-shrink: 0;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-}
-.options {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: min(360px, calc(100vw - 16px));
-  max-height: calc(100dvh - 16px);
-  overflow: auto;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 8px 30px #00000020;
-}
-.options .heading {
-  font-size: 12px;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  line-height: 1;
 }
-.options .heading button {
-  width: 28px;
-  height: 28px;
+.toggle > button svg {
+  display: block;
+  flex-shrink: 0;
 }
-.optionsNote {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 8px 0 12px;
-}
-.optionsList {
-  display: grid;
-  gap: 7px;
-  margin-bottom: 12px;
-}
-.optionsList button {
-  padding: 11px;
+.toggle > button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--ink);
 }
 .popup {
   position: fixed;

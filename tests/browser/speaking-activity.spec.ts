@@ -1,0 +1,760 @@
+import { test, expect, type Page } from "./fixtures";
+import { db } from "../../src/lib/db";
+import {
+  speakingActivity,
+  tcfSpeakingExercise,
+  tefSpeakingExercise,
+} from "../fixtures/speaking-activity";
+import {
+  checkedSpeakingProgress,
+  chosenOption,
+  emptySpeakingProgress,
+  mergeSpeakingProgress,
+  modelOptionIndex,
+  scoreSpeakingExercise,
+  type SpeakingProgress,
+} from "../../src/lib/schedule/speaking-content";
+
+const shots = ".tmp-ui/speaking-rebuild";
+
+async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
+  const wave = Buffer.alloc(3244);
+  wave.write("RIFF", 0);
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.write("WAVEfmt ", 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(16000, 24);
+  wave.writeUInt32LE(32000, 28);
+  wave.writeUInt16LE(2, 32);
+  wave.writeUInt16LE(16, 34);
+  wave.write("data", 36);
+  wave.writeUInt32LE(3200, 40);
+  let exercise = tcfSpeakingExercise;
+  let progress = emptySpeakingProgress(exercise),
+    revision = 0,
+    completed = false;
+  let created: Record<string, unknown> | null = null;
+  let saves = 0,
+    audioRequests = 0,
+    evaluations = 0;
+  // Mirrors the server: open moments hide fit, notes and the key phrase.
+  function view() {
+    return {
+      id: "oral-attempt",
+      requestId: "00000000-0000-4000-8000-000000000002",
+      scheduleId: "oral-plan",
+      activityId: speakingActivity.id,
+      activity: { ...speakingActivity, speakingTask: exercise.task },
+      status: completed ? "completed" : "in_progress",
+      provider: "gemini",
+      revision,
+      responses: {},
+      speakingProgress: progress,
+      exercise: {
+        ...exercise,
+        turns: exercise.turns.map((turn, index) => {
+          const answer = progress.turns[index];
+          if (completed || chosenOption(turn, answer) !== null) return turn;
+          const { keyPhrase, sayIt, ...rest } = turn;
+          void keyPhrase;
+          void sayIt;
+          return {
+            ...rest,
+            options: turn.options.map((option, position) =>
+              answer.tried.includes(position)
+                ? option
+                : { french: option.french, english: option.english },
+            ),
+          };
+        }),
+      },
+      feedback: completed ? scoreSpeakingExercise(exercise, progress) : null,
+      helpUsed: false,
+      error: null,
+      createdAt: "2026-11-02T12:00:00Z",
+      completedAt: null,
+      writingPrompt: null,
+      submissions: [],
+    };
+  }
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      this.dispatchEvent(new Event("play"));
+      const media = this;
+      setTimeout(() => media.dispatchEvent(new Event("ended")), 500);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      this.dispatchEvent(new Event("pause"));
+    };
+    HTMLMediaElement.prototype.load = function () {
+      this.dispatchEvent(new Event("loadedmetadata"));
+    };
+  });
+  await page.route("**/api/ai/queue", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [],
+        words: [],
+        settings: { paused: false, autoClose: false },
+      },
+    }),
+  );
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({ json: [{ id: "gemini", configured: true }] }),
+  );
+  await page.route("**/api/practice?**", (route) =>
+    route.fulfill({
+      json: { savedCount: 0, dueCount: 0, active: null, history: { total: 0 } },
+    }),
+  );
+  await page.route("**/api/vocabulary/audio?**", (route) => {
+    audioRequests++;
+    return route.fulfill({ body: wave, contentType: "audio/wav" });
+  });
+  await page.route("**/api/audio-lab/elevenlabs", (route) =>
+    route.fulfill({ json: { configured: false, remaining: 0, voices: [] } }),
+  );
+  let notesRequests = 0;
+  const addedWords: string[] = [];
+  await page.route("**/api/vocabulary/search", (route) => {
+    addedWords.push(route.request().postDataJSON().query);
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/scheduled-activities/speaking-notes**", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { notes: null } });
+    notesRequests++;
+    return route.fulfill({
+      json: {
+        notes: {
+          grammar: [
+            {
+              text: "Pourriez-vous",
+              title: "Le conditionnel de politesse",
+              explanation: "Pouvoir au conditionnel adoucit une demande.",
+            },
+            {
+              text: "Combien coûte",
+              title: "La question avec combien",
+              explanation: "Combien + verbe pour demander un prix.",
+            },
+          ],
+          vocabulary: [
+            { french: "horaires", english: "timetable" },
+            {
+              french: "atelier",
+              english: "workshop",
+              definition: "Un cours pratique en petit groupe.",
+            },
+            { french: "renseignements", english: "information" },
+            { french: "inscription", english: "registration" },
+          ],
+        },
+      },
+    });
+  });
+  let clipRequests = 0;
+  await page.route("**/mock-speaking.wav", (route) => {
+    clipRequests++;
+    return route.fulfill({ body: wave, contentType: "audio/wav" });
+  });
+  // A version already generated with credits: partner and model lines in
+  // script order, one second each.
+  const ready = {
+    id: "00000000-0000-4000-8000-000000000001",
+    attemptId: "oral-attempt",
+    provider: "elevenlabs",
+    status: "ready",
+    createdAt: "2026-11-03T12:00:00Z",
+    stage: "Prêt",
+    completed: 12,
+    total: 12,
+    estimatedCredits: 120,
+    voiceNames: { partner: "Camille", you: "Marc" },
+    cues: [],
+    audio: {
+      id: "cached-oral",
+      url: "/mock-speaking.wav",
+      duration: 12,
+      segments: Array.from({ length: 12 }, (_, index) => ({
+        turnIndex: index,
+        speakerId: index % 2 ? "you" : "partner",
+        start: index,
+        end: index + 1,
+      })),
+    },
+  };
+  await page.route("**/api/scheduled-activities/audio/versions**", (route) =>
+    route.fulfill({ json: { versions: readyAudio ? [ready] : [] } }),
+  );
+  await page.route("**/api/scheduled-activities/on-demand", (route) => {
+    created = route.request().postDataJSON();
+    expect(created?.skill).toBe("speaking");
+    expect(created?.format).toBe("speaking");
+    exercise =
+      created?.speakingExam === "tef"
+        ? tefSpeakingExercise
+        : tcfSpeakingExercise;
+    progress = emptySpeakingProgress(exercise);
+    return route.fulfill({
+      json: { scheduleId: "oral-plan", activityId: speakingActivity.id },
+    });
+  });
+  await page.route(/\/api\/scheduled-activities(?:\?|$)/, (route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      if (body.action === "save") {
+        expect(body.revision).toBe(revision);
+        progress = mergeSpeakingProgress(
+          exercise,
+          progress,
+          checkedSpeakingProgress(exercise, body.responses as SpeakingProgress),
+        );
+        revision++;
+        saves++;
+        return route.fulfill({ json: { revision } });
+      }
+      if (body.action === "evaluate") {
+        expect(body.provider).toBe("manual");
+        evaluations++;
+        completed = true;
+      }
+      return route.fulfill({ json: { attempt: view() } });
+    }
+    if (url.searchParams.has("attempt"))
+      return route.fulfill({ json: { attempt: view() } });
+    if (!url.searchParams.has("activity"))
+      return route.fulfill({
+        json: {
+          tasks: [
+            {
+              scheduleId: "oral-plan",
+              dateKey: "2026-11-02",
+              activity: { ...speakingActivity, speakingTask: exercise.task },
+            },
+          ],
+        },
+      });
+    return route.fulfill({
+      json: {
+        task: {
+          scheduleId: "oral-plan",
+          dateKey: "2026-11-02",
+          activity: { ...speakingActivity, speakingTask: exercise.task },
+        },
+        resources: null,
+        history: [],
+        attempt: view(),
+      },
+    });
+  });
+  const forbidden: string[] = [];
+  page.on("request", (request) => {
+    if (/\/api\/(speaking\/evaluate|audio\/transcribe)/.test(request.url()))
+      forbidden.push(request.url());
+  });
+  return {
+    state: () => ({
+      created,
+      progress,
+      saves,
+      audioRequests,
+      evaluations,
+      forbidden,
+      notesRequests,
+      addedWords,
+      clipRequests,
+    }),
+  };
+}
+
+async function theme(page: Page, value: "light" | "dark") {
+  await page.addInitScript((value) => {
+    localStorage.setItem(
+      "frenchprep:appearance",
+      JSON.stringify({ theme: value, accent: "blue" }),
+    );
+  }, value);
+}
+
+test.describe("speaking workshop in Épuré", () => {
+  test.use({ readingStyle: "focus" });
+
+  for (const mode of ["light", "dark"] as const)
+    test(`learn, repeat, play the scene and simulate in ${mode}`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      const mock = await mockSpeaking(page);
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(
+        "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2",
+      );
+      await page
+        .getByRole("button", { name: "Masquer la barre latérale", exact: true })
+        .click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+      const oral = page.getByRole("region", {
+        name: "Atelier d’expression orale",
+      });
+      await expect(oral).toBeVisible();
+      await expect(oral.getByRole("textbox")).toHaveCount(0);
+      await expect(oral.getByRole("checkbox")).toHaveCount(0);
+      await expect(oral.locator("select")).toHaveCount(0);
+      const ways = oral.getByRole("group", { name: "Comment le dire ?" });
+
+      // Locked steps say why; useful expressions open beside the moment.
+      await expect(
+        oral.getByRole("button", { name: "2 Répéter", exact: true }),
+      ).toBeDisabled();
+      await expect(oral.getByText(/s’ouvrent quand/)).toContainText("0/");
+      await expect(
+        oral.getByRole("button", { name: "Studio audio", exact: true }),
+      ).toHaveCount(0);
+      // ElevenLabs is optional but always reachable for the conversation.
+      await oral
+        .getByRole("button", {
+          name: "Voix ElevenLabs pour la conversation",
+          exact: true,
+        })
+        .click();
+      await expect(
+        oral.getByRole("button", { name: "Studio audio", exact: true }),
+      ).toBeVisible();
+      await oral
+        .getByRole("button", {
+          name: "Voix de l’application (gratuite)",
+          exact: true,
+        })
+        .click();
+      await expect(
+        oral.getByRole("button", {
+          name: "Voix de l’application (gratuite)",
+          exact: true,
+        }),
+      ).toHaveAttribute("aria-pressed", "true");
+      // Mission and expressions share one card with tabs.
+      await expect(
+        oral.getByRole("tab", { name: "Mission", exact: true }),
+      ).toHaveAttribute("aria-selected", "true");
+      await expect(oral.getByText("Votre objectif", { exact: true })).toBeVisible();
+      await oral
+        .getByRole("complementary", { name: "Repères de la scène" })
+        .screenshot({ path: `${shots}/rail-mission-${mode}.png` });
+      await oral.getByRole("tab", { name: "Expressions", exact: true }).click();
+      await oral
+        .getByRole("complementary", { name: "Repères de la scène" })
+        .screenshot({ path: `${shots}/rail-expressions-${mode}.png` });
+      await oral
+        .getByRole("button", { name: "Expressions utiles", exact: true })
+        .click();
+      const inline = oral.getByRole("region", { name: "Expressions utiles" });
+      await expect(
+        inline.getByText("Pourriez-vous préciser", { exact: true }),
+      ).toBeVisible();
+      await page.screenshot({ path: `${shots}/expressions-inline-${mode}.png` });
+      await oral
+        .getByRole("button", {
+          name: "Masquer les expressions utiles",
+          exact: true,
+        })
+        .click();
+      await expect(inline).toHaveCount(0);
+      await oral
+        .getByRole("button", { name: "Traduire : expression 1", exact: true })
+        .click();
+      await expect(
+        oral.getByText("Could you clarify", { exact: true }),
+      ).toBeVisible();
+
+      // Every way to say it can be heard and translated.
+      await ways
+        .getByRole("button", { name: "Traduire : façon 1", exact: true })
+        .click();
+      await expect(
+        ways.getByText("I would like to suggest another workshop.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await ways
+        .getByRole("button", { name: "Écouter : façon 2", exact: true })
+        .click();
+      await expect.poll(() => mock.state().audioRequests).toBeGreaterThan(0);
+
+      // The trap explains itself, then a natural way settles the moment.
+      const trap = tcfSpeakingExercise.turns[0].options.findIndex(
+        (option) => !option.fits,
+      );
+      await ways
+        .getByRole("button", {
+          name: `Dire de cette façon (${trap + 1})`,
+          exact: true,
+        })
+        .click();
+      await expect(ways.getByText("Piège", { exact: true })).toBeVisible();
+      await expect(
+        ways.getByText(/Vous changez de sujet/),
+      ).toBeVisible();
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/learn-trap-${mode}.png`,
+      });
+      const model = modelOptionIndex(tcfSpeakingExercise.turns[0]);
+      await ways
+        .getByRole("button", {
+          name: `Dire de cette façon (${model + 1})`,
+          exact: true,
+        })
+        .click();
+      await expect(ways.getByText("Bien dit", { exact: true })).toBeVisible();
+      await expect(ways.getByText("Aussi naturel", { exact: true })).toBeVisible();
+      // Useful expressions are marked in the conversation once chosen, and
+      // the tab's marker turns that off.
+      await expect(ways.locator("mark.word-highlight").first()).toBeVisible();
+      const marker = oral.getByRole("switch", {
+        name: "Marquer dans l’activité",
+      });
+      await expect(marker).toHaveAttribute("aria-checked", "true");
+      await marker.click();
+      await expect(ways.locator("mark.word-highlight")).toHaveCount(0);
+      await expect(
+        oral.getByText("Non marqué dans l’activité", { exact: true }),
+      ).toBeVisible();
+      await marker.click();
+      await expect(oral.getByText(/Marqué dans l’activité · \d+ endroit/)).toBeVisible();
+      await expect(ways.locator("mark.word-highlight").first()).toBeVisible();
+
+      // Grammar and vocabulary come from one AI call on request, each with
+      // its own mark in the activity.
+      const side = oral.getByRole("complementary", {
+        name: "Repères de la scène",
+      });
+      await side.getByRole("tab", { name: "Grammaire", exact: true }).click();
+      await side
+        .getByRole("button", { name: "Analyser l’activité", exact: true })
+        .click();
+      await expect(
+        side.getByText("Le conditionnel de politesse", { exact: true }),
+      ).toBeVisible();
+      await expect(oral.locator("mark.grammar-highlight").first()).toBeVisible();
+      await side.screenshot({ path: `${shots}/rail-grammar-${mode}.png` });
+      await side.getByRole("tab", { name: "Vocabulaire", exact: true }).click();
+      // One translation (on request), a short French explanation, and + to
+      // save the word with a full card.
+      await expect(side.getByText("workshop", { exact: true })).toHaveCount(0);
+      await expect(
+        side.getByText("Un cours pratique en petit groupe.", { exact: true }),
+      ).toBeVisible();
+      await side
+        .getByRole("button", {
+          name: "Ajouter « atelier » au vocabulaire",
+          exact: true,
+        })
+        .click();
+      await expect(
+        side.getByRole("button", { name: "Ajouté au vocabulaire", exact: true }),
+      ).toBeVisible();
+      expect(mock.state().addedWords).toEqual(["atelier"]);
+      await expect(oral.locator("mark.keyword-highlight").first()).toBeVisible();
+      await side.screenshot({ path: `${shots}/rail-vocabulary-${mode}.png` });
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/learn-marks-${mode}.png`,
+      });
+      await side
+        .getByRole("switch", { name: "Marquer dans l’activité" })
+        .click();
+      await expect(oral.locator("mark.keyword-highlight")).toHaveCount(0);
+      await expect(oral.locator("mark.grammar-highlight").first()).toBeVisible();
+      expect(mock.state().notesRequests).toBe(1);
+
+      // Rebuild the key expression from tiles.
+      const keep = oral.getByRole("region", { name: "Retenir l’expression" });
+      const bank = keep.getByLabel("Mots disponibles");
+      for (const word of tcfSpeakingExercise.turns[0].keyPhrase.tiles)
+        await bank.getByRole("button", { name: word, exact: true }).click();
+      await keep.getByRole("button", { name: "Vérifier", exact: true }).click();
+      const aloud = oral.getByRole("region", { name: "Dites-le à voix haute" });
+      await expect(aloud).toBeVisible();
+      await expect(aloud.getByText(/monter la voix/)).toBeVisible();
+      await aloud
+        .getByRole("button", { name: "Je l’ai dit à voix haute", exact: true })
+        .click();
+      await expect(
+        aloud.getByRole("button", { name: "Dit à voix haute", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/learn-settled-${mode}.png`,
+      });
+
+      // Settle the remaining moments quickly with the model and a reveal.
+      for (let index = 1; index < tcfSpeakingExercise.turns.length; index++) {
+        await oral
+          .getByRole("button", { name: "Moment suivant", exact: true })
+          .click();
+        await ways
+          .getByRole("button", {
+            name: `Dire de cette façon (${modelOptionIndex(tcfSpeakingExercise.turns[index]) + 1})`,
+            exact: true,
+          })
+          .click();
+        await oral
+          .getByRole("button", { name: "Voir l’expression", exact: true })
+          .click();
+        await expect(oral.getByRole("region", { name: "Dites-le à voix haute" })).toBeVisible();
+      }
+      await oral
+        .getByRole("button", { name: "Passer à la répétition", exact: true })
+        .click();
+      await expect(oral.getByText(/s’ouvrent quand/)).toHaveCount(0);
+      await expect(
+        oral.getByRole("button", { name: "Studio audio", exact: true }),
+      ).toHaveCount(0);
+      await oral
+        .getByRole("button", {
+          name: "Voix ElevenLabs pour la conversation",
+          exact: true,
+        })
+        .click();
+      await expect(
+        oral.getByRole("button", { name: "Studio audio", exact: true }),
+      ).toBeVisible();
+      await page.screenshot({ path: `${shots}/voice-toggle-${mode}.png` });
+      await oral
+        .getByRole("button", {
+          name: "Voix de l’application (gratuite)",
+          exact: true,
+        })
+        .click();
+
+      // Repeat: shadowing leaves a pause sized to the line.
+      await oral
+        .getByRole("button", { name: "Écouter et répéter", exact: true })
+        .click();
+      await expect(
+        oral.getByText("À vous : répétez à voix haute", { exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
+      await oral.getByRole("button", { name: "Pause", exact: true }).click();
+      await oral.getByRole("button", { name: "Mots clés", exact: true }).click();
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/repeat-${mode}.png`,
+      });
+      await oral
+        .getByRole("button", { name: "Intention seule", exact: true })
+        .click();
+      await oral
+        .getByRole("button", { name: "Vérifier la ligne", exact: true })
+        .first()
+        .click();
+      await expect(
+        oral.getByText("Pourriez-vous préciser les horaires ?", { exact: true }),
+      ).toBeVisible();
+
+      // Play the scene from the intention alone.
+      await oral
+        .getByRole("button", { name: "Jouer la scène", exact: true })
+        .last()
+        .click();
+      await oral
+        .getByRole("button", { name: "Commencer la scène", exact: true })
+        .click();
+      await expect(oral.getByRole("timer")).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/scene-${mode}.png`,
+      });
+      await oral
+        .getByRole("button", { name: "Comparer maintenant", exact: true })
+        .click();
+      await expect(oral.getByText(/Votre réplique ·/)).toBeVisible();
+
+      // Simulate the exam, tick the self-check and finish without AI.
+      await oral.getByRole("button", { name: "4 Simuler", exact: true }).click();
+      await oral
+        .getByRole("button", {
+          name: tcfSpeakingExercise.checklist[0],
+          exact: true,
+        })
+        .click();
+      await expect
+        .poll(() => mock.state().progress.selfChecks[0])
+        .toBe(true);
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/simulate-${mode}.png`,
+      });
+      await oral
+        .getByRole("button", { name: "Terminer l’activité", exact: true })
+        .click();
+      await expect(
+        oral.getByText("moments trouvés du premier coup", { exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/summary-${mode}.png`,
+      });
+      expect(mock.state().evaluations).toBe(1);
+      expect(mock.state().progress.turns[0].tried).toEqual([trap, model]);
+      expect(mock.state().progress.turns[0].spoken).toBe(true);
+      expect(mock.state().forbidden).toEqual([]);
+      expect(
+        await oral.evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).toBe(true);
+    });
+
+  test("with ElevenLabs chosen, conversation lines play the generated audio in Apprendre", async ({
+    page,
+  }) => {
+    const mock = await mockSpeaking(page, { readyAudio: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(
+      "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2",
+    );
+    const oral = page.getByRole("region", {
+      name: "Atelier d’expression orale",
+    });
+    await oral
+      .getByRole("button", {
+        name: "Voix ElevenLabs pour la conversation",
+        exact: true,
+      })
+      .click();
+    await expect(
+      oral.getByRole("button", { name: "Studio audio", exact: true }),
+    ).toBeVisible();
+    // Reply options stay on the app voice.
+    await oral
+      .getByRole("button", { name: "Écouter : façon 1", exact: true })
+      .click();
+    await expect.poll(() => mock.state().audioRequests).toBeGreaterThan(0);
+    expect(mock.state().clipRequests).toBe(0);
+    // The partner's line is part of the conversation: it uses the version.
+    await oral
+      .getByRole("button", { name: "Écouter : Camille, moment 1", exact: true })
+      .click();
+    await expect.poll(() => mock.state().clipRequests).toBeGreaterThan(0);
+    await page.screenshot({ path: `${shots}/voice-eleven-learn.png` });
+  });
+
+  test("phone layout keeps the moment readable", async ({ page }) => {
+    await mockSpeaking(page);
+    await page.setViewportSize({ width: 390, height: 860 });
+    await page.goto(
+      "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2",
+    );
+    const oral = page.getByRole("region", {
+      name: "Atelier d’expression orale",
+    });
+    await expect(oral).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      fullPage: true,
+      path: `${shots}/learn-mobile.png`,
+    });
+  });
+
+  test("Nouvelle pratique offers speaking on the same row and creates it", async ({
+    page,
+  }) => {
+    const mock = await mockSpeaking(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/flashcards?tab=activities");
+    await page
+      .getByRole("button", {
+        name: "Créer une activité pour aujourd’hui",
+        exact: true,
+      })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", {
+      name: "Une activité pour aujourd’hui",
+    });
+    const speaking = dialog.getByRole("button", {
+      name: /^Expression orale/,
+    });
+    await speaking.click();
+    const writing = dialog.getByRole("button", { name: /^Écriture/ });
+    expect((await speaking.boundingBox())!.y).toBeCloseTo(
+      (await writing.boundingBox())!.y,
+      0,
+    );
+    await dialog.getByRole("button", { name: "TCF Canada", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: /^Tâche 2 · Exercice en interaction/ })
+      .click();
+    await page.screenshot({ path: `${shots}/custom-dialog.png` });
+    await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+    await dialog
+      .getByRole("button", { name: "Créer et commencer", exact: true })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Atelier d’expression orale" }),
+    ).toBeVisible();
+    expect(mock.state().created?.speakingExam).toBe("tcf");
+    expect(mock.state().created?.speakingTask).toBe("task2");
+  });
+
+  for (const mode of ["light", "dark"] as const)
+    test(`Expression orale prepare page follows the planner in ${mode}`, async ({
+      page,
+    }) => {
+      const mock = await mockSpeaking(page);
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      const schedule = await db.studySchedule.create({
+        data: {
+          title: "Parcours TEF oral",
+          track: "exam",
+          examType: "tef",
+          currentLevel: "B1",
+          targetLevel: "B2",
+          planMode: "pace",
+          hoursPerDay: 1,
+          startDate: "2026-11-02",
+          endDate: "2026-11-02",
+          profileJson: "{}",
+          summaryJson: "{}",
+        },
+      });
+      try {
+        await page.goto("/speaking?mode=script");
+        await page
+          .getByRole("button", { name: "Masquer la barre latérale", exact: true })
+          .click();
+        await expect(
+          page.getByRole("heading", { name: "Préparer ce que je dis." }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "TEF Canada", exact: true }),
+        ).toHaveAttribute("aria-pressed", "true");
+        await page
+          .getByRole("button", { name: /^Section B · Présenter et convaincre/ })
+          .click();
+        await page.screenshot({
+          fullPage: true,
+          path: `${shots}/prepare-page-${mode}.png`,
+        });
+        await page
+          .getByRole("button", { name: "Préparer mon atelier", exact: true })
+          .click();
+        await expect(
+          page.getByRole("region", { name: "Atelier d’expression orale" }),
+        ).toBeVisible();
+        expect(mock.state().created?.speakingExam).toBe("tef");
+        expect(mock.state().created?.speakingTask).toBe("sectionB");
+      } finally {
+        await db.studySchedule.delete({ where: { id: schedule.id } });
+      }
+    });
+});

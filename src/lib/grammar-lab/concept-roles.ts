@@ -1,8 +1,5 @@
-import {
-  annotationRange,
-  type LabPlan,
-  type LabSentence,
-} from "./schema";
+import { type LabPlan, type LabSentence } from "./schema";
+import { studioSentenceRanges } from "./studio-annotations";
 
 /**
  * Three kinds of annotation share a sentence: a clause (« si » clause, result
@@ -12,10 +9,7 @@ import {
  */
 export type ConceptRole = "form" | "clause" | "meaning";
 export function sentenceRanges(sentence: LabSentence) {
-  return sentence.annotations.flatMap((a) => {
-    const range = annotationRange(sentence, a);
-    return range ? [range] : [];
-  });
+  return studioSentenceRanges(sentence);
 }
 /** Decided over the whole lesson, so a notion keeps one look on every screen. */
 export function conceptRoles(

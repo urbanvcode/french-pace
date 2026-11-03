@@ -92,7 +92,7 @@ test("custom activities can be deleted from cards and lists, while planned activ
   expect(deleted).toBe(2);
 });
 
-test("on-demand popup offers the five current skills and opens today's chosen practice", async ({
+test("on-demand popup offers the six current skills and opens today's chosen practice", async ({
   page,
 }) => {
   await page.route("**/api/providers", (route) =>
@@ -196,7 +196,7 @@ test("on-demand popup offers the five current skills and opens today's chosen pr
     dialog
       .getByRole("group", { name: "Compétence", exact: true })
       .getByRole("button"),
-  ).toHaveCount(5);
+  ).toHaveCount(6);
   // Écriture offers every écrit format; task 3 says it comes with documents.
   await dialog.getByRole("button", { name: /^Écriture/ }).click();
   const writingTypes = dialog.getByRole("group", { name: "Type d’écrit" });

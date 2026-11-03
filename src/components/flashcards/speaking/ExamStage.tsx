@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Circle,
+  Copy,
+  Pause,
+  Play,
+  RotateCcw,
+  Users,
+} from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import ConversationText from "@/components/daily-french/ConversationText";
+import QuotedText from "@/components/ui/QuotedText";
+import type {
+  PublicSpeakingExercise,
+  SpeakingScriptLine,
+} from "@/lib/schedule/speaking-content";
+import type { speakingTaskSpec } from "@/lib/schedule/speaking-task";
+import { Ring } from "./SceneStage";
+import s from "./Speaking.module.css";
+
+type Spec = ReturnType<typeof speakingTaskSpec>;
+
+/** The role card a friend or tutor reads to play the other person. */
+export function partnerCard(
+  exercise: PublicSpeakingExercise,
+  spec: Spec,
+  script: SpeakingScriptLine[],
+) {
+  const partner = exercise.partner;
+  const lines = script.filter((line) => line.speakerId === "partner");
+  return [
+    `${spec.examLabel} · ${spec.label}`,
+    exercise.title,
+    "",
+    `Situation : ${exercise.situation}`,
+    partner
+      ? `Votre rôle : ${partner.name}${partner.role ? `, ${partner.role}` : ""}.`
+      : "Votre rôle : écouter, chronométrer, puis poser une question de relance.",
+    "",
+    ...(lines.length
+      ? lines.map((line, index) => `${index + 1}. ${line.text}`)
+      : exercise.turns.map((turn, index) => `${index + 1}. ${turn.intent}`)),
+    "",
+    `Durée : ${Math.round(spec.timeSec / 60 * 10) / 10} min. Laissez la personne parler sans l’interrompre ; notez une ou deux expressions à retravailler.`,
+  ].join("\n");
+}
+
+export default function ExamStage({
+  exercise,
+  spec,
+  script,
+  checks,
+  onCheck,
+  onFinish,
+  busy,
+  locked,
+}: {
+  exercise: PublicSpeakingExercise;
+  spec: Spec;
+  script: SpeakingScriptLine[];
+  checks: boolean[];
+  onCheck: (index: number) => void;
+  onFinish: () => void;
+  busy: boolean;
+  locked: boolean;
+}) {
+  const [phase, setPhase] = useState<"prep" | "speak" | "done">(
+    spec.prepSec ? "prep" : "speak",
+  );
+  const [left, setLeft] = useState(spec.prepSec || spec.timeSec);
+  const [running, setRunning] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const deadline = useRef(0);
+  useEffect(() => {
+    if (!running) return;
+    deadline.current = Date.now() + left * 1000;
+    const interval = setInterval(() => {
+      const seconds = Math.max(
+        0,
+        Math.ceil((deadline.current - Date.now()) / 1000),
+      );
+      setLeft(seconds);
+      if (seconds > 0) return;
+      if (phase === "prep") {
+        setPhase("speak");
+        setLeft(spec.timeSec);
+        deadline.current = Date.now() + spec.timeSec * 1000;
+      } else {
+        setPhase("done");
+        setRunning(false);
+      }
+    }, 250);
+    return () => clearInterval(interval);
+    // The deadline, not render frequency, measures elapsed time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, phase, spec.timeSec]);
+
+  function reset() {
+    setRunning(false);
+    setPhase(spec.prepSec ? "prep" : "speak");
+    setLeft(spec.prepSec || spec.timeSec);
+  }
+  const prompts = script.filter((line) => line.speakerId === "partner");
+  const total = phase === "prep" ? spec.prepSec : spec.timeSec;
+
+  return (
+    <>
+      <div className={s.body}>
+        <div className={s.examGrid}>
+          <div className={s.clock}>
+            <span className={s.eyebrow}>
+              {spec.examLabel} · {spec.label}
+            </span>
+            <Ring
+              value={phase === "done" ? 0 : left}
+              total={total}
+              label={
+                phase === "prep"
+                  ? "Temps de préparation"
+                  : "Temps de parole"
+              }
+            />
+            <span className={s.phase} role="status">
+              {phase === "prep"
+                ? "Préparation : relisez vos idées, sans écrire de phrases."
+                : phase === "speak"
+                  ? running
+                    ? "Parlez sans regarder le script."
+                    : "Temps de parole, comme à l’examen."
+                  : "Temps écoulé. Faites le point ci-dessous."}
+            </span>
+            <div className={s.row}>
+              <ControlButton
+                variant="primary"
+                disabled={phase === "done"}
+                onClick={() => setRunning(!running)}
+              >
+                {running ? <Pause size={15} /> : <Play size={15} />}
+                {running
+                  ? "Pause"
+                  : left < total
+                    ? "Reprendre"
+                    : phase === "prep"
+                      ? "Démarrer la préparation"
+                      : "Démarrer"}
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                tooltip="Remettre le minuteur à zéro"
+                onClick={reset}
+              >
+                <RotateCcw size={15} />
+              </ControlButton>
+            </div>
+          </div>
+
+          <div className={s.panel}>
+            {prompts.length ? (
+              <>
+                <h3>Relances de {exercise.partner?.name || "votre partenaire"}</h3>
+                <p>Écoutez-les une à une, répondez sans le texte.</p>
+                <div className={s.prompts}>
+                  {prompts.map((line, index) => (
+                    <div className={s.prompt} key={index}>
+                      <ConversationText
+                        text={line.text}
+                        english={line.english}
+                        speaker={exercise.partner?.name}
+                        label={`relance ${index + 1}`}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <h3>Votre plan</h3>
+                <p>Seulement les étapes : retrouvez les mots vous-même.</p>
+                <ol className={s.plan}>
+                  {exercise.turns.map((turn, index) => (
+                    <li key={index}>
+                      <QuotedText text={turn.intent} />
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className={s.panel}>
+          <h3>
+            <Users size={15} aria-hidden="true" /> Avec une personne
+          </h3>
+          <p>
+            Le mieux reste de parler à quelqu’un. Donnez-lui cette fiche : elle
+            joue {exercise.partner ? exercise.partner.name : "l’examinateur"},
+            vous répondez sans regarder.
+          </p>
+          <div className={s.row}>
+            <ControlButton
+              onClick={() => {
+                void navigator.clipboard
+                  ?.writeText(partnerCard(exercise, spec, script))
+                  .then(() => setCopied(true))
+                  .catch(() => setCopied(false));
+              }}
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? "Fiche copiée" : "Copier la fiche du partenaire"}
+            </ControlButton>
+          </div>
+        </div>
+
+        <div className={s.panel}>
+          <h3>Mon bilan</h3>
+          <p>Cochez ce que vous avez réussi. Ce bilan n’est pas noté.</p>
+          <div className={s.checks}>
+            {exercise.checklist.map((item, index) => (
+              <button
+                type="button"
+                key={index}
+                className={s.check}
+                aria-pressed={checks[index]}
+                disabled={locked}
+                onClick={() => onCheck(index)}
+              >
+                {checks[index] ? (
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                ) : (
+                  <Circle size={18} aria-hidden="true" />
+                )}
+                <QuotedText text={item} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className={s.foot}>
+        <span>Vos choix et expressions sont vérifiés ; votre parole ne l’est pas.</span>
+        <ControlButton
+          variant="primary"
+          disabled={busy || locked}
+          onClick={onFinish}
+        >
+          <Check size={15} /> {busy ? "Validation…" : "Terminer l’activité"}
+        </ControlButton>
+      </div>
+    </>
+  );
+}
