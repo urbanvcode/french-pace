@@ -90,6 +90,9 @@ export type ListeningAudio = {
     start: number;
     end: number;
   }[];
+  /** Lines recorded later in the same voices (a learner's chosen variant),
+   * each in its own short file. */
+  extras?: { speakerId: string; text: string; url: string; duration: number }[];
 };
 
 export type ListeningAudioProgress = {

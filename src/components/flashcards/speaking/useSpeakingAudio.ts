@@ -8,6 +8,7 @@ import {
   stopFrenchAudio,
 } from "@/lib/audioSettings";
 import type { ListeningAudio } from "@/lib/listening-audio";
+import { refineSegments } from "@/lib/audio-segments";
 import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
 
 export type Gender = "female" | "male";
@@ -50,6 +51,34 @@ export function useSpeakingAudio({
     setActive(null);
     setWaiting(null);
   }
+  // Decode the chosen version once and find the real pause between voices.
+  const refined = useRef<Map<number, { start: number; end: number }> | null>(
+    null,
+  );
+  useEffect(() => {
+    refined.current = null;
+    if (!cached) return;
+    let live = true;
+    void (async () => {
+      try {
+        const data = await (await fetch(cached.url)).arrayBuffer();
+        const context = new OfflineAudioContext(1, 1, 24000);
+        const buffer = await context.decodeAudioData(data);
+        if (live)
+          refined.current = refineSegments(
+            buffer.getChannelData(0),
+            buffer.sampleRate,
+            cached.segments,
+          );
+      } catch {
+        // Recorded boundaries remain the fallback.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [cached]);
+
   const stopRef = useRef(stop);
   stopRef.current = stop;
   useEffect(() => () => stopRef.current(), []);
@@ -57,10 +86,20 @@ export function useSpeakingAudio({
   // The studio reports its selection on every render; only a different
   // version interrupts what is playing.
   const cachedUrl = useRef<string | null>(null);
+  const cachedExtras = useRef(0);
   const useCached = useCallback((audio: ListeningAudio | null) => {
     const url = audio?.url ?? null;
-    if (url === cachedUrl.current) return;
+    const extras = audio?.extras?.length ?? 0;
+    if (url === cachedUrl.current) {
+      // Same version with newly recorded lines: update without interrupting.
+      if (audio && extras !== cachedExtras.current) {
+        cachedExtras.current = extras;
+        setCached(audio);
+      }
+      return;
+    }
     cachedUrl.current = url;
+    cachedExtras.current = extras;
     stopRef.current();
     setCached(audio);
   }, []);
@@ -77,10 +116,50 @@ export function useSpeakingAudio({
         )?.id;
   }
 
+  /** A line recorded on its own (a chosen variant), played whole. */
+  async function playFile(url: string, request: number) {
+    const audio = new Audio(url);
+    clip.current = audio;
+    audio.playbackRate = speed;
+    let started = 0;
+    let elapsed = 0;
+    await new Promise<void>((resolve, reject) => {
+      let done = false;
+      const finish = (error?: Error) => {
+        if (done) return;
+        done = true;
+        audio.pause();
+        if (clip.current === audio) clip.current = null;
+        settle.current = null;
+        if (error && request === sequence.current) reject(error);
+        else resolve();
+      };
+      settle.current = () => finish();
+      audio.onplaying = () => {
+        started = performance.now();
+      };
+      audio.onended = () => {
+        elapsed = started ? performance.now() - started : 0;
+        finish();
+      };
+      audio.onerror = () =>
+        finish(new Error("Lecture de la version audio impossible."));
+      void audio
+        .play()
+        .catch(() => finish(new Error("Lecture de la version audio impossible.")));
+    });
+    return elapsed;
+  }
+
   async function playClip(index: number, request: number) {
     const place = script[index]?.audioIndex;
     const segment = cached?.segments.find((item) => item.turnIndex === place);
     if (!cached || !segment) return null;
+    // Boundaries measured on the audio itself when available.
+    const bounds = refined.current?.get(segment.turnIndex) ?? {
+      start: segment.start,
+      end: segment.end - 0.05,
+    };
     const audio = new Audio(cached.url);
     clip.current = audio;
     audio.playbackRate = speed;
@@ -90,7 +169,7 @@ export function useSpeakingAudio({
       let deadline: ReturnType<typeof setTimeout> | undefined;
       // `timeupdate` fires only every ~250 ms, which let the next line's start
       // leak through; check every frame and stop just before the boundary.
-      const stopAt = Math.max(segment.start, segment.end - 0.05);
+      const stopAt = Math.max(bounds.start, bounds.end);
       const finish = (error?: Error) => {
         if (done) return;
         done = true;
@@ -123,7 +202,7 @@ export function useSpeakingAudio({
       audio.onerror = () =>
         finish(new Error("Lecture de la version audio impossible."));
       audio.onloadedmetadata = () => {
-        audio.currentTime = segment.start;
+        audio.currentTime = bounds.start;
         void audio
           .play()
           .catch(() =>
@@ -132,7 +211,7 @@ export function useSpeakingAudio({
       };
       audio.load();
     });
-    return ((segment.end - segment.start) / speed) * 1000;
+    return ((bounds.end - bounds.start) / speed) * 1000;
   }
 
   /** Plays one line and resolves with how long it took to say. */
@@ -141,7 +220,13 @@ export function useSpeakingAudio({
     if (!line) return 0;
     setActive(index);
     try {
-      if (line.text === line.modelText) {
+      const extra = cached?.extras?.find(
+        (item) => item.text === line.text && item.speakerId === line.speakerId,
+      );
+      if (extra) {
+        const elapsed = await playFile(extra.url, request);
+        if (elapsed !== null) return elapsed;
+      } else if (line.text === line.modelText) {
         const elapsed = await playClip(index, request);
         if (elapsed !== null) return elapsed;
       }
@@ -185,6 +270,23 @@ export function useSpeakingAudio({
     });
   }
 
+  /** A line outside the script (a follow-up question) in a speaker's voice. */
+  async function sayFree(text: string, who: "partner" | "you") {
+    stop();
+    const request = sequence.current;
+    const voice = voiceFor(who === "partner" ? partnerGender : learnerGender);
+    await new Promise<void>((resolve, reject) => {
+      settle.current = resolve;
+      playFrenchAudio(text, {
+        customSettings: { speed, ...(voice ? { voice } : {}) },
+        onEnded: () => resolve(),
+        onStop: () => resolve(),
+        onError: () => resolve(),
+      }).then(() => resolve(), reject);
+    });
+    if (request === sequence.current) settle.current = null;
+  }
+
   async function playOne(index: number) {
     stop();
     return speak(index, sequence.current);
@@ -198,6 +300,8 @@ export function useSpeakingAudio({
     options: {
       gap: number;
       onLine?: (index: number) => void;
+      /** Only the partner speaks; the learner says their own lines unprompted. */
+      muteMine?: boolean;
     },
   ) {
     stop();
@@ -205,9 +309,16 @@ export function useSpeakingAudio({
     for (let index = from; index <= to; index++) {
       if (request !== sequence.current) return false;
       options.onLine?.(index);
+      const mine = script[index].speakerId === "you";
+      if (mine && options.muteMine) {
+        // No model to measure: time it from the length of the line.
+        const words = script[index].text.split(/\s+/u).filter(Boolean).length;
+        await pause(index, Math.max(2500, words * 450 * options.gap), request);
+        continue;
+      }
       const elapsed = await speak(index, request);
       if (request !== sequence.current) return false;
-      if (script[index].speakerId === "you")
+      if (mine)
         await pause(index, Math.max(1200, elapsed * options.gap), request);
     }
     return request === sequence.current;
@@ -221,6 +332,7 @@ export function useSpeakingAudio({
     active,
     waiting,
     playOne,
+    sayFree,
     run,
     stop,
     playing: active !== null || waiting !== null,

@@ -2,6 +2,29 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.10+18 — 2026-11-03 · Development
+
+- Listening line replays and loops now cut in the real pause between voices, like the speaking audio, so they no longer carry the start of the next line.
+- Planned oral activities now describe the workshop steps (learn, repeat aloud, play the scene, simulate) instead of asking for a recording, re-listening and a second take; activities already planned show the new steps too.
+- Redesigned the Expression orale home in the refreshed style: a neutral hero with your session stats and microphone status, and three practice cards (prepare what to say, free conversation, lessons and exams).
+- Replaced the green-tinted light palette with a neutral one, with a charcoal accent like the primary actions; competency colours are unchanged.
+- New oral versions now also bring back the expressions you revealed instead of rebuilding them, and one self-check you left unticked, at most four items in all.
+- In Répéter, you can mute your own lines so only your partner speaks and you say yours in the pause, and touch any line to continue from it.
+- Added a « Sans texte » level to Répéter, where your turn shows nothing but « À vous ».
+- Jouer la scène can now add an unplanned follow-up question from your partner on some moments: you answer freely, then see one possible answer.
+- The oral summary now lists the expressions you did not rebuild from memory, each with a + button that adds it to your vocabulary with a full card so it comes back in Révision.
+- When you choose a different natural way than the model line, an ElevenLabs version now offers to record just those lines in the same voice (a few credits, only on request); until then they keep the app voice.
+- Rebuilt the Répéter controls as one bar of icons with tooltips: one round play button, toggles for slow speed, long pause and muting your lines, and icons for the four text levels, with a line summarising the current settings.
+
+## 1.7.10+17 — 2026-11-03 · Development
+
+- While you rebuild a moment's key expression from memory, the ways to say it are hidden so they cannot be copied; they return with their notes once the expression is checked or revealed.
+- Removed the translate button from the rebuilt key expression, whose English is already shown just above it.
+
+## 1.7.10+16 — 2026-11-03 · Development
+
+- Generated speaking audio now cuts each line in the actual pause between voices, measured on the recording: ElevenLabs line boundaries can be up to 0.2 s off, which let the start of the next line leak in and clipped the first syllable of some lines.
+
 ## 1.7.10+15 — 2026-11-03 · Development
 
 - Replaced the green-tinted base dark palette with the neutral one used by the refreshed pages, so older screens and windows such as the grammar lesson no longer show green backgrounds, borders or accents in dark mode.

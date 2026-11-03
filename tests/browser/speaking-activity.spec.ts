@@ -187,9 +187,26 @@ async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
       })),
     },
   };
-  await page.route("**/api/scheduled-activities/audio/versions**", (route) =>
-    route.fulfill({ json: { versions: readyAudio ? [ready] : [] } }),
-  );
+  let recordedLines: string[] = [];
+  await page.route("**/api/scheduled-activities/audio/versions**", (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      if (body.action === "record-lines") {
+        recordedLines = body.lines.map((line: { text: string }) => line.text);
+        ready.audio = {
+          ...ready.audio,
+          extras: recordedLines.map((text) => ({
+            speakerId: "you",
+            text,
+            url: "/mock-speaking.wav",
+            duration: 1,
+          })),
+        } as typeof ready.audio;
+        return route.fulfill({ json: { version: ready } });
+      }
+    }
+    return route.fulfill({ json: { versions: readyAudio ? [ready] : [] } });
+  });
   await page.route("**/api/scheduled-activities/on-demand", (route) => {
     created = route.request().postDataJSON();
     expect(created?.skill).toBe("speaking");
@@ -268,6 +285,7 @@ async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
       notesRequests,
       addedWords,
       clipRequests,
+      recordedLines,
     }),
   };
 }
@@ -276,7 +294,7 @@ async function theme(page: Page, value: "light" | "dark") {
   await page.addInitScript((value) => {
     localStorage.setItem(
       "frenchprep:appearance",
-      JSON.stringify({ theme: value, accent: "blue" }),
+      JSON.stringify({ theme: value, accent: "green" }),
     );
   }, value);
 }
@@ -411,6 +429,17 @@ test.describe("speaking workshop in Épuré", () => {
           exact: true,
         })
         .click();
+      // While the key expression is rebuilt from memory, the replies hide.
+      await expect(
+        oral.getByText(/masquée le temps de reconstruire/),
+      ).toBeVisible();
+      await expect(ways).toHaveCount(0);
+      await page.screenshot({ path: `${shots}/learn-recall-${mode}.png` });
+      const keep = oral.getByRole("region", { name: "Retenir l’expression" });
+      const bank = keep.getByLabel("Mots disponibles");
+      for (const word of tcfSpeakingExercise.turns[0].keyPhrase.tiles)
+        await bank.getByRole("button", { name: word, exact: true }).click();
+      await keep.getByRole("button", { name: "Vérifier", exact: true }).click();
       await expect(ways.getByText("Bien dit", { exact: true })).toBeVisible();
       await expect(ways.getByText("Aussi naturel", { exact: true })).toBeVisible();
       // Useful expressions are marked in the conversation once chosen, and
@@ -473,12 +502,6 @@ test.describe("speaking workshop in Épuré", () => {
       await expect(oral.locator("mark.grammar-highlight").first()).toBeVisible();
       expect(mock.state().notesRequests).toBe(1);
 
-      // Rebuild the key expression from tiles.
-      const keep = oral.getByRole("region", { name: "Retenir l’expression" });
-      const bank = keep.getByLabel("Mots disponibles");
-      for (const word of tcfSpeakingExercise.turns[0].keyPhrase.tiles)
-        await bank.getByRole("button", { name: word, exact: true }).click();
-      await keep.getByRole("button", { name: "Vérifier", exact: true }).click();
       const aloud = oral.getByRole("region", { name: "Dites-le à voix haute" });
       await expect(aloud).toBeVisible();
       await expect(aloud.getByText(/monter la voix/)).toBeVisible();
@@ -541,7 +564,21 @@ test.describe("speaking workshop in Épuré", () => {
         oral.getByText("À vous : répétez à voix haute", { exact: true }),
       ).toBeVisible({ timeout: 15_000 });
       await oral.getByRole("button", { name: "Pause", exact: true }).click();
+      // Mute my own lines and jump to a later line by touching it.
+      await oral.getByRole("button", { name: "Couper mes répliques : je les dis seul", exact: true }).click();
+      await oral
+        .getByLabel("Votre script")
+        .locator(":scope > div")
+        .nth(4)
+        .click({ position: { x: 4, y: 4 } });
+      await expect(
+        oral.getByText("À vous : dites votre réplique", { exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
+      await oral.getByRole("button", { name: "Pause", exact: true }).click();
+      await oral.getByRole("button", { name: "Entendre mes répliques", exact: true }).click();
       await oral.getByRole("button", { name: "Mots clés", exact: true }).click();
+      // Keep the pointer off the edge so the floating sidebar stays closed.
+      await page.mouse.move(1300, 200);
       await page.screenshot({
         fullPage: true,
         path: `${shots}/repeat-${mode}.png`,
@@ -596,6 +633,10 @@ test.describe("speaking workshop in Épuré", () => {
       await expect(
         oral.getByText("moments trouvés du premier coup", { exact: true }),
       ).toBeVisible();
+      const review = oral.getByRole("region", { name: "Expressions à revoir" });
+      await expect(review.getByRole("button", { name: /^Ajouter « / })).toHaveCount(
+        tcfSpeakingExercise.turns.length - 1,
+      );
       await page.screenshot({
         fullPage: true,
         path: `${shots}/summary-${mode}.png`,
@@ -629,17 +670,38 @@ test.describe("speaking workshop in Épuré", () => {
     await expect(
       oral.getByRole("button", { name: "Studio audio", exact: true }),
     ).toBeVisible();
+    // The version is downloaded once to measure the pauses between voices.
+    await expect.poll(() => mock.state().clipRequests).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    const decoded = mock.state().clipRequests;
     // Reply options stay on the app voice.
     await oral
       .getByRole("button", { name: "Écouter : façon 1", exact: true })
       .click();
     await expect.poll(() => mock.state().audioRequests).toBeGreaterThan(0);
-    expect(mock.state().clipRequests).toBe(0);
+    expect(mock.state().clipRequests).toBe(decoded);
     // The partner's line is part of the conversation: it uses the version.
     await oral
       .getByRole("button", { name: "Écouter : Camille, moment 1", exact: true })
       .click();
-    await expect.poll(() => mock.state().clipRequests).toBeGreaterThan(0);
+    await expect.poll(() => mock.state().clipRequests).toBeGreaterThan(decoded);
+    // Choosing the other natural way: the version lacks that line, so the
+    // page offers to record it in the same voice.
+    const variant = tcfSpeakingExercise.turns[0].options.findIndex(
+      (option, index) =>
+        option.fits && index !== modelOptionIndex(tcfSpeakingExercise.turns[0]),
+    );
+    await oral
+      .getByRole("button", { name: `Dire de cette façon (${variant + 1})`, exact: true })
+      .click();
+    await oral.getByRole("button", { name: "Voir l’expression", exact: true }).click();
+    const offer = oral.getByRole("button", { name: /^Les enregistrer/ });
+    await expect(offer).toBeVisible();
+    await offer.click();
+    await expect(offer).toHaveCount(0);
+    expect(mock.state().recordedLines).toEqual([
+      tcfSpeakingExercise.turns[0].options[variant].french,
+    ]);
     await page.screenshot({ path: `${shots}/voice-eleven-learn.png` });
   });
 
@@ -704,6 +766,29 @@ test.describe("speaking workshop in Épuré", () => {
     expect(mock.state().created?.speakingExam).toBe("tcf");
     expect(mock.state().created?.speakingTask).toBe("task2");
   });
+
+  for (const mode of ["light", "dark"] as const)
+    test(`Expression orale home shows the three modes in ${mode}`, async ({
+      page,
+    }) => {
+      await mockSpeaking(page);
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto("/speaking");
+      await page
+        .getByRole("button", { name: "Masquer la barre latérale", exact: true })
+        .click();
+      await page.mouse.move(1300, 200);
+      await expect(
+        page.getByRole("link", { name: /Préparer ce que je dis/ }),
+      ).toBeVisible();
+      // Let the sidebar finish sliding away.
+      await page.waitForTimeout(700);
+      await page.screenshot({
+        fullPage: true,
+        path: `${shots}/speaking-home-${mode}.png`,
+      });
+    });
 
   for (const mode of ["light", "dark"] as const)
     test(`Expression orale prepare page follows the planner in ${mode}`, async ({

@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";
 import SkillLibrary from "@/components/SkillLibrary";
+import type { CSSProperties } from "react";
+import home from "./SpeakingHome.module.css";
 import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import {
   Mic,
@@ -201,114 +203,35 @@ export default async function SpeakingPage({
           {activeMode !== "conversation" && <SpeakingAudioMenu />}
         </div>
       ) : (
-        /* Hero Banner */
-        <section
-          className="skill-landing-hero speaking-hero"
-          style={{
-            background: "linear-gradient(135deg, #eef7f1 0%, #f7f8ef 100%)",
-            borderRadius: "16px",
-            padding: "2.25rem 2rem",
-            color: "var(--ink)",
-            marginBottom: "2rem",
-            display: "grid",
-            gridTemplateColumns: "1.4fr 1fr",
-            gap: "2rem",
-            alignItems: "center",
-          }}
-        >
-          <div className="skill-hero-copy stack" style={{ gap: "1rem" }}>
-            <span
-              className="eyebrow"
-              style={{
-                color: "var(--green)",
-                letterSpacing: "0.08em",
-                fontWeight: 700,
-                fontSize: "0.8rem",
-              }}
-            >
-              04 · EXPRESSION ORALE
-            </span>
-            <h1>Parler, dialoguer, perfectionner.</h1>
+        /* Hero */
+        <section className={`${home.home} ${home.hero}`}>
+          <div>
+            <span className={home.eyebrow}>Expression orale</span>
+            <h1>
+              Parler, dialoguer, progresser<span>.</span>
+            </h1>
             <p>
-              Prenez la parole dans une conversation naturelle ou préparez les
-              épreuves TCF/TEF. Chaque séance conserve votre transcription,
-              votre aisance et les expressions utiles à réemployer.
+              Préparez ce que vous allez dire, conversez librement ou
+              entraînez-vous aux épreuves TCF et TEF. Chaque séance garde ses
+              expressions utiles à réemployer.
             </p>
-            <div
-              className="row align-center gap-md"
-              style={{ marginTop: "0.5rem", flexWrap: "wrap" }}
-            >
+            <div className={home.heroActions}>
               <CreateLessonButton skill="speaking" className="button primary" />
-              <span className="small" style={{ color: "var(--muted)" }}>
-                Conversation guidée · Transcription locale · Progression
-                mémorisée
-              </span>
+              <small>Préparation sans enregistrement · Conversation · Épreuves</small>
             </div>
           </div>
-
-          {/* Visual telemetry card in hero */}
-          <div className="speaking-hero-status">
-            <span
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 700,
-                color: "#a5b4fc",
-                letterSpacing: "0.06em",
-              }}
-            >
-              VOTRE ACTIVITÉ ORALE
-            </span>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "0.85rem",
-              }}
-            >
-              <div
-                style={{
-                  background: "rgba(0,0,0,0.2)",
-                  padding: "0.75rem",
-                  borderRadius: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "#c7d2fe",
-                    display: "block",
-                  }}
-                >
-                  Séances enregistrées
-                </span>
-                <b style={{ fontSize: "1.4rem", color: "#fff" }}>
-                  {totalSubmissions}
-                </b>
+          <div className={home.stats}>
+            <span className={home.eyebrow}>Votre activité orale</span>
+            <div className={home.statRow}>
+              <div className={home.stat}>
+                <span>Séances</span>
+                <strong>{totalSubmissions}</strong>
               </div>
-
-              <div
-                style={{
-                  background: "rgba(0,0,0,0.2)",
-                  padding: "0.75rem",
-                  borderRadius: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.75rem",
-                    color: "#c7d2fe",
-                    display: "block",
-                  }}
-                >
-                  Débit moyen
-                </span>
-                <b style={{ fontSize: "1.4rem", color: "#fff" }}>
-                  {avgWpm > 0 ? `${avgWpm} WPM` : "—"}
-                </b>
+              <div className={home.stat}>
+                <span>Débit moyen</span>
+                <strong>{avgWpm > 0 ? `${avgWpm} mots/min` : "—"}</strong>
               </div>
             </div>
-
             <SpeechHardwareStatus />
           </div>
         </section>
@@ -425,253 +348,63 @@ export default async function SpeakingPage({
           )}
         </div>
       ) : (
-        /* Landing Overview: 2 Mode Cards + Skill Library */
-        <div className="stack" style={{ gap: "2.5rem" }}>
-          {/* 2 Main Modes Cards */}
+        /* Landing overview: three ways to practise, then the library */
+        <div className={home.home}>
           <div>
-            <div
-              className="row between align-center"
-              style={{ marginBottom: "1rem" }}
-            >
-              <div>
-                <span className="eyebrow">DEUX FAÇONS DE PRATIQUER</span>
-                <h2 style={{ margin: "2px 0 0 0" }}>
-                  Choisissez votre mode d&apos;entraînement
-                </h2>
-              </div>
+            <div className={home.sectionHead}>
+              <span className={home.eyebrow}>Trois façons de pratiquer</span>
+              <h2>Choisissez votre entraînement</h2>
             </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-                gap: "1.25rem",
-              }}
-            >
-              {/* Mode 0: prepare what to say, without AI judging speech */}
-              <Link
-                href="/speaking?mode=script"
-                style={{
-                  textDecoration: "none",
-                  color: "inherit",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  padding: "1.5rem",
-                  borderRadius: "14px",
-                  background: "var(--surface, #fff)",
-                  border: "1.5px solid var(--border, #e2e8f0)",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
-                  transition: "all 0.2s ease",
-                }}
-                className="speaking-mode-card"
-              >
-                <div className="stack" style={{ gap: "0.75rem" }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: "10px",
-                      background: "#f3e8f6",
-                      color: "#8f5a9d",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Mic size={22} />
-                  </div>
-                  <div>
-                    <span className="badge small" style={{ marginBottom: 4 }}>
-                      Sans enregistrement
-                    </span>
-                    <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.15rem" }}>
-                      Préparer ce que je dis
-                    </h3>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "0.88rem",
-                        color: "var(--text-muted, #64748b)",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      Apprenez quoi dire et ce que cela veut dire, répétez à
-                      voix haute, jouez la scène puis simulez l’épreuve.
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className="row between align-center"
-                  style={{
-                    marginTop: "1.25rem",
-                    paddingTop: "0.75rem",
-                    borderTop: "1px solid var(--border, #f1f5f9)",
-                  }}
+            <div className={home.modes}>
+              {[
+                {
+                  href: "/speaking?mode=script",
+                  icon: <Mic size={20} />,
+                  color: "#9c6caa",
+                  tag: "Sans enregistrement",
+                  title: "Préparer ce que je dis",
+                  text: "Apprenez quoi dire et ce que cela veut dire, répétez à voix haute, jouez la scène puis simulez l’épreuve.",
+                  action: "Choisir ma tâche",
+                },
+                {
+                  href: "/speaking?mode=conversation",
+                  icon: <MessageSquare size={20} />,
+                  color: "#5b63c9",
+                  tag: "Libre",
+                  title: "Conversation libre",
+                  text: "Parlez de ce que vous voulez avec un interlocuteur naturel, avec un suivi de votre aisance et de vos connecteurs.",
+                  action: "Lancer la conversation",
+                },
+                {
+                  href: "/new?skill=speaking&exam=tcf&step=2",
+                  icon: <Award size={20} />,
+                  color: "#bc793c",
+                  tag: "TCF · TEF",
+                  title: "Leçons et épreuves",
+                  text: "Mises en situation d’examen avec minuteur de préparation, consigne de l’examinateur et grille d’évaluation.",
+                  action: "S’entraîner aux épreuves",
+                },
+              ].map((mode) => (
+                <Link
+                  key={mode.href}
+                  href={mode.href}
+                  className={home.mode}
+                  style={{ "--mode": mode.color } as CSSProperties}
                 >
-                  <span
-                    style={{
-                      fontSize: "0.85rem",
-                      fontWeight: 600,
-                      color: "var(--accent, #6366f1)",
-                    }}
-                  >
-                    Choisir ma tâche
+                  <span className={home.modeTop}>
+                    <span className={home.modeIcon}>{mode.icon}</span>
+                    <span className={home.tag}>{mode.tag}</span>
                   </span>
-                  <ArrowRight size={16} className="accent" />
-                </div>
-              </Link>
-              {/* Mode 1: Free Flow */}
-              <Link
-                href="/speaking?mode=conversation"
-                style={{
-                  textDecoration: "none",
-                  color: "inherit",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  padding: "1.5rem",
-                  borderRadius: "14px",
-                  background: "var(--surface, #fff)",
-                  border: "1.5px solid var(--border, #e2e8f0)",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
-                  transition: "all 0.2s ease",
-                }}
-                className="speaking-mode-card"
-              >
-                <div className="stack" style={{ gap: "0.75rem" }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: "10px",
-                      background: "#e0e7ff",
-                      color: "#4338ca",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <MessageSquare size={22} />
-                  </div>
-                  <div>
-                    <span className="badge small" style={{ marginBottom: 4 }}>
-                      1-on-1 Sans contrainte
-                    </span>
-                    <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.15rem" }}>
-                      Conversation Libre 1-on-1
-                    </h3>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "0.88rem",
-                        color: "var(--text-muted, #64748b)",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      Parlez de tout ce que vous voulez avec un interlocuteur
-                      français naturel. Réponse vocale instantanée et télémétrie
-                      d&apos;aisance (WPM, connecteurs, tics).
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className="row between align-center"
-                  style={{
-                    marginTop: "1.25rem",
-                    paddingTop: "0.75rem",
-                    borderTop: "1px solid var(--border, #f1f5f9)",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "0.85rem",
-                      fontWeight: 600,
-                      color: "var(--accent, #6366f1)",
-                    }}
-                  >
-                    Lancer la conversation
+                  <span>
+                    <h3>{mode.title}</h3>
+                    <p>{mode.text}</p>
                   </span>
-                  <ArrowRight size={16} className="accent" />
-                </div>
-              </Link>
-
-              {/* Mode 2: Guided Lessons */}
-              <Link
-                href="/new?skill=speaking&exam=tcf&step=2"
-                style={{
-                  textDecoration: "none",
-                  color: "inherit",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  padding: "1.5rem",
-                  borderRadius: "14px",
-                  background: "var(--surface, #fff)",
-                  border: "1.5px solid var(--border, #e2e8f0)",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
-                  transition: "all 0.2s ease",
-                }}
-                className="speaking-mode-card"
-              >
-                <div className="stack" style={{ gap: "0.75rem" }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: "10px",
-                      background: "#fef3c7",
-                      color: "#b45309",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Award size={22} />
-                  </div>
-                  <div>
-                    <span className="badge small" style={{ marginBottom: 4 }}>
-                      Examens Officiels
-                    </span>
-                    <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.15rem" }}>
-                      Leçons Guidées & Épreuves TCF/TEF
-                    </h3>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: "0.88rem",
-                        color: "var(--text-muted, #64748b)",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      Mises en situation officielles (TCF Tâche 2 & 3, TEF
-                      Section A & B). Minuteur de préparation, consigne de
-                      l&apos;examinateur et grille d&apos;évaluation officielle.
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className="row between align-center"
-                  style={{
-                    marginTop: "1.25rem",
-                    paddingTop: "0.75rem",
-                    borderTop: "1px solid var(--border, #f1f5f9)",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: "0.85rem",
-                      fontWeight: 600,
-                      color: "#b45309",
-                    }}
-                  >
-                    S&apos;entraîner aux épreuves
+                  <span className={home.modeFoot}>
+                    {mode.action}
+                    <ArrowRight size={16} />
                   </span>
-                  <ArrowRight size={16} style={{ color: "#b45309" }} />
-                </div>
-              </Link>
+                </Link>
+              ))}
             </div>
           </div>
 

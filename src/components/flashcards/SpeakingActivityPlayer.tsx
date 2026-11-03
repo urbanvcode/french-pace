@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AudioLines,
   BookOpenText,
+  LoaderCircle,
   Sparkles,
   Volume2,
   Check,
@@ -24,6 +26,7 @@ import { useAIProvider } from "@/lib/use-ai-provider";
 import {
   chosenOption,
   emptySpeakingProgress,
+  normalizeSpeakingPhrase,
   speakingScript,
   type PublicSpeakingExercise,
   type SpeakingAnswer,
@@ -39,7 +42,11 @@ import LearnStage from "./speaking/LearnStage";
 import RepeatStage from "./speaking/RepeatStage";
 import SceneStage from "./speaking/SceneStage";
 import ExamStage from "./speaking/ExamStage";
-import SideCard, { type MarkKind, type SideTab } from "./speaking/SideCard";
+import SideCard, {
+  AddWord,
+  type MarkKind,
+  type SideTab,
+} from "./speaking/SideCard";
 import type { SpeakingNotes } from "@/lib/speaking-notes";
 import {
   practiceSpeaker,
@@ -260,6 +267,44 @@ export default function SpeakingActivityPlayer({
   // is chosen, partner lines and the learner's settled replies play it in
   // every step. Reply options, key phrases, expressions and instructions
   // always use the app voice.
+  // Chosen variants the generated version does not hold yet.
+  const missingVoices = audio.cached
+    ? script.filter(
+        (line) =>
+          line.speakerId === "you" &&
+          line.text !== line.modelText &&
+          !audio.cached!.extras?.some((extra) => extra.text === line.text),
+      )
+    : [];
+  const missingCharacters = missingVoices.reduce(
+    (sum, line) => sum + line.text.length,
+    0,
+  );
+  const [recording, setRecording] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  async function recordMissing() {
+    if (!audio.cached) return;
+    setRecording(true);
+    setVoiceError("");
+    try {
+      const data = await post<{ version: { audio?: ListeningAudio } }>(
+        "/api/scheduled-activities/audio/versions",
+        {
+          action: "record-lines",
+          attemptId: attempt.id,
+          audioId: audio.cached.id,
+          lines: missingVoices.map((line) => ({ speakerId: "you", text: line.text })),
+        },
+      );
+      if (data.version.audio) setStudioAudio(data.version.audio);
+    } catch (cause) {
+      setVoiceError(
+        cause instanceof Error ? cause.message : "Enregistrement impossible.",
+      );
+    } finally {
+      setRecording(false);
+    }
+  }
   const playback = {
     audio: live.audio ?? clip,
     play: async (key: string, text: string, speaker?: string) => {
@@ -268,7 +313,8 @@ export default function SpeakingActivityPlayer({
       const index = script.findIndex(
         (line) =>
           line.text === text &&
-          line.text === line.modelText &&
+          (line.text === line.modelText ||
+            !!audio.cached?.extras?.some((extra) => extra.text === line.text)) &&
           (line.speakerId === "you"
             ? speaker === "Vous"
             : speaker === partnerName),
@@ -399,6 +445,17 @@ export default function SpeakingActivityPlayer({
     summary?: string;
     nextStep?: string;
   } | null;
+  // Expressions not rebuilt from memory, offered for spaced review.
+  const review = exercise.turns.filter((turn, index) => {
+    const answer = progress.turns[index];
+    if (!turn.keyPhrase) return false;
+    const words = [...turn.keyPhrase.tiles, ...turn.keyPhrase.distractors];
+    const rebuilt =
+      answer.tilesChecked &&
+      normalizeSpeakingPhrase(answer.tiles.map((id) => words[id]).join(" ")) ===
+        normalizeSpeakingPhrase(turn.keyPhrase.french);
+    return answer.revealed || !rebuilt;
+  });
   const stageTitle =
     view === "summary"
       ? "Bilan"
@@ -589,6 +646,31 @@ export default function SpeakingActivityPlayer({
                 </ControlGroup>
               </div>
             </div>
+            {voice === "eleven" && audio.cached && missingVoices.length > 0 && (
+              <div className={s.voiceGap} role="status">
+                <span>
+                  {missingVoices.length === 1
+                    ? "Une de vos répliques n’a pas encore la voix ElevenLabs"
+                    : `${missingVoices.length} de vos répliques n’ont pas encore la voix ElevenLabs`}{" "}
+                  : vous avez choisi une autre façon de dire que le modèle
+                  enregistré.
+                </span>
+                <ControlButton
+                  disabled={recording}
+                  onClick={() => void recordMissing()}
+                >
+                  {recording ? <LoaderCircle size={14} className="spin" /> : <AudioLines size={14} />}
+                  {recording
+                    ? "Enregistrement…"
+                    : `Les enregistrer · ≈ ${missingCharacters} crédits`}
+                </ControlButton>
+              </div>
+            )}
+            {voiceError && (
+              <p className={s.error} role="alert">
+                {voiceError}
+              </p>
+            )}
             {phrasesInline && (
               <section
                 id="oral-phrases"
@@ -653,6 +735,7 @@ export default function SpeakingActivityPlayer({
               <SceneStage
                 script={script}
                 turns={exercise.turns.length}
+                followUps={exercise.turns.map((turn) => turn.followUp)}
                 audio={audio}
                 attemptId={attempt.id}
                 partnerName={partnerName}
@@ -716,6 +799,36 @@ export default function SpeakingActivityPlayer({
                       <UserRound size={16} aria-hidden="true" />
                       <QuotedText text={feedback.nextStep} />
                     </p>
+                  )}
+                  {review.length > 0 && (
+                    <section className={s.reviewList} aria-label="Expressions à revoir">
+                      <span className={s.eyebrow}>À revoir</span>
+                      <p className={s.status}>
+                        Ces expressions n’ont pas été reconstruites de mémoire.
+                        Ajoutez-les à votre vocabulaire pour les retrouver en
+                        Révision.
+                      </p>
+                      <div className={s.phrases}>
+                        {review.map((turn, index) => (
+                          <div className={`${s.phrase} ${s.wordRow}`} key={index}>
+                            <ConversationText
+                              className={s.phraseText}
+                              text={turn.keyPhrase!.french}
+                              english={turn.keyPhrase!.english}
+                              label={`expression à revoir ${index + 1}`}
+                            />
+                            <AddWord
+                              word={turn.keyPhrase!.french}
+                              english={turn.keyPhrase!.english || ""}
+                              sentence={
+                                turn.options[chosenOption(turn, progress.turns[exercise.turns.indexOf(turn)]) ?? 0]
+                                  ?.french || turn.keyPhrase!.french
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </section>
                   )}
                   <div className={s.sectionHead}>
                     <span className={s.eyebrow}>Votre script</span>

@@ -680,3 +680,82 @@ export async function deleteActivityAudio(
       path.join(directory(attemptId), `${id}-receipt-${index}.json`),
     ).catch(() => {});
 }
+
+/** Records lines a version does not hold (a learner's chosen variant) with
+ * the voices of that version, one short file per line. Paid by the line, so
+ * only on request and never twice for the same text. */
+export async function recordActivityAudioLines(
+  attemptId: string,
+  audioId: string,
+  lines: { speakerId: string; text: string }[],
+  injectedClient?: ElevenLabsClient,
+) {
+  // The page knows the chosen audio, not its version: find the version.
+  let version: Stored | undefined;
+  for (const name of await readdir(directory(attemptId)).catch(() => [] as string[])) {
+    if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
+    try {
+      const candidate: Stored = JSON.parse(
+        await readFile(path.join(directory(attemptId), name), "utf8"),
+      );
+      if (candidate.audio?.id === audioId) version = candidate;
+    } catch {}
+  }
+  if (!version) throw new Error("Version audio introuvable.");
+  if (version.status !== "ready" || version.provider !== "elevenlabs" || !version.audio)
+    throw new Error("Cette version ElevenLabs n’est pas prête.");
+  const audio = version.audio;
+  audio.extras ??= [];
+  const wanted = lines
+    .map((line) => ({ ...line, text: line.text.trim() }))
+    .filter(
+      (line, index, all) =>
+        line.text &&
+        !audio.extras!.some((extra) => extra.text === line.text) &&
+        all.findIndex((other) => other.text === line.text) === index,
+    )
+    .slice(0, 10);
+  if (!wanted.length) return activityAudioView(version);
+  const client = injectedClient || (await elevenClient());
+  const account = await elevenAccount(client);
+  const characters = wanted.reduce((sum, line) => sum + line.text.length, 0);
+  if (account.configured && account.remaining !== undefined && account.remaining < characters)
+    throw new Error("Crédits ElevenLabs insuffisants pour ces répliques.");
+  for (const line of wanted) {
+    const voiceId = version.choice.voices[line.speakerId];
+    if (!voiceId) throw new Error("Aucune voix choisie pour cette personne.");
+    let response;
+    try {
+      response = await client.textToDialogue
+        .convertWithTimestamps({
+          modelId: "eleven_v4",
+          languageCode: "fr",
+          outputFormat: "pcm_24000",
+          inputs: [{ text: line.text, voiceId }],
+          settings: { stability: 0.5, similarity: 0.8 },
+        })
+        .withRawResponse();
+    } catch (error) {
+      throw elevenError(error);
+    }
+    const cost = response.rawResponse.headers.get("character-cost");
+    if (cost !== null && Number.isFinite(Number(cost)))
+      version.chargedCredits = (version.chargedCredits || 0) + Number(cost);
+    const pcm = Buffer.from(
+      (response.data as { audioBase64: string }).audioBase64,
+      "base64",
+    );
+    const hash = createHash("sha256")
+      .update(`${version.id}:${line.speakerId}:${line.text}`)
+      .digest("hex");
+    await atomic(path.join(listeningAudioDir, `${hash}.wav`), listeningWav(pcm));
+    audio.extras.push({
+      speakerId: line.speakerId,
+      text: line.text,
+      url: `/api/scheduled-activities/audio/${hash}`,
+      duration: pcm.length / 48000,
+    });
+    await save(version);
+  }
+  return activityAudioView(version);
+}

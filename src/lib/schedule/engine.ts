@@ -1,3 +1,4 @@
+import { speakingWorkshopDeliverable, speakingWorkshopSteps } from "./speaking-task";
 import { duration as examDuration } from "../competency-exam";
 import { publicExam } from "../reading-exam";
 import { GRAMMAR_TOPICS } from "../grammar-topics";
@@ -725,12 +726,14 @@ export function planSession(
         practiceFormat: "focused",
         category: outputSkill,
         focusItems: words,
-        steps: [
-          "Notez deux ou trois idées pour la tâche.",
-          writing ? "Rédigez sans copier le document." : "Parlez sans lire un texte écrit.",
-          "Relisez la correction et reprenez une phrase.",
-        ],
-        deliverable: writing ? "Un message qui réalise la tâche, corrigé, avec une phrase reprise." : "Un enregistrement qui réalise la tâche et une phrase reprise après correction.",
+        steps: writing
+          ? [
+              "Notez deux ou trois idées pour la tâche.",
+              "Rédigez sans copier le document.",
+              "Relisez la correction et reprenez une phrase.",
+            ]
+          : speakingWorkshopSteps,
+        deliverable: writing ? "Un message qui réalise la tâche, corrigé, avec une phrase reprise." : speakingWorkshopDeliverable,
         appLink: `/${outputSkill}`,
         appLinkLabel: "Préparer cette activité",
         lessonDraft: {

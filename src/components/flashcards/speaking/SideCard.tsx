@@ -56,7 +56,7 @@ const samples: Record<MarkKind, string> = {
 };
 
 /** Saves the word with a full dictionary card, in the sentence it came from. */
-function AddWord({
+export function AddWord({
   word,
   english,
   sentence,

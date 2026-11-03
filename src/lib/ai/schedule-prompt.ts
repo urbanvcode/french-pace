@@ -300,7 +300,7 @@ export function generateRoadmapHeuristic(
       pillars.push({
         icon: "mic",
         title: "Priorité Expression Spontanée",
-        desc: `30 à 45 min de production orale quotidienne (enregistrement, réponses guidées, shadowing) pour vaincre les hésitations.`,
+        desc: `30 à 45 min de production orale quotidienne (répliques guidées, répétition à voix haute, jeu de scène) pour vaincre les hésitations.`,
       });
       pillars.push({
         icon: "headphones",

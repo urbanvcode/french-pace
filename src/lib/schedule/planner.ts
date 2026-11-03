@@ -73,10 +73,10 @@ function legacyActivitySteps(skill: string, guidance: string, minutes: number) {
       "Résumez le texte en deux phrases et vérifiez leur fidélité.",
     ],
     speaking: [
-      `Préparez une réponse à : « ${focus} » avec trois idées et quelques connecteurs.`,
-      "Enregistrez-vous sans lire vos notes et donnez un exemple concret.",
-      "Réécoutez et choisissez un point à améliorer.",
-      "Refaites la réponse et gardez une phrase réussie.",
+      `Apprenez quoi dire pour : « ${focus} », avec quelques connecteurs.`,
+      "Répétez chaque réplique à voix haute pendant la pause.",
+      "Jouez la scène avec l’intention seule, puis comparez.",
+      "Parlez dans le temps de l’épreuve et faites votre bilan.",
     ],
     writing: [
       `Répondez à : « ${focus} » avec une idée principale et deux arguments.`,

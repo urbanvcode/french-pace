@@ -294,6 +294,19 @@
   visibility: visible;
   transition-delay: 0s;
 }
+.voiceGap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--oral-accent) 6%, var(--paper));
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .inlinePhrases {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -458,6 +471,19 @@
 .wayLocked {
   cursor: default;
 }
+.waysHidden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 16%, var(--line));
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  animation: rise 220ms ease both;
+}
 .way > .wayMark {
   display: grid;
   place-items: center;
@@ -612,6 +638,26 @@
   color: var(--paper) !important;
 }
 
+/* Repeat: one bar of icon controls; only play is dark. */
+.repeatBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.oral.oral .repeatBar .playButton.playButton {
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+.oral.oral .toggles button[aria-pressed="true"],
+.oral.oral .toggles button[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--oral-accent) 16%, transparent) !important;
+  color: var(--oral-accent) !important;
+}
+
 /* Repeat */
 .fade {
   justify-self: start;
@@ -639,6 +685,12 @@
 .line {
   position: relative;
   transition: opacity 200ms;
+}
+.line {
+  cursor: pointer;
+}
+.line:hover .bubble {
+  border-color: color-mix(in srgb, var(--oral-accent) 30%, var(--line));
 }
 .lineActive .bubble {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--oral-accent) 55%, transparent);
@@ -907,6 +959,13 @@
   color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
+}
+.reviewList {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 .summaryNote {
   margin: 0;

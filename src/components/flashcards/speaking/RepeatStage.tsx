@@ -2,7 +2,13 @@
 
 import { useState, type CSSProperties } from "react";
 import {
+  AlignLeft,
   ArrowRight,
+  Highlighter,
+  Hourglass,
+  Lightbulb,
+  Snail,
+  VolumeX,
   Eye,
   EyeOff,
   Pause,
@@ -23,9 +29,10 @@ import type { useSpeakingAudio } from "./useSpeakingAudio";
 import s from "./Speaking.module.css";
 
 const fadeLevels = [
-  { id: 0, label: "Texte complet" },
-  { id: 1, label: "Mots clés" },
-  { id: 2, label: "Intention seule" },
+  { id: 0, label: "Texte complet", Icon: AlignLeft },
+  { id: 1, label: "Mots clés", Icon: Highlighter },
+  { id: 2, label: "Intention seule", Icon: Lightbulb },
+  { id: 3, label: "Sans texte", Icon: EyeOff },
 ] as const;
 
 /** At « Mots clés » only the moment's key expression stays readable. */
@@ -72,6 +79,7 @@ export default function RepeatStage({
   const [line, setLine] = useState(0);
   const [fade, setFade] = useState(0);
   const [gap, setGap] = useState(1.4);
+  const [muteMine, setMuteMine] = useState(false);
   const [shown, setShown] = useState<number[]>([]);
   const [finished, setFinished] = useState(false);
   const running = audio.playing;
@@ -80,6 +88,7 @@ export default function RepeatStage({
     const reached = await audio.run(from, script.length - 1, {
       gap,
       onLine: setLine,
+      muteMine,
     });
     if (reached) {
       setLine(0);
@@ -90,7 +99,9 @@ export default function RepeatStage({
   return (
     <>
       <div className={s.body}>
-        <div className={s.toolbar}>
+        {/* One bar: playback, then settings and text levels as icons. Only
+            play is dark; selected icons take the speaking colour. */}
+        <div className={s.repeatBar}>
           <ControlGroup aria-label="Lecture du script">
             <ControlButton
               variant="icon"
@@ -105,11 +116,12 @@ export default function RepeatStage({
               <SkipBack size={15} />
             </ControlButton>
             <ControlButton
-              variant="primary"
+              variant="icon"
+              className={s.playButton}
+              tooltip={running ? "Pause" : line ? "Reprendre" : "Écouter et répéter"}
               onClick={() => (running ? audio.stop() : void start())}
             >
-              {running ? <Pause size={15} /> : <Play size={15} />}
-              {running ? "Pause" : line ? "Reprendre" : "Écouter et répéter"}
+              {running ? <Pause size={17} /> : <Play size={17} />}
             </ControlButton>
             <ControlButton
               variant="icon"
@@ -124,48 +136,58 @@ export default function RepeatStage({
               <SkipForward size={15} />
             </ControlButton>
           </ControlGroup>
-          <ControlGroup aria-label="Vitesse">
-            <span className={s.groupLabel}>Vitesse</span>
-            {[0.75, 1].map((value) => (
-              <ControlButton
-                key={value}
-                aria-pressed={audio.speed === value}
-                onClick={() => audio.setSpeed(value)}
-              >
-                {value === 1 ? "1×" : "0,75×"}
-              </ControlButton>
-            ))}
+          <ControlGroup className={s.toggles} aria-label="Réglages de l’entraînement">
+            <ControlButton
+              variant="icon"
+              tooltip={audio.speed < 1 ? "Vitesse normale" : "Ralentir (0,75×)"}
+              aria-pressed={audio.speed < 1}
+              onClick={() => audio.setSpeed(audio.speed < 1 ? 1 : 0.75)}
+            >
+              <Snail size={16} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              tooltip={gap > 1.4 ? "Pause courte pour répéter" : "Pause longue pour répéter"}
+              aria-pressed={gap > 1.4}
+              onClick={() => setGap(gap > 1.4 ? 1.4 : 2.2)}
+            >
+              <Hourglass size={16} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              tooltip={muteMine ? "Entendre mes répliques" : "Couper mes répliques : je les dis seul"}
+              aria-pressed={muteMine}
+              onClick={() => {
+                setMuteMine(!muteMine);
+                audio.stop();
+              }}
+            >
+              <VolumeX size={16} />
+            </ControlButton>
           </ControlGroup>
-          <ControlGroup aria-label="Temps pour répéter">
-            <span className={s.groupLabel}>Pause</span>
-            {[
-              { value: 1.4, label: "Courte" },
-              { value: 2.2, label: "Longue" },
-            ].map((item) => (
+          <ControlGroup className={s.toggles} aria-label="Aide à la lecture">
+            {fadeLevels.map((level) => (
               <ControlButton
-                key={item.value}
-                aria-pressed={gap === item.value}
-                onClick={() => setGap(item.value)}
+                key={level.id}
+                variant="icon"
+                tooltip={level.label}
+                aria-pressed={fade === level.id}
+                onClick={() => {
+                  setFade(level.id);
+                  setShown([]);
+                }}
               >
-                {item.label}
+                <level.Icon size={16} />
               </ControlButton>
             ))}
           </ControlGroup>
         </div>
-        <ControlGroup className={s.fade} aria-label="Aide à la lecture">
-          {fadeLevels.map((level) => (
-            <ControlButton
-              key={level.id}
-              aria-pressed={fade === level.id}
-              onClick={() => {
-                setFade(level.id);
-                setShown([]);
-              }}
-            >
-              {level.label}
-            </ControlButton>
-          ))}
-        </ControlGroup>
+        <small className={s.status}>
+          {fadeLevels[fade].label} · {audio.speed < 1 ? "0,75×" : "1×"} · pause{" "}
+          {gap > 1.4 ? "longue" : "courte"}
+          {muteMine ? " · vos répliques à dire seul" : ""}. Touchez une
+          réplique pour reprendre à partir d’elle.
+        </small>
 
         <div className={s.script} aria-label="Votre script">
           {script.map((item, index) => {
@@ -179,12 +201,30 @@ export default function RepeatStage({
                 key={index}
                 className={`${s.line} ${active ? s.lineActive : ""}`}
                 aria-current={active ? "true" : undefined}
+                onClick={(event) => {
+                  // Words, tools and reveal keep their own behaviour.
+                  if (
+                    (event.target as Element).closest(
+                      "button, a, mark, [role=button], [role=dialog], .interactive-word",
+                    )
+                  )
+                    return;
+                  setLine(index);
+                  void start(index);
+                }}
               >
                 {isYou ? (
                   <div className={s.youRow}>
                     <div className={`${s.bubble} ${s.youBubble}`}>
-                      <span className={s.sender}>Vous · {item.intent}</span>
-                      {hide && fade === 2 ? (
+                      <span className={s.sender}>
+                        {hide && fade === 3 ? "Vous" : `Vous · ${item.intent}`}
+                      </span>
+                      {hide && fade === 3 ? (
+                        <div className={s.cueOnly}>
+                          <strong>À vous</strong>
+                          <span>Retrouvez la réplique sans aide.</span>
+                        </div>
+                      ) : hide && fade === 2 ? (
                         <div className={s.cueOnly}>
                           <strong>{item.intent}</strong>
                           <span lang="en">{item.cue}</span>
@@ -228,7 +268,9 @@ export default function RepeatStage({
                       )}
                       {waiting && (
                         <div className={s.wait} role="status">
-                          À vous : répétez à voix haute
+                          {muteMine
+                            ? "À vous : dites votre réplique"
+                            : "À vous : répétez à voix haute"}
                           <span
                             className={s.waitTrack}
                             style={{ "--wait": `${audio.waiting!.ms}ms` } as CSSProperties}

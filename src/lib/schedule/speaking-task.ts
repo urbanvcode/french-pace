@@ -166,5 +166,24 @@ export function activitySpeakingTask(activity: Activity): SpeakingTask {
 
 export function speakingFormatReminder(activity: Activity) {
   const spec = speakingTaskSpec(activitySpeakingTask(activity));
-  return `FORMAT OBLIGATOIRE : "format":"speaking", "task":{"exam":"${spec.exam}","task":"${spec.id}"} (${spec.examLabel} · ${spec.label}). task doit être exactement cet objet de métadonnées, jamais une chaîne de texte. Ne recopiez aucune consigne dans task : les consignes vont dans instructions. Champs : title, activityMission, instructions, instructionsEnglish, situation, role, goal, task, partner éventuel {name,gender,role}, turns (6 à 10), phraseBank (6 à 12), checklist (4 à 6). Chaque tour : partnerFrench/partnerEnglish éventuels, intent (2 à 6 mots français), cueEnglish, options (exactement trois {french,english,fits,note} : deux façons naturelles fits:true et un piège fits:false), keyPhrase:{french,english,tiles,distractors} extraite de la première façon naturelle, sayIt. Les tiles dans l’ordre reconstruisent exactement keyPhrase.french ; aucun distracteur ne figure dans les tiles. Aucune réponse à taper, aucun enregistrement, transcription ou jugement de parole.`;
+  return `FORMAT OBLIGATOIRE : "format":"speaking", "task":{"exam":"${spec.exam}","task":"${spec.id}"} (${spec.examLabel} · ${spec.label}). task doit être exactement cet objet de métadonnées, jamais une chaîne de texte. Ne recopiez aucune consigne dans task : les consignes vont dans instructions. Champs : title, activityMission, instructions, instructionsEnglish, situation, role, goal, task, partner éventuel {name,gender,role}, turns (6 à 10), phraseBank (6 à 12), checklist (4 à 6). Chaque tour : partnerFrench/partnerEnglish éventuels, intent (2 à 6 mots français), cueEnglish, options (exactement trois {french,english,fits,note} : deux façons naturelles fits:true et un piège fits:false), keyPhrase:{french,english,tiles,distractors} extraite de la première façon naturelle, sayIt, et followUp {french,english,answerFrench,answerEnglish} sur 2 ou 3 moments. Les tiles dans l’ordre reconstruisent exactement keyPhrase.french ; aucun distracteur ne figure dans les tiles. Aucune réponse à taper, aucun enregistrement, transcription ou jugement de parole.`;
+}
+
+/** What a planned oral activity asks of the learner: the workshop's four
+ * steps. Nothing is recorded, so plans never ask for a recording or a re-take. */
+export const speakingWorkshopSteps = [
+  "Apprendre : choisissez comment dire chaque moment et retenez l’expression clé.",
+  "Répéter : redites chaque réplique à voix haute pendant la pause.",
+  "Jouer la scène : répondez avec l’intention seule, puis comparez.",
+  "Simuler : parlez dans le temps de l’épreuve et faites votre bilan.",
+];
+export const speakingWorkshopDeliverable =
+  "Vos répliques préparées, dites à voix haute dans le temps de l’épreuve.";
+
+/** Steps and deliverable shown for an activity; oral activities planned
+ * before the workshop still carry recording steps, so they are replaced. */
+export function presentedActivityPlan(activity: Activity) {
+  return activity.skill === "speaking"
+    ? { steps: speakingWorkshopSteps, deliverable: speakingWorkshopDeliverable }
+    : { steps: activity.steps || [], deliverable: activity.deliverable };
 }

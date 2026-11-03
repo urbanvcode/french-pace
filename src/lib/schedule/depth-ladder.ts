@@ -41,17 +41,44 @@ export function depthLadderGuidance(activity: Activity, practiced: PracticedExer
   if (!practiced.length || activity.skill === "vocabulary" || activity.skill === "listening") return "";
   if (activity.skill === "speaking") {
     const rung = ["questions plus précises et relances", "objections et concessions nuancées", "compromis et arguments plus riches"][Math.min(practiced.length - 1, 2)];
-    // Moments where the learner first chose the trap come back as new intentions.
-    const missed = practiced
+    // What the learner struggled with comes back, capped so the version stays
+    // mostly new: traps chosen first and expressions revealed instead of
+    // rebuilt as firm targets, one unticked self-check as a soft hint.
+    const speaking = practiced.flatMap(({ exercise, verdicts }) =>
+      exercise.format === "speaking" && verdicts ? [{ exercise, verdicts }] : [],
+    );
+    const missed = speaking
       .flatMap(({ exercise, verdicts }) =>
-        exercise.format === "speaking" && verdicts
-          ? exercise.turns
-              .filter((_, index) => verdicts[`turn-${index}`] === "incorrect")
-              .map((turn) => `${turn.intent} (${turn.cueEnglish})`)
-          : [],
+        exercise.turns
+          .filter((_, index) => verdicts[`turn-${index}`] === "incorrect")
+          .map((turn) => `${turn.intent} (${turn.cueEnglish})`),
       )
-      .slice(0, 4);
-    return `\nAPPROFONDISSEMENT ORAL (version ${practiced.length + 1}) : même situation et même tâche. Deux tiers de questions plus exigeantes, connecteurs plus riches et objections nouvelles (${rung}), un tiers d’un nouvel angle sur cette situation. Conserve le niveau CECR. Ne recopie pas les répliques déjà travaillées.${missed.length ? ` L’élève a d’abord choisi le piège pour ces intentions : ${JSON.stringify(missed)}. Fais revenir chacune une fois, reformulée dans un nouveau moment de la scène, avec un piège d’un autre type.` : ""}`;
+      .slice(0, 3);
+    const forgotten = speaking
+      .flatMap(({ exercise, verdicts }) =>
+        exercise.turns
+          .filter((_, index) => verdicts[`revealed:${index}`] === "revealed")
+          .map((turn) => turn.keyPhrase.french),
+      )
+      .slice(0, Math.max(0, 4 - missed.length));
+    const unchecked = speaking
+      .flatMap(({ exercise, verdicts }) =>
+        exercise.checklist.filter((_, index) => verdicts[`unchecked:${index}`] === "unchecked"),
+      )
+      .slice(0, missed.length + forgotten.length < 4 ? 1 : 0);
+    const targets = [
+      missed.length
+        ? `L’élève a d’abord choisi le piège pour ces intentions : ${JSON.stringify(missed)}. Fais revenir chacune une fois, reformulée dans un nouveau moment de la scène, avec un piège d’un autre type.`
+        : "",
+      forgotten.length
+        ? `L’élève n’a pas su reconstruire ces expressions de mémoire : ${JSON.stringify(forgotten)}. Réemploie chacune dans une nouvelle réplique modèle, comme keyPhrase d’un moment.`
+        : "",
+      unchecked.length
+        ? `Point d’auto-évaluation non coché, à travailler par un moment adapté si la scène s’y prête : ${JSON.stringify(unchecked)}.`
+        : "",
+    ].filter(Boolean);
+    return `
+APPROFONDISSEMENT ORAL (version ${practiced.length + 1}) : même situation et même tâche. Deux tiers de questions plus exigeantes, connecteurs plus riches et objections nouvelles (${rung}), un tiers d’un nouvel angle sur cette situation. Conserve le niveau CECR. Ne recopie pas les répliques déjà travaillées.${targets.length ? ` ${targets.join(" ")}` : ""}`;
   }
   const missed = practiced
     .flatMap(({ exercise, verdicts }) =>

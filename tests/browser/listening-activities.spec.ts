@@ -55,6 +55,8 @@ test("on-demand creation offers six listening tasks and submits the chosen type"
   await dialog
     .getByRole("button", { name: /Repérer les informations/ })
     .click();
+  // Step 1 chooses the activity, step 2 sets the pace, then it is created.
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
   await dialog.locator('button[type="submit"]').click();
   await expect.poll(() => submitted?.listeningType).toBe("dictation");
   expect(submitted?.skill).toBe("listening");
@@ -110,8 +112,9 @@ test("listening generator shows six objectives and document formats without a re
     })),
   );
   expect(buttons.every((button) => button.width > 200)).toBe(true);
-  expect(buttons[0].top).toBe(buttons[2].top);
-  expect(buttons[3].top).toBeGreaterThan(buttons[0].top);
+  // Two objectives per row.
+  expect(buttons[0].top).toBe(buttons[1].top);
+  expect(buttons[2].top).toBeGreaterThan(buttons[0].top);
   const body = dialog.getByRole("region", {
     name: "Contenu de la fenêtre",
     exact: true,
@@ -138,6 +141,7 @@ test("listening generator shows six objectives and document formats without a re
   await dialog.screenshot({
     path: info.outputPath("listening-generator-roomy-mobile.png"),
   });
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
   await dialog
     .getByRole("button", { name: "Créer et commencer", exact: true })
     .click();
@@ -196,6 +200,7 @@ test("listening objectives select independently, retain one choice and submit th
   await expect(inference).toHaveAttribute("aria-pressed", "true");
   await inference.click();
   await expect(inference).toHaveAttribute("aria-pressed", "false");
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
   await dialog
     .getByRole("button", { name: "Créer et commencer", exact: true })
     .click();

@@ -9,6 +9,7 @@ import {
   deleteActivityAudio,
   inheritedActivityVoices,
   listActivityAudio,
+  recordActivityAudioLines,
   quoteActivityAudio,
   startActivityAudio,
 } from "@/lib/server/activity-audio-versions";
@@ -174,6 +175,28 @@ export async function POST(request: Request) {
           ),
         ),
       });
+    if (body.action === "record-lines") {
+      // Only the learner's own chosen lines of an oral activity.
+      if (exercise.format !== "speaking")
+        throw new Error("Cet enregistrement concerne les activités orales.");
+      const { audioId, lines } = z
+        .object({
+          audioId: z.string().regex(/^[a-f0-9]{64}$/),
+          lines: z
+            .array(z.object({ speakerId: z.literal("you"), text: z.string().min(1).max(600) }))
+            .min(1)
+            .max(10),
+        })
+        .parse(body);
+      const allowed = new Set(
+        exercise.turns.flatMap((turn) => turn.options.filter((option) => option.fits).map((option) => option.french)),
+      );
+      if (lines.some((line) => !allowed.has(line.text)))
+        throw new Error("Seules vos façons de dire de cette activité peuvent être enregistrées.");
+      return Response.json({
+        version: await recordActivityAudioLines(attemptId, audioId, lines),
+      });
+    }
     throw new Error("Action audio inconnue.");
   } catch (error) {
     return failure(error);

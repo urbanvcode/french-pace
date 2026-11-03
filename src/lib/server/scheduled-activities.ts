@@ -772,9 +772,13 @@ export async function generateActivityAttempt(
           {
             exercise: validateActivityExercise(JSON.parse(item.generatedJson)),
             verdicts: Array.isArray(feedback?.answers)
-              ? Object.fromEntries(
-                  (feedback.answers as { questionId: string; verdict: string }[]).map((answer) => [answer.questionId, answer.verdict]),
-                )
+              ? Object.fromEntries([
+                  ...(feedback.answers as { questionId: string; verdict: string }[]).map((answer) => [answer.questionId, answer.verdict]),
+                  // An oral version also notes revealed expressions and
+                  // self-checks left unticked.
+                  ...((feedback.revealedTurns as number[] | undefined) || []).map((turn) => [`revealed:${turn}`, "revealed"]),
+                  ...((feedback.uncheckedChecks as number[] | undefined) || []).map((check) => [`unchecked:${check}`, "unchecked"]),
+                ])
               : undefined,
           },
         ];

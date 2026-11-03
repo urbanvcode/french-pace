@@ -18,7 +18,13 @@ import ListeningAvatar from "../ListeningAvatar";
 import type { useSpeakingAudio } from "./useSpeakingAudio";
 import s from "./Speaking.module.css";
 
-type Phase = "ready" | "listen" | "speak" | "compare";
+type Phase = "ready" | "listen" | "speak" | "compare" | "follow" | "followDone";
+type FollowUp = {
+  french: string;
+  english: string;
+  answerFrench: string;
+  answerEnglish: string;
+};
 
 /** Time to answer: enough to say the model line calmly, plus thinking time. */
 function answerSeconds(text: string) {
@@ -64,6 +70,7 @@ export function Ring({
 export default function SceneStage({
   script,
   turns,
+  followUps = [],
   audio,
   attemptId,
   partnerName,
@@ -72,6 +79,8 @@ export default function SceneStage({
 }: {
   script: SpeakingScriptLine[];
   turns: number;
+  /** Unscripted questions the partner may add after some moments. */
+  followUps?: (FollowUp | undefined)[];
   audio: ReturnType<typeof useSpeakingAudio>;
   attemptId: string;
   partnerName: string;
@@ -110,9 +119,9 @@ export default function SceneStage({
   }
 
   useEffect(() => {
-    if (phase !== "speak") return;
+    if (phase !== "speak" && phase !== "follow") return;
     if (left <= 0) {
-      setPhase("compare");
+      setPhase(phase === "speak" ? "compare" : "followDone");
       return;
     }
     const timer = setTimeout(() => setLeft(left - 1), 1000);
@@ -127,6 +136,15 @@ export default function SceneStage({
     run.current++;
     setPhase("compare");
     if (youLine >= 0) void audio.playOne(youLine).catch(() => {});
+  }
+  const followUp = followUps[moment];
+  async function askFollowUp() {
+    if (!followUp) return;
+    const request = ++run.current;
+    setLeft(answerSeconds(followUp.answerFrench));
+    setPhase("follow");
+    await audio.sayFree(followUp.french, "partner").catch(() => {});
+    if (request !== run.current) return;
   }
   function go(index: number) {
     run.current++;
@@ -219,7 +237,7 @@ export default function SceneStage({
                 </div>
               </div>
             )}
-            {phase === "compare" && mine && (
+            {(phase === "compare" || phase === "follow" || phase === "followDone") && mine && (
               <div className={s.youRow} key={`mine-${moment}`}>
                 <div className={`${s.bubble} ${s.youBubble}`}>
                   <span className={s.sender}>Votre réplique · {mine.intent}</span>
@@ -228,6 +246,57 @@ export default function SceneStage({
                     english={mine.english}
                     speaker="Vous"
                     label={`votre réplique, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+            {(phase === "follow" || phase === "followDone") && followUp && (
+              <div className={s.partnerRow} key={`follow-${moment}`}>
+                <span className={s.portrait}>
+                  <ListeningAvatar
+                    small
+                    seed={`${attemptId}:partner`}
+                    gender={partnerGender}
+                  />
+                </span>
+                <div className={`${s.bubble} ${s.partnerBubble}`}>
+                  <span className={s.sender}>{partnerName} · relance</span>
+                  <ConversationText
+                    text={followUp.french}
+                    english={followUp.english}
+                    speaker={partnerName}
+                    label={`relance, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+            {phase === "follow" && followUp && (
+              <div className={s.yourTurn} key={`follow-turn-${moment}`}>
+                <span className={s.eyebrow}>
+                  <Mic size={12} aria-hidden="true" /> Relance imprévue
+                </span>
+                <h3>Répondez librement</h3>
+                <p>Comme à l’examen, la question n’était pas prévue : répondez avec vos mots.</p>
+                <Ring
+                  className={s.pulse}
+                  value={left}
+                  total={answerSeconds(followUp.answerFrench)}
+                  label={`${left} secondes pour répondre`}
+                />
+                <ControlButton onClick={() => setPhase("followDone")}>
+                  <Eye size={15} /> Voir une réponse possible
+                </ControlButton>
+              </div>
+            )}
+            {phase === "followDone" && followUp && (
+              <div className={s.youRow} key={`follow-answer-${moment}`}>
+                <div className={`${s.bubble} ${s.youBubble}`}>
+                  <span className={s.sender}>Une réponse possible</span>
+                  <ConversationText
+                    text={followUp.answerFrench}
+                    english={followUp.answerEnglish}
+                    speaker="Vous"
+                    label={`réponse possible, moment ${moment + 1}`}
                   />
                 </div>
               </div>
@@ -253,14 +322,18 @@ export default function SceneStage({
           <RotateCcw size={15} />
         </ControlButton>
         <span>Dites votre réplique avant de la voir.</span>
-        {phase === "compare" && last ? (
+        {phase === "compare" && followUp ? (
+          <ControlButton variant="primary" onClick={() => void askFollowUp()}>
+            {partnerName} relance <ArrowRight size={16} />
+          </ControlButton>
+        ) : (phase === "compare" || phase === "followDone") && last ? (
           <ControlButton variant="primary" onClick={onDone}>
             Passer à la simulation <ArrowRight size={16} />
           </ControlButton>
         ) : (
           <ControlButton
             variant="primary"
-            disabled={phase !== "compare"}
+            disabled={phase !== "compare" && phase !== "followDone"}
             onClick={() => go(moment + 1)}
           >
             Moment suivant <ArrowRight size={16} />

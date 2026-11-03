@@ -7,6 +7,7 @@ import {
   AudioLines,
   Check,
   Eye,
+  EyeOff,
   Mic,
   RotateCcw,
   X,
@@ -67,6 +68,22 @@ export default function LearnStage({
   const answer = answers[index];
   const chosen = chosenOption(turn, answer);
   const ready = settled(turn, answer);
+  // While the key expression is rebuilt from memory, the replies stay hidden:
+  // copying from them would empty the exercise.
+  const keyWords = turn.keyPhrase
+    ? [...turn.keyPhrase.tiles, ...turn.keyPhrase.distractors]
+    : [];
+  const rebuiltRight =
+    !!turn.keyPhrase &&
+    answer.tilesChecked &&
+    normalizeSpeakingPhrase(answer.tiles.map((id) => keyWords[id]).join(" ")) ===
+      normalizeSpeakingPhrase(turn.keyPhrase.french);
+  const recalling =
+    !locked &&
+    chosen !== null &&
+    !!turn.keyPhrase &&
+    !answer.revealed &&
+    !rebuiltRight;
   const last = index === exercise.turns.length - 1;
   const [showEarlier, setShowEarlier] = useState(false);
   const momentRef = useRef<HTMLDivElement>(null);
@@ -194,6 +211,13 @@ export default function LearnStage({
             <p lang="en">{turn.cueEnglish}</p>
           </div>
 
+          {recalling ? (
+            <p className={s.waysHidden} role="status">
+              <EyeOff size={14} aria-hidden="true" />
+              Votre façon de le dire est masquée le temps de reconstruire
+              l’expression de mémoire.
+            </p>
+          ) : (
           <div
             className={s.ways}
             role="group"
@@ -280,6 +304,7 @@ export default function LearnStage({
               </span>
             )}
           </div>
+          )}
 
           {chosen !== null && turn.keyPhrase && (
             <KeyPhrase
@@ -390,6 +415,7 @@ function KeyPhrase({
             english={phrase.english}
             speaker={practiceSpeaker}
             label="expression à retenir"
+            showTranslate={false}
           >
             <FrenchWords text={phrase.french} english={phrase.english} />
           </ConversationText>

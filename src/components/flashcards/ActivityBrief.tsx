@@ -1,4 +1,5 @@
 "use client";
+import { presentedActivityPlan } from "@/lib/schedule/speaking-task";
 import { Target, BookOpen, Plus, Lightbulb, ChevronDown, Eye, EyeOff } from "lucide-react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -31,6 +32,7 @@ export default function ActivityBrief({
   vocabularySeries?: ReactNode;
   grammarReference?: ReactNode;
 }) {
+  const plan = presentedActivityPlan(activity);
   const brief = instructionsWithDocument(instructions);
   const [documentHidden, setDocumentHidden] = useState(false);
   return (
@@ -79,13 +81,13 @@ export default function ActivityBrief({
           <Target size={15} /> Objectif du programme
         </summary>
         <p>{activity.guidance || activity.objective}</p>
-        {activity.deliverable && (
+        {plan.deliverable && (
           <p>
-            <strong>Résultat attendu :</strong> {activity.deliverable}
+            <strong>Résultat attendu :</strong> {plan.deliverable}
           </p>
         )}
         <ol>
-          {activity.steps?.map((step, i) => (
+          {plan.steps.map((step, i) => (
             <li key={i}>{step}</li>
           ))}
         </ol>

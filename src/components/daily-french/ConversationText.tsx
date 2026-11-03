@@ -143,6 +143,7 @@ export default function ConversationText({
   heading,
   children,
   controls = true,
+  showTranslate = true,
   className = "",
 }: {
   text: string;
@@ -152,6 +153,8 @@ export default function ConversationText({
   heading?: "h1" | "h2" | "h3";
   children?: ReactNode;
   controls?: boolean;
+  /** Off when the English is already shown beside the passage. */
+  showTranslate?: boolean;
   className?: string;
 }) {
   const value = useContext(ConversationContext)!;
@@ -244,6 +247,7 @@ export default function ConversationText({
               <Volume2 size={15} />
             )}
           </ControlButton>
+          {showTranslate && (
           <ControlButton
             variant="icon"
             tooltip={
@@ -255,6 +259,7 @@ export default function ConversationText({
           >
             <Languages size={15} />
           </ControlButton>
+          )}
         </ControlGroup>
       )}
       {open && (

@@ -42,7 +42,7 @@ export const activityOutcomes: Record<string, string> = {
     "Six expressions comprises et réutilisées dans des phrases personnelles.",
   writing: "Un texte complet, une correction expliquée et une version révisée.",
   speaking:
-    "Un enregistrement, un point à améliorer et une seconde prise corrigée.",
+    "Des répliques préparées et dites à voix haute dans le temps de l’épreuve.",
 };
 export function sustainableActivities(
   seeds: DayActivity[],

@@ -69,6 +69,7 @@ import {
   type ListeningAudio,
   type ListeningAudioProgress,
 } from "@/lib/listening-audio";
+import { refineSegments } from "@/lib/audio-segments";
 import type { ListeningExercise } from "@/lib/schedule/listening-content";
 import {
   listeningTypeLabels,
@@ -395,6 +396,25 @@ export default function ActivityListeningPlayer({
         player.current = audio;
         setManifest(data);
         setPhase(resumeAt > 0 ? "paused" : "ready");
+        // Generated line boundaries can be a few hundred milliseconds off;
+        // replays and loops cut in the real pause between voices instead.
+        void (async () => {
+          try {
+            const bytes = await (await fetch(data.url)).arrayBuffer();
+            const buffer = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes);
+            const refined = refineSegments(
+              buffer.getChannelData(0),
+              buffer.sampleRate,
+              data.segments,
+            );
+            if (!active) return;
+            for (const segment of data.segments)
+              Object.assign(segment, refined.get(segment.turnIndex));
+            setManifest({ ...data });
+          } catch {
+            // The recorded boundaries remain usable.
+          }
+        })();
         window.addEventListener("pagehide", rememberPosition);
       } catch (cause) {
         if (!active) return;

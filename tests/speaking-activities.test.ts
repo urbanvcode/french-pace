@@ -368,12 +368,20 @@ test("speaking generation and one repair retain the final format reminder", asyn
   const deeper = depthLadderGuidance(speakingActivity, [
     {
       exercise: tcfSpeakingExercise,
-      verdicts: { "turn-0": "incorrect", "turn-1": "correct" },
+      verdicts: {
+        "turn-0": "incorrect",
+        "turn-1": "correct",
+        "revealed:2": "revealed",
+        "unchecked:1": "unchecked",
+      },
     },
   ]);
   assert.match(deeper, /choisi le piège/);
   assert.match(deeper, /Question 1/);
   assert.doesNotMatch(deeper, /Question 2/);
+  assert.ok(deeper.includes(tcfSpeakingExercise.turns[2].keyPhrase.french));
+  assert.ok(deeper.includes(tcfSpeakingExercise.checklist[1]));
+  assert.match(deeper, /n’a pas su reconstruire/);
 });
 
 test("custom speaking requires matching skill, format and task", () => {
@@ -428,6 +436,8 @@ test("scoring counts first-try ways and memory rebuilds; traps, reveals and self
   const scored = scoreSpeakingExercise(exercise, progress);
   assert.equal(scored.score, 8);
   assert.equal(scored.firstTry, 5);
+  assert.deepEqual(scored.revealedTurns, [2]);
+  assert.deepEqual(scored.uncheckedChecks, []);
   assert.deepEqual(scored.selfChecks, [true, true, true, true]);
   assert.equal(scored.answers[0].verdict, "incorrect");
   assert.equal(scored.answers[0].alternatives.length, 1);

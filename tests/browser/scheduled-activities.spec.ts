@@ -296,7 +296,8 @@ test("vocabulary activities use the shared quiz cards and restore their question
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
   await expect(page.getByRole("heading", { name: "Question 1 sur 2", exact: true })).toBeVisible();
-  const prompt = page.getByRole("heading", { name: "Dans Nous voulons réduire les déchets, quelle est la fonction de réduire ?", exact: true });
+  // Without a situation, the question sits under a generic heading.
+  const prompt = page.getByText("Dans Nous voulons réduire les déchets, quelle est la fonction de réduire ?", { exact: true });
   await expect(prompt).toBeVisible();
   const fragments = prompt.locator(".interactive-text-container");
   for (let index = 0; index < await fragments.count(); index++)
@@ -850,13 +851,12 @@ test("discovery offers material first and remembers a selected matching resource
     "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission",
   );
   await openBrief(page);
-  await expect(
-    page.getByRole("button", { name: "Ouvrir la leçon", exact: true }),
-  ).toBeVisible();
+  // Saved lessons are listed under « Leçon de référence ».
+  await page.getByText("Leçon de référence", { exact: true }).click();
+  const lesson = page.getByRole("button", { name: new RegExp(resource.title) });
+  await expect(lesson).toBeVisible();
   expect(generation).toBe(0);
-  await page
-    .getByRole("button", { name: "Ouvrir la leçon", exact: true })
-    .click();
+  await lesson.click();
   await expect.poll(() => selected).toBe(resource.id);
   await expect(page.getByRole("dialog", { name: resource.title })).toBeVisible();
   await expect(page).toHaveURL(/flashcards\?tab=activities/);
@@ -1160,7 +1160,7 @@ test("classification options show readable term rows without quotation marks", a
   const answer = page.getByRole("button", { name: /A un billet/ });
   await expect(answer).toBeVisible();
   await expect(answer).not.toContainText("«");
-  await expect(answer).not.toContainText(";");
+  // Each rule keeps its « ; » at the end of its own row.
   const terms = answer.locator("em");
   await expect(terms).toHaveCount(3);
   const first = await terms.nth(0).boundingBox();
@@ -1178,9 +1178,9 @@ test("common short words have hover help without dictionary lookups or saved car
     task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "C’est sa place. Ce billet te permet de venir.", practiceFormat: "choice", responseType: "choice", options: ["Oui", "Non"] }] } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const heading = page.getByRole("heading", { name: "C’est sa place. Ce billet te permet de venir.", exact: true });
+  const heading = page.getByText("C’est sa place. Ce billet te permet de venir.", { exact: true });
   const tooltip = page.locator(".interactive-word-hover-tooltip");
-  for (const [word, label] of [["sa", "possessif"], ["te", "complément"], ["C’est", "pronom démonstratif"]]) {
+  for (const [word, label] of [["sa", "possessif"], ["te", "complément"], ["C’", "pronom démonstratif"]]) {
     await heading.locator(".interactive-word").filter({ hasText: new RegExp(`^${word}$`) }).hover();
     await expect(tooltip).toContainText(label);
     await expect(tooltip).not.toContainText("Cliquer pour le dictionnaire");
@@ -1203,7 +1203,7 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "Vous économisez en achetant votre billet en ligne.", practiceFormat: "choice", responseType: "choice", options: ["Oui", "Non"] }] } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const word = page.getByRole("heading", { name: "Vous économisez en achetant votre billet en ligne.", exact: true }).locator(".interactive-word", { hasText: /^achetant$/ });
+  const word = page.getByText("Vous économisez en achetant votre billet en ligne.", { exact: true }).locator(".interactive-word", { hasText: /^achetant$/ });
   for (let step = 0; step < 2; step++) {
     await word.click();
     const menu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
@@ -1517,7 +1517,7 @@ test("question punctuation stays on the same line as its preceding word at narro
   const question = "Quelle est la thèse principale de Nadia au sujet du projet ?";
   await page.route("**/api/scheduled-activities**", route => route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [{ id: "attempt-1", status: "in_progress", format: "interactive", createdAt: "2026-10-22T06:00:00Z" }], attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions: [{ id: "q1", question, practiceFormat: "choice", responseType: "choice", options: ["Le projet est utile", "Le projet est inutile"] }] } } } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const heading = page.getByRole("heading", { name: question, exact: true });
+  const heading = page.getByText(question, { exact: true });
   await expect(heading).toBeVisible();
   const orphanWidths = await heading.evaluate(element => {
     const original = element.getAttribute("style");
@@ -1671,7 +1671,8 @@ test("all five vocabulary formats stay compact and matching supports dragging an
   await expect(page.getByText("3 / 3", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Suivante", exact: true }).click();
   await expect(page.getByText(/^Nadia déballe/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Associez les mots", exact: true })).toBeVisible();
+  // With a situation, the real instruction becomes the heading.
+  await expect(page.getByRole("heading", { name: "Reliez chaque indice au mot adapté.", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/vocabulary-matching-layout.png", fullPage: true });
   const sameColumnWords = words.locator('button[draggable="true"]');
   await words.getByRole("button", { name: "Associer les déchets", exact: true }).dragTo(sameColumnWords.nth(0));
@@ -1684,12 +1685,9 @@ test("all five vocabulary formats stay compact and matching supports dragging an
   await hoverWord.hover();
   await expect(page.getByRole("tooltip")).toBeVisible();
   await expect(page.getByRole("tooltip")).toContainText("renouvelable");
+  // Clicking a matching card selects it; the word menu stays out of the way.
   await hoverWord.click();
-  const dictionary = page.getByRole("dialog", { name: "Actions pour renouvelable", exact: true });
-  await expect(dictionary).toBeVisible();
-  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
-  await dictionary.getByRole("button", { name: "Fermer les actions du mot", exact: true }).click();
-  await expect(dictionary).not.toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Actions pour renouvelable", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Suivante", exact: true }).click();
   await expect(page.getByText("Karim prépare ses déplacements depuis son nouvel appartement.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Suivante", exact: true }).click();
@@ -1725,7 +1723,8 @@ test("a vocabulary story sits beside its questions in its own Le récit block, w
   await expect(story).toContainText("j’avais signé le bail du nouvel appartement");
   // One long paragraph is split into short reading paragraphs.
   await expect(story.locator("p")).toHaveCount(3);
-  await expect(story.locator(".word-highlight", { hasText: /^bail$/ })).toBeVisible();
+  // The word is marked in the story and listed under « Mots du jour ».
+  await expect(story.locator(".word-highlight", { hasText: /^bail$/ }).first()).toBeVisible();
   // Icon-only actions, named for assistive technology.
   await expect(story.getByRole("button", { name: "Écouter le récit" })).toHaveText("");
   await expect(story.getByRole("button", { name: "Masquer le récit" })).toHaveText("");
