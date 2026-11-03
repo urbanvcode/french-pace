@@ -627,6 +627,30 @@
   > svg {
   color: #fff !important;
 }
+/* Dark mode: a charcoal button on a dark card disappeared; use the app's
+ * light primary instead. */
+:global(html[data-theme="dark"])
+  .menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action) {
+  background: #e8e8ed !important;
+  color: #242426 !important;
+  box-shadow: 0 6px 16px #00000040;
+}
+:global(html[data-theme="dark"])
+  .menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action):is(:hover, :focus-visible) {
+  background: #fff !important;
+  color: #18181b !important;
+}
+:global(html[data-theme="dark"])
+  .menu.menu[data-style="focus"]
+  :global(.tutor-word-actions)
+  > :global(.word-collection-action)
+  > svg {
+  color: currentColor !important;
+}
 .menu.menu[data-style="focus"] :global(.word-collection-action-detail) {
   display: none;
 }

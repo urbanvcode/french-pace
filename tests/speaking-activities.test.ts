@@ -78,6 +78,23 @@ test("planned speaking review uses the oral contract and checks replies against 
   );
 });
 
+test("the editorial review sees the day's source documents, so their facts are not called invented", async () => {
+  let seen = "";
+  await reviewActivityEditorial(
+    tcfSpeakingExercise,
+    speakingActivity,
+    async (prompt) => {
+      seen = prompt;
+      return JSON.stringify({ approved: true, issues: [], critical: false });
+    },
+    [],
+    "Mme Diallo : les portions de viande étaient souvent peu terminées.",
+  );
+  assert.match(seen, /DOCUMENTS SOURCE DU JOUR/);
+  assert.match(seen, /portions de viande étaient souvent peu terminées/);
+  assert.match(seen, /ne le signale jamais comme inventé/);
+});
+
 test("speaking task metadata comes from the selected planner task when the model writes a consigne", () => {
   for (const fixture of [tcfSpeakingExercise, tefSpeakingExercise]) {
     const activity = { ...speakingActivity, speakingTask: fixture.task };

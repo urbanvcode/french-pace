@@ -4998,16 +4998,19 @@ html[data-theme="dark"] {
   --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color-scheme: dark;
-  --bg: #111916;
-  --paper: #1b2521;
-  --ink: #e7eee9;
-  --muted: #a8b8af;
-  --line: #485a50;
-  --green: #76c3a2;
-  --soft: #25372f;
-  --soft-strong: #30483c;
+  /* Neutral dark palette shared with the refreshed pages; the old one was
+   * green-tinted and showed through every legacy surface and dialog. */
+  --bg: #19191d;
+  --paper: #25252b;
+  --ink: #f1f1f5;
+  --muted: #a4a4b0;
+  --line: #3a3a42;
+  --green: #c8c8d0;
+  --green-strong: #3b3b44;
+  --soft: #303037;
+  --soft-strong: #3b3b44;
   --surface: var(--paper);
-  --surface-sunken: #151e1a;
+  --surface-sunken: #1e1e23;
   --border: var(--line);
   --accent: var(--green);
   --accent-soft: var(--soft);
@@ -5085,11 +5088,26 @@ html[data-theme="dark"] .complete-reset {
 html[data-theme="dark"] a:hover {
   color: color-mix(in srgb, var(--green) 70%, white);
 }
-html[data-theme="dark"] [class*="-card"],
-html[data-theme="dark"] [class*="-panel"],
-html[data-theme="dark"] [class*="-popover"],
-html[data-theme="dark"] [class*="-dropdown"],
-html[data-theme="dark"] [class*="-modal"] {
+/* Only the outermost card, panel or popover is painted: lines inside it
+ * (word-popover-translation, card titles…) share its surface instead of
+ * showing as boxes, especially over frosted glass. */
+html[data-theme="dark"]
+  :is(
+    [class*="-card"],
+    [class*="-panel"],
+    [class*="-popover"],
+    [class*="-dropdown"],
+    [class*="-modal"]
+  ):not(
+    :where(
+        [class*="-card"],
+        [class*="-panel"],
+        [class*="-popover"],
+        [class*="-dropdown"],
+        [class*="-modal"]
+      )
+      *
+  ) {
   background-color: var(--paper);
   color: var(--ink);
   border-color: var(--line);
@@ -36717,7 +36735,9 @@ a.home-stat:hover {
   }
 }
 
-/* Final theme layer: legacy tab styles still contain fixed light surfaces. */
+/* Final theme layer: legacy tab styles still contain fixed light surfaces.
+ * Only the outermost matching surface is painted: nested matches (titles,
+ * rows, inner tiles) inherit it instead of showing as darker boxes. */
 html[data-theme="dark"]
   main
   :is(
@@ -36743,7 +36763,30 @@ html[data-theme="dark"]
     [class*="-item"],
     [class*="-option"],
     [class*="-tile"]
-  ) {
+  ):not(:where(
+    [class*="-panel"],
+    [class*="-card"],
+    [class*="-bubble"],
+    [class*="-workspace"],
+    [class*="-drawer"],
+    [class*="-dialog"],
+    [class*="-popover"],
+    [class*="-callout"],
+    [class*="-surface"],
+    [class*="-flow"],
+    [class*="-history"],
+    [class*="-suggestions"],
+    [class*="-composer"],
+    [class*="-library"],
+    [class*="-collection"],
+    [class*="-topic"],
+    [class*="-activity"],
+    [class*="-preview"],
+    [class*="-filters"],
+    [class*="-item"],
+    [class*="-option"],
+    [class*="-tile"]
+  ) *) {
   background-color: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
@@ -36892,10 +36935,11 @@ html[data-theme="dark"] .smart-tutor .tutor-window {
   border-color: var(--line);
 }
 html[data-theme="dark"][data-accent="green"] {
-  --green: #69c49a;
-  --green-strong: #23674e;
-  --soft: #25372f;
-  --soft-strong: #30483c;
+  /* The former green accent now reads as the neutral default in dark mode. */
+  --green: #c8c8d0;
+  --green-strong: #3b3b44;
+  --soft: #303037;
+  --soft-strong: #3b3b44;
 }
 html[data-theme="dark"] .smart-tutor .tutor-window header {
   background: linear-gradient(135deg, var(--green-strong), var(--green));
@@ -48506,4 +48550,47 @@ html body .dictionary-collection-grid .word-tags-row .word-tag-chip svg {
   flex: none;
   margin: 0;
   vertical-align: initial;
+}
+
+/* Word card, word hover and selection bar render outside page shells, so
+ * they inherited the old green-tinted dark tokens. Give them the neutral
+ * dark palette used by the refreshed pages. */
+html[data-theme="dark"] :is(
+    .global-word-menu,
+    .tutor-word-menu,
+    .interactive-word-hover-tooltip,
+    .selection-tutor-popover
+  ) {
+  --bg: #19191d;
+  --paper: #25252b;
+  --ink: #f1f1f5;
+  --muted: #a4a4b0;
+  --line: #ffffff16;
+  --soft: #303037;
+  --soft-strong: #3b3b44;
+  --green: #c8c8d0;
+  --green-strong: #f1f1f5;
+  /* The glass tokens are mixed from the root paper colour, so restate them. */
+  --glass-fill: color-mix(in srgb, #25252b 72%, transparent);
+  --glass-border: color-mix(in srgb, #ffffff16 70%, transparent);
+}
+/* Inside the frosted word card, sections share the card's glass instead of
+ * showing as solid boxes, and the main action reads as a light primary
+ * button like the app's other primary actions in dark mode. */
+html[data-theme="dark"] .tutor-word-menu .word-popover-body,
+html[data-theme="dark"] .tutor-word-menu .tutor-word-actions {
+  background: transparent !important;
+  background-image: none !important;
+}
+html[data-theme="dark"] .tutor-word-menu .word-collection-action {
+  background: #e8e8ed !important;
+  border-color: transparent !important;
+  color: #242426 !important;
+}
+html[data-theme="dark"] .tutor-word-menu .word-collection-action * {
+  color: inherit !important;
+}
+html[data-theme="dark"] .tutor-word-menu .word-collection-action:hover:not(:disabled) {
+  background: #fff !important;
+  color: #18181b !important;
 }

@@ -138,6 +138,13 @@
   font: inherit;
   line-height: 1.5;
 }
+/* The legacy dark rules paint every page button (and its hover); the title
+ * is text on the card, so it keeps the card's surface. */
+:global(html[data-theme="dark"]) .title.title.title.title.title.title,
+:global(html[data-theme="dark"]) .title.title.title.title.title.title:hover {
+  background: none !important;
+  color: var(--ink) !important;
+}
 .title strong {
   display: -webkit-box;
   -webkit-line-clamp: 3;

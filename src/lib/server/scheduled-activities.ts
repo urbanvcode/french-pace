@@ -74,6 +74,11 @@ import {
 } from "@/lib/schedule/vocabulary-ladder";
 import { depthLadderGuidance } from "@/lib/schedule/depth-ladder";
 import {
+  checkConversationChannels,
+  checkListeningContinuation,
+  listeningContinuationGuidance,
+} from "@/lib/schedule/listening-continuation";
+import {
   activityWritingTask,
   writingTaskFormatReminder,
   writingTaskSpec,
@@ -419,8 +424,13 @@ async function threadContextFor(scheduleId: string, activity: Activity) {
         orderBy: { createdAt: "desc" },
       })
     : [];
+  // The document the learner actually studied grounds the day's thread: a
+  // completed version wins over a newer « Nouvelle pratique » left unfinished.
   const latest = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) if (!latest.has(row.activityId)) latest.set(row.activityId, row);
+  for (const row of [...rows].sort(
+    (a, b) => Number(b.status === "completed") - Number(a.status === "completed"),
+  ))
+    if (!latest.has(row.activityId)) latest.set(row.activityId, row);
   const sources: ThreadSource[] = [...latest.values()].map((row) => {
     const source = JSON.parse(row.activityJson) as Activity;
     return {
@@ -870,6 +880,14 @@ export async function generateActivityAttempt(
   const workedVersions = practicedFrom(
     recent.filter((item) => item.status === "completed" || (item.responseJson && item.responseJson !== "{}")),
   );
+  // A new version of a planned listening continues the story the learner
+  // already worked on: the same people can return, the scene moves on.
+  const storyVersions =
+    activityForPrompt.skill === "listening" && activityForPrompt.brief
+      ? workedVersions.flatMap(({ exercise }) =>
+          exercise.format === "listening" ? [exercise] : [],
+        )
+      : [];
   const grammarPlan = grammarSectionPlan(
     activityForPrompt,
     workedVersions.length,
@@ -890,6 +908,7 @@ export async function generateActivityAttempt(
     ladderPrompt +
     learnedPrompt +
     depthLadderGuidance(activityForPrompt, workedVersions) +
+    (storyVersions.length ? listeningContinuationGuidance(storyVersions) : "") +
     (sameDayExercises.length
       ? `
 DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.stringify(sameDayExercises.slice(0, 4).map(compactRecentExercise))}. Les mots et notions du jour peuvent revenir, mais jamais dans le même exercice : n’utilise pas le même format sur le même ensemble de mots (par exemple une nouvelle association terme-définition des mêmes mots), ni les mêmes définitions ou phrases. Choisis un autre format ou une autre situation.`
@@ -992,6 +1011,8 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
             (item): item is typeof exercise => item.format === "listening",
           );
         validateNewListeningExercise(exercise, activity, prior);
+        checkConversationChannels(exercise, activity.listeningPresentation || "dialogue");
+        if (storyVersions.length) checkListeningContinuation(exercise, storyVersions);
         // Spoken style is an engine rule, not a course rule: custom dialogues get it too.
         if ((activity.listeningPresentation || "dialogue") === "dialogue")
           checkSpokenDialogue(exercise);
@@ -1130,11 +1151,11 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
       if (!input.response) {
         if (exercise.format === "listening")
           await review(() =>
-            reviewListeningExercise(exercise, activity, listeningPrior.slice(0, 3).map(compactRecentExercise), reviewer, reviewHistory),
+            reviewListeningExercise(exercise, activity, listeningPrior.slice(0, 3).map(compactRecentExercise), reviewer, reviewHistory, storyVersions.length > 0),
           );
         else if (!editorialReviewed)
           await review(() =>
-            reviewActivityEditorial(exercise, activity, reviewer, reviewHistory),
+            reviewActivityEditorial(exercise, activity, reviewer, reviewHistory, threadPrompt),
           );
       }
       if (softIssues.length)

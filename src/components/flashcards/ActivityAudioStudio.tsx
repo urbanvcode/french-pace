@@ -93,6 +93,7 @@ export default function ActivityAudioStudio({
       configured: false,
     }),
     [voices, setVoices] = useState<Record<string, string>>({}),
+    inheritedApplied = useRef(false),
     [maxCredits] = useState(20000);
   const [quote, setQuote] = useState<ActivityAudioVersion | null>(null),
     [busy, setBusy] = useState(false),
@@ -216,6 +217,12 @@ export default function ActivityAudioStudio({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setVersions(data.versions);
+      // A character returning from an earlier version keeps their voice.
+      const inherited: Record<string, string> = data.inherited || {};
+      if (Object.keys(inherited).length && !inheritedApplied.current) {
+        inheritedApplied.current = true;
+        setVoices((current) => ({ ...current, ...inherited }));
+      }
       const current = data.versions.find(
         (version: ActivityAudioVersion) => version.id === selectedRef.current,
       );
@@ -245,6 +252,7 @@ export default function ActivityAudioStudio({
     setVersions([]);
     setQuote(null);
     setVoices({});
+    inheritedApplied.current = false;
     onSelect(null);
     void refresh();
   }, [attemptId, onSelect, refresh]);

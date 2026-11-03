@@ -7,6 +7,7 @@ import { activityAudioChoice } from "@/lib/activity-audio-versions";
 import {
   activityAudioView,
   deleteActivityAudio,
+  inheritedActivityVoices,
   listActivityAudio,
   quoteActivityAudio,
   startActivityAudio,
@@ -30,11 +31,28 @@ async function context(id: unknown) {
 }
 export async function GET(request: Request) {
   try {
-    const { attemptId, exercise } = await context(
+    const { attemptId, exercise, attempt } = await context(
       new URL(request.url).searchParams.get("attemptId"),
     );
+    // Earlier versions of the same activity: returning people keep their voice.
+    const earlier = await db.scheduledActivityAttempt.findMany({
+      where: {
+        scheduleId: attempt.scheduleId,
+        activityId: attempt.activityId,
+        id: { not: attemptId },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+      take: 8,
+    });
     return Response.json(
-      { versions: await listActivityAudio(attemptId, exercise) },
+      {
+        versions: await listActivityAudio(attemptId, exercise),
+        inherited: await inheritedActivityVoices(
+          earlier.map((row) => row.id),
+          exercise,
+        ),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

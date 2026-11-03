@@ -149,9 +149,13 @@ export default function ActivityListeningPlayer({
   objectives,
   presentation,
   onReveal,
+  storyKey,
 }: {
   exercise: Omit<ListeningExercise, "questions">;
   attemptId: string;
+  /** Shared by every version of an activity: a returning character keeps
+   * the same face across versions. */
+  storyKey?: string;
   level?: string;
   completed: boolean;
   objectives?: ListeningExercise["listeningType"][];
@@ -719,7 +723,7 @@ export default function ActivityListeningPlayer({
                   >
                     <div className={s.portrait}>
                       <Avatar
-                        seed={`${attemptId}:${speaker.id}`}
+                        seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
                         speaking={speakingNow && currentSpeaker === speaker.id}
                         gender={speaker.gender}
                         emotion={
@@ -1078,7 +1082,7 @@ export default function ActivityListeningPlayer({
                     >
                       <span className={s.messageAvatar}>
                         <Avatar
-                          seed={`${attemptId}:${speaker.id}`}
+                          seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
                           speaking={speakingNow && currentIndex === index}
                           gender={speaker.gender}
                           small

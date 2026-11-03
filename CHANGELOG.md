@@ -2,6 +2,53 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.10+15 — 2026-11-03 · Development
+
+- Replaced the green-tinted base dark palette with the neutral one used by the refreshed pages, so older screens and windows such as the grammar lesson no longer show green backgrounds, borders or accents in dark mode.
+- In dark mode, the former green accent now appears as the neutral default; the blue, violet and terracotta accents keep their colours and competency colours are unchanged.
+
+## 1.7.10+14 — 2026-11-03 · Development
+
+- Removed the remaining dark-mode boxes: a second legacy rule painted every line whose class contained « -popover », « -card » or « -panel » (such as the word card's pronunciation and translation); now only the outer card, panel or popover is painted.
+- Activity titles on Planifier cards no longer show a dark box or a box on hover in dark mode.
+
+## 1.7.10+13 — 2026-11-03 · Development
+
+- Removed the darker boxes behind titles and rows inside cards in dark mode: the legacy dark-surface rule now paints only the outer card, not text and rows nested inside it.
+- The word card's sections now share its frosted glass in dark mode instead of showing as solid boxes.
+- Made the word card's « Ajouter » button a light primary button in dark mode, with a visible hover, instead of black on black.
+
+## 1.7.10+12 — 2026-11-03 · Development
+
+- A « Nouvelle pratique » of a planned listening now continues the story you already worked on: the next scene, with new facts and the day's words, instead of an unrelated situation.
+- Characters can leave, come back from an earlier episode or join as the story needs; anyone who returns keeps the same name, gender, face and, when generated, ElevenLabs voice.
+- The listening quality check now judges a continuation on what is new in the story rather than asking for different people or places.
+- A conversation is no longer framed as a recorded message or announcement played by several voices.
+
+## 1.7.10+11 — 2026-11-03 · Development
+
+- Fixed planned activities (speaking in particular) failing after six attempts because the quality review never saw the day's source documents and rejected facts taken from them as invented; the review now receives the same sources as the writer.
+- Replaced earlier topic-specific workarounds (menus, portions, medical steps) with a general rule: facts may come from the mission or its source documents, nothing else; speaking repairs now keep the day's target words.
+- Later activities of the day now build on the version of a source activity you actually completed, instead of a newer unfinished « Nouvelle pratique » version.
+
+## 1.7.10+10 — 2026-11-03 · Development
+
+- Added an oral-activity repair for unsupported scenario details in `situation` and partner turns; it grounds fictional details in the spoken setup or removes them and excludes unprovided medical advice.
+
+## 1.7.10+9 — 2026-11-03 · Development
+
+- Expanded targeted activity repairs to recognize missing evidence reported as “no dialogue or document,” “no content supports this,” or question labels such as Q2, so unsupported attributions are removed or grounded in the activity.
+
+## 1.7.10+8 — 2026-11-03 · Development
+
+- Prevented generated activities from asking learners to recall an exchange or document that was never provided; targeted repairs now ground comprehension questions in supplied content or make each scenario self-contained.
+- Added guidance to avoid presenting unsupported menu changes, portion details or medical instructions as facts from the mission.
+
+## 1.7.10+7 — 2026-11-03 · Development
+
+- Removed the old green tint from the word card, word hover and text-selection bar in dark mode; they now use the neutral dark palette of the refreshed pages.
+- Fixed the word hover and text-selection bar keeping a green tint in dark mode through their frosted-glass fill.
+
 ## 1.7.10+6 — 2026-11-03 · Development
 
 - Replaced the speaking marker button with a small, subtle switch beside its status line in the Expressions, Grammaire and Vocabulaire tabs.

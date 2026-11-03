@@ -1193,7 +1193,7 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
       {exercise?.format === "listening" && attempt && (
-        <ActivityListeningPlayer key={attempt.id} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
+        <ActivityListeningPlayer key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
           setHelp(true);
         }} />

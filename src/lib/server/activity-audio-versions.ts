@@ -140,6 +140,50 @@ export function dialogueBlocks(inputs: { text: string; voiceId: string }[]) {
   if (block.length) blocks.push(block);
   return blocks;
 }
+/** Voices chosen for the same people in earlier versions of an activity, so
+ * a character who returns in the story keeps the voice the learner knows. */
+export async function inheritedActivityVoices(
+  earlierAttemptIds: string[],
+  inputExercise: AudioExercise,
+): Promise<Record<string, string>> {
+  const exercise = activityAudioExercise(inputExercise);
+  const name = (value: string) =>
+    value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim();
+  const byName = new Map<string, string>();
+  for (const attemptId of earlierAttemptIds) {
+    const names = await readdir(directory(attemptId)).catch(() => [] as string[]);
+    const stored = (
+      await Promise.all(
+        names
+          .filter((file) => /^[a-f0-9-]{36}\.json$/.test(file))
+          .map(async (file) => {
+            try {
+              return JSON.parse(
+                await readFile(path.join(directory(attemptId), file), "utf8"),
+              ) as Stored;
+            } catch {
+              return null;
+            }
+          }),
+      )
+    )
+      .filter((value): value is Stored => !!value && value.status === "ready")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    for (const version of stored)
+      for (const speaker of version.scenario?.speakers || []) {
+        const voice = version.choice?.voices?.[speaker.id];
+        if (voice && !byName.has(name(speaker.name)))
+          byName.set(name(speaker.name), voice);
+      }
+  }
+  return Object.fromEntries(
+    exercise.speakers.flatMap((speaker) => {
+      const voice = byName.get(name(speaker.name));
+      return voice ? [[speaker.id, voice]] : [];
+    }),
+  );
+}
+
 export async function listActivityAudio(
   attemptId: string,
   inputExercise: AudioExercise,
