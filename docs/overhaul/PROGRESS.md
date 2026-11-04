@@ -300,7 +300,7 @@ Samples, not a baseline; see `BASELINE.md`.
 - The 1.3 gap is closed: the 6-round breakdown is in `BASELINE.md` section 1. All 451.7 s was model time, rewriting the whole document at `high` to fix one field.
 - No version bump or changelog entry: nothing user-visible, and no app path uses the engine yet.
 
-**Tested:** `tests/generation-engine.test.ts` (21 tests, fixture recipes and a fake provider) proves each rule; `tests/generation-runner.test.ts` is now 31 tests. Five full `npm test` runs on the final code: **1021 tests, 1018 passed, 0 failed, 3 todo, each time**. Five earlier runs had the retry test passing too, with 2 failures from a mistake in a new test of mine that asserted the call order of parallel slices (fixed). `npx --no-install tsc --noEmit`: **exactly the 4 known errors**.
+**Tested:** `tests/generation-engine.test.ts` (20 tests, fixture recipes and a fake provider) proves each rule; `tests/generation-runner.test.ts` is now 29 tests. Five full `npm test` runs on the final code: **1021 tests, 1018 passed, 0 failed, 3 todo, each time**. Five earlier runs had the retry test passing too, with 2 failures from a mistake in a new test of mine that asserted the call order of parallel slices (fixed). `npx --no-install tsc --noEmit`: **exactly the 4 known errors**.
 
 **Not verified:** a real recipe or AI call, real provider truncation reaching a real split, or the engine inside `next dev`. No browser run: nothing visual changed. The review's reading that F5 caused an unhandled rejection didn't hold: `tracked` already handled it, so that test guards against regressions rather than proving a fix. Ten clean runs make a remaining 1-in-3 failure very unlikely (under 2%), but don't rule out a rarer one.
 
