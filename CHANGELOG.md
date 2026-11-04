@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+1 — 2026-11-05 · Development
+
+- Added staged generation jobs to the generations bar: each shows its current stage and step count, a plain failure sentence, and a Réessayer button that keeps finished stages. No provider or model is shown.
+- Fixed the generations bar summary reading "1 prêtes"; it now reads "1 prête".
+
 ## 1.7.11+9 — 2026-11-04 · Development
 
 - Fixed grammar-lab buttons ("Créer une nouvelle version", "Régénérer", "Renouveler ces exemples") that could stay greyed out after a page load because the connection state was read before the page finished loading.

@@ -22,7 +22,9 @@ import s from "./WordQueuePanel.module.css";
 import GenerationSparkles from "./GenerationSparkles";
 export type QueueItem = {
   id: string;
-  target: "word" | "ai";
+  target: "word" | "ai" | "generation";
+  /** Stage summary for a staged generation, such as « Rédaction · 2 sur 4 ». */
+  progress?: string;
   title: string;
   status: string;
   detail?: string;
@@ -115,6 +117,20 @@ export default function WordQueuePanel({
     setBusy(job?.id || action);
     setError("");
     try {
+      if (job?.target === "generation") {
+        // Staged generations have their own API; the shared pause still reaches them.
+        const result = await fetch(
+          `/api/generation/jobs/${encodeURIComponent(job.id)}/${action}`,
+          { method: "POST" },
+        );
+        if (!result.ok)
+          throw new Error(
+            (await result.json().catch(() => null))?.error ||
+              "La génération n’a pas pu être mise à jour.",
+          );
+        await onChange();
+        return;
+      }
       const result = await fetch("/api/ai/queue", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
@@ -157,6 +173,7 @@ export default function WordQueuePanel({
     }
   }
   const pending = jobs.filter((job) => active(job.status)).length;
+  const ready = jobs.filter((job) => job.status === "completed").length;
   const featured =
     jobs.find((job) => job.status === "processing") ||
     jobs.find((job) =>
@@ -249,7 +266,7 @@ export default function WordQueuePanel({
                   ? `${pending} en cours ou en attente`
                   : interrupted
                     ? `${interrupted} à reprendre`
-                    : `${jobs.filter((job) => job.status === "completed").length} prêtes`}
+                    : `${ready} ${ready === 1 ? "prête" : "prêtes"}`}
             </small>
           </span>
           {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
@@ -376,6 +393,9 @@ export default function WordQueuePanel({
                           <strong>{job.title}</strong>
                         )}
                         <small>{labels[job.status] || job.status}</small>
+                        {job.progress && job.status !== "completed" && (
+                          <small data-generation-progress>{job.progress}</small>
+                        )}
                         {job.error && (
                           <small className={s.error}>
                             {plainError(job.error).summary}
@@ -489,15 +509,17 @@ export default function WordQueuePanel({
                               Arrêter
                             </button>
                           )}
-                          <button
-                            type="button"
-                            disabled={!!busy}
-                            aria-label={`Retirer ${job.title}`}
-                            onClick={() => void change("delete", job)}
-                          >
-                            <Trash2 size={14} />
-                            Retirer de la file
-                          </button>
+                          {job.target !== "generation" && (
+                            <button
+                              type="button"
+                              disabled={!!busy}
+                              aria-label={`Retirer ${job.title}`}
+                              onClick={() => void change("delete", job)}
+                            >
+                              <Trash2 size={14} />
+                              Retirer de la file
+                            </button>
+                          )}
                         </div>
                       )}
                     </li>

@@ -20,6 +20,11 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120000,
-    env: { NODE_ENV: "development" },
+    env: {
+      NODE_ENV: "development",
+      // Turns on the model-free fake generation recipes; see src/lib/generation/api/recipes.ts.
+      FRENCHPREP_GENERATION_TEST_RECIPES: "1",
+      FRENCHPREP_TEST_RECIPE_PART_MS: "2500",
+    },
   },
 });

@@ -24,6 +24,7 @@
 | 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
 | 4 | 4.2 Durable runner | Done | Claude Opus; commit titled `4.2:`; no schema change; nothing uses it until 4.3 |
 | 4 | 4.3 Part engine and defects | Done | Claude Opus; commit titled `4.3:`; no schema change; fixture recipes only, no real recipe or AI call until 5.3 and 6.x |
+| 4 | 4.4 Job API and progress | Done, with open items | Claude Sonnet 5.5; commit titled `4.4:`; see the 4.4 section for what is only partly met |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -415,3 +416,18 @@ Independent review by Claude Sonnet 5.5. **Verdict: sound, 4.4 can start.** All 
 - **F-B, Low:** a part's saved hash covers `input`, not `deps`, so a custom `input()` that ignores a dependency can replay a stale row.
 - **F-C, Low:** a soft repair discarded only for lack of time is saved as completed, so a Retry can't make it.
 - **F-D, Low:** `ProviderIncompleteError` is treated as a length cut-off, so a CLI that exits early gets split instead of retried. Needs a decision.
+
+## Job API and progress: Chunk 4.4 (2026-11-05)
+**Built:** `POST/GET /api/generation/jobs`, `GET .../[id]`, `POST .../[id]/{retry|stop|pause|resume}` (`src/lib/generation/api/`, routes under `src/app/api/generation/jobs/`); client polling code (`client.ts`) and hook (`use-generation-job.ts`); `AIJobBar` lists staged jobs with stage progress and a Réessayer button, no provider or model. No schema change.
+- **Who may start what:** single-learner app, no accounts. Any caller may start any recipe in the allowlist (`recipes.ts`); every job is owned by `"app"`. The allowlist is empty in a normal run, so every start is rejected. Errors map to fixed French sentences; the raw cause goes to the server log only.
+- **Fake recipes** (`test.stream`, `test.stream-fail-once`) make no model call and exist only with `FRENCHPREP_TEST_MODE=1` plus `FRENCHPREP_GENERATION_TEST_RECIPES=1` (set only by `playwright.config.ts`).
+- **Worker:** `instrumentation.ts` boots one worker (Node runtime only, not under `FRENCHPREP_BLOCK_AI=1`, kept on `globalThis`). The browser run blocks it, so the fake recipes use a second worker with its own map, started once per process on first use.
+- Also fixed the older "1 prêtes" wording in the bar summary.
+- **Version:** 1.7.12+1, not +10, because AGENTS.md says a new day bumps the patch.
+
+**Open:**
+- Partial content is proven through the API and hook, but no page displays it yet, so "Done when" is only partly met. Expected on screen once real pages use the hook, likely with 9.4's `PartialState`.
+- The engine gives parts no job input, only outputs of parts they depend on. Decide before 5.3 or 6.x.
+- New intermittent failure "near the deadline a soft repair is cut short and the job still ships" (1.5 s timer race): 1 failure in 3 full runs here, 0 in the project manager's 3; not diagnosed.
+- Unverified: a real `next dev` reload, the worker booting from `instrumentation.ts`, the hook inside a real page.
+- The user is stopping the overhaul after 4.4 for now, and wants Codex on Sol used wherever possible in later chunks, with `Std` chunks going to Sol by default.
