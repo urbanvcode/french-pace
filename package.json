@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "mcp": "tsx scripts/mcp-server.ts",
     "test:e2e": "node scripts/run-isolated-tests.mjs browser",
+    "eval:live": "node scripts/live-eval.mjs",
     "format": "prettier --write src prisma/seed.ts scripts tests *.ts *.json",
     "format:check": "prettier --check src prisma/seed.ts scripts tests *.ts *.json"
   },

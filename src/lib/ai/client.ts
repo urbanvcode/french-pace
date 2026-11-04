@@ -4,8 +4,15 @@ import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
-import { cliEntrypoint, generateWithCli, startJob, endJob } from "./local-cli";
-import type { GenerationTask } from "./generation-policy";
+import {
+  cliEntrypoint,
+  codexModelFor,
+  generateWithCli,
+  startJob,
+  endJob,
+} from "./local-cli";
+import { codexReasoningFor, type GenerationTask } from "./generation-policy";
+import { measureGenerationCall } from "./telemetry";
 import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
 // Preserve old validated imports and saved records; availability and the UI
 // expose only automatic connections.
@@ -247,13 +254,31 @@ export async function generate(
     return executeGeneration(provider, prompt, options);
   assertAIAllowed();
   const { signal, ...storedOptions } = options;
-  return queuedGeneration(provider, prompt, storedOptions, (queueSignal) =>
-    executeGeneration(provider, prompt, {
-      ...options,
-      signal:
-        signal && queueSignal
-          ? AbortSignal.any([signal, queueSignal])
-          : queueSignal || signal,
-    }),
+  return measureGenerationCall(
+    {
+      provider,
+      // API providers can fall back to another model; this is the configured one.
+      model:
+        provider === "codex-cli"
+          ? codexModelFor()
+          : provider === "gemini-cli"
+            ? null
+            : getEnv(`${names[provider]}_MODEL`) || null,
+      task: options.task ?? "general",
+      reasoning:
+        provider === "codex-cli" ? codexReasoningFor(options.task) : null,
+      promptChars: prompt.length,
+    },
+    (markStarted) =>
+      queuedGeneration(provider, prompt, storedOptions, (queueSignal) => {
+        markStarted();
+        return executeGeneration(provider, prompt, {
+          ...options,
+          signal:
+            signal && queueSignal
+              ? AbortSignal.any([signal, queueSignal])
+              : queueSignal || signal,
+        });
+      }),
   );
 }

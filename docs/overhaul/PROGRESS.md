@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 1.2 Timing and live eval runner** (M · Deep)
+**Current chunk: 1.3 Baseline and Codex spike** (M · Deep)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 
 ## Status
@@ -9,7 +9,8 @@
 | 0 | 0.1 Create isolated worktree | Done | Setup only, see below |
 | 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
 | 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
-| 1 | 1.2 Timing and live eval runner | Next | |
+| 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
+| 1 | 1.3 Baseline and Codex spike | Next | Uses Codex quota; agree a budget with the user first |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -41,11 +42,33 @@ Chunks not listed haven't started. Add a row when you start one.
 - Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
+## Live eval
+- **List cells without spending quota:** `npm run eval:live -- --dry-run --max-cells 8`
+- **Real run in PowerShell:**
+  ```powershell
+  $env:FRENCHPREP_LIVE_EVAL='1'; npm run eval:live -- --skills reading --modes custom --levels B1 --max-cells 1 --max-calls 12 --cell-timeout-minutes 15
+  ```
+- **Other options:** `--providers`, `--modes`, `--levels`. Defaults are `codex-cli`, 1 cell, 30 calls and 20 minutes per cell.
+- **Where things go:** data goes to a throwaway database in the temp folder. Reports go to `data/eval-reports/`, as `.md` and `.json`; the JSON includes the generated content.
+- **Limits of this runner:**
+  - The call budget is checked between cells, so one cell can overrun it. The per-cell timeout bounds that.
+  - `first content` equals `complete` until the engine exists, because the old paths show nothing earlier.
+  - Link cells use a built-in text, not real links. Chunk 1.3 must test real links.
+  - `planned` cells use a simple hand-written brief with no earlier activities in the day, so they don't test thread context.
+  - `new-version` cells don't answer the first version, so they test repeat avoidance, not the depth ladder or story continuation.
+  - Critical defects means what the validators can detect. A wrong but well-formed answer key needs a person to read the JSON.
+- **Telemetry:** the app appends one line per AI call to `data/telemetry/generation-calls.jsonl`, with sizes, timings and an error category, but no prompt or reply text.
+
 ## Decisions since the plan
-None yet.
+- The runner is `scripts/live-eval-run.mts` with `.mjs` as its outer script, because this package's `.ts` scripts can't use top-level `await`.
+- `runAIJob` is a new export in `request-queue.ts`, so routes can run without a server. Existing queue paths don't change.
 
 ## Measured numbers
-None yet. Chunk 1.3 writes `BASELINE.md`.
+A single sample, not a baseline. Chunk 1.3 writes `BASELINE.md`.
+
+| Date | Cell | Result | Complete | Calls |
+|---|---|---|---|---|
+| 2026-11-04 | `codex-cli/reading/custom/B1` | usable | 109.4s | 3, all `high` reasoning: 1 draft (51.1s), 2 assessment (58.1s total, longest 46.1s) |
 
 ## Known issues
 - `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.

@@ -54,7 +54,7 @@ export function cliEntrypoint(provider: LocalProvider) {
   ];
   return candidates.find((p) => existsSync(p)) || null;
 }
-function codexModelFor() {
+export function codexModelFor() {
   if (process.env.FRENCHPREP_CODEX_MODEL)
     return process.env.FRENCHPREP_CODEX_MODEL;
   return "gpt-6-luna";

@@ -454,6 +454,39 @@ function nextWaiter() {
       next = waiter;
   return next;
 }
+/** Run several provider calls as one queue job without an HTTP request, for
+ * callers outside the server such as the live eval. */
+export async function runAIJob<T>(label: string, run: () => Promise<T>) {
+  const id = await enqueueAIRequest(
+    {
+      path: "",
+      method: "DIRECT",
+      body: JSON.stringify({ job: randomUUID() }),
+      contentType: "application/json",
+    },
+    label,
+  );
+  return runtime.scopes.run(
+    { id, cursor: 0, controller: new AbortController(), background: true },
+    async () => {
+      runtime.controllers.set(id, runtime.scopes.getStore()!.controller);
+      await db.practiceSession.update({
+        where: { id },
+        data: { status: "processing" },
+      });
+      try {
+        const result = await run();
+        await finish(id, Response.json({ done: true }));
+        return result;
+      } catch (error) {
+        await fail(id, error);
+        throw error;
+      } finally {
+        runtime.controllers.delete(id);
+      }
+    },
+  );
+}
 async function finish(id: string, response: Response) {
   const body = await response.text();
   const row = await db.practiceSession.findUniqueOrThrow({ where: { id } });
