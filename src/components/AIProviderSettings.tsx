@@ -190,9 +190,7 @@ export default function AIProviderSettings() {
         <span>
           {ready
             ? result?.ok
-              ? en
-                ? "Connection confirmed"
-                : "Connexion confirmée"
+              ? ""
               : status?.configured
                 ? en
                   ? "Configured · not yet tested"
@@ -253,7 +251,7 @@ export default function AIProviderSettings() {
           ? "Testing sends a short AI request using this connection."
           : "Le test envoie une courte requête IA avec cette connexion."}
       </p>
-      <div role="status" aria-live="polite" className={s.notice}>
+      <div role="status" aria-live="polite" className={s.result}>
         {error ||
           (result?.ok
             ? en
@@ -306,14 +304,16 @@ export default function AIProviderSettings() {
           </div>
         </div>
       )}
-      <footer className={s.footer}>
-        <Save size={15} />
-        <span>
-          {en
-            ? "Saved on the server. Jobs already created keep their original connection."
-            : "Enregistré sur le serveur. Les tâches déjà créées gardent leur connexion d’origine."}
-        </span>
-      </footer>
+      {ready && !error && (
+        <footer className={s.footer}>
+          <Save size={15} />
+          <span>
+            {en
+              ? "Saved on the server. Jobs already created keep their original connection."
+              : "Enregistré sur le serveur. Les tâches déjà créées gardent leur connexion d’origine."}
+          </span>
+        </footer>
+      )}
     </section>
   );
 }

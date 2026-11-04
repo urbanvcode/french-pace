@@ -1,5 +1,5 @@
-import { requireExercise } from "../src/lib/schedule/read-exercise";
 // Started by scripts/live-eval.mjs, which prepares the throwaway database.
+import { requireExercise } from "../src/lib/schedule/read-exercise";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -375,6 +375,9 @@ html body .word-card-modern .lexical-meta-line {
   margin: 0 !important;
   min-height: 36px;
 }
+html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head .lexical-meta-line {
+  background: transparent !important;
+}
 html body .word-card-modern .lexical-meta-line > .badge {
   background: var(--soft) !important;
   color: var(--ink) !important;

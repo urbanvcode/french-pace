@@ -82,6 +82,11 @@ for (const theme of ["light", "dark"] as const) {
       if (phase === "before" || phase === "after") {
         await page.screenshot({ path: path.resolve(process.env.FRENCHPREP_REVIEW_DIR || "docs/overhaul/REVIEW", `9.2-${name}-${theme}-${phase}.png`), fullPage: true, animations: "disabled" });
       }
+      if (phase === "fixes" && ["revision-flashcard", "essentials-colours", "word-card"].includes(name)) {
+        if (name === "word-card" && theme === "dark")
+          await expect(page.locator(".word-card-modern .lexical-meta-line")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await page.screenshot({ path: path.resolve("docs/overhaul/REVIEW", `fixes-${name}-${theme}.png`), fullPage: true, animations: "disabled" });
+      }
     });
   }
 }

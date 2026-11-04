@@ -153,6 +153,7 @@ test("connection test reports success, keeps model and timing in Diagnostic, and
     section.getByRole("button", { name: "Test en cours…", exact: true }),
   ).toBeDisabled();
   await expect(section.getByRole("status")).toHaveText("Connexion confirmée.");
+  await expect(section.getByText(/Connexion confirmée/)).toHaveCount(1);
   await expect(
     section.getByText("actual-model", { exact: true }),
   ).not.toBeVisible();
@@ -195,6 +196,7 @@ test("a failed settings write keeps the confirmed connection and shows the error
   await expect(section.getByRole("status")).toContainText(
     "Impossible de lire ou d’enregistrer",
   );
+  await expect(section).not.toContainText("Enregistré sur le serveur");
   await expect(section.getByTestId("current-ai-connection")).toHaveText(
     "Compte ChatGPT",
   );
@@ -255,7 +257,7 @@ test("a failed settings read can be retried without a reload or window focus", a
   });
 });
 
-test("desktop review captures show test results, choices, diagnostics and read retry", async ({
+test("desktop review captures show test results, failed tests and failed reads", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
@@ -281,16 +283,41 @@ test("desktop review captures show test results, choices, diagnostics and read r
     "true",
   );
   const section = page.getByRole("region", { name: "Connexion IA actuelle" });
-  async function capture(
-    state: "test-result" | "change" | "diagnostic" | "retry",
-  ) {
+  async function capture(state: "test-result" | "failed-test" | "failed-read") {
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value;
       }, theme);
       await page.mouse.move(0, 0);
+      await page.waitForTimeout(700);
+      // The message must be at least as readable as the help text above it.
+      const colours = await section.evaluate((element) => {
+        const result = element.querySelector('[role="status"]')!;
+        const help = result.previousElementSibling!;
+        return {
+          result: getComputedStyle(result).color,
+          help: getComputedStyle(help).color,
+        };
+      });
+      const luminance = (colour: string) => {
+        const channels = colour
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number)
+          .map((value) => {
+            const s = value / 255;
+            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          });
+        return (
+          channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+        );
+      };
+      if (theme === "dark")
+        expect(luminance(colours.result)).toBeGreaterThanOrEqual(
+          luminance(colours.help),
+        );
       await section.screenshot({
-        path: `docs/overhaul/REVIEW/2.5-connection-${state}-${theme}.png`,
+        path: `docs/overhaul/REVIEW/fixes-connection-${state}-${theme}.png`,
         animations: "disabled",
       });
     }
@@ -300,6 +327,7 @@ test("desktop review captures show test results, choices, diagnostics and read r
     .getByRole("button", { name: "Tester la connexion", exact: true })
     .click();
   await expect(section.getByRole("status")).toHaveText("Connexion confirmée.");
+  await expect(section.getByText(/Connexion confirmée/)).toHaveCount(1);
   await capture("test-result");
 
   const change = section.getByRole("button", { name: "Changer", exact: true });
@@ -315,7 +343,6 @@ test("desktop review captures show test results, choices, diagnostics and read r
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "true");
-  await capture("change");
   await change.click();
 
   await section.getByText("Diagnostic", { exact: true }).click();
@@ -323,7 +350,23 @@ test("desktop review captures show test results, choices, diagnostics and read r
     section.getByText("review-model", { exact: true }),
   ).toBeVisible();
   await expect(section.getByText("1.3 s", { exact: true })).toBeVisible();
-  await capture("diagnostic");
+  await section.getByText("Diagnostic", { exact: true }).click();
+  await page.route("**/api/settings/ai-provider/test", (route) =>
+    route.fulfill({
+      status: 400,
+      json: { error: "Reconnectez votre compte, puis réessayez le test." },
+    }),
+  );
+  await section
+    .getByRole("button", { name: "Tester la connexion", exact: true })
+    .click();
+  await expect(section.getByRole("status")).toHaveText(
+    "Échec du test de connexion : Reconnectez votre compte, puis réessayez le test.",
+  );
+  await expect(section.getByTestId("current-ai-connection")).toHaveText(
+    "Compte ChatGPT",
+  );
+  await capture("failed-test");
 
   await page.route("**/api/settings/ai-provider", (route) =>
     route.fulfill({ status: 500, json: { error: "offline" } }),
@@ -341,5 +384,6 @@ test("desktop review captures show test results, choices, diagnostics and read r
   await expect(
     section.getByRole("button", { name: "Tester la connexion", exact: true }),
   ).toBeDisabled();
-  await capture("retry");
+  await expect(section).not.toContainText("Enregistré sur le serveur");
+  await capture("failed-read");
 });

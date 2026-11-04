@@ -50,6 +50,9 @@ export async function activitiesToPrepare(today = localDate()) {
   const activityIds = candidates
     .filter((activity) => {
       const own = attempts.filter((a) => a.activityId === activity.id);
+      // Intentionally prepare a replacement for unreadable saved content without
+      // waiting for Recréer: background preparation promises usable content.
+      // Keep the old attempt; the normal background failure cap still applies.
       const usable = own.some(
         (a) =>
           readExercise(a).status === "readable" ||

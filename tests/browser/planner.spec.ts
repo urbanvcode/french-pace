@@ -721,9 +721,10 @@ test("rescheduling previews before applying and rejects stale state", async ({
 test("automatic provider UI uses the same planning request and responsive review", async ({
   page,
 }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "gemini"),
-  );
+  const setting = await page.request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "gemini" },
+  });
+  expect(setting.ok()).toBe(true);
   await page.route("**/api/schedule/preview", (route) =>
     route.fulfill({ status: 503, json: { error: "Unavailable" } }),
   );

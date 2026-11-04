@@ -42,7 +42,7 @@ async function queuedPOST(req: Request) {
     // An écrit activity is a real exam-format task: it is corrected with the
     // full writing rubric, while still completing its activity.
     const activity = linked?.skill === "writing" ? null : linked;
-    const practiceInstructions = activityAttempt?.generatedJson
+    const practiceInstructions = activityAttempt
       ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const prompt = activity

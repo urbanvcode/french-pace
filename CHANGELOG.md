@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+8 — 2026-11-04 · Development
+
+- Kept activity regeneration in progress after a restart instead of reporting a false failure while its unreadable saved content is being replaced.
+- Made writing correction and assistance reject empty linked activities with the same Recréer guidance as other unreadable saved content.
+- Hid the server-saved connection footer when the connection setting cannot be read or saved.
+- Showed a successful connection confirmation once instead of repeating it above and below the actions.
+- Made connection test results and error messages as readable as the panel’s help text in dark mode.
+- Restored readable dark faces for revision flashcards, including flipped cards.
+- Restored readable dark Essentials colour rows without changing their teaching swatches.
+- Removed the opaque dark strip behind word-card level and word-type labels.
+
 ## 1.7.11+7 — 2026-11-04 · Development
 
 - Removed decorative greens and faint green tints from light and dark surfaces, borders, highlights, focus rings and shadows throughout the app; reading teal and answer feedback retain their existing colours.

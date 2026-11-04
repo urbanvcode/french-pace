@@ -100,7 +100,7 @@ async function queuedPOST(request: Request) {
     const activity = activityAttempt
       ? JSON.parse(activityAttempt.activityJson)
       : null;
-    const practiceInstructions = activityAttempt?.generatedJson
+    const practiceInstructions = activityAttempt
       ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const saved = await db.writingAssistVersion.findFirst({

@@ -35511,6 +35511,10 @@ html[data-theme="dark"]
   border-radius: 9px;
   box-shadow: inset 0 0 0 3px #ffffff35;
 }
+html[data-theme="dark"] .essentials-color-grid > article {
+  background: var(--paper);
+  color: var(--ink);
+}
 .essentials-color-grid > article > div {
   display: grid;
   min-width: 0;

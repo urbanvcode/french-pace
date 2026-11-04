@@ -690,6 +690,11 @@ export async function activityGenerationProgress(requestId: string) {
       attemptId: attempt.id,
       error: attempt.error || undefined,
     };
+  // After a restart the in-memory snapshot is gone, while same-ID regeneration
+  // can still hold the old unreadable content until its replacement is saved.
+  if (["pending", "generating"].includes(attempt.status) || attempt.leaseToken) {
+    return { stage: "content" as const, startedAt, attemptId: attempt.id };
+  }
   if (attempt.generatedJson) {
     if (readExercise(attempt).status === "unreadable")
       return { stage: "failed" as const, startedAt, attemptId: attempt.id, error: unreadableExerciseMessage };

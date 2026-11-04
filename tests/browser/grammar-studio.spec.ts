@@ -13,10 +13,11 @@ import { STUDIO_LESSONS } from "../../src/lib/grammar-lab/studio-fixtures";
 import { initialStudioExamples } from "../../src/lib/grammar-lab/studio-examples";
 const testSessions = new Map<string, string[]>();
 
-test.beforeEach(async ({ page }, info) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "codex-cli"),
-  );
+test.beforeEach(async ({ page, request }, info) => {
+  const setting = await request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "codex-cli" },
+  });
+  expect(setting.ok()).toBe(true);
   const created: string[] = [];
   testSessions.set(info.testId, created);
   await page.route("**/api/grammar-lab/studio/exercises", async (route) => {
