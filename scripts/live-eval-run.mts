@@ -1,3 +1,4 @@
+import { requireExercise } from "../src/lib/schedule/read-exercise";
 // Started by scripts/live-eval.mjs, which prepares the throwaway database.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -176,8 +177,9 @@ async function runActivityCell(cell: EvalCell, index: number) {
 
   const criticalDefects: string[] = [];
   const notes: string[] = [];
-  const generated: unknown = JSON.parse(row.generatedJson);
+  let generated: unknown = null;
   try {
+    generated = requireExercise(row);
     const exercise = validateActivityExercise(generated);
     await activityAttemptView(row.id);
     if (exercise.format === "listening" || exercise.format === "reading" || exercise.format === "interactive") {

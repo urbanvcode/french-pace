@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+5 — 2026-11-04 · Development
+
+- An unreadable saved activity now offers a French « Recréer » action using the shared primary control.
+- Malformed previous versions no longer block history, thread context, preparing another activity or creating a new version.
+- Writing, speaking notes, grading, copying and audio now read saved activities through the tolerant reader; newly generated content keeps strict validation.
+
 ## 1.7.11+4 — 2026-11-04 · Development
 
 - Saved activities now have a versioned, tolerant reader; older content can be read without applying today’s draft quality rules.

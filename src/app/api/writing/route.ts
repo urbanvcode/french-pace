@@ -1,3 +1,4 @@
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { writingRequest } from "@/lib/writing/requests";
@@ -42,7 +43,7 @@ async function queuedPOST(req: Request) {
     // full writing rubric, while still completing its activity.
     const activity = linked?.skill === "writing" ? null : linked;
     const practiceInstructions = activityAttempt?.generatedJson
-      ? JSON.parse(activityAttempt.generatedJson).instructions
+      ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const prompt = activity
       ? activityEvaluationPrompt(activity, practiceInstructions, b.userText)

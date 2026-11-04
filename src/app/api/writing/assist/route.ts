@@ -1,3 +1,4 @@
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import {
   validateGeneratedAid,
@@ -100,7 +101,7 @@ async function queuedPOST(request: Request) {
       ? JSON.parse(activityAttempt.activityJson)
       : null;
     const practiceInstructions = activityAttempt?.generatedJson
-      ? JSON.parse(activityAttempt.generatedJson).instructions
+      ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const saved = await db.writingAssistVersion.findFirst({
       where: { promptId: body.promptId, action: body.action },

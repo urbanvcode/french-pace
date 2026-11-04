@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { generate, type Provider } from "@/lib/ai/client";
 import { generateValidatedJson } from "@/lib/ai/validated-json";
 import { dataPath } from "@/lib/runtime-paths";
-import { validateActivityExercise } from "@/lib/schedule/activity-content";
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import {
   checkSpeakingNotes,
   speakingNotesPrompt,
@@ -19,7 +19,7 @@ async function source(attemptId: string) {
   const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id: attemptId },
   });
-  const exercise = validateActivityExercise(JSON.parse(attempt.generatedJson));
+  const exercise = requireExercise(attempt);
   if (exercise.format !== "speaking")
     throw new Error("Cette analyse concerne les activités orales.");
   // Every line the learner meets, traps included: notes never reveal which way fits.

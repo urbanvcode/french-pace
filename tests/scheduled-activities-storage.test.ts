@@ -112,6 +112,16 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       suggestedWords: 80,
       hints: ["Variez les synonymes."],
     };
+    const corruptData = {
+      scheduleId: schedule.id, activityId: activity.id, activityJson: JSON.stringify(activity),
+      provider: "manual", status: "in_progress", generatedJson: "{ broken",
+    };
+    const brokenPrior = await db.scheduledActivityAttempt.create({ data: { ...corruptData, requestId: crypto.randomUUID() } });
+    const brokenCurrent = await db.scheduledActivityAttempt.create({ data: { ...corruptData, requestId: input.requestId } });
+    assert.equal((await service.activityAttemptView(brokenCurrent.id)).unreadable, true);
+    assert.equal((await service.activityGenerationProgress(input.requestId)).stage, "failed");
+    assert.ok((await service.activityHistory(schedule.id, activity.id)).some(row => row.title === "Activité à recréer"));
+    await assert.rejects(service.repeatActivityAttempt({ sourceId: brokenPrior.id, requestId: crypto.randomUUID() }), /Recréez/);
     let calls = 0;
     const first = await service.generateActivityAttempt(
       input,
@@ -121,6 +131,9 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
         return JSON.stringify(writing);
       },
     );
+    assert.equal(first.attempt.unreadable, false);
+    assert.equal((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: first.attempt.id } })).schemaVersion, 1);
+    assert.equal((await service.activityAttemptView(first.attempt.id)).exercise?.title, writing.title);
     assert.equal(first.attempt.writingPrompt?.promptType, "scheduled_activity");
     assert.equal(first.attempt.writingPrompt?.generated, false);
     await db.writingDraft.create({
@@ -179,6 +192,7 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       },
     );
     assert.notEqual(next.attempt.id, first.attempt.id);
+    await db.scheduledActivityAttempt.delete({ where: { id: brokenPrior.id } });
     const { POST: evaluateWriting } =
       await import("../src/app/api/writing/route");
     const userText =

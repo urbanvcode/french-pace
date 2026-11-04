@@ -1,3 +1,4 @@
+import { readExercise, requireExercise, EXERCISE_SCHEMA_VERSION, unreadableExerciseMessage } from "@/lib/schedule/read-exercise";
 import {
   checkedSpeakingProgress,
   chosenOption,
@@ -392,13 +393,13 @@ function clickableVerdict(
 function learnerErrors(row: { generatedJson: string; responseJson: string; feedbackJson: string }) {
   if (!row.feedbackJson) return [];
   try {
-    const generated = JSON.parse(row.generatedJson);
+    const generated = requireExercise(row);
     const responses = JSON.parse(row.responseJson || "{}") as Record<string, string>;
     const answers = (JSON.parse(row.feedbackJson).answers || []) as StoredAnswer[];
     return answers
       .filter((a) => a.verdict !== "correct")
       .map((a) => ({
-        question: String(generated.questions?.find((q: { id: string }) => q.id === a.questionId)?.question || "").slice(0, 300),
+        question: String(("questions" in generated ? generated.questions : [])?.find((q: { id: string }) => q.id === a.questionId)?.question || "").slice(0, 300),
         response: responses[a.questionId]?.slice(0, 300),
         correction: a.correction.slice(0, 300),
       }));
@@ -430,7 +431,7 @@ async function threadContextFor(scheduleId: string, activity: Activity) {
   for (const row of [...rows].sort(
     (a, b) => Number(b.status === "completed") - Number(a.status === "completed"),
   ))
-    if (!latest.has(row.activityId)) latest.set(row.activityId, row);
+    if (!latest.has(row.activityId) && readExercise(row).status === "readable") latest.set(row.activityId, row);
   const sources: ThreadSource[] = [...latest.values()].map((row) => {
     const source = JSON.parse(row.activityJson) as Activity;
     return {
@@ -438,7 +439,7 @@ async function threadContextFor(scheduleId: string, activity: Activity) {
       skill: source.skill,
       dayRole: source.brief?.dayRole,
       title: source.title,
-      document: documentOf(JSON.parse(row.generatedJson)),
+      document: documentOf(requireExercise(row)),
       learnerErrors: learnerErrors(row).slice(0, 6),
     };
   });
@@ -554,9 +555,9 @@ export async function activityAttemptView(id: string) {
   const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id },
   });
-  const exercise = attempt.generatedJson
-    ? validateActivityExercise(JSON.parse(attempt.generatedJson))
-    : null;
+  const reading = readExercise(attempt);
+  const unreadable = !!attempt.generatedJson && reading.status === "unreadable";
+  const exercise = reading.status === "readable" ? reading.exercise : null;
   const displayExercise = exercise
     ? balanceChoiceAnswers(exercise, attempt.id)
     : null;
@@ -600,12 +601,13 @@ export async function activityAttemptView(id: string) {
       : attempt.status,
     provider: attempt.provider,
     exercise: publicExercise,
-    responses: exercise?.format === "speaking" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
+    unreadable,
+    responses: unreadable || exercise?.format === "speaking" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
     speakingProgress: exercise?.format === "speaking" ? checkedSpeakingProgress(exercise, attempt.responseJson === "{}" ? emptySpeakingProgress(exercise) : JSON.parse(attempt.responseJson)) : null,
     revision: attempt.revision,
-    feedback: attempt.feedbackJson ? readActivityFeedback(attempt.feedbackJson) : null,
+    feedback: !unreadable && attempt.feedbackJson ? readActivityFeedback(attempt.feedbackJson) : null,
     helpUsed: attempt.helpUsed,
-    error: attempt.error,
+    error: unreadable ? unreadableExerciseMessage : attempt.error,
     createdAt: attempt.createdAt.toISOString(),
     completedAt: attempt.completedAt?.toISOString() || null,
     writingPrompt,
@@ -629,9 +631,9 @@ export async function activityHistory(scheduleId: string, activityId: string) {
         : "failed"
       : a.status,
     format: a.format,
-    title: a.generatedJson
-      ? JSON.parse(a.generatedJson).title
-      : "Préparation de la pratique",
+    title: readExercise(a).status === "readable"
+      ? requireExercise(a).title
+      : a.generatedJson ? "Activité à recréer" : "Préparation de la pratique",
     createdAt: a.createdAt.toISOString(),
     helpUsed: a.helpUsed,
   }));
@@ -689,9 +691,8 @@ export async function activityGenerationProgress(requestId: string) {
       error: attempt.error || undefined,
     };
   if (attempt.generatedJson) {
-    const exercise = validateActivityExercise(
-      JSON.parse(attempt.generatedJson),
-    );
+    if (readExercise(attempt).status === "unreadable")
+      return { stage: "failed" as const, startedAt, attemptId: attempt.id, error: unreadableExerciseMessage };
     return { stage: "ready" as const, startedAt, attemptId: attempt.id };
   }
   return { stage: "content" as const, startedAt, attemptId: attempt.id };
@@ -742,7 +743,7 @@ export async function generateActivityAttempt(
       },
     });
   }
-  if (attempt.generatedJson)
+  if (readExercise(attempt).status === "readable")
     return { attempt: await activityAttemptView(attempt.id) };
   const recent = await db.scheduledActivityAttempt.findMany({
     where: {
@@ -770,7 +771,7 @@ export async function generateActivityAttempt(
         const feedback = item.feedbackJson ? JSON.parse(item.feedbackJson) : null;
         return [
           {
-            exercise: validateActivityExercise(JSON.parse(item.generatedJson)),
+            exercise: requireExercise(item),
             verdicts: Array.isArray(feedback?.answers)
               ? Object.fromEntries([
                   ...(feedback.answers as { questionId: string; verdict: string }[]).map((answer) => [answer.questionId, answer.verdict]),
@@ -799,6 +800,10 @@ export async function generateActivityAttempt(
         }),
       )
     : [];
+  const recentExercises = recent.flatMap((row) => {
+    const result = readExercise(row);
+    return result.status === "readable" ? [result.exercise] : [];
+  });
   const sameDayExercises = sameDayPracticed.map((item) => item.exercise);
   const activityForPrompt: Activity = JSON.parse(attempt.activityJson);
   const threadPrompt = await threadContextFor(input.scheduleId, activityForPrompt);
@@ -854,15 +859,13 @@ export async function generateActivityAttempt(
   const prompt =
     activityGenerationPrompt(
       JSON.parse(attempt.activityJson),
-      recent
-        .slice(0, 3)
-        .map((a) => compactRecentExercise(validateActivityExercise(JSON.parse(a.generatedJson)))),
+      recentExercises.slice(0, 3).map(compactRecentExercise),
       input.requestId,
     ) +
     (activityForPrompt.skill === "listening"
       ? `\nAMBIANCES ACTUELLEMENT DISPONIBLES (données) : ${JSON.stringify(availableScenes)}. Choisis parmi ces clés si une ambiance compatible existe ; sinon garde le lieu honnête et le lecteur restera sans fond. La pertinence prime sur la variété. Décors moins utilisés à envisager si compatibles avec la mission : ${JSON.stringify(
           preferredListeningScenes(
-            recent.map((item) => JSON.parse(item.generatedJson)),
+            recentExercises,
             availableScenes,
             input.requestId,
           ),
@@ -1007,10 +1010,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
           `Le type d’écoute demandé est ${activity.listeningType}. Respectez ce choix.`,
         );
       if (exercise.format === "listening") {
-        const prior = recent
-          .map((item) =>
-            validateActivityExercise(JSON.parse(item.generatedJson)),
-          )
+        const prior = recentExercises
           .filter(
             (item): item is typeof exercise => item.format === "listening",
           );
@@ -1072,12 +1072,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         );
       const signature = activityExerciseSignature(exercise);
       if (
-        recent.some(
-          (previous) =>
-            activityExerciseSignature(
-              validateActivityExercise(JSON.parse(previous.generatedJson)),
-            ) === signature,
-        )
+        recentExercises.some((previous) => activityExerciseSignature(previous) === signature)
       )
         throw new Error(
           "Cet exercice répète une pratique récente. Créez une nouvelle situation avec des consignes ou phrases différentes.",
@@ -1094,7 +1089,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
             `L’activité ne contient que ${exercise.questions.length} questions pour ${activity.minutes} minutes. Conserve les questions valides et ajoute-en pour atteindre au moins ${floor} questions, dans des formats variés sur les mêmes mots ou notions. Mets à jour la consigne pour qu’elle décrive uniquement les questions présentes.`,
           );
         const repeats = exercise.questions.filter((question) =>
-          [...recent.map((item) => validateActivityExercise(JSON.parse(item.generatedJson))), ...sameDayExercises].some(
+          [...recentExercises, ...sameDayExercises].some(
             (previous) =>
               previous.format !== "writing" && previous.format !== "speaking" &&
               previous.questions.some((other) => sameExerciseOnSameItems(question, other)),
@@ -1110,8 +1105,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
       // (stem, options, pairs, answer): focus words must recur, but the same
       // matching set with the same definitions is not new practice.
       if (exercise.format === "interactive" || exercise.format === "reading") {
-        const previousContent = recent.flatMap((previous) => {
-          const prior = validateActivityExercise(JSON.parse(previous.generatedJson));
+        const previousContent = recentExercises.flatMap((prior) => {
           return prior.format === "writing" || prior.format === "speaking" ? [] : prior.questions.map(questionContent);
         });
         const scored = exercise.questions
@@ -1235,6 +1229,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         where: { id: attempt!.id, leaseToken: token },
         data: {
           generatedJson: JSON.stringify(exercise),
+          schemaVersion: EXERCISE_SCHEMA_VERSION,
           activityJson: JSON.stringify(presentedActivity),
           format: exercise.format,
           status: "in_progress",
@@ -1334,7 +1329,7 @@ export async function repeatActivityAttempt(input: {
       throw new Error("Identifiant de demande incompatible.");
     return { attempt: await activityAttemptView(existing.id) };
   }
-  const exercise = validateActivityExercise(JSON.parse(source.generatedJson));
+  const exercise = requireExercise(source);
   const activity: Activity = JSON.parse(source.activityJson);
   const repeated = await db.$transaction(async (tx) => {
     const created = await tx.scheduledActivityAttempt.create({
@@ -1344,6 +1339,7 @@ export async function repeatActivityAttempt(input: {
         activityId: source.activityId,
         activityJson: source.activityJson,
         generatedJson: source.generatedJson,
+        schemaVersion: source.schemaVersion,
         format: exercise.format,
         status: "in_progress",
         provider: source.provider,
@@ -1385,7 +1381,7 @@ export async function saveActivityResponses(
   const row = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id },
   });
-  const exercise = validateActivityExercise(JSON.parse(row.generatedJson));
+  const exercise = requireExercise(row);
   if (exercise.format === "writing" || row.status !== "in_progress")
     throw new Error("Cette pratique ne peut plus être modifiée.");
   let stored: Record<string, string> | SpeakingProgress;
@@ -1430,7 +1426,7 @@ export async function evaluateActivityAttempt(
     where: { id },
   });
   if (row.feedbackJson) return { attempt: await activityAttemptView(id) };
-  const exercise = validateActivityExercise(JSON.parse(row.generatedJson));
+  const exercise = requireExercise(row);
   if (exercise.format === "writing" || !row.practiceSessionId)
     throw new Error("Utilisez la correction de l’atelier d’écriture.");
   if (exercise.format === "speaking") {

@@ -178,15 +178,15 @@ ERREURS DE COMPRÉHENSION RÉCENTES (données) : ${JSON.stringify(errors)}. Iden
 /** A compact, prompt-sized view of a generated exercise. */
 export function documentOf(generated: unknown, limit = 2400) {
   if (!generated || typeof generated !== "object") return undefined;
-  const g = generated as {
-    passages?: { title?: string; text?: string }[];
-    turns?: { text?: string }[];
-    questions?: { question?: string }[];
-  };
-  const text = g.passages?.length
-    ? g.passages.map((p) => `${p.title || ""}\n${p.text || ""}`).join("\n\n")
-    : g.turns?.length
-      ? g.turns.map((t) => t.text || "").join("\n")
-      : g.questions?.map((q) => q.question || "").join("\n");
+  const g = generated as Record<string, unknown>;
+  const entries = (value: unknown): Record<string, unknown>[] =>
+    Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item)) : [];
+  const textOf = (value: unknown) => typeof value === "string" ? value : "";
+  const passages = entries(g.passages), turns = entries(g.turns);
+  const text = passages.length
+    ? passages.map((p) => `${textOf(p.title)}\n${textOf(p.text)}`).join("\n\n")
+    : turns.length
+      ? turns.map((t) => textOf(t.text)).join("\n")
+      : entries(g.questions).map((q) => textOf(q.question)).join("\n");
   return text ? text.slice(0, limit) : undefined;
 }

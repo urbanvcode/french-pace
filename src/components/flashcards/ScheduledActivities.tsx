@@ -1,4 +1,6 @@
 "use client";
+
+import ControlButton from "@/components/ui/ControlButton";
 import {
   useCallback,
   useEffect,
@@ -1036,7 +1038,7 @@ export default function ScheduledActivities({
                         : "Pratiquer"
                   }
                   disabled={busy || !ready}
-                  onClick={() => void generateAttempt(!!attempt?.exercise)}
+                  onClick={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
                 >
                   <Sparkles size={21} />
                 </TooltipButton>
@@ -1075,6 +1077,14 @@ export default function ScheduledActivities({
           </div>
         )}
       </div>
+      {attempt?.unreadable && (
+        <div className={s.card} role="status">
+          <p>Cette activité ne peut plus être ouverte. Recréez-la pour continuer.</p>
+          <ControlButton variant="primary" disabled={busy || !ready} onClick={() => void generateAttempt(true)}>
+            <Sparkles size={18} /> Recréer
+          </ControlButton>
+        </div>
+      )}
       {confirmDialog}
 
       {!detail?.task && (

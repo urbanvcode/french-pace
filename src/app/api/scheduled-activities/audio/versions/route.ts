@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
-import { validateActivityExercise } from "@/lib/schedule/activity-content";
+import { requireExercise, EXERCISE_SCHEMA_VERSION } from "@/lib/schedule/read-exercise";
 import { generate, providers } from "@/lib/ai/client";
 import { activityAudioChoice } from "@/lib/activity-audio-versions";
 import {
@@ -25,7 +25,7 @@ async function context(id: unknown) {
   const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
     where: { id: attemptId },
   });
-  const exercise = validateActivityExercise(JSON.parse(attempt.generatedJson));
+  const exercise = requireExercise(attempt);
   if (exercise.format !== "listening" && exercise.format !== "speaking")
     throw new Error("Cette activité n’a pas de script audio.");
   return { attemptId, exercise, attempt };
@@ -137,6 +137,7 @@ export async function POST(request: Request) {
         },
         data: {
           generatedJson: JSON.stringify(converted),
+          schemaVersion: EXERCISE_SCHEMA_VERSION,
           responseJson: JSON.stringify(responses),
           revision: { increment: 1 },
         },

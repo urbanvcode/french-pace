@@ -1,3 +1,4 @@
+import { readExercise } from "@/lib/schedule/read-exercise";
 import { queueSettings } from "@/lib/ai/request-queue";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
@@ -44,14 +45,14 @@ export async function activitiesToPrepare(today = localDate()) {
   );
   const attempts = await db.scheduledActivityAttempt.findMany({
     where: { scheduleId: schedule.id, activityId: { in: candidates.map((a) => a.id) } },
-    select: { activityId: true, status: true, generatedJson: true, requestId: true, leaseUntil: true },
+    select: { activityId: true, status: true, generatedJson: true, schemaVersion: true, requestId: true, leaseUntil: true },
   });
   const activityIds = candidates
     .filter((activity) => {
       const own = attempts.filter((a) => a.activityId === activity.id);
       const usable = own.some(
         (a) =>
-          a.generatedJson ||
+          readExercise(a).status === "readable" ||
           (["pending", "generating", "evaluating"].includes(a.status) && !isAbandonedAttempt(a)),
       );
       const preparedFailures = own.filter(

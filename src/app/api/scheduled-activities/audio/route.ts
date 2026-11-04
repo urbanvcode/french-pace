@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
-import { validateActivityExercise } from "@/lib/schedule/activity-content";
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import { prepareSessionListeningAudio } from "@/lib/server/listening-session-audio";
 import { listeningAudioStream } from "@/lib/server/listening-audio-stream";
 
@@ -23,9 +23,7 @@ export async function POST(request: Request) {
     const attempt = await db.scheduledActivityAttempt.findUniqueOrThrow({
       where: { id: input.attemptId },
     });
-    const exercise = validateActivityExercise(
-      JSON.parse(attempt.generatedJson),
-    );
+    const exercise = requireExercise(attempt);
     if (exercise.format !== "listening")
       throw new Error("Cette activité n’a pas de document sonore.");
     if (request.headers.get("accept")?.includes("application/x-ndjson"))

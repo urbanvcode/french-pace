@@ -19,6 +19,7 @@
 | 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
 
 | 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
+| 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -190,3 +191,12 @@ Samples, not a baseline; see `BASELINE.md`.
 - Written by Codex, model `gpt-6.1-sol`. User chose 3.1 then 3.2 ahead of 2.5; Current chunk stays 2.5. Next in this task: 3.2.
 - Added readExercise with typed unreadable outcomes and structural parsing only; strict new-draft validators unchanged. schemaVersion defaults to 0 for old rows; version 1 identifies new writes after 3.2.
 - Branch-only Prisma db push and client generation succeeded. Required scheduled tests plus reader fixtures: 9 passed. Typecheck: exactly the 4 known errors. No real AI or audio calls.
+
+## Old data: Chunk 3.2 (2026-11-04)
+- Written by Codex, model `gpt-6.1-sol`. Completed after 3.1 by the user’s explicit choice. Current chunk remains 2.5; nothing beyond these two chunks started. Next planned work is 2.5, subject to the standing decision rule.
+- All production readers of generatedJson now use readExercise/requireExercise, including history, progress polling, thread sources and errors, variety/continuation checks, repetition, grading, writing, speaking notes, audio and preparation ahead. The live eval runner also reads safely before applying its existing strict quality checks; it was not run live.
+- Unreadable content is skipped when building generation context and returns a French recovery message for actions that need it. The learner can use the shared charcoal primary “Recréer” button to request a fresh version. Existing unreadable request IDs can also be regenerated. New drafts retain all existing strict checks.
+- New drafts and converted listening exercises store schemaVersion 1; exact copies preserve the source version. No content was rewritten in bulk.
+- Required scheduled tests and reader/thread regressions passed (17 tests in the final targeted run); preparation-ahead tests also passed in the earlier targeted run. Full npm test: 952 total, 949 passed, 0 failed, 3 existing TODOs (Chunks 7.1/7.3/7.4). Typecheck: exactly the 4 known errors; ScheduledActivities lines shifted to 1518/1519/1523, studio-examples stays at 44.
+- Regression coverage includes malformed current and historical versions, safe history/progress, regeneration with the same request ID and a fresh request ID, copying rejection, new version stamping, corrupt thread sources with a readable fallback, and malformed document fields.
+- Not verified: browser appearance and clicking Recréer. No real AI calls, paid audio, push or merge. Study app files and database were not changed. next-env.d.ts remains a pre-existing uncommitted change and is excluded from commits.
