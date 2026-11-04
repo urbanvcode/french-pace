@@ -106,8 +106,16 @@ export function createGenerationWorker({
     const checkRenewal = () => {
       if (Date.now() - lastRenewedAt > leaseMs) abort("lease-lost");
     };
+    let renewing = false;
     const heartbeat = setInterval(() => {
-      checkRenewal();
+      // A late beat proves nothing: the renewal is conditional on the token, so it tells
+      // us whether the job is still ours. Only an unanswered or failing renewal counts.
+      // The check waits a turn so an answer that arrived during a stall is seen first.
+      if (renewing) {
+        setImmediate(checkRenewal);
+        return;
+      }
+      renewing = true;
       renew(job.id, token, leaseMs)
         .then((owned) => {
           if (!owned) abort("lease-lost");
@@ -117,6 +125,9 @@ export function createGenerationWorker({
         .catch((error) => {
           report(error);
           checkRenewal();
+        })
+        .finally(() => {
+          renewing = false;
         });
     }, heartbeatMs);
     heartbeat.unref?.();
@@ -159,6 +170,9 @@ export function createGenerationWorker({
           update: { inputHash, status: "running", attempts: { increment: 1 }, defectsJson: "[]" },
         }),
       );
+      // The abort may have landed during that write. Starting now would pay for a call
+      // whose result is thrown away and then made again by the next run.
+      if (signal.aborted) throw signal.reason;
       const startedAt = Date.now();
       let output: T;
       try {

@@ -8,8 +8,10 @@ import {
   changeGenerationJob,
   claimNextJob,
   enqueueGenerationJob,
+  jobControllers,
   readTelemetry,
   renewLease,
+  RunnerInterrupt,
 } from "../src/lib/generation/runner/jobs";
 import {
   bootGenerationWorker,
@@ -46,8 +48,10 @@ function deferred() {
   return { promise, resolve };
 }
 
-/** Starts a worker on one recipe and closes it when the test ends. */
-function worker(t: { after(fn: () => Promise<void>): void }, recipe: string, run: GenerationRecipeRun, leaseMs = 400) {
+/** Starts a worker on one recipe and closes it when the test ends. The default lease is
+ * long because a DB write slower than the lease is a real reason to rerun a part, which
+ * would break tests about something else. Lease tests pass a short one. */
+function worker(t: { after(fn: () => Promise<void>): void }, recipe: string, run: GenerationRecipeRun, leaseMs = 5_000) {
   const started = createGenerationWorker({ recipes: new Map([[recipe, run]]), leaseMs, heartbeatMs: 80, pollMs: 20 });
   t.after(() => started.close());
   return started;
@@ -202,6 +206,80 @@ test("a worker never claims a job it is already running, even if the lease expir
   release.resolve();
   await jobStatus(id, "completed");
   assert.equal(runs, 1);
+});
+
+test("an abort landing while a part's start is being saved never starts that part", async (t) => {
+  const runs: string[] = [];
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("bad", {}, async () => void runs.push("bad"));
+    await part("last", {}, async () => void runs.push("last"));
+  };
+  const id = await enqueue("abort-on-start");
+  // Forces the interleaving: the first part write is the "running" row, and the abort
+  // arrives while that write is still being awaited.
+  const real = db.$transaction.bind(db) as (...args: unknown[]) => Promise<unknown>;
+  let forced = false;
+  const client = db as unknown as { $transaction: (...args: unknown[]) => Promise<unknown> };
+  client.$transaction = async (...args) => {
+    const result = await real(...args);
+    if (!forced) {
+      forced = true;
+      jobControllers.get(id)?.abort(new RunnerInterrupt("lease-lost"));
+    }
+    return result;
+  };
+  t.after(() => void (client.$transaction = real));
+  worker(t, "abort-on-start", run, 400);
+  await jobStatus(id, "completed");
+  assert.equal(forced, true);
+  assert.deepEqual(runs, ["bad", "last"], "the aborted run didn't call the part");
+});
+
+test("a stalled event loop doesn't abort a run whose lease can still be renewed", async (t) => {
+  const release = deferred();
+  let runs = 0;
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("slow", {}, async () => {
+      runs += 1;
+      await release.promise;
+    });
+  };
+  const id = await enqueue("stall");
+  worker(t, "stall", run, 400);
+  await waitFor("the part to start", async () => runs === 1);
+  const token = (await job(id)).leaseToken;
+  const end = Date.now() + 700; // longer than the lease, with no timer able to fire
+  while (Date.now() < end);
+  await sleep(250);
+  assert.equal(aborted, false, "nobody else took the job, so the run carries on");
+  assert.equal((await job(id)).leaseToken, token);
+  release.resolve();
+  await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+  assert.equal((await parts(id)).slow.attempts, 1);
+});
+
+test("a renewal that never answers for longer than the lease still aborts the run", async (t) => {
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("a", {}, () => new Promise(() => {}));
+  };
+  const id = await enqueue("renew-hang");
+  const started = createGenerationWorker({
+    recipes: new Map([["renew-hang", run]]),
+    leaseMs: 500,
+    heartbeatMs: 80,
+    pollMs: 20,
+    renew: () => new Promise(() => {}),
+  });
+  t.after(async () => {
+    await started.close();
+    await changeGenerationJob("stop", id);
+  });
+  await waitFor("the run to abort", async () => aborted, 10_000);
 });
 
 test("renewals failing for longer than the lease abort the run, and the job resumes with finished parts kept", async (t) => {
