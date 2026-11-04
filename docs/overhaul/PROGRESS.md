@@ -2,6 +2,7 @@
 
 **Current chunk: 1.3 Baseline and Codex spike** (M · Deep)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
+**Order:** follow section 7a of the plan, most valuable first, not the stage numbers. After 1.3 comes 2.1.
 
 ## Status
 | Stage | Chunk | Status | Commit or note |

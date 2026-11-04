@@ -151,6 +151,31 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 
 ---
 
+## 7a. Working order: most valuable first
+**Chosen by the user on 2026-11-04. This order overrides the stage numbers.** The user's Claude Pro limits are the main constraint, so each step leaves something useful if work stops there. Keep each chunk's "Needs" in mind, and check a chunk's dependencies before reordering further.
+
+| Step | Chunks | What the user gets |
+|---|---|---|
+| 1 | 1.3, then 2.1–2.5 | Real numbers; safer AI calls and clear errors on every generation |
+| 2 | 3.1, 3.2 | Old saved data can't block new work |
+| 3 | 4.1–4.4, 5.1–5.4 | The engine and quiz model that later steps need; little to see yet |
+| 4 | 7.1–7.6 | Link lessons in one action, with questions first |
+| 5 | 9.1, 9.2, 9.5 | No green, no technical clutter. Needs nothing above, so it can move earlier or run in parallel |
+| 6 | 6.1–6.6 | Activities on the new generator: fewer errors, faster |
+| 7 | 9.3, 9.4, 10.1–10.5 | New quiz and results on the most-used screen |
+| 8 | 11.1–11.3 | Analyser mes réponses |
+| 9 | 8.2, 8.3 | Paid audio blocks aren't paid for twice; clearer audio errors |
+| 10 | 6.7, 6.8, 10.6–10.10, 11.4 | LessonCreator and the remaining quizzes moved over |
+| 11 | 8.1, 8.4, 8.5 | Voix premium on every listening path |
+| 12 | 12.1–12.6 | Skill screens rebuilt |
+| 13 | 13.1–13.9, 12.7, 12.8 | Exams and the two largest speaking screens |
+| 14 | 14.1–14.4 | Final check, cleanup and switch |
+
+Budget notes:
+- Chunk 8.2 needs a small part of 8.1 first. Split it if that's cheaper than doing all of 8.1.
+- Routine `Std` chunks may run in another tool, such as Codex with Luna. Check them at the review gates.
+- Switching over doesn't have to wait for the whole plan. The user can ask to run 14.3 and 14.4 after any step, once the code left behind flags is confirmed working. Until step 14, unfinished paths stay on `legacy`.
+
 ## 8. Chunks
 
 ### Stage 0: Setup
