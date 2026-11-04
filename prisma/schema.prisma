@@ -409,6 +409,7 @@ model ScheduledActivityAttempt {
   activityJson String
   format String @default("")
   generatedJson String @default("")
+  schemaVersion Int @default(0)
   responseJson String @default("{}")
   feedbackJson String @default("")
   revision Int @default(0)

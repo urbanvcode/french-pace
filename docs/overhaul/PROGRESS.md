@@ -18,6 +18,8 @@
 | 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue |
 | 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
 
+| 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
+
 Chunks not listed haven't started. Add a row when you start one.
 
 ## Setup facts
@@ -183,3 +185,8 @@ Samples, not a baseline; see `BASELINE.md`.
 
 ## Known issues
 - `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.
+
+## Old data: Chunk 3.1 (2026-11-04)
+- Written by Codex, model `gpt-6.1-sol`. User chose 3.1 then 3.2 ahead of 2.5; Current chunk stays 2.5. Next in this task: 3.2.
+- Added readExercise with typed unreadable outcomes and structural parsing only; strict new-draft validators unchanged. schemaVersion defaults to 0 for old rows; version 1 identifies new writes after 3.2.
+- Branch-only Prisma db push and client generation succeeded. Required scheduled tests plus reader fixtures: 9 passed. Typecheck: exactly the 4 known errors. No real AI or audio calls.

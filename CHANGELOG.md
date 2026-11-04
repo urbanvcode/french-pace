@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+4 — 2026-11-04 · Development
+
+- Saved activities now have a versioned, tolerant reader; older content can be read without applying today’s draft quality rules.
+
 ## 1.7.11+3 — 2026-11-04 · Development
 
 - All AI connections now run through the new provider code, so errors are clearer and limits, retries and time limits come from the central settings.
