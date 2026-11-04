@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+6 — 2026-11-04 · Development
+
+- AI connection choices are saved on the server for all browsers; an older browser choice is imported once, and queued jobs keep the connection selected when they were created.
+- AI settings now show the current connection with Test and Change actions, with model and test duration under Diagnostic.
+- A failed connection-settings read now offers a Retry action; corrupt saved provider metadata no longer blocks queued requests.
+
 ## 1.7.11+5 — 2026-11-04 · Development
 
 - An unreadable saved activity now offers a French « Recréer » action using the shared primary control.

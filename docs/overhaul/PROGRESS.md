@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 2.5** (see PLAN.md; Stage 1 is reviewed and accepted)
+**Current chunk: none selected; the user chooses the next one** (see PLAN.md; Stages 1 and 2 are finished)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -17,7 +17,7 @@
 | 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
 | 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue |
 | 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
-| 2 | 2.5 Server-side provider and connection display | Stopped at checks; incomplete | Written by Codex (GPT-6); uncommitted work, see handoff below |
+| 2 | 2.5 Server-side provider and connection display | Done | Written by Codex; commit titled `2.5:`; user approved the screenshots with three small problems left open, see the 2.5 section |
 
 | 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
 | 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
@@ -204,15 +204,24 @@ Samples, not a baseline; see `BASELINE.md`.
 - Regression coverage includes malformed current and historical versions, safe history/progress, regeneration with the same request ID and a fresh request ID, copying rejection, new version stamping, corrupt thread sources with a readable fallback, and malformed document fields.
 - Not verified: browser appearance and clicking Recréer. No real AI calls, paid audio, push or merge. Study app files and database were not changed. next-env.d.ts remains a pre-existing uncommitted change and is excluded from commits.
 
-## Connection display: Chunk 2.5 (2026-11-04, stopped at checks)
-- Written by Codex, model GPT-6. Current chunk is unchanged. No later chunk started.
-- Uncommitted implementation: shared provider setting in PracticeSession, initialize-only browser-choice import, acknowledged server changes through the existing useAIProvider interface, server choice captured in queued request bodies, and current-connection/Test/Change controls with model and test timing under Diagnostic.
-- Added settings and connection-test routes, server regression tests and replacement browser coverage. The connection-test route uses the provider adapters through the call queue and blocks generation in isolated tests. No real AI or audio calls were made.
-- Targeted unit checks passed: 7 tests in ai-provider-setting, automatic-providers and ai-request-queue.
-- Stopped per the user's two-failed-check rule: browser verification encountered a Turbopack crash while compiling /page (browser chunk cannot import node:async_hooks); typecheck exited unsuccessfully with exactly the four documented baseline errors (ScheduledActivities at 1518/1519/1523 and studio-examples at 44). The wrapper intended to accept baseline errors used the wrong ScheduledActivities directory in its filter, so it also returned failure. No new TypeScript errors were reported. Neither check was rerun.
-- Browser assertions and screenshots have not been verified. Review gate is not met; do not call this chunk complete. The full end-of-stage unit suite was not run. Version/changelog bump and the single 2.5 commit remain pending completion. next-env.d.ts remains excluded from the intended commit.
-- Next work, only after the user authorizes resuming: investigate the client/server import path behind the browser build crash, verify the new browser flow, finish the chunk checks and version/changelog, then make the 2.5 commit. Existing automatic-ai browser migration expectations also still describe browser-local storage and need to be aligned with server persistence. Do not change Current chunk or begin any later chunk automatically.
-- No push, merge, paid audio or study-app changes.
+## Connection display: Chunk 2.5 (2026-11-04, approved and committed)
+- Continued the existing uncommitted 2.5 implementation on `claude/competences-overhaul`, after the browser build fix in `c670b839`. Current chunk remains 2.5; no other chunk was started or resumed.
+- Shared provider setting in PracticeSession, initialize-only browser-choice import, acknowledged server changes through the existing useAIProvider interface, and server choice captured in queued request bodies are preserved. Settings show the current connection with Test/Change controls and model/test timing under Diagnostic.
+- Corrupt provider metadata now returns null instead of throwing during queue submission. A new regression checks malformed JSON, JSON null and an unsupported provider, and verifies queued requests still finish with their supplied provider.
+- Failed settings reads now show an unavailable state and a shared primary ControlButton labelled Réessayer/Retry. Retrying initializes from the server again, preserves the legacy browser choice until a successful read, clears the error, and restores readiness. Added browser coverage without reload or window focus.
+- Fixed the connection-test stub's environment cleanup: an originally unset FRENCHPREP_BLOCK_AI is deleted instead of becoming the string "undefined". Older automatic-ai browser coverage now checks server persistence and removal of the legacy browser value.
+- Checks used throwaway databases via the isolated runners with `FRENCHPREP_BLOCK_AI=1`: `npm run test:e2e -- tests/browser/ai-provider-settings.spec.ts tests/browser/automatic-ai.spec.ts --retries=0` passed **8/8** (5 provider settings, 3 automatic-ai). Full `npm test`: **955 total, 952 passed, 0 failed, 3 existing TODOs** (7.1/7.3/7.4). The connection-test unit regression uses only an installed adapter stub when temporarily unblocking that stub; no real AI or audio calls ran.
+- `npx tsc --noEmit`, with the isolated test environment, reported **exactly the 4 known errors**: `src/components/flashcards/ScheduledActivities.tsx` at 1518/1519/1523 (expectedAnswer/acceptedAnswers/correctIndex) and `src/lib/grammar-lab/studio-examples.ts` at 44 (argument count). No new type errors; these baseline errors remain outside 2.5.
+- Refreshed and visually inspected `docs/overhaul/REVIEW/2.5-connection-desktop.png`, `2.5-connection-mobile.png` and `2.5-connection-dark.png`. Captures show the connection panel with navigation collapsed; CSS animations are disabled during capture so the dark image shows the settled theme. Mobile width was checked for horizontal overflow.
+- Extra desktop captures exist for test-result/change/diagnostic/retry in light and dark (`2.5-connection-<state>-<theme>.png`); isolated spec passed 6/6 once with `--retries=0`.
+- Bumped package.json and both root package-lock.json versions to **1.7.11+6** and added individual CHANGELOG bullets for server persistence, connection display and error recovery.
+- Not tested: real provider connectivity, paid audio, the full browser suite or a production build. Connection-test browser replies are mocked. No preview server was started; only the isolated browser runner's managed test server was used. No changes to the study app or the 9.2 review checkout; no push or merge.
+- **User approved the screenshots on 2026-11-04 and chose to commit now, leaving these open:**
+  1. In the failed-read state, the footer still says "Enregistré sur le serveur", which is wrong at that moment.
+  2. After a successful test, "Connexion confirmée" appears twice, above and below the buttons.
+  3. In dark mode, the result and error messages are dimmer than the help text above them.
+- **Smaller, also open:** in the failed-read state, the disabled "Tester la connexion" is a heavy grey pill and its help text still shows; "Changer" doesn't look selected while its panel is open.
+- **Not captured or tested:** a connection test that fails; a real connection test (browser replies are mocked).
 
 ## Job tables: Chunk 4.1 (2026-11-04)
 - Written by Codex, model GPT-6. Completed only Chunk 4.1 by the user's explicit choice; Current chunk remains 2.5. The unfinished 2.5 implementation is unchanged and excluded from the 4.1 commit.
@@ -255,4 +264,4 @@ These are existing values observed during the 9.2 inspection, not a new palette.
 ## Review findings (2026-11-04)
 - 3.1 and 4.1 accepted; 3.2 accepted with minor fixes.
 - Still open on 3.2: `scheduled-activities.ts` ~line 689 (`activityGenerationProgress`) shows a false "failed" for an unreadable row during same-ID regeneration after a restart. No malformed-row tests for `saveActivityResponses`, `evaluateActivityAttempt`, writing routes, audio routes, `speaking-notes`, `prepare-ahead`. `prepare-ahead.ts` ~line 55 silently regenerates unreadable rows (undocumented; decide if intended). The study database needs `schemaVersion` at switch-over.
-- Must fix before committing 2.5: `src/lib/server/ai-provider-setting.ts:12` `JSON.parse` on corrupt `metaJson` throws on every queued request (wrap it, return null). `use-ai-provider.ts` stays `ready:false` after a failed read, with no retry except window focus. `tests/ai-provider-setting.test.ts` restores `FRENCHPREP_BLOCK_AI` as the string "undefined" when it was unset. Browser spec and review gate not yet run (the spec ran once for the build proof above: 4/4 passed, not a review). Older automatic-ai browser tests still expect localStorage. Version bump and changelog pending.
+- 2.5 code findings resolved in the uncommitted follow-up: tolerant provider metadata parsing with a queue regression, explicit failed-read retry with browser coverage, correct environment cleanup, and automatic-ai browser assertions aligned with server persistence. Required checks passed with the known typecheck baseline; version/changelog and refreshed screenshots are done. The user approved and it is committed; see the open problems in the 2.5 section.

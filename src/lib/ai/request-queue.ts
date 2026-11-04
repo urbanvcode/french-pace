@@ -16,6 +16,8 @@ import {
   reportCallSuccess,
 } from "../generation/providers/call-limits";
 import { ProviderRateLimitedError, isLimitError } from "../generation/providers/errors";
+import { isAutomaticProvider } from "./automatic-providers";
+import { savedAIProvider } from "../server/ai-provider-setting";
 
 const kind = "ai_request_queue";
 const settingId = "ai-queue-settings";
@@ -718,7 +720,7 @@ export function withAIQueue<A extends unknown[]>(
         }
       });
     }
-    const body = await request.clone().text();
+    let body = await request.clone().text();
     // Manual exchanges, saved reads and edits must remain immediate.
     let input: Record<string, unknown>;
     try {
@@ -737,6 +739,12 @@ export function withAIQueue<A extends unknown[]>(
       return handler(request, ...args);
     if (body.length > 2_000_000)
       return Response.json({ error: "Request too large." }, { status: 413 });
+    // Freeze the shared choice before enqueueing. Restarts and retries replay this
+    // body, so a later settings change cannot switch an existing job's account.
+    if (isAutomaticProvider(input.provider)) {
+      input.provider = (await savedAIProvider()) || input.provider;
+      body = JSON.stringify(input);
+    }
     const url = new URL(request.url);
     const jobId = await enqueueAIRequest(
       {
