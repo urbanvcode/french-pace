@@ -88,6 +88,7 @@ test("resolution order is default, then settings, then environment", () => {
       FRENCHPREP_CODEX_MAX_OUTPUT_TOKENS: "900",
       FRENCHPREP_CODEX_RETRIES: "0",
       FRENCHPREP_CODEX_FALLBACK_MODELS: "a, b",
+      FRENCHPREP_CODEX_RETRY_DELAY_MS: "5",
     }),
   });
   assert.deepEqual(config, {
@@ -97,6 +98,7 @@ test("resolution order is default, then settings, then environment", () => {
     softTimeoutMs: 4000,
     maxOutputTokens: 900,
     retries: 0,
+    retryDelayMs: 5,
     fallbackModels: ["a", "b"],
   });
 });

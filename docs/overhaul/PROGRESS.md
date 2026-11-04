@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 2.2** (see PLAN.md; Stage 1 is reviewed and accepted)
+**Current chunk: 2.3** (see PLAN.md; Stage 1 is reviewed and accepted)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -14,6 +14,7 @@
 | 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
 | 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md); accepted with the gaps listed under "Decisions since the plan" |
 | 2 | 2.1 Config registry | Done | Commit titled `2.1:` |
+| 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -41,7 +42,7 @@ Chunks not listed haven't started. Add a row when you start one.
 - Sizes in the plan are estimates. Recalibrate them here after Chunk 1.3.
 - The unit runner only finds `tests/*.test.ts`, not subfolders. Generation fixtures live in `tests/generation/fixtures.ts`, and their tests in `tests/generation-failures.test.ts`.
 - Run one test file with `npm test -- tests/<file>.test.ts`. Tests marked `expectedFailure("<chunk>")` are `todo`: they fail today without failing the run. Remove the marker in the chunk it names.
-- Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) aren't in these fixtures, because they need the adapters. Chunk 2.2 adds them as contract tests.
+- Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) are contract tests in `tests/generation-providers.test.ts`, with reply bodies in `tests/generation/provider-responses.ts`.
 - Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
@@ -103,11 +104,37 @@ Chunks not listed haven't started. Add a row when you start one.
 **Same behaviour:** every other label, the model, the 300s kill limit, and the API providers' 120s timeout, 1 retry, Gemini fallback models and Anthropic's 14000 cap. Exam evaluation, speaking evaluation and activity feedback moved to `answer-grading`, still `high`. `writing-correction`, `grammar-analysis`, `schedule-analysis` and `lesson-analysis` also stay `high`, because they weren't measured.
 
 **Left for later chunks:**
-- **2.2:** API providers still read `<NAME>_MODEL` directly, so `FRENCHPREP_GEMINI_MODEL` and similar do nothing yet. `maxOutputTokens` only takes effect on Anthropic. Gemini's 1-second retry delay is still in `client.ts`.
 - **2.3:** parallelism of 2 isn't applied (`request-queue.ts:104,389,551`). `softTimeoutMs` (240s) is stored but nothing reads it. The kill limit stays 300s, because real-page analysis takes 256–280s and a 240s kill would break it. Lower it only once analysis is split (4.3, Stage 7). `retries` has no effect on CLI providers.
 - **2.4:** the 300s fetch limit at `request-queue.ts:618` is unchanged.
 - **4.3 or 6.x:** the `audit` stage is `low` as the baseline suggests, but no call uses it yet, because today's calls don't separate mechanical checks from other checks. Part-level repair also waits for 4.3.
 - **After 2.2:** re-measure, because these reasoning changes make the Stage 1 timings out of date.
+
+## Provider adapters (Chunk 2.2)
+`src/lib/generation/providers/` holds `GenerationProvider` and the Gemini, Anthropic, OpenAI and OpenRouter adapters, exported as `API_PROVIDERS`. **`generate()` doesn't use them yet**, so `client.ts` keeps its old behaviour until 2.4, including ignoring `FRENCHPREP_GEMINI_MODEL`, `maxOutputTokens` outside Anthropic, and the hardcoded retry delay.
+
+**What each SDK reports (checked in `node_modules`):**
+| Provider | Cut off | Declined | Schema |
+|---|---|---|---|
+| Gemini 2.23 | `MAX_TOKENS` | `promptFeedback.blockReason`; `SAFETY`, `RECITATION` and similar | `responseJsonSchema` |
+| Anthropic 0.127 | `max_tokens`, `model_context_window_exceeded` | `refusal` | `output_config.format`; no JSON mode without a schema |
+| OpenAI 7.20 | `length` | `content_filter`, `message.refusal` | `response_format` `json_schema`, strict |
+| OpenRouter (OpenAI SDK) | `length` | as OpenAI | as OpenAI; `finish_reason` can also be null or `error`, and errors can arrive in a 200 |
+
+**Behaviour 2.3 and 2.4 must keep or know about:**
+- **`complete()` throws `ProviderTruncatedError` by default.** It returns `finish: "length"` only with `acceptPartial: true`. The check runs before the empty check, because thinking can use the whole limit and leave no text.
+- **`timeoutMs` is now the deadline for the whole `complete()`, across retries and fallback models.** `client.ts` applies it per attempt, so Gemini could run for up to 16 minutes (4 models, 2 tries each, 120s). A hung first model now uses the whole deadline and leaves no time for a fallback. If that hurts in 2.4, give attempts a share of it.
+- **Retries:** `Transient` and an empty reply retry, then move to the next model. `RateLimited` and a 404 move straight to the next model. `Truncated`, a declined request, `Auth` and other `Rejected` errors stop at once. The SDKs' own retries are off so the deadline holds. So OpenAI, Anthropic and OpenRouter no longer retry a 429 once, as they do through `client.ts` today.
+- **Added beyond the plan's five errors:** `ProviderRejectedError` for a bad request or a missing model, since retrying those is pointless and they aren't auth problems. `retryDelayMs` is a new config field (`RETRY_DELAY_MS`).
+- **Cancelling** rejects with "Génération annulée.", the same message as today.
+- **Model order:** `FRENCHPREP_<NAME>_MODEL` or saved settings, then `<NAME>_MODEL`.
+- **Audio and files** are refused with a clear error on Anthropic, OpenAI and OpenRouter; `client.ts` silently drops them today.
+- **Not wired:** `reasoning` on API providers (the config has none by default). Anthropic's `fallbacks` refusal rescue is also unused, because the model is user-configured and the parameter depends on the model; a refusal is a typed declined error.
+
+**For 2.3:** a CLI adapter implements `GenerationProvider` directly rather than through `createApiProvider`, returns `finish: "unknown"` when the CLI doesn't say, and joins `API_PROVIDERS` (rename the registry then).
+
+**For 2.4:** the two tests in `tests/generation-failures.test.ts` that were marked for 2.2 are now marked 2.4. They feed raw strings into `generateValidatedJson`, so adapters alone can't pass them. 2.4 has to make that function treat `ProviderTruncatedError` and `ProviderEmptyError` correctly, and either change those tests to throw them or detect the same cases from the text.
+
+**Not verified:** no adapter has made a real call, by design. The contract tests run the real SDKs against reply bodies written from their types, not captured from live APIs. OpenRouter's extras and Gemini's 400-for-a-bad-key wording come from memory of their documentation. Check all of this with one small live call per configured provider when 2.4 switches over.
 
 ## Measured numbers
 A single sample, not a baseline. Chunk 1.3 writes `BASELINE.md`.

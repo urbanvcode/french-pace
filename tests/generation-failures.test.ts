@@ -127,7 +127,7 @@ for (const name of ["proseWrapped", "fencedWithProse", "strayClosers"] as const)
 
 test(
   "a truncated response is reported as cut off, not as invalid JSON",
-  expectedFailure("2.2"),
+  expectedFailure("2.4"),
   async () => {
     const prompts: string[] = [];
     await generateValidatedJson(
@@ -144,7 +144,7 @@ test(
 
 test(
   "an empty reply is retried as a connection problem and uses no repair round",
-  expectedFailure("2.2"),
+  expectedFailure("2.4"),
   async () => {
     const replies: string[] = [brokenResponses.empty, completeResponse];
     const result = await generateValidatedJson(

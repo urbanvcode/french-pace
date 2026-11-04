@@ -56,6 +56,7 @@ const FIELDS: {
   softTimeoutMs: { env: "SOFT_TIMEOUT_MS", parse: positive },
   maxOutputTokens: { env: "MAX_OUTPUT_TOKENS", parse: positive },
   retries: { env: "RETRIES", parse: notNegative },
+  retryDelayMs: { env: "RETRY_DELAY_MS", parse: notNegative },
   fallbackModels: {
     env: "FALLBACK_MODELS",
     parse: (value) => {

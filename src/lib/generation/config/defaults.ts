@@ -15,7 +15,7 @@ export type GenerationProviderId = (typeof AUTOMATIC_PROVIDERS)[number];
 export type CodexReasoning = "low" | "medium" | "high";
 
 export type StageConfig = {
-  /** null: the provider has no model setting here. API providers still read <NAME>_MODEL until Chunk 2.2. */
+  /** null: the provider has no model setting here. API providers then read <NAME>_MODEL. */
   model: string | null;
   /** null: the provider has no reasoning control. */
   reasoning: CodexReasoning | null;
@@ -27,6 +27,8 @@ export type StageConfig = {
   maxOutputTokens: number | null;
   /** Extra tries after the first call fails. */
   retries: number;
+  /** Pause before a retry. */
+  retryDelayMs: number;
   fallbackModels: string[];
 };
 
@@ -43,6 +45,7 @@ const API_BASE: StageConfig = {
   softTimeoutMs: null,
   maxOutputTokens: null,
   retries: 1,
+  retryDelayMs: 1_000,
   fallbackModels: [],
 };
 
@@ -58,6 +61,7 @@ export const PROVIDER_DEFAULTS: Record<GenerationProviderId, ProviderDefaults> =
       softTimeoutMs: 240_000,
       maxOutputTokens: null,
       retries: 0,
+      retryDelayMs: 1_000,
       fallbackModels: [],
     },
     stages: { audit: { reasoning: "low" } },
