@@ -10,7 +10,7 @@
 | 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
 | 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
 | 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
-| 1 | 1.3 Baseline and Codex spike | Next | Uses Codex quota; agree a budget with the user first |
+| 1 | 1.3 Baseline and Codex spike | In progress | See "Chunk 1.3 handoff" |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -41,6 +41,15 @@ Chunks not listed haven't started. Add a row when you start one.
 - Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) aren't in these fixtures, because they need the adapters. Chunk 2.2 adds them as contract tests.
 - Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
+
+## Chunk 1.3 handoff
+- **Budget priority:** the user's limit that matters is their Claude Pro usage for coding this plan, not Luna's. Use one fresh session per chunk, a cheaper model for `Std` chunks, no subagents, and few turns. Luna quota is not a concern for evals, within the agreed budgets.
+- **Started on 2026-11-04:** the 8-cell baseline (`--max-cells 8 --max-calls 100 --cell-timeout-minutes 20`). Its report appears in `data/eval-reports/` as a `.md` and `.json`. Check there first, and don't rerun it if the report exists.
+- **Started the same day:** a test of fetch against a route slower than 300 seconds, using a temporary local script outside the repo. The result still needs recording. To repeat it, run a local server that sends nothing for 330 seconds and call it with Node `fetch`. The risky path is `request-queue.ts:618`, used for jobs after a retry, or after a restart if they're still queued. Normal requests run in-process.
+- **Still to do, after the baseline finishes so timings don't mix:**
+  1. Run `$env:FRENCHPREP_LIVE_EVAL='1'; node --import tsx scripts/codex-spike.mts` (about 21 Luna calls; the script has only been type-checked, never run). Results go to `data/eval-reports/codex-spike-*.json`.
+  2. Test real links by calling `/api/ingest` then `/api/analyze`. Use the RFI link saved in the branch database, plus one article and one YouTube video, and check whether captions exceed 500 sentences. `yt-dlp` availability is unchecked. The runner has no real-link mode yet, so keep any addition small.
+  3. Write `docs/overhaul/BASELINE.md`: real numbers, starting stage settings and recalibrated targets. Then run the full test suite, commit, and share the numbers with the user at the review gate.
 
 ## Live eval
 - **List cells without spending quota:** `npm run eval:live -- --dry-run --max-cells 8`
