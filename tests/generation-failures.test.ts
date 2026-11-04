@@ -81,7 +81,7 @@ test("a draft with only a quality remark ships when rounds run out", async () =>
   const result = await generateValidatedJson(
     "prompt",
     async () => completeResponse,
-    (value) => {
+    (value): { title: string } => {
       throw new AcceptableDraftRejection("editorialQuality : à polir", validateTitle(value));
     },
     undefined,
