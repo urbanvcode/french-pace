@@ -7,6 +7,12 @@ export const LEASE_MS = 30_000;
 export const HEARTBEAT_MS = 10_000;
 export const POLL_MS = 2_000;
 export const DEFAULT_JOB_DEADLINE_MS = 20 * 60_000;
+/** Runs may die this many times before the job fails instead of being taken over again. */
+export const MAX_JOB_RESTARTS = 3;
+/** A queued job whose recipe is still unregistered after this long is failed. */
+export const UNKNOWN_RECIPE_MS = 24 * 60 * 60_000;
+/** setTimeout fires at once above this. */
+export const MAX_TIMER_MS = 2 ** 31 - 1;
 
 const ACTIVE = ["processing", "pausing"];
 /** Same row and default as the queue's settings, so both obey one pause and one limit.
@@ -30,7 +36,7 @@ export class RunnerInterrupt extends Error {
 }
 
 export type JobError = { code: string; message: string };
-export type JobTelemetry = { input?: unknown; budgetMs?: number; error?: JobError };
+export type JobTelemetry = { input?: unknown; budgetMs?: number; restarts?: number; error?: JobError };
 
 export const readTelemetry = (json: string): JobTelemetry => JSON.parse(json || "{}");
 const budgetOf = (json: string) => readTelemetry(json).budgetMs ?? DEFAULT_JOB_DEADLINE_MS;
@@ -61,6 +67,7 @@ export async function enqueueGenerationJob(job: {
       version: job.version ?? 1,
       provider: job.provider,
       deadlineAt: new Date(Date.now() + budgetMs),
+      // A queued job's deadline is a placeholder: the budget starts when it's claimed.
       // Retries and resumes replay from this, since the table has no input column.
       telemetryJson: JSON.stringify({ input: job.input, budgetMs }),
     },
@@ -90,7 +97,7 @@ export async function changeGenerationJob(
       // Time spent paused doesn't count against the deadline.
       data = { status: "queued", deadlineAt: fresh, ...clearedLease };
     else if (action === "retry" && ["failed", "stopped"].includes(row.status)) {
-      const { error: _error, ...telemetry } = readTelemetry(row.telemetryJson);
+      const { error: _error, restarts: _restarts, ...telemetry } = readTelemetry(row.telemetryJson);
       data = { status: "queued", deadlineAt: fresh, ...clearedLease, telemetryJson: JSON.stringify(telemetry) };
     }
     if (!data) continue;
@@ -117,12 +124,14 @@ export async function changeGenerationJob(
   }
 }
 
-/** Queued, or left processing by a worker whose lease ran out. */
+/** Left processing by a worker that let go or whose lease ran out. */
+const orphaned = (now: Date) => ({
+  status: "processing",
+  OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
+});
+/** Waiting in the queue doesn't use the budget, so only a run already under way can be late. */
 const claimable = (now: Date) => ({
-  OR: [
-    { status: "queued" },
-    { status: "processing", OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }] },
-  ],
+  OR: [{ status: "queued" }, { ...orphaned(now), deadlineAt: { gt: now } }],
 });
 
 /** One conditional UPDATE, so of two workers racing for a job only one sees a count of 1. */
@@ -135,15 +144,29 @@ export async function claimNextJob(
 ) {
   const now = new Date();
   const candidates = await db.generationJob.findMany({
-    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, deadlineAt: { gt: now }, ...claimable(now) },
+    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, ...claimable(now) },
     orderBy: { createdAt: "asc" },
-    select: { id: true },
+    select: { id: true, status: true, leaseUntil: true, telemetryJson: true },
     take: 10,
   });
-  for (const { id } of candidates) {
+  for (const { id, status, leaseUntil, telemetryJson } of candidates) {
+    const telemetry = readTelemetry(telemetryJson);
+    // An expired lease means the last run died. Letting go on shutdown doesn't count.
+    const died = status === "processing" && leaseUntil !== null;
+    const restarts = (telemetry.restarts ?? 0) + (died ? 1 : 0);
+    if (restarts > MAX_JOB_RESTARTS) {
+      await failJobWhere(id, { status, ...claimable(now) }, tooManyRestartsError);
+      continue;
+    }
     const claim = await db.generationJob.updateMany({
-      where: { id, deadlineAt: { gt: now }, ...claimable(now) },
-      data: { status: "processing", leaseToken: token, leaseUntil: new Date(now.getTime() + leaseMs) },
+      where: { id, status, ...claimable(now) },
+      data: {
+        status: "processing",
+        leaseToken: token,
+        leaseUntil: new Date(now.getTime() + leaseMs),
+        ...(status === "queued" ? { deadlineAt: new Date(now.getTime() + budgetOf(telemetryJson)) } : {}),
+        ...(died ? { telemetryJson: JSON.stringify({ ...telemetry, restarts }) } : {}),
+      },
     });
     if (!claim.count) continue;
     // Parts a crashed worker left running have no owner now.
@@ -167,14 +190,27 @@ export async function sweepJobs(recipes: string[]) {
     },
     data: { status: "paused", ...clearedLease },
   });
+  const late = { deadlineAt: { lte: now }, ...orphaned(now) };
   const expired = await db.generationJob.findMany({
-    where: { recipe: { in: recipes }, deadlineAt: { lte: now }, ...claimable(now) },
+    where: { recipe: { in: recipes }, ...late },
     select: { id: true },
   });
-  for (const { id } of expired) await failJobWhere(id, claimable(now), deadlineError);
+  for (const { id } of expired) await failJobWhere(id, late, deadlineError);
+  const abandoned = {
+    recipe: { notIn: recipes },
+    updatedAt: { lt: new Date(now.getTime() - UNKNOWN_RECIPE_MS) },
+    ...claimable(now),
+  };
+  const unknown = await db.generationJob.findMany({ where: abandoned, select: { id: true } });
+  for (const { id } of unknown) await failJobWhere(id, abandoned, unknownRecipeError);
 }
 
 export const deadlineError: JobError = { code: "deadline", message: "Délai de génération dépassé." };
+const tooManyRestartsError: JobError = {
+  code: "too_many_restarts",
+  message: "La génération s'est interrompue trop de fois.",
+};
+const unknownRecipeError: JobError = { code: "unknown_recipe", message: "Recette de génération introuvable." };
 
 async function failJobWhere(id: string, guard: object, error: JobError) {
   await db.$transaction(async (tx) => {
@@ -239,16 +275,6 @@ export async function holdJob(id: string, token: string) {
     where: { id, leaseToken: token, status: "processing" },
     data: { status: "queued", ...clearedLease, deadlineAt: new Date(Date.now() + budgetOf(row.telemetryJson)) },
   });
-}
-
-/** While the shared pause is on, queued jobs aren't using up their deadline. */
-export async function holdQueuedDeadlines(recipes: string[]) {
-  const rows = await db.generationJob.findMany({ where: { recipe: { in: recipes }, status: "queued" } });
-  for (const row of rows)
-    await db.generationJob.updateMany({
-      where: { id: row.id, status: "queued" },
-      data: { deadlineAt: new Date(Date.now() + budgetOf(row.telemetryJson)) },
-    });
 }
 
 export async function sharedQueueSettings() {

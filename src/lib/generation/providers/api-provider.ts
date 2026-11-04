@@ -59,6 +59,7 @@ export function createApiProvider(adapter: ApiAdapter): GenerationProvider {
         provider: id,
         task: request.task,
         stage: request.stage,
+        reasoning: request.reasoning,
       });
       const apiKey = readEnv(`${envName}_API_KEY`);
       const primaryModel = modelFor(config.model);

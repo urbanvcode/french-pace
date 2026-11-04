@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   HEARTBEAT_MS,
   LEASE_MS,
+  MAX_TIMER_MS,
   POLL_MS,
   RunnerInterrupt,
   claimNextJob,
@@ -11,7 +12,6 @@ import {
   deadlineError,
   failJob,
   holdJob,
-  holdQueuedDeadlines,
   jobControllers,
   partDefects,
   readTelemetry,
@@ -36,9 +36,18 @@ export type GenerationJobContext = {
   provider: string;
   input: unknown;
   signal: AbortSignal;
+  deadlineAt: Date;
   /** Runs one saved step. A part that finished with the same input returns its saved
-   * output without running again, so a resumed or retried recipe just replays. */
-  part<T>(key: string, input: unknown, run: (signal: AbortSignal) => Promise<T>): Promise<T>;
+   * output without running again, so a resumed or retried recipe just replays. The result
+   * is always in its saved JSON form, on the first run too, so replays can't differ.
+   * `report` stores defects on the part's row when it finishes. */
+  part<T>(
+    key: string,
+    input: unknown,
+    run: (signal: AbortSignal, report: (defects: unknown[]) => void) => Promise<T>,
+  ): Promise<T>;
+  /** Marks a finished part failed, so Retry runs it again. */
+  failPart(key: string, defects: unknown[]): Promise<void>;
 };
 export type GenerationRecipeRun = (context: GenerationJobContext) => Promise<void>;
 export type GenerationRecipes = Map<string, GenerationRecipeRun>;
@@ -51,11 +60,19 @@ export function registerGenerationRecipe(name: string, run: GenerationRecipeRun)
   state.recipes.set(name, run);
 }
 
+const toJson = (value: unknown) => JSON.stringify(value ?? null) ?? "null";
+const sortKeys = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (!value || typeof value !== "object") return value;
+  const source = value as Record<string, unknown>;
+  return Object.fromEntries(Object.keys(source).sort().map((key) => [key, sortKeys(source[key])]));
+};
+/** Same saved JSON, same hash, whatever the key order. */
 const sha256 = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(value ?? null)).digest("hex");
+  createHash("sha256").update(JSON.stringify(sortKeys(JSON.parse(toJson(value))))).digest("hex");
 
 /** Lets the job move on when a step ignores its abort signal. Its late result is dropped. */
-function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   work.catch(() => {});
   if (signal.aborted) return Promise.reject(signal.reason);
   return new Promise<T>((resolve, reject) => {
@@ -98,7 +115,10 @@ export function createGenerationWorker({
       return signal.reason as RunnerInterrupt;
     };
     jobControllers.set(job.id, controller);
-    const deadline = setTimeout(() => abort("deadline"), Math.max(0, job.deadlineAt.getTime() - Date.now()));
+    const deadline = setTimeout(
+      () => abort("deadline"),
+      Math.min(MAX_TIMER_MS, Math.max(0, job.deadlineAt.getTime() - Date.now())),
+    );
     deadline.unref?.();
     let lastRenewedAt = Date.now();
     // Renewals that keep failing for a whole lease mean another worker may now own the
@@ -155,9 +175,14 @@ export function createGenerationWorker({
       if ((await sharedQueueSettings()).paused) throw new RunnerInterrupt("held");
     };
 
+    /** Each settles with the part's error, or null. */
     const inFlight = new Set<Promise<unknown>>();
     const started = new Set<string>();
-    const runPart = async <T>(key: string, input: unknown, run: (signal: AbortSignal) => Promise<T>) => {
+    const runPart = async <T>(
+      key: string,
+      input: unknown,
+      run: (signal: AbortSignal, report: (defects: unknown[]) => void) => Promise<T>,
+    ) => {
       await gate();
       const inputHash = sha256(input);
       const saved = await db.generationPart.findUnique({ where: { jobId_key: { jobId: job.id, key } } });
@@ -174,9 +199,13 @@ export function createGenerationWorker({
       // whose result is thrown away and then made again by the next run.
       if (signal.aborted) throw signal.reason;
       const startedAt = Date.now();
-      let output: T;
+      let outputJson: string;
+      let defects: unknown[] = [];
+      const report = (found: unknown[]) => {
+        defects = found;
+      };
       try {
-        output = await abortable(run(signal), signal);
+        outputJson = toJson(await abortable(run(signal, report), signal));
       } catch (error) {
         if (signal.aborted) throw signal.reason;
         if (error instanceof RunnerInterrupt) throw error;
@@ -198,12 +227,13 @@ export function createGenerationWorker({
           where: { jobId_key: { jobId: job.id, key } },
           data: {
             status: "completed",
-            outputJson: JSON.stringify(output ?? null),
+            outputJson,
+            defectsJson: JSON.stringify(defects),
             timingsJson: JSON.stringify({ startedAt, ms: Date.now() - startedAt }),
           },
         }),
       );
-      return output;
+      return JSON.parse(outputJson) as T;
     };
 
     const telemetry = readTelemetry(job.telemetryJson);
@@ -213,11 +243,24 @@ export function createGenerationWorker({
       provider: job.provider,
       input: telemetry.input,
       signal,
+      deadlineAt: job.deadlineAt,
+      failPart: (key, defects) =>
+        fenced((tx) =>
+          tx.generationPart.update({
+            where: { jobId_key: { jobId: job.id, key } },
+            data: { status: "failed", defectsJson: JSON.stringify(defects) },
+          }),
+        ),
       part(key, input, run) {
         if (started.has(key)) return Promise.reject(new Error(`Part "${key}" was started twice in one run.`));
         started.add(key);
         const work = runPart(key, input, run);
-        const tracked = work.catch(() => {}).finally(() => inFlight.delete(tracked));
+        const tracked: Promise<unknown> = work
+          .then(
+            () => null,
+            (error: unknown) => error,
+          )
+          .finally(() => inFlight.delete(tracked));
         inFlight.add(tracked);
         return work;
       },
@@ -231,8 +274,10 @@ export function createGenerationWorker({
       outcome = error;
     }
     try {
-      // Parts already under way are paid for, so let them save, as the queue does.
-      await Promise.allSettled(inFlight);
+      // Parts already under way are paid for, so let them save, as the queue does. One the
+      // recipe left behind counts against the job: nothing else will ever look at its result.
+      const late = (await Promise.all(inFlight)).find(Boolean);
+      if (!outcome && late) outcome = late;
       const interrupt = signal.aborted ? signal.reason : outcome;
       if (interrupt instanceof RunnerInterrupt) {
         if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
@@ -279,7 +324,7 @@ export function createGenerationWorker({
     // No recipes means nothing can be claimed, so the database isn't touched at all.
     if (closed || !names.length) return;
     const settings = await sharedQueueSettings();
-    if (settings.paused) return holdQueuedDeadlines(names);
+    if (settings.paused) return;
     await sweepJobs(names);
     while (!closed && running.size < settings.maxConcurrent) {
       const token = randomUUID();

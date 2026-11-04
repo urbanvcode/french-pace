@@ -9,9 +9,11 @@ import {
   claimNextJob,
   enqueueGenerationJob,
   jobControllers,
+  MAX_JOB_RESTARTS,
   readTelemetry,
   renewLease,
   RunnerInterrupt,
+  UNKNOWN_RECIPE_MS,
 } from "../src/lib/generation/runner/jobs";
 import {
   bootGenerationWorker,
@@ -358,16 +360,155 @@ test("the deadline aborts a running part, fails the job, and a retry gets a new 
   assert.equal(runs, 2);
 });
 
-test("a job already past its deadline fails without running", async (t) => {
+test("a run left behind past its deadline fails without running again", async (t) => {
   let runs = 0;
-  const id = await enqueue("late", undefined, 1);
-  await sleep(10);
+  const id = await enqueue("late");
+  await db.generationJob.update({
+    where: { id },
+    data: { status: "processing", leaseToken: "dead", leaseUntil: new Date(Date.now() - 1_000), deadlineAt: new Date(Date.now() - 1) },
+  });
   worker(t, "late", async () => {
     runs += 1;
   });
   const failed = await jobStatus(id, "failed");
   assert.equal(readTelemetry(failed.telemetryJson).error?.code, "deadline");
   assert.equal(runs, 0);
+});
+
+test("waiting in the queue doesn't use the deadline: the budget starts at the claim (F3)", async (t) => {
+  let runs = 0;
+  const id = await enqueue("queued-late", undefined, 60_000);
+  await db.generationJob.update({ where: { id }, data: { deadlineAt: new Date(Date.now() - 60_000) } });
+  worker(t, "queued-late", async () => {
+    runs += 1;
+  });
+  const done = await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+  assert.ok(done.deadlineAt.getTime() > Date.now() + 50_000, "a full budget from the claim");
+});
+
+test("a part returns the same JSON on the first run and on replay (F4)", async (t) => {
+  const seen: unknown[] = [];
+  const live = { when: new Date("2026-01-02T03:04:05.000Z"), gone: undefined, nan: NaN, map: new Map([["a", 1]]) };
+  const run: GenerationRecipeRun = async ({ part }) => {
+    seen.push(await part("a", {}, async () => live));
+    if (seen.length === 1) throw new Error("Recette interrompue.");
+  };
+  const id = await enqueue("replay");
+  worker(t, "replay", run);
+  await jobStatus(id, "failed");
+  await changeGenerationJob("retry", id);
+  await jobStatus(id, "completed");
+  assert.deepEqual(seen[0], { when: "2026-01-02T03:04:05.000Z", nan: null, map: {} });
+  assert.deepEqual(seen[1], seen[0]);
+});
+
+test("input key order doesn't rerun a finished part (F4)", async (t) => {
+  let first = true;
+  let runs = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", first ? { x: 1, y: { p: 1, q: 2 } } : { y: { q: 2, p: 1 }, x: 1 }, async () => void (runs += 1));
+    if (first) {
+      first = false;
+      throw new Error("Recette interrompue.");
+    }
+  };
+  const id = await enqueue("hash");
+  worker(t, "hash", run);
+  await jobStatus(id, "failed");
+  await changeGenerationJob("retry", id);
+  await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+});
+
+test("a part the recipe left behind still counts: its failure fails the job (F5)", async (t) => {
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => void unhandled.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  t.after(() => void process.off("unhandledRejection", onUnhandled));
+  const run: GenerationRecipeRun = async ({ part }) => {
+    void part("forgotten", {}, async () => {
+      await sleep(50);
+      throw new Error("Réponse refusée.");
+    });
+  };
+  const id = await enqueue("forgotten");
+  worker(t, "forgotten", run);
+  const failed = await jobStatus(id, "failed");
+  assert.deepEqual(readTelemetry(failed.telemetryJson).error, { code: "part_failed", message: "Réponse refusée." });
+  assert.deepEqual(unhandled, []);
+});
+
+test("a failure the recipe caught and handled doesn't fail the job", async (t) => {
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("optional", {}, async () => {
+      throw new Error("Pas grave.");
+    }).catch(() => {});
+  };
+  const id = await enqueue("handled");
+  worker(t, "handled", run);
+  await jobStatus(id, "completed");
+});
+
+test("a budget longer than a timer can hold doesn't abort at once (F6)", async (t) => {
+  const release = deferred();
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("a", {}, () => release.promise);
+  };
+  const id = await enqueue("long-budget", undefined, 30 * 24 * 60 * 60_000);
+  worker(t, "long-budget", run);
+  await waitFor("the part to start", async () => (await parts(id)).a?.status === "running");
+  await sleep(100);
+  assert.equal(aborted, false);
+  release.resolve();
+  await jobStatus(id, "completed");
+});
+
+test("a job whose recipe stays unregistered fails after a day; a recent one waits (F6)", async (t) => {
+  const old = await enqueue("gone-recipe");
+  const recent = await enqueue("gone-recipe");
+  await db.generationJob.update({
+    where: { id: old },
+    data: { updatedAt: new Date(Date.now() - UNKNOWN_RECIPE_MS - 1_000) },
+  });
+  worker(t, "some-other-recipe", async () => {});
+  const failed = await jobStatus(old, "failed");
+  assert.equal(readTelemetry(failed.telemetryJson).error?.code, "unknown_recipe");
+  assert.equal((await job(recent)).status, "queued");
+  await db.generationJob.delete({ where: { id: recent } });
+});
+
+test("a job whose runs keep dying fails instead of restarting for ever, and Retry starts afresh (F8)", async () => {
+  const id = await enqueue("crashing");
+  const die = () =>
+    db.generationJob.update({ where: { id }, data: { leaseUntil: new Date(Date.now() - 1) } });
+  assert.equal((await claimNextJob(["crashing"], "run-0"))?.id, id);
+  for (let restart = 1; restart <= MAX_JOB_RESTARTS; restart += 1) {
+    await die();
+    assert.equal((await claimNextJob(["crashing"], `run-${restart}`))?.id, id);
+  }
+  await die();
+  assert.equal(await claimNextJob(["crashing"], "too-many"), null);
+  const failed = await job(id);
+  assert.equal(failed.status, "failed");
+  assert.equal(readTelemetry(failed.telemetryJson).error?.code, "too_many_restarts");
+
+  await changeGenerationJob("retry", id);
+  assert.equal(readTelemetry((await job(id)).telemetryJson).restarts, undefined);
+  assert.equal((await claimNextJob(["crashing"], "after-retry"))?.id, id);
+  await changeGenerationJob("stop", id);
+});
+
+test("letting go on shutdown isn't counted as a run dying (F8)", async () => {
+  const id = await enqueue("shutdowns");
+  for (let run = 0; run <= MAX_JOB_RESTARTS + 2; run += 1) {
+    assert.equal((await claimNextJob(["shutdowns"], `run-${run}`))?.id, id);
+    await db.generationJob.update({ where: { id }, data: { leaseToken: null, leaseUntil: null } });
+  }
+  assert.equal(readTelemetry((await job(id)).telemetryJson).restarts, undefined);
+  await changeGenerationJob("stop", id);
 });
 
 test("pause lets the running part save, runs nothing more, and resume carries on", async (t) => {

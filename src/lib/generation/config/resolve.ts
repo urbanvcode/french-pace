@@ -127,6 +127,7 @@ export function resolveGenerationConfig({
   provider,
   task,
   stage,
+  reasoning,
   settings = readGenerationSettings(),
   env = process.env,
 }: {
@@ -134,6 +135,9 @@ export function resolveGenerationConfig({
   task?: GenerationTask;
   /** Takes priority over the stage of `task`. */
   stage?: GenerationStage;
+  /** One call's choice, such as a repair. Beats every layer, but gives a provider with no
+   * reasoning control none. */
+  reasoning?: CodexReasoning;
   settings?: GenerationSettings;
   env?: Env;
 }): StageConfig {
@@ -142,7 +146,7 @@ export function resolveGenerationConfig({
   const resolvedStage = stage ?? legacy?.stage ?? LEGACY_TASKS.general.stage;
   const defaults = PROVIDER_DEFAULTS[provider];
   const saved = settings[provider];
-  return {
+  const resolved: StageConfig = {
     ...defaults.base,
     ...defaults.stages?.[resolvedStage],
     ...(legacy?.reasoning && defaults.base.reasoning
@@ -152,4 +156,5 @@ export function resolveGenerationConfig({
     ...clean(saved?.stages?.[resolvedStage]),
     ...fromEnv(defaults.envPrefix, env),
   };
+  return reasoning && resolved.reasoning ? { ...resolved, reasoning } : resolved;
 }

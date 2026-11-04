@@ -1,4 +1,5 @@
 import type {
+  CodexReasoning,
   GenerationProviderId,
   GenerationStage,
   GenerationTask,
@@ -22,6 +23,8 @@ export type CompletionRequest = {
   task?: GenerationTask;
   /** Takes priority over the stage of `task`. */
   stage?: GenerationStage;
+  /** This call only, such as a low-effort repair. Ignored by providers with no such setting. */
+  reasoning?: CodexReasoning;
   signal?: AbortSignal;
   /** Called on each sign of life from a CLI. Codex sends events but no partial text. */
   onActivity?: (type: string) => void;

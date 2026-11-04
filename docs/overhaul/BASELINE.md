@@ -23,6 +23,19 @@ Eight activity cells plus three link tests, one run each. It shows rough size an
 - The one failure: speaking/planned/B1 failed after 6 rounds on "Moment 6 : keyPhrase.french doit être un extrait de la première façon naturelle de le dire". Retrying the whole activity does not fix a one-field mismatch (Chunk 4.3 part-level repair).
 - Planned and higher-level cells are the slow and repair-heavy ones (C1 planned: 8 calls, 331s).
 
+**That 6-round failure, call by call** (`data/eval-reports/2026-11-04T09-40-37-922Z.json`; model `gpt-6-luna`, all at `high`, all `ok`, queue wait 2-3 ms):
+
+| Round | Task | Prompt chars | Reply chars | Time |
+|---|---|---:|---:|---:|
+| 1 | `activity-content` (draft) | 17,508 | 17,960 | 95.0s |
+| 2 | `assessment` (repair) | 28,930 | 14,358 | 75.8s |
+| 3 | `assessment` (repair) | 25,131 | 14,355 | 69.4s |
+| 4 | `assessment` (repair) | 25,220 | 14,352 | 70.3s |
+| 5 | `assessment` (repair) | 25,309 | 14,349 | 69.0s |
+| 6 | `assessment` (repair) | 25,398 | 14,438 | 72.2s |
+
+Total 451.7s. Every round resent and rewrote the whole 14,000-character document at `high` to fix one field, and the fifth repair still failed on it. No time was lost queueing, so all of it was model time. This is what part-level repair in Chunk 4.3 replaces.
+
 ## 2. Real links through `/api/ingest` then `/api/analyze`
 | Source | Ingest | Analysis | Result |
 |---|---|---|---|

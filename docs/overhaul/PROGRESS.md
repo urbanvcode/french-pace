@@ -23,6 +23,7 @@
 | 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
 | 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
 | 4 | 4.2 Durable runner | Done | Claude Opus; commit titled `4.2:`; no schema change; nothing uses it until 4.3 |
+| 4 | 4.3 Part engine and defects | Done | Claude Opus; commit titled `4.3:`; no schema change; fixture recipes only, no real recipe or AI call until 5.3 and 6.x |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -52,7 +53,7 @@ Chunks not listed haven't started. Add a row when you start one.
 - The unit runner only finds `tests/*.test.ts`, not subfolders. Generation fixtures live in `tests/generation/fixtures.ts`, and their tests in `tests/generation-failures.test.ts`.
 - Run one test file with `npm test -- tests/<file>.test.ts`. Tests marked `expectedFailure("<chunk>")` are `todo`: they fail today without failing the run. Remove the marker in the chunk it names.
 - Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) are contract tests in `tests/generation-providers.test.ts`, with reply bodies in `tests/generation/provider-responses.ts`.
-- Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
+- Part-level repair is tested in `tests/generation-engine.test.ts` with fixture recipes and a fake provider.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
 ## Carry-forward notes (from Chunk 1.3)
@@ -265,7 +266,43 @@ Samples, not a baseline; see `BASELINE.md`.
 **Fixes (2026-11-04, commit `4.2 fix:`):**
 - **F1 fixed:** `tick` passes the ids in `running` to `claimNextJob` as an exclusion (`id: { notIn }`), still one conditional write; other callers are unchanged. New test expires a lease by hand while a part runs and expects one run; it failed (`2 !== 1`) with the exclusion removed.
 - **F2 fixed:** the heartbeat tracks the last successful renewal; once renewals have failed for longer than `leaseMs` the run aborts locally with `lease-lost`. That never fails the job: it stays claimable, finished parts are kept, and late results are fenced by the token. The same worker re-claims it after the old run finishes aborting. `report()`'s remembered error is reset after a successful tick. Small test seam: `renew` option on `createGenerationWorker`.
-- **Carried into 4.3:** F3 (deadline starts at enqueue), F4 (replay returns different values), F5 (unawaited in-flight part failures), F6 (unregistered recipes stay queued; timer over ~24.8 days), F7 (`maxConcurrent` per process), F8 (`attempts` never capped).
+- **Carried into 4.3:** F3 (deadline starts at enqueue), F4 (replay returns different values), F5 (unawaited in-flight part failures), F6 (unregistered recipes stay queued; timer over ~24.8 days), F7 (`maxConcurrent` per process), F8 (`attempts` never capped). Outcome of each is in the 4.3 section.
+
+## Part engine: Chunk 4.3 (2026-11-04)
+**Retry test verdict: a real runner bug, fixed in its own commit (`4.2 fix:`).** "retry reruns only failed parts…" got `['bad','bad','last']` in 1 of 3 full runs at `ad7ecd31`.
+- **Cause:** after awaiting a part's "running" write, `runPart` called the part without re-checking the signal, so an abort landing during that write still made the call. The result was dropped and the next run called again, which is a repeated AI call.
+- **Trigger:** the F2 fix's heartbeat aborted on any gap longer than the lease before trying to renew, so one stalled event loop ended a healthy run. Only an unanswered or failing renewal counts now.
+- **Proof:** two forcing tests failed before the fix, one with the exact `['bad','bad','last']`, and pass after it. Natural occurrence wasn't observed with logging on, so the link to the original failure rests on that exact value and on no other path being able to produce it.
+- The test helper's lease went from 400 ms to 5 s, because a DB write slower than the lease is a legitimate reason to rerun a part. The retry test's assertions are unchanged.
+- **`tests/ai-request-queue.test.ts`: not the same cause.** It doesn't touch the runner, and each test file gets its own database copy (`scripts/test-bootstrap.mjs:11`). The 6 s cap in `until()` stays the unproven suspect; it passed all 10 full runs here. File not changed.
+
+**What the engine does** (`src/lib/generation/engine/`):
+- A recipe is a list of parts with `needs`, validated up front (cycles, unknown needs, bad keys). Parts run in dependency order, with siblings in parallel. Once one fails, nothing new starts.
+- Defects are `{code, partKey, severity, path, message}`. Only the failed part is resent: a critical defect gets a repair at `low`, then one escalation at `high`, and otherwise fails the job. Each try is its own saved row (`doc`, `doc~r1`, `doc~r2`), so a crash or Retry never pays for a finished try.
+- A soft defect gets one repair and then ships, listed with the result. A soft repair that errors, makes things worse or runs into the deadline reserve is dropped, and the earlier output ships.
+- A cut-off reply splits the part (`doc/0`, `doc/1`, at most 2 levels deep), and the merged whole is what gets checked. A part with no `split` treats truncation as a critical defect, because low reasoning can leave room in the output.
+- Audit parts report defects on other parts. Only the named part and what was built from it rerun (`questions~a1`), so questions always read the final document.
+- `readGenerationResult` returns nothing until the job has completed, so a critical defect can't be read as output.
+
+**Findings from the 4.2 review:**
+- **F3 fixed:** the budget starts at the claim; a queued job's `deadlineAt` is a placeholder. `holdQueuedDeadlines` was removed as no longer needed. A run already under way keeps its deadline when taken over, so an app closed for longer than the budget fails that job on boot, and Retry keeps its finished parts.
+- **F4 fixed:** `part()` returns the saved JSON form on the first run too, and input hashing sorts keys.
+- **F5 fixed:** a part still in flight when the recipe returns counts against the job. A failure the recipe caught itself doesn't. No unhandled rejection occurs.
+- **F6 fixed:** the deadline timer is clamped to what `setTimeout` can hold, so a budget over about 24.8 days fails at that point at the latest. A job whose recipe stays unregistered for 24 hours fails with `unknown_recipe`.
+- **F7 not fixed, on purpose:** `maxConcurrent` stays per process. Multi-process workers are out of scope (plan section 11), and the app runs one server process. Revisit only if that changes.
+- **F8 fixed:** a job whose run has died more than 3 times fails with `too_many_restarts`. Letting go on shutdown doesn't count, and Retry resets the count. Its second half is **accepted**: resuming a `pausing` job with a live lease keeps its old deadline, because that run never stopped.
+
+**Decisions:**
+- A repair's reasoning is set per call with a new `reasoning` field on `CompletionRequest`, which beats saved settings and the environment. It has no effect on providers with no reasoning control. `high` is the escalation because `medium` is what Codex drafts with.
+- No schema change: the assembled result is the `assemble` part's saved output.
+- A part with `status: completed` can hold critical defects, because the row records one try and a later try replaces it. 4.4's display must read defects, not just the status.
+- Soft repairs stop 60 s before the deadline by default (`deadlineReserveMs`).
+- The 1.3 gap is closed: the 6-round breakdown is in `BASELINE.md` section 1. All 451.7 s was model time, rewriting the whole document at `high` to fix one field.
+- No version bump or changelog entry: nothing user-visible, and no app path uses the engine yet.
+
+**Tested:** `tests/generation-engine.test.ts` (21 tests, fixture recipes and a fake provider) proves each rule; `tests/generation-runner.test.ts` is now 31 tests. Five full `npm test` runs on the final code: **1021 tests, 1018 passed, 0 failed, 3 todo, each time**. Five earlier runs had the retry test passing too, with 2 failures from a mistake in a new test of mine that asserted the call order of parallel slices (fixed). `npx --no-install tsc --noEmit`: **exactly the 4 known errors**.
+
+**Not verified:** a real recipe or AI call, real provider truncation reaching a real split, or the engine inside `next dev`. No browser run: nothing visual changed. The review's reading that F5 caused an unhandled rejection didn't hold: `tracked` already handled it, so that test guards against regressions rather than proving a fix. Ten clean runs make a remaining 1-in-3 failure very unlikely (under 2%), but don't rule out a rarer one.
 
 ## Green sweep: Chunk 9.2 resumption (2026-11-04, approved and committed)
 - Only Chunk 9.2 on `claude/competences-overhaul`; version remains synchronized at `1.7.11+7`. Current chunk is unchanged. Everything remains uncommitted and unstaged. No preview server, installs, real AI/audio, push/merge, study-folder edits or changes to `E:/Generation/frenchprep-9.2-review`.

@@ -1,0 +1,325 @@
+import { db } from "@/lib/db";
+import type { CodexReasoning, GenerationProviderId } from "../config";
+import { ProviderIncompleteError, ProviderTruncatedError } from "../providers/errors";
+import type { CompletionRequest } from "../providers/types";
+import { MAX_TIMER_MS, RunnerInterrupt } from "../runner/jobs";
+import {
+  PartFailedError,
+  abortable,
+  registerGenerationRecipe,
+  type GenerationJobContext,
+  type GenerationRecipeRun,
+} from "../runner/worker";
+import { PartDefectError, hasCritical, toDefects, type Defect } from "./defects";
+import {
+  ASSEMBLE_KEY,
+  validateRecipe,
+  type GenerationRecipe,
+  type PartRepair,
+  type RecipePart,
+} from "./recipe";
+
+/** First repair, then the one escalation. */
+export const REPAIR_REASONING: readonly CodexReasoning[] = ["low", "high"];
+const MAX_SPLIT_DEPTH = 2;
+const DEFAULT_DEADLINE_RESERVE_MS = 60_000;
+
+/** One try at a part, saved as its own row so a crash or Retry never pays for it again. */
+type Saved = {
+  ok: boolean;
+  value: unknown;
+  defects: Defect[];
+  truncated?: boolean;
+  /** A soft repair that didn't work out. The output it would replace still ships. */
+  discarded?: boolean;
+};
+type Outcome = Saved & { rowKey: string };
+type Attempt = {
+  repair?: PartRepair | null;
+  reasoning?: CodexReasoning;
+  /** This try is optional: anything going wrong discards it instead of failing the job. */
+  softOnly?: boolean;
+  depth?: number;
+};
+
+const isTruncation = (error: unknown) =>
+  error instanceof ProviderTruncatedError || error instanceof ProviderIncompleteError;
+
+async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>, job: GenerationJobContext) {
+  const softStop = new AbortController();
+  const soft = softStop.signal;
+  const reserve = recipe.deadlineReserveMs ?? DEFAULT_DEADLINE_RESERVE_MS;
+  const softMs = job.deadlineAt.getTime() - reserve - Date.now();
+  const stopSoft = () => softStop.abort(new Error("Soft repairs stopped near the deadline."));
+  if (softMs <= 0) stopSoft();
+  const softTimer = setTimeout(stopSoft, Math.min(MAX_TIMER_MS, Math.max(0, softMs)));
+  softTimer.unref?.();
+
+  let provider = recipe.provider;
+  const complete = async (node: RecipePart, request: CompletionRequest, reasoning: CodexReasoning | undefined, signal: AbortSignal) => {
+    provider ??= (await import("../providers")).GENERATION_PROVIDERS[job.provider as GenerationProviderId];
+    if (!provider) throw new Error(`Unknown provider ${job.provider}.`);
+    return provider.complete({ stage: node.stage, reasoning, ...request, signal });
+  };
+
+  const tryOnce = async (
+    node: RecipePart,
+    rowKey: string,
+    input: unknown,
+    deps: Record<string, unknown>,
+    { repair = null, reasoning, softOnly }: Attempt,
+  ): Promise<Outcome> => {
+    const saved = await job.part<Saved>(rowKey, { input, repair, reasoning }, async (signal, report) => {
+      const discarded: Saved = { ok: false, value: null, defects: [], discarded: true };
+      if (softOnly && soft.aborted) return discarded;
+      const stop = softOnly ? AbortSignal.any([signal, soft]) : signal;
+      try {
+        const work = node.run({
+          input,
+          deps,
+          signal: stop,
+          repair,
+          complete: (request) => complete(node, request, reasoning, stop),
+        });
+        const value = (await (softOnly ? abortable(work, soft) : work)) ?? null;
+        if (node.audit) {
+          const found = toDefects(node.key, value as Defect[]);
+          report(found);
+          return { ok: true, value: found, defects: [] };
+        }
+        const defects = toDefects(node.key, node.check?.(value, deps) ?? []);
+        report(defects);
+        return { ok: true, value, defects };
+      } catch (error) {
+        if (signal.aborted || error instanceof RunnerInterrupt) throw error;
+        if (softOnly) return discarded;
+        let result: Saved;
+        if (error instanceof PartDefectError)
+          result = { ok: false, value: null, defects: toDefects(node.key, error.defects) };
+        else if (isTruncation(error))
+          result = {
+            ok: false,
+            value: null,
+            truncated: true,
+            defects: toDefects(node.key, [
+              { code: "truncated", severity: "critical", message: (error as Error).message },
+            ]),
+          };
+        else throw error;
+        report(result.defects);
+        return result;
+      }
+    });
+    return { ...saved, rowKey };
+  };
+
+  const fail = async ({ rowKey, defects }: Pick<Outcome, "rowKey" | "defects">, partKey: string) => {
+    await job.failPart(rowKey, defects);
+    const worst = defects.find((defect) => defect.severity === "critical");
+    return new PartFailedError(partKey, worst?.message ?? "Génération impossible.");
+  };
+
+  /** One part through to a shippable output: splits, then repairs. Throws if it can't get there. */
+  const settle = async (
+    node: RecipePart,
+    base: string,
+    deps: Record<string, unknown>,
+    first: Attempt = {},
+  ): Promise<Outcome> => {
+    const depth = first.depth ?? 0;
+    const input = node.input ? node.input(deps) : deps;
+    const once = async (rowKey: string, attempt: Attempt): Promise<Outcome> => {
+      const outcome = await tryOnce(node, rowKey, input, deps, attempt);
+      if (!outcome.truncated || attempt.softOnly || !node.split || depth >= MAX_SPLIT_DEPTH) return outcome;
+      const slices = node.split(input);
+      if (slices.length < 2) return outcome;
+      const pieces = await Promise.all(
+        slices.map((slice, index) =>
+          settle({ ...node, check: undefined, input: () => slice }, `${rowKey}/${index}`, deps, {
+            repair: attempt.repair,
+            reasoning: attempt.reasoning,
+            depth: depth + 1,
+          }),
+        ),
+      );
+      const value = node.merge!(pieces.map((piece) => piece.value));
+      return { rowKey, ok: true, value, defects: toDefects(node.key, node.check?.(value, deps) ?? []) };
+    };
+
+    if (first.softOnly) {
+      const outcome = await once(base, first);
+      return !outcome.ok || hasCritical(outcome.defects) ? { ...outcome, discarded: true } : outcome;
+    }
+    let current = await once(base, first);
+    for (const [index, reasoning] of REPAIR_REASONING.entries()) {
+      if (!current.defects.length) break;
+      const critical = hasCritical(current.defects);
+      // Soft defects get one repair, and none once the deadline is close.
+      if (!critical && (index > 0 || soft.aborted)) break;
+      const next = await once(`${base}~r${index + 1}`, {
+        repair: { defects: current.defects, previous: current.ok ? current.value : null },
+        reasoning,
+        softOnly: !critical,
+      });
+      if (!critical && (next.discarded || !next.ok || hasCritical(next.defects))) break;
+      current = next;
+    }
+    if (hasCritical(current.defects)) throw await fail(current, node.key);
+    return current;
+  };
+
+  const latest = new Map<string, Outcome>();
+  let failure: unknown;
+
+  /** Runs these parts in dependency order, in parallel where they can be. Once one fails
+   * nothing new starts. True if a soft round was abandoned. */
+  const runSet = async (
+    keys: Set<string>,
+    suffix: string,
+    repairs: Map<string, Attempt>,
+    softOnly = false,
+  ) => {
+    const started = new Map<string, Promise<void>>();
+    let discarded = false;
+    const go = async (key: string) => {
+      const node = nodes.get(key)!;
+      const needs = node.needs ?? [];
+      await Promise.all(needs.filter((need) => keys.has(need)).map(visit));
+      if (failure) throw failure;
+      if (discarded) return;
+      const deps = Object.fromEntries(needs.map((need) => [need, latest.get(need)!.value]));
+      try {
+        const outcome = await settle(node, `${key}${suffix}`, deps, { ...repairs.get(key), softOnly });
+        if (outcome.discarded) discarded = true;
+        else latest.set(key, outcome);
+      } catch (error) {
+        failure ??= error;
+        throw error;
+      }
+    };
+    const visit = (key: string) => {
+      const known = started.get(key);
+      if (known) return known;
+      const work = go(key);
+      started.set(key, work);
+      return work;
+    };
+    await Promise.all([...keys].map(visit));
+    return discarded;
+  };
+
+  const audits = [...nodes.values()].filter((node) => node.audit).map((node) => node.key);
+  const auditDefects = () => audits.flatMap((key) => latest.get(key)!.value as Defect[]);
+  const repairable = (defect: Defect) => {
+    const target = nodes.get(defect.partKey);
+    return !!target && !target.audit;
+  };
+  /** The target, everything built from it (it read the old version) and the audits. */
+  const rerunSet = (targets: Iterable<string>) => {
+    const keys = new Set([...targets, ...audits]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const node of nodes.values())
+        if (!keys.has(node.key) && (node.needs ?? []).some((need) => keys.has(need) && !audits.includes(need))) {
+          keys.add(node.key);
+          grew = true;
+        }
+    }
+    return keys;
+  };
+
+  try {
+    await runSet(new Set(nodes.keys()), "", new Map());
+
+    for (let round = 1; ; round += 1) {
+      const defects = auditDefects();
+      if (!defects.length) break;
+      const critical = defects.filter((defect) => defect.severity === "critical");
+      const stuck = critical.find((defect) => !repairable(defect));
+      if (stuck) {
+        const reporter = audits.find((key) => (latest.get(key)!.value as Defect[]).includes(stuck))!;
+        throw await fail({ rowKey: latest.get(reporter)!.rowKey, defects: critical }, stuck.partKey);
+      }
+      if (critical.length && round > REPAIR_REASONING.length) {
+        let error: unknown;
+        for (const key of new Set(critical.map((defect) => defect.partKey))) {
+          const mine = critical.filter((defect) => defect.partKey === key);
+          error ??= await fail({ rowKey: latest.get(key)!.rowKey, defects: mine }, key);
+        }
+        throw error;
+      }
+      if (!critical.length && (round > 1 || soft.aborted)) break;
+
+      const targets = new Map<string, Defect[]>();
+      for (const defect of critical.length && round > 1 ? critical : defects) {
+        if (!repairable(defect)) continue;
+        targets.set(defect.partKey, [...(targets.get(defect.partKey) ?? []), defect]);
+      }
+      if (!targets.size) break;
+      const repairs = new Map<string, Attempt>(
+        [...targets].map(([key, found]) => [
+          key,
+          {
+            repair: { defects: found, previous: latest.get(key)!.value },
+            reasoning: REPAIR_REASONING[round - 1],
+          },
+        ]),
+      );
+      const before = new Map(latest);
+      const softOnly = !critical.length;
+      if (await runSet(rerunSet(targets.keys()), `~a${round}`, repairs, softOnly)) {
+        // A soft round that didn't finish: everything stays as the audits last saw it.
+        for (const [key, outcome] of before) latest.set(key, outcome);
+        break;
+      }
+    }
+
+    const shipping = [
+      ...[...latest.values()].flatMap((outcome) => outcome.defects),
+      ...auditDefects(),
+    ];
+    const outputs = Object.fromEntries(
+      [...latest].filter(([key]) => !audits.includes(key)).map(([key, outcome]) => [key, outcome.value]),
+    );
+    const assembled = await tryOnce(
+      {
+        key: ASSEMBLE_KEY,
+        run: async ({ signal }) => ({
+          result: await recipe.assemble.run({ outputs, defects: shipping, signal }),
+          defects: shipping,
+        }),
+        check: (output) => recipe.assemble.check?.((output as { result: unknown }).result) ?? [],
+      },
+      ASSEMBLE_KEY,
+      { outputs, defects: shipping },
+      {},
+      {},
+    );
+    if (!assembled.ok || hasCritical(assembled.defects)) throw await fail(assembled, ASSEMBLE_KEY);
+  } finally {
+    clearTimeout(softTimer);
+  }
+}
+
+/** Turns a recipe into what the runner executes. Throws now if the recipe is malformed. */
+export function compileGenerationRecipe(recipe: GenerationRecipe): GenerationRecipeRun {
+  const nodes = validateRecipe(recipe);
+  return (job) => execute(recipe, nodes, job);
+}
+
+export function registerRecipe(recipe: GenerationRecipe) {
+  registerGenerationRecipe(recipe.name, compileGenerationRecipe(recipe));
+}
+
+export type GenerationResult = { value: unknown; defects: Defect[] };
+
+/** The shipped result. Null until the job has completed, so nothing unfinished or with a
+ * critical defect can be read. */
+export async function readGenerationResult(jobId: string): Promise<GenerationResult | null> {
+  const job = await db.generationJob.findUnique({ where: { id: jobId } });
+  if (job?.status !== "completed") return null;
+  const row = await db.generationPart.findUnique({ where: { jobId_key: { jobId, key: ASSEMBLE_KEY } } });
+  if (row?.status !== "completed" || !row.outputJson) return null;
+  const saved = JSON.parse(row.outputJson) as { value: { result: unknown; defects: Defect[] }; defects: Defect[] };
+  return { value: saved.value.result, defects: [...saved.value.defects, ...saved.defects] };
+}

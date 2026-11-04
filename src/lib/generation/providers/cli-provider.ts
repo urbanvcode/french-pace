@@ -114,6 +114,7 @@ export function createCliProvider({
         provider: id,
         task: request.task,
         stage: request.stage,
+        reasoning: request.reasoning,
       });
       return runAttempts(
         { id, config, primaryModel: config.model ?? defaultModel, request },
