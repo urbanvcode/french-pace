@@ -826,7 +826,7 @@ export default function ScheduleView({
                             {dailySkills.map((key) => {
                               const skill = skills[key] || {
                                 label: "Pratique",
-                                color: "#398676",
+                                color: "#484850",
                                 icon: CalendarDays,
                               };
                               const minutes = activities

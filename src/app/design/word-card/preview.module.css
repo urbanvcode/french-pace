@@ -26,8 +26,7 @@
 }
 .stage {
   padding: 32px;
-  background:
-    radial-gradient(ellipse at 10% 0%, #d9e5e680, transparent 65%), #e7e8ea;
+  background: #e3e3e380;
   border-radius: 28px;
   min-height: 750px;
   display: grid;

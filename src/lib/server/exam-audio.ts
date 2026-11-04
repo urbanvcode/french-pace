@@ -217,10 +217,10 @@ export async function renderVisuals(unit: Unit): Promise<Unit> {
     const drawing = scene.drawing
       .map(
         (s) =>
-          `<g transform="translate(${s.x} ${s.y})" fill="none" stroke="#236c57" stroke-width="3" stroke-linecap="round">${icons[s.icon]}</g>`,
+          `<g transform="translate(${s.x} ${s.y})" fill="none" stroke="#5b5b5b" stroke-width="3" stroke-linecap="round">${icons[s.icon]}</g>`,
       )
       .join("");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220"><rect width="340" height="220" rx="18" fill="#f0f7f3"/><path d="M0 200h340" stroke="#d0dfd5"/>${drawing}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220"><rect width="340" height="220" rx="18" fill="#f5f5f5"/><path d="M0 200h340" stroke="#dbdbdb"/>${drawing}</svg>`;
     const name = `${randomUUID()}.svg`;
     await writeFile(path.join(examAssetDir, name), svg);
     urls.push(`/api/exams/assets/${name}`);

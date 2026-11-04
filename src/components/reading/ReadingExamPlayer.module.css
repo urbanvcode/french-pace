@@ -15,8 +15,8 @@
 }
 .correctionToggle[aria-pressed="true"] {
   color: #fff !important;
-  background: #196b53 !important;
-  border-color: #196b53 !important;
+  background: #585858 !important;
+  border-color: #585858 !important;
 }
 .answerActions,
 .resultActions {
@@ -300,7 +300,7 @@
 :global(html[data-theme="dark"] main .page)
   .navigation
   :global(button[aria-pressed="true"]) {
-  background: #294339 !important;
+  background: #3d3d3d !important;
   color: var(--ink) !important;
   border-color: var(--green) !important;
 }

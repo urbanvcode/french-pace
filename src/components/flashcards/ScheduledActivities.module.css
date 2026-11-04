@@ -466,7 +466,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--paper);
-  box-shadow: 0 16px 48px #10251e25;
+  box-shadow: 0 16px 48px #20202025;
   overflow: hidden;
 }
 .historyMenuHeader {

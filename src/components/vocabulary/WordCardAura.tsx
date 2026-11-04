@@ -9,12 +9,12 @@ import { useWordCardAura } from "@/lib/word-card-aura";
    blurs and a frosted layer diffuses. The pointer does not attract the smoke;
    it pushes puffs aside and drags them along its path, stirring the field. */
 const COLORS = [
-  skillColors.vocabulary,
+  skillColors.listening,
   skillColors.speaking,
   skillColors.listening,
   skillColors.grammar,
-  skillColors.writing,
-  skillColors.reading,
+  skillColors.grammar,
+  "#a8a0d7",
 ];
 const PUFFS_PER_COLOR = 3;
 const SCALE = 0.25;

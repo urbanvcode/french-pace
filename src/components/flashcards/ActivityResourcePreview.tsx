@@ -44,11 +44,11 @@ export default function ActivityResourcePreview({
         a[href="/grammar#lecons-enregistrees"] { display: none !important; }
         .main { margin: 0 !important; min-height: 100vh !important; padding: 0 !important; }
         .page { max-width: 1440px !important; padding: 30px 40px !important; }
-        html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--green) 48%, #dce5df) transparent; scroll-behavior: smooth; }
+        html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--green) 48%, #e3e3e3) transparent; scroll-behavior: smooth; }
         html::-webkit-scrollbar { width: 10px; }
         html::-webkit-scrollbar-track { background: transparent; }
-        html::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--green) 48%, #dce5df); background-clip: padding-box; }
-        html::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--green) 68%, #dce5df); background-clip: padding-box; }
+        html::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--green) 48%, #e3e3e3); background-clip: padding-box; }
+        html::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--green) 68%, #e3e3e3); background-clip: padding-box; }
         html::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
         @media (max-width: 700px) { .page { padding: 20px 18px !important; } }
       `;

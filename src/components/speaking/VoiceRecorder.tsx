@@ -1241,7 +1241,7 @@ export default function VoiceRecorder({
                       flexShrink: 0,
                       color:
                         log.type === "success"
-                          ? "#4ade80"
+                          ? "#b8b8b8"
                           : log.type === "warn"
                             ? "#facc15"
                             : log.type === "error"
@@ -1265,7 +1265,7 @@ export default function VoiceRecorder({
                           : log.type === "warn"
                             ? "#fef08a"
                             : log.type === "success"
-                              ? "#bbf7d0"
+                              ? "#e7e7e7"
                               : "#cbd5e1",
                     }}
                   >

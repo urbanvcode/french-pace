@@ -26,8 +26,7 @@
 }
 .stage {
   padding: 32px;
-  background:
-    radial-gradient(ellipse at 10% 0%, #d9e5e680, transparent 65%), #e7e8ea;
+  background: #e3e3e380;
   border-radius: 28px;
   min-height: 750px;
   display: grid;
@@ -632,7 +631,7 @@
 .preview em {
   font-weight: 500;
   text-decoration: none;
-  background: linear-gradient(110deg, #dcebf4b0, #e6ebf5b0, #e8f1edb0);
+  background: #dedee4;
   padding: 2px 5px;
   border-radius: 6px;
   box-decoration-break: clone;
@@ -929,7 +928,7 @@
   flex-wrap: wrap;
 }
 :global(html[data-theme="dark"]) .preview em {
-  background: linear-gradient(110deg, #3a5667, #414d60, #3c5653);
+  background: #52525e;
 }
 :global(html[data-theme="dark"]) .heroHighlight {
   background: linear-gradient(
@@ -1046,19 +1045,7 @@
   z-index: -1;
   pointer-events: none;
   opacity: 0.65;
-  background:
-    radial-gradient(
-      ellipse 34% 90% at var(--pointer-x, 35%) var(--pointer-y, 20%),
-      #c7dfed55,
-      transparent 80%
-    ),
-    radial-gradient(
-      ellipse 30% 85% at calc(100% - var(--pointer-x, 35%)) 80%,
-      #edc8d944,
-      transparent 80%
-    ),
-    radial-gradient(ellipse 30% 65% at 60% 30%, #f0dfbd44, transparent 80%),
-    radial-gradient(ellipse 22% 70% at 90% 60%, #c9e6d644, transparent 85%);
+  background: #dbdbdb55;
 }
 .hero h1 {
   font-size: clamp(36px, 4vw, 52px);
@@ -1114,7 +1101,7 @@
   background: #eee2ca7a;
 }
 .tags > span:nth-child(6n + 4) {
-  background: #dcece57a;
+  background: #e8e8e87a;
 }
 .tags > span:nth-child(6n + 5) {
   background: #e2e2f07a;

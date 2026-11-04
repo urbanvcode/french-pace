@@ -14,7 +14,7 @@ const themes: { id: Theme; icon: typeof Sun; fr: string; en: string; noteFr: str
   { id: "system", icon: Monitor, fr: "Système", en: "System", noteFr: "Suit votre appareil", noteEn: "Follows your device" },
 ];
 const accents: { id: Accent; fr: string; en: string; color: string }[] = [
-  { id: "green", fr: "Forêt", en: "Forest", color: "#176b52" },
+  { id: "green", fr: "Forêt", en: "Forest", color: "#484850" },
   { id: "blue", fr: "Océan", en: "Ocean", color: "#276b9a" },
   { id: "violet", fr: "Prune", en: "Plum", color: "#6956a8" },
   { id: "terracotta", fr: "Terre cuite", en: "Terracotta", color: "#a84f35" },

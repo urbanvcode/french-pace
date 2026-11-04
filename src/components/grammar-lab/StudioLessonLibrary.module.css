@@ -97,7 +97,7 @@
   --category: #bd7a8d;
 }
 .library [data-category="phrases"] {
-  --category: #55999e;
+  --category: #8b8b8b;
 }
 .library .categories button {
   position: relative;

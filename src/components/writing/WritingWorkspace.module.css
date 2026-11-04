@@ -220,7 +220,7 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--paper);
-  box-shadow: 0 3px 12px #183f2d04;
+  box-shadow: 0 3px 12px #35353504;
   min-width: 0;
   overflow: hidden;
 }
@@ -519,7 +519,7 @@
 .companion {
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 3px 12px #183f2d04;
+  box-shadow: 0 3px 12px #35353504;
   overflow: hidden;
   position: static;
   max-height: none;
@@ -559,9 +559,9 @@
 }
 .assistTabs button[aria-selected="true"] {
   color: var(--green-strong);
-  border-color: #cfe2d9;
+  border-color: #dddddd;
   background: var(--soft);
-  box-shadow: 0 1px 2px #183f2d0a;
+  box-shadow: 0 1px 2px #3535350a;
 }
 .savedMarker {
   position: absolute;
@@ -622,7 +622,7 @@
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: #e6f2ec;
+  background: #efefef;
 }
 .ideaList li {
   align-items: flex-start;
@@ -2002,7 +2002,7 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--paper);
-  box-shadow: 0 8px 24px #183f2d0b;
+  box-shadow: 0 8px 24px #3535350b;
 }
 .assistTabs {
   padding: 12px;
@@ -2295,7 +2295,7 @@
   border: 1px solid color-mix(in srgb, var(--line) 88%, var(--ink));
   border-radius: 14px;
   background: color-mix(in srgb, var(--paper) 98%, var(--green));
-  box-shadow: 0 2px 6px #183f2d08;
+  box-shadow: 0 2px 6px #35353508;
 }
 .planList > article + article {
   margin-top: 0;
@@ -2393,7 +2393,7 @@
   border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 14px 44px #10251e30;
+  box-shadow: 0 14px 44px #20202030;
   font-size: 14px;
   line-height: 1.6;
   white-space: normal;

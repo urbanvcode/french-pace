@@ -8,8 +8,8 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow:
-    0 18px 50px #14231c24,
-    0 2px 8px #14231c08;
+    0 18px 50px #1f1f1f24,
+    0 2px 8px #1f1f1f08;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

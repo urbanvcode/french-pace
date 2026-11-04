@@ -646,7 +646,7 @@ export default async function Vocabulary({
         {
           "--vocab-accent": skillColors.vocabulary,
           "--skill-grammar": skillColors.grammar,
-          "--skill-reading": skillColors.reading,
+          "--skill-reading": "#484850",
           "--skill-writing": skillColors.writing,
           "--skill-speaking": skillColors.speaking,
           "--skill-listening": skillColors.listening,

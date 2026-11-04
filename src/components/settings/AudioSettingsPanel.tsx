@@ -351,7 +351,7 @@ export default function AudioSettingsPanel() {
           {saveToast && (
             <span
               className="badge"
-              style={{ background: "var(--success-soft, #e6f9ed)", color: "var(--success, #0f766e)" }}
+              style={{ background: "var(--success-soft, #f4f4f4)", color: "var(--success, #606060)" }}
             >
               <CheckCircle2 size={13} style={{ marginRight: 4 }} />
               {t("Enregistré", "Saved")}
@@ -1445,7 +1445,7 @@ export default function AudioSettingsPanel() {
               </div>
 
               {pruneMsg && (
-                <span className="small" style={{ color: "var(--success, #0f766e)", fontWeight: 500 }}>
+                <span className="small" style={{ color: "var(--success, #606060)", fontWeight: 500 }}>
                   {pruneMsg}
                 </span>
               )}

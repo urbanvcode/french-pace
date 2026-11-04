@@ -7,7 +7,7 @@
   background: var(--paper);
   border: 1px solid color-mix(in srgb, var(--line) 78%, var(--ink));
   border-radius: 18px;
-  box-shadow: 0 10px 28px #183f2d0b;
+  box-shadow: 0 10px 28px #3535350b;
 }
 .guideHeader {
   padding: 18px 20px 15px;
@@ -574,7 +574,7 @@
   gap: 0;
   border-top: 3px solid var(--green);
   background: var(--paper);
-  box-shadow: 0 5px 18px #183f2d0a;
+  box-shadow: 0 5px 18px #3535350a;
 }
 .sampleLetter > section {
   padding: 13px 0;

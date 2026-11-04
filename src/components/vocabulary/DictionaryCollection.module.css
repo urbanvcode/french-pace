@@ -88,7 +88,7 @@
   border-radius: 14px;
   background: var(--paper);
   scrollbar-width: thin;
-  scrollbar-color: var(--green-muted, #8fac9d) transparent;
+  scrollbar-color: var(--green-muted, #a5a5a5) transparent;
   overscroll-behavior: contain;
 }
 .table {
@@ -286,9 +286,9 @@
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 8px 30px #102a1e26;
+  box-shadow: 0 8px 30px #24242426;
   scrollbar-width: thin;
-  scrollbar-color: #8fac9d transparent;
+  scrollbar-color: #a5a5a5 transparent;
 }
 .actionMenu button {
   display: flex;
@@ -778,8 +778,8 @@
   background: color-mix(in srgb, var(--skill-writing) 12%, var(--paper));
 }
 :global(.vocabulary-workspace) .filterCategories > button:nth-child(4n) > span {
-  color: var(--skill-reading);
-  background: color-mix(in srgb, var(--skill-reading) 11%, var(--paper));
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 11%, var(--paper));
 }
 :global(.vocabulary-workspace) .choiceOptions button > svg {
   color: var(--green);
@@ -791,7 +791,7 @@
   color: var(--skill-writing);
 }
 :global(.vocabulary-workspace) .choiceOptions button:nth-child(4n) > svg {
-  color: var(--skill-reading);
+  color: var(--muted);
 }
 :global(.vocabulary-workspace) .choiceOptions button.selectedChoice {
   background: var(--soft-strong);

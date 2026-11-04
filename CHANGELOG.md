@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+7 — 2026-11-04 · Development
+
+- Removed decorative greens and faint green tints from light and dark surfaces, borders, highlights, focus rings and shadows throughout the app; reading teal and answer feedback retain their existing colours.
+- Replaced green decorative gradients, including the skill landing heroes, with solid neutral colours without changing layouts.
+- Made the Forest appearance swatch, unknown-skill and daily French accents neutral.
+- Preserved the real Essentials teaching colours, including vert, turquoise, olive, jade and cyan; decorative fallback surfaces remain neutral.
+- Restored the revision flashcard heading rule and the original highlight cascade priority; word-card context highlights use visible neutral fills in light and dark.
+- Replaced muddy word-card header puffs with blue and lilac and a cool pale glass wash.
+
 ## 1.7.11+6 — 2026-11-04 · Development
 
 - AI connection choices are saved on the server for all browsers; an older browser choice is imported once, and queued jobs keep the connection selected when they were created.
