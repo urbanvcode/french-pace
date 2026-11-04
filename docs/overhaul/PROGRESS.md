@@ -190,6 +190,8 @@ Samples, not a baseline; see `BASELINE.md`.
 
 ## Known issues
 - `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.
+- Intermittent test failure (4.2): `tests/generation-runner.test.ts` "the heartbeat keeps a part longer than its lease from being taken" failed once in a full `npm test` (2 !== 1), then passed 5 of 5 alone. Likely a real race (F1 in the 4.2 review): the worker can re-claim its own job after a late heartbeat. Not reproduced under load. See [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md).
+- Intermittent test failure: `tests/ai-request-queue.test.ts` failed once in a full run, then passed. Probably the `until()` helper's 6 s cap under load; not reproduced (3 of 3 passed under load).
 
 ## Old data: Chunk 3.1 (2026-11-04)
 - Written by Codex, model `gpt-6.1-sol`. User chose 3.1 then 3.2 ahead of 2.5; Current chunk stays 2.5. Next in this task: 3.2.
@@ -256,6 +258,9 @@ Samples, not a baseline; see `BASELINE.md`.
 **Tested** (`tests/generation-runner.test.ts`, 15 tests; child workers in `tests/generation/runner-child.ts`): a real child process killed with SIGKILL mid-part, then resumed through `bootGenerationWorker` on the same throwaway database (the finished parts ran once, the interrupted one twice, and the new worker waited for the lease to end); two real processes racing for 12 jobs; live and expired leases; the heartbeat; the deadline, both running and already past; pause; resume mid-pause; stop with a late result; retry; changed input; the shared pause and limit; unknown recipes; no jobs; close; boot guards.
 
 **Not verified:** a real recipe or AI call. A real dev-reload (the second start was simulated by calling boot twice). The worker running inside `next dev`: the browser run sets `FRENCHPREP_BLOCK_AI=1`, so it proves the app compiles and boots with the file, not that a job runs there. `next build`: it panics on this branch with or without `src/instrumentation.ts`, because Turbopack can't resolve the `data/models` and `data/venvs` junctions. That needs a look before Chunk 14.3, and it means bundling was only checked in dev.
+
+## Review of Chunk 4.2 (2026-11-04)
+**Verdict: 4.3 can start once two small worker fixes land** (F1: a worker can re-claim its own job after a late heartbeat; F2: a worker doesn't stop when it can't renew its lease). The medium and low findings (deadline starts at enqueue, replay returns different values than the first run) can go into 4.3. Full report: [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md). Review only; no code changed.
 
 ## Green sweep: Chunk 9.2 resumption (2026-11-04, approved and committed)
 - Only Chunk 9.2 on `claude/competences-overhaul`; version remains synchronized at `1.7.11+7`. Current chunk is unchanged. Everything remains uncommitted and unstaged. No preview server, installs, real AI/audio, push/merge, study-folder edits or changes to `E:/Generation/frenchprep-9.2-review`.
