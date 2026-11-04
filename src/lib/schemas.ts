@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseGeneratedJson } from "./ai/validated-json";
+import { parseGeneratedJson } from "./ai/parse-generated-json";
 export const cefr = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);
 const text = z.string().trim().min(1).max(12000);
 export const sentenceSchema = z

@@ -17,10 +17,12 @@
 | 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
 | 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue |
 | 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
+| 2 | 2.5 Server-side provider and connection display | Stopped at checks; incomplete | Written by Codex (GPT-6); uncommitted work, see handoff below |
 
 | 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
 | 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
 | 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
+| 9 | 9.2 Green sweep | Stopped after two failed browser checks; incomplete | Written by Codex (GPT-6); no app palette changes or commit; see handoff below |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -202,6 +204,16 @@ Samples, not a baseline; see `BASELINE.md`.
 - Regression coverage includes malformed current and historical versions, safe history/progress, regeneration with the same request ID and a fresh request ID, copying rejection, new version stamping, corrupt thread sources with a readable fallback, and malformed document fields.
 - Not verified: browser appearance and clicking Recréer. No real AI calls, paid audio, push or merge. Study app files and database were not changed. next-env.d.ts remains a pre-existing uncommitted change and is excluded from commits.
 
+## Connection display: Chunk 2.5 (2026-11-04, stopped at checks)
+- Written by Codex, model GPT-6. Current chunk is unchanged. No later chunk started.
+- Uncommitted implementation: shared provider setting in PracticeSession, initialize-only browser-choice import, acknowledged server changes through the existing useAIProvider interface, server choice captured in queued request bodies, and current-connection/Test/Change controls with model and test timing under Diagnostic.
+- Added settings and connection-test routes, server regression tests and replacement browser coverage. The connection-test route uses the provider adapters through the call queue and blocks generation in isolated tests. No real AI or audio calls were made.
+- Targeted unit checks passed: 7 tests in ai-provider-setting, automatic-providers and ai-request-queue.
+- Stopped per the user's two-failed-check rule: browser verification encountered a Turbopack crash while compiling /page (browser chunk cannot import node:async_hooks); typecheck exited unsuccessfully with exactly the four documented baseline errors (ScheduledActivities at 1518/1519/1523 and studio-examples at 44). The wrapper intended to accept baseline errors used the wrong ScheduledActivities directory in its filter, so it also returned failure. No new TypeScript errors were reported. Neither check was rerun.
+- Browser assertions and screenshots have not been verified. Review gate is not met; do not call this chunk complete. The full end-of-stage unit suite was not run. Version/changelog bump and the single 2.5 commit remain pending completion. next-env.d.ts remains excluded from the intended commit.
+- Next work, only after the user authorizes resuming: investigate the client/server import path behind the browser build crash, verify the new browser flow, finish the chunk checks and version/changelog, then make the 2.5 commit. Existing automatic-ai browser migration expectations also still describe browser-local storage and need to be aligned with server persistence. Do not change Current chunk or begin any later chunk automatically.
+- No push, merge, paid audio or study-app changes.
+
 ## Job tables: Chunk 4.1 (2026-11-04)
 - Written by Codex, model GPT-6. Completed only Chunk 4.1 by the user's explicit choice; Current chunk remains 2.5. The unfinished 2.5 implementation is unchanged and excluded from the 4.1 commit.
 - Added GenerationJob (owner reference, recipe/version, status, lease token/expiry, required deadlineAt/provider, telemetry and timestamps) and GenerationPart (job relation, key, input hash, status, output, defects, attempts, timings and timestamps). Part keys are unique within a job; deleting a job cascades to its own parts. Indexes cover owner history, queued work, expired leases, deadlines and part status.
@@ -210,3 +222,37 @@ Samples, not a baseline; see `BASELINE.md`.
 - Verified generated-client CRUD, defaults, leases, telemetry, output/defect/timing persistence, attempt increments, per-job unique keys, orphan rejection and cascade isolation in a throwaway database. All checks passed. No browser checks, full suite, typecheck, real AI or audio calls were needed for this schema-only chunk.
 - No user-visible behaviour changed: all recipes still default to legacy, so the package version and changelog stay unchanged under section 4's conditional versioning rule. No push or merge.
 - Next engine chunk: 4.2, not started and requiring a new user request. Chunk 2.5 remains incomplete as documented above; do not resume it or change Current chunk automatically.
+
+## Green sweep: Chunk 9.2 (2026-11-04, stopped at checks)
+- Written by Codex, model GPT-6. Only Chunk 9.2 was attempted by the user's explicit choice. Current chunk remains unchanged. No other chunk was started.
+- Stopped under the user's two-failed-check rule while trying to capture the required **before** screenshots, before changing any app colours or layouts. The green audit and screenshot harness were exploratory drafts and were removed from the main working tree; the required `scripts/check-green.mjs` is not complete.
+- Both checks used an isolated review checkout of committed HEAD `2b75c123` at `E:/Generation/frenchprep-9.2-review`, linked only to this branch's node_modules, with throwaway seeded databases and `FRENCHPREP_BLOCK_AI=1`. The pre-existing uncommitted Chunk 2.5 changes were excluded. This establishes that the screenshot blockers also exist in committed code.
+- Failed check 1: `node scripts/run-isolated-tests.mjs browser green-sweep.spec.ts --retries=0` could not start the server under Turbopack: browser chunking rejects `node:async_hooks` while compiling `/page`. The initial harness copy also used the wrong relative source path; that was corrected before the second attempt. Turbopack panic log: `C:/Users/you/AppData/Local/Temp/next-panic-3ff7f77af48fd1f29dcadbe493064636.log`.
+- Failed check 2: the same isolated command, with **review-checkout-only** `--webpack` and a bounded server-start timeout, failed on the existing `src/components/dashboard/Dashboard.module.css:2` selector `:global(body:has(.home-dashboard))`: CSS Modules requires a local class or id. No production bundler settings were changed. Both runs were stopped after their build errors; no third check was attempted.
+- No screenshots were captured, so the requested before/after review and Done when are unmet. No version bump, changelog entry or 9.2 commit was made, because no user-visible change was implemented. No real AI, paid audio, push, merge, or study-app file/database access occurred.
+- Next step requires a new user instruction: resolve or authorize handling the existing browser-build blockers, then resume **9.2**, capture the requested grammar pages, word card, Planifier, dashboard and vocabulary in light/dark, finish the colour-only sweep and passing audit, show screenshots before committing, and make one `9.2:` commit. Preserve reading teal and answer feedback. Do not advance to another chunk automatically.
+
+### Preserved answer colours for Chunk 9.1
+These are existing values observed during the 9.2 inspection, not a new palette. Correct and incorrect answer colours were left unchanged; reading's `#398676` teal was also left unchanged. This list is a handoff for 9.1, not work on that chunk.
+
+| Surface | Correct | Incorrect |
+|---|---|---|
+| PracticeRunner, light | `--quiz-correct: #24815c` | `--quiz-incorrect: #ba4354` |
+| PracticeRunner, dark | `--quiz-correct: #70cea5` | `--quiz-incorrect: #f08e9c` |
+| QuizPlayer result icons | `#16a34a` | `#dc2626` |
+| ExamWorkspace / ReadingExamPlayer dark answer feedback | Fills `#294b3c`, `#233b31`; text `#b3e9cf`; border `#568e73` | Fills `#503431`, `#3c2927`; text `#f3b8af`; border `#a06960` |
+| Grammar lesson quiz, dark (`globals.css`) | Answer fill/border `#20372c` / `#426b53`; correct map fill/text/border `#203a2c` / `#a8e5bd` / `#57936d` | Answer fill/border `#392522` / `#86544d`; badge `#8e5149`; incorrect map fill/text/border `#3a2926` / `#ffc1b2` / `#a96b60` |
+
+- Other existing answer-related colours to distinguish from decoration on resumption: selected answer badges `#196b53` with `#6cb499` inset outline; ExamWorkspace wrong text/border `#b64d45`; dark attempted grammar map `#293b33` / `#b4dfc3` / `#557565`. Some answer states use the historical `--green` variable (currently a neutral shared accent), so audit selectors as well as literals before replacing values. This is an inspected subset, not an exhaustive 9.1 inventory.
+
+## Fix 2.4: browser build crash (2026-11-04)
+- Cause: `schemas.ts` (imported by `WritingEditor`/`WritingExample` for `wordCount`) imported `parseGeneratedJson` from `ai/validated-json.ts`, which dynamically imports `request-queue.ts`, which imports `node:async_hooks`. Turbopack failed compiling `/page`.
+- Fix: `parseGeneratedJson` and its helpers moved unchanged to the dependency-free `src/lib/ai/parse-generated-json.ts` (also exports `INCOMPLETE_JSON`). `schemas.ts` imports from there; `validated-json.ts` re-exports `parseGeneratedJson`, so other callers are unchanged.
+- Rule: nothing reachable from client components may import `request-queue`, `validated-json` or other server-only code. Keep browser-safe helpers in dependency-free modules.
+- Proof: isolated browser spec `ai-provider-settings.spec.ts` compiled `/page`, started the server with no `node:async_hooks` error, 4/4 passed. `npm test` 954 tests, 951 passed, 3 TODO. `tsc --noEmit` shows the 4 known errors. No version bump: not user-visible.
+- `Dashboard.module.css` webpack-only error left alone; stay on Turbopack.
+
+## Review findings (2026-11-04)
+- 3.1 and 4.1 accepted; 3.2 accepted with minor fixes.
+- Still open on 3.2: `scheduled-activities.ts` ~line 689 (`activityGenerationProgress`) shows a false "failed" for an unreadable row during same-ID regeneration after a restart. No malformed-row tests for `saveActivityResponses`, `evaluateActivityAttempt`, writing routes, audio routes, `speaking-notes`, `prepare-ahead`. `prepare-ahead.ts` ~line 55 silently regenerates unreadable rows (undocumented; decide if intended). The study database needs `schemaVersion` at switch-over.
+- Must fix before committing 2.5: `src/lib/server/ai-provider-setting.ts:12` `JSON.parse` on corrupt `metaJson` throws on every queued request (wrap it, return null). `use-ai-provider.ts` stays `ready:false` after a failed read, with no retry except window focus. `tests/ai-provider-setting.test.ts` restores `FRENCHPREP_BLOCK_AI` as the string "undefined" when it was unset. Browser spec and review gate not yet run (the spec ran once for the build proof above: 4/4 passed, not a review). Older automatic-ai browser tests still expect localStorage. Version bump and changelog pending.
