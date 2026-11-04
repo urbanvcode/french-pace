@@ -34,7 +34,7 @@ export function generationTelemetryFile() {
 export function classifyGenerationError(error: unknown): GenerationErrorKind {
   const message = error instanceof Error ? error.message : String(error);
   if (/annul|cancel|abort/iu.test(message)) return "cancelled";
-  if (/timed? ?out|ETIMEDOUT|deadline|trop de temps/iu.test(message))
+  if (/timed? ?out|ETIMEDOUT|deadline|trop de temps|did not reply within|ran out of time/iu.test(message))
     return "timeout";
   if (/429|quota|rate.?limit|resource_exhausted/iu.test(message))
     return "rate_limit";

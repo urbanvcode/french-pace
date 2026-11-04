@@ -10,7 +10,6 @@ export * from "./call-limits";
 export * from "./errors";
 export * from "./types";
 
-/** `generate()` moves onto these in Chunk 2.4. */
 export const GENERATION_PROVIDERS: Record<GenerationProviderId, GenerationProvider> = {
   "codex-cli": codexCliProvider,
   "gemini-cli": geminiCliProvider,

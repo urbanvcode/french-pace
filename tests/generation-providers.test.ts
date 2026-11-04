@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
+import { cancelLocalGeneration, localGenerationStatus } from "../src/lib/ai/local-cli";
 import {
   GENERATION_PROVIDERS,
   ProviderAuthError,
@@ -202,6 +203,15 @@ for (const id of IDS) {
     const pending = provider.complete({ prompt: "p", signal: controller.signal });
     setTimeout(() => controller.abort(), 5);
     await assert.rejects(pending, /Génération annulée/u);
+  });
+
+  test(`${id}: the Stop button cancels a call, which shows as running until then`, async () => {
+    record("hang");
+    const pending = provider.complete({ prompt: "p" });
+    assert.equal(localGenerationStatus().provider, id);
+    setTimeout(() => cancelLocalGeneration(), 5);
+    await assert.rejects(pending, /Génération annulée/u);
+    assert.equal(localGenerationStatus().running, false);
   });
 
   test(`${id}: a missing key throws Auth before any call`, async () => {

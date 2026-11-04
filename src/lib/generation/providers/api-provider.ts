@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { endJob, startJob } from "../../ai/local-cli";
 import { resolveGenerationConfig, type GenerationProviderId } from "../config";
 import {
   assertCanRun,
@@ -66,9 +67,27 @@ export function createApiProvider(adapter: ApiAdapter): GenerationProvider {
           `Set ${envName}_API_KEY and ${envName}_MODEL in .env.local, then restart the app.`,
           { provider: id, model: primaryModel || null },
         );
-      return runAttempts({ id, config, primaryModel, request }, (input) =>
-        adapter.call({ ...input, apiKey }),
-      );
+      // Registered like a CLI job, for the Stop button and the queue's model display.
+      const stop = new AbortController();
+      const job = startJob(id, primaryModel, stop);
+      try {
+        return await runAttempts(
+          {
+            id,
+            config,
+            primaryModel,
+            request: {
+              ...request,
+              signal: request.signal
+                ? AbortSignal.any([request.signal, stop.signal])
+                : stop.signal,
+            },
+          },
+          (input) => adapter.call({ ...input, apiKey }),
+        );
+      } finally {
+        endJob(job);
+      }
     },
   };
 }

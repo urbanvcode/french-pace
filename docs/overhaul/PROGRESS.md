@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 2.4** (see PLAN.md; Stage 1 is reviewed and accepted)
+**Current chunk: 2.5** (see PLAN.md; Stage 1 is reviewed and accepted)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -15,7 +15,8 @@
 | 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md); accepted with the gaps listed under "Decisions since the plan" |
 | 2 | 2.1 Config registry | Done | Commit titled `2.1:` |
 | 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
-| 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue, the adapters wait for 2.4 |
+| 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue |
+| 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -152,12 +153,33 @@ Chunks not listed haven't started. Add a row when you start one.
 
 **Not verified:** no adapter has made a real call, by design. The contract tests run the real SDKs against reply bodies written from their types, not captured from live APIs. OpenRouter's extras and Gemini's 400-for-a-bad-key wording come from memory of their documentation. Check all of this with one small live call per configured provider when 2.4 switches over.
 
+## Callers on the adapters (Chunk 2.4)
+The sections above that say "waiting for 2.4" or "`generate()` doesn't use them yet" are now out of date: `generate()` in `client.ts` is a shim over `GENERATION_PROVIDERS`.
+
+**How it behaves:**
+- **The shim sets `acceptPartial: true`.** Most callers parse the text themselves, some with their own retry, so a cut-off reply still reaches them as text instead of a new exception. New engine code should call `complete()` directly and get typed errors. Errors that still reach `generate()` callers: an empty reply, a cut-off with no text, and Codex's stream ending early (`ProviderIncompleteError`).
+- **`generateValidatedJson`** recognises a cut-off from the text or from a typed error; the repair prompt says "réponse coupée" and it spends a round. An empty reply is asked again up to twice per round without spending one, then stops with a connection error, not "série invalide". A declined request isn't asked again.
+- **Checkpoints** are now found by request hash and occurrence, not by slot, so a replay can reach parallel calls in any order. The slot is taken before the first await. Slots are still used by `discardRejectedBlock`. Old checkpoint rows still match.
+- **Activity failures** now say "essais". The queue also accepts "tentatives", for failed jobs already saved.
+- **Queue route calls** use `requestLocalRoute` (`node:http`), which has no headers timeout. A one-off run against a server silent for 330s returned 200 at 330.0s, where `fetch` failed at 305.5s. That checked this function, not a full queue job through a real route. Tests need a real local server for this path; stubbing `fetch` no longer reaches it.
+- **`parseJson`** in `schemas.ts` now uses `parseGeneratedJson`.
+- **Found while switching, also fixed:** API adapters didn't register a job, so the Stop button and the queue's model display would have stopped covering them. A call refused at once (such as audio on Codex) rejected before the queue awaited it, an unhandled rejection. `WordQueuePanel` and telemetry matched old error wording.
+
+**Left for later:**
+- `generateWithCli` and `extractCliResponse` in `local-cli.ts` now only have tests as callers. Remove them and port those tests in a cleanup chunk.
+- **Gemini API:** the 120s deadline now covers the whole call, so a hung first model leaves no time for fallbacks; before, each attempt had its own 120s. Unchanged from the 2.2 note. It needs a look if Gemini becomes a main connection.
+- **Tutor with an image on Codex or Gemini CLI** now shows an error instead of answering without the image. The message is in English, like the other provider errors.
+
+**Not verified live:** Gemini CLI and the API adapters, for which no real call was made in this chunk (the brief limited it to Codex cells). The Stop button and retry were tested at code level, not in the browser.
+
 ## Measured numbers
-A single sample, not a baseline. Chunk 1.3 writes `BASELINE.md`.
+Samples, not a baseline; see `BASELINE.md`.
 
 | Date | Cell | Result | Complete | Calls |
 |---|---|---|---|---|
 | 2026-11-04 | `codex-cli/reading/custom/B1` | usable | 109.4s | 3, all `high` reasoning: 1 draft (51.1s), 2 assessment (58.1s total, longest 46.1s) |
+| 2026-11-04, through the adapters | `codex-cli/reading/custom/B1` | usable | 79.1s | 3, 1 repair, medium reasoning |
+| 2026-11-04, through the adapters | `codex-cli/speaking/custom/B1` | usable | 92.5s | 3, no repairs, medium reasoning |
 
 ## Known issues
 - `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.

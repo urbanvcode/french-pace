@@ -123,7 +123,7 @@ export function generateActivityJson<T>(
         "",
       );
       throw new Error(
-        `L’activité n’a pas pu être validée après ${activityMaxRounds} tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
+        `L’activité n’a pas pu être validée après ${activityMaxRounds} essais de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
       );
     }
     throw error;

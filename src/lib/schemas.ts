@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseGeneratedJson } from "./ai/validated-json";
 export const cefr = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);
 const text = z.string().trim().min(1).max(12000);
 export const sentenceSchema = z
@@ -102,13 +103,10 @@ export const evaluationSchema = z.object({
   nextSteps: z.array(text).min(1).max(8),
   rewrite: text,
 });
+/** Same recovery as the activity pipeline: prose around the JSON and stray closers. */
 export function parseJson(input: string) {
-  return JSON.parse(
-    input
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, ""),
-  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- callers validate with their own schema, as with JSON.parse.
+  return parseGeneratedJson(input) as any;
 }
 
 const skillAliases: Record<string, "main_idea" | "detail" | "inference" | "tone_opinion" | "author_purpose" | "paraphrase" | "reference" | "sequence" | "claim_evidence"> = {

@@ -88,6 +88,7 @@ test("errors are grouped into useful categories", () => {
   const cases = {
     "Génération annulée.": "cancelled",
     "Local AI timed out.": "timeout",
+    "codex-cli did not reply within 300s.": "timeout",
     "Provider quota or rate limit reached.": "rate_limit",
     "Sign in using the CLI.": "auth",
     "Something else": "other",

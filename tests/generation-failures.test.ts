@@ -7,6 +7,11 @@ import {
   generateValidatedJson,
   parseGeneratedJson,
 } from "../src/lib/ai/validated-json";
+import {
+  ProviderEmptyError,
+  ProviderIncompleteError,
+  ProviderTruncatedError,
+} from "../src/lib/generation/providers/errors";
 import { validateQuizQuality } from "../src/lib/quiz-quality";
 import { generateActivityJson } from "../src/lib/schedule/activity-generation";
 import {
@@ -114,12 +119,9 @@ test("link analysis fills harmless variations in skills and distractor notes", (
   assert.equal(analysisResult(harmlessAnalysisVariation()).success, true);
 });
 
-// Expected failures: the causes of the errors learners see.
-
 for (const name of ["proseWrapped", "fencedWithProse", "strayClosers"] as const)
   test(
     `link lesson parser recovers a ${name} response, as the activity parser does`,
-    expectedFailure("2.4"),
     () => {
       assert.ok(parseJson(recoverableResponses[name]));
     },
@@ -127,7 +129,6 @@ for (const name of ["proseWrapped", "fencedWithProse", "strayClosers"] as const)
 
 test(
   "a truncated response is reported as cut off, not as invalid JSON",
-  expectedFailure("2.4"),
   async () => {
     const prompts: string[] = [];
     await generateValidatedJson(
@@ -144,7 +145,6 @@ test(
 
 test(
   "an empty reply is retried as a connection problem and uses no repair round",
-  expectedFailure("2.4"),
   async () => {
     const replies: string[] = [brokenResponses.empty, completeResponse];
     const result = await generateValidatedJson(
@@ -160,7 +160,6 @@ test(
 
 test(
   "a failed activity can be retried with a fresh draft instead of replaying the rejected one",
-  expectedFailure("2.4"),
   async () => {
     // request-queue.ts:220 discards rejected checkpoints only for this wording.
     const retryDiscardsDraft = /après (?:trois|\d+) essais/u;
@@ -177,6 +176,86 @@ test(
     );
   },
 );
+
+// The same cases when a provider reports them with a typed error.
+
+const provider = { provider: "gemini" as const, model: "m" };
+const partialText = '{"title":"Une séance coup';
+
+for (const [name, failure] of Object.entries({
+  truncated: new ProviderTruncatedError({
+    ...provider,
+    partialText,
+    usage: null,
+    timing: { totalMs: 1, attempts: 1, slow: false },
+  }),
+  incomplete: new ProviderIncompleteError({ ...provider, partialText }),
+}))
+  test(`a ${name} provider error spends a repair round and keeps the partial text`, async () => {
+    const prompts: string[] = [];
+    const result = await generateValidatedJson(
+      "prompt",
+      async (prompt) => {
+        prompts.push(prompt);
+        if (prompts.length === 1) throw failure;
+        return completeResponse;
+      },
+      validateTitle,
+    );
+    assert.equal(result.title, "Une séance complète");
+    assert.match(prompts[1], /coupée/u);
+    assert.ok(prompts[1].includes("Une séance coup"));
+  });
+
+test("an empty provider error is asked again without a repair round", async () => {
+  let calls = 0;
+  const result = await generateValidatedJson(
+    "prompt",
+    async () => {
+      if (++calls === 1) throw new ProviderEmptyError({ ...provider, reason: "no-text" });
+      return completeResponse;
+    },
+    validateTitle,
+    undefined,
+    { maxAttempts: 1 },
+  );
+  assert.equal(result.title, "Une séance complète");
+});
+
+test("a reply the provider declined isn't asked again", async () => {
+  let calls = 0;
+  await assert.rejects(
+    generateValidatedJson(
+      "prompt",
+      async () => {
+        calls++;
+        throw new ProviderEmptyError({ ...provider, reason: "blocked" });
+      },
+      validateTitle,
+    ),
+    ProviderEmptyError,
+  );
+  assert.equal(calls, 1);
+});
+
+test("a connection that only returns empty replies stops with a connection error", async () => {
+  let calls = 0;
+  await assert.rejects(
+    generateValidatedJson(
+      "prompt",
+      async () => {
+        calls++;
+        return " ";
+      },
+      validateTitle,
+    ),
+    (error: Error) =>
+      !(error instanceof InvalidGenerationError) && /aucune réponse/u.test(error.message),
+  );
+  assert.equal(calls, 3);
+});
+
+// Expected failures: the causes of the errors learners see.
 
 test(
   "one link analysis row outside an enum doesn't discard the questions",

@@ -87,7 +87,7 @@ test("writing evaluation repairs truncated JSON and unsupported corrections befo
   );
   assert.equal(saved.totalScore, 80);
   assert.equal(prompts.length, 3);
-  assert.match(prompts[1], /JSON invalide ou incomplet/);
+  assert.match(prompts[1], /réponse coupée/u);
   assert.match(prompts[1], /schemaVersion 2/);
   assert.doesNotMatch(prompts[1], /QCM|practiceFormat/);
   assert.match(prompts[2], /passage absent/);

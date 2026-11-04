@@ -6,6 +6,7 @@ import {
   type WordContextResult,
 } from "@/lib/word-context-result";
 import { localGenerationStatus, withGenerationTracking } from "./local-cli";
+import { requestLocalRoute } from "./local-route-request";
 import { codexModelFor, codexReasoningFor, type GenerationTask } from "./generation-policy";
 import {
   acquireCall,
@@ -51,6 +52,8 @@ type Scope = {
   background?: boolean;
   /** First call slot of the validated block in progress (see checkpointGroup). */
   group?: number;
+  /** How many calls with each request hash this run has made. */
+  seen?: Map<string, number>;
 };
 type Waiter = { background: boolean; ticket: number; ready: boolean; provider: string };
 type Runtime = {
@@ -225,7 +228,8 @@ export async function changeAIQueue(
     const meta = parse<Meta>(row.metaJson);
     const seed = parse<Seed>(row.questionsJson);
     let freshActivityDraft = false;
-    if (action === "retry" && row.status === "failed" && seed.path === "/api/scheduled-activities" && /après (?:trois|\d+) essais/u.test(meta.error || "")) {
+    // "tentatives" is the wording of activity failures saved before 1.7.11+3.
+    if (action === "retry" && row.status === "failed" && seed.path === "/api/scheduled-activities" && /après (?:trois|\d+) (?:essais|tentatives)/u.test(meta.error || "")) {
       try { freshActivityDraft = JSON.parse(seed.body).action === "generate"; } catch {}
     }
     const freshStudioDraft = action === "retry" && row.status === "failed" && seed.path.startsWith("/api/grammar-lab/studio/") && /après (?:trois|\d+) essais|Relecture Studio/u.test(meta.error || "");
@@ -368,15 +372,17 @@ export async function queuedGeneration<T extends string>(
       },
     );
   }
-  await gate(scope);
+  // Before any await, so parallel calls can't swap slots while they wait.
   const slot = scope.cursor++;
   const hash = createHash("sha256")
     .update(JSON.stringify([provider, prompt, options]))
     .digest("hex");
+  const seen = (scope.seen ??= new Map());
+  const occurrence: number = seen.get(hash) ?? 0;
+  seen.set(hash, occurrence + 1);
+  await gate(scope);
   const checkpoint = `${scope.id}-call-${slot}-${hash}`;
-  const saved = await db.practiceSession.findUnique({
-    where: { id: checkpoint },
-  });
+  const saved = await savedCheckpoint(scope.id, hash, occurrence);
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
   // Provider slots are granted in turn: learner jobs first, then
   // arrival order. Polling races let a stream of background preparation
@@ -411,6 +417,8 @@ export async function queuedGeneration<T extends string>(
       const pending = execute(scope.controller.signal);
       return { pending, engine: localGenerationStatus() };
     });
+    // It may reject during the database writes below, before it's awaited.
+    pending.catch(() => {});
     const row = await db.practiceSession.findUniqueOrThrow({
       where: { id: scope.id },
     });
@@ -461,6 +469,21 @@ export async function queuedGeneration<T extends string>(
     releaseCall(provider);
     await gate(scope);
   }
+}
+/** Matches on the request, not the slot: a replay may reach its calls in another
+ * order, and a slot mismatch would pay for a call that already succeeded. */
+async function savedCheckpoint(id: string, hash: string, occurrence: number) {
+  const rows = await db.practiceSession.findMany({
+    where: {
+      kind: "ai_queue_checkpoint",
+      reference: id,
+      id: { endsWith: `-${hash}` },
+    },
+    select: { id: true, metaJson: true },
+  });
+  const slot = (row: { id: string }) =>
+    Number(row.id.slice(id.length).match(/^-call-(\d+)-/)?.[1] ?? -1);
+  return rows.sort((a, b) => slot(a) - slot(b))[occurrence];
 }
 function nextWaiter() {
   let next: Waiter | undefined;
@@ -638,7 +661,7 @@ export async function runAIQueue(origin: string) {
           // Stored targets are relative local API paths, never arbitrary remote URLs.
           if (!seed.path.startsWith("/api/") || seed.path.startsWith("//"))
             throw new Error("Cible de génération invalide.");
-          const result = await fetch(new URL(seed.path, origin), {
+          const result = await requestLocalRoute(new URL(seed.path, origin), {
             method: seed.method,
             headers: {
               "content-type": seed.contentType,

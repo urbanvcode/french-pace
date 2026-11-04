@@ -194,7 +194,7 @@ export default function WordQueuePanel({
           "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.",
         detail: message,
       };
-    if (/^Codex n’a pas pu terminer la demande|Local AI timed out/u.test(message))
+    if (/^Codex n’a pas pu terminer la demande|Local AI timed out|could not (?:finish|complete) the request|did not reply within|ran out of time|returned an empty reply|aucune réponse/u.test(message))
       return {
         summary:
           "La connexion à l’IA s’est interrompue. Réessayez dans un instant; le travail déjà validé est conservé.",

@@ -107,7 +107,7 @@ const LIMIT_TEXT =
 
 export const isLimitMessage = (text: string) => LIMIT_TEXT.test(text);
 
-/** Also recognises the plain errors from `client.ts` and `local-cli.ts` until Chunk 2.4. */
+/** Also recognises limit wording in errors that aren't typed. */
 export function isLimitError(error: unknown) {
   return (
     error instanceof ProviderRateLimitedError ||

@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+3 — 2026-11-04 · Development
+
+- All AI connections now run through the new provider code, so errors are clearer and limits, retries and time limits come from the central settings.
+- Sending audio, files or an image to a connection that can't read them now gives a clear error. Before, the attachment was silently ignored and the AI answered without it.
+- Retrying a failed activity now really writes a fresh draft. Before, the retry could repeat the draft that had just been rejected.
+- A queued job that takes more than 5 minutes is no longer marked failed while its work carries on.
+- Resuming a job no longer pays again for AI calls that had already succeeded when parallel calls come back in a different order.
+- A reply that was cut off is now reported as cut off and repaired as such. An empty reply is asked again without using a repair round.
+- Link lessons now accept a reply with text around the JSON or an extra closing bracket, as activities already did.
+
 ## 1.7.11+2 — 2026-11-04 · Development
 
 - Codex and Gemini CLI now run at most two AI calls at once, even if "Simultaneous AI requests" is set higher, because more calls often stalled. You can change this with `maxParallelCalls` in `data/generation-settings.json`.

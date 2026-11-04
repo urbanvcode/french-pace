@@ -47,7 +47,7 @@ test("activity generation repairs successive independent draft errors automatica
   );
   assert.equal(prompts[0].repairing, false);
   assert.ok(prompts.slice(1).every((call) => call.repairing));
-  assert.match(prompts[1].prompt, /JSON invalide/);
+  assert.match(prompts[1].prompt, /JSON incomplet/);
   assert.match(prompts[2].prompt, /citation q2/);
   assert.match(prompts[4].prompt, /answerSupport/);
   assert.match(prompts[4].prompt, /Conserve le scénario/);
@@ -257,7 +257,7 @@ test("persistent unsupported answers still exhaust the bounded repairs and never
           throw new Error(unsupportedMotive);
         },
       ),
-    /après 6 tentatives/,
+    /après 6 essais/,
   );
   assert.equal(calls, 6);
 });
@@ -373,7 +373,7 @@ test("a draft rejected only for quality ships when rounds run out; critical reje
       generateActivityJson("original", listeningActivity, async () => "{}", () => {
         throw new QualityReviewError("Contrôle qualité de l’écoute (answerSupport) : q1 a deux bonnes réponses", true);
       }),
-    /n’a pas pu être validée après 6 tentatives/,
+    /n’a pas pu être validée après 6 essais/,
   );
 });
 
