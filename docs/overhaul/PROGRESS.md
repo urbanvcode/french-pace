@@ -20,6 +20,7 @@
 
 | 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
 | 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
+| 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -200,3 +201,12 @@ Samples, not a baseline; see `BASELINE.md`.
 - Required scheduled tests and reader/thread regressions passed (17 tests in the final targeted run); preparation-ahead tests also passed in the earlier targeted run. Full npm test: 952 total, 949 passed, 0 failed, 3 existing TODOs (Chunks 7.1/7.3/7.4). Typecheck: exactly the 4 known errors; ScheduledActivities lines shifted to 1518/1519/1523, studio-examples stays at 44.
 - Regression coverage includes malformed current and historical versions, safe history/progress, regeneration with the same request ID and a fresh request ID, copying rejection, new version stamping, corrupt thread sources with a readable fallback, and malformed document fields.
 - Not verified: browser appearance and clicking Recréer. No real AI calls, paid audio, push or merge. Study app files and database were not changed. next-env.d.ts remains a pre-existing uncommitted change and is excluded from commits.
+
+## Job tables: Chunk 4.1 (2026-11-04)
+- Written by Codex, model GPT-6. Completed only Chunk 4.1 by the user's explicit choice; Current chunk remains 2.5. The unfinished 2.5 implementation is unchanged and excluded from the 4.1 commit.
+- Added GenerationJob (owner reference, recipe/version, status, lease token/expiry, required deadlineAt/provider, telemetry and timestamps) and GenerationPart (job relation, key, input hash, status, output, defects, attempts, timings and timestamps). Part keys are unique within a job; deleting a job cascades to its own parts. Indexes cover owner history, queued work, expired leases, deadlines and part status.
+- Prisma validation and branch-only db push succeeded; regenerated the client in this branch's own node_modules. The schema diff contained only the two new tables and six indexes. The study app's schema and database were not accessed or changed.
+- Verified all 43 pre-existing tables, their indexes and all 7,371 records against a SQLite backup: unchanged. Database integrity and foreign keys pass; both new tables remain empty in the branch copy. The pre-push backup is C:/Users/you/AppData/Local/Temp/frenchprep-4.1-t06fxahq/before.sqlite.
+- Verified generated-client CRUD, defaults, leases, telemetry, output/defect/timing persistence, attempt increments, per-job unique keys, orphan rejection and cascade isolation in a throwaway database. All checks passed. No browser checks, full suite, typecheck, real AI or audio calls were needed for this schema-only chunk.
+- No user-visible behaviour changed: all recipes still default to legacy, so the package version and changelog stay unchanged under section 4's conditional versioning rule. No push or merge.
+- Next engine chunk: 4.2, not started and requiring a new user request. Chunk 2.5 remains incomplete as documented above; do not resume it or change Current chunk automatically.
