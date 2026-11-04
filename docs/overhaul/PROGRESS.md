@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 1.1 Recorded-response fixtures** (M · Std)
+**Current chunk: 1.2 Timing and live eval runner** (M · Deep)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 
 ## Status
@@ -8,7 +8,8 @@
 |---|---|---|---|
 | 0 | 0.1 Create isolated worktree | Done | Setup only, see below |
 | 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
-| 1 | 1.1 Recorded-response fixtures | Next | |
+| 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
+| 1 | 1.2 Timing and live eval runner | Next | |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -34,6 +35,11 @@ Chunks not listed haven't started. Add a row when you start one.
 - `next-env.d.ts` changes whenever `next dev` or e2e runs, because it records the active types path. Leave it out of commits.
 - Live evals and real audio use the same Codex and ElevenLabs accounts as the study app. Paid audio only runs with the user's approval.
 - Sizes in the plan are estimates. Recalibrate them here after Chunk 1.3.
+- The unit runner only finds `tests/*.test.ts`, not subfolders. Generation fixtures live in `tests/generation/fixtures.ts`, and their tests in `tests/generation-failures.test.ts`.
+- Run one test file with `npm test -- tests/<file>.test.ts`. Tests marked `expectedFailure("<chunk>")` are `todo`: they fail today without failing the run. Remove the marker in the chunk it names.
+- Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) aren't in these fixtures, because they need the adapters. Chunk 2.2 adds them as contract tests.
+- Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
+- `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
 ## Decisions since the plan
 None yet.
