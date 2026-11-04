@@ -126,10 +126,16 @@ const claimable = (now: Date) => ({
 });
 
 /** One conditional UPDATE, so of two workers racing for a job only one sees a count of 1. */
-export async function claimNextJob(recipes: string[], token: string, leaseMs = LEASE_MS) {
+export async function claimNextJob(
+  recipes: string[],
+  token: string,
+  leaseMs = LEASE_MS,
+  /** Jobs the caller is already running, which it must never claim again. */
+  excludeIds: string[] = [],
+) {
   const now = new Date();
   const candidates = await db.generationJob.findMany({
-    where: { recipe: { in: recipes }, deadlineAt: { gt: now }, ...claimable(now) },
+    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, deadlineAt: { gt: now }, ...claimable(now) },
     orderBy: { createdAt: "asc" },
     select: { id: true },
     take: 10,

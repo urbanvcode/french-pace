@@ -9,6 +9,7 @@ import {
   claimNextJob,
   enqueueGenerationJob,
   readTelemetry,
+  renewLease,
 } from "../src/lib/generation/runner/jobs";
 import {
   bootGenerationWorker,
@@ -160,10 +161,10 @@ test("the heartbeat keeps a part longer than its lease from being taken", async 
     });
   };
   const id = await enqueue("heartbeat");
-  worker(t, "heartbeat", run);
+  worker(t, "heartbeat", run, 2_000);
   await waitFor("the part to start", async () => runs === 1);
   const first = await job(id);
-  await sleep(800);
+  await sleep(2_500); // longer than the 2s lease
   const later = await job(id);
   assert.ok(later.leaseUntil! > first.leaseUntil!, "the lease was renewed");
   assert.equal(later.leaseToken, first.leaseToken);
@@ -171,6 +172,85 @@ test("the heartbeat keeps a part longer than its lease from being taken", async 
   release.resolve();
   await jobStatus(id, "completed");
   assert.equal(runs, 1);
+});
+
+test("a worker never claims a job it is already running, even if the lease expired", async (t) => {
+  const release = deferred();
+  let runs = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("slow", {}, async () => {
+      runs += 1;
+      await release.promise;
+    });
+  };
+  const id = await enqueue("self-claim");
+  // A heartbeat that never fires in time, so only the poll can touch the job.
+  const started = createGenerationWorker({
+    recipes: new Map([["self-claim", run]]),
+    leaseMs: 5_000,
+    heartbeatMs: 60_000,
+    pollMs: 20,
+  });
+  t.after(() => started.close());
+  await waitFor("the part to start", async () => runs === 1);
+  const token = (await job(id)).leaseToken;
+  await db.generationJob.update({ where: { id }, data: { leaseUntil: new Date(Date.now() - 1_000) } });
+  await sleep(400);
+  assert.equal(runs, 1, "the part didn't start a second time");
+  assert.equal((await job(id)).leaseToken, token, "the job wasn't claimed again");
+  assert.equal(started.running.size, 1);
+  release.resolve();
+  await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+});
+
+test("renewals failing for longer than the lease abort the run, and the job resumes with finished parts kept", async (t) => {
+  let failRenewals = true;
+  const releaseFirst = deferred();
+  const runs: string[] = [];
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("a", {}, async () => {
+      runs.push("a");
+      return "a output";
+    });
+    await part("b", {}, async () => {
+      runs.push("b");
+      // The first run ignores its signal and finishes late; the second finishes at once.
+      if (runs.filter((key) => key === "b").length === 1) await releaseFirst.promise;
+      return `b output ${runs.length}`;
+    });
+  };
+  const id = await enqueue("renew-fail");
+  const started = createGenerationWorker({
+    recipes: new Map([["renew-fail", run]]),
+    leaseMs: 1_000,
+    heartbeatMs: 80,
+    pollMs: 20,
+    renew: async (...args) => {
+      if (failRenewals) throw new Error("database busy");
+      return renewLease(...args);
+    },
+  });
+  t.after(() => started.close());
+  const silence = console.error;
+  console.error = () => {};
+  t.after(() => void (console.error = silence));
+
+  await waitFor("the run to abort", async () => aborted, 10_000);
+  failRenewals = false;
+  // The job was left claimable rather than failed, and the same worker takes it again.
+  await jobStatus(id, "completed");
+  assert.equal(readTelemetry((await job(id)).telemetryJson).error, undefined);
+  assert.deepEqual(runs, ["a", "b", "b"], "finished part a wasn't repeated");
+  assert.equal((await parts(id)).b.outputJson, JSON.stringify("b output 3"));
+
+  releaseFirst.resolve();
+  await sleep(150);
+  const after = await parts(id);
+  assert.equal(after.b.outputJson, JSON.stringify("b output 3"), "the late first result was fenced out");
+  assert.equal(after.a.attempts, 1);
 });
 
 test("the deadline aborts a running part, fails the job, and a retry gets a new deadline", async (t) => {

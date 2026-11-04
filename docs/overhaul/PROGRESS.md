@@ -190,7 +190,7 @@ Samples, not a baseline; see `BASELINE.md`.
 
 ## Known issues
 - `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.
-- Intermittent test failure (4.2): `tests/generation-runner.test.ts` "the heartbeat keeps a part longer than its lease from being taken" failed once in a full `npm test` (2 !== 1), then passed 5 of 5 alone. Likely a real race (F1 in the 4.2 review): the worker can re-claim its own job after a late heartbeat. Not reproduced under load. See [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md).
+- Intermittent test failure (4.2): `tests/generation-runner.test.ts` "the heartbeat keeps a part longer than its lease from being taken" failed once in a full `npm test` (2 !== 1), then passed 5 of 5 alone. Never reproduced. The likely cause (F1, a worker re-claiming its own job) is now fixed and covered by a test, and the test's lease is raised from 400ms to 2s, but the original failure is not proven solved. See [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md).
 - Intermittent test failure: `tests/ai-request-queue.test.ts` failed once in a full run, then passed. Probably the `until()` helper's 6 s cap under load; not reproduced (3 of 3 passed under load).
 
 ## Old data: Chunk 3.1 (2026-11-04)
@@ -261,6 +261,11 @@ Samples, not a baseline; see `BASELINE.md`.
 
 ## Review of Chunk 4.2 (2026-11-04)
 **Verdict: 4.3 can start once two small worker fixes land** (F1: a worker can re-claim its own job after a late heartbeat; F2: a worker doesn't stop when it can't renew its lease). The medium and low findings (deadline starts at enqueue, replay returns different values than the first run) can go into 4.3. Full report: [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md). Review only; no code changed.
+
+**Fixes (2026-11-04, commit `4.2 fix:`):**
+- **F1 fixed:** `tick` passes the ids in `running` to `claimNextJob` as an exclusion (`id: { notIn }`), still one conditional write; other callers are unchanged. New test expires a lease by hand while a part runs and expects one run; it failed (`2 !== 1`) with the exclusion removed.
+- **F2 fixed:** the heartbeat tracks the last successful renewal; once renewals have failed for longer than `leaseMs` the run aborts locally with `lease-lost`. That never fails the job: it stays claimable, finished parts are kept, and late results are fenced by the token. The same worker re-claims it after the old run finishes aborting. `report()`'s remembered error is reset after a successful tick. Small test seam: `renew` option on `createGenerationWorker`.
+- **Carried into 4.3:** F3 (deadline starts at enqueue), F4 (replay returns different values), F5 (unawaited in-flight part failures), F6 (unregistered recipes stay queued; timer over ~24.8 days), F7 (`maxConcurrent` per process), F8 (`attempts` never capped).
 
 ## Green sweep: Chunk 9.2 resumption (2026-11-04, approved and committed)
 - Only Chunk 9.2 on `claude/competences-overhaul`; version remains synchronized at `1.7.11+7`. Current chunk is unchanged. Everything remains uncommitted and unstaged. No preview server, installs, real AI/audio, push/merge, study-folder edits or changes to `E:/Generation/frenchprep-9.2-review`.

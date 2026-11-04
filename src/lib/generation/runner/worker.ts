@@ -72,11 +72,14 @@ export function createGenerationWorker({
   leaseMs = LEASE_MS,
   heartbeatMs = HEARTBEAT_MS,
   pollMs = POLL_MS,
+  renew = renewLease,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
   heartbeatMs?: number;
   pollMs?: number;
+  /** Test seam: replaces the lease renewal write. */
+  renew?: typeof renewLease;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -97,13 +100,24 @@ export function createGenerationWorker({
     jobControllers.set(job.id, controller);
     const deadline = setTimeout(() => abort("deadline"), Math.max(0, job.deadlineAt.getTime() - Date.now()));
     deadline.unref?.();
+    let lastRenewedAt = Date.now();
+    // Renewals that keep failing for a whole lease mean another worker may now own the
+    // job, so this run stops. The job stays claimable; finished parts are kept.
+    const checkRenewal = () => {
+      if (Date.now() - lastRenewedAt > leaseMs) abort("lease-lost");
+    };
     const heartbeat = setInterval(() => {
-      renewLease(job.id, token, leaseMs)
+      checkRenewal();
+      renew(job.id, token, leaseMs)
         .then((owned) => {
           if (!owned) abort("lease-lost");
+          else lastRenewedAt = Date.now();
         })
         // A failed write isn't proof of losing the job; the next beat tries again.
-        .catch((error) => report(error));
+        .catch((error) => {
+          report(error);
+          checkRenewal();
+        });
     }, heartbeatMs);
     heartbeat.unref?.();
 
@@ -237,6 +251,15 @@ export function createGenerationWorker({
     console.error("Generation worker:", message);
   }
 
+  /** A good tick forgets the last error, so the same one failing again is reported again. */
+  const poll = () =>
+    tick().then(
+      () => {
+        lastError = "";
+      },
+      (error) => report(error),
+    );
+
   async function tick() {
     const names = [...recipes.keys()];
     // No recipes means nothing can be claimed, so the database isn't touched at all.
@@ -246,7 +269,7 @@ export function createGenerationWorker({
     await sweepJobs(names);
     while (!closed && running.size < settings.maxConcurrent) {
       const token = randomUUID();
-      const job = await claimNextJob(names, token, leaseMs);
+      const job = await claimNextJob(names, token, leaseMs, [...running.keys()]);
       if (!job) return;
       const task = runJob(job, token, recipes.get(job.recipe)!)
         .catch(report)
@@ -259,21 +282,17 @@ export function createGenerationWorker({
 
   const schedule = () => {
     timer = setTimeout(() => {
-      void tick()
-        .catch(report)
-        .finally(() => {
-          if (!closed) schedule();
-        });
+      void poll().finally(() => {
+        if (!closed) schedule();
+      });
     }, pollMs);
     // Never keeps a process alive by itself.
     timer.unref?.();
   };
   // The first check runs straight away, which is what resumes jobs on boot.
-  void tick()
-    .catch(report)
-    .finally(() => {
-      if (!closed) schedule();
-    });
+  void poll().finally(() => {
+    if (!closed) schedule();
+  });
 
   return {
     running,
