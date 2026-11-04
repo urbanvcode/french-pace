@@ -249,10 +249,12 @@ test("a stalled event loop doesn't abort a run whose lease can still be renewed"
     });
   };
   const id = await enqueue("stall");
-  worker(t, "stall", run, 400);
+  // A 2s lease, because a single database write slower than the lease is a real reason to
+  // stop the run, and under load one can take over a second.
+  worker(t, "stall", run, 2_000);
   await waitFor("the part to start", async () => runs === 1);
   const token = (await job(id)).leaseToken;
-  const end = Date.now() + 700; // longer than the lease, with no timer able to fire
+  const end = Date.now() + 2_300; // longer than the lease, with no timer able to fire
   while (Date.now() < end);
   await sleep(250);
   assert.equal(aborted, false, "nobody else took the job, so the run carries on");
@@ -276,7 +278,7 @@ test("a stall that leaves a renewal in flight doesn't abort before its answer is
   const id = await enqueue("stall-inflight");
   const started = createGenerationWorker({
     recipes: new Map([["stall-inflight", run]]),
-    leaseMs: 400,
+    leaseMs: 2_000, // as in the test above: a slow write mustn't be what ends this run
     heartbeatMs: 200,
     pollMs: 20,
     renew: (jobId, token, ms) => {
@@ -290,7 +292,7 @@ test("a stall that leaves a renewal in flight doesn't abort before its answer is
     await changeGenerationJob("stop", id);
   });
   await waitFor("a renewal to be left unanswered", async () => renewals === 3);
-  const end = Date.now() + 700;
+  const end = Date.now() + 2_300;
   while (Date.now() < end);
   setTimeout(() => answer(true), 30); // well inside the next 200ms beat
   await sleep(250);
