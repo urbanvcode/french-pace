@@ -1,8 +1,9 @@
 # Overhaul progress
 
-**Current chunk: 2.1** (see PLAN.md; chunk 1.3 is done and awaits the user's review at its gate)
+**Current chunk: 2.2** (see PLAN.md; Stage 1 is reviewed and accepted)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
-**Order:** follow section 7a of the plan, most valuable first, not the stage numbers. After 1.3 comes 2.1.
+**Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
+**Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
 
 ## Status
 | Stage | Chunk | Status | Commit or note |
@@ -11,7 +12,8 @@
 | 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
 | 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
 | 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
-| 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md) |
+| 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md); accepted with the gaps listed under "Decisions since the plan" |
+| 2 | 2.1 Config registry | Done | Commit titled `2.1:` |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -48,7 +50,7 @@ Chunks not listed haven't started. Add a row when you start one.
 - **Quality warnings must count against "usable" in the evals** (for example "too simple for C1"). Today only validator-detectable defects do.
 - **Test real scheduled days with thread context before 6.6 ships.** The eval's `planned` cells use a hand-written brief with no earlier activities.
 - **Model split:** Sonnet by default; Opus for `Deep` chunks and for reviews.
-- `yt-dlp` and FFmpeg are not installed, so YouTube import and the 500-caption question are untested.
+- `yt-dlp` and FFmpeg are not installed, so YouTube import and the 500-caption question are untested. Chunk 7.1 handles this; see "Decisions since the plan".
 - The eval runner accepts `FRENCHPREP_EVAL_LINK="rfi|<url>"` (or `website|`, `youtube|`) with `--modes link --max-cells 1` to test a real link.
 
 ## Chunk 1.3 handoff (finished; kept for history)
@@ -80,6 +82,32 @@ Chunks not listed haven't started. Add a row when you start one.
 ## Decisions since the plan
 - The runner is `scripts/live-eval-run.mts` with `.mjs` as its outer script, because this package's `.ts` scripts can't use top-level `await`.
 - `runAIJob` is a new export in `request-queue.ts`, so routes can run without a server. Existing queue paths don't change.
+- **Confirmed by the user on 2026-11-04:**
+  - **Reliability gate for each generator:** at least 98% usable with zero critical defects, and also at least 90% when quality warnings such as "too simple for C1" count as failures. This replaces the single 90% in `BASELINE.md` section 6.
+  - **YouTube:** install `yt-dlp` and FFmpeg at Chunk 7.1, with the user's approval at that time, then test real videos and whether captions exceed 500 sentences.
+  - **Chunk 1.3 gaps accepted for now:** write the 6-round call-by-call breakdown from the saved report in Chunk 4.3, and record the Wikipedia page's length in Stage 7.
+  - **Grading stays `high`:** the `assessment` label also graded the learner's answers, which the baseline never measured. Those calls now use a new `answer-grading` label at `high`.
+
+## Generation config (Chunk 2.1)
+`src/lib/generation/config/` holds per-provider, per-stage values. The order is stage default, then task default, then saved settings, then environment. An invalid value is ignored and the next layer applies.
+- **Saved settings:** `data/generation-settings.json` (git-ignored, no UI), read on every call. Shape: `{ "codex-cli": { "all": { "timeoutMs": 200000 }, "stages": { "review": { "reasoning": "low" } } } }`.
+- **Environment:** `FRENCHPREP_CODEX_` plus `MODEL`, `REASONING`, `TIMEOUT_MS`, `SOFT_TIMEOUT_MS`, `MAX_OUTPUT_TOKENS`, `RETRIES` or `FALLBACK_MODELS`. Other providers use `FRENCHPREP_GEMINI_CLI_`, `FRENCHPREP_GEMINI_`, `FRENCHPREP_ANTHROPIC_`, `FRENCHPREP_OPENAI_` and `FRENCHPREP_OPENROUTER_`. These apply to all stages.
+- **Old task labels:** `LEGACY_TASKS` places each one on a stage and keeps its reasoning where that differs from the stage default.
+
+**Values that changed behaviour (Codex only):**
+| Label | Used for | Before | Now |
+|---|---|---|---|
+| `activity-content` | Activity drafts | high | medium |
+| `assessment` | Checks and repairs of generated activities, listening sources and audio versions | high | medium |
+
+**Same behaviour:** every other label, the model, the 300s kill limit, and the API providers' 120s timeout, 1 retry, Gemini fallback models and Anthropic's 14000 cap. Exam evaluation, speaking evaluation and activity feedback moved to `answer-grading`, still `high`. `writing-correction`, `grammar-analysis`, `schedule-analysis` and `lesson-analysis` also stay `high`, because they weren't measured.
+
+**Left for later chunks:**
+- **2.2:** API providers still read `<NAME>_MODEL` directly, so `FRENCHPREP_GEMINI_MODEL` and similar do nothing yet. `maxOutputTokens` only takes effect on Anthropic. Gemini's 1-second retry delay is still in `client.ts`.
+- **2.3:** parallelism of 2 isn't applied (`request-queue.ts:104,389,551`). `softTimeoutMs` (240s) is stored but nothing reads it. The kill limit stays 300s, because real-page analysis takes 256–280s and a 240s kill would break it. Lower it only once analysis is split (4.3, Stage 7). `retries` has no effect on CLI providers.
+- **2.4:** the 300s fetch limit at `request-queue.ts:618` is unchanged.
+- **4.3 or 6.x:** the `audit` stage is `low` as the baseline suggests, but no call uses it yet, because today's calls don't separate mechanical checks from other checks. Part-level repair also waits for 4.3.
+- **After 2.2:** re-measure, because these reasoning changes make the Stage 1 timings out of date.
 
 ## Measured numbers
 A single sample, not a baseline. Chunk 1.3 writes `BASELINE.md`.

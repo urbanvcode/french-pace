@@ -6,7 +6,7 @@ import {
   type WordContextResult,
 } from "@/lib/word-context-result";
 import { localGenerationStatus, withGenerationTracking } from "./local-cli";
-import { codexReasoningFor, type GenerationTask } from "./generation-policy";
+import { codexModelFor, codexReasoningFor, type GenerationTask } from "./generation-policy";
 
 const kind = "ai_request_queue";
 const settingId = "ai-queue-settings";
@@ -412,7 +412,7 @@ export async function queuedGeneration<T extends string>(
           model:
             engine.model ||
             (provider === "codex-cli"
-              ? process.env.FRENCHPREP_CODEX_MODEL || "gpt-6-luna"
+              ? codexModelFor((options as { task?: GenerationTask }).task)
               : undefined),
           reasoning:
             engine.reasoning ||

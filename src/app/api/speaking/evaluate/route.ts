@@ -82,7 +82,7 @@ Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
 
     const raw = await generate(body.provider, prompt, {
       json: true,
-      task: "assessment",
+      task: "answer-grading",
     });
     const parsed = oralEvaluationSchema.parse(parseJson(raw));
 

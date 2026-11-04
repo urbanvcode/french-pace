@@ -50,7 +50,7 @@ A plain Node `fetch` against a server silent for 330s failed at 305.5s with `UND
 |---|---|---|
 | Source analysis (`study-content`) | medium | Split into smaller calls; keep each well under 150s |
 | Activity draft | medium | `high` costs 40–60% more time for no measured gain |
-| Assessment / validation | low for mechanical checks, medium otherwise | Currently `high`, and it was the biggest time share (804s in 20 calls) |
+| Assessment / validation | low for mechanical checks, medium otherwise | Currently `high`, and it was the biggest time share (804s in 20 calls). Covers checks on generated content only; grading the learner's answers stays `high` until measured (user's decision, 2026-11-04) |
 | Repair | medium, one part at a time | Fixes one field, not the whole activity |
 | Parallelism | 2 | Back off when a call stalls; do not assume 4 |
 | Per-call timeout | 240s soft, with the 300s fetch limit removed | Chunk 2.4 |
@@ -59,7 +59,7 @@ Re-measure these after Chunk 2.2; the sample is small.
 
 ## 6. Recalibrated targets
 The plan's targets assumed one-pass generation. From the numbers above:
-- **Usable rate:** target at least 90% on 20+ cells, counting quality warnings as unusable. Today 7/8 on a weak definition.
+- **Reliability gate, for each generator (decided by the user on 2026-11-04):** on 20+ cells, at least 98% usable with zero critical defects, and also at least 90% when quality warnings such as "too simple for C1" count as failures. Today 7/8 on a weak definition.
 - **Time to complete:** custom and link activities P50 under 90s, P90 under 180s. Planned/C1 under 240s. Today P50 85s, P90 331s.
 - **First content:** under 30s once the engine streams per part. Today equal to complete time.
 - **Calls per activity:** at most 4 on average; at most 2 repairs. Today 3.5 and 0.7, with outliers of 8 and 6.

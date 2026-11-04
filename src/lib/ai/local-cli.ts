@@ -5,10 +5,13 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  codexModelFor,
   codexReasoningFor,
   type GenerationTask,
   type CodexReasoning,
 } from "./generation-policy";
+import { resolveGenerationConfig } from "../generation/config";
+export { codexModelFor };
 export type LocalProvider = "gemini-cli" | "codex-cli";
 // Resolve official entrypoints without invoking a shell or reading authentication files.
 export function cliEntrypoint(provider: LocalProvider) {
@@ -54,15 +57,10 @@ export function cliEntrypoint(provider: LocalProvider) {
   ];
   return candidates.find((p) => existsSync(p)) || null;
 }
-export function codexModelFor() {
-  if (process.env.FRENCHPREP_CODEX_MODEL)
-    return process.env.FRENCHPREP_CODEX_MODEL;
-  return "gpt-6-luna";
-}
 
 export function cliArgs(
   provider: LocalProvider,
-  model = "gpt-6-luna",
+  model = codexModelFor(),
   reasoning: CodexReasoning = codexReasoningFor(),
 ) {
   return provider === "gemini-cli"
@@ -212,7 +210,7 @@ export async function generateWithCli(
     provider === "codex-cli" ? codexReasoningFor(task) : undefined;
   const job = startJob(
     provider,
-    provider === "codex-cli" ? codexModelFor() : "Gemini CLI",
+    provider === "codex-cli" ? codexModelFor(task) : "Gemini CLI",
     undefined,
     reasoning,
   );
@@ -297,7 +295,7 @@ export async function generateWithCli(
             "Local AI timed out. Try a shorter lesson or check your CLI login.",
           ),
         );
-      }, 300000);
+      }, resolveGenerationConfig({ provider, task }).timeoutMs);
       signal?.addEventListener("abort", abort, { once: true });
       child.stdout.on("data", (chunk) => {
         output += chunk.toString();

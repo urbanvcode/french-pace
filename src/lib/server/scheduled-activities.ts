@@ -1576,7 +1576,7 @@ export async function evaluateActivityAttempt(
       ? validate(parseGeneratedJson(response))
       : await generateValidatedJson(
           `${assessmentPrompt}\nCLASSEMENTS ET CHRONOLOGIES VÉRIFIÉS : ${JSON.stringify(taskAssessments)}. Respecte ces verdicts et explique les indices entendus.`,
-          generator || ((p) => generate(provider, p, { task: "assessment" })),
+          generator || ((p) => generate(provider, p, { task: "answer-grading" })),
           validate,
         ));
     await db.$transaction(async (tx) => {

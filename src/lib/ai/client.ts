@@ -12,6 +12,7 @@ import {
   endJob,
 } from "./local-cli";
 import { codexReasoningFor, type GenerationTask } from "./generation-policy";
+import { resolveGenerationConfig } from "../generation/config";
 import { measureGenerationCall } from "./telemetry";
 import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
 // Preserve old validated imports and saved records; availability and the UI
@@ -81,6 +82,7 @@ async function executeGeneration(
     throw new Error(
       `Set ${prefix}_API_KEY and ${prefix}_MODEL in .env.local, then restart the app.`,
     );
+  const config = resolveGenerationConfig({ provider, task: options.task });
   const abortController = new AbortController();
   const abort = () => abortController.abort();
   if (options.signal?.aborted) throw new Error("Génération annulée.");
@@ -90,12 +92,7 @@ async function executeGeneration(
     if (provider === "gemini") {
       const ai = new GoogleGenAI({ apiKey });
       const candidateModels = Array.from(
-        new Set([
-          model,
-          "gemini-3.5-flash",
-          "gemini-3.1-flash-lite",
-          "gemini-flash-latest",
-        ]),
+        new Set([model, ...config.fallbackModels]),
       );
       let lastError: unknown;
       const geminiContents =
@@ -116,7 +113,7 @@ async function executeGeneration(
           : prompt;
 
       for (const m of candidateModels) {
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt <= config.retries; attempt++) {
           if (abortController.signal.aborted) {
             throw new Error("Génération annulée.");
           }
@@ -127,7 +124,7 @@ async function executeGeneration(
               config: {
                 abortSignal: abortController.signal,
                 ...(isJson ? { responseMimeType: "application/json" } : {}),
-                httpOptions: { timeout: 120000 },
+                httpOptions: { timeout: config.timeoutMs },
               },
             });
             if (abortController.signal.aborted)
@@ -147,7 +144,7 @@ async function executeGeneration(
               if (/429|quota|resource_exhausted/i.test(msg)) {
                 break;
               }
-              if (attempt === 0) {
+              if (attempt < config.retries) {
                 await new Promise((resolve) => setTimeout(resolve, 1000));
                 continue;
               }
@@ -175,12 +172,13 @@ async function executeGeneration(
         : prompt;
       const r = await new Anthropic({
         apiKey,
-        timeout: 120000,
-        maxRetries: 1,
+        timeout: config.timeoutMs,
+        maxRetries: config.retries,
       }).messages.create(
         {
           model,
-          max_tokens: 14000,
+          // Anthropic requires this; its defaults always set one.
+          max_tokens: config.maxOutputTokens as number,
           messages: [{ role: "user", content: messagesContent }],
         },
         { signal: abortController.signal },
@@ -194,8 +192,8 @@ async function executeGeneration(
       apiKey,
       baseURL:
         provider === "openrouter" ? "https://openrouter.ai/api/v1" : undefined,
-      timeout: 120000,
-      maxRetries: 1,
+      timeout: config.timeoutMs,
+      maxRetries: config.retries,
     });
     const openaiContent: any = options?.image
       ? [
@@ -260,7 +258,7 @@ export async function generate(
       // API providers can fall back to another model; this is the configured one.
       model:
         provider === "codex-cli"
-          ? codexModelFor()
+          ? codexModelFor(options.task)
           : provider === "gemini-cli"
             ? null
             : getEnv(`${names[provider]}_MODEL`) || null,

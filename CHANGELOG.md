@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+1 — 2026-11-04 · Development
+
+- Codex now writes activities and checks them at medium reasoning instead of high, which should make them faster. Grading your own answers stays at high.
+- AI models, reasoning, time limits, token caps and retries now live in one per-provider, per-stage configuration. You can change them in `data/generation-settings.json` or with environment variables, and existing `FRENCHPREP_CODEX_*` overrides still work.
+
 ## 1.7.10+18 — 2026-11-03 · Development
 
 - Listening line replays and loops now cut in the real pause between voices, like the speaking audio, so they no longer carry the start of the next line.
