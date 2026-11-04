@@ -127,19 +127,27 @@ export function createGenerationWorker({
       if (Date.now() - lastRenewedAt > leaseMs) abort("lease-lost");
     };
     let renewing = false;
+    let overdueSince = 0;
     const heartbeat = setInterval(() => {
       // A late beat proves nothing: the renewal is conditional on the token, so it tells
       // us whether the job is still ours. Only an unanswered or failing renewal counts.
-      // The check waits a turn so an answer that arrived during a stall is seen first.
+      // A stall can leave a renewal in flight whose answer hasn't been read yet, so the
+      // first overdue beat only notes it; the run stops only if the answer is still
+      // missing a later beat on, with the loop turning in between.
       if (renewing) {
-        setImmediate(checkRenewal);
+        if (Date.now() - lastRenewedAt <= leaseMs) overdueSince = 0;
+        else if (!overdueSince) overdueSince = Date.now();
+        else if (Date.now() - overdueSince >= heartbeatMs / 2) abort("lease-lost");
         return;
       }
       renewing = true;
       renew(job.id, token, leaseMs)
         .then((owned) => {
           if (!owned) abort("lease-lost");
-          else lastRenewedAt = Date.now();
+          else {
+            lastRenewedAt = Date.now();
+            overdueSince = 0;
+          }
         })
         // A failed write isn't proof of losing the job; the next beat tries again.
         .catch((error) => {

@@ -263,6 +263,40 @@ test("a stalled event loop doesn't abort a run whose lease can still be renewed"
   assert.equal((await parts(id)).slow.attempts, 1);
 });
 
+test("a stall that leaves a renewal in flight doesn't abort before its answer is read", async (t) => {
+  // Forces the interleaving: a renewal is outstanding when the loop stalls past the lease,
+  // and its answer is only read a moment after the first beat that sees the stall.
+  let aborted = false;
+  let renewals = 0;
+  let answer: (owned: boolean) => void = () => {};
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("slow", {}, () => new Promise(() => {}));
+  };
+  const id = await enqueue("stall-inflight");
+  const started = createGenerationWorker({
+    recipes: new Map([["stall-inflight", run]]),
+    leaseMs: 400,
+    heartbeatMs: 200,
+    pollMs: 20,
+    renew: (jobId, token, ms) => {
+      renewals += 1;
+      if (renewals < 3) return renewLease(jobId, token, ms);
+      return new Promise<boolean>((resolve) => (answer = resolve));
+    },
+  });
+  t.after(async () => {
+    await started.close();
+    await changeGenerationJob("stop", id);
+  });
+  await waitFor("a renewal to be left unanswered", async () => renewals === 3);
+  const end = Date.now() + 700;
+  while (Date.now() < end);
+  setTimeout(() => answer(true), 30); // well inside the next 200ms beat
+  await sleep(250);
+  assert.equal(aborted, false, "the answer arrived, so the run carries on");
+});
+
 test("a renewal that never answers for longer than the lease still aborts the run", async (t) => {
   let aborted = false;
   const run: GenerationRecipeRun = async ({ part, signal }) => {
