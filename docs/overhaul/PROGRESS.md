@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 1.3 Baseline and Codex spike** (M · Deep)
+**Current chunk: 2.1** (see PLAN.md; chunk 1.3 is done and awaits the user's review at its gate)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers. After 1.3 comes 2.1.
 
@@ -11,7 +11,7 @@
 | 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
 | 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
 | 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
-| 1 | 1.3 Baseline and Codex spike | In progress | See "Chunk 1.3 handoff" |
+| 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md) |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -43,7 +43,15 @@ Chunks not listed haven't started. Add a row when you start one.
 - Part-level repair has no test yet, because the API doesn't exist. Chunk 4.3 adds it.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
-## Chunk 1.3 handoff
+## Carry-forward notes (from Chunk 1.3)
+- **Vocabulary activities have no recipe in Chunk 6.6.** Add one.
+- **Quality warnings must count against "usable" in the evals** (for example "too simple for C1"). Today only validator-detectable defects do.
+- **Test real scheduled days with thread context before 6.6 ships.** The eval's `planned` cells use a hand-written brief with no earlier activities.
+- **Model split:** Sonnet by default; Opus for `Deep` chunks and for reviews.
+- `yt-dlp` and FFmpeg are not installed, so YouTube import and the 500-caption question are untested.
+- The eval runner accepts `FRENCHPREP_EVAL_LINK="rfi|<url>"` (or `website|`, `youtube|`) with `--modes link --max-cells 1` to test a real link.
+
+## Chunk 1.3 handoff (finished; kept for history)
 - **Budget priority:** the user's limit that matters is their Claude Pro usage for coding this plan, not Luna's. Use one fresh session per chunk, a cheaper model for `Std` chunks, no subagents, and few turns. Luna quota is not a concern for evals, within the agreed budgets.
 - **Started on 2026-11-04:** the 8-cell baseline (`--max-cells 8 --max-calls 100 --cell-timeout-minutes 20`). Its report appears in `data/eval-reports/` as a `.md` and `.json`. Check there first, and don't rerun it if the report exists.
 - **Timeout confirmed on 2026-11-04 (Node 24.19), no need to repeat:** with a local server that sent nothing for 330 seconds, Node `fetch` failed at 305.5s with `UND_ERR_HEADERS_TIMEOUT`, while the route kept working and finished at 330s. This was a plain Node test, not a full queue run. It applies to `request-queue.ts:618`, used for jobs after a retry, or after a restart if they're still queued; normal requests run in-process. So such a job running over 5 minutes would be marked failed while its route carries on. Chunk 2.4 fixes it. Copy this into `BASELINE.md`.

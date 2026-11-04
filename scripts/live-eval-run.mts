@@ -203,22 +203,39 @@ async function runActivityCell(cell: EvalCell, index: number) {
 }
 
 async function runLinkCell(cell: EvalCell) {
-  const lesson = await db.lesson.create({
-    data: {
-      title: "Live eval source",
-      sourceType: "text",
-      primarySkill: cell.skill,
-      rawText: linkSource.join("\n\n"),
-      cefrLevel: cell.level,
-      sentences: {
-        create: linkSource.map((frenchText, orderIndex) => ({
-          orderIndex,
-          frenchText,
-          englishText: "",
-        })),
+  // FRENCHPREP_EVAL_LINK="rfi|https://..." tests a real link through /api/ingest instead of the built-in text.
+  const [linkType, linkUrl] = (process.env.FRENCHPREP_EVAL_LINK || "").split("|");
+  let lesson: { id: string };
+  let notes: string[] = [];
+  if (linkType && linkUrl) {
+    const ingestRoute = await import("../src/app/api/ingest/route");
+    const ingestStart = Date.now();
+    const ingested = await ingestRoute.POST(
+      jsonRequest("/api/ingest", { type: linkType, url: linkUrl, level: cell.level, skill: cell.skill }),
+    );
+    const ingestBody = await ingested.json();
+    if (!ingested.ok) throw new Error(`Ingest of ${linkType} failed: ${ingestBody.error}`);
+    lesson = ingestBody as { id: string };
+    const sentenceCount = await db.sentence.count({ where: { lessonId: lesson.id } });
+    notes = [`real ${linkType} link; ingest ${((Date.now() - ingestStart) / 1000).toFixed(1)}s; ${sentenceCount} sentences${sentenceCount > 500 ? " (over 500)" : ""}`];
+  } else {
+    lesson = await db.lesson.create({
+      data: {
+        title: "Live eval source",
+        sourceType: "text",
+        primarySkill: cell.skill,
+        rawText: linkSource.join("\n\n"),
+        cefrLevel: cell.level,
+        sentences: {
+          create: linkSource.map((frenchText, orderIndex) => ({
+            orderIndex,
+            frenchText,
+            englishText: "",
+          })),
+        },
       },
-    },
-  });
+    });
+  }
   const startedAt = Date.now();
   const response = await runAIJob(`Live eval ${cell.id}`, () =>
     analyzeRoute.POST(
@@ -240,7 +257,7 @@ async function runLinkCell(cell: EvalCell) {
     repairs: Math.max(0, currentCalls.length - 1),
     setupCalls: [] as Calls,
     criticalDefects,
-    notes: [] as string[],
+    notes,
     artifact: saved,
   };
 }
