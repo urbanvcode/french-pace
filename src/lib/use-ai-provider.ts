@@ -4,7 +4,8 @@ import { isAutomaticProvider } from "./ai/automatic-providers";
 
 const storageKey = "frenchprep:ai-provider";
 const syncKey = "frenchprep:ai-provider-updated";
-let state = { provider: "gemini", ready: false, error: "" };
+const initialState = { provider: "gemini", ready: false, error: "" };
+let state = initialState;
 let pending: Promise<void> | null = null;
 let changes = Promise.resolve();
 const listeners = new Set<(value: typeof state) => void>();
@@ -70,7 +71,9 @@ function refresh(initialize = false) {
 }
 
 export function useAIProvider() {
-  const [value, setValue] = useState(state);
+  // Always start from the constant server state so hydration matches the server
+  // render even when another component already published a ready provider.
+  const [value, setValue] = useState(initialState);
   useEffect(() => {
     listeners.add(setValue);
     setValue(state);

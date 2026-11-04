@@ -22,7 +22,13 @@ const result = {
 };
 test("free writing preserves drafts, inserts accents and shows tailored feedback and history", async ({
   page,
+  request,
 }) => {
+  // The server setting is authoritative; set it explicitly rather than via localStorage.
+  const setting = await request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "codex-cli" },
+  });
+  expect(setting.ok()).toBe(true);
   await page.route("**/api/providers", (route) =>
     route.fulfill({ json: [{ id: "codex-cli", configured: true }] }),
   );

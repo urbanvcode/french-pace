@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+9 — 2026-11-04 · Development
+
+- Fixed grammar-lab buttons ("Créer une nouvelle version", "Régénérer", "Renouveler ces exemples") that could stay greyed out after a page load because the connection state was read before the page finished loading.
+
 ## 1.7.11+8 — 2026-11-04 · Development
 
 - Kept activity regeneration in progress after a restart instead of reporting a false failure while its unreadable saved content is being replaced.
