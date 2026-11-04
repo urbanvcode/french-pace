@@ -190,6 +190,49 @@ export function cancelLocalGeneration() {
   }
   return cancelled;
 }
+/** The CLI uses its own sign-in, so no API key reaches it. */
+export function cliEnvironment() {
+  const env = { ...process.env };
+  for (const k of [
+    "OPENAI_API_KEY",
+    "CODEX_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "OPENROUTER_API_KEY",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "GOOGLE_GENAI_USE_VERTEXAI",
+  ])
+    delete env[k];
+  return env;
+}
+/** Settings that turn off Gemini CLI's tools, extensions, hooks and context files. */
+export async function writeGeminiSandbox(work: string, env: NodeJS.ProcessEnv) {
+  await mkdir(path.join(work, ".gemini"), { recursive: true });
+  const policy = path.join(work, "no-tools.toml");
+  await writeFile(
+    policy,
+    '[[rule]]\ntoolName = "*"\ndecision = "deny"\npriority = 999\n',
+  );
+  const settings = path.join(work, "settings.json");
+  await writeFile(
+    settings,
+    JSON.stringify({
+      tools: { core: [] },
+      admin: {
+        extensions: { enabled: false },
+        mcp: { enabled: false },
+        skills: { enabled: false },
+      },
+      hooksConfig: { enabled: false },
+      skills: { enabled: false },
+      policyPaths: [policy],
+      security: { auth: { selectedType: "oauth-personal" } },
+      context: { fileName: "FRENCHPREP_NO_CONTEXT.md" },
+    }),
+  );
+  env.GEMINI_CLI_SYSTEM_SETTINGS_PATH = settings;
+}
 export async function generateWithCli(
   provider: LocalProvider,
   prompt: string,
@@ -217,44 +260,8 @@ export async function generateWithCli(
   let work: string | undefined;
   try {
     work = await mkdtemp(path.join(tmpdir(), "frenchprep-ai-"));
-    const env = { ...process.env };
-    for (const k of [
-      "OPENAI_API_KEY",
-      "CODEX_API_KEY",
-      "GEMINI_API_KEY",
-      "GOOGLE_API_KEY",
-      "ANTHROPIC_API_KEY",
-      "OPENROUTER_API_KEY",
-      "GOOGLE_APPLICATION_CREDENTIALS",
-      "GOOGLE_GENAI_USE_VERTEXAI",
-    ])
-      delete env[k];
-    if (provider === "gemini-cli") {
-      await mkdir(path.join(work, ".gemini"), { recursive: true });
-      const policy = path.join(work, "no-tools.toml");
-      await writeFile(
-        policy,
-        '[[rule]]\ntoolName = "*"\ndecision = "deny"\npriority = 999\n',
-      );
-      const settings = path.join(work, "settings.json");
-      await writeFile(
-        settings,
-        JSON.stringify({
-          tools: { core: [] },
-          admin: {
-            extensions: { enabled: false },
-            mcp: { enabled: false },
-            skills: { enabled: false },
-          },
-          hooksConfig: { enabled: false },
-          skills: { enabled: false },
-          policyPaths: [policy],
-          security: { auth: { selectedType: "oauth-personal" } },
-          context: { fileName: "FRENCHPREP_NO_CONTEXT.md" },
-        }),
-      );
-      env.GEMINI_CLI_SYSTEM_SETTINGS_PATH = settings;
-    }
+    const env = cliEnvironment();
+    if (provider === "gemini-cli") await writeGeminiSandbox(work, env);
     const args = cliArgs(provider, job.model, reasoning);
     const isJs = /\.[cm]?js$/i.test(entry);
     const stdout = await new Promise<string>((resolve, reject) => {

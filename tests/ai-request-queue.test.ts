@@ -367,6 +367,56 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       await Promise.all(calls);
       assert.equal(peak, limit);
     }
+    {
+      // Job and call limits are separate: 9 are allowed overall, Codex runs 2,
+      // and a mocked limit error brings it to 1 until calls succeed again.
+      const { callLimit, resetCallLimits } = await import(
+        "../src/lib/generation/providers/call-limits"
+      );
+      process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS = "100";
+      resetCallLimits();
+      await q.setQueueConcurrency(9);
+      let running = 0;
+      let started = 0;
+      const gates: { pass: () => void; fail: (error: Error) => void }[] = [];
+      const calls = Array.from({ length: 4 }, (_, index) =>
+        q
+          .queuedGeneration("codex-cli", `limited-${index}`, {}, async () => {
+            running++;
+            started++;
+            try {
+              await new Promise<void>((pass, fail) => gates.push({ pass, fail }));
+            } finally {
+              running--;
+            }
+            return "ok";
+          })
+          .catch((error: Error) => error.message),
+      );
+      await until(async () => started === 2);
+      await wait(250);
+      assert.equal(started, 2, "Codex must stay at 2 calls with 9 allowed overall");
+      // Another provider isn't held up by Codex being full.
+      assert.equal(
+        await q.queuedGeneration("test", "not-held-up", {}, async () => "ok"),
+        "ok",
+      );
+      gates.shift()!.fail(new Error("You've hit your usage limit"));
+      await until(async () => callLimit("codex-cli") === 1);
+      await wait(250);
+      // The cooldown is over and only 1 call runs, so the old limit of 2 would start another.
+      assert.equal(running, 1);
+      assert.equal(started, 2, "at the reduced limit, the other call still fills it");
+      // That success restores 2, so both remaining calls start.
+      gates.shift()!.pass();
+      await until(async () => started === 4);
+      gates.splice(0).forEach((gate) => gate.pass());
+      const results = await Promise.all(calls);
+      assert.deepEqual(results.filter((result) => result === "ok").length, 3);
+      assert.equal(callLimit("codex-cli"), 2, "successes restore the limit");
+      delete process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS;
+      resetCallLimits();
+    }
     await q.setQueueConcurrency(3);
   } finally {
     await db.$disconnect();

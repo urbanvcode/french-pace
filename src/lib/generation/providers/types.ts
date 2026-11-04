@@ -23,6 +23,8 @@ export type CompletionRequest = {
   /** Takes priority over the stage of `task`. */
   stage?: GenerationStage;
   signal?: AbortSignal;
+  /** Called on each sign of life from a CLI. Codex sends events but no partial text. */
+  onActivity?: (type: string) => void;
   /** Return a cut-off reply with `finish: "length"` instead of throwing `ProviderTruncatedError`. */
   acceptPartial?: boolean;
 };
@@ -39,6 +41,11 @@ export type CompletionTiming = {
   totalMs: number;
   /** Calls made to the provider, across retries and fallback models. */
   attempts: number;
+  /** Took longer than `softTimeoutMs` but still finished. */
+  slow: boolean;
+  /** CLI only, within the last attempt. */
+  firstEventMs?: number;
+  turnStartedMs?: number;
 };
 
 export type CompletionResult = {
@@ -51,7 +58,7 @@ export type CompletionResult = {
 };
 
 export type ProviderCapabilities = {
-  /** Accepts a JSON schema for the reply. Some OpenRouter models may ignore it, so always validate. */
+  /** Accepts a JSON schema for the reply. Some OpenRouter models may ignore it and Codex only takes strict ones, so always validate. */
   schemaOutput: boolean;
   /** Can be told to reply in JSON without a schema. */
   jsonMode: boolean;

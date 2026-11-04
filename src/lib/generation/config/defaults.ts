@@ -21,7 +21,7 @@ export type StageConfig = {
   reasoning: CodexReasoning | null;
   /** The call is killed at this point. */
   timeoutMs: number;
-  /** Past this, a call counts as slow but keeps running. Nothing reads it until Chunk 2.3. */
+  /** Past this, a call counts as slow but keeps running. Reported as `timing.slow`. */
   softTimeoutMs: number | null;
   /** null: leave the provider's own limit in place. */
   maxOutputTokens: number | null;
@@ -30,6 +30,10 @@ export type StageConfig = {
   /** Pause before a retry. */
   retryDelayMs: number;
   fallbackModels: string[];
+  /** Calls at once for the provider, whatever the stage. null: only the queue's own limit applies. */
+  maxParallelCalls: number | null;
+  /** After a limit error, no new call starts for this long. */
+  limitCooldownMs: number;
 };
 
 type ProviderDefaults = {
@@ -47,6 +51,8 @@ const API_BASE: StageConfig = {
   retries: 1,
   retryDelayMs: 1_000,
   fallbackModels: [],
+  maxParallelCalls: null,
+  limitCooldownMs: 30_000,
 };
 
 export const PROVIDER_DEFAULTS: Record<GenerationProviderId, ProviderDefaults> = {
@@ -63,12 +69,22 @@ export const PROVIDER_DEFAULTS: Record<GenerationProviderId, ProviderDefaults> =
       retries: 0,
       retryDelayMs: 1_000,
       fallbackModels: [],
+      // More helped only sometimes and stalled calls by about 50s (BASELINE.md section 4).
+      maxParallelCalls: 2,
+      limitCooldownMs: 30_000,
     },
     stages: { audit: { reasoning: "low" } },
   },
   "gemini-cli": {
     envPrefix: "FRENCHPREP_GEMINI_CLI",
-    base: { ...API_BASE, reasoning: null, timeoutMs: 300_000, retries: 0 },
+    // Not measured; starts like Codex because it's also limited by account.
+    base: {
+      ...API_BASE,
+      reasoning: null,
+      timeoutMs: 300_000,
+      retries: 0,
+      maxParallelCalls: 2,
+    },
   },
   gemini: {
     envPrefix: "FRENCHPREP_GEMINI",

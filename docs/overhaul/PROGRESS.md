@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 2.3** (see PLAN.md; Stage 1 is reviewed and accepted)
+**Current chunk: 2.4** (see PLAN.md; Stage 1 is reviewed and accepted)
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -15,6 +15,7 @@
 | 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md); accepted with the gaps listed under "Decisions since the plan" |
 | 2 | 2.1 Config registry | Done | Commit titled `2.1:` |
 | 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
+| 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue, the adapters wait for 2.4 |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -104,13 +105,13 @@ Chunks not listed haven't started. Add a row when you start one.
 **Same behaviour:** every other label, the model, the 300s kill limit, and the API providers' 120s timeout, 1 retry, Gemini fallback models and Anthropic's 14000 cap. Exam evaluation, speaking evaluation and activity feedback moved to `answer-grading`, still `high`. `writing-correction`, `grammar-analysis`, `schedule-analysis` and `lesson-analysis` also stay `high`, because they weren't measured.
 
 **Left for later chunks:**
-- **2.3:** parallelism of 2 isn't applied (`request-queue.ts:104,389,551`). `softTimeoutMs` (240s) is stored but nothing reads it. The kill limit stays 300s, because real-page analysis takes 256–280s and a 240s kill would break it. Lower it only once analysis is split (4.3, Stage 7). `retries` has no effect on CLI providers.
+- **4.3, Stage 7:** the kill limit stays 300s, because real-page analysis takes 256–280s and a 240s kill would break it. Lower it only once analysis is split.
 - **2.4:** the 300s fetch limit at `request-queue.ts:618` is unchanged.
 - **4.3 or 6.x:** the `audit` stage is `low` as the baseline suggests, but no call uses it yet, because today's calls don't separate mechanical checks from other checks. Part-level repair also waits for 4.3.
 - **After 2.2:** re-measure, because these reasoning changes make the Stage 1 timings out of date.
 
 ## Provider adapters (Chunk 2.2)
-`src/lib/generation/providers/` holds `GenerationProvider` and the Gemini, Anthropic, OpenAI and OpenRouter adapters, exported as `API_PROVIDERS`. **`generate()` doesn't use them yet**, so `client.ts` keeps its old behaviour until 2.4, including ignoring `FRENCHPREP_GEMINI_MODEL`, `maxOutputTokens` outside Anthropic, and the hardcoded retry delay.
+`src/lib/generation/providers/` holds `GenerationProvider` and the Gemini, Anthropic, OpenAI and OpenRouter adapters, exported with the CLI adapters as `GENERATION_PROVIDERS`. The shared retry and deadline loop is `attempts.ts`. **`generate()` doesn't use them yet**, so `client.ts` keeps its old behaviour until 2.4, including ignoring `FRENCHPREP_GEMINI_MODEL`, `maxOutputTokens` outside Anthropic, and the hardcoded retry delay.
 
 **What each SDK reports (checked in `node_modules`):**
 | Provider | Cut off | Declined | Schema |
@@ -130,7 +131,22 @@ Chunks not listed haven't started. Add a row when you start one.
 - **Audio and files** are refused with a clear error on Anthropic, OpenAI and OpenRouter; `client.ts` silently drops them today.
 - **Not wired:** `reasoning` on API providers (the config has none by default). Anthropic's `fallbacks` refusal rescue is also unused, because the model is user-configured and the parameter depends on the model; a refusal is a typed declined error.
 
-**For 2.3:** a CLI adapter implements `GenerationProvider` directly rather than through `createApiProvider`, returns `finish: "unknown"` when the CLI doesn't say, and joins `API_PROVIDERS` (rename the registry then).
+## CLI adapters and call limits (Chunk 2.3)
+**Live now, because the queue applies them to today's `generate()` calls:**
+- **Job limit** (`request-queue.ts`, `runAIQueue`): the learner's "Simultaneous AI requests" setting, default 3.
+- **Call limit** (`queuedGeneration`): that same setting as an overall ceiling, plus `maxParallelCalls` per provider. Codex and Gemini CLI are 2. API providers have none (`null`), so only the overall setting applies. So 3 jobs can run with at most 2 Codex calls between them.
+- **Backoff** (`call-limits.ts`): a limit error halves the provider's limit, never below 1, and pauses its new calls for `limitCooldownMs` (30s, or longer if the provider sends `retry-after`). Each success after the pause adds one back, so at a limit of 2 it recovers after one success. Other providers aren't held up. `isLimitError` also reads the old plain-text errors from `client.ts` and `local-cli.ts`.
+- **Not done:** a stalled call doesn't trigger backoff, though `BASELINE.md` suggests it. A stall can't yet be told from a long call, since real-page analysis legitimately takes 256–280s. `timing.slow` reports calls past `softTimeoutMs` (240s), once 2.4 uses the adapters.
+
+**Waiting for 2.4 (`codex-cli.ts`, `gemini-cli.ts`, `cli-provider.ts`):**
+- **Codex:** `--json` is read line by line for `onActivity` and `timing.firstEventMs` and `turnStartedMs`. There are no text deltas, so it can't show partial content.
+- **`finish` is always `unknown` on both CLIs**, because neither reports a stop reason. So unclosed JSON becomes `ProviderIncompleteError`, also on API providers when their finish is unknown. Codex also throws it if the stream ends without `turn.completed`, and Gemini CLI if its one JSON document is cut. It isn't retried, and it carries `partialText` for a repair.
+- **`--output-schema`** is only passed when `isStrictSchema` says Codex would take it, which none of the app's real schemas pass today. The strict schema generator isn't built; validators still decide.
+- **`retries` and `fallbackModels` now work on CLIs** through `runAttempts`; both default to none.
+- **Images, audio and files** are refused with a clear error on both CLIs; `generateWithCli` silently drops them today.
+- **Added:** `GenerationCancelledError`, so the Stop button (`cancelLocalGeneration`) isn't retried as a failure. `generateWithCli` now shares `cliEnvironment` and `writeGeminiSandbox`; otherwise it's unchanged.
+
+**Not verified:** tests replay recorded output through a real spawned process, and no live CLI call was made. Codex event shapes come from the spike report. The Gemini CLI output shape (`response`, `error`, `stats.models.*.tokens`) comes partly from `extractCliResponse` and partly from memory. Its 2-call limit isn't measured. Check with one small call per CLI when 2.4 switches over.
 
 **For 2.4:** the two tests in `tests/generation-failures.test.ts` that were marked for 2.2 are now marked 2.4. They feed raw strings into `generateValidatedJson`, so adapters alone can't pass them. 2.4 has to make that function treat `ProviderTruncatedError` and `ProviderEmptyError` correctly, and either change those tests to throw them or detect the same cases from the text.
 

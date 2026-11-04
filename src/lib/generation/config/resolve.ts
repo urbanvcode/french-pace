@@ -57,6 +57,8 @@ const FIELDS: {
   maxOutputTokens: { env: "MAX_OUTPUT_TOKENS", parse: positive },
   retries: { env: "RETRIES", parse: notNegative },
   retryDelayMs: { env: "RETRY_DELAY_MS", parse: notNegative },
+  maxParallelCalls: { env: "MAX_PARALLEL_CALLS", parse: positive },
+  limitCooldownMs: { env: "LIMIT_COOLDOWN_MS", parse: notNegative },
   fallbackModels: {
     env: "FALLBACK_MODELS",
     parse: (value) => {

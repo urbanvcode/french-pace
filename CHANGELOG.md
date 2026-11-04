@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.11+2 — 2026-11-04 · Development
+
+- Codex and Gemini CLI now run at most two AI calls at once, even if "Simultaneous AI requests" is set higher, because more calls often stalled. You can change this with `maxParallelCalls` in `data/generation-settings.json`.
+- When a provider reports a usage or rate limit, the app halves how many calls it runs at once and waits 30 seconds before starting another, then builds back up as calls succeed. Other providers keep working during that wait.
+
 ## 1.7.11+1 — 2026-11-04 · Development
 
 - Codex now writes activities and checks them at medium reasoning instead of high, which should make them faster. Grading your own answers stays at high.

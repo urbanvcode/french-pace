@@ -7,6 +7,14 @@ import {
 } from "@/lib/word-context-result";
 import { localGenerationStatus, withGenerationTracking } from "./local-cli";
 import { codexModelFor, codexReasoningFor, type GenerationTask } from "./generation-policy";
+import {
+  acquireCall,
+  hasCallRoom,
+  releaseCall,
+  reportCallLimit,
+  reportCallSuccess,
+} from "../generation/providers/call-limits";
+import { ProviderRateLimitedError, isLimitError } from "../generation/providers/errors";
 
 const kind = "ai_request_queue";
 const settingId = "ai-queue-settings";
@@ -44,7 +52,7 @@ type Scope = {
   /** First call slot of the validated block in progress (see checkpointGroup). */
   group?: number;
 };
-type Waiter = { background: boolean; ticket: number; ready: boolean };
+type Waiter = { background: boolean; ticket: number; ready: boolean; provider: string };
 type Runtime = {
   token: string;
   scopes: AsyncLocalStorage<Scope>;
@@ -377,6 +385,7 @@ export async function queuedGeneration<T extends string>(
     background: !!scope.background,
     ticket: runtime.tickets++,
     ready: false,
+    provider,
   };
   runtime.waiters.add(waiter);
   try {
@@ -385,9 +394,11 @@ export async function queuedGeneration<T extends string>(
       waiter.ready = false;
       await gate(scope);
       waiter.ready = true;
+      // Call limit: the learner's overall setting and this provider's own limit.
       const { maxConcurrent } = await queueSettings();
       if (runtime.transport < maxConcurrent && nextWaiter() === waiter) {
         runtime.transport++;
+        acquireCall(provider);
         break;
       }
       await sleep(100);
@@ -424,6 +435,7 @@ export async function queuedGeneration<T extends string>(
       },
     });
     const output = await pending;
+    reportCallSuccess(provider);
     await db.practiceSession.upsert({
       where: { id: checkpoint },
       create: {
@@ -437,8 +449,16 @@ export async function queuedGeneration<T extends string>(
       update: {},
     });
     return output;
+  } catch (error) {
+    if (isLimitError(error))
+      reportCallLimit(
+        provider,
+        error instanceof ProviderRateLimitedError ? error.retryAfterMs : null,
+      );
+    throw error;
   } finally {
     runtime.transport--;
+    releaseCall(provider);
     await gate(scope);
   }
 }
@@ -447,6 +467,8 @@ function nextWaiter() {
   for (const waiter of runtime.waiters)
     if (
       waiter.ready &&
+      // A provider that's full or backing off doesn't hold up the others.
+      hasCallRoom(waiter.provider) &&
       (!next ||
         (Number(waiter.background) - Number(next.background) ||
           waiter.ticket - next.ticket) < 0)
@@ -580,6 +602,7 @@ export async function runAIQueue(origin: string) {
     orderBy: { createdAt: "asc" },
   });
   for (const row of rows) {
+    // Job limit: each job may make several calls, which wait for their own slots.
     const config = await queueSettings();
     if (config.paused || runtime.running.size >= config.maxConcurrent) break;
     if (runtime.running.has(row.id) || runtime.controllers.has(row.id))

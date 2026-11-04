@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import {
-  API_PROVIDERS,
+  GENERATION_PROVIDERS,
   ProviderAuthError,
   ProviderEmptyError,
   ProviderRateLimitedError,
@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 for (const id of IDS) {
-  const provider = API_PROVIDERS[id];
+  const provider = GENERATION_PROVIDERS[id];
   const recorded = RECORDED[id];
 
   test(`${id}: a complete reply reports stop, the model, usage and timing`, async () => {
@@ -245,7 +245,7 @@ const schemaFormat = { type: "json-schema", name: "title", schema: SCHEMA } as c
 test("gemini sends the schema and token limit the SDK documents", async () => {
   process.env.FRENCHPREP_GEMINI_MAX_OUTPUT_TOKENS = "99";
   const calls = record(ok(RECORDED.gemini.complete));
-  await API_PROVIDERS.gemini.complete({ prompt: "p", responseFormat: schemaFormat });
+  await GENERATION_PROVIDERS.gemini.complete({ prompt: "p", responseFormat: schemaFormat });
   const config = calls[0].body.generationConfig as Record<string, unknown>;
   assert.equal(config.responseMimeType, "application/json");
   assert.deepEqual(config.responseJsonSchema, SCHEMA);
@@ -254,7 +254,7 @@ test("gemini sends the schema and token limit the SDK documents", async () => {
 
 test("anthropic sends the schema as output_config.format, with its token cap", async () => {
   const calls = record(ok(RECORDED.anthropic.complete));
-  await API_PROVIDERS.anthropic.complete({ prompt: "p", responseFormat: schemaFormat });
+  await GENERATION_PROVIDERS.anthropic.complete({ prompt: "p", responseFormat: schemaFormat });
   assert.deepEqual(calls[0].body.output_config, {
     format: { type: "json_schema", schema: SCHEMA },
   });
@@ -263,15 +263,15 @@ test("anthropic sends the schema as output_config.format, with its token cap", a
 
 test("anthropic stays plain for json without a schema, since it has no JSON mode", async () => {
   const calls = record(ok(RECORDED.anthropic.complete));
-  await API_PROVIDERS.anthropic.complete({ prompt: "p" });
+  await GENERATION_PROVIDERS.anthropic.complete({ prompt: "p" });
   assert.equal(calls[0].body.output_config, undefined);
-  assert.equal(API_PROVIDERS.anthropic.capabilities().jsonMode, false);
+  assert.equal(GENERATION_PROVIDERS.anthropic.capabilities().jsonMode, false);
 });
 
 test("openai sends a strict schema and max_completion_tokens", async () => {
   process.env.FRENCHPREP_OPENAI_MAX_OUTPUT_TOKENS = "99";
   const calls = record(ok(RECORDED.openai.complete));
-  await API_PROVIDERS.openai.complete({ prompt: "p", responseFormat: schemaFormat });
+  await GENERATION_PROVIDERS.openai.complete({ prompt: "p", responseFormat: schemaFormat });
   assert.deepEqual(calls[0].body.response_format, {
     type: "json_schema",
     json_schema: { name: "title", schema: SCHEMA, strict: true },
@@ -282,8 +282,8 @@ test("openai sends a strict schema and max_completion_tokens", async () => {
 
 test("openai sends json_object by default and nothing for plain text", async () => {
   const calls = record(ok(RECORDED.openai.complete), ok(RECORDED.openai.complete));
-  await API_PROVIDERS.openai.complete({ prompt: "p" });
-  await API_PROVIDERS.openai.complete({ prompt: "p", responseFormat: { type: "text" } });
+  await GENERATION_PROVIDERS.openai.complete({ prompt: "p" });
+  await GENERATION_PROVIDERS.openai.complete({ prompt: "p", responseFormat: { type: "text" } });
   assert.deepEqual(calls[0].body.response_format, { type: "json_object" });
   assert.equal(calls[1].body.response_format, undefined);
 });
@@ -291,7 +291,7 @@ test("openai sends json_object by default and nothing for plain text", async () 
 test("openrouter goes to its own address and sends max_tokens", async () => {
   process.env.FRENCHPREP_OPENROUTER_MAX_OUTPUT_TOKENS = "99";
   const calls = record(ok(RECORDED.openrouter.complete));
-  await API_PROVIDERS.openrouter.complete({ prompt: "p" });
+  await GENERATION_PROVIDERS.openrouter.complete({ prompt: "p" });
   assert.match(calls[0].url, /^https:\/\/openrouter\.ai\/api\/v1\//u);
   assert.equal(calls[0].body.max_tokens, 99);
 });
@@ -299,7 +299,7 @@ test("openrouter goes to its own address and sends max_tokens", async () => {
 test("openrouter treats a rate limit inside a 200 reply as RateLimited", async () => {
   record(ok(OPENROUTER_BODY_ERRORS.rateLimited));
   await assert.rejects(
-    API_PROVIDERS.openrouter.complete({ prompt: "p" }),
+    GENERATION_PROVIDERS.openrouter.complete({ prompt: "p" }),
     ProviderRateLimitedError,
   );
 });
@@ -310,7 +310,7 @@ test("openrouter treats an upstream failure inside a 200 reply as Transient", as
     ok(OPENROUTER_BODY_ERRORS.midReply),
   );
   await assert.rejects(
-    API_PROVIDERS.openrouter.complete({ prompt: "p" }),
+    GENERATION_PROVIDERS.openrouter.complete({ prompt: "p" }),
     ProviderTransientError,
   );
   assert.equal(calls.length, 2);
@@ -321,7 +321,7 @@ test("gemini reports a bad key sent as a 400 as Auth", async () => {
     status: 400,
     body: { error: { code: 400, message: "API key not valid", status: "INVALID_ARGUMENT" } },
   });
-  await assert.rejects(API_PROVIDERS.gemini.complete({ prompt: "p" }), ProviderAuthError);
+  await assert.rejects(GENERATION_PROVIDERS.gemini.complete({ prompt: "p" }), ProviderAuthError);
 });
 
 test("a retry-after header is kept on RateLimited", async () => {
@@ -330,7 +330,7 @@ test("a retry-after header is kept on RateLimited", async () => {
     body: RECORDED.openai.error(429),
     headers: { "retry-after": "7" },
   });
-  await assert.rejects(API_PROVIDERS.openai.complete({ prompt: "p" }), (error) => {
+  await assert.rejects(GENERATION_PROVIDERS.openai.complete({ prompt: "p" }), (error) => {
     assert.ok(error instanceof ProviderRateLimitedError);
     assert.equal(error.retryAfterMs, 7_000);
     return true;
@@ -341,7 +341,7 @@ test("gemini sends images, audio and files; others refuse audio and files clearl
   const media = { mimeType: "audio/mpeg", data: "AA==" };
   const file = { mimeType: "video/mp4", fileUri: "files/1" };
   const calls = record(ok(RECORDED.gemini.complete));
-  await API_PROVIDERS.gemini.complete({
+  await GENERATION_PROVIDERS.gemini.complete({
     prompt: "p",
     image: { mimeType: "image/png", data: "AA==" },
     audio: [media],
@@ -353,7 +353,7 @@ test("gemini sends images, audio and files; others refuse audio and files clearl
   for (const id of ["anthropic", "openai", "openrouter"] as const) {
     const none = record();
     await assert.rejects(
-      API_PROVIDERS[id].complete({ prompt: "p", audio: [media] }),
+      GENERATION_PROVIDERS[id].complete({ prompt: "p", audio: [media] }),
       (error) => {
         assert.ok(error instanceof ProviderRejectedError);
         assert.match(error.message, /audio/u);
@@ -361,7 +361,7 @@ test("gemini sends images, audio and files; others refuse audio and files clearl
       },
     );
     await assert.rejects(
-      API_PROVIDERS[id].complete({ prompt: "p", files: [file] }),
+      GENERATION_PROVIDERS[id].complete({ prompt: "p", files: [file] }),
       ProviderRejectedError,
     );
     assert.equal(none.length, 0);
@@ -371,12 +371,12 @@ test("gemini sends images, audio and files; others refuse audio and files clearl
 test("anthropic and the OpenAI-style providers send images", async () => {
   const image = { mimeType: "image/png", data: "AA==" };
   const anthropic = record(ok(RECORDED.anthropic.complete));
-  await API_PROVIDERS.anthropic.complete({ prompt: "p", image });
+  await GENERATION_PROVIDERS.anthropic.complete({ prompt: "p", image });
   const sent = anthropic[0].body.messages as { content: { type: string }[] }[];
   assert.equal(sent[0].content[1].type, "image");
 
   const openai = record(ok(RECORDED.openai.complete));
-  await API_PROVIDERS.openai.complete({ prompt: "p", image });
+  await GENERATION_PROVIDERS.openai.complete({ prompt: "p", image });
   const sentOpenai = openai[0].body.messages as { content: { type: string }[] }[];
   assert.equal(sentOpenai[0].content[1].type, "image_url");
 });

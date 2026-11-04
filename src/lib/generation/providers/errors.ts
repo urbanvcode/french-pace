@@ -7,6 +7,14 @@ type Context = {
   cause?: unknown;
 };
 
+/** The caller or the Stop button ended the call. Same message the app shows today. */
+export class GenerationCancelledError extends Error {
+  constructor() {
+    super("Génération annulée.");
+    this.name = "GenerationCancelledError";
+  }
+}
+
 export abstract class ProviderError extends Error {
   readonly provider: GenerationProviderId;
   readonly model: string | null;
@@ -39,6 +47,16 @@ export class ProviderTruncatedError extends ProviderError {
     this.partialText = context.partialText;
     this.usage = context.usage;
     this.timing = context.timing;
+  }
+}
+
+/** The output stops mid-JSON with no signal from the provider, or the CLI's stream ended early. */
+export class ProviderIncompleteError extends ProviderError {
+  readonly partialText: string;
+
+  constructor(context: Context & { partialText: string }) {
+    super(`The reply from ${context.provider} is incomplete.`, context);
+    this.partialText = context.partialText;
   }
 }
 
@@ -82,6 +100,19 @@ export class ProviderRejectedError extends ProviderError {
     super(message, context);
     this.modelUnavailable = context.modelUnavailable ?? false;
   }
+}
+
+const LIMIT_TEXT =
+  /usage.?limit|rate.?limit|too many requests|\b429\b|quota|resource.?exhausted|limit reached/iu;
+
+export const isLimitMessage = (text: string) => LIMIT_TEXT.test(text);
+
+/** Also recognises the plain errors from `client.ts` and `local-cli.ts` until Chunk 2.4. */
+export function isLimitError(error: unknown) {
+  return (
+    error instanceof ProviderRateLimitedError ||
+    (error instanceof Error && isLimitMessage(error.message))
+  );
 }
 
 function retryAfterMs(error: { headers?: unknown }) {
