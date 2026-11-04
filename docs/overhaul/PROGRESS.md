@@ -388,3 +388,28 @@ These are existing values observed during the 9.2 inspection, not a new palette.
 
 ## Review of Chunk 4.3 (2026-11-05)
 Independent review by Claude Sonnet 5.5. **Verdict: sound, 4.4 can start.** All five rules (repair only the failed part, one escalation, truncation splits, critical never ships, soft ships after one repair or at the deadline) and F3, F4, F5, F6, F8 are proven or mostly proven; F5's unhandled-rejection half is only a regression guard. One Medium finding (a false `lease-lost` abort counts as a death toward the F8 restart cap) and four Low. Engine tests 20/20, runner tests 30/30 on one run each. Review only; no code changed. Full report: [4.3-REVIEW.md](REVIEW/4.3-REVIEW.md).
+
+## Runner: abort of a healthy run, and F-E (2026-11-05)
+**`tests/generation-runner.test.ts:240` failed intermittently** at `37a3d041` (1 of 3 full runs, 0 of 6 earlier). **It is reduced, not gone.**
+
+**Cause, shown by logging the old heartbeat under load (2 failures in 20 runs):** the check measured time since the last confirmed renewal, so a stall counted against whichever renewal came next. In one trace a renewal only 165 ms old aborted the run, because the 700 ms stall was added to its age. A renewal failing once after a stall aborted at once through `.catch`, for the same reason. New controlled tests fail on the old worker without needing load.
+
+**Fix (`worker.ts`):** the heartbeat counts beats with no confirmed renewal instead of reading the clock, and a very late beat (over two intervals) doesn't count. A stall now costs nothing. The run stops after a lease's worth of beats with the loop actually running, or at once on an answer saying the token is gone.
+
+**What still fails, and why:** `:240` failed once in 10 runs of the file alone (`2 !== 1`, not logged, so its cause is likely but not proven) and once in 40 logged runs under heavy load. In the logged aborts of a live job the beats are on time and one database write stays unanswered for 400 to 1000 ms, longer than these tests' 400 ms lease. The agreed rule allows stopping in that case, so this is not treated as a bug. The app's lease is 30 s. The tests' timing was not changed; whether to give `:240` and `:266` a longer lease is an open decision.
+
+**`:160`:** likely the same family on the old code, not proven. Its `2 !== 1` means a run started twice, which is how an abort followed by a rerun shows up, as `:240` also showed. No failing `:160` run was logged. It failed twice in 40 load runs on the first version of this fix (one `the lease was renewed`, one strict-equal) and not at all in 40 on the final one.
+
+**F-E, fixed:** a run ending on its own `lease-lost` now releases its lease, with a write that only matches its own token, so it isn't counted as a death and the job is claimable at once. A real crash still counts. If the release write also fails, the lease expires and that run does count. Repeated self-aborts are bounded by the job deadline, not the restart limit.
+
+**Restart limit:** the job fails on the **fourth** death, not the third as the 4.3 review says (`restarts > 3`; test `:517`). Before this fix, four stalls failed a job.
+
+**Seen, harmless, left alone:** a renewal in flight as a job completes answers false, which aborts a run that has already finished.
+
+**Seen, not investigated:** "identical tests reuse saved audio, queued work is shared, and unavailable casts never fall back" failed in 2 of 10 full runs. Only under artificial load: "the queue's shared pause and limit apply to the runner", "the deadline aborts a running part, fails the job, and a retry gets a new deadline", and once "renewals failing for longer than the lease…" timed out.
+
+**Open, to settle before real recipes arrive in 5.3 and 6.x** (details in [4.3-REVIEW.md](REVIEW/4.3-REVIEW.md)):
+- **F-A, Low:** the escalation limit is per attempt chain, not per part, so one part can reach about 9 calls across audit rounds instead of 3.
+- **F-B, Low:** a part's saved hash covers `input`, not `deps`, so a custom `input()` that ignores a dependency can replay a stale row.
+- **F-C, Low:** a soft repair discarded only for lack of time is saved as completed, so a Retry can't make it.
+- **F-D, Low:** `ProviderIncompleteError` is treated as a length cut-off, so a CLI that exits early gets split instead of retried. Needs a decision.

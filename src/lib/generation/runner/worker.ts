@@ -120,40 +120,32 @@ export function createGenerationWorker({
       Math.min(MAX_TIMER_MS, Math.max(0, job.deadlineAt.getTime() - Date.now())),
     );
     deadline.unref?.();
-    let lastRenewedAt = Date.now();
-    // Renewals that keep failing for a whole lease mean another worker may now own the
-    // job, so this run stops. The job stays claimable; finished parts are kept.
-    const checkRenewal = () => {
-      if (Date.now() - lastRenewedAt > leaseMs) abort("lease-lost");
-    };
+    // Renewals that stay unanswered or keep failing for a whole lease mean another worker
+    // may now own the job, so this run stops. Finished parts are kept. This counts beats,
+    // not time since the last renewal, and a very late beat doesn't count: the loop wasn't
+    // running, so an answer may be sitting unread and nothing was really waited for. A
+    // stall therefore can't use up the lease, and a slow answer after one is just slow.
+    const beatsAllowed = Math.ceil(leaseMs / heartbeatMs);
+    let unconfirmedBeats = 0;
+    let lastBeatAt = Date.now();
     let renewing = false;
-    let overdueSince = 0;
     const heartbeat = setInterval(() => {
-      // A late beat proves nothing: the renewal is conditional on the token, so it tells
-      // us whether the job is still ours. Only an unanswered or failing renewal counts.
-      // A stall can leave a renewal in flight whose answer hasn't been read yet, so the
-      // first overdue beat only notes it; the run stops only if the answer is still
-      // missing a later beat on, with the loop turning in between.
-      if (renewing) {
-        if (Date.now() - lastRenewedAt <= leaseMs) overdueSince = 0;
-        else if (!overdueSince) overdueSince = Date.now();
-        else if (Date.now() - overdueSince >= heartbeatMs / 2) abort("lease-lost");
+      const late = Date.now() - lastBeatAt > 2 * heartbeatMs;
+      lastBeatAt = Date.now();
+      if (!late) unconfirmedBeats += 1;
+      if (unconfirmedBeats > beatsAllowed) {
+        abort("lease-lost");
         return;
       }
+      if (renewing) return;
       renewing = true;
       renew(job.id, token, leaseMs)
         .then((owned) => {
           if (!owned) abort("lease-lost");
-          else {
-            lastRenewedAt = Date.now();
-            overdueSince = 0;
-          }
+          else unconfirmedBeats = 0;
         })
         // A failed write isn't proof of losing the job; the next beat tries again.
-        .catch((error) => {
-          report(error);
-          checkRenewal();
-        })
+        .catch(report)
         .finally(() => {
           renewing = false;
         });
@@ -291,8 +283,11 @@ export function createGenerationWorker({
         if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
         else if (interrupt.kind === "paused") await settlePause(job.id, token);
         else if (interrupt.kind === "held") await holdJob(job.id, token);
-        else if (interrupt.kind === "shutdown") await releaseLease(job.id, token);
-        // "stopped" and "lease-lost": the job isn't this worker's to write to any more.
+        // Letting go of a lost lease isn't a death, so a stall doesn't use up a restart. The
+        // write only matches this run's token, so it can't touch a job another worker took.
+        // If it fails too, the lease runs out and the next claim counts a death.
+        else if (interrupt.kind === "shutdown" || interrupt.kind === "lease-lost") await releaseLease(job.id, token);
+        // "stopped": the job isn't this worker's to write to any more.
       } else if (outcome) {
         await failJob(job.id, token, {
           code: outcome instanceof PartFailedError ? "part_failed" : "recipe_failed",

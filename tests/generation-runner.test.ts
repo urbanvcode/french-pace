@@ -297,6 +297,114 @@ test("a stall that leaves a renewal in flight doesn't abort before its answer is
   assert.equal(aborted, false, "the answer arrived, so the run carries on");
 });
 
+/** A run that stalls past its lease and then gets the given renewal behaviour. */
+async function stallPastLease(
+  t: { after(fn: () => Promise<void>): void },
+  recipe: string,
+  afterStall: (renew: () => Promise<boolean>) => Promise<boolean>,
+) {
+  const release = deferred();
+  const seen = { aborted: false, runs: 0 };
+  let stalled = false;
+  let spent = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (seen.aborted = true));
+    await part("slow", {}, async () => {
+      seen.runs += 1;
+      await release.promise;
+    });
+  };
+  const id = await enqueue(recipe);
+  const started = createGenerationWorker({
+    recipes: new Map([[recipe, run]]),
+    leaseMs: 800,
+    heartbeatMs: 80,
+    pollMs: 20,
+    renew: (jobId, token, ms) => {
+      if (!stalled || spent) return renewLease(jobId, token, ms);
+      spent = true;
+      return afterStall(() => renewLease(jobId, token, ms));
+    },
+  });
+  t.after(() => started.close());
+  await waitFor("the part to start", async () => seen.runs === 1);
+  stalled = true;
+  const end = Date.now() + 1_000; // longer than the lease, with no timer able to fire
+  while (Date.now() < end);
+  await sleep(500); // several beats, and longer than the slow answer
+  assert.equal(seen.aborted, false, "nobody else took the job, so the run carries on");
+  release.resolve();
+  await jobStatus(id, "completed");
+  assert.equal(seen.runs, 1);
+}
+
+test("a renewal made after a stall isn't aborted for answering slowly", async (t) => {
+  // The first beat after the stall makes this renewal, and it answers about four beats
+  // later: slow, but far inside the lease.
+  await stallPastLease(t, "stall-slow-answer", async (renew) => {
+    await sleep(300);
+    return renew();
+  });
+});
+
+test("a renewal that fails once after a stall doesn't abort the run", async (t) => {
+  const silence = console.error;
+  console.error = () => {};
+  t.after(() => void (console.error = silence));
+  await stallPastLease(t, "stall-one-failure", async () => {
+    throw new Error("database busy");
+  });
+});
+
+test("a run that stops on its own lease-lost isn't counted as dying (F-E)", async (t) => {
+  const stalls = MAX_JOB_RESTARTS + 2; // more than the limit allows deaths
+  let runs = 0;
+  let aborts = 0;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    runs += 1;
+    signal.addEventListener("abort", () => (aborts += 1));
+    await part("a", {}, async () => {
+      if (runs <= stalls) await new Promise(() => {});
+    });
+  };
+  const id = await enqueue("self-lost");
+  const started = createGenerationWorker({
+    recipes: new Map([["self-lost", run]]),
+    leaseMs: 200,
+    heartbeatMs: 40,
+    pollMs: 20,
+    // Every run but the last has a renewal that never answers, with no crash anywhere.
+    renew: (jobId, token, ms) => (runs <= stalls ? new Promise(() => {}) : renewLease(jobId, token, ms)),
+  });
+  t.after(() => started.close());
+  const done = await jobStatus(id, "completed");
+  // At least: a renewal in flight as the job completes answers false, which aborts a run
+  // that has already finished.
+  assert.ok(aborts >= stalls, `${aborts} aborts`);
+  assert.ok(runs > stalls, `${runs} runs`);
+  assert.equal(readTelemetry(done.telemetryJson).restarts, undefined);
+});
+
+test("a run that lost its lease doesn't touch the job another worker now owns (F-E)", async (t) => {
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part, signal }) => {
+    signal.addEventListener("abort", () => (aborted = true));
+    await part("a", {}, () => new Promise(() => {}));
+  };
+  const id = await enqueue("taken-over");
+  const started = worker(t, "taken-over", run);
+  t.after(() => changeGenerationJob("stop", id));
+  await waitFor("the part to start", async () => (await parts(id)).a?.status === "running");
+  const leaseUntil = new Date(Date.now() + 60_000);
+  await db.generationJob.update({ where: { id }, data: { leaseToken: "new-owner", leaseUntil } });
+  await waitFor("the run to abort", async () => aborted);
+  await waitFor("the run to end", async () => started.running.size === 0);
+  const after = await job(id);
+  assert.equal(after.status, "processing");
+  assert.equal(after.leaseToken, "new-owner");
+  assert.deepEqual(after.leaseUntil, leaseUntil);
+});
+
 test("a renewal that never answers for longer than the lease still aborts the run", async (t) => {
   let aborted = false;
   const run: GenerationRecipeRun = async ({ part, signal }) => {
