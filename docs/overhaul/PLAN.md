@@ -1,0 +1,482 @@
+# Compétences and quiz overhaul: staged plan
+
+## 1. Why this exists
+Lesson generation in the four Compétences fails too often and is slow. Link lessons can end with no questions. There are at least 8 separate quiz players and about as many results screens. Learners see technical details (GPU, provider names, credits, debug logs), and the old green look is still everywhere.
+
+**End result**
+- One fast, resumable generator covering Activities, LessonCreator and link lessons.
+- Link lessons in one action, with questions first and failed parts retried on their own.
+- Dependable ElevenLabs on every Compréhension orale path.
+- One quiz UI and quiz generator used everywhere, with redesigned results and an "Analyser mes réponses" option that explains answers visually.
+- A complete visual overhaul of these areas: Apple style, frosted glass, no green, colour only for competencies.
+
+## 2. Is this a complete visual overhaul?
+**Yes, for every screen below.** "Rebuild" means a new layout, new components and new styling, while keeping each learner feature and accessible label. It doesn't mean recolouring the old screen.
+
+| Area | Screens | Treatment |
+|---|---|---|
+| Compréhension orale | Landing, setup, generation, player, questions, results, history | Rebuild |
+| Compréhension écrite | Landing, setup, generation, text and questions, results, history | Rebuild |
+| Expression écrite | Landing, setup, generation, `WritingEditor`, `WritingAssistance`, evaluation | Rebuild |
+| Expression orale | Landing, setup, `SpeakingScriptMode`, `SpeakingLessonSession`, `FreeFlowConversation`, `VoiceRecorder`, `SpeakingActivityPlayer` | Rebuild |
+| Lessons | `LessonCreator`, `StudyDesk`, `FullAnalysisView`, `SkillLibrary`; `AnalysisPanel` is removed | Rebuild |
+| Quizzes everywhere | Every player, results and review screen | Rebuild on one system |
+| Exams | Library, players, timers, sessions, scoring, generators, results, history | Rebuild |
+| Audio | `ActivityAudioStudio`, `ActivityListeningPlayer` | Rebuild |
+| Generation and errors | Progress, partial results, errors | Rebuild |
+| Graphics | New SVG set per skill plus existing Lottie | New |
+| Whole app | Green-tinted neutrals and real green removed | Colour only, same layouts |
+
+**Deliberately not rebuilt:**
+- Approved grammar lesson pages, word card and Planifier. They get the green sweep only, and the grammar quiz dialog moves to the shared quiz.
+- Dashboard, vocabulary, Réglages and other pages outside Compétences. They get the green sweep only, except the new connection and diagnostic sections in Réglages.
+
+Screens are shown as screenshots at the review gates in section 7 before they're committed.
+
+## 3. Decisions
+**Confirmed by you**
+- No logins. Technical controls move to Réglages. This doesn't protect API credits if other people can open the app.
+- Activities, LessonCreator and link lessons use the new generator.
+- Reading keeps its teal (#398676).
+- All work is on a new branch, and your study app keeps working.
+- Exam timers, sessions, scoring and generators are rebuilt too.
+
+**Defaults, say if you disagree**
+- **Provider:** tune for `codex-cli`, keep every other provider working. Your actual choice lives in browser `localStorage`, so Chunk 2.5 displays it in Réglages.
+- **No hardcoding:** models, caps, timeouts, voices and provider branches move to typed config and registries, with Réglages overrides where a person would change them. Pedagogy and exam rules move to versioned recipes. Secrets stay in env. Not every constant becomes a setting.
+- **Correct and incorrect:** neutral surface, charcoal Check or muted-red X, always with a label. Skill colour marks identity only, never right or wrong.
+- **Frosted glass:** floating chrome only (nav, sticky player, dialogs, toasts). Reading surfaces stay opaque for legibility.
+- **Exams:**
+  - Rebuilt after the quiz system, so they reuse it. They lose green early, in Chunk 9.2.
+  - Scores stay clearly labelled as practice estimates, never official TCF or TEF results.
+  - Exam formats and score tables are checked against official sources, not written from memory.
+  - Finished attempts keep the score they were given; they're never silently recalculated.
+  - Speaking exams keep recording; the no-recording rule applies to the speaking workshop only.
+- **Learning rules stay:**
+  - No typed answers in new generated practice.
+  - Custom activities stay standalone.
+  - Planned listening continues the story with returning characters and voices; custom listening stays fresh.
+  - The reading ladder and grammar parts stay as approved. "Les mots appris" stays paused.
+  - Speaking keeps its four stages, with no recording or AI scoring in the workshop.
+  - Paid audio only ever starts on an explicit click.
+
+## 4. How to work through this plan
+### Budget rules
+- **One chunk per session.** S is about half a session, M about one. There are no larger chunks; split a chunk if it grows. These sizes are estimates, so recalibrate them in `PROGRESS.md` after Stage 1.
+- **Tier:** `Std` needs routine care and suits a cheaper model. `Deep` needs architecture or correctness judgement and suits the strongest model.
+- **Read only the files a chunk lists.** Use search for `src/app/globals.css` (48,598 lines), never a full read.
+- **No subagents by default.** Run only the tests a chunk lists; the full suite runs at the end of a stage.
+- **Stopping is safe at any chunk boundary.** If a chunk runs out of budget mid-way, commit it behind its flag and write what's left in `PROGRESS.md`.
+
+### Handoff files (created in Chunk 0.2, on the branch)
+- `docs/overhaul/PLAN.md`: a copy of this plan, which is the source of truth from then on.
+- `docs/overhaul/PROGRESS.md`: each chunk's status, the current chunk, decisions, measured numbers and known issues.
+- `docs/overhaul/REVIEW/`: screenshots for review gates.
+
+### Every chunk ends with
+1. The chunk's listed tests passing.
+2. `package.json` and `package-lock.json` bumped in sync on the `1.7.x` `+N` series, plus a `CHANGELOG.md` bullet, if anything user-visible changed.
+3. One commit on `claude/competences-overhaul`, titled `<chunk id>: <summary>`.
+4. `PROGRESS.md` updated with the next chunk and anything the next person must know.
+
+### Prompt to start any session (works for anyone)
+> Work in `E:\Generation\french-prep-competences` on branch `claude/competences-overhaul`. Read `AGENTS.md`, `docs/overhaul/PROGRESS.md`, and only the current chunk in `docs/overhaul/PLAN.md`. Complete only that chunk, meet its "Done when", then follow the end-of-chunk steps. Don't touch `E:\Generation\french-prep`. Don't push, merge or start paid audio. Stop at any review gate and show the screenshots.
+
+## 5. Separate branch setup
+| Item | Your study app | New work |
+|---|---|---|
+| Folder | `E:\Generation\french-prep` | `E:\Generation\french-prep-competences` |
+| Branch | `main`, unchanged | `claude/competences-overhaul`, from `main` |
+| Address | `127.0.0.1:3000` | `127.0.0.1:3001` |
+| Database | your `prisma/dev.db` | one-time snapshot copy |
+| Audio and data | your `data/` | own copy |
+| `node_modules` | yours | **own real install, never a junction**, because the Prisma client is generated there |
+| Keys | your `.env.local` | copied |
+
+- **Shared accounts:** Codex and ElevenLabs usage counts against the same limits in both apps.
+- **Left alone:** `E:\Generation\french-prep-overhaul` and `claude/course-overhaul`, an older separate effort that is 40 commits ahead of and 19 behind `main`.
+- **Don't use on the new branch:** `start-frenchprep.ps1` and `Stop FrenchPrep`, which assume port 3000.
+- **Nothing is pushed, merged or released unless you ask.**
+
+## 6. Why things fail today (evidence for the design)
+- **Pipelines:** Activities (`scheduled-activities.ts:700`) and LessonCreator routes duplicate each skill with separate schemas and prompts.
+- **Whole-document generation:** one defect resends all the JSON, up to 6 rounds (`activity-generation.ts:80`). Repair is chosen by regexes over French error text (`:12-78`).
+- **Truncation:** no branch detects it, so it's reported as invalid JSON and repair asks for even more output (`validated-json.ts:184`).
+- **Time limits:**
+  - One Gemini call can take 16 minutes (`client.ts:85-123`), longer than the 15-minute lease, which is never renewed.
+  - Retried jobs may die at Node's 300s headers timeout (`request-queue.ts:585`). Chunk 1.3 reproduces this.
+- **Stale retries:** `request-queue.ts:220` looks for "essais" but `activity-generation.ts:126` says "tentatives", so retries replay rejected checkpoints.
+- **Old rows:** strict validators on stored rows can block new generation (`scheduled-activities.ts:859` and others).
+- **Speed theory, to measure:** Codex starts one process per call, with `high` reasoning for drafts, repairs and reviews (`generation-policy.ts`), so one activity can take 12+ sequential calls.
+- **Link lessons:**
+  - Import saves the lesson; questions exist only if one huge `/api/analyze` call succeeds.
+  - That call retypes every sentence, translates it and writes vocabulary, connectors and the quiz. `alignAnalysisToSource` (`schemas.ts:163`) then discards the retyped French.
+  - `saveAnalysis` (`lessons.ts:3`) is all-or-nothing, so one bad connector loses everything.
+  - A saved `quiz=false` preference (`LessonCreator.tsx:483`) can also skip questions silently.
+- **Audio:** a later block failing loses earlier paid blocks, and retry pays again (`activity-audio-versions.ts:639-644`). `/study` lessons can't reach ElevenLabs.
+- **Quiz:**
+  - `ScheduledActivities.tsx:821` overrides `--green` with the skill colour, which is why "correct" looks purple or green.
+  - The count appears up to 6 ways on one screen.
+  - "La situation" can hold the real question (`quiz-question-text.ts:71-73`).
+  - Likely bug: `ScheduledActivities.tsx:1513` can show `options[0]` as the expected gap answer.
+- **Exams:**
+  - Two separate generators (`api/exams/generate` 424 lines, `api/reading/exam/generate` 265) and two session routes (`api/exams/session` 314, `api/reading/exam/session` 243), plus two players of over 1,000 lines each.
+  - Practice time is kept only in browser `localStorage` (`PracticeTimer.tsx:11`), while the simulation deadline is on the server (`api/exams/session/route.ts:72`).
+  - The score tables and ability model are constants in `exam-scoring.ts:14-25,145-155`.
+  - `PracticeTimer.tsx:102` reads a ref for its label, so the accessible label can go stale.
+  - Results show totals and CEFR but no per-question review.
+
+## 7. Stages at a glance
+| Stage | Goal | Chunks | Needs | Review gate |
+|---|---|---|---|---|
+| 0 | Safe branch setup | 2 | none | Confirm study app untouched |
+| 1 | Measure today | 3 | 0 | Baseline report |
+| 2 | AI foundation, no hardcoding | 5 | 1 | Connection display |
+| 3 | Old data can't block anything | 2 | 2 | none |
+| 4 | Durable generation engine | 4 | 3 | none |
+| 5 | Quiz model and generator | 4 | 4 | none |
+| 6 | Skill recipes and cut-over | 8 | 5 | Reliability and speed vs baseline |
+| 7 | Link lessons | 6 | 5 | Try real links |
+| 8 | ElevenLabs | 5 | 2 | Paid test with your approval |
+| 9 | Design system and leak removal | 5 | 0 | **Visual direction** |
+| 10 | Quiz UI everywhere | 10 | 5, 9 | **Question and results screens** |
+| 11 | Analyser mes réponses | 4 | 10 | **Analysis visuals** |
+| 12 | Skill screens rebuilt | 8 | 6, 7, 8, 9 | **Each skill** |
+| 13 | Exams rebuilt | 9 | 5, 10 | **Exam formats; exam screens** |
+| 14 | Finish and switch | 4 | all | **You choose when to switch** |
+
+**After Stage 5, these can run in parallel in separate sessions or by different people:** Stage 6, Stage 7, Stage 8 and Stage 9. Chunks 13.1–13.6 can also run alongside them, except that 13.5 and 13.6 reuse recipes from Stage 6. Avoid touching the same chunk files at once.
+
+**Useful stopping points:** after Stage 7, generation and link lessons work on the branch with their current screens. After Stage 11, the quiz system is finished too. After Stage 12, everything but exams is done.
+
+---
+
+## 8. Chunks
+
+### Stage 0: Setup
+
+**0.1 Create isolated worktree** · S · Std
+- Goal: the new folder runs without affecting the study app.
+- Steps:
+  1. `git worktree add E:\Generation\french-prep-competences -b claude/competences-overhaul main`.
+  2. Run `npm ci` there and confirm `node_modules` is a real folder.
+  3. Copy `.env.local`.
+  4. Snapshot `prisma/dev.db` with SQLite's backup API, not a raw copy of a live file.
+  5. Copy `data/audio`, `data/exams`, `data/speaking-notes`, `data/cache`.
+  6. Check `ttsWorker.ts:63,128` and `audio-lab.ts:189-249` for what `data/models` and `data/venvs` need. Copy them if practical. If linked instead, record in `PROGRESS.md` that links must be removed with `cmd /c rmdir` before removing the worktree.
+  7. Run `npx prisma generate` in the new folder.
+- Done when: the new app starts on 3001 with your copied lessons, and the study folder's `git status`, `HEAD` and Prisma client are unchanged.
+
+**0.2 Handoff files and flags** · S · Std
+- Create the three handoff items in section 4, and `src/lib/generation/flags.ts` with per-recipe `engine: legacy | v2`, default `legacy`.
+- Commit the plan. Record the setup in `PROGRESS.md`.
+- Done when: a new session can start from the prompt in section 4 alone.
+
+### Stage 1: Measure (no behaviour change)
+
+**1.1 Recorded-response fixtures** · M · Std
+- New `tests/generation/` with fixtures for each failure: truncated, empty, prose-wrapped, bad enum, critical answer-key defect, stray closers.
+- Runs in the normal isolated suite (`FRENCHPREP_BLOCK_AI=1`).
+- Done when: fixtures document current behaviour, failing cases are marked as expected failures, and they're ready to turn green in Stage 2.
+
+**1.2 Timing and live eval runner** · M · Deep
+- Add per-call timing telemetry (provider, task, reasoning, duration, output size, outcome) to the shared client, stored locally.
+- Add `scripts/live-eval.mjs`, opt-in with `FRENCHPREP_LIVE_EVAL=1`, with a run budget and a small matrix: skill × mode (planned, custom, new version, link) × level (A2, B1, B2, C1) × configured providers.
+- Metrics: usable outcome rate, critical defects, time to first content, time to complete, repairs.
+- Done when: a one-cell run produces a report file.
+
+**1.3 Baseline and Codex spike** · M · Deep
+- Run the baseline matrix within budget.
+- Spike `codex exec`:
+  - low, medium and high reasoning on the same prompts
+  - process startup vs model time
+  - `--output-schema` with a real app schema (exists in the installed binary, untested)
+  - whether `--json` gives usage or deltas
+  - 1–4 parallel processes and account limits
+- Reproduce the 300s headers timeout. Break a 6-round activity down call by call.
+- Done when: `docs/overhaul/BASELINE.md` holds real numbers, starting stage settings and recalibrated targets. **Review gate: share the numbers.**
+
+### Stage 2: AI foundation
+
+**2.1 Config registry** · M · Deep
+- New `src/lib/generation/config/`: per-provider, per-stage defaults (`plan`, `document`, `questions`, `enrich`, `repair`, `review`, `audit`, `analysis`) for model, reasoning, timeout, token cap, retries.
+- Starting `codex-cli` values come from 1.3. `FRENCHPREP_CODEX_*` env overrides remain.
+- Replaces: `client.ts:88-90`, `local-cli.ts:60,65,300`, `CODEX_TASK_REASONING`, the 14000 cap.
+- Done when: unit tests cover resolution order (default → settings → env).
+
+**2.2 Provider interface and API adapters** · M · Deep
+- New `src/lib/generation/providers/`: `GenerationProvider` with `capabilities()`, `status()`, and `complete()` returning `finish: stop | length | unknown`, usage and timing.
+- Adapters: Gemini, Anthropic, OpenAI, OpenRouter. Fallback models come from config and are bounded by the deadline. Native structured output is used where supported; confirm each SDK.
+- Typed errors: `Truncated`, `Empty`, `RateLimited`, `Auth`, `Transient`.
+- Done when: contract tests pass on recorded responses, including truncated and empty.
+
+**2.3 CLI adapters** · M · Deep
+- `codex-cli` and `gemini-cli` adapters. Codex parses JSONL line by line for liveness and uses `--output-schema` only if 1.3 proved it. Incomplete JSON becomes a typed `Incomplete` defect.
+- Add a per-provider semaphore, starting from the 1.3 result, that backs off on limit errors. Separate job limits from call limits (`request-queue.ts:104,389,551`).
+- Done when: contract tests pass and a mocked limit error reduces parallelism.
+
+**2.4 Keep existing callers working** · M · Deep
+- `generate()` stays as a shim over the registry for its ~100 callers. Audio and file input errors clearly on providers without support.
+- Fix the checkpoint retry message mismatch and `cursor++` replay race. Fix the headers timeout if 1.3 reproduced it.
+- Done when: existing AI tests (`tests/ai-request-queue.test.ts` and others) pass, and Stage 1 fixtures turn green.
+
+**2.5 Server-side provider and connection display** · M · Std
+- Server setting for the provider, copying any `frenchprep:ai-provider` value once. `src/lib/use-ai-provider.ts` keeps its interface. Jobs record provider at creation.
+- In `AIProviderSettings`: "Connexion IA actuelle" in plain language, "Tester la connexion", "Changer"; model and timing under Diagnostic.
+- Done when: **review gate: you can see which connection you really use.**
+
+### Stage 3: Old data
+
+**3.1 Tolerant reader** · S · Deep
+- New `readExercise(row)` plus an additive `schemaVersion` on `ScheduledActivityAttempt`. Strict validation applies only to new drafts.
+- Done when: fixtures of old and malformed rows read safely or return a typed "unreadable".
+
+**3.2 Replace direct readers** · M · Std
+- Replace `scheduled-activities.ts:558,859,1012,1078,1097,1114`, `api/.../writing/route.ts:45`, `writing/assist/route.ts:103`, `speaking-notes.ts:22`, `audio/route.ts:26`, `audio/versions/route.ts:28,139`, `thread-context.documentOf`. Unreadable activities show a friendly "Recréer".
+- Done when: a deliberately malformed row can't block generating a new version or opening others. Tests: `tests/scheduled-activities*.test.ts`.
+
+### Stage 4: Engine
+
+**4.1 Job tables** · S · Std
+- Additive `GenerationJob` (owner, recipe, version, status, lease, `deadlineAt`, provider, telemetry) and `GenerationPart` (key, input hash, status, output, defects, attempts, timings). Apply only to the branch database.
+- Done when: schema pushes on the copy, and the main app's schema is untouched.
+
+**4.2 Durable runner** · M · Deep
+- New `src/instrumentation.ts` starts an in-process worker that resumes on boot, with a 30s lease heartbeat and one job deadline. Pause, stop and retry match the current queue's behaviour. Retry reruns failed parts only. Read the local Next docs before using `instrumentation`.
+- Done when: a test kills the worker mid-job and it resumes without repeating finished parts.
+
+**4.3 Part engine and defects** · M · Deep
+- `src/lib/generation/engine/`: runs recipe DAGs (plan → document → questions/enrichments → checks → review → assemble) with parallel parts.
+- Structured defects (`code, partKey, severity, path, message`). Repair resends only the failed part, at low reasoning then one escalation. Truncation splits the part. Critical defects never ship; soft ones ship after one repair or at the deadline.
+- Done when: fixture recipes prove each rule.
+
+**4.4 Job API and progress** · M · Std
+- `POST /api/generation/jobs`, status and retry routes; a client hook returning stages and partial output; `AIJobBar` reads job state without model details.
+- Done when: a fake recipe shows content appearing before it finishes, in an e2e test.
+
+### Stage 5: Quiz model and generator
+
+**5.1 `QuizItem` and adapters** · M · Deep
+- `src/lib/quiz/`: versioned union (`choice`, `order`, `match`, `classify`, `gapText`, `build`, `repeat`), shared `prompt`, `rationale {whyCorrect, perOption, evidence}`, `targets`. Read-only adapters from `grammarQuestionSchema`, listening tasks, `QuizQuestion` and exam units, plus output back to `activityExerciseSchema`. Old typed questions convert to a legacy display kind.
+- Done when: round-trip tests pass on real stored samples.
+
+**5.2 Unified checks** · M · Deep
+- Merge `validateInteractiveQuestion`, `validateQuizQuality`, `assertFreshQuizIntegrity` and listening validation into coded defects.
+- Add a fixture for each past defect: ambiguous answer, answer leak, missing key, weak distractor, repeated stem, malformed output. Require evidence and per-option rationale on new questions.
+- Done when: all fixtures produce the expected defect codes.
+
+**5.3 Questions stage** · M · Deep
+- One question prompt source replacing duplicates in `activity-content.ts`, `grammar-sections.ts:124-139` and `listening-content.ts:477-480`. Click-only output. Questions always receive the final document. Answer positions are balanced once and saved (replacing `scheduled-activities.ts:561` rotation for new content).
+- Done when: live eval on one reading and one listening document has zero critical defects.
+
+**5.4 Single grading path** · S · Std
+- `assessInteractiveAnswer` handles all click formats. AI grading remains only for legacy typed rows. Reproduce and fix the gap-answer bug at the data level.
+- Done when: grading tests cover each format, and correct gap answers survive correction.
+
+### Stage 6: Recipes and cut-over
+
+**6.1 Reading recipe** · M · Deep — one or two passages, translation, questions. Keeps depth ladder. Gate: must beat its baseline on `codex-cli`.
+
+**6.2 Listening: document** · M · Deep — cast and plan, then dialogue, news, explainer, or argument. Keeps `spokenDialogueGuidance`, `checkSpokenDialogue`, `listeningSimilarity`, `listening-continuation`, `listening-factual-source`, characters and voices.
+
+**6.3 Listening: questions and audit** · M · Deep — evidence-linked questions, chronology and classification as click formats, risk-triggered factual audit, answer-key checks.
+
+**6.4 Writing recipe** · S · Std — task catalogue → documents → consigne. No quiz.
+
+**6.5 Speaking recipe** · M · Deep — situation → turns → notes. Keeps `validateSpeakingExercise` and the four stages.
+
+**6.6 Activity cut-over** · M · Deep — move `generateActivityAttempt` for each skill to v2 behind its flag, including planned, custom, new version, `prepare-ahead`, and the manual `response` path. Grammar remains on its own workflow, using the shared checks. Writes the same side records (`WritingPrompt`, `PracticeSession`).
+
+**6.7 LessonCreator cut-over** · M · Std — `api/reading/generate`, `api/writing/generate`, `api/speaking/generate` route to recipes, writing existing `Lesson`, `WritingPrompt`, `SpeakingPrompt`. `scripts/mcp-server.ts` keeps working through output adapters.
+
+**6.8 Remaining quiz generators** · M · Std — trace then move `/api/quiz/generate`, `revision.ts`, `vocabulary/exercise`, `vocabulary/quiz` and Essentials onto the questions stage and checks. Exam generators move in Stage 13.
+
+Each recipe's **done when**: its gate passes, meaning ≥98% usable on `codex-cli` and API providers, ≥90% on `gemini-cli`, zero critical defects, time targets met. **Review gate at the end of 6.7: compare with the baseline.**
+
+Starting targets, recalibrated in 1.3:
+
+| Generation | First content | Complete |
+|---|---|---|
+| Compréhension orale | ≤45s | ≤2 min |
+| Compréhension écrite | ≤40s | ≤100s |
+| Expression écrite | ≤30s | ≤45s |
+| Expression orale | ≤40s | ≤90s |
+| Link lesson | source ≤10s (YouTube ≤60s) | ≤3 min |
+
+### Stage 7: Link lessons
+
+**7.1 Source resolvers** · M · Std — registry for RFI, YouTube, article or podcast, upload and text, returning `{title, text, segments, audio, warnings}`. Moves `LessonCreator.tsx:738` ingest and `/api/ingest` logic into the job, keeping yt-dlp off the request path. Long captions merge into sentences rather than failing.
+
+**7.2 Lesson parts and stable IDs** · M · Deep — replace all-or-nothing `saveAnalysis` with per-part writes on stable sentence IDs. `analysisStatus` gains `partial`. Touches `StudyDesk` reads, so cover with e2e.
+
+**7.3 Questions first** · M · Deep — link recipe's first part generates questions from the actual source, for both listening and reading. Remove the silent `quiz=false` skip. Question count remains a setting.
+
+**7.4 Enrichment parts** · M · Std — batched translations by sentence index with no retyped French, then vocabulary and connectors. Bad rows are normalised or dropped individually.
+
+**7.5 Transcriber adapter** · S · Std — replace Gemini-only `transcribeAudio` with a `Transcriber` adapter for audio-capable providers. If none is available, the lesson still completes with a friendly note, and optional timing follows the same rule.
+
+**7.6 One-action flow** · M · Std — one field for a link, file or text; the lesson opens at once and fills in place. Per-part "Réessayer". Remove `AnalysisPanel` and the English "Make this lesson yours" card from `/study`. Keep `/api/analyze` for old callers until 14.2. **Review gate: try real links (RFI, YouTube, article).**
+
+Stage **done when**: all source fixtures pass, a link lesson with one failed part still has questions, and retrying that part doesn't touch the others.
+
+### Stage 8: ElevenLabs
+
+**8.1 Audio provider registry** · M · Deep — `src/lib/audio/`, `AudioProvider` with `quote`, `synthesizeBlock`, `listVoices` for app voices and ElevenLabs. Replaces hard-coded branches at `activity-audio-versions.ts:262,458` and the `eleven_v4` and voice settings values, using config.
+
+**8.2 Resumable blocks** · M · Deep — persist PCM and segments after each block. Retry starts at the first missing block. Mocked test: block 3 of 5 fails, and retry calls the provider only for 3–5.
+
+**8.3 Errors** · S · Std — separate rate limit, no credits, auth, transient and rejected errors, in French, with backoff on transient. Fixes the shared 429 message (`elevenlabs-lab.ts:28`).
+
+**8.4 Reach every listening path** · M · Deep — owner-neutral audio version store for lessons as well as attempts. `/study` lessons with no media can get a voice. Lessons with real audio keep it, with premium voice as an optional alternative.
+
+**8.5 Voix premium flow** · M · Std — learner sees "Voix premium", cost in plain words and a confirm dialog. Credits, stages and Voice Director move to Réglages. Default is set in Réglages, overridable per lesson. **Review gate: one real paid generation only with your approval.**
+
+### Stage 9: Design system
+
+**9.1 Tokens, materials and direction samples** · M · Deep
+- New `src/styles/tokens.css` and `materials.css`; components use CSS modules; nothing is added to `globals.css`. Add `--quiz-correct/incorrect/partial` state tokens. `--green` stays as a charcoal alias.
+- `skill-appearance.ts` becomes the only skill-colour source, removing duplicates at `globals.css:36165-36177,42980-42995`, `ActivityListeningPlayer.module.css` and `speaking/page.tsx:363,372,381`.
+- Done when: **review gate: sample question, results, landing and glass screens in light and dark. Your approval sets the direction for Stages 10–12.**
+
+**9.2 Green sweep** · M · Std
+- `scripts/check-green.mjs` reports any green-hue colour, including near-white tints and dark mode.
+- Fix real green and tints across the app: `revision.css:4-33`, `#f7faf8`-style values in `globals.css`, `ExamWorkspace.module.css`, `ReadingExamPlayer.module.css`, hero gradients at `globals.css:9397,9460,9470`, `QuizPlayer.tsx:590`, `PracticeRunner.module.css:2,729`, `globals.css:43550-43578,48346-48347`, `ConversationWorkspace.module.css:515`, `AppearanceSettings.tsx:17` "Forêt", `skill-appearance.ts:13` fallback. Reading teal is allowlisted.
+- Done when: the script passes, and approved-page screenshots show the same layouts.
+
+**9.3 Graphics set** · S · Std — one inline SVG set in `src/components/competence/skill-graphics/`, tinted with `currentColor`. Lottie stays for AI and voice moments. At most one gradient.
+
+**9.4 Shared shell** · M · Std — `src/components/competence/`: `SkillLanding`, `SkillSetup`, `GenerationProgress`, `PartialState`, `HistoryList`, based on `app/speaking/SpeakingHome.module.css` and `ControlButton`. Progress uses learner language ("Écriture du texte", "Préparation des questions").
+
+**9.5 Leak removal and errors** · M · Std
+- `lib/service-error.ts` becomes a code → French message map.
+- Move to Réglages > Diagnostic: `SpeechHardwareStatus`, `SpeakingAudioMenu` engine details, `VoiceRecorder.tsx:872,920,1151,1193-1272`, `AIJobBar.tsx:98-99,127`, `WordQueuePanel.tsx:383-386`, `FullAnalysisView.tsx:424-428`.
+- Friendly copy: `ListeningPreparationProgress.tsx:27,32`, `SpeakingActivityPlayer.tsx:626,665`, `LessonCreator.tsx:1065-1073,1104`, `WritingAssistance.tsx:661`, `SentenceLookup.tsx:101-102`, `ui.tsx:24,32,128`, `FreeFlowConversation.tsx:1268,1329,1363,1603`, `ReadingExamPlayer.tsx:444`, `listening/page.tsx:60`, `reading/page.tsx:66,102`.
+- Done when: a search finds no provider names, hardware terms or raw errors on learning screens.
+
+### Stage 10: Quiz UI everywhere
+
+**10.1 `QuizShell`** · M · Deep — `src/components/quiz-system/`: one count and progress display, navigation, focus, reduced motion, keyboard (1–4, arrows, Enter), modes `practice-immediate`, `practice-batch`, `exam`, `review`, and the caller's `load/save/grade/finish` adapter.
+
+**10.2 Choice renderer and question layout** · M · Deep — flat layout, skill identity once, real situation box only when one exists (fixes `quiz-question-text.ts:71-73`), full-width rows, audio that doesn't crowd every row, translations and hints kept, correct ARIA. **Review gate: screenshots.**
+
+**10.3 Other renderers** · M · Std — order, match, classify, gap text, build, repeat, legacy typed display; extends `InteractivePracticeAnswer` and `ListeningTaskAnswer`.
+
+**10.4 Shared results and review** · M · Deep — `QuizResults` rebuilt: score once, right, partial and wrong with distinct icons, section breakdown, review list with your answer next to the correct one, "À revoir" and "Tout" filter, format-specific views. Replaces the generic "Ce que vous avez appris" text. **Review gate: screenshots.**
+
+Each mount chunk below moves one caller to the shell, keeping its data behaviour, and deletes its old question UI and results. **Done when**: that mount's e2e passes, and it's verified in the learner's real flow.
+
+| Chunk | Mount | Size | Tier | Care |
+|---|---|---|---|---|
+| **10.5** | `ScheduledActivities.tsx` | M | Deep | Drafts, leases, global `.revision-*` CSS; remove the `:821` override |
+| **10.6** | `RevisionStudio.tsx` | M | Deep | Immediate grading, flashcards |
+| **10.7** | `PracticeRunner.tsx` | M | Deep | Studio, writing assistance, grammar dialog keeps width and placement |
+| **10.8** | `QuizPlayer` | M | Std | `/api/quiz`, flags, old attempts |
+| **10.9** | `ExerciseStudio.tsx`, `EssentialsHub.tsx` | M | Std | AI route, hints |
+| **10.10** | `LabPractice`, `EasyNewsStudy`, `DailyFrenchConversation`, `WordCard` quiz | M | Std | Approved word card keeps its layout |
+
+Exam players move to the shell in Stage 13.
+
+### Stage 11: Analyser mes réponses
+
+**11.1 Visual layer, no AI** · M · Deep
+- Server endpoint reads stored `generatedJson` (answers and evidence aren't sent to the client before grading) and the learner's answers, tolerating older shapes (`QuizPlayer` parser, `PracticeAnswer.responseText`).
+- Views: answer map (each option with your choice, the correct one, and any stored reason), evidence highlight in the source with a listening turn jump (reuse `ActivityWritingEvaluation.tsx:42-72`), sentence diff, order and classification comparison.
+- Where the choice wasn't recorded, it says so rather than guessing.
+
+**11.2 AI analysis recipe** · M · Deep
+- Generalise `QuizDiagnosis` and `quiz-diagnosis-v2` (`/api/practice/diagnosis`) beyond grammar, as a recipe with partial results per question.
+- Output per question: decision path (clue → rule → conclusion), why your choice was tempting, why it fails here, why the right answer works, minimal change where one exists. For correct answers: why your reasoning holds and which trap you avoided.
+- Every quoted piece of evidence must match the source exactly before being highlighted. Saved through `PracticeSession` `kind`/`reference`, keyed by question revision and answer.
+
+**11.3 Graphical UI** · M · Deep
+- "Analyser mes réponses" on results and "Analyser" per question, only spending AI on click. Decision path as a step diagram, connected evidence highlights, loading per question. **Review gate: screenshots.**
+
+**11.4 Patterns across quizzes** · S · Std
+- Results by target or section as a chart, plus recurring error patterns and what to review next. Read the `dataviz` skill before charting.
+
+Stage **done when**: analysis works on old and new attempts in all formats, reopening is instant and free, and a failed question doesn't affect the others.
+
+### Stage 12: Skill screens
+
+Before committing each chunk, put screenshots (light, dark, desktop, phone) in `docs/overhaul/REVIEW/` and **stop for your review**.
+
+| Chunk | Rebuild | Size | Tier |
+|---|---|---|---|
+| **12.1** | `LessonCreator.tsx` (2296 lines) split into per-skill `SkillSetup` and one source field | M | Deep |
+| **12.2** | Listening landing, reading landing, `SkillLibrary`, writing landing | M | Std |
+| **12.3** | Orale: `ActivityListeningPlayer`, `ActivityAudioStudio` learner view, player + questions | M | Deep |
+| **12.4** | Écrite and lessons: `StudyDesk`, `FullAnalysisView`; text and questions side by side | M | Deep |
+| **12.5** | Expression écrite: `WritingEditor`, `WritingAssistance`, evaluation | M | Std |
+| **12.6** | Expression orale: landing, `SpeakingScriptMode`, `SpeakingActivityPlayer` and its four stages | M | Std |
+| **12.7** | `FreeFlowConversation` (3483 lines): split, rebuild, remove 81 inline styles and indigo/pink gradients | M | Deep |
+| **12.8** | `VoiceRecorder` (1346 lines) and `SpeakingLessonSession`: rebuild, remove 53 inline styles | M | Deep |
+
+If 12.7 grows, split it by conversation setup, transcript and controls, each as its own chunk.
+
+### Stage 13: Exams
+
+**13.1 Exam format and score source** · M · Deep
+- `src/lib/exams/formats/`: versioned TCF and TEF specs (sections, question counts, timing, task types) and score tables as data, replacing constants in `exam-scoring.ts` and `competency-exam.ts`.
+- Check each value against official sources, starting with the IRCC page at `exam-scoring.ts:11`. Record the source and date beside the data. Anything that can't be confirmed is listed, not guessed.
+- Done when: **review gate: you see the format table and any open questions.**
+
+**13.2 One session engine** · M · Deep
+- `src/lib/exams/session/`: one server-side state machine for start, sync, save, navigate, listen, audio-ended, interrupt, advance and finish, merging `api/exams/session/route.ts`, `api/reading/exam/session/route.ts`, `exam-attempt.ts` and `reading-exam-session.ts`. Keeps storage in `PracticeSession` with a versioned state.
+- Both routes become thin adapters at first. Keys stay on the server until the session ends.
+- Done when: new tests cover each action, resume after restart, expired deadlines, and reading old in-progress and finished attempts.
+
+**13.3 One timer** · S · Std
+- Rebuild `PracticeTimer` as one component. The server owns time for both modes, so practice time no longer lives only in `localStorage`; any existing saved value is copied once. Practice can pause, simulation can't. Quiet time warnings, reduced-motion support, and a fix for the stale label at `PracticeTimer.tsx:102`.
+- Done when: tests cover hidden tab, reload, expiry and pause rules.
+
+**13.4 Scoring** · M · Deep
+- `src/lib/exams/scoring/`: pure, versioned functions using 13.1 data, with one entry point and a stored `scoringVersion`. Keep the honest ranges and "insufficient" states. Review the ability model (`exam-scoring.ts:145-155`) and the expression anchors (`:188`), changing them only with stated reasons in `PROGRESS.md`.
+- Add breakdowns per section and level, without implying official accuracy.
+- Done when: fixtures pin expected results, and old attempts display their stored score unchanged.
+
+**13.5 Comprehension generator** · M · Deep
+- A recipe replacing `api/exams/generate` comprehension and `api/reading/exam/generate`, plus `api/exams/from-source`: format-driven level spread, documents, then questions. Keeps the independent solver (`reading/exam/generate:122`, `exams/generate:287`) as a required check. Listening uses `server/exam-audio.ts` through the audio registry.
+- Done when: eval passes with zero critical defects, and level distribution matches the spec.
+
+**13.6 Expression generator and evaluation** · M · Deep
+- Writing and speaking exam tasks as recipes using the task catalogues. Move `api/exams/evaluate` and `api/exams/turn` onto the provider layer with typed errors and partial results. Keep `api/exams/record`.
+- Done when: a failed evaluation never loses the learner's writing or recording, and can be retried alone.
+
+**13.7 Comprehension player** · M · Deep — `ReadingExamPlayer` (1118 lines) and the comprehension side of `CompetencyExamPlayer` (1385) move to `QuizShell` `exam` mode with the 13.2 engine. Keeps flags, evidence highlight after the session, and audio rules.
+
+**13.8 Expression player** · M · Deep — the writing and speaking side of `CompetencyExamPlayer`, split out and rebuilt. Keeps prep phases, recording and turns.
+
+**13.9 Library, results, history** · M · Std — `app/exams/page.tsx`, `ExamLibrary`, `ExamResults`, `ExamHistory`, `AttemptHistory`, `use-exam-generation.ts`. Results gain the shared review list and Analyser after the session ends. **Review gate: exam screens, including a keyboard-only and timer-expiry run.**
+
+Stage **done when**: no answer key reaches the browser before a session ends (checked by a test that inspects responses), a server restart loses nothing, and old attempts still open.
+
+### Stage 14: Finish
+
+**14.1 Whole-flow check** · M · Deep — full test suite, full live eval, hue check, leak search, e2e across all skills, screenshots across themes and widths. Fix findings or list them.
+
+**14.2 Remove old code** · M · Std — after an import check: flags set to v2, old pipeline paths, `validateFreshExercise`, `activityRepairPrompt`, the old players, results, exam routes and timer, unused `/api/analyze` UI paths, `PronunciationLab`, `ReadingGenerator`, `WritingGenerator`, `GuidedSpeakingLesson`.
+
+**14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
+
+**14.4 Switch, only when you say so** · S · Std — back up, merge into `main`, apply the additive schema, check your real data. Remove the worktree, removing any data links first. Consolidate `CHANGELOG.md` and prepare a release only if you ask.
+
+## 9. Verification reference
+- **Unit and fixtures:** normal isolated suite. `npm run test:e2e -- <spec> -g <test>` for browser tests. No preview server unless you ask.
+- **Existing tests to keep green:** `tests/activity-generation.test.ts`, `tests/ai-request-queue.test.ts`, `tests/reading-generation.test.ts`, `tests/scheduled-activities.test.ts`, `tests/scheduled-activities-storage.test.ts`, `tests/listening-activities.test.ts`.
+- **Live eval:** opt-in with a budget, at low parallelism, because it uses your shared Codex quota.
+- **Isolation:** at the start of each stage, confirm the study folder's `HEAD` and `git status` haven't changed from this work.
+- **Screenshots guard** grammar, word card, Planifier, dashboard and vocabulary layouts.
+
+## 10. Risks
+- **Size:** about 79 chunks, so this is a long project. Budget is managed by stopping at any chunk boundary. The stage order delivers working generation before visual work.
+- **Exam accuracy:** wrong formats or score tables would mislead your exam preparation, so 13.1 checks official sources and scores stay labelled as estimates.
+- **Exam test coverage:** I found no dedicated exam test file by name, though exam terms appear across existing tests. Stage 13 adds tests before replacing behaviour.
+- **Parts can lose coherence:** questions always receive the final document, and the assembled result is checked.
+- **Low reasoning can reduce quality:** defects are tracked per stage, and config raises a stage without code changes.
+- **CLI limits or flag changes:** the semaphore backs off, and a contract test plus "Tester la connexion" show failures clearly.
+- **Shared CSS:** `.revision-*` and `globals.css` selectors span pages, so screenshots guard each sweep.
+- **Branch drift:** merge `main` in if it changes. Your data keeps growing on `main`, so 14.3 rehearses on a fresh copy.
+- **Targets and sizes are estimates** until Stage 1 produces real numbers.
+
+## 11. Out of scope
+Grammar Studio; rebuilding approved pages beyond the green sweep and quiz dialog; a full `globals.css` cleanup; logins and roles; multi-process workers.
