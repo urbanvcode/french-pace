@@ -22,6 +22,7 @@
 | 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
 | 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
 | 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
+| 4 | 4.2 Durable runner | Done | Claude Opus; commit titled `4.2:`; no schema change; nothing uses it until 4.3 |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -231,6 +232,30 @@ Samples, not a baseline; see `BASELINE.md`.
 - Verified generated-client CRUD, defaults, leases, telemetry, output/defect/timing persistence, attempt increments, per-job unique keys, orphan rejection and cascade isolation in a throwaway database. All checks passed. No browser checks, full suite, typecheck, real AI or audio calls were needed for this schema-only chunk.
 - No user-visible behaviour changed: all recipes still default to legacy, so the package version and changelog stay unchanged under section 4's conditional versioning rule. No push or merge.
 - Next engine chunk: 4.2, not started and requiring a new user request. Chunk 2.5 remains incomplete as documented above; do not resume it or change Current chunk automatically.
+
+## Durable runner: Chunk 4.2 (2026-11-04)
+**Built:** `src/instrumentation.ts` boots one in-process worker. `src/lib/generation/runner/jobs.ts` holds enqueue, pause/stop/resume/retry, atomic claim and lease writes. `worker.ts` holds the worker, the recipe registry and `ctx.part()`. No schema change. No recipe is registered, so at boot the worker never touches the database and no user-visible behaviour changed; version and changelog stay as they are.
+
+**How it behaves:**
+- **Lease:** lasts 30s, renewed every 10s. The plan's "30s lease heartbeat" could mean either; this way one slow write doesn't lose a job. After a crash, the job waits up to 30s for the old lease to run out, because a new worker can't tell the old one is dead.
+- **Claim:** one conditional `updateMany`. Each claim gets a new token, and every part write checks that token in a transaction, so a worker that lost its job can't overwrite anything.
+- **Boot guards:** only when `NEXT_RUNTIME` is `nodejs`; not at all when `FRENCHPREP_BLOCK_AI=1`; one worker kept on `globalThis`; its timers never keep a process alive.
+- **Pause and stop:** pause lets running parts save, starts nothing more, then lets the job go. Stop aborts at once and drops late results. The queue's shared pause and `maxConcurrent` row also apply here.
+- **Deadline:** one per job, 20 minutes by default (my choice, set with `deadlineMs`). Resume, retry and the shared pause give it a fresh budget, so paused time doesn't count.
+- **Different from the queue on purpose:** a restart resumes jobs instead of failing them. There's no delete action, because the chunk didn't ask for one.
+
+**4.3 must know:**
+- A recipe is `async (ctx) => {}`, added with `registerGenerationRecipe` before or after boot. `ctx.part(key, input, run)` returns saved output if that part finished with the same input hash, so resume and retry simply replay the recipe. `Promise.all` over parts is fine; a key can only be used once per run.
+- `RunnerInterrupt` is control flow. Any `catch` in recipe code must rethrow it. A thrown `PartFailedError` fails the job unless the recipe catches it, which is where repair goes.
+- Parts run at least once: a crash after a part finishes but before its row is saved repeats that part, so paying for one extra call is possible.
+- The job's input lives in `telemetryJson.input`, because the table has no input column. If inputs get large, add a column.
+- The deadline currently fails the job. "Soft defects ship at the deadline" is 4.3's to add, probably by giving recipes a warning before the abort.
+- 4.4 must call `changeAIQueue` as well as `changeGenerationJob` for "pause all": only the former writes the shared setting.
+- A database error during a part write fails the job instead of retrying it; Retry keeps finished parts.
+
+**Tested** (`tests/generation-runner.test.ts`, 15 tests; child workers in `tests/generation/runner-child.ts`): a real child process killed with SIGKILL mid-part, then resumed through `bootGenerationWorker` on the same throwaway database (the finished parts ran once, the interrupted one twice, and the new worker waited for the lease to end); two real processes racing for 12 jobs; live and expired leases; the heartbeat; the deadline, both running and already past; pause; resume mid-pause; stop with a late result; retry; changed input; the shared pause and limit; unknown recipes; no jobs; close; boot guards.
+
+**Not verified:** a real recipe or AI call. A real dev-reload (the second start was simulated by calling boot twice). The worker running inside `next dev`: the browser run sets `FRENCHPREP_BLOCK_AI=1`, so it proves the app compiles and boots with the file, not that a job runs there. `next build`: it panics on this branch with or without `src/instrumentation.ts`, because Turbopack can't resolve the `data/models` and `data/venvs` junctions. That needs a look before Chunk 14.3, and it means bundling was only checked in dev.
 
 ## Green sweep: Chunk 9.2 resumption (2026-11-04, approved and committed)
 - Only Chunk 9.2 on `claude/competences-overhaul`; version remains synchronized at `1.7.11+7`. Current chunk is unchanged. Everything remains uncommitted and unstaged. No preview server, installs, real AI/audio, push/merge, study-folder edits or changes to `E:/Generation/frenchprep-9.2-review`.

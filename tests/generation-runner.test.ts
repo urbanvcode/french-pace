@@ -1,0 +1,485 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { db } from "../src/lib/db";
+import {
+  changeGenerationJob,
+  claimNextJob,
+  enqueueGenerationJob,
+  readTelemetry,
+} from "../src/lib/generation/runner/jobs";
+import {
+  bootGenerationWorker,
+  createGenerationWorker,
+  registerGenerationRecipe,
+  type GenerationRecipeRun,
+} from "../src/lib/generation/runner/worker";
+import { register } from "../src/instrumentation";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function waitFor<T>(label: string, check: () => Promise<T | null | undefined | false>, ms = 15_000): Promise<T> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const value = await check();
+    if (value) return value;
+    await sleep(25);
+  }
+  throw new Error(`Timed out waiting for ${label}`);
+}
+const job = (id: string) => db.generationJob.findUniqueOrThrow({ where: { id } });
+const jobStatus = (id: string, status: string) =>
+  waitFor(`job ${status}`, async () => {
+    const row = await job(id);
+    return row.status === status && row;
+  });
+const parts = async (jobId: string) =>
+  Object.fromEntries((await db.generationPart.findMany({ where: { jobId } })).map((part) => [part.key, part]));
+const enqueue = (recipe: string, input?: unknown, deadlineMs?: number) =>
+  enqueueGenerationJob({ owner: "test", recipe, provider: "test", input, deadlineMs });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
+/** Starts a worker on one recipe and closes it when the test ends. */
+function worker(t: { after(fn: () => Promise<void>): void }, recipe: string, run: GenerationRecipeRun, leaseMs = 400) {
+  const started = createGenerationWorker({ recipes: new Map([[recipe, run]]), leaseMs, heartbeatMs: 80, pollMs: 20 });
+  t.after(() => started.close());
+  return started;
+}
+
+async function setShared(meta: object) {
+  await db.practiceSession.upsert({
+    where: { id: "ai-queue-settings" },
+    create: { id: "ai-queue-settings", kind: "ai_queue_settings", questionsJson: "{}", metaJson: JSON.stringify(meta) },
+    update: { metaJson: JSON.stringify(meta) },
+  });
+}
+
+function child(mode: string, argument: string, env: Record<string, string> = {}) {
+  const { FRENCHPREP_BLOCK_AI: _block, NODE_TEST_CONTEXT: _context, ...parent } = process.env;
+  const started = spawn(process.execPath, ["--import", "tsx", "tests/generation/runner-child.ts", mode, argument], {
+    env: { ...parent, ...env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const output = { stdout: "", stderr: "" };
+  started.stdout!.on("data", (chunk) => (output.stdout += chunk));
+  started.stderr!.on("data", (chunk) => (output.stderr += chunk));
+  return { process: started, output };
+}
+const exited = (process: ChildProcess) =>
+  process.exitCode !== null || process.signalCode !== null
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => process.once("exit", () => resolve()));
+
+test("a killed worker's job resumes on the next boot without repeating finished parts", async (t) => {
+  const log = path.join(process.env.TEMP!, "kill-test.log");
+  const id = await enqueue("kill", { keys: ["a", "b", "c", "d"], log });
+  const runs = () =>
+    existsSync(log)
+      ? readFileSync(log, "utf8").trim().split("\n").map((line) => {
+          const [key, at] = line.split(" ");
+          return { key, at: Number(at) };
+        })
+      : [];
+
+  const first = child("first-run", "c");
+  t.after(() => void first.process.kill("SIGKILL"));
+  await waitFor(`part c to start (${first.output.stderr})`, async () => runs().some((run) => run.key === "c"), 60_000);
+  first.process.kill("SIGKILL");
+  await exited(first.process);
+  assert.equal(first.process.signalCode, "SIGKILL", "the worker was really killed");
+
+  const killed = await job(id);
+  assert.equal(killed.status, "processing");
+  assert.ok(killed.leaseToken && killed.leaseUntil);
+  const before = await parts(id);
+  assert.equal(before.a.status, "completed");
+  assert.equal(before.b.status, "completed");
+  assert.equal(before.c.status, "running");
+  assert.equal(before.d, undefined);
+
+  const second = child("boot", "");
+  t.after(() => void second.process.kill("SIGKILL"));
+  await waitFor(
+    `the job to finish (${second.output.stderr})`,
+    async () => (await job(id)).status === "completed",
+    60_000,
+  );
+  second.process.kill("SIGKILL");
+  await exited(second.process);
+
+  assert.deepEqual(runs().map((run) => run.key), ["a", "b", "c", "c", "d"], "only the interrupted part ran again");
+  const rerun = runs().filter((run) => run.key === "c")[1];
+  assert.ok(rerun.at >= killed.leaseUntil.getTime(), "the second worker waited for the dead worker's lease to end");
+  const after = await parts(id);
+  assert.deepEqual([after.a.attempts, after.b.attempts, after.c.attempts, after.d.attempts], [1, 1, 2, 1]);
+  assert.deepEqual(JSON.parse(after.a.outputJson!), "done a");
+  assert.equal((await job(id)).leaseToken, null);
+});
+
+test("two worker processes racing never take the same job", async () => {
+  const ids = await Promise.all(Array.from({ length: 12 }, () => enqueue("race")));
+  const at = String(Date.now() + 5_000);
+  const racers = [child("race", at), child("race", at)];
+  await Promise.all(racers.map((racer) => exited(racer.process)));
+  for (const racer of racers) assert.equal(racer.process.exitCode, 0, racer.output.stderr);
+  const [one, two] = racers.map((racer) => JSON.parse(racer.output.stdout) as string[]);
+  assert.equal(new Set([...one, ...two]).size, one.length + two.length, "no job was claimed twice");
+  assert.deepEqual([...one, ...two].sort(), [...ids].sort(), "every job was claimed");
+});
+
+test("a live lease isn't taken and an expired one is", async () => {
+  const id = await enqueue("lease");
+  await db.generationJob.update({
+    where: { id },
+    data: { status: "processing", leaseToken: "dead", leaseUntil: new Date(Date.now() + 60_000) },
+  });
+  assert.equal(await claimNextJob(["lease"], "mine"), null);
+  await db.generationJob.update({ where: { id }, data: { leaseUntil: new Date(Date.now() - 1) } });
+  await db.generationPart.create({ data: { jobId: id, key: "x", inputHash: "h", status: "running" } });
+  const taken = await claimNextJob(["lease"], "mine");
+  assert.equal(taken?.id, id);
+  assert.equal(taken?.leaseToken, "mine");
+  assert.ok(taken!.leaseUntil! > new Date());
+  assert.equal((await parts(id)).x.status, "pending");
+  assert.equal(await claimNextJob(["lease"], "other"), null, "the new lease holds");
+});
+
+test("the heartbeat keeps a part longer than its lease from being taken", async (t) => {
+  const release = deferred();
+  let runs = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("slow", {}, async () => {
+      runs += 1;
+      await release.promise;
+    });
+  };
+  const id = await enqueue("heartbeat");
+  worker(t, "heartbeat", run);
+  await waitFor("the part to start", async () => runs === 1);
+  const first = await job(id);
+  await sleep(800);
+  const later = await job(id);
+  assert.ok(later.leaseUntil! > first.leaseUntil!, "the lease was renewed");
+  assert.equal(later.leaseToken, first.leaseToken);
+  assert.equal(await claimNextJob(["heartbeat"], "thief"), null);
+  release.resolve();
+  await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+});
+
+test("the deadline aborts a running part, fails the job, and a retry gets a new deadline", async (t) => {
+  let aborted = false;
+  let runs = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async (signal) => {
+      runs += 1;
+      if (runs > 1) return;
+      signal.addEventListener("abort", () => (aborted = true));
+      await new Promise(() => {});
+    });
+  };
+  const id = await enqueue("deadline", undefined, 1_500);
+  worker(t, "deadline", run);
+  const failed = await jobStatus(id, "failed");
+  assert.ok(aborted);
+  assert.equal(failed.leaseToken, null);
+  assert.equal(readTelemetry(failed.telemetryJson).error?.code, "deadline");
+  assert.equal((await parts(id)).a.status, "failed");
+
+  await changeGenerationJob("retry", id);
+  const retried = await job(id);
+  assert.equal(readTelemetry(retried.telemetryJson).error, undefined);
+  assert.ok(retried.deadlineAt > failed.deadlineAt);
+  await jobStatus(id, "completed");
+  assert.equal(runs, 2);
+});
+
+test("a job already past its deadline fails without running", async (t) => {
+  let runs = 0;
+  const id = await enqueue("late", undefined, 1);
+  await sleep(10);
+  worker(t, "late", async () => {
+    runs += 1;
+  });
+  const failed = await jobStatus(id, "failed");
+  assert.equal(readTelemetry(failed.telemetryJson).error?.code, "deadline");
+  assert.equal(runs, 0);
+});
+
+test("pause lets the running part save, runs nothing more, and resume carries on", async (t) => {
+  const release = deferred();
+  const runs: string[] = [];
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async () => {
+      runs.push("a");
+      await release.promise;
+    });
+    await part("b", {}, async () => void runs.push("b"));
+  };
+  const id = await enqueue("pause");
+  worker(t, "pause", run);
+  await waitFor("part a to start", async () => runs.length === 1);
+  await changeGenerationJob("pause", id);
+  assert.equal((await job(id)).status, "pausing");
+  release.resolve();
+  const paused = await jobStatus(id, "paused");
+  assert.equal(paused.leaseToken, null);
+  assert.equal((await parts(id)).a.status, "completed");
+  await sleep(100);
+  assert.deepEqual(runs, ["a"]);
+
+  await changeGenerationJob("resume", id);
+  await jobStatus(id, "completed");
+  assert.deepEqual(runs, ["a", "b"]);
+});
+
+test("pausing a queued job holds it, and resuming during a pause just carries on", async (t) => {
+  const release = deferred();
+  let started = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async () => {
+      started += 1;
+      await release.promise;
+    });
+  };
+  const id = await enqueue("resume");
+  await changeGenerationJob("pause", id);
+  assert.equal((await job(id)).status, "paused");
+  worker(t, "resume", run);
+  await sleep(100);
+  assert.equal(started, 0);
+
+  await changeGenerationJob("resume", id);
+  await waitFor("the part to start", async () => started === 1);
+  await changeGenerationJob("pause", id);
+  await changeGenerationJob("resume", id);
+  assert.equal((await job(id)).status, "processing");
+  release.resolve();
+  await jobStatus(id, "completed");
+  assert.equal(started, 1);
+});
+
+test("stop aborts at once, drops a late result, and retry reruns the interrupted part", async (t) => {
+  const release = deferred();
+  const runs: string[] = [];
+  let aborted = false;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async () => void runs.push("a"));
+    await part("b", {}, async (signal) => {
+      runs.push("b");
+      signal.addEventListener("abort", () => (aborted = true));
+      // Ignores the signal, like a step that can't be cancelled.
+      if (runs.length === 2) await release.promise;
+      return "b output";
+    });
+  };
+  const id = await enqueue("stop");
+  worker(t, "stop", run);
+  await waitFor("part b to start", async () => runs.length === 2);
+  await changeGenerationJob("stop", id);
+  assert.ok(aborted);
+  const stopped = await job(id);
+  assert.equal(stopped.status, "stopped");
+  assert.equal(stopped.leaseToken, null);
+  release.resolve();
+  await sleep(100);
+  const after = await parts(id);
+  assert.equal(after.b.status, "pending");
+  assert.equal(after.b.outputJson, null, "the late result wasn't saved");
+  assert.equal((await job(id)).status, "stopped");
+
+  await changeGenerationJob("retry", id);
+  await jobStatus(id, "completed");
+  assert.deepEqual(runs, ["a", "b", "b"]);
+  assert.equal((await parts(id)).b.outputJson, JSON.stringify("b output"));
+});
+
+test("retry reruns only failed parts and those never reached", async (t) => {
+  const runs: string[] = [];
+  let failing = true;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async () => void runs.push("a"));
+    const slow = deferred();
+    await Promise.all([
+      part("bad", {}, async () => {
+        runs.push("bad");
+        if (failing) {
+          slow.resolve();
+          throw new Error("Réponse refusée.");
+        }
+      }),
+      // Already under way when its neighbour fails, so it's kept.
+      part("slow", {}, async () => {
+        runs.push("slow");
+        await slow.promise;
+        await sleep(50);
+      }),
+    ]);
+    await part("last", {}, async () => void runs.push("last"));
+  };
+  const id = await enqueue("retry");
+  worker(t, "retry", run);
+  const failed = await jobStatus(id, "failed");
+  assert.deepEqual(readTelemetry(failed.telemetryJson).error, { code: "part_failed", message: "Réponse refusée." });
+  await waitFor("the neighbouring part to save", async () => (await parts(id)).slow.status === "completed");
+  const before = await parts(id);
+  assert.equal(before.bad.status, "failed");
+  assert.equal(JSON.parse(before.bad.defectsJson)[0].partKey, "bad");
+  assert.equal(before.last, undefined);
+
+  failing = false;
+  runs.length = 0;
+  await changeGenerationJob("retry", id);
+  assert.equal((await parts(id)).bad.defectsJson, "[]");
+  await jobStatus(id, "completed");
+  assert.deepEqual(runs.sort(), ["bad", "last"]);
+  const after = await parts(id);
+  assert.deepEqual([after.a.attempts, after.bad.attempts, after.slow.attempts, after.last.attempts], [1, 2, 1, 1]);
+
+  await changeGenerationJob("retry", id);
+  assert.equal((await job(id)).status, "completed", "a finished job can't be retried");
+});
+
+test("a finished part runs again when its input changes", async (t) => {
+  let upstream = "first";
+  const runs: string[] = [];
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("down", { upstream }, async () => void runs.push(upstream));
+    if (upstream === "first") throw new Error("Recette interrompue.");
+  };
+  const id = await enqueue("input");
+  worker(t, "input", run);
+  const failed = await jobStatus(id, "failed");
+  assert.equal(readTelemetry(failed.telemetryJson).error?.code, "recipe_failed");
+  upstream = "second";
+  await changeGenerationJob("retry", id);
+  await jobStatus(id, "completed");
+  assert.deepEqual(runs, ["first", "second"]);
+});
+
+test("the queue's shared pause and limit apply to the runner", async (t) => {
+  t.after(() => setShared({}));
+  const release = deferred();
+  const runs: string[] = [];
+  const run: GenerationRecipeRun = async ({ input, part }) => {
+    await part("a", {}, async () => {
+      runs.push(`${input} a`);
+      await release.promise;
+    });
+    await part("b", {}, async () => void runs.push(`${input} b`));
+  };
+  await setShared({ maxConcurrent: 1 });
+  const one = await enqueue("shared", "one");
+  await sleep(5);
+  const two = await enqueue("shared", "two");
+  worker(t, "shared", run);
+  await waitFor("the first job to start", async () => runs.length === 1);
+  await sleep(100);
+  assert.deepEqual(runs, ["one a"], "the limit of 1 holds the second job back");
+  assert.equal((await job(two)).status, "queued");
+
+  await setShared({ paused: true, maxConcurrent: 1 });
+  release.resolve();
+  await jobStatus(one, "queued");
+  assert.equal((await parts(one)).a.status, "completed");
+  assert.equal((await job(one)).leaseToken, null);
+  await sleep(100);
+  assert.deepEqual(runs, ["one a"], "nothing starts during the shared pause");
+
+  // A pause longer than the deadline doesn't use it up.
+  await db.generationJob.update({ where: { id: two }, data: { deadlineAt: new Date(Date.now() + 200) } });
+  await sleep(300);
+  await setShared({ maxConcurrent: 1 });
+  await jobStatus(one, "completed");
+  await jobStatus(two, "completed");
+  assert.equal(runs.filter((entry) => entry === "one a").length, 1);
+});
+
+test("the worker leaves alone jobs it has no recipe for, and does nothing with no jobs", async (t) => {
+  let runs = 0;
+  const id = await enqueue("someone-elses");
+  const idle = worker(t, "unused", async () => {
+    runs += 1;
+  });
+  const empty = createGenerationWorker({ recipes: new Map(), pollMs: 20 });
+  t.after(() => empty.close());
+  await sleep(100);
+  assert.equal(runs, 0);
+  assert.equal(idle.running.size, 0);
+  assert.equal(empty.running.size, 0);
+  const untouched = await job(id);
+  assert.equal(untouched.status, "queued");
+  assert.equal(untouched.leaseToken, null);
+  await db.generationJob.delete({ where: { id } });
+});
+
+test("close lets go of running jobs so another worker can take them at once", async (t) => {
+  let runs = 0;
+  const run: GenerationRecipeRun = async ({ part }) => {
+    await part("a", {}, async () => {
+      runs += 1;
+      if (runs === 1) await new Promise(() => {});
+    });
+  };
+  const id = await enqueue("close");
+  const first = createGenerationWorker({ recipes: new Map([["close", run]]), pollMs: 20 });
+  await waitFor("the part to start", async () => runs === 1);
+  await first.close();
+  const released = await job(id);
+  assert.equal(released.status, "processing");
+  assert.equal(released.leaseToken, null);
+  worker(t, "close", run);
+  await jobStatus(id, "completed");
+  assert.equal(runs, 2);
+});
+
+test("boot starts one worker, only in the Node.js runtime, never while AI is blocked", async (t) => {
+  const saved = { block: process.env.FRENCHPREP_BLOCK_AI, runtime: process.env.NEXT_RUNTIME };
+  const globalRunner = globalThis as unknown as {
+    frenchprepGenerationRunner: { worker: { close(): Promise<void> } | null };
+  };
+  const restore = (key: string, value?: string) => {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  };
+  t.after(async () => {
+    restore("FRENCHPREP_BLOCK_AI", saved.block);
+    restore("NEXT_RUNTIME", saved.runtime);
+    await globalRunner.frenchprepGenerationRunner.worker?.close();
+    globalRunner.frenchprepGenerationRunner.worker = null;
+  });
+
+  let runs = 0;
+  registerGenerationRecipe("boot", async () => {
+    runs += 1;
+  });
+  const id = await enqueue("boot");
+
+  process.env.FRENCHPREP_BLOCK_AI = "1";
+  process.env.NEXT_RUNTIME = "nodejs";
+  await register();
+  assert.equal(bootGenerationWorker(), null);
+  await sleep(100);
+  assert.equal(runs, 0, "nothing runs while AI is blocked");
+  assert.equal((await job(id)).status, "queued");
+
+  delete process.env.FRENCHPREP_BLOCK_AI;
+  process.env.NEXT_RUNTIME = "edge";
+  await register();
+  assert.equal(globalRunner.frenchprepGenerationRunner.worker, null, "edge doesn't start it");
+
+  process.env.NEXT_RUNTIME = "nodejs";
+  await register();
+  const started = globalRunner.frenchprepGenerationRunner.worker;
+  assert.ok(started);
+  await register();
+  assert.equal(bootGenerationWorker(), started, "a second start reuses the same worker");
+  await jobStatus(id, "completed");
+  assert.equal(runs, 1);
+});
