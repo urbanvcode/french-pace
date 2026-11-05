@@ -63,3 +63,37 @@ Throughput rose close to linearly with the number at once, and P50 stayed flat. 
 - **Short test window.** The whole test ran in about 8 minutes (11:01–11:08 UTC, 2026-11-05), so it says nothing about time-of-day variation. Each level had only 1–4 rounds.
 - **Other load.** I could not see whether the user's study app, other sessions or the app's own queue made Codex calls during the test. Other sessions were told to make no real AI calls, and the shuffled order spreads any such load across levels, but I did not verify it.
 - **Account limits.** Usage-limit headroom was not tested; no usage-limit error appeared.
+
+## Real-length test at 4 through the merged gateway (measured 2026-11-05, 14:51 UTC)
+
+This is the check the cap of 6 waits for: real-length calls, 4 at once, through the app's own gateway (`generate()` → call limit, stall backoff and limit-error cooldown), not the raw CLI. Script: `scripts/luna-parallel-gateway.mts` (refuses any model other than `gpt-6-luna` on Codex, needs `FRENCHPREP_LIVE_EVAL=1`, sets `FRENCHPREP_BLOCK_AI=0` for itself only, never retries, stops at a usage-limit error or repeated failures). Prompts: about 8,300 characters of made-up text; reply: about 450 words plus 5 quiz questions; reasoning `medium`; Codex's cap was 4. Replies are not stored. Raw data: `data/eval-reports/luna-gateway-2026-11-05T14-51-28-607Z.json` (git-ignored).
+
+**Result: 6 rounds of 4 calls (24 calls), no errors, no usage-limit message, no stall, and the backoff never fired** (the gateway's call limit read 4 before and after every round).
+
+| Round | Wall time (s) | Each call's run time (s) | Queue wait (max, s) | Stalls | Backoff fired | Errors |
+|---|---|---|---|---|---|---|
+| 1 | 19.3 | 17.4, 18.4, 18.7, 19.3 | 0.1 | 0 | no | 0 |
+| 2 | 19.9 | 17.3, 18.0, 19.5, 19.8 | 0.0 | 0 | no | 0 |
+| 3 | 19.5 | 16.1, 17.4, 19.2, 19.5 | 0.1 | 0 | no | 0 |
+| 4 | 24.1 | 16.6, 17.4, 18.6, 24.1 | 0.1 | 0 | no | 0 |
+| 5 | 19.3 | 17.9, 17.9, 18.2, 19.1 | 0.1 | 0 | no | 0 |
+| 6 | 17.8 | 16.8, 17.4, 17.4, 17.7 | 0.1 | 0 | no | 0 |
+
+- All 24 calls: P50 18.0 s, P90 19.5 s, max 24.1 s, fastest 16.1 s. For comparison, the earlier raw-CLI pass measured 17.0 s at 4 at once and 17.7 s alone.
+- A stall, by the backoff's own definition (`call-limits.ts`): a call over 30 s and over 3 times the median of recent calls, once 5 calls have been seen. The slowest call (24.1 s) is under the 30 s floor, so none counted. The script judged this itself with that definition and also read the gateway's real call limit after each round.
+- Rounds were 6 s apart and the whole run took about 2.5 minutes.
+- Replies: every call finished with an answer. In 2 of 24 the answer's JSON could not be read (round 4 and round 6, one call each); I did not look into why, and these are not counted as errors by the gateway.
+
+**How sure:** this shows no stall or limit at 4 at real reply length (about 18 s calls) in a 2.5-minute window. It does not cover the 35–60 s generations or 250 s analyses mentioned above, a longer window, or other load on the account at the same time. The run was alone on my side; I could not see other sessions' calls. Whether to raise the cap to 6 is the manager's decision from these numbers; the cap was not changed.
+
+**A scripting slip, in the open:** the first two runs of this script (24 calls each, same result: no errors, no stalls) matched telemetry records to calls by prompt length, which was the same for all four calls, so their per-call times repeated within a round. I fixed it (each prompt has its own length) and discarded those two runs' data. The table above is from the corrected third run. Total real calls made: 72.
+
+## Decision: Codex cap raised to 6 (2026-11-05)
+
+The user's rule was to go from 4 to 6 once a real-length test at 4 showed no stalls. The run above showed none, so `maxParallelCalls` for Codex is now **6** (`src/lib/generation/config/defaults.ts`). Gemini CLI stays at 2, and the stall backoff and limit-error cooldown are unchanged (a stall takes one off, a limit error halves, and the limit comes back gradually).
+
+**Limits of the evidence:** the real-length run was 24 calls at 4 at once over about 2.5 minutes, with calls of about 18 s. It did not cover 35–60 s generations or 250 s analyses, a longer window, or 5 and 6 at once at that reply length (the earlier raw-CLI pass did try 5 and 6 once each with no stall). The backoff is the safeguard if 6 stalls in real use. The overall queue setting (`maxConcurrent`, default 3, 5 in the copy used for the test) still caps how many jobs run, so 6 Codex calls at once only happens when that setting allows it.
+
+### The 2 unreadable replies out of 24 (checked later the same day)
+
+Telemetry keeps sizes only, so the earlier replies could not be inspected. I reran 20 more real calls on Luna (5 rounds of 4, same settings, cap 6, no errors) and caught one unreadable reply's shape: it was a complete, correct object followed by two stray characters (`...]}"}`), so strict `JSON.parse` failed at the end. The app's own `parseGeneratedJson` (stray-closer recovery) reads that shape fine. **The cause is the test, not something real generation would hit:** the script used a plain `JSON.parse` on a free-text reply. The script now uses `parseGeneratedJson`. The model does sometimes add trailing junk (about 3 in 44 calls here), which the app already handles. No parser was changed. The rerun's raw data was not saved.

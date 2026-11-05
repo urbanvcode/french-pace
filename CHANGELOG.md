@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+23 — 2026-11-05 · Development
+
+- Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).
+- The generations queue now reopens by itself after a reload only while work is running or has failed; when nothing is running it stays closed.
+- Gave the news broadcast's play button its own label « Relancer la lecture » once the journal has ended, so it is no longer confused with « Revoir le journal » on the end screen.
+- Raised the number of Codex AI calls that run at once from 4 to 6 (Gemini CLI stays at 2). The automatic backoff on stalls and limit errors is unchanged.
+
 ## 1.7.12+22 — 2026-11-05 · Development
 
 - Old listening activities no longer tell you to summarise or take notes in their steps; they now ask you to listen, spot details and check your understanding.

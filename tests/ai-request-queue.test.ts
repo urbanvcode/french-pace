@@ -416,7 +416,7 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
         "../src/lib/generation/providers/call-limits"
       );
       process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS = "100";
-      // This test is about a provider limit below the overall one; Codex's default is now 4.
+      // This test is about a provider limit below the overall one; Codex's default is now 6.
       process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS = "2";
       resetCallLimits();
       await q.setQueueConcurrency(9);

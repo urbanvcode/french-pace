@@ -69,9 +69,9 @@ export const PROVIDER_DEFAULTS: Record<GenerationProviderId, ProviderDefaults> =
       retries: 0,
       retryDelayMs: 1_000,
       fallbackModels: [],
-      // 4 after 147 real calls at up to 6 at once showed no stall or limit (LUNA-LIMIT.md).
-      // A stalled call takes one off (call-limits.ts). 6 waits for a real-length test.
-      maxParallelCalls: 4,
+      // 6 after 147 raw calls at up to 6 at once and a real-length run of 24 calls at 4 through the
+      // gateway showed no stall or limit (LUNA-LIMIT.md). A stalled call takes one off (call-limits.ts).
+      maxParallelCalls: 6,
       limitCooldownMs: 30_000,
     },
     stages: { audit: { reasoning: "low" } },

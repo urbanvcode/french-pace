@@ -1,4 +1,12 @@
 import { test, expect } from "./fixtures";
+import type { Locator } from "@playwright/test";
+
+// With work running or failed, a reload reopens the queue by itself; otherwise it stays closed.
+async function openQueue(queue: Locator) {
+  const toggle = queue.getByRole("button", { name: /^(Afficher|Réduire) la file$/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}
 
 test("queue keeps its layout and controls inside nested generation dialogs", async ({ page }) => {
   await page.route("**/api/ai/queue", (route) => route.fulfill({ json: {
@@ -23,7 +31,7 @@ test("queue keeps its layout and controls inside nested generation dialogs", asy
     }
   });
   await expect(page.locator("dialog:modal").last().locator(".ai-job-bar")).toBeVisible();
-  await queue.getByRole("button", { name: "Afficher la file", exact: true }).click();
+  await openQueue(queue);
   const summary = queue.getByRole("button", { name: "Réduire la file", exact: true });
   await expect(summary).toContainText("Vos générations");
   const layout = await summary.evaluate((button) => {
@@ -87,9 +95,7 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
   });
   await page.goto("/vocabulary?mode=dictionary");
   const queue = page.getByRole("region", { name: "File des générations IA" });
-  await queue
-    .getByRole("button", { name: "Afficher la file", exact: true })
-    .click();
+  await openQueue(queue);
   await expect(queue).toContainText("Leçon de grammaire");
   await expect(queue).toContainText("Série de vocabulaire");
   await expect(queue).toContainText("Quiz");
@@ -147,9 +153,7 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await queue
-    .getByRole("button", { name: "Afficher la file", exact: true })
-    .click();
+  await openQueue(queue);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   jobs.forEach((job) => (job.status = "completed"));
   await expect(queue).toHaveCount(0);
@@ -227,6 +231,8 @@ test("activity pill stays compact, groups history and reveals details on mobile"
   );
   await page.goto("/vocabulary?mode=dictionary");
   const queue = page.getByRole("region", { name: "File des générations IA" });
+  // Running and failed work reopens the queue after a load; collapse it to check the pill.
+  await queue.getByRole("button", { name: "Réduire la file", exact: true }).click();
   await expect(
     queue.getByRole("button", { name: "Afficher la file", exact: true }),
   ).toHaveAttribute("aria-expanded", "false");
@@ -250,7 +256,8 @@ test("activity pill stays compact, groups history and reveals details on mobile"
   await queue
     .getByRole("button", { name: `Actions pour ${label}`, exact: true })
     .click();
-  await expect(queue.getByText("test-model", { exact: true })).toBeVisible();
+  // Provider and model names are no longer shown to the learner, even in the actions menu.
+  await expect(queue.getByText("test-model", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(queue.getByText("test-model", { exact: true })).toHaveCount(0);
   await expect(
