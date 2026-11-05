@@ -68,12 +68,17 @@ export type RecipePart = {
   merge?(outputs: unknown[]): unknown;
   /** Makes repairs item-level. After an item-level repair `check` sees only the new items. */
   items?: PartItems;
+  /** This part can't ship unless the audit with this key reads it. A recipe without that
+   * audit doesn't compile, so a required review can't be left out by accident. */
+  auditedBy?: string;
 };
 
 export type AssembleContext = {
   outputs: Record<string, unknown>;
-  /** The soft defects that are shipping. */
+  /** The soft defects and notes that are shipping. */
   defects: Defect[];
+  /** The audits that ran and finished on what is being assembled. */
+  audited: string[];
   signal: AbortSignal;
 };
 
@@ -105,6 +110,12 @@ export function validateRecipe(recipe: GenerationRecipe) {
     keys.add(part.key);
   }
   const byKey = new Map(recipe.parts.map((part) => [part.key, part]));
+  for (const part of recipe.parts) {
+    if (!part.auditedBy) continue;
+    const audit = byKey.get(part.auditedBy);
+    if (!audit?.audit || !audit.needs?.includes(part.key))
+      throw new Error(`Recipe ${recipe.name}: part "${part.key}" requires the audit "${part.auditedBy}".`);
+  }
   const finished = new Set<string>();
   const visiting = new Set<string>();
   const visit = (key: string) => {

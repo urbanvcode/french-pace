@@ -1092,3 +1092,88 @@ Both prompts carry the whole document, because a replacement must quote it. **So
 - **Old listening steps:** `legacyActivitySteps` no longer asks for a summary or notes in listening. Old `immersion` rows read back as listening but used their own steps, including "Racontez en trois phrases", so those changed too. Version `1.7.12+21`, one changelog bullet.
 - **Left as is, outside what was asked:** the same function still asks for writing on old reading ("Résumez le texte…"), vocabulary and grammar plans, and an old plan's `deliverable` and `steps` still reach the repair prompt inside the mission JSON. `missionForPrompt` only replaces the task.
 - **Checks on the follow-up code:** `npm test` twice, each 1,281 tests: 1,278 passed, 0 failed, 3 known TODOs. Typecheck 0 errors, `check:design` 0 violations. The build was not rerun. 4 deliberate breaks each failed the matching test. One first draft of the limit test had a timing fault (a waiter leaves the line up to 100 ms after the job fails), now fixed by waiting for it.
+
+## AI review part: Chunk 5.9 (2026-11-05)
+
+**In plain language.** Every question set now has to pass an AI review before it can ship. A reader answers each question itself, then compares with the key and reports faults from a closed list of seven, each with a question id and a quote. A second reader then has to confirm those faults, except the two kinds already measured by the first reader's own answer or by code. The engine repairs only the confirmed questions, re-reads only what changed, and removes a question it can't fix if enough remain. If the review can't run, the job fails and nothing is reported as reviewed. Nothing in the app uses this yet: the recipe stays off the allowlist. Version `1.7.12+22`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**The result, stated first.** On frozen code and sets not used for tuning: **catch rate met (39 of 42, 93%). Wrong blocks as measured: missed (4 of 20, 20%).** My reading is that all four flagged questions contain real faults I missed when cleaning the sets. That is my judgement and hasn't been independently checked, so it doesn't change the measured number. The target of under 10% is not shown to be met.
+
+**First held-back run, kept as it stood (code frozen at that point, run once):** 38 of 42 faults (90%, met). **3 of 20 clean sets wrongly blocked (15%, a miss).** Cause: two were my code check for stems that give the answer away, which counted bare numbers and phrases the stem quotes from the document (« L’énoncé de q2 donne la bonne réponse de q4 : "Le lundi 16 novembre à 15 heures." »). One was the AI calling an option's telegraphic style a French error (« Planter radis et salades le 6 avril »). I then fixed the code check, the French rule and the second reader's wording, so that batch was no longer held back. It became tuning data, and a new batch was written to measure the fix.
+
+**All measured runs**
+
+| Run | Used for tuning? | Faults caught | With the expected code | Clean sets blocked | Seeded sets with another question blocked |
+|---|---|---:|---:|---:|---:|
+| Tuning, first version (replies re-read after a report bug) | yes | 35/42 (83%) | 28/42 | 4/22 (18%) | 7 |
+| Tuning, frozen code | yes | 38/42 (90%) | 36/42 | 0/22 | 1 |
+| **First held back, older code** | **no** | **38/42 (90%)** | 37/42 | **3/20 (15%)** | 3 |
+| First held back, rerun on frozen code | yes, after the first run | 39/42 (93%) | 38/42 | 0/20 | 3 |
+| **Fresh, frozen code, first run** | **no** | **39/42 (93%)** | 39/42 | **4/20 (20%)** | 8 |
+| Fresh, frozen code, full repair path (same sets, second reading) | no | 40/42 (95%) | 38/42 | 2/20 (10%) | 3 |
+
+Caught per fault type, of 6 each:
+
+| Fault | First held back | Fresh, first run | Tuning, frozen |
+|---|---:|---:|---:|
+| Wrong key | 6 | 6 | 6 |
+| Second defensible answer | 4 | 6 | 5 |
+| No answer supported | 5 | 5 | 6 |
+| Explanation wrong | 5 | 6 | 6 |
+| Answer leaked | 6 | 5 | 3 |
+| French error | 6 | 5 | 6 |
+| Forbidden format | 6 | 6 | 6 |
+
+**How uncertain these are.** 95% ranges (Clopper-Pearson): 39/42 is 81–99%; 38/42 is 77–97%. 4/20 is 6–44%; 3/20 is 3–38%; 2/20 is 1–32%; 1/20 is 0–25%; 0/20 is 0–17%. So 20 clean sets can't separate "under 10%" from "over 10%": 1 of 20 and 4 of 20 overlap heavily. The same frozen code on the same 20 sets gave 4 and then 2, on mostly different questions, so one reading varies a lot. What the evidence supports: the catch rate is probably near or above 90%, with a low end around 80%. The wrong-block rate is not known to be under 10%. Telling them apart would take about 60 or more clean sets, read in full first.
+
+**The four questions in the fresh run.** Each was flagged by the first reader and confirmed by the second. My reading, for someone else to judge:
+1. `l-marathon` q4, leak: « Thomas dit qu’il va s’inscrire même s’il n’est pas encore à 12 kilomètres. Quelle idée exprime-t-il ? », key « Il accepte de s’inscrire sans avoir encore atteint la distance qu’il envisageait. » The stem says the answer.
+2. `r-covoiturage` q7, French: option « davantage d’horaires flexibles pourrait aider le covoiturage », explanation « plus d’horaires flexibles aiderait le service ». I think both verbs should be plural.
+3. `r-repair` q2, leak: « En octobre, 34 objets ont été apportés et 19 appareils ont été remis en état. Quelle conclusion respecte le mieux ces chiffres ? » It can be answered from the stem alone.
+4. `r-piscine` q1, explanation of a wrong option: « la réouverture est prévue avant leur mois », for competitions in March and a reopening on 1 March. Small, but false.
+
+The second reading blocked two others: `l-grand-mere` q5 (« en quatre exemplaires », too strict, I think) and `r-piscine` q5 (an explanation stating that 1 March isn't a Thursday, which the text doesn't say).
+
+**What was built**
+- `src/lib/quiz/review.ts`: the closed list, both prompts, strict reply schemas and the reader. `src/lib/generation/recipes/question-review.ts`: the part. `questionsRecipe` now includes it.
+- **Closed list:** `wrong_key`, `second_answer`, `no_support`, `bad_explanation`, `answer_leak`, `french_error`, `forbidden_format`. Anything else is a note.
+- **Solve first:** questions come first without the key, then the key and explanations. A reply must carry the reader's own answer to every question it was asked. An answer that differs from the key is a wrong key, with no finding needed. This never fired on a question without a planted fault, in any run.
+- **Code first, in `quiz/checks.ts` and `review.ts`:** hints for an explanation naming the wrong speaker, a wrong option close to a line, and a stem close to an answer. Blocking by code alone: a kind not allowed, a stem asking to write, type or record, and a stem repeating most of an answer.
+- **Severity:** a finding with no severity, or one off the list, makes the reply invalid. It isn't a pass, a note or a block: it is asked again through the engine's defect flow, and after the budget the job fails. A blocking finding with no quote, on an unknown question, or an answer that doesn't exist is treated the same. A quote found nowhere, or a leak the words don't back up, stays a note. The audit said a missing severity is a note; the brief said it gets no special meaning, and I followed the brief.
+- **Engine:** a third severity, `note`, recorded and shipped but never repaired. `auditedBy` on a part: a recipe with `questionsPart` and no review doesn't compile. `audited` reaches assemble, and the result says `reviewed`. An audit retrying after a bad reply still reads only what changed. A call's own `reasoning` now reaches telemetry. Reviews stay at `medium` on a retry, since the repair ladder's `low` shouldn't apply to a reader.
+- **Re-checks:** read 5.7's `changed`. Other questions appear as stems and answers only, and findings on them are ignored.
+
+**Added to the audit's design, and why.** The second reader wasn't in the audit. Without it, wrong blocks on the tuning sets ran 9–18% and landed on different sets each run. It costs one more call, only on flagged sets, and saves two wasted calls on each false block. It also loses some real catches: it sometimes rejects a real fault (`answer_leak-fresh-1`).
+
+**Not built.** The audit's "fix in the same reply". Replies would be much longer, its benefit is unproven, and repairs worked without it: all 62 full-path jobs completed. It would save about one call on flagged sets.
+
+**Reasoning.** On tuning sets: `low` 34/42 caught and 1/22 blocked, 8.6 s median. `medium` 37–41/42, 13.5 s. `high` 40/42 and 3/22, 18.5 s. It stays at `medium`: `low` loses catch, and `high` isn't better. These were before the second reader.
+
+**Cost, measured on the full path (fresh, 62 sets, real repairs and re-checks).**
+
+| Case | Sets | Calls per set | Seconds |
+|---|---:|---:|---:|
+| Not flagged | 20 | 1.05 | 13 average |
+| Flagged: review, second look, repair, re-check | 42 | about 4 (2.86 review, 1.1 repair) | 41 average, 87.5 most |
+
+In all, 187 calls for 62 sets, and no set lost a question or failed. If 30–50% of real sets are flagged, that is about 2–2.5 calls and 21–27 s per set, a little above the audit's estimate of 1.8 calls and 20–25 s. Prompts were about 15,000 characters against the audit's estimated 8,000–12,000, because real sets carry long explanations. Calls are named `recipe:<name>`, stage `review`, part `review`.
+
+**Unreadable JSON.** Across this chunk's reports, 1,695 replies, 1 unreadable. Review and document calls hold the reply to a strict schema through `--output-schema`, and had none. The one was a question repair with no schema: an unquoted array item (`"Deux.", Cinq.`). The engine handled it. I can't tell whether the earlier 2 of 24 had the same cause, as I don't have those replies. Strict schemas would likely help question writing too, but are harder there because question kinds differ: one for 6.x.
+
+**How the test set was made**
+- 62 sets written by Luna through the real questions prompt: 42 in the first batch (fixed seed: 22 tuning, 20 held back) and 20 fresh. 126 faults, 6 per type per batch, with one seed per fault type choosing the set and question. Saved in `tests/fixtures/review-seeded/`. Rerun with `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --review --run --split fresh`.
+- I read every set before it was reviewed and fixed or removed what I found: 14 questions and 3 documents in the first batch, 8 questions in the fresh one. So about 1 in 16 of Luna's first-draft questions had a fault I could see, which is useful in itself. I then read every fault and rewrote those where Luna planted none or the wrong one: 14 of 84, then 9 of 42.
+- Three tuning questions were changed after runs showed they were really faulty (`l-demenagement` q5, `l-radio-velo` q6, `l-conge` q3).
+
+**What flatters or limits these numbers**
+- My reading of the sets skipped most per-option explanations, for length. Three of the six questions flagged on the fresh sets were faulted there, so the sets were cleaner in stems and keys than in explanations.
+- The forbidden-format code check uses words my own fault brief gave the writer ("en une ou deux phrases"), so its 100% overstates real life. The stem-leak thresholds came from these same sets.
+- I read the held-back and fresh faults before their runs, to check them. No code changed after I read the fresh ones.
+- Luna wrote the faults and reviewed them; a different writer might be harder to catch. Each seeded set has one fault; real sets may have none or several.
+- Luna only, no other model or provider. Sorting questions weren't seeded or read live: they only have fake-provider tests.
+
+**Tests.** New `tests/question-review.test.ts` (34), fake provider. `tests/questions-stage.test.ts` and `tests/question-level-repair.test.ts`: their base recipe now leaves the review out (`auditedBy: undefined`), since they test the questions part. No assertion changed. No deliberate-break runs were done for this chunk.
+
+**Results on the frozen code.** `npm test` three times, each 1,315 tests: 1,312 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed and wasn't changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Whether the repaired questions are any good: I didn't read them. A person's read of shipped sets, which the plan asks for. Real activities (6.x). A real long wait or a limit error: none occurred in about 1,700 calls. Browser: nothing visual changed.

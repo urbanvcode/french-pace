@@ -14,7 +14,7 @@ import { evalListeningInput, evalReadingInput } from "../src/lib/generation/eval
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
-import { questionsRecipe, type QuestionsInput, type QuestionsResult } from "../src/lib/generation/recipes/questions";
+import { documentPart, questionsPart, questionsRecipe, type QuestionsInput, type QuestionsResult } from "../src/lib/generation/recipes/questions";
 import { checkChangedQuestionsFit } from "../src/lib/quiz/checks";
 import { documentText, questionRepairPrompt, questionsPrompt } from "../src/lib/quiz/question-prompt";
 import type { QuizItem } from "../src/lib/quiz/schema";
@@ -94,8 +94,11 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
   return { id, row };
 }
 const uniqueName = () => `repair-test-${Math.random().toString(36).slice(2)}`;
+// This file is about the questions part. The required review has its own tests (question-review.test.ts).
+const unreviewedParts: GenerationRecipe["parts"] = [documentPart(), { ...questionsPart(), auditedBy: undefined }];
 const withProvider = (provider: GenerationProvider, extra: Partial<GenerationRecipe> = {}): GenerationRecipe => ({
   ...questionsRecipe,
+  parts: unreviewedParts,
   name: uniqueName(),
   provider,
   ...extra,
@@ -301,7 +304,7 @@ test("an audit reruns on the changed question only, and what it said about other
   };
   // The repair call answers for q2 and says nothing on q5, so q5's note must survive.
   const { provider, calls, prompts } = fakeProvider((_, call) => JSON.stringify(call === 1 ? questions(input, 7) : [question(input, 2, "Autre")]));
-  const recipe = withProvider(provider, { parts: [...questionsRecipe.parts, audit as GenerationRecipe["parts"][number]] });
+  const recipe = withProvider(provider, { parts: [...unreviewedParts, audit as GenerationRecipe["parts"][number]] });
   const { id } = await runJob(t, recipe, input, "completed");
   assert.deepEqual(seen, [undefined, { questions: ["q2"] }]);
   assert.equal(calls.length, 2);
@@ -325,7 +328,7 @@ test("an audit's critical finding that survives the budget drops that question o
     },
   };
   const { provider, calls } = fakeProvider((_, call) => JSON.stringify(call === 1 ? questions(input, 8) : [question(input, 2)]));
-  const recipe = withProvider(provider, { parts: [...questionsRecipe.parts, audit as GenerationRecipe["parts"][number]] });
+  const recipe = withProvider(provider, { parts: [...unreviewedParts, audit as GenerationRecipe["parts"][number]] });
   const { id } = await runJob(t, recipe, input, "completed");
   assert.deepEqual(calls.map((call) => call.reasoning), [undefined, "low", "high"]);
   assert.equal(audits, 3, "first read and one per repair; not again for a removal");
@@ -335,7 +338,7 @@ test("an audit's critical finding that survives the budget drops that question o
   assert.deepEqual(result.defects.map((defect) => [defect.code, defect.path]), [["item_dropped", "q2"]]);
 
   const few = fakeProvider((_, call) => JSON.stringify(call === 1 ? questions(input, 6) : [question(input, 2)]));
-  const short = withProvider(few.provider, { parts: [...questionsRecipe.parts, audit as GenerationRecipe["parts"][number]] });
+  const short = withProvider(few.provider, { parts: [...unreviewedParts, audit as GenerationRecipe["parts"][number]] });
   const failed = await runJob(t, short, input, "failed");
   assert.match(failed.row.telemetryJson, /corrigé faux/u);
 });
@@ -353,7 +356,7 @@ test("a question whose replacements keep failing the checks is dropped during an
     },
   };
   const { provider, calls } = fakeProvider((_, call) => JSON.stringify(call === 1 ? questions(input, 8) : [broken(question(input, 2))]));
-  const recipe = withProvider(provider, { parts: [...questionsRecipe.parts, audit as GenerationRecipe["parts"][number]] });
+  const recipe = withProvider(provider, { parts: [...unreviewedParts, audit as GenerationRecipe["parts"][number]] });
   const { id } = await runJob(t, recipe, input, "completed");
   assert.deepEqual(calls.map((call) => call.reasoning), [undefined, "low", "high"]);
   assert.deepEqual(seen, [undefined], "nothing new to read, so the audit isn't paid for again");
@@ -383,7 +386,7 @@ test("a part built from the questions reads the set a removal left", async (t) =
         : [],
   };
   const { provider } = fakeProvider((_, call) => JSON.stringify(call === 1 ? questions(input, 8) : [question(input, 2)]));
-  const parts = [...questionsRecipe.parts, summary, audit] as GenerationRecipe["parts"];
+  const parts = [...unreviewedParts, summary, audit] as GenerationRecipe["parts"];
   const { id } = await runJob(t, withProvider(provider, { parts }), input, "completed");
   assert.equal(lengths.at(-1), 7);
   assert.equal(((await readGenerationResult(id))!.value as QuestionsResult).items.length, 7);

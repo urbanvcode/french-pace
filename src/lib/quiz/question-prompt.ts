@@ -40,7 +40,7 @@ export function documentText(document: QuestionDocument) {
     : document.turns.map((turn) => turn.text).join("\n");
 }
 
-function documentBlock(document: QuestionDocument) {
+export function documentBlock(document: QuestionDocument) {
   if (document.kind === "reading")
     return document.passages
       .map((passage, index) => `TEXTE ${index + 1} — ${passage.title}\n${passage.text}`)

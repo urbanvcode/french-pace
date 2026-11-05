@@ -1,5 +1,6 @@
-/** `critical` never ships. `soft` ships after one repair, or at the deadline. */
-export type DefectSeverity = "critical" | "soft";
+/** `critical` never ships. `soft` ships after one repair, or at the deadline. `note` is only
+ * recorded: it ships as it is and never starts a repair. */
+export type DefectSeverity = "critical" | "soft" | "note";
 
 export type Defect = {
   code: string;
