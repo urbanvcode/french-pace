@@ -167,7 +167,7 @@ test("word options use coloured action rows, animate from the word and keep smal
           height: bounds.height + 30,
         },
       });
-      await menu.getByRole("button", { name: "Dans cette phrase" }).click();
+      await menu.getByRole("button", { name: "Dans cette phrase", exact: true }).click();
       await expect(
         page.getByRole("region", { name: "Dans cette phrase", exact: true }),
       ).toContainText("Le lieu où acheter les billets.");

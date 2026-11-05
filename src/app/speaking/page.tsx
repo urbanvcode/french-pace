@@ -20,7 +20,6 @@ import Link from "next/link";
 import FreeFlowConversation from "@/components/speaking/FreeFlowConversation";
 import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
 import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
-import SpeechHardwareStatus from "@/components/speaking/SpeechHardwareStatus";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
 import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
@@ -232,7 +231,6 @@ export default async function SpeakingPage({
                 <strong>{avgWpm > 0 ? `${avgWpm} mots/min` : "—"}</strong>
               </div>
             </div>
-            <SpeechHardwareStatus />
           </div>
         </section>
       )}

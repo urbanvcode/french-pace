@@ -415,13 +415,13 @@ export default function FullAnalysisView({
 
       {/* Footer Actions */}
       <footer className="full-analysis-footer">
-        <span className="full-analysis-saved-status"><CheckCircle2 size={13} /> Analyse enregistrée sur cet appareil</span>
+        <span className="full-analysis-saved-status"><CheckCircle2 size={13} /> Analyse enregistrée</span>
         <details className="full-analysis-refresh-menu">
           <summary aria-label="Options de l'analyse" title="Options de l'analyse">
             <MoreHorizontal size={18} />
           </summary>
           <div className="full-analysis-refresh-popover">
-            <p>Régénérer remplacera l&apos;analyse enregistrée et utilisera des crédits IA.</p>
+            <p>Régénérer remplacera l&apos;analyse enregistrée.</p>
             <button type="button" className="button small" onClick={onRefresh}>
               <RefreshCw size={13} /> Régénérer l&apos;analyse
             </button>

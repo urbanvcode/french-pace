@@ -11,6 +11,52 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Kept the « Verre » setting when you change the theme or accent colour, and when you restore a backup.
 - Fixed unreadable white text on solid competence-coloured buttons and marks in dark mode.
 - The generation animation and the voice animation now stop on a still frame when « Réduire les animations » is on in Réglages, not only when the device asks for it.
+## 1.7.12+20 — 2026-11-05 · Development
+
+- Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
+- Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.
+- Listening, reading, grammar and vocabulary steps no longer show the day's written task (such as « Écrivez à l’agence… »); they show a click version of the mission instead, so a mission can't ask a click-only activity for a note or a summary.
+- Written deliverables, steps and guidance that the AI wrote for a click-only activity (note de synthèse, résumé, tableau, récit, « Rédigez cinq phrases »…) are replaced when the plan is prepared by a clear quiz-based result and steps.
+- The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
+- The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
+- Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
+
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.
+- Added Réglages › Diagnostic with the speech hardware status, the processor choice (GPU, automatique, CPU), the active transcription model, recent AI tasks with their technical details and original errors, and a list of recent request errors.
+- Removed the hardware card from the speaking home and the processor and transcription-model choices from the speaking audio menu; its title is now « Audio et voix » and it points to Réglages › Audio et voix for transcription.
+- Removed the « Détail technique » fold-out and the model line from the generations list; it shows a plain sentence only.
+- Shortened the full-analysis footer to « Analyse enregistrée » and dropped the credits sentence from the regenerate note.
+- Replaced the engine, GPU and CPU line of the listening preparation with « Voix en préparation ».
+- Renamed ElevenLabs to « voix premium » in the news audio studio, the activity audio studio and the speaking activity, and « Local · VoiceDesign » to « Local · Voix décrites ».
+- Replaced « Écouter avec Chatterbox TTS » with « Écouter le modèle » and « Erreur serveur (n) » with a plain sentence in the guided speaking lesson.
+- Removed the word « JSON » from pasted-answer prompts in Actualités, Daily French words and the text analysis.
+- Replaced « enregistrement serveur » with « enregistrement » in the local-copy notice of scheduled activities.
+- Fixed a vocabulary series failing again and again on a required plural such as « les charges » when the saved card is « la charge ».
+- Free conversation now uses the AI connection you chose and, if it fails, shows a clear error instead of an invented reply and score. With no connection chosen it asks you to pick one.
+- Fixed grammar activities reporting that the AI took too long when they had only been waiting their turn; the time limits now start when the AI call starts.
+- Retrying a background request in the generations bar no longer pays for a new AI answer nobody reads; it finishes from the saved answer or says it can't be retried alone.
+- « Tout arrêter » now also stops background preparation of upcoming activities from starting the next one.
+- Fixed the mini tutor running translations and example questions at medium reasoning instead of low.
+- An editorial review rejection that doesn't say how serious it is no longer blocks an activity as critical; only a stated critical defect does.
+- Kept earlier errors when retrying a request in the generations bar, and what a request was before it was cleared.
+- Fixed more saves on Windows (listening audio, news audio and images, voice versions, Audio Lab anchors, saved keys) that could fail while a page was reading the same file.
+- Raised Codex's simultaneous AI calls from 2 to 4, with automatic backoff when a call stalls.
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Typing suggestions no longer offer a saved or built-in phrase just because its letters match: a phrase that starts at the word you are typing must now fit the sentence. After « Tu m'as demand… » only « demandé » appears, not « demander au pharmacien » or « demandée ».
+- After avoir the participle stays masculine singular (« demandé »); it agrees only when an object comes before it (« je les ai vus », « les lettres que j'ai écrites »). After être it agrees with the subject, including named people and noun phrases (« Elle est allée », « Ils sont allés », « Mes sœurs sont allées »), and « je » or « tu » get both genders.
+- A finished word that fits the sentence is left alone: no « prise » after « j'ai pris », no « île » after « il », no « pour commencer » after « désolé pour ».
+- Pronouns after a preposition are read as objects (« pour vous dem… », « de vous déran… »), so the suggestion is an infinitive, not a conjugated form.
+- Infinitives are recognised after many more verbs and phrases (voudrais, pourrais, il vient de, être en train de, content de) and subjunctives after more triggers (heureux que, il est important que, craignent que).
+- Verb tense follows the sentence: demain asks for the present or future, hier and « quand j'étais » for the imparfait, and « si + imparfait » for the conditionnel. Verb forms for the wrong person or number are dropped, not just ranked low.
+- Adjectives agree with the noun before them (« des plats traditionnels », « mes salutations distinguées »), and a noun is expected after « de nombreuses », « beaucoup de » or a determiner.
+- Typos and missing accents recover better: words one slip away are searched across the whole dictionary, and « soeur » or « coeur » are understood as « sœur » and « cœur ».
+- Rare dictionary forms (passé simple, obscure words) no longer fill the list when a common word fits, and 1,500 more everyday words are ranked as common.
+- Numbers, determiners, pronouns and conjunctions can now be completed (« trois », « plusieurs »).
+- « Être d'accord » now completes « accord » after « d'… ».
+- Suggestions are slightly faster: a typical request takes about 2 ms and the slowest few percent under 15 ms.
 
 ## 1.7.12+9 — 2026-11-05 · Development
 

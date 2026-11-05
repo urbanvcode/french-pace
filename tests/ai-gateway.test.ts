@@ -82,6 +82,8 @@ beforeEach(async () => {
   reply = (request) => request.prompt;
   process.env.FRENCHPREP_BLOCK_AI = "0";
   process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS = String(COOLDOWN_MS);
+  // These tests are about sharing a limit of 2; the default is now 4 (chunk 5.6).
+  process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS = "2";
   resetCallLimits();
   stopListening = onGenerationCall((record) => records.push(record));
   adapter.complete = async (request) => {
@@ -102,6 +104,7 @@ afterEach(async () => {
   workers = [];
   adapter.complete = originalComplete;
   delete process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS;
+  delete process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS;
   if (savedBlock === undefined) delete process.env.FRENCHPREP_BLOCK_AI;
   else process.env.FRENCHPREP_BLOCK_AI = savedBlock;
   await changeAIQueue("delete");

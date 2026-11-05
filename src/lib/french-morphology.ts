@@ -1,4 +1,5 @@
 import { COMMON_WRITING_WORDS } from "./writing/suggestion-phrases";
+import { nearFoldedPrefix } from "./writing/typo-match";
 type LefffAnalysis = { type: string; lemma: string; mode: string };
 type LefffApi = {
   getLefffMlex: () => Record<string, LefffAnalysis[]>;
@@ -956,7 +957,11 @@ function replaceVerifiedSimpleTenses(
 export async function analyzeFrenchForm(form: string) {
   const api = await loadLefff();
   const normalized = key(form);
-  const analyses = api.infos(normalized) || [];
+  // Learners type "soeur" and "coeur" for "sœur" and "cœur": the dictionary lists the ligature spelling both ways.
+  const analyses =
+    api.infos(normalized) ||
+    api.infos(normalized.replace(/œ/g, "oe").replace(/æ/g, "ae")) ||
+    [];
   return analyses.flatMap((analysis) => {
     const partOfSpeech = partOfSpeechMap[analysis.type];
     return partOfSpeech
@@ -1058,25 +1063,125 @@ export function frenchFormLabel(
 
 // Build a sorted prefix index once, while retaining LEFFF's existing shared load.
 let writingIndex: Promise<Array<{ key: string; form: string }>> | undefined;
-export async function frenchWritingCandidates(prefix: string) {
-  const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
-  const query = fold(prefix);
-  if (query.length < 2) return [];
+const foldWord = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("fr")
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae");
+async function loadWritingIndex() {
   const api = await loadLefff();
-  writingIndex ??= Promise.resolve(Object.keys(api.getLefffMlex())
-    .filter(form => /^[\p{L}\p{M}-]+$/u.test(form) && form.length < 45)
-    .map(form => ({ key: fold(form), form }))
-    .sort((a,b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const index = await writingIndex;
-  let low = 0, high = index.length;
-  while (low < high) { const middle = (low + high) >>> 1; if (index[middle].key < query) low = middle + 1; else high = middle; }
-  const candidates: Array<{ key: string; form: string }> = [];
-  for (let i = low; i < index.length && index[i].key.startsWith(query); i++) candidates.push(index[i]);
-  candidates.sort((a,b) => Number(COMMON_WRITING_WORDS.has(b.key)) - Number(COMMON_WRITING_WORDS.has(a.key)) || a.form.length-b.form.length || a.form.localeCompare(b.form,"fr"));
+  writingIndex ??= Promise.resolve(
+    Object.keys(api.getLefffMlex())
+      .filter((form) => /^[\p{L}\p{M}-]+$/u.test(form) && form.length < 45)
+      .map((form) => ({ key: foldWord(form), form }))
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+  );
+  return { api, index: await writingIndex };
+}
+function lowerBound(index: Array<{ key: string }>, query: string) {
+  let low = 0,
+    high = index.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (index[middle].key < query) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+/** A word is common when it, or the headword it inflects, is in the core vocabulary. */
+function isCommonForm(api: LefffApi, form: string, key: string) {
+  if (COMMON_WRITING_WORDS.has(key)) return true;
+  return (api.infos(form) || []).some((analysis) =>
+    COMMON_WRITING_WORDS.has(foldWord(analysis.lemma)),
+  );
+}
+/** Word classes outside the inflection tables that the writer may still want completed. */
+const writingExtraTypes: Record<string, string> = {
+  det: "déterminant",
+  pro: "pronom",
+  coo: "conjonction",
+  csu: "conjonction",
+  prel: "pronom",
+  pri: "pronom",
+  pres: "interjection",
+};
+function describeCandidates(
+  api: LefffApi,
+  candidates: Array<{ key: string; form: string }>,
+  limit: number,
+) {
+  // Cheap order first (listed word, then short), then the headword check on the front of that order only.
+  const front = candidates
+    .map((candidate) => ({
+      ...candidate,
+      common: COMMON_WRITING_WORDS.has(candidate.key),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.common) - Number(a.common) ||
+        a.form.length - b.form.length ||
+        (a.form < b.form ? -1 : a.form > b.form ? 1 : 0),
+    )
+    .slice(0, 3000);
+  for (const candidate of front)
+    if (!candidate.common) candidate.common = isCommonForm(api, candidate.form, candidate.key);
+  const byRank = (
+    a: { common: boolean; form: string },
+    b: { common: boolean; form: string },
+  ) =>
+    Number(b.common) - Number(a.common) ||
+    a.form.length - b.form.length ||
+    (a.form < b.form ? -1 : a.form > b.form ? 1 : 0);
+  front.sort(byRank);
+  // Rare forms only matter when no common word fits, so a few are enough.
+  const common = front.filter((candidate) => candidate.common);
+  const ranked = [
+    ...common.slice(0, limit),
+    ...front.filter((candidate) => !candidate.common).slice(0, common.length >= 40 ? 100 : 400),
+  ];
   const matches = [];
-  for (const { form } of candidates.slice(0,800)) {
-    const analyses = (api.infos(form) || []).filter(analysis => analysis.type !== "np" && partOfSpeechMap[analysis.type]);
-    if (analyses.length) matches.push({ form, analyses: analyses.map(analysis => ({ part: partOfSpeechMap[analysis.type], lemma: analysis.lemma, features: featuresFor(api, analysis.mode) })) });
+  for (const { form } of ranked) {
+    const analyses = (api.infos(form) || []).filter(
+      (analysis) =>
+        analysis.type !== "np" &&
+        (partOfSpeechMap[analysis.type] || writingExtraTypes[analysis.type]),
+    );
+    if (analyses.length)
+      matches.push({
+        form,
+        analyses: analyses.map((analysis) => ({
+          part: partOfSpeechMap[analysis.type] || writingExtraTypes[analysis.type],
+          lemma: analysis.lemma,
+          features: featuresFor(api, analysis.mode),
+        })),
+      });
   }
   return matches;
+}
+export async function frenchWritingCandidates(prefix: string) {
+  const query = foldWord(prefix);
+  if (query.length < 2) return [];
+  const { api, index } = await loadWritingIndex();
+  const candidates: Array<{ key: string; form: string }> = [];
+  for (
+    let i = lowerBound(index, query);
+    i < index.length && index[i].key.startsWith(query);
+    i++
+  )
+    candidates.push(index[i]);
+  return describeCandidates(api, candidates, query.length < 3 ? 900 : 1800);
+}
+/** Words one slip away from the typed start: used when the typed letters match nothing common. */
+export async function frenchTypoCandidates(prefix: string) {
+  const query = foldWord(prefix);
+  if (query.length < 4) return [];
+  const { api, index } = await loadWritingIndex();
+  const start = lowerBound(index, query.slice(0, 2));
+  const candidates: Array<{ key: string; form: string }> = [];
+  for (let i = start; i < index.length && index[i].key.startsWith(query.slice(0, 2)); i++)
+    if (index[i].key.length >= query.length - 1 && nearFoldedPrefix(query, index[i].key))
+      candidates.push(index[i]);
+  return describeCandidates(api, candidates, 200);
 }

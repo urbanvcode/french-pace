@@ -14,6 +14,7 @@ import { useSettingsLanguage } from "@/components/settings/useSettingsLanguage";
 import AppearanceSettings from "@/components/settings/AppearanceSettings";
 import LearningPreferences from "@/components/settings/LearningPreferences";
 import ExperimentalSettings from "@/components/settings/ExperimentalSettings";
+import DiagnosticSettings from "@/components/settings/DiagnosticSettings";
 import {
   BookOpen,
   Brain,
@@ -22,6 +23,7 @@ import {
   Palette,
   Volume2,
   FlaskConical,
+  Stethoscope,
 } from "lucide-react";
 
 export type SettingsTab =
@@ -31,7 +33,8 @@ export type SettingsTab =
   | "audio"
   | "data"
   | "guides"
-  | "experimental";
+  | "experimental"
+  | "diagnostic";
 interface ProviderStatusItem {
   id: string;
   configured: boolean;
@@ -97,6 +100,13 @@ const tabs: {
     fr: "Expérimental",
     en: "Experimental",
     aliases: ["experiments", "labs", "shortcuts"],
+  },
+  {
+    id: "diagnostic",
+    icon: Stethoscope,
+    fr: "Diagnostic",
+    en: "Diagnostic",
+    aliases: ["diagnostic", "diagnostics", "hardware", "errors"],
   },
 ];
 
@@ -168,6 +178,7 @@ export default function SettingsTabsView({
       {activeTab === "appearance" && <AppearanceSettings />}
       {activeTab === "learning" && <LearningPreferences />}
       {activeTab === "experimental" && <ExperimentalSettings />}
+      {activeTab === "diagnostic" && <DiagnosticSettings />}
       {activeTab === "ai" && (
         <div className="stack settings-content">
           <section className="panel settings-intro">

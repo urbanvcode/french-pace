@@ -1,3 +1,4 @@
+import { CORE_LEXICON } from "./suggestion-lexicon";
 /** Hand-curated constructions, not generated continuations. Register controls ranking. */
 export type WritingPhrase = {
   text: string;
@@ -383,8 +384,13 @@ const commonWords = [
   ),
   ...(everydayWords.match(/[\p{L}\p{M}-]+/gu) || []),
 ];
-export const COMMON_WRITING_WORDS = new Set(
+/** The words of the curated phrases and everyday list: the most frequent, so they win ties. */
+export const PRIORITY_WRITING_WORDS = new Set(
   commonWords.map((word) =>
     word.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr"),
   ),
 );
+export const COMMON_WRITING_WORDS = new Set([
+  ...PRIORITY_WRITING_WORDS,
+  ...CORE_LEXICON,
+]);

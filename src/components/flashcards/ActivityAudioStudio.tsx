@@ -46,7 +46,7 @@ import s from "./ActivityAudioStudio.module.css";
 const engines = [
   {
     id: "elevenlabs",
-    name: "ElevenLabs",
+    name: "Voix premium",
     detail: "Dialogue expressif · crédits",
     icon: Cloud,
     paid: true,
@@ -54,21 +54,21 @@ const engines = [
   {
     id: "local-natural",
     name: "Local · Naturel",
-    detail: "Expressif réglé · sans crédit API",
+    detail: "Expressif réglé · sans crédit",
     icon: Cpu,
     paid: false,
   },
   {
     id: "local-design",
-    name: "Local · VoiceDesign",
-    detail: "Identités décrites · sans crédit API",
+    name: "Local · Voix décrites",
+    detail: "Identités décrites · sans crédit",
     icon: Cpu,
     paid: false,
   },
   {
     id: "standard",
     name: "Français standard",
-    detail: "Voix Edge · sans crédit ElevenLabs",
+    detail: "Voix du système · sans crédit",
     icon: Headphones,
     paid: false,
   },
@@ -511,7 +511,7 @@ export default function ActivityAudioStudio({
                 <Settings2 size={17} />
               </span>
               <span className={s.menuText}>
-                Voix et moteur audio
+                Voix et audio
                 <small>
                   {engine.name} · {engine.paid ? "crédits" : "gratuit"}
                 </small>
@@ -576,7 +576,7 @@ export default function ActivityAudioStudio({
           role="region"
           aria-label="Réglages audio et voix"
         >
-          {panelHead("Voix et moteur audio", () => {
+          {panelHead("Voix et audio", () => {
             setSettingsOpen(false);
             setMenuOpen(true);
           })}
@@ -618,7 +618,7 @@ export default function ActivityAudioStudio({
           </div>
           {provider === "elevenlabs" ? (
             <>
-              <h4 className={s.sectionLabel}>Compte ElevenLabs</h4>
+              <h4 className={s.sectionLabel}>Compte de voix premium</h4>
               <div className={s.balance}>
                 <span className={s.balanceIcon}>
                   <Wallet size={16} />
@@ -634,9 +634,9 @@ export default function ActivityAudioStudio({
                 ) : (
                   <span className={s.balanceText}>
                     <a href="/settings/audio-lab">
-                      Connecter ElevenLabs dans les réglages audio
+                      Connecter la voix premium dans les réglages audio
                     </a>
-                    <small>Les autres moteurs restent disponibles</small>
+                    <small>Les autres voix restent disponibles</small>
                   </span>
                 )}
                 <ControlButton
@@ -713,8 +713,8 @@ export default function ActivityAudioStudio({
             </>
           ) : (
             <p className={s.freeNote}>
-              <Check size={14} /> Ce moteur ne consomme aucun crédit
-              ElevenLabs. Les voix sont choisies automatiquement.
+              <Check size={14} /> Cette voix ne consomme aucun crédit
+              premium. Les voix sont choisies automatiquement.
             </p>
           )}
         </div>
@@ -849,8 +849,8 @@ export default function ActivityAudioStudio({
                   </div>
                   <small>
                     {quote.provider === "elevenlabs"
-                      ? "ElevenLabs · facturation au lancement"
-                      : `Sans crédit ElevenLabs · ${quote.total} ${quote.total === 1 ? "passage" : "passages"}`}
+                      ? "Voix premium · facturation au lancement"
+                      : `Sans crédit premium · ${quote.total} ${quote.total === 1 ? "passage" : "passages"}`}
                   </small>
                   {quote.provider === "elevenlabs" && (
                     <div className={s.creditBalance}>
@@ -1037,7 +1037,7 @@ export default function ActivityAudioStudio({
                   </p>
                 )}
                 {section.items.map((version, index) => {
-                  const label = `${version.provider === "elevenlabs" ? "ElevenLabs" : version.provider === "legacy" ? "Audio existant" : version.provider === "standard" ? "Français standard" : "Local"} · ${section.kind === "audio" ? "audio" : section.kind === "draft" ? "préparation" : "génération"} ${index + 1}`;
+                  const label = `${version.provider === "elevenlabs" ? "Voix premium" : version.provider === "legacy" ? "Audio existant" : version.provider === "standard" ? "Français standard" : "Local"} · ${section.kind === "audio" ? "audio" : section.kind === "draft" ? "préparation" : "génération"} ${index + 1}`;
                   const date = version.createdAt
                     ? new Date(version.createdAt).toLocaleString("fr-FR", {
                         day: "numeric",
@@ -1103,7 +1103,7 @@ export default function ActivityAudioStudio({
                               <strong>Interprétation {index + 1}</strong>
                               <small>
                                 {version.provider === "elevenlabs"
-                                  ? "ElevenLabs"
+                                  ? "Voix premium"
                                   : "Voix locales"}{" "}
                                 · {date}
                               </small>
@@ -1129,7 +1129,7 @@ export default function ActivityAudioStudio({
                                     <span>crédits</span>
                                   </>
                                 ) : (
-                                  "Sans crédit API"
+                                  "Sans crédit"
                                 )}
                               </strong>
                             </div>

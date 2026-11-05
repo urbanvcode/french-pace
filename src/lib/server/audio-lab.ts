@@ -1,12 +1,10 @@
+import { writeFileAtomic } from "./atomic-file";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
-  mkdir,
   readFile,
   readdir,
-  rename,
   unlink,
-  writeFile,
 } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -69,29 +67,7 @@ const state = (globalLab.audioLabState ??= {
 });
 const admissions = new Map<string, Promise<LabRun>>();
 const key = (id: string, directory: string) => `${directory}:${id}`;
-/** Windows refuses to replace a file while anything has it open, such as a page poll
- * reading this run. Those reads are short, so the save waits for them to finish. */
-async function replaceFile(temporary: string, file: string) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await rename(temporary, file);
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code ?? "";
-      if (attempt >= 20 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
-      await new Promise((resolve) => setTimeout(resolve, attempt * 10));
-    }
-  }
-}
-async function atomic(file: string, content: string | Buffer) {
-  await mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, content);
-    await replaceFile(temporary, file);
-  } finally {
-    await unlink(temporary).catch(() => {});
-  }
-}
+const atomic = writeFileAtomic;
 const runPath = (directory: string, id: string) =>
   path.join(directory, "runs", `${uuid.parse(id)}.json`);
 async function save(run: LabRun, directory: string) {
