@@ -87,3 +87,9 @@ This is the check the cap of 6 waits for: real-length calls, 4 at once, through 
 **How sure:** this shows no stall or limit at 4 at real reply length (about 18 s calls) in a 2.5-minute window. It does not cover the 35–60 s generations or 250 s analyses mentioned above, a longer window, or other load on the account at the same time. The run was alone on my side; I could not see other sessions' calls. Whether to raise the cap to 6 is the manager's decision from these numbers; the cap was not changed.
 
 **A scripting slip, in the open:** the first two runs of this script (24 calls each, same result: no errors, no stalls) matched telemetry records to calls by prompt length, which was the same for all four calls, so their per-call times repeated within a round. I fixed it (each prompt has its own length) and discarded those two runs' data. The table above is from the corrected third run. Total real calls made: 72.
+
+## Decision: Codex cap raised to 6 (2026-11-05)
+
+The user's rule was to go from 4 to 6 once a real-length test at 4 showed no stalls. The run above showed none, so `maxParallelCalls` for Codex is now **6** (`src/lib/generation/config/defaults.ts`). Gemini CLI stays at 2, and the stall backoff and limit-error cooldown are unchanged (a stall takes one off, a limit error halves, and the limit comes back gradually).
+
+**Limits of the evidence:** the real-length run was 24 calls at 4 at once over about 2.5 minutes, with calls of about 18 s. It did not cover 35–60 s generations or 250 s analyses, a longer window, or 5 and 6 at once at that reply length (the earlier raw-CLI pass did try 5 and 6 once each with no stall). The backoff is the safeguard if 6 stalls in real use. The overall queue setting (`maxConcurrent`, default 3, 5 in the copy used for the test) still caps how many jobs run, so 6 Codex calls at once only happens when that setting allows it.

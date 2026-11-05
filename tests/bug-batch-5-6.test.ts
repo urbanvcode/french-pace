@@ -337,10 +337,10 @@ test("a stated critical rejection still blocks", async () => {
   assert.equal(error.critical, true);
 });
 
-// ---- Part 3: Codex cap 4 and stall backoff -----------------------------------------
+// ---- Part 3: Codex cap (4 in 5.6, 6 since the Luna gateway test) and stall backoff -----------------------------------------
 
-test("Codex runs 4 calls at once by default, Gemini CLI still 2", () => {
-  assert.equal(callLimit("codex-cli"), 4);
+test("Codex runs 6 calls at once by default, Gemini CLI still 2", () => {
+  assert.equal(callLimit("codex-cli"), 6);
   assert.equal(callLimit("gemini-cli"), 2);
 });
 
@@ -358,29 +358,29 @@ test("a stalled call lowers the limit by one, and it comes back gradually after 
   process.env.FRENCHPREP_STALL_MIN_MS = "250";
   process.env.FRENCHPREP_STALL_RECOVERY_MS = "700";
   for (let index = 0; index < 6; index++) await timedCall(5);
-  assert.equal(callLimit("codex-cli"), 4, "ordinary calls change nothing");
+  assert.equal(callLimit("codex-cli"), 6, "ordinary calls change nothing");
 
   await timedCall(450);
-  assert.equal(callLimit("codex-cli"), 3, "first stall");
+  assert.equal(callLimit("codex-cli"), 5, "first stall");
   await timedCall(450);
-  assert.equal(callLimit("codex-cli"), 2, "second stall");
+  assert.equal(callLimit("codex-cli"), 4, "second stall");
 
   // Successes inside the quiet period don't add calls back.
   await timedCall(5);
   await timedCall(5);
-  assert.equal(callLimit("codex-cli"), 2);
+  assert.equal(callLimit("codex-cli"), 4);
 
   await sleep(700);
   await timedCall(5);
-  assert.equal(callLimit("codex-cli"), 3, "one call back per success");
+  assert.equal(callLimit("codex-cli"), 5, "one call back per success");
   await timedCall(5);
-  assert.equal(callLimit("codex-cli"), 4, "fully back");
+  assert.equal(callLimit("codex-cli"), 6, "fully back");
 });
 
 test("a slow call is not a stall before there is a recent median to compare with", async () => {
   process.env.FRENCHPREP_STALL_MIN_MS = "100";
   await timedCall(300);
-  assert.equal(callLimit("codex-cli"), 4);
+  assert.equal(callLimit("codex-cli"), 6);
 });
 
 test("the limit never drops below one", async () => {

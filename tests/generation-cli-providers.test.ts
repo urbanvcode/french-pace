@@ -392,12 +392,12 @@ for (const [id, provider] of [["codex-cli", codex], ["gemini-cli", gemini]] as c
   });
 }
 
-test("call limits: Codex starts at 4, Gemini CLI at 2, and API providers have no limit of their own", () => {
-  assert.equal(callLimit("codex-cli"), 4);
+test("call limits: Codex starts at 6, Gemini CLI at 2, and API providers have no limit of their own", () => {
+  assert.equal(callLimit("codex-cli"), 6);
   assert.equal(callLimit("gemini-cli"), 2);
   assert.equal(callLimit("gemini"), Infinity);
   assert.equal(callLimit("anything-else"), Infinity);
-  for (let index = 0; index < 3; index++) acquireCall("codex-cli");
+  for (let index = 0; index < 5; index++) acquireCall("codex-cli");
   assert.equal(hasCallRoom("codex-cli"), true);
   acquireCall("codex-cli");
   assert.equal(hasCallRoom("codex-cli"), false);
@@ -445,8 +445,8 @@ test("call limits: repeated limit errors go down to one call, never zero", async
   releaseCall("codex-cli");
   assert.equal(hasCallRoom("codex-cli"), true);
   reportCallSuccess("codex-cli");
-  // Back to the full default of 4.
-  assert.equal(callLimit("codex-cli"), 4);
+  // Back to the full default of 6.
+  assert.equal(callLimit("codex-cli"), 6);
 });
 
 test("call limits: a provider's retry-after can lengthen the pause", () => {
