@@ -36,6 +36,7 @@ async function queuedPOST(request: Request) {
         parseJson(
           body.response ??
             (await generate(body.provider, prompt, {
+              feature: "word-examples",
               task: "simple-examples",
             })),
         ),

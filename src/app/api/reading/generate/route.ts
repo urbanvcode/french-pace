@@ -40,13 +40,13 @@ async function queuedPOST(request: Request) {
     if (body.provider === "manual" && !body.response)
       return Response.json({ prompt });
     const rawResponse =
-      body.response ?? (await generate(body.provider, prompt));
+      body.response ?? (await generate(body.provider, prompt, { feature: "lesson-creator-reading" }));
     let candidate = normalizeReading(parseJson(rawResponse));
     let parsed = generatedReadingSchema.safeParse(candidate);
     if (!parsed.success && body.provider !== "manual") {
       const repairPrompt = `Répare ce JSON de compréhension écrite. Conserve le passage mot pour mot. Retourne uniquement le JSON complet conforme au schéma. Chaque question doit avoir optionA, optionB, optionC et optionD; targetSkill doit être exactement main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence ou claim_evidence; distractorNotes doit contenir A, B, C et D comme chaînes. Erreurs détectées : ${JSON.stringify(parsed.error.issues)}\nSchéma : ${JSON.stringify(z.toJSONSchema(generatedReadingSchema))}\nJSON à réparer : ${JSON.stringify(candidate)}`;
       candidate = normalizeReading(
-        parseJson(await generate(body.provider, repairPrompt)),
+        parseJson(await generate(body.provider, repairPrompt, { feature: "lesson-creator-reading" })),
       );
       parsed = generatedReadingSchema.safeParse(candidate);
     }
@@ -65,7 +65,7 @@ async function queuedPOST(request: Request) {
       const expansionPrompt = `Le texte suivant est trop court. Recrée le JSON complet avec un passage de ${requestedMinimum} mots minimum, en plusieurs paragraphes, puis reconstruis l’analyse et les cinq questions à partir de ce nouveau passage. Respecte exactement le schéma et ne renvoie que le JSON. Schéma : ${JSON.stringify(z.toJSONSchema(generatedReadingSchema))}\nJSON trop court : ${JSON.stringify(result)}`;
       result = generatedReadingSchema.parse(
         normalizeReading(
-          parseJson(await generate(body.provider, expansionPrompt)),
+          parseJson(await generate(body.provider, expansionPrompt, { feature: "lesson-creator-reading" })),
         ),
       );
     }

@@ -72,7 +72,7 @@ async function handler(req: Request) {
     const examples = await generateStudioExamples(
       snapshot.lesson,
       snapshot.examples,
-      (p) => generate(body.provider, p, { task: "grammar-analysis" }),
+      (p) => generate(body.provider, p, { feature: "studio-examples", task: "grammar-analysis" }),
     );
     if (
       !(await db.grammarLabLesson.findUnique({

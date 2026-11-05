@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { callAI } from "@/lib/ai/gateway";
 import type { CodexReasoning, GenerationProviderId } from "../config";
 import { ProviderIncompleteError, ProviderTruncatedError } from "../providers/errors";
 import type { CompletionRequest } from "../providers/types";
@@ -82,9 +83,32 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
           repair,
           complete: (request) => {
             const { signal: _signal, onActivity: _activity, ...identity } = request;
-            return call(
-              { provider: recipe.provider?.id ?? job.provider, stage: node.stage, reasoning, ...identity },
-              () => complete(node, request, reasoning, stop),
+            const providerId = recipe.provider?.id ?? job.provider;
+            return callAI(
+              {
+                feature: `recipe:${recipe.name}`,
+                provider: providerId,
+                job: job.jobId,
+                stage: request.stage ?? node.stage,
+                part: rowKey,
+                task: request.task,
+                ...(reasoning ? { reasoning } : {}),
+                promptChars: request.prompt.length,
+              },
+              (pass) =>
+                call(
+                  { provider: providerId, stage: node.stage, reasoning, ...identity },
+                  async () => {
+                    const result = await complete(node, request, reasoning, stop);
+                    pass.identify({ model: result.model });
+                    return result;
+                  },
+                  (work) =>
+                    pass.turn(
+                      { signal: stop, background: job.background, beforeTry: () => job.checkControls() },
+                      work,
+                    ),
+                ),
             );
           },
         });

@@ -182,7 +182,7 @@ ${writingTaskActivityContext(activity)}`
         const result = await generateValidatedJson(
           generationPrompt,
           (nextPrompt) =>
-            generate(body.provider, nextPrompt, { task: "writing-assistance" }),
+            generate(body.provider, nextPrompt, { feature: "writing-help", task: "writing-assistance" }),
           (value) => {
             if (!value || typeof value !== "object" || Array.isArray(value))
               throw new Error("L’aide doit être un objet JSON complet.");

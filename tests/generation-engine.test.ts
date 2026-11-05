@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import {
@@ -11,10 +11,14 @@ import {
   type RecipePart,
 } from "../src/lib/generation/engine";
 import { resolveGenerationConfig } from "../src/lib/generation/config";
+import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import { ProviderTruncatedError } from "../src/lib/generation/providers/errors";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
+
+// A fake limit error slows real calls for 30 s, which must not reach the next test.
+beforeEach(() => resetCallLimits());
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitFor(label: string, check: () => Promise<unknown> | unknown, ms = 15_000) {

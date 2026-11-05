@@ -2,7 +2,8 @@ import { queuedGeneration } from "./request-queue";
 import { codexModelFor } from "./local-cli";
 import { codexReasoningFor, type GenerationTask } from "./generation-policy";
 import { GENERATION_PROVIDERS } from "../generation/providers";
-import { measureGenerationCall } from "./telemetry";
+import { AIFeatureRequiredError, callAI } from "./gateway";
+import type { AIFeature } from "./features";
 import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
 // Preserve old validated imports and saved records; availability and the UI
 // expose only automatic connections.
@@ -13,7 +14,7 @@ export function providerStatus() {
   return AUTOMATIC_PROVIDERS.map((id) => GENERATION_PROVIDERS[id].status());
 }
 
-type GenerateOptions = {
+type GenerationOptions = {
   json?: boolean;
   image?: { mimeType: string; data: string };
   audio?: { mimeType: string; data: string }[];
@@ -21,11 +22,12 @@ type GenerateOptions = {
   task?: GenerationTask;
   signal?: AbortSignal;
 };
+export type GenerateOptions = GenerationOptions & { feature: AIFeature };
 
 async function executeGeneration(
   provider: Provider,
   prompt: string,
-  { json = true, image, audio, files, task, signal }: GenerateOptions,
+  { json = true, image, audio, files, task, signal }: GenerationOptions,
 ) {
   if (provider === "manual")
     throw new Error(
@@ -58,14 +60,19 @@ function assertAIAllowed() {
 export async function generate(
   provider: Provider,
   prompt: string,
-  options: GenerateOptions = { json: true },
+  options: GenerateOptions,
 ): Promise<string> {
-  if (provider === "manual")
-    return executeGeneration(provider, prompt, options);
+  const { signal, feature, ...request } = options ?? {};
+  if (!feature) throw new AIFeatureRequiredError();
+  if (provider === "manual") return executeGeneration(provider, prompt, request);
   assertAIAllowed();
-  const { signal, ...storedOptions } = options;
-  return measureGenerationCall(
+  // The queue hashes these to find saved replies, so naming a call must not change them.
+  // A call with no options used to mean `{ json: true }`.
+  const storedOptions =
+    Object.keys(request).length || signal ? request : { json: true };
+  return callAI(
     {
+      feature,
       provider,
       // API providers can fall back to another model; this is the configured one.
       model:
@@ -74,21 +81,25 @@ export async function generate(
           : provider === "gemini-cli"
             ? null
             : GENERATION_PROVIDERS[provider].status().model || null,
-      task: options.task ?? "general",
+      task: options.task,
       reasoning:
         provider === "codex-cli" ? codexReasoningFor(options.task) : null,
       promptChars: prompt.length,
     },
-    (markStarted) =>
-      queuedGeneration(provider, prompt, storedOptions, (queueSignal) => {
-        markStarted();
-        return executeGeneration(provider, prompt, {
-          ...options,
-          signal:
-            signal && queueSignal
-              ? AbortSignal.any([signal, queueSignal])
-              : queueSignal || signal,
-        });
-      }),
+    (pass) =>
+      queuedGeneration(
+        provider,
+        prompt,
+        storedOptions,
+        (queueSignal) =>
+          executeGeneration(provider, prompt, {
+            ...request,
+            signal:
+              signal && queueSignal
+                ? AbortSignal.any([signal, queueSignal])
+                : queueSignal || signal,
+          }),
+        pass,
+      ),
   );
 }

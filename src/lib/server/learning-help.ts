@@ -36,6 +36,7 @@ export async function learningHelp(
   provider: Provider,
   call = (prompt: string) =>
     generate(provider, prompt, {
+      feature: "learning-help",
       task:
         input.action === "examples"
           ? "simple-examples"

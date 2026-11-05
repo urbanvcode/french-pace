@@ -51,7 +51,7 @@ async function queuedPOST(
     const generated = newGeneratedGrammarSchema.parse(
       parseJson(
         body.response ??
-          (await generate(body.provider, prompt, { task: "study-content" })),
+          (await generate(body.provider, prompt, { feature: "grammar-regenerate", task: "study-content" })),
       ),
     );
     const result = { ...generated, level: lesson.level };

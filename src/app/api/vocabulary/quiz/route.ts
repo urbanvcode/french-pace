@@ -51,7 +51,7 @@ Retourne UNIQUEMENT du JSON valide au format :
   "explanation": "string"
 }`;
 
-    const raw = await generate(b.provider, prompt, { task: "study-content" });
+    const raw = await generate(b.provider, prompt, { feature: "vocabulary-quiz", task: "study-content" });
     const parsed = quizSchema.parse(parseJson(raw));
     return Response.json({ quiz: parsed });
   } catch (err) {

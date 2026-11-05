@@ -135,7 +135,7 @@ async function queuedPOST(
       if (body.response) {
         pack = validate(body.response);
       } else {
-        const raw = await generate(body.provider, prompt);
+        const raw = await generate(body.provider, prompt, { feature: "news-study-pack" });
         try {
           pack = validate(raw);
         } catch (cause) {
@@ -144,7 +144,7 @@ async function queuedPOST(
               ? cause.message
               : "Les citations ne correspondent pas aux textes.";
           const retryPrompt = `${prompt}\n\nCORRECTION OBLIGATOIRE : ta première réponse n’a pas été acceptée : ${reason} Recommence la fiche en vérifiant chaque citation, mot et exemple directement dans le texte original ou le français facile. Associe chaque élément à la version où il apparaît exactement. Retourne uniquement le JSON complet conforme au schéma.`;
-          pack = validate(await generate(body.provider, retryPrompt));
+          pack = validate(await generate(body.provider, retryPrompt, { feature: "news-study-pack" }));
         }
       }
       const saved = await db.newsStudyPack.upsert({

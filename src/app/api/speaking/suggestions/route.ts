@@ -68,7 +68,7 @@ async function queuedPOST(req: Request) {
     if (body.mode === "topics") {
       const prompt = `Propose exactement six sujets de conversation en français pour un apprenant de niveau ${body.level}. Ils doivent être concrets, accessibles à l’oral, variés et suffisamment différents des sujets déjà proposés. Pour chaque sujet, écris un titre court et une phrase qui aide à trouver quoi raconter. Réponds uniquement en JSON valide : {"topicIdeas":[{"title":"...","description":"..."}]}.\n\n${body.context}`;
       try {
-        const raw = await generate(provider, prompt, { json: true });
+        const raw = await generate(provider, prompt, { feature: "speaking-suggestions", json: true });
         return Response.json({
           success: true,
           ...topicIdeasSchema.parse(parseJson(raw)),
@@ -146,7 +146,7 @@ Réponds UNIQUEMENT en JSON valide avec cette structure :
 
     let parsed: z.infer<typeof resultSchema>;
     try {
-      const raw = await generate(provider, prompt, { json: true });
+      const raw = await generate(provider, prompt, { feature: "speaking-suggestions", json: true });
       parsed = resultSchema.parse(parseJson(raw));
     } catch {
       // Fallback if parsing or network had an issue

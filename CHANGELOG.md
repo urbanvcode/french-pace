@@ -6,6 +6,9 @@ Published changes, grouped around what they make possible. Expand the developmen
 
 - Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.
 - Stopped the listening player downloading the same recording twice while preparing it; it now reuses the copy it already has.
+## 1.7.12+8 — 2026-11-05 · Development
+
+- Named background AI requests in the generations list by what they do, such as « Rédaction d’une activité », instead of the generic « Génération IA ». Requests saved earlier show « Ancienne requête IA ».
 
 ## 1.7.12+7 — 2026-11-05 · Development
 

@@ -22,7 +22,7 @@ export async function explainQuizResponse(
   questionRevision: string,
   provider: Provider,
   call = (prompt: string) =>
-    generate(provider, prompt, { task: "grammar-analysis" }),
+    generate(provider, prompt, { feature: "practice-diagnosis", task: "grammar-analysis" }),
 ) {
   const key = `quiz-diagnosis:${createHash("sha256")
     .update(

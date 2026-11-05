@@ -101,7 +101,7 @@ async function queuedPOST(req: Request) {
     try {
       const raw =
         b.response ??
-        (await generate(b.provider, prompt, { task: "schedule-analysis" }));
+        (await generate(b.provider, prompt, { feature: "course-plan-preview", task: "schedule-analysis" }));
       const parsed = parseJson(raw);
       if (parsed && parsed.pillars && parsed.phases) {
         return Response.json({

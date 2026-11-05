@@ -332,7 +332,7 @@ export async function generateValidatedBatch(
   generateBatch: (
     provider: Provider,
     prompt: string,
-  ) => Promise<string> = (provider, prompt) => generate(provider, prompt, { task: "schedule-content" }),
+  ) => Promise<string> = (provider, prompt) => generate(provider, prompt, { feature: "course-plan", task: "schedule-content" }),
 ) {
   const prompt = batchPrompt(meta, days);
   let request = prompt;

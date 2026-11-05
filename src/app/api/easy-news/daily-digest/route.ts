@@ -103,7 +103,7 @@ async function queuedPOST(request: Request) {
     const task = (async () => {
       const generated =
         body.response ||
-        (await generate(body.provider, prompt, { json: false }));
+        (await generate(body.provider, prompt, { feature: "news-digest", json: false }));
       const digest = validateEasyNewsDailyDigest(generated, stories);
       const saved = await db.newsDailyDigest.upsert({
         where: { dateKey: edition.dateKey },

@@ -59,10 +59,19 @@ export async function savePartTimings(
   });
 }
 
+/** Waits for a turn under the call limit, then runs `work` holding it. */
+export type ProviderCallTurn = <R>(
+  work: (markStarted: () => void) => Promise<R>,
+) => Promise<R>;
+
 export type SavedProviderCall = <T>(
   input: unknown,
   run: () => Promise<T>,
+  /** Taken before the reservation, so waiting for a turn can't use up the call cap. */
+  turn?: ProviderCallTurn,
 ) => Promise<T>;
+
+type CallStep<T> = { value: T } | { wait: number };
 
 /** Results are keyed by request and call order within a saved try. Recipes must
  * issue complete() calls in a stable order. Never use this for non-provider work. */
@@ -109,7 +118,11 @@ export function savedProviderCalls({
     });
   };
 
-  return async <T>(input: unknown, run: () => Promise<T>): Promise<T> => {
+  return async <T>(
+    input: unknown,
+    run: () => Promise<T>,
+    turn: ProviderCallTurn = (work) => work(() => {}),
+  ): Promise<T> => {
     const index = String(ordinal++);
     const hash = savedHash({ inputHash, input });
     for (;;) {
@@ -131,75 +144,78 @@ export function savedProviderCalls({
         );
         continue;
       }
-      const decision = await db.$transaction(async (tx) => {
-        // Reservation and ownership check are atomic. Only the current job owner
-        // may start a call, but any surviving reservation may supply its response.
-        const owned = await tx.generationJob.updateMany({
-          where: {
-            id: jobId,
-            leaseToken: token,
-            status: { in: ["processing", "pausing"] },
-          },
-          data: { updatedAt: new Date() },
-        });
-        if (!owned.count) throw new RunnerInterrupt("lease-lost");
-        const row = await tx.generationPart.findUniqueOrThrow({ where });
-        const timings = timingsOf(row.timingsJson);
-        const receipt = timings.calls?.[index];
-        if (receipt?.state === "completed" && receipt.inputHash === hash)
-          return { outputJson: receipt.outputJson! };
-        // Start a single, durable grace period on the first takeover, even if the
-        // original invocation is already older than the grace. Further lease losses
-        // cannot reset it and keep the job waiting forever.
-        if (receipt?.state === "pending") {
-          if (receipt.waitUntil === null) {
-            receipt.waitUntil = Date.now() + waitMs;
-            await tx.generationPart.update({
-              where,
-              data: { timingsJson: JSON.stringify(timings) },
-            });
+      const step = await turn(async (markStarted): Promise<CallStep<T>> => {
+        const decision = await db.$transaction(async (tx) => {
+          // Reservation and ownership check are atomic. Only the current job owner
+          // may start a call, but any surviving reservation may supply its response.
+          const owned = await tx.generationJob.updateMany({
+            where: {
+              id: jobId,
+              leaseToken: token,
+              status: { in: ["processing", "pausing"] },
+            },
+            data: { updatedAt: new Date() },
+          });
+          if (!owned.count) throw new RunnerInterrupt("lease-lost");
+          const row = await tx.generationPart.findUniqueOrThrow({ where });
+          const timings = timingsOf(row.timingsJson);
+          const receipt = timings.calls?.[index];
+          if (receipt?.state === "completed" && receipt.inputHash === hash)
+            return { outputJson: receipt.outputJson! };
+          // Start a single, durable grace period on the first takeover, even if the
+          // original invocation is already older than the grace. Further lease losses
+          // cannot reset it and keep the job waiting forever.
+          if (receipt?.state === "pending") {
+            if (receipt.waitUntil === null) {
+              receipt.waitUntil = Date.now() + waitMs;
+              await tx.generationPart.update({
+                where,
+                data: { timingsJson: JSON.stringify(timings) },
+              });
+            }
+            if (receipt.waitUntil > Date.now())
+              return { wait: Math.min(100, receipt.waitUntil - Date.now()) };
           }
-          if (receipt.waitUntil > Date.now())
-            return { wait: Math.min(100, receipt.waitUntil - Date.now()) };
-        }
-        if ((receipt?.attempts ?? 0) >= MAX_PROVIDER_CALLS)
-          throw new Error(
-            "Limite d’appels atteinte pour cette étape de génération.",
-          );
-        const next: Receipt = {
-          id: randomUUID(),
-          inputHash: hash,
-          attempts: (receipt?.attempts ?? 0) + 1,
-          waitUntil: null,
-          state: "pending",
-        };
-        (timings.calls ??= {})[index] = next;
-        await tx.generationPart.update({
-          where,
-          data: { timingsJson: JSON.stringify(timings) },
+          if ((receipt?.attempts ?? 0) >= MAX_PROVIDER_CALLS)
+            throw new Error(
+              "Limite d’appels atteinte pour cette étape de génération.",
+            );
+          const next: Receipt = {
+            id: randomUUID(),
+            inputHash: hash,
+            attempts: (receipt?.attempts ?? 0) + 1,
+            waitUntil: null,
+            state: "pending",
+          };
+          (timings.calls ??= {})[index] = next;
+          await tx.generationPart.update({
+            where,
+            data: { timingsJson: JSON.stringify(timings) },
+          });
+          return { id: next.id };
         });
-        return { id: next.id };
+        signal.throwIfAborted();
+        if ("outputJson" in decision)
+          return { value: JSON.parse(decision.outputJson!) as T };
+        if ("wait" in decision) return { wait: decision.wait! };
+        const id = decision.id!;
+        markStarted();
+        let value: T;
+        try {
+          value = await run();
+        } catch (error) {
+          await finish(index, id);
+          throw error;
+        }
+        // No abort check here: the response was paid for. Persist it even if the old
+        // worker lost its lease while the request was pending. Only then return it.
+        const outputJson = toJson(value);
+        await finish(index, id, outputJson);
+        return { value: JSON.parse(outputJson) as T };
       });
-      signal.throwIfAborted();
-      if ("outputJson" in decision)
-        return JSON.parse(decision.outputJson!) as T;
-      if ("wait" in decision) {
-        await sleep(Math.max(1, decision.wait!), undefined, { signal });
-        continue;
-      }
-      const id = decision.id!;
-      let value: T;
-      try {
-        value = await run();
-      } catch (error) {
-        await finish(index, id);
-        throw error;
-      }
-      // No abort check here: the response was paid for. Persist it even if the old
-      // worker lost its lease while the request was pending. Only then return it.
-      const outputJson = toJson(value);
-      await finish(index, id, outputJson);
-      return JSON.parse(outputJson) as T;
+      if ("value" in step) return step.value;
+      // Sleeps with its turn given back.
+      await sleep(Math.max(1, step.wait), undefined, { signal });
     }
   };
 }

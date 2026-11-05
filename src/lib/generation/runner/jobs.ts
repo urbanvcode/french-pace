@@ -36,7 +36,14 @@ export class RunnerInterrupt extends Error {
 }
 
 export type JobError = { code: string; message: string };
-export type JobTelemetry = { input?: unknown; budgetMs?: number; restarts?: number; error?: JobError };
+export type JobTelemetry = {
+  input?: unknown;
+  budgetMs?: number;
+  restarts?: number;
+  error?: JobError;
+  /** Nobody is waiting for this job, so learner calls go first. */
+  background?: boolean;
+};
 
 export const readTelemetry = (json: string): JobTelemetry => JSON.parse(json || "{}");
 const budgetOf = (json: string) => readTelemetry(json).budgetMs ?? DEFAULT_JOB_DEADLINE_MS;
@@ -57,6 +64,7 @@ export async function enqueueGenerationJob(job: {
   version?: number;
   input?: unknown;
   deadlineMs?: number;
+  background?: boolean;
 }) {
   const budgetMs = job.deadlineMs ?? DEFAULT_JOB_DEADLINE_MS;
   const row = await db.generationJob.create({
@@ -69,7 +77,11 @@ export async function enqueueGenerationJob(job: {
       deadlineAt: new Date(Date.now() + budgetMs),
       // A queued job's deadline is a placeholder: the budget starts when it's claimed.
       // Retries and resumes replay from this, since the table has no input column.
-      telemetryJson: JSON.stringify({ input: job.input, budgetMs }),
+      telemetryJson: JSON.stringify({
+        input: job.input,
+        budgetMs,
+        ...(job.background ? { background: true } : {}),
+      }),
     },
   });
   return row.id;

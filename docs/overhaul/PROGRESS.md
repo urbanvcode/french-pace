@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 5.5 call gateway, the unreliable-tests investigation and weekend readiness, in separate folders** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: the unreliable-tests investigation and weekend readiness, in separate folders; 5.5 call gateway awaits merging** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -32,6 +32,7 @@
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
 | 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
+| 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -62,6 +63,7 @@ Chunks not listed haven't started. Add a row when you start one.
 - Run one test file with `npm test -- tests/<file>.test.ts`. Tests marked `expectedFailure("<chunk>")` are `todo`: they fail today without failing the run. Remove the marker in the chunk it names.
 - Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) are contract tests in `tests/generation-providers.test.ts`, with reply bodies in `tests/generation/provider-responses.ts`.
 - Part-level repair is tested in `tests/generation-engine.test.ts` with fixture recipes and a fake provider.
+- A fake provider that throws limit wording now pauses that provider for later calls in the same test process. Use `resetCallLimits()` between tests.
 - `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
 
 ## Carry-forward notes (from Chunk 1.3)
@@ -805,3 +807,40 @@ The 12 still failing all belong to the 15 that also fail on `main`, so they aren
 - Test run folders are never deleted: about 114 MB for a full unit suite, on the project's drive. The runner has always kept them, but they used to sit in the system temp folder.
 
 **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+9`, with two changelog bullets. **Not verified:** why C: stalls; the original unlogged failures; other sessions' branches, which only get the drive move once merged; anything by eye. No real AI or paid audio call, preview server, push or merge.
+## Call gateway: Chunk 5.5 (2026-11-05)
+
+**In plain language.** Every AI call now goes through one function, `callAI` in `src/lib/ai/gateway.ts`, whether it comes from the old queue or the new engine. Before this, the new engine went straight to the provider. It would have ignored the limit of 2 Codex calls and the learner-first rule, and left no timing record, as soon as a real recipe ran. Now a limit error on either path slows both, and every call is named in the log. A call with no name won't compile, and it fails at once if it gets past the compiler.
+
+**What the gateway holds**
+- **Names:** `generate()` must be given a `feature` from `src/lib/ai/features.ts`. Engine calls are named `recipe:<name>`, taken from their recipe.
+- **Telemetry:** each line in `data/telemetry/generation-calls.jsonl` now also has feature, job, stage and profile, plus the part on engine calls. The profile is always `default` for now. There is still no prompt or reply text.
+- **Call limit and order:** the waiting line moved here from the queue, unchanged, and now covers the engine too.
+- **Limit errors:** `isLimitError` slows the provider for both paths. The log's error categories now read the provider's typed errors first and fall back to wording. The errors callers see haven't changed.
+
+**What each path keeps.** The queue keeps its rows, pause and stop, and saved replies. The engine keeps its receipts. Each makes its provider call inside the gateway's `pass.turn`.
+
+**Decisions worth knowing**
+- **Engine calls wait for a turn before reserving a receipt.** The other order counted time spent waiting against the 5.2a cap of two calls, so two Stop and Retry rounds during a wait would have failed the part with no paid call made. A test covers this.
+- **An engine call gives back its turn when its job lets go**, even if the provider ignores the abort. Real providers stop on abort, so this only guards against a hung call holding a slot for good. The old path behaves as before.
+- **Learner-first is now strict, on both paths.** A waiter used to leave the line for every quick pause check, so background work could slip past a learner call during that database read. My own test caught this under load in a full run. It now leaves the line only when actually paused.
+- **A job paused while waiting starts no call.** It uses the runner's existing pause and hold.
+- **Learner-first on the engine:** a job counts as a learner job unless enqueued with `background: true`, which is saved in `telemetryJson` because the table has no column for it. Nothing passes it yet; 6.6's preparation runs should.
+- **Saved replies still match.** The queue's hash leaves out the feature and keeps the old `{ json: true }` default, so naming a call doesn't make a retry pay again. Rows saved without a name run as `unnamed-saved-call` and show « Ancienne requête IA ».
+- **`queuedGeneration` still works without a pass**, because the queue tests call it that way. It enters the gateway as `unnamed-saved-call`. A source-scan test keeps the app's own code from doing this.
+
+**Audit checks, from the code**
+- Bug 1 is confirmed, and is fixed by this chunk.
+- Bug 10 is half fixed. The label is now the feature's name, but background preparation still makes one row per call. That goes away with 6.6, which makes each run one job, so I left it. Model and reasoning on the row are still 9.5's job.
+- The audit's 131 `generate(` sites include UI functions and local wrappers with the same name. The real number is **97 calls to the client in 70 files**, plus the queue's own retry of saved rows.
+- The audit missed one direct provider call: the settings connection test (`settings/ai-provider/test/route.ts`). It had the queue's limits but no telemetry, and now goes through the gateway as `connection-test`.
+
+**Bug 4 (grammar's 90-second timers), belongs to 5.6: not made worse today.** On the old path the wait still ignores the caller's timer, as before, and the provider then fails at once if the timer ran out. The gateway adds no wait when a slot is free. No recipe can run yet, so engine calls don't compete for slots. **Once recipes run they will share Codex's 2 slots with grammar, so those waits could get longer.** 5.6 needs to land before 6.x, as the plan already orders it. The engine has a similar effect at a larger scale: its 20-minute job deadline keeps running while it waits for a turn.
+
+**Tests changed, and why.** No assertion was weakened.
+- `tests/generation-shim.test.ts`: added a `feature` to each `generate()` call, since it's now required.
+- `tests/ai-provider-setting.test.ts`: the connection-test row is now found by « Test de connexion IA » instead of « Génération IA », which this chunk removes.
+- `tests/generation-engine.test.ts`: added `beforeEach(resetCallLimits)`. One test's fake provider throws "rate limited", which now correctly pauses Codex for 30 seconds in that process, so the next test timed out.
+
+**New tests:** `tests/ai-gateway.test.ts`. Breaking the code on purpose made them fail: engine back on its direct call (10 failures), receipt reserved before the turn (5), background flag ignored (1), feature in the hash (1), turn not given back on Stop (3), limit errors not reported (2), waiter leaving the line for each check (1).
+
+**Not verified:** a real provider or a live eval (not allowed in this chunk), and the app in a browser. The new label was checked through the queue's list function only.

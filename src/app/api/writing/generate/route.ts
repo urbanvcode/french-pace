@@ -48,7 +48,7 @@ async function queuedPOST(req: Request) {
     const result = generatedWritingSchema.parse(
       parseJson(
         b.response ??
-          (await generate(b.provider, prompt, { task: "writing-assistance" })),
+          (await generate(b.provider, prompt, { feature: "lesson-creator-writing", task: "writing-assistance" })),
       ),
     );
     const bounds = writingBounds(b.exam, b.task);

@@ -8,14 +8,8 @@ import {
 import { localGenerationStatus, withGenerationTracking } from "./local-cli";
 import { requestLocalRoute } from "./local-route-request";
 import { codexModelFor, codexReasoningFor, type GenerationTask } from "./generation-policy";
-import {
-  acquireCall,
-  hasCallRoom,
-  releaseCall,
-  reportCallLimit,
-  reportCallSuccess,
-} from "../generation/providers/call-limits";
-import { ProviderRateLimitedError, isLimitError } from "../generation/providers/errors";
+import { callAI, type AIPass } from "./gateway";
+import { aiFeatureLabel, displayedQueueLabel, isAIFeature } from "./features";
 import { isAutomaticProvider } from "./automatic-providers";
 import { savedAIProvider } from "../server/ai-provider-setting";
 
@@ -59,7 +53,6 @@ type Scope = {
   /** Checkpoints this run saved itself, which are not earlier results to replay. */
   written?: Set<string>;
 };
-type Waiter = { background: boolean; ticket: number; ready: boolean; provider: string };
 type Runtime = {
   token: string;
   scopes: AsyncLocalStorage<Scope>;
@@ -68,9 +61,6 @@ type Runtime = {
   controllers: Map<string, AbortController>;
   handlers: Map<string, () => Promise<Response>>;
   enqueues: Map<string, Promise<string>>;
-  transport: number;
-  waiters: Set<Waiter>;
-  tickets: number;
   initialized: boolean;
 };
 const globalQueue = globalThis as typeof globalThis & {
@@ -84,9 +74,6 @@ const runtime = (globalQueue.frenchprepAIQueue ??= {
   controllers: new Map(),
   handlers: new Map(),
   enqueues: new Map(),
-  transport: 0,
-  waiters: new Set(),
-  tickets: 0,
   initialized: false,
 });
 // Development hot reload retains the worker and controllers across module revisions.
@@ -96,9 +83,6 @@ runtime.controllers ??= new Map();
 runtime.running ??= new Map();
 runtime.scopes ??= new AsyncLocalStorage();
 runtime.owners ??= new AsyncLocalStorage();
-runtime.transport = Number(runtime.transport || 0);
-runtime.waiters ??= new Set();
-runtime.tickets ??= 0;
 runtime.token ??= randomUUID();
 runtime.initialized ??= false;
 const sleep = (ms: number) =>
@@ -146,6 +130,7 @@ export async function listAIQueueJobs(): Promise<AIQueueJob[]> {
         : undefined;
     return {
       ...meta,
+      label: displayedQueueLabel(meta.label),
       // Context explanations are not vocabulary cards. Repair old generic links
       // while reading so already completed results also open in place.
       ...(seed.path === "/api/vocabulary/context" ? { href: undefined } : {}),
@@ -298,7 +283,7 @@ export async function changeOwnerAIJobs(
   for (const row of rows.filter((item) => item.owner === owner))
     await changeAIQueue(action, row.id);
 }
-async function gate(scope: Scope) {
+async function gate(scope: Scope, onHold?: () => void) {
   while (true) {
     const row = await db.practiceSession.findUnique({
       where: { id: scope.id },
@@ -322,6 +307,7 @@ async function gate(scope: Scope) {
       !["paused", "pausing"].includes(row.status)
     )
       return;
+    onHold?.();
     if (row.status === "pausing")
       await db.practiceSession.updateMany({
         where: { id: row.id, status: "pausing" },
@@ -330,13 +316,21 @@ async function gate(scope: Scope) {
     await sleep(200);
   }
 }
-/** All provider calls use this gate, including repairs and multi-stage generation. */
+/** The queue's side of an AI call: its row, pause and stop, and saved replies. The call
+ * limit and telemetry are the gateway's. A caller that hasn't entered the gateway is
+ * sent through it unnamed; `tests/ai-gateway.test.ts` keeps the app's own calls named. */
 export async function queuedGeneration<T extends string>(
   provider: string,
   prompt: string,
   options: object,
   execute: (signal?: AbortSignal) => Promise<T>,
+  pass?: AIPass,
 ): Promise<T> {
+  if (!pass)
+    return callAI(
+      { feature: "unnamed-saved-call", provider, promptChars: prompt.length },
+      (entered) => queuedGeneration(provider, prompt, options, execute, entered),
+    );
   const scope = runtime.scopes.getStore();
   if (!scope) {
     // Non-HTTP callers still receive persistence and controls at the provider boundary.
@@ -344,10 +338,10 @@ export async function queuedGeneration<T extends string>(
       {
         path: "",
         method: "DIRECT",
-        body: JSON.stringify({ provider, prompt, options }),
+        body: JSON.stringify({ provider, prompt, options, feature: pass.feature }),
         contentType: "application/json",
       },
-      "Génération IA",
+      aiFeatureLabel(pass.feature),
     );
     return runtime.scopes.run(
       { id, cursor: 0, controller: new AbortController(), background: true },
@@ -364,6 +358,7 @@ export async function queuedGeneration<T extends string>(
             prompt,
             options,
             execute,
+            pass,
           );
           await finish(id, Response.json({ result }));
           return result;
@@ -376,6 +371,7 @@ export async function queuedGeneration<T extends string>(
       },
     );
   }
+  pass.identify({ job: scope.id });
   // Before any await, so parallel calls can't swap slots while they wait.
   const slot = scope.cursor++;
   const hash = createHash("sha256")
@@ -389,91 +385,62 @@ export async function queuedGeneration<T extends string>(
   const written = (scope.written ??= new Set());
   const saved = await savedCheckpoint(scope.id, hash, occurrence, written);
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
-  // Provider slots are granted in turn: learner jobs first, then
-  // arrival order. Polling races let a stream of background preparation
-  // starve a long learner generation indefinitely.
-  const waiter: Waiter = {
-    background: !!scope.background,
-    ticket: runtime.tickets++,
-    ready: false,
-    provider,
-  };
-  runtime.waiters.add(waiter);
+  let hadTurn = false;
   try {
-    while (true) {
-      // A paused operation is skipped so it releases its turn to other jobs.
-      waiter.ready = false;
-      await gate(scope);
-      waiter.ready = true;
-      // Call limit: the learner's overall setting and this provider's own limit.
-      const { maxConcurrent } = await queueSettings();
-      if (runtime.transport < maxConcurrent && nextWaiter() === waiter) {
-        runtime.transport++;
-        acquireCall(provider);
-        break;
-      }
-      await sleep(100);
-    }
-  } finally {
-    runtime.waiters.delete(waiter);
-  }
-  try {
-    const { pending, engine } = withGenerationTracking(() => {
-      const pending = execute(scope.controller.signal);
-      return { pending, engine: localGenerationStatus() };
-    });
-    // It may reject during the database writes below, before it's awaited.
-    pending.catch(() => {});
-    const row = await db.practiceSession.findUniqueOrThrow({
-      where: { id: scope.id },
-    });
-    await db.practiceSession.update({
-      where: { id: row.id },
-      data: {
-        metaJson: JSON.stringify({
-          ...parse<Meta>(row.metaJson),
-          provider,
-          model:
-            engine.model ||
-            (provider === "codex-cli"
-              ? codexModelFor((options as { task?: GenerationTask }).task)
-              : undefined),
-          reasoning:
-            engine.reasoning ||
-            (provider === "codex-cli"
-              ? codexReasoningFor((options as { task?: GenerationTask }).task)
-              : undefined),
-          startedAt: engine.startedAt || Date.now(),
-        }),
+    return await pass.turn(
+      { background: !!scope.background, beforeTry: (onHold) => gate(scope, onHold) },
+      async (markStarted) => {
+        hadTurn = true;
+        markStarted();
+        const { pending, engine } = withGenerationTracking(() => {
+          const pending = execute(scope.controller.signal);
+          return { pending, engine: localGenerationStatus() };
+        });
+        // It may reject during the database writes below, before it's awaited.
+        pending.catch(() => {});
+        const row = await db.practiceSession.findUniqueOrThrow({
+          where: { id: scope.id },
+        });
+        await db.practiceSession.update({
+          where: { id: row.id },
+          data: {
+            metaJson: JSON.stringify({
+              ...parse<Meta>(row.metaJson),
+              provider,
+              model:
+                engine.model ||
+                (provider === "codex-cli"
+                  ? codexModelFor((options as { task?: GenerationTask }).task)
+                  : undefined),
+              reasoning:
+                engine.reasoning ||
+                (provider === "codex-cli"
+                  ? codexReasoningFor((options as { task?: GenerationTask }).task)
+                  : undefined),
+              startedAt: engine.startedAt || Date.now(),
+            }),
+          },
+        });
+        const output = await pending;
+        await db.practiceSession.upsert({
+          where: { id: checkpoint },
+          create: {
+            id: checkpoint,
+            kind: "ai_queue_checkpoint",
+            reference: scope.id,
+            questionsJson: "{}",
+            metaJson: JSON.stringify({ output, group: scope.group ?? null }),
+            status: "completed",
+          },
+          update: {},
+        });
+        written.add(checkpoint);
+        return output;
       },
-    });
-    const output = await pending;
-    reportCallSuccess(provider);
-    await db.practiceSession.upsert({
-      where: { id: checkpoint },
-      create: {
-        id: checkpoint,
-        kind: "ai_queue_checkpoint",
-        reference: scope.id,
-        questionsJson: "{}",
-        metaJson: JSON.stringify({ output, group: scope.group ?? null }),
-        status: "completed",
-      },
-      update: {},
-    });
-    written.add(checkpoint);
-    return output;
-  } catch (error) {
-    if (isLimitError(error))
-      reportCallLimit(
-        provider,
-        error instanceof ProviderRateLimitedError ? error.retryAfterMs : null,
-      );
-    throw error;
+    );
   } finally {
-    runtime.transport--;
-    releaseCall(provider);
-    await gate(scope);
+    // Pausing during a call takes effect here, with its turn already given back.
+    if (hadTurn) await gate(scope);
   }
 }
 /** Matches on the request, not the slot: a replay may reach its calls in another
@@ -493,20 +460,6 @@ async function savedCheckpoint(id: string, hash: string, occurrence: number, wri
   return rows
     .filter((row) => !written.has(row.id))
     .sort((a, b) => slot(a) - slot(b))[occurrence];
-}
-function nextWaiter() {
-  let next: Waiter | undefined;
-  for (const waiter of runtime.waiters)
-    if (
-      waiter.ready &&
-      // A provider that's full or backing off doesn't hold up the others.
-      hasCallRoom(waiter.provider) &&
-      (!next ||
-        (Number(waiter.background) - Number(next.background) ||
-          waiter.ticket - next.ticket) < 0)
-    )
-      next = waiter;
-  return next;
 }
 /** Run several provider calls as one queue job without an HTTP request, for
  * callers outside the server such as the live eval. */
@@ -654,7 +607,12 @@ export async function runAIQueue(origin: string) {
           const { generate } = await import("./client");
           const output = await runtime.scopes.run(
             { id: row.id, cursor: 0, controller, background: true },
-            () => generate(input.provider, input.prompt, input.options),
+            () =>
+              generate(input.provider, input.prompt, {
+                ...input.options,
+                // Rows saved before calls were named have none.
+                feature: isAIFeature(input.feature) ? input.feature : "unnamed-saved-call",
+              }),
           );
           await finish(row.id, Response.json({ result: output }));
         } else if (runtime.handlers.has(row.id)) {

@@ -33,7 +33,7 @@ async function handler(
     return Response.json(
       await generateValidatedJson(
         prompt,
-        (p) => generate(body.provider, p, { task: "grammar-analysis" }),
+        (p) => generate(body.provider, p, { feature: "grammar-lab-ask", task: "grammar-analysis" }),
         (v) => resultSchema.parse(v),
         undefined,
         { maxAttempts: 2 },

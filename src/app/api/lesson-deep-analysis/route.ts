@@ -300,6 +300,7 @@ ${body.rawText}
 
     try {
       const rawAiResponse = await generate(body.provider, prompt, {
+        feature: "lesson-deep-analysis",
         task: "lesson-analysis",
       });
       const parsedAiJson = parseJson(rawAiResponse);

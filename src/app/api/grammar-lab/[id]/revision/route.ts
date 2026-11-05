@@ -54,7 +54,7 @@ async function handler(
         "Cette version n’est plus active. Rechargez avant de créer une nouvelle version.",
       );
     const run = (prompt: string) =>
-      generate(body.provider, prompt, { task: "grammar-analysis" });
+      generate(body.provider, prompt, { feature: "grammar-lab-revision", task: "grammar-analysis" });
     const previousRequest = current.metadata.request as
       { context?: unknown } | undefined;
     const result =

@@ -345,7 +345,7 @@ async function generateQuizQuestions(input: {
     return { prompt } as const;
   const generated = generatedQuestionsSchema.parse(
     normalizeGeneratedQuizForSelection(
-      parseJson(input.response ?? (await generate(input.provider, prompt))),
+      parseJson(input.response ?? (await generate(input.provider, prompt, { feature: "revision-practice" }))),
       input.practiceFormat || "mixed",
     ),
   );
