@@ -15,7 +15,7 @@ import {
   applyDocumentEdits,
   documentEditsReplySchema,
   documentReplySchema,
-  listeningRecipeFor,
+  listeningDocumentRecipeFor,
   listeningSourcePart,
   needsFactualSource,
   planReplySchema,
@@ -139,7 +139,7 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
 }
 
 const recipeWith = (provider: GenerationProvider, loadSource?: SourceLoader): GenerationRecipe => ({
-  ...listeningRecipeFor(loadSource),
+  ...listeningDocumentRecipeFor(loadSource),
   name: `listening-test-${Math.random().toString(36).slice(2)}`,
   provider,
 });
@@ -632,12 +632,12 @@ test("first tries can use a set reasoning; repairs stay on the engine's ladder",
   const { provider, requests } = fakeProvider(
     byStage({ plan: () => JSON.stringify(++plans === 1 ? { ...plan, listeningType: "inference" } : plan) }),
   );
-  const recipe = { ...recipeWith(provider), parts: listeningRecipeFor(undefined, { plan: "low", document: "low" }).parts };
+  const recipe = { ...recipeWith(provider), parts: listeningDocumentRecipeFor(undefined, { plan: "low", document: "low" }).parts };
   const id = await runJob(t, recipe, input({ activity: { ...activity, listeningType: "details" } }));
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.deepEqual(requests.map((request) => request.reasoning), ["low", "low", "low"]);
   const high = fakeProvider(byStage());
-  const second = { ...recipeWith(high.provider), parts: listeningRecipeFor(undefined, { document: "high" }).parts };
+  const second = { ...recipeWith(high.provider), parts: listeningDocumentRecipeFor(undefined, { document: "high" }).parts };
   await runJob(t, second, input());
   assert.deepEqual(high.requests.map((request) => request.reasoning), [undefined, "high"]);
 });
