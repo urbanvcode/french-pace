@@ -265,7 +265,7 @@ Fournis UNIQUEMENT un objet JSON valide avec cette structure :
     let parsed;
     // Primary generation attempt
     try {
-      const raw = await generate(activeProvider, prompt, { json: true });
+      const raw = await generate(activeProvider, prompt, { feature: "speaking-conversation", json: true });
       parsed = conversationTurnSchema.parse(parseJson(raw));
     } catch (primaryErr) {
       console.warn(
@@ -276,7 +276,7 @@ Fournis UNIQUEMENT un objet JSON valide avec cette structure :
       // Attempt Gemini API fallback if primary was different
       if (activeProvider !== "gemini") {
         try {
-          const raw = await generate("gemini", prompt, { json: true });
+          const raw = await generate("gemini", prompt, { feature: "speaking-conversation", json: true });
           parsed = conversationTurnSchema.parse(parseJson(raw));
         } catch (geminiFallbackErr) {
           console.warn(

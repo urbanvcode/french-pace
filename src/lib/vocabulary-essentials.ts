@@ -435,7 +435,7 @@ function aiPrompt(topic: EssentialTopic, count: number) {
 
 export async function createEssentialQuestions(topic: EssentialTopic, count: number, provider: Provider, response?: string) {
   if (provider === "manual" && !response) return { prompt: aiPrompt(topic, count) } as const;
-  const generated = aiQuestionSchema.parse(parseJson(response ?? await generate(provider, aiPrompt(topic, count))));
+  const generated = aiQuestionSchema.parse(parseJson(response ?? await generate(provider, aiPrompt(topic, count), { feature: "vocabulary-essentials" })));
   if (generated.questions.length !== count) throw new Error(`La réponse doit contenir exactement ${count} questions. Réessayez.`);
   const requiredTypes = count >= 20 ? 5 : count >= 10 ? 4 : 2;
   if (new Set(generated.questions.map((question) => question.questionType)).size < requiredTypes) throw new Error("Les questions manquent de variété. Relancez la génération pour obtenir différents types d’exercices.");

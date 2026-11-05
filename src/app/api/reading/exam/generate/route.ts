@@ -99,7 +99,7 @@ async function queuedPOST(request: Request) {
             current,
             (selected, recovered) =>
               batchPrompt(config, selected, [...units, ...recovered]),
-            (requestPrompt) => generate(body.provider, requestPrompt),
+            (requestPrompt) => generate(body.provider, requestPrompt, { feature: "reading-exam" }),
             validate,
           );
     // A second pass solves each item without receiving the intended answer key.
@@ -133,7 +133,7 @@ async function queuedPOST(request: Request) {
         });
         const verdict = await generateReadingJson(
           `Résous indépendamment toutes les questions depuis leurs supports. Signale ambiguous=true si plusieurs réponses sont défendables ou si aucune n'est démontrable. Évalue aussi la difficulté réelle de chaque question en CECR (A1 à C2), selon vocabulaire, syntaxe, profondeur d'inférence et proximité des distracteurs. Le niveau prévu n'est pas une preuve : juge le support ET la question. difficultyReason explique brièvement ce classement. Réponds uniquement {"answers":[{"id":"...","option":"A","ambiguous":false,"reason":"...","difficultyLevel":"B1","difficultyReason":"..."}]}. Données: ${JSON.stringify(publicUnits)}`,
-          (requestPrompt) => generate(body.provider, requestPrompt),
+          (requestPrompt) => generate(body.provider, requestPrompt, { feature: "reading-exam" }),
           (value) => verdictSchema.parse(value),
         );
         const qs = candidate.flatMap((u) => u.questions);
@@ -165,7 +165,7 @@ async function queuedPOST(request: Request) {
       if (rejected.length) {
         batch = await generateReadingJson(
           `${prompt}\nLe contrôle indépendant a rejeté ces questions: ${rejected.join(", ")}. Réécris les documents/questions ambigus pour qu'une seule réponse soit démontrable; conserve les IDs et renvoie tout le lot. Lot: ${JSON.stringify(batch)}`,
-          (requestPrompt) => generate(body.provider, requestPrompt),
+          (requestPrompt) => generate(body.provider, requestPrompt, { feature: "reading-exam" }),
           validate,
         );
         rejected = await solve(batch);

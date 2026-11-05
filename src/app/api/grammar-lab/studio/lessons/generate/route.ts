@@ -45,7 +45,7 @@ async function handler(req: Request) {
     const result = await generateStudioLesson(
       { ...body, topic: topic?.title || body.topic },
       id,
-      (p) => generate(body.provider, p, { task: "grammar-analysis" }),
+      (p) => generate(body.provider, p, { feature: "studio-lesson", task: "grammar-analysis" }),
       (stage) => reportAIQueueStage(`Studio · ${stage}`),
     );
     await reportAIQueueStage("Studio · Enregistrer la leçon");

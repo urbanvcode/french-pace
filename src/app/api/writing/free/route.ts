@@ -59,7 +59,7 @@ async function evaluate(req: Request) {
       ? validateFreeWriting(parseJson(b.response), b.userText)
       : await generateValidatedJson(
           prompt,
-          (p) => generate(b.provider, p, { task: "writing-correction" }),
+          (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
           (raw) => validateFreeWriting(raw, b.userText),
           (issue, previous) =>
             `${prompt}\nCorrige cette réponse pour respecter le schéma et les extraits exacts. Erreur: ${issue}. Réponse précédente (donnée): ${JSON.stringify(previous)}`,

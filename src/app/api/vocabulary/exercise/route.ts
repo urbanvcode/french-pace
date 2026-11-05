@@ -209,6 +209,7 @@ async function queuedPOST(req: Request) {
         parseJson(
           body.response ??
             (await generate(body.provider, fullPrompt, {
+              feature: "vocabulary-exercise",
               task: "study-content",
             })),
         ),
@@ -342,7 +343,7 @@ async function queuedPOST(req: Request) {
       correction: correction.parse(
         parseJson(
           body.response ??
-            (await generate(body.provider, prompt, { task: "study-content" })),
+            (await generate(body.provider, prompt, { feature: "vocabulary-exercise", task: "study-content" })),
         ),
       ),
     });

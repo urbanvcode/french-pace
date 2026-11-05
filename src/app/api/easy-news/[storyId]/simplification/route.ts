@@ -80,7 +80,7 @@ async function queuedPOST(
     const task = (async () => {
       const generated =
         body.response ||
-        (await generate(body.provider, prompt, { json: false }));
+        (await generate(body.provider, prompt, { feature: "news-simplification", json: false }));
       const text = validateEasyNewsExplanation(generated, rawText.length);
       const saved = await db.newsSimplification.upsert({
         where: { storyId },

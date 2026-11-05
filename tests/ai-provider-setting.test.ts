@@ -134,7 +134,7 @@ test("connection test uses the saved adapter, returns the actual model and timin
     });
     assert.equal(calls, 1);
     const job = (await listAIQueueJobs()).find(
-      (item) => item.label === "Génération IA",
+      (item) => item.label === "Test de connexion IA",
     )!;
     assert.equal(job.provider, "codex-cli");
     adapter.complete = async () => {

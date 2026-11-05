@@ -42,7 +42,7 @@ async function queuedPOST(request: Request) {
     const generatedContent = dailyFrenchSchema.parse(
       parseJson(
         body.response ??
-          (await generate(body.provider, prompt, { task: "study-content" })),
+          (await generate(body.provider, prompt, { feature: "daily-french", task: "study-content" })),
       ),
     );
     const seriesKey = dailyConversationSeriesKey(

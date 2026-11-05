@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+8 — 2026-11-05 · Development
+
+- Named background AI requests in the generations list by what they do, such as « Rédaction d’une activité », instead of the generic « Génération IA ». Requests saved earlier show « Ancienne requête IA ».
+
 ## 1.7.12+7 — 2026-11-05 · Development
 
 - Fixed the correction table of gap-filling dialogues: after correction it compared each gap with its first option, so correct answers could be shown as wrong. Each gap now carries its own answer key once corrected.

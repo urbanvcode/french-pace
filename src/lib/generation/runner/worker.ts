@@ -46,6 +46,10 @@ export type GenerationJobContext = {
   input: unknown;
   signal: AbortSignal;
   deadlineAt: Date;
+  /** Nobody is waiting for this job, so learner calls go first. */
+  background: boolean;
+  /** Throws if the job was stopped or paused, so it doesn't start another paid call. */
+  checkControls(): Promise<void>;
   /** Runs one saved step. A part that finished with the same input returns its saved
    * output without running again, so a resumed or retried recipe just replays. The result
    * is always in its saved JSON form, on the first run too, so replays can't differ.
@@ -250,6 +254,8 @@ export function createGenerationWorker({
       input: telemetry.input,
       signal,
       deadlineAt: job.deadlineAt,
+      background: !!telemetry.background,
+      checkControls: gate,
       failPart: (key, defects) =>
         fenced(async (tx) =>
           tx.generationPart.update({

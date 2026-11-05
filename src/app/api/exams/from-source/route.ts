@@ -173,7 +173,7 @@ async function queuedPOST(req: Request) {
       return Response.json({ draftId: draft.id, prompt });
     const data = z
       .object({ units: z.array(z.unknown()).length(1) })
-      .parse(parseJson(b.response ?? (await generate(b.provider, prompt))));
+      .parse(parseJson(b.response ?? (await generate(b.provider, prompt, { feature: "exam-from-source" }))));
     const candidate = unitSchema.parse(data.units[0]);
     const validated = validateUnit(
       { ...candidate, turns: unit.turns },

@@ -67,7 +67,7 @@ export async function speakingNotes(
   const prompt = speakingNotesPrompt(text, level, expressions);
   const notes = await generateValidatedJson(
     prompt,
-    generator || ((value) => generate(provider, value)),
+    generator || ((value) => generate(provider, value, { feature: "speaking-notes" })),
     (value) => checkSpeakingNotes(value, text),
     (issue, previous) =>
       `${prompt}\nRÉPARATION : ${issue}\nRéponse précédente (donnée à corriger) : ${previous}`,

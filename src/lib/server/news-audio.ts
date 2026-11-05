@@ -226,7 +226,7 @@ export async function directNewsScript(
   generator: (provider: Provider, prompt: string) => Promise<string> = (
     provider,
     prompt,
-  ) => generate(provider, prompt, { task: "assessment" }),
+  ) => generate(provider, prompt, { feature: "news-voice-director", task: "assessment" }),
 ) {
   const script = newsScriptSchema.parse(input.script),
     settings = newsAudioSettingsSchema.parse(input.settings);

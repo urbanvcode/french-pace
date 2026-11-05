@@ -21,7 +21,7 @@ export type CardGenerator = (
   prompt: string,
 ) => Promise<string>;
 export const generateVocabularyCard: CardGenerator = (provider, prompt) =>
-  generate(provider, prompt, { task: "vocabulary-card" });
+  generate(provider, prompt, { feature: "word-card-update", task: "vocabulary-card" });
 export async function findFamilyEntry(french: string, category: string) {
   const compatible = await reuseVocabularyCard(french, category);
   if (!compatible) {

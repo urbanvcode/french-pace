@@ -81,6 +81,7 @@ Fournis un retour formatif, constructif et rigoureux en JSON :
 Réponds UNIQUEMENT par un objet JSON valide conforme aux critères.`;
 
     const raw = await generate(body.provider, prompt, {
+      feature: "speaking-evaluation",
       json: true,
       task: "answer-grading",
     });

@@ -56,7 +56,7 @@ async function queuedPOST(req: Request) {
     const result = schema.parse(
       parseJson(
         b.response ??
-          (await generate(b.provider, prompt, { task: "vocabulary-card" })),
+          (await generate(b.provider, prompt, { feature: "word-lookup", task: "vocabulary-card" })),
       ),
     );
     const details = addVocabularyThemeTags({ french: b.french, ...result }, [

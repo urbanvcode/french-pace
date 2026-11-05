@@ -194,6 +194,7 @@ async function queuedPOST(req: Request) {
           : dailyWordsSchema.parse(
               parseJson(
                 await generate(b.provider, prompt, {
+                  feature: "word-series",
                   task: "vocabulary-series",
                 }),
               ),
@@ -227,7 +228,7 @@ async function queuedPOST(req: Request) {
       prompt += `\n\nREMPLACEMENT OBLIGATOIRE : les termes suivants sont déjà dans le dictionnaire ou répétés dans une proposition précédente : ${JSON.stringify(duplicates)}. Remplace chacun par un terme différent, courant et directement utile pour le même thème. Ne retourne aucun terme de cette liste.`;
       generated = dailyWordsSchema.parse(
         parseJson(
-          await generate(b.provider, prompt, { task: "vocabulary-series" }),
+          await generate(b.provider, prompt, { feature: "word-series", task: "vocabulary-series" }),
         ),
       );
       duplicates = findDuplicateVocabularyWords(
@@ -295,6 +296,7 @@ async function generateDailyWordsInBatches(
     }
 
     const rawBatch = await generate(provider, batchPrompt, {
+      feature: "word-series",
       task: "vocabulary-series",
     });
     let batch: z.infer<typeof dailyWordsSchema>;

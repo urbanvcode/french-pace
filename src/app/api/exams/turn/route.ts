@@ -51,7 +51,7 @@ async function queuedPOST(req: Request) {
       return Response.json({ prompt });
     const { reply } = z
       .object({ reply: z.string().min(1).max(1000) })
-      .parse(parseJson(b.response ?? (await generate(b.provider, prompt))));
+      .parse(parseJson(b.response ?? (await generate(b.provider, prompt, { feature: "exam-turn" }))));
     const current = await db.practiceSession.findUniqueOrThrow({
         where: { id: attempt.id },
       }),

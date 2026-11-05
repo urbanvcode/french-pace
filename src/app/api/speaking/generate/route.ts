@@ -182,7 +182,7 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
     } else {
       const generatedCore = b.response
         ? parseJson(b.response)
-        : parseJson(await generate(b.provider, prompt));
+        : parseJson(await generate(b.provider, prompt, { feature: "lesson-creator-speaking" }));
       result = generatedSpeakingCoreSchema.parse(generatedCore);
 
       if (b.response) {
@@ -233,7 +233,7 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
     if (generateOpeningAfterSave) {
       try {
         openingPractice = generatedOpeningPracticeSchema.parse(
-          parseJson(await generate(b.provider, openingPrompt(result))),
+          parseJson(await generate(b.provider, openingPrompt(result), { feature: "lesson-creator-speaking" })),
         );
         await db.speakingPrompt.update({
           where: { id: saved.id },

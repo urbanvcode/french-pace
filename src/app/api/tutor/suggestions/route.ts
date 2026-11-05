@@ -62,7 +62,7 @@ async function queuedPOST(request: Request) {
     });
 
     try {
-      const raw = await generate(body.provider, prompt, { json: true });
+      const raw = await generate(body.provider, prompt, { feature: "tutor-suggestions", json: true });
       const parsed = parseJson(raw);
       const validated = aiSuggestionsResponseSchema.parse(parsed);
 

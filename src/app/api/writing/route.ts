@@ -101,7 +101,7 @@ async function queuedPOST(req: Request) {
           : activity
             ? await generateValidatedJson(
                 prompt,
-                (p) => generate(b.provider, p, { task: "writing-correction" }),
+                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
                 (() => {
                   let validationAttempt = 0;
                   return (value: unknown) => {
@@ -133,7 +133,7 @@ async function queuedPOST(req: Request) {
                 prompt,
                 b.userText,
                 task,
-                (p) => generate(b.provider, p, { task: "writing-correction" }),
+                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
               );
         // Preserve manual exchanges made with the previous rubric.
         const result = activity

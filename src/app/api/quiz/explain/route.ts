@@ -67,7 +67,7 @@ Réponds UNIQUEMENT sous forme d'un objet JSON strict respectant ce format :
 }`;
 
     try {
-      const response = await generate(body.provider, prompt);
+      const response = await generate(body.provider, prompt, { feature: "quiz-explain" });
       const parsed = explainSchema.safeParse(parseJson(response));
       if (parsed.success) {
         return Response.json(parsed.data);

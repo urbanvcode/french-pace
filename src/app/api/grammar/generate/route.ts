@@ -46,7 +46,7 @@ async function queuedPOST(req: Request) {
     for (let attempt = 0; attempt < attempts; attempt++) {
       const rawContent =
         b.response ??
-        (await generate(b.provider, attemptPrompt, { task: "study-content" }));
+        (await generate(b.provider, attemptPrompt, { feature: "grammar-lesson", task: "study-content" }));
       let generatedContent: unknown;
       try {
         generatedContent = parseJson(rawContent);
