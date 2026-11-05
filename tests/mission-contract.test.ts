@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import fixture from "./fixtures/mission-contract.json";
 import { generateFullCurriculum } from "../src/lib/ai/curriculum-generator";
 import { auditProgramme } from "../src/lib/schedule/engine";
-import type { Activity } from "../src/lib/schedule/planner";
+import { generateActivityJson } from "../src/lib/schedule/activity-generation";
+import { activitiesFor, type Activity } from "../src/lib/schedule/planner";
 import { applyBatch, batchDays, batchPrompt, type GenerationMeta } from "../src/lib/schedule/generation";
 import {
+  clickMissionTask,
   contractFormatOf,
   contractViolations,
   enforceContract,
@@ -34,6 +36,55 @@ const brokenClickActivities = (list: Activity[]) =>
       contractFormatOf(a.skill) === "click" &&
       (writtenDemand(a.deliverable || "", true) || (a.steps || []).some((s) => writtenDemand(s, true))),
   );
+
+test("a repair of an old saved plan doesn't feed its written task to the model", async () => {
+  const task = "Rédigez une note de synthèse de cinq phrases pour votre responsable.";
+  const activity = {
+    id: "old-1",
+    skill: "listening",
+    title: "Écoute du jour",
+    minutes: 20,
+    brief: { dayRole: "input", mission: { task } },
+  } as unknown as Activity;
+  const prompts: string[] = [];
+  let tries = 0;
+  await generateActivityJson(
+    "PROMPT INITIAL",
+    activity,
+    async (prompt) => {
+      prompts.push(prompt);
+      return JSON.stringify({ ok: true });
+    },
+    (value) => {
+      tries += 1;
+      if (tries === 1) throw new Error("Défaut à corriger.");
+      return value;
+    },
+  );
+  assert.equal(prompts.length, 2);
+  assert.ok(prompts[1].startsWith("RÉPARATION CIBLÉE D’ACTIVITÉ"));
+  assert.ok(!prompts[1].includes(task), "the old written task is gone");
+  assert.ok(prompts[1].includes(clickMissionTask("listening", "input")));
+});
+
+test("old listening plans get steps that ask for no writing", () => {
+  const day = (skill: string) => ({
+    dateKey: "2026-01-05",
+    totalMinutes: 20,
+    completed: false,
+    isRestDay: false,
+    weekNumber: 1,
+    activitiesJson: JSON.stringify([{ skill, title: "Écoute", minutes: 20, guidance: "la météo de la semaine" }]),
+  });
+  // Immersion rows read back as listening, so they count as old listening plans too.
+  for (const skill of ["listening", "immersion"]) {
+    const [activity] = activitiesFor(day(skill));
+    assert.equal(activity.skill, "listening");
+    assert.ok(activity.steps!.length >= 3);
+    assert.deepEqual(activity.steps!.filter((step) => writtenDemand(step, true)), [], skill);
+    assert.ok(!activity.steps!.some((step) => /résum/iu.test(step)), skill);
+  }
+});
 
 test("the planner's own days have a contract on every activity and no written demand on click activities", () => {
   const days = generateFullCurriculum({ ...base, totalDays: 95 });

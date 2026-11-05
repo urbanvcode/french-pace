@@ -7,10 +7,18 @@ type Alarm = { reserveMs: number; fire(): void; timer?: ReturnType<typeof setTim
  * One run's time budget. It stops counting while the job only waits for its turn at an AI
  * call: at least one call is in line and none of the job's calls holds a turn. A call
  * under way keeps it counting, so parallel parts can't stretch a job's real work.
+ *
+ * That stopped time is what the wait limit counts, across every run of the job, so a job
+ * can't stay in line forever behind a provider that never frees up.
  */
-export function jobBudget(deadlineAt: Date) {
+export function jobBudget(
+  deadlineAt: Date,
+  wait: { waitedMs: number; limitMs: number; onLimit(): void },
+) {
   let deadline = deadlineAt.getTime();
   let stoppedAt: number | null = null;
+  let waitedMs = wait.waitedMs;
+  let limitTimer: ReturnType<typeof setTimeout> | undefined;
   let waiting = 0;
   let holding = 0;
   const alarms = new Set<Alarm>();
@@ -30,16 +38,23 @@ export function jobBudget(deadlineAt: Date) {
       if (stoppedAt !== null) return;
       stoppedAt = Date.now();
       for (const alarm of alarms) clearTimeout(alarm.timer);
+      limitTimer = setTimeout(wait.onLimit, Math.min(MAX_TIMER_MS, Math.max(0, wait.limitMs - waitedMs)));
+      limitTimer.unref?.();
     } else if (stoppedAt !== null) {
+      clearTimeout(limitTimer);
       deadline += Date.now() - stoppedAt;
+      waitedMs += Date.now() - stoppedAt;
       stoppedAt = null;
       for (const alarm of alarms) arm(alarm);
     }
   };
+  const inLine = () => (stoppedAt === null ? 0 : Date.now() - stoppedAt);
 
   return {
     /** Where the deadline stands now, including a wait still under way. */
-    current: () => new Date(stoppedAt === null ? deadline : deadline + Date.now() - stoppedAt),
+    current: () => new Date(deadline + inLine()),
+    /** All the time this job has spent only waiting, including a wait still under way. */
+    waited: () => waitedMs + inLine(),
     beforeDeadline(reserveMs: number, fire: () => void) {
       if (stoppedAt === null && deadline - reserveMs - Date.now() <= 0) {
         fire();
@@ -65,6 +80,7 @@ export function jobBudget(deadlineAt: Date) {
       };
     },
     close() {
+      clearTimeout(limitTimer);
       for (const alarm of alarms) clearTimeout(alarm.timer);
       alarms.clear();
     },
