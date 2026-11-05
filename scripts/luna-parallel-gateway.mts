@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { generate } from "../src/lib/ai/client";
 import { codexModelFor, codexReasoningFor } from "../src/lib/ai/generation-policy";
+import { parseGeneratedJson } from "../src/lib/ai/parse-generated-json";
 import { onGenerationCall, type GenerationCallRecord } from "../src/lib/ai/telemetry";
 import { callLimit } from "../src/lib/generation/providers/call-limits";
 import { sharedQueueSettings } from "../src/lib/generation/runner/jobs";
@@ -110,8 +111,8 @@ async function runOne(round: number, index: number): Promise<Call> {
     let replyWords: number | null = null;
     let replyQuestions: number | null = null;
     try {
-      const body = reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1);
-      const parsed = JSON.parse(body) as { text?: string; questions?: unknown[] };
+      // The app's own recovery for stray closers and prose around the JSON, as real generation uses.
+      const parsed = parseGeneratedJson(reply) as { text?: string; questions?: unknown[] };
       replyWords = (parsed.text ?? "").trim().split(/\s+/u).filter(Boolean).length;
       replyQuestions = Array.isArray(parsed.questions) ? parsed.questions.length : 0;
     } catch {
