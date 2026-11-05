@@ -7,8 +7,21 @@ import { DatabaseSync } from 'node:sqlite';
 
 const browser = process.argv[2] === 'browser';
 const args = process.argv.slice(3).filter(x => x !== '--');
+// Throwaway databases go on the project's own drive, as the app's database does, not in the
+// system temp folder: the system drive here stalls SQLite writes for seconds, and the runner's
+// tests time real writes (docs/overhaul/PROGRESS.md, "Unreliable tests"). Outside the checkout.
+function testRunsFolder() {
+  if (process.env.FRENCHPREP_TEST_TMP) return process.env.FRENCHPREP_TEST_TMP;
+  const folder = path.join(path.parse(process.cwd()).root, 'frenchprep-test-runs');
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+    return folder;
+  } catch {
+    return os.tmpdir();
+  }
+}
 // Real path, so string prefix checks in src/lib/test-guard.ts see one canonical root.
-const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'frenchprep-isolated-tests-')));
+const root = fs.realpathSync(fs.mkdtempSync(path.join(testRunsFolder(), 'frenchprep-isolated-tests-')));
 const worktrees = spawnSync('git', ['worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout || '';
 const protectedDatabases = worktrees.split('\n').filter(x => x.startsWith('worktree ')).map(x => path.join(x.slice(9), 'prisma/dev.db'));
 fs.writeFileSync(path.join(root, '.frenchprep-test.json'), JSON.stringify({ format: 'frenchprep-isolated-tests-v1', protectedDatabases }));
