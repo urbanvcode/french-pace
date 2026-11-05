@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.12+29 — 2026-11-05 · Development
+## 1.7.12+30 — 2026-11-05 · Development
 
 - The sidebar is now one frosted surface that follows the « Verre » slider, in light and dark, with its hand-set colours and gradients replaced by the app's colours.
 - The dashboard's panels, the top bar and the footer now use the app's colours instead of their own copies, and the « Créer » button and its menu use the shared button and glass.
