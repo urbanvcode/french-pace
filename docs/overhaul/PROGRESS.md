@@ -1352,7 +1352,7 @@ In all, 187 calls for 62 sets, and no set lost a question or failed. If 30–50%
 
 **What was built**
 - `src/lib/generation/recipes/writing.ts`. Parts: `task` (no model call), `documents` (one call, replaced by id if one is bad, using 5.7), `consigne` (one call). The shipped result is checked against the same `activityExerciseSchema` the saved activity is read back with, so 6.6 can plug it in. A task with no document makes one model call; one with documents makes two.
-- Replies are held to a strict JSON schema, which Codex honours. 1 unreadable reply is not an issue here: none in 40 calls.
+- Replies are held to a strict JSON schema, which Codex honours. No reply was unreadable in the 39 recipe calls.
 - Code checks only: document count and length (critical outside 75%–130% of the range, a note just outside), documents too alike or on the same position, a document that is really a task, consigne not announcing the length, consigne copying a document, quiz-shaped text, missing English, day's words missing (soft, one repair), repeat of a recent practice. Style slips (jargon, one hint, a long consigne) are notes.
 - The old 6-round loop and `activityRepairPrompt` are not used. Budget is the engine's: none, low, high per part, so at most 2 repairs per part. Measured: at most 3 calls per cell.
 - Live-run tooling, kept apart from the shared launcher: `scripts/live-eval-writing.mjs`/`.mts` and `src/lib/generation/eval/writing-cells.ts` (24 cells: every catalogue task at three levels, a third with day's words). `--legacy` runs the same cells through the old path.
