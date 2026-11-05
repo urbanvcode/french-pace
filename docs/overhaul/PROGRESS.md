@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 5.9 AI review and 9.1c batch 3, in separate folders; the live missionFit measure waits for 5.9's runs to end** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: 6.1, 6.2 and 6.4 in separate folders; the live missionFit measure and the 60+ clean-set test for 5.9 next** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -1359,3 +1359,11 @@ In plain words: the sidebar, top bar, footer and dashboard are on the shared tok
 **Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 125 passed, 1 failed (the known `on-demand-layout:7`). Ratchet, before then after: colour literals 4,564 to 4,416, `backdrop-filter` 75 to 61, raw buttons 947 to 946, direct icons 587 to 580, AI marks 112 to 110; inline colours 269 and skill hex 0 unchanged. New in `tests/browser/design-9-1c.spec.ts`: tutor header contrast, word-of-the-day one-line and contrast tests.
 
 **Left for later.** Raw buttons remain in `Navbar.tsx` (4), `DailyWordSpotlight` (3), `SmartTutor` (12, now the tutor redesign's) and the two "Créer" menu rows. `var(--serif)` is still used in `globals.css` (47), `LearningHelp.module.css` (1), `DictionaryLookup.module.css` (3), `WordContextResultDialog.module.css` (1). The dashboard stat labels "Écrits" and "Oral" are unchanged. Not verified: the sidebar frost slider by eye and the mobile scrim. Evidence: `E:\Generation\fp-work\9.1c-shots\batch3\`.
+
+**Project manager's merges (2026-11-05, late night):** 5.9 (`c0e97078`) and 9.1c batch 3 (`88ffc520`). At `d0fad535`'s code: 2 unit runs at 1,357 tests, 1,354 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0; `design-9-1c`, `motion-runs` and `planner` browser specs passed (12 passed, 32 capture specs skipped). The session's own run on batch 3: 125 passed, 1 failed (`on-demand-layout:7`, left by the user's choice). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+30`. 36 of 100 chunks merged (T.1 to T.3 added).
+
+**5.9 merged with a target unproven (user's decision).** Fresh sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The manager read the four: 3 real faults, 1 arguable, judged after the run, so the recorded number stands. A test on 60 or more new, fully read clean sets comes next, and 6.6 can't put real activities on the review until it passes. The manager kept the second reader. Nothing in the app uses the review yet.
+
+**Tutor (user, 2026-11-05):** complete redesign of the mini and full tutor as T.1 to T.3, after 6.1 to 6.6. Batch 3's tutor changes are a stopgap; batches 4 and 5 leave the tutor out.
+
+**Running:** 6.1 and 6.2 (Opus medium), 6.4 (Sonnet high), live missionFit measure (Sonnet high). Live runs on Luna go one at a time, with the manager's go. 9.1c batch 4 needs the user's approval.
