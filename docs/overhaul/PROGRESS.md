@@ -25,6 +25,7 @@
 | 4 | 4.2 Durable runner | Done | Claude Opus; commit titled `4.2:`; no schema change; nothing uses it until 4.3 |
 | 4 | 4.3 Part engine and defects | Done | Claude Opus; commit titled `4.3:`; no schema change; fixture recipes only, no real recipe or AI call until 5.3 and 6.x |
 | 4 | 4.4 Job API and progress | Done, with open items | Claude Sonnet 5.5; commit titled `4.4:`; see the 4.4 section for what is only partly met |
+| 5 | 5.1 `QuizItem` and adapters | Done | Claude Opus; commit titled `5.1:`; adapters only, nothing in the app uses them yet |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -478,3 +479,25 @@ The four load batches ran alongside one another (four full suites, each with fou
 **Project manager's rerun at `e4343d96` (2026-11-05):** 3 full unit runs, each 1,036 tests with 3 known TODOs: 1,033 passed with 0 failures; 1,032 with 1 failure (`:160`, at the renewal assertion on line 175); 1,032 with 1 failure (the audio-cache test). Typecheck: the 4 known errors. So `:160` failed without any injected lock, in 1 of these 3 runs and 1 of the 3 at `fad61e77`, against 0 of Codex's 33 unforced runs. That difference is unexplained, and this failure wasn't logged, so its cause is still unknown.
 
 **Plan change:** added 6.0 (usage and errors report) and unscheduled 15.1 (student profiles and their data) at the user's request.
+
+## Quiz model: Chunk 5.1 (2026-11-05)
+**What exists:** `src/lib/quiz/schema.ts` is the versioned union (`v: 1`): `choice`, `order`, `match`, `classify`, `gapText`, `build`, `repeat`, plus the display-only `legacyTyped`, with shared `prompt`, `rationale {whyCorrect, perOption, evidence}` and `targets`. `activity-adapter.ts` reads grammar and listening questions and writes back to `activityExerciseSchema`. `exam-adapter.ts` reads `QuizQuestion` rows, reading exam units and competency exam units, with pure inverses so the round trips can be proved. No database write, and nothing outside `tests/quiz-item.test.ts` imports `src/lib/quiz/`.
+
+**How it maps:** a listening `task` becomes `order` or `classify`, even though its stored form says `responseType: "text"`. `text` without a task and `listening_gaps` (typed blanks) become `legacyTyped`, which requires `source`, so a new typed item can't pass the schema. Stored fields the model has no slot for stay in `source.fields`, so a stored question comes back unchanged; a test checks that no answer, prompt or rationale field hides there, and that items with `source` removed still round-trip through the schema.
+
+**Samples:** `tests/fixtures/quiz-stored-samples.json` (70 KB) holds real rows copied unchanged from the study database, opened immutable and read-only: 22 activity questions, one per stored shape; 3 whole exercises; 3 reading exam units; 5 competency units; all 5 `QuizQuestion` rows. No learner answers or feedback. The file's modified time was unchanged afterwards. The extraction script was one-off and isn't committed.
+
+**Check over all stored data, one-off and not committed:** every row came back identical: 577 questions in `ScheduledActivityAttempt.generatedJson`, 633 in `PracticeSession.questionsJson` (grammar and scheduled activity), 22 in `GrammarLesson.lessonJson`, 83 reading exam questions, 39 competency exam questions, 5 `QuizQuestion` rows. All 81 stored quiz exercises parse under `activityExerciseSchema`. 14 more session entries aren't quiz questions (speaking turns) and throw on purpose; `exerciseToQuizItems` returns nothing for speaking and writing.
+
+**Limits for later chunks:**
+- **Evidence (matters for 5.2):** only a listening question has an `evidence` field. `activityExerciseSchema` silently drops it from reading and interactive questions, so "require evidence on new questions" needs a schema change there. A test records today's behaviour.
+- Output to an exercise also loses an exam question's level, skill and source ids, and its evidence's `sourceId` and `reasoning`; the schema has no place for them. The exam inverses keep them.
+- Exam notes have no English, but `feedbackRules` requires it, so the original wording fills `explanationEnglish`. This could show French in an English slot if routed as is.
+- A sorting task sent to a non-listening exercise is refused, because the schema would drop `task` and leave a typed question.
+- **Made-up test data:** no stored question has `feedbackRules`, and no stored `QuizQuestion` note is plain text, so those two tests use made-up values. No stored reading unit has a chart, a `blank` or two questions, so those paths ran on no real sample.
+- **Not covered:** Grammar Lab checks use a separate model and weren't in this chunk's scope.
+
+**Unit runs:** seven full runs, each 1,070 tests (1,036 + 34 new) with 3 known TODOs. Runs 1 to 3 had the final code before the version bump: 1 known failure (audio-cache), then 1 **new** intermittent failure, then clean. Runs 4 to 7 on the final tree: 1,067 passed, 0 failed.
+**New intermittent failure, not investigated further:** `tests/generation-api.test.ts:115` "actions: unknown id, unknown action and wrong state" failed once in 7 full runs. Its output wasn't saved, so the failing assertion and cause are unknown. It then passed 8 of 8 alone and the next 5 full runs. It doesn't import this chunk's code. It comes from 4.4, and the test starts a job and then expects exact states while a worker runs, so a race is possible but unproven. Left unchanged.
+
+**Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+2`. No changelog entry, because nothing visible changed.
