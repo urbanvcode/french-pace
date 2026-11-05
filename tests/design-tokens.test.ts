@@ -1,0 +1,278 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
+import postcss from "postcss";
+import { skillColors, skills, type SkillId } from "../src/lib/skill-appearance";
+import { skillIcons } from "../src/components/ui/skill-icons";
+import * as icons from "../src/components/ui/icons";
+import { readSkillHex, scanTree } from "../scripts/check-design.mjs";
+
+const read = (file: string) => fs.readFileSync(file, "utf8");
+const frozen: Record<"light" | "dark", Record<string, string>> = JSON.parse(
+  read("tests/fixtures/design-alias-values.json"),
+);
+const DARK = 'html[data-theme="dark"]';
+
+function declarations(file: string, selector: string) {
+  const out = new Map<string, string>();
+  postcss.parse(read(file)).walkRules((rule) => {
+    if (
+      rule.selector === selector &&
+      (rule.parent as { type: string }).type === "root"
+    ) {
+      rule.walkDecls(
+        (decl) =>
+          void out.set(decl.prop, decl.value.replace(/\s+/g, " ").trim()),
+      );
+    }
+  });
+  return out;
+}
+const root = () => declarations("src/styles/tokens.css", ":root");
+const dark = () => declarations("src/styles/tokens.css", DARK);
+
+function resolve(name: string, theme: "light" | "dark"): string {
+  const value =
+    (theme === "dark" ? dark().get(name) : undefined) ?? root().get(name);
+  assert.ok(value, `${name} is not defined in tokens.css`);
+  return value.replace(/var\((--[\w-]+)\)/g, (_, inner) =>
+    resolve(inner, theme),
+  );
+}
+const isColourLiteral = (value: string) =>
+  /^(#[\da-f]{3,8}|rgba?\(.*\)|hsla?\(.*\))$/i.test(value);
+
+for (const theme of ["light", "dark"] as const) {
+  test(`old token names resolve to their exact old values in ${theme}`, () => {
+    for (const [name, value] of Object.entries(frozen[theme])) {
+      assert.equal(resolve(name, theme), value, name);
+    }
+  });
+}
+
+test("old names are defined once, in tokens.css, and globals.css no longer repeats them at root", () => {
+  const globalsRoot = declarations("src/app/globals.css", ":root");
+  const globalsDark = declarations("src/app/globals.css", DARK);
+  for (const name of Object.keys(frozen.light)) {
+    assert.equal(
+      globalsRoot.has(name),
+      false,
+      `globals.css :root still defines ${name}`,
+    );
+    assert.equal(
+      globalsDark.has(name),
+      false,
+      `globals.css dark block still defines ${name}`,
+    );
+  }
+});
+
+test("accent palettes can still win: aliases sit only on :root, never on the dark selector", () => {
+  for (const name of ["--green", "--green-strong", "--soft", "--soft-strong"]) {
+    assert.match(root().get(name) ?? "", /^var\(/, name);
+    assert.equal(dark().has(name), false, name);
+  }
+});
+
+test("tokens stay under 40 colours", () => {
+  const colours = [...root()].filter(([, value]) => isColourLiteral(value));
+  assert.ok(colours.length < 40, `${colours.length} colour tokens`);
+  assert.ok(
+    colours.length > 20,
+    `${colours.length} colour tokens: the count is not finding them`,
+  );
+});
+
+test("the dark block defines every colour token, apart from the named theme-independent ones", () => {
+  const independent = new Set([
+    "--danger",
+    "--orange",
+    "--violet",
+    "--blue",
+    ...Object.keys(skills).map((id) => `--skill-${id}`),
+  ]);
+  for (const [name, value] of root()) {
+    if (isColourLiteral(value) && !independent.has(name))
+      assert.ok(dark().has(name), `${name} has no dark value`);
+  }
+  for (const name of ["--shadow-1", "--shadow-2", "--shadow-3"])
+    assert.ok(dark().has(name), name);
+  for (const name of dark().keys())
+    assert.ok(root().has(name), `${name} has no light value`);
+});
+
+test("tokens.css avoids names that would repaint existing screens", () => {
+  // Used today with fallbacks or only in a local scope: see the comment at the top of tokens.css.
+  for (const name of [
+    "--surface",
+    "--surface-sunken",
+    "--surface-alt",
+    "--quiz-correct",
+    "--quiz-incorrect",
+    "--border",
+    "--accent",
+    "--accent-soft",
+    "--text",
+    "--text-muted",
+    "--text-secondary",
+  ]) {
+    assert.equal(root().has(name), false, name);
+    assert.equal(dark().has(name), false, name);
+  }
+});
+
+test("--skill-* variables match skill-appearance.ts exactly", () => {
+  const ids = Object.keys(skills) as SkillId[];
+  assert.deepEqual([...ids].sort(), [
+    "grammar",
+    "listening",
+    "reading",
+    "speaking",
+    "vocabulary",
+    "writing",
+  ]);
+  const inCss = [...root().keys()]
+    .filter((name) => name.startsWith("--skill-"))
+    .sort();
+  assert.deepEqual(inCss, ids.map((id) => `--skill-${id}`).sort());
+  for (const id of ids) {
+    assert.equal(root().get(`--skill-${id}`), skills[id].colour, id);
+    assert.equal(skills[id].colour, skillColors[id], id);
+    assert.equal(skills[id].id, id);
+    assert.ok(skills[id].label && skills[id].shortLabel, id);
+    assert.ok(skillIcons[id], id);
+  }
+  assert.deepEqual(
+    [...readSkillHex(read("src/lib/skill-appearance.ts"))].sort(),
+    ids.map((id) => skills[id].colour).sort(),
+  );
+});
+
+test("tokens and materials are imported once, from the root layout", () => {
+  const importing: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (
+        /\.(css|tsx?)$/.test(entry.name) &&
+        /import\s+["'][^"']*styles\/(tokens|materials)\.css/.test(read(full))
+      )
+        importing.push(full.replaceAll("\\", "/"));
+    }
+  };
+  walk("src");
+  assert.deepEqual(importing, ["src/app/layout.tsx"]);
+  const layout = read("src/app/layout.tsx");
+  assert.equal(layout.match(/styles\/tokens\.css/g)?.length, 1);
+  assert.equal(layout.match(/styles\/materials\.css/g)?.length, 1);
+  assert.ok(
+    layout.indexOf("styles/tokens.css") < layout.indexOf("./globals.css"),
+  );
+});
+
+test("materials define the three levels with fallbacks and a minimum fill", () => {
+  const css = read("src/styles/materials.css");
+  for (const name of [
+    ".material-surface",
+    ".material-frost",
+    ".material-liquid",
+  ])
+    assert.ok(css.includes(name), name);
+  assert.match(css, /--frost:\s*[\d.]+/);
+  assert.match(css, /--material-text-fill-min:\s*\d+%/);
+  assert.match(css, /max\(\s*var\(--material-fill-min\)/);
+  const ast = postcss.parse(css);
+  const solid = (atRule: string, params: RegExp) => {
+    let found = false;
+    ast.walkAtRules(atRule, (rule) => {
+      if (params.test(rule.params))
+        rule.walkDecls(
+          "background",
+          (decl) => void (found = decl.value === "var(--surface-card)"),
+        );
+    });
+    assert.ok(found, `${atRule} ${params}`);
+  };
+  solid("supports", /^not /);
+  solid("media", /prefers-reduced-transparency:\s*reduce/);
+});
+
+test("the AI icon is Sparkles and lucide-react is pinned in both package files", () => {
+  assert.equal(icons.AiIcon.displayName, "Sparkles");
+  assert.equal(icons.TutorNavIcon.displayName, "BotMessageSquare");
+  const pkg = JSON.parse(read("package.json"));
+  const lock = JSON.parse(read("package-lock.json"));
+  assert.match(pkg.dependencies["lucide-react"], /^\d+\.\d+\.\d+$/);
+  assert.equal(
+    lock.packages[""].dependencies["lucide-react"],
+    pkg.dependencies["lucide-react"],
+  );
+  assert.equal(
+    lock.packages["node_modules/lucide-react"].version,
+    pkg.dependencies["lucide-react"],
+  );
+});
+
+test("check-design self-test proves each rule fires", () => {
+  const out = execFileSync(
+    process.execPath,
+    ["scripts/check-design.mjs", "--self-test"],
+    { encoding: "utf8" },
+  );
+  assert.match(out, /all 8 rules fire/);
+});
+
+test("check-design ratchet on the real tree: over baseline fails, --update only lowers, --init refuses", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "design-baseline-"));
+  const file = path.join(dir, "baseline.json");
+  const run = (...args: string[]) =>
+    spawnSync(
+      process.execPath,
+      ["scripts/check-design.mjs", "--baseline", file, ...args],
+      { encoding: "utf8" },
+    );
+  try {
+    // Built from today's scan, so this does not depend on the committed baseline's counts.
+    const { counts } = scanTree() as unknown as {
+      counts: Record<string, Record<string, number>>;
+    };
+    const fileWithButtons = Object.keys(counts["raw-button"])[0];
+    const count = counts["raw-button"][fileWithButtons];
+    fs.writeFileSync(file, JSON.stringify(counts));
+    assert.equal(run().status, 0);
+
+    // A count one below reality, and a file missing from the baseline, both fail.
+    const lower = JSON.parse(JSON.stringify(counts));
+    lower["raw-button"][fileWithButtons] = count - 1;
+    fs.writeFileSync(file, JSON.stringify(lower));
+    const failed = run();
+    assert.equal(failed.status, 1);
+    assert.ok(failed.stderr.includes(fileWithButtons));
+    const missing = JSON.parse(JSON.stringify(counts));
+    delete missing["raw-button"][fileWithButtons];
+    fs.writeFileSync(file, JSON.stringify(missing));
+    assert.equal(run().status, 1);
+
+    // --update does not raise that count or admit the file.
+    assert.equal(run("--update").status, 1);
+    assert.equal(
+      JSON.parse(read(file))["raw-button"][fileWithButtons],
+      undefined,
+    );
+
+    // --update lowers a count that is too generous.
+    const generous = JSON.parse(JSON.stringify(counts));
+    generous["raw-button"][fileWithButtons] = count + 5;
+    fs.writeFileSync(file, JSON.stringify(generous));
+    assert.equal(run("--update").status, 0);
+    assert.equal(JSON.parse(read(file))["raw-button"][fileWithButtons], count);
+
+    assert.equal(run("--init").status, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

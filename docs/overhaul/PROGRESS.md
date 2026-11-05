@@ -32,6 +32,7 @@
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
 | 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
+| 9 | 9.1a Design system foundation | Done | Commit titled `9.1a:`; no screen moved onto it; colours, icons and labels are placeholders until the 9.1b samples; see the 9.1a section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -719,3 +720,45 @@ Plain-language summary: nothing was switched. The study folder, its database and
 **Proof.** Typecheck: 0 errors. Three full `npm test` runs, one at a time, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. 
 
 **Not verified.** No real build (the build fix is on another branch), no browser check.
+## Design system foundation: Chunk 9.1a (2026-11-05)
+
+In plain words: the rules for the new look now exist, and a check stops the app getting further from them. No screen changed. Version `1.7.12+11`. No changelog bullet, because nothing is visible apart from the version number in the footer.
+
+**What exists now.**
+- **`src/styles/tokens.css`**: 37 colours (surfaces, lines, text, action, states, competences, 4 theme-independent old colours) plus radius, shadow, icon and motion scales, in light and dark. Old names such as `--paper` and `--green` are now aliases on `:root`, and their values moved out of `globals.css`.
+- **`src/styles/materials.css`**: `.material-surface`, `.material-frost` and `.material-liquid`, driven by `--frost` (0 to 1), with a minimum fill and solid fallbacks. Applied to nothing yet. No slider or rim bending; those are 9.1b.
+- **`src/components/ui/icons.ts`**: one named icon per action, `AiIcon` (`Sparkles`) and `TutorNavIcon` (`BotMessageSquare`). `lucide-react` is pinned to the installed `1.47.0`; `npm ci` works.
+- **`src/lib/skill-appearance.ts`** gains `skills` (id, label, short label, colour), and **`src/components/ui/skill-icons.ts`** holds the icon map. A unit test fails if `--skill-*` and the TS drift apart.
+- **`npm run check:design`** (`scripts/check-design.mjs`, `scripts/design-baseline.json`): a ratchet. A file's count may only go down, a new file starts at zero, `--update` only lowers, and `--self-test` proves all 8 rules fire. It keeps the `check-green` allowlist and skips `src/app/design/`.
+
+**Baseline (count, files).** Colour literals 4,772 (108); Tailwind palette classes 0; `backdrop-filter` 85 (28); raw buttons 948 (146); direct action icons 592 (169); AI marks 114 (87); colours in inline styles 269 (9); repeated competence colours 62 (9). These differ from the audit's 4,955 colours and 964 buttons because `/design` is excluded, comments are ignored, allowlisted colours don't count, and `ControlButton` and `TooltipButton` may hold a `<button>`.
+
+**Still placeholder, for the user to choose from the 9.1b samples:** every competence colour, icon, label and short label (today's values, including the ambiguous "Oral" and "Écrit"); the `--frost` default of 0.6 and the fill minimums (70% text, 55% liquid, 30% no text). The new state, `--line-strong`, `--ink-faint` and `--surface-raised` values are my choices, unused by any screen.
+
+**Names differ from the audit and PLAN, on purpose.** Defining the proposed names on `:root` would repaint screens:
+- `--surface` and `--surface-sunken` exist only in dark mode today; light mode relies on fallbacks such as `var(--surface, #fff)`. New names: `--surface-card`, `--surface-soft`.
+- `--quiz-correct` and `--quiz-incorrect` already exist, scoped to grammar quizzes, and `PracticeRunner.module.css:452,468,473,681,687` read them outside that scope, where they are undefined for other quiz kinds. New names: `--state-correct`, `--state-incorrect`, `--state-partial`, `--state-warn`.
+
+**Audit corrections, checked against the code.**
+- 1.4 says quiz state tokens don't exist yet; they do (above). PLAN 9.1 repeats the name.
+- 1.6 says `check-green` runs from a browser spec; nothing in `tests/` runs it.
+- 1.1 and PLAN call `--green` a charcoal alias, but the blue, violet and terracotta accent palettes in `globals.css` override `--green` and `--soft`. **So in 9.1c, `--green` can't simply become `--action-tone` without losing those accents.** The aliases sit on `:root` so that accents keep winning; the accent values are still literals in `globals.css`.
+- 7.3 reserves `XCircle` for "wrong" in one row and uses `X` in another. `icons.ts` uses `X`.
+- 5.3 suggests a 70% minimum fill and 7.5 suggests 55%. Both are variables now.
+- 1.4 describes dark mode as one block; `globals.css` also has a second dark palette for the word card and hover panels, with its own `--line` and `--green-strong`. Left unchanged.
+
+**Proof of no visible change.** Same isolated runner with `FRENCHPREP_BLOCK_AI=1`, 7 screens (dashboard, Planifier, vocabulary, settings, grammar lesson, activities, speaking) in light and dark, 1440px wide, before and after.
+- **Computed values:** across all 14 captures, the 21 paint properties of every element and its `::before` and `::after` are identical. No existing root variable changed in any of the 8 theme and accent combinations; the 53 added are only the new names.
+- **Screenshots:** three kinds of differing pixels, none from styling. The footer version digit (39 px, on all 14). The dashboard's live franceinfo list (about 38,500 px). The speaking page's live VRAM meter (about 600 px). The last two also moved in a control run on untouched code.
+- **Tests:** `tests/design-tokens.test.ts` and `tests/browser/design-foundation.spec.ts` compare the aliases with `tests/fixtures/design-alias-values.json`, frozen from the old values, resolved in CSS and computed in Chrome in both themes. They also check frost, its clamp, reduced transparency and the accent overrides.
+- Outside the repository: `C:\Users\you\AppData\Local\Temp\frenchprep-9.1a-screens\before\`, `...\after\` and `...\before-control\` (`<screen>-<theme>.png` with `.json` dumps).
+
+**A trap for later chunks:** Tailwind v4 scans every file, including `scripts/`. Literal class names in my self-test fixtures generated real CSS and five new root variables, which the comparison caught. The fixtures now assemble those strings at run time.
+
+**Other changes.** `check-green.mjs` gained narrow entries for the 7 new green-hue values in `tokens.css`, and its context logic moved into an exported function that `check-design` reuses; it reports 0 violations and 72 preserved occurrences (was 65). `tests/browser/design-capture.spec.ts` is new, runs only when `FRENCHPREP_DESIGN_CAPTURE_DIR` is set, and is there for the 9.1c screenshot diffs.
+
+**Results on the final code.** Unit runs, one at a time, each 1,178 tests (1,165 + 13 new): run 1: 1,175 passed, 0 failed, 3 TODOs; run 2: the same; run 3: 1,174 passed, 1 failed, 3 TODOs. The failure is the known intermittent `universal queue persists...` (`tests/ai-request-queue.test.ts:371`, `2 !== 3`). Typecheck: 0 errors. `check:design`: 0 violations; self-test 94 assertions. Browser: 30 passed (8 foundation, 22 capture). `next build` with `FRENCHPREP_BLOCK_AI=1`: exit 0. This folder has no `data/models` junction.
+
+**Not verified.** The `@supports not` fallback is only read from the CSS, because Chrome can't switch `backdrop-filter` off. No browser other than Chrome. Other screens and states (open dialogs, quizzes, word card) weren't captured; the new names were scanned against all of `src/` for collisions instead. The full e2e suite wasn't run, only the two new specs. Contrast of the new materials wasn't measured, since no screen uses them.
+
+**For the merge.** Branches cut before this one that add colours, buttons or icons will fail `check:design` once merged, because a new file starts at zero. Either fix them or raise the count by hand in the JSON, which shows up as a reviewable diff; there's deliberately no flag for it. `npm test` doesn't read the committed baseline, so it won't block a merge, and nothing runs `check:design` automatically yet.
