@@ -158,10 +158,14 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 |---|---|---|
 | 1 | 1.3, then 2.1–2.5 | Real numbers; safer AI calls and clear errors on every generation |
 | 2 | 3.1, 3.2 | Old saved data can't block new work |
-| 3 | 4.1–4.4, 5.1, 5.2, 5.2a, 5.3, 5.4 | The engine and quiz model that later steps need; little to see yet |
-| 4 | 7.1–7.6 | Link lessons in one action, with questions first |
-| 5 | 9.1, 9.2, 9.5 | No green, no technical clutter. Needs nothing above, so it can move earlier or run in parallel |
-| 6 | 6.0, 6.1–6.6 | A usage and errors report, then activities on the new generator: fewer errors, faster |
+| 3 | 4.1–4.4, 5.1, 5.2, 5.2a, 5.2b, 5.3, 5.4 | The engine and quiz model that later steps need; little to see yet |
+| 3a | 5.5, 5.6, 6.0 | One gateway for every AI call, the audit's bug batch, and a usage and errors report |
+| 3b | 5.7, 5.8, 5.9 | Repair only the failed question, missions that can't contradict their format, one required AI review |
+| 4 | 6.1–6.6 | Activities on the new generator: fewer errors, faster |
+| 4a | V.1, V.2 | Word card and series plumbing on the engine; no new word features |
+| 5 | 7.1–7.6, 6.7 | Link lessons in one action, with questions first; LessonCreator moved over |
+| 5a | Q.1, Q.2 | One job list; the old queue removed |
+| 6 | 9.1, 9.2, 9.5 | No green, no technical clutter. Needs nothing above, so it can move earlier or run in parallel. 9.5's `AIJobBar` work uses Q.1 if ready, otherwise it stays to wording |
 | 7 | 9.3, 9.4, 10.1–10.5 | New quiz and results on the most-used screen |
 | 8 | 11.1–11.3 | Analyser mes réponses |
 | 9 | 8.2, 8.3 | Paid audio blocks aren't paid for twice; clearer audio errors |
@@ -170,6 +174,11 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 | 12 | 12.1–12.6 | Skill screens rebuilt |
 | 13 | 13.1–13.9, 12.7, 12.8 | Exams and the two largest speaking screens |
 | 14 | 14.1–14.4 | Final check, cleanup and switch |
+| Later | 15.1, then tutor, hover, word features and per-profile settings | The user's later list, on the gateway; not sized |
+
+**Changed by the user on 2026-11-05 after [AUDIT.md](AUDIT.md):** activities move ahead of link lessons, and steps 3a, 3b, 4a and 5a are new. **Decisions accepted the same day:** free conversation uses the chosen connection, shows a clear error and never invents a reply or score; Grammar Studio gets the gateway only for now; a question that can't be fixed is dropped if the set still meets its minimum; the review part must catch at least 90% of seeded faults and wrongly block under 10% of clean sets, revised after the first live run; prepare-ahead keeps today's limit; unused features aren't deleted yet.
+
+**Parallel rules (user, 2026-11-05):** at most 6 at once (3 Sonnet on high effort, 2 Opus, 1 Sol). Up to 3 may start without asking for planned work; above 3 needs the user's yes each time. Each parallel writer gets its own folder, install and database copy. The project manager merges finished branches into the overhaul branch one at a time, with tests after each. Merges of shared code wait for the unreliable-tests investigation. Sol builds first, where a chunk fits.
 
 Budget notes:
 - Chunk 8.2 needs a small part of 8.1 first. Split it if that's cheaper than doing all of 8.1.
@@ -300,10 +309,27 @@ Budget notes:
 - `assessInteractiveAnswer` handles all click formats. AI grading remains only for legacy typed rows. Reproduce and fix the gap-answer bug at the data level.
 - Done when: grading tests cover each format, and correct gap answers survive correction.
 
+Chunks 5.5–5.9, V.1, V.2, Q.1 and Q.2 come from [AUDIT.md](AUDIT.md) section 11, which holds their evidence and measures.
+
+**5.5 Call gateway** · M · Deep — one function every AI call passes through, from `client.ts` and `engine/run.ts`. Takes feature, job, stage and profile. Holds the call limit, learner-first order, telemetry and typed errors. Feature is required, so "Génération IA" can't occur.
+- Done when: 100% of calls are named in telemetry, including a test engine job; a mocked limit error slows both paths; existing queue tests pass.
+
+**5.6 Bug batch** · S · Std — audit bugs 2, 3, 4, 5, 6, 7, 8 and 9 (section 9 of the audit). Needs 5.5.
+- Done when: each bug has a test, and retrying a background row makes zero AI calls.
+
+**5.7 Question-level repair** · M · Deep — replace a single question, drop it if enough remain, re-check only what changed. Needs 5.5.
+- Done when: a fixture repairs one bad question with no others changing, and the repair prompt is under half its current size.
+
+**5.8 Mission contract** · S · Deep — turn a mission into a format contract at planning time, so it can't ask for a written note on a click-only activity. Mission fit is checked once, on the plan. Needs 5.5.
+- Done when: saved missions produce no click-only activity with a written deliverable, and live missionFit rejections fall from 25 of 34 to under 5 of 34.
+
+**5.9 AI review part** · M · Deep — required on every question set, with the closed blocking list and code hints in audit section 8. Needs 5.7 and 5.8.
+- Done when: the seeded test passes (catch at least 90%, wrongly block under 10% of clean sets), with calls and seconds per set reported. A person also reads a sample.
+
 ### Stage 6: Recipes and cut-over
 
-**6.0 Usage and errors report** · M · Std — added at the user's request on 2026-11-05, so metrics can guide improvements. It runs before 6.1, so activities have a "before" to compare with; the study app's saved requests can supply that, read only.
-- Every AI call records which feature it came from. In the study app, 43% of saved requests (758 of 1,744) have no feature name.
+**6.0 Usage and errors report** · S · Std — added at the user's request on 2026-11-05, so metrics can guide improvements. It runs before 6.1, so activities have a "before" to compare with; the study app's saved requests can supply that, read only. Needs 5.5, which now holds the plumbing.
+- The 43% of saved requests with no feature name can be identified from their prompts (audit section 4), so import them using that matching. What can't be recovered is whether a background run finally succeeded.
 - Show per feature: requests, error rate, error types, retries, stopped requests and typical wait time, with a weekly trend. Features with heavy use and many errors must be easy to find.
 - No prompt or reply text in the report, and no technical clutter on learner screens.
 - Every metrics record carries a profile ID, set to one default profile for now, and can be filtered by profile for export or deletion. Check whether the jobs' existing owner field can be reused.
@@ -336,6 +362,22 @@ Starting targets, recalibrated in 1.3:
 | Expression écrite | ≤30s | ≤45s |
 | Expression orale | ≤40s | ≤90s |
 | Link lesson | source ≤10s (YouTube ≤60s) | ≤3 min |
+
+### Word plumbing and one job list
+
+These come from [AUDIT.md](AUDIT.md) section 11. Recipes 6.1–6.5 and 6.6 also change: they use 5.7 and 5.9, remove the 6-round loop and `activityRepairPrompt`, and target at most 4 calls and 2 repairs per activity. 6.6 makes each prepare-ahead run one job with a saved outcome, and adds a "Stop all" test. 7.3 and 13.5 use the review part.
+
+**V.1 Word card recipe** · M · Deep — plumbing only: core, family, checks, with field-level repair. Needs 5.7.
+- Done when: time and errors are measured against today's 19 s per call, 23% repairs and 1.6% errors.
+
+**V.2 Series recipe and tracker merge** · M · Deep — series and update jobs move over; `word_add_queue` and `vocabulary_update_job` go. Needs V.1.
+- Done when: one failed word doesn't fail the series, and old job kinds get no new rows.
+
+**Q.1 One job list** · M · Deep — `withAIQueue` creates a one-part `GenerationJob`; `AIJobBar` reads one list; Stop, retry and pause live in one place. Needs 6.6 and V.2.
+- Done when: new AI work creates no `ai_request_queue` rows, and all controls are tested.
+
+**Q.2 Remove the old queue** · S · Deep — delete the queue's scheduler, checkpoints and the dead code in `local-cli.ts`, keeping old rows readable. Needs Q.1 and 6.7.
+- Done when: `request-queue.ts` is under 200 lines or gone, and the full suite passes.
 
 ### Stage 7: Link lessons
 

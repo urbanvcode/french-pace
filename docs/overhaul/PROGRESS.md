@@ -675,3 +675,13 @@ Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low,
 **Unit runs:** three full runs on the code before one type-annotation edit to the new test, each 1,165 tests (1,161 + 4 new): 1,162 passed, 0 failed, 3 known TODOs, each time. The new test file was rerun alone after that edit: 4 of 4 passed. **Version:** `1.7.12+7`. One changelog bullet for the gap fix.
 
 **Not verified.** No browser check of the correction table (no preview was started); listening `order` and `classify` tasks still use `assessListeningTask`, not `assessInteractiveAnswer`, as they are a different question type; the practice and revision routes already used `assessInteractiveAnswer` and were not touched; no real AI call; the evidence check was not run on a live eval.
+
+**Project manager's rerun at `2ca5d16d` (2026-11-05):** 3 full unit runs on the final code, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. Typecheck: the 4 known errors. Left open from reading the code: `repeat` and `flashcard` rows in scheduled activities still fall through to the AI path; listening `order` and `classify` use their own grader; the diagnosis route and Grammar Lab still call `gradeInteractiveAnswer` directly.
+
+## Audit and plan change (2026-11-05)
+
+[AUDIT.md](AUDIT.md) was written by a read-only Opus session. The project manager confirmed its row counts (1,822 saved requests, 78 errors, 798 unnamed) against the study database opened read-only, and read the code for bugs 1, 3 and 8 and the missing Stop check in bug 6. The reviewer rates, timing tables and other bugs weren't independently rechecked. Its speed targets are estimates, and it rests on 16 days of one learner's use. It measured AI calls, not how hover feels, and zero tutor chats may mean the tutor is weak rather than unneeded.
+
+The user approved the plan change and all six other decisions; see PLAN.md section 7a. New chunks: 5.5–5.9, V.1, V.2, Q.1, Q.2. Activities now come before link lessons.
+
+**Switch target:** the user wants to aim for the real switch on 7–8 Nov 2026, with a rehearsal on a fresh copy first and the user's go on the day. `main` has uncommitted user work (1.7.10+19 and +20), which needs committing before a merge. Don't remove this folder until the trial ends.
