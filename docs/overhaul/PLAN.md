@@ -186,6 +186,7 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 - **Grammar Studio:** left for now, to revisit with 6.0's data.
 - **Liquid glass:** Chromium first, with real rim bending; other browsers get blur and a bright rim; only on a few floating pieces, sample approved first.
 - **Consistent motion and popups (user, 2026-11-05), added to 9.1b:** one set of motion rules for the whole app, and one shared component each for dialogs, loading and creating popups, other popups, and in-app tooltips. All respect reduced motion and are shown in the 9.1b samples. Screens move onto them in 9.1c and the rebuilds, not in 9.1b.
+- **Nicer animations and graphics (user, 2026-11-05):** 9.1b also samples richer animations for key moments (generating, correct answer, results, screen changes). 9.3 grows into a richer illustrated and animated set for landings and empty or success states, built right after 9.1b's approval so it uses the chosen competence colours and icons, with its own sample approval.
 - **Overlaps to avoid:** see audit section 7.8. 12.3 and 12.6 drop the kept audio studio and speaking screens, and 9.5 skips files rebuilt later.
 
 **Parallel rules (user, 2026-11-05):** at most 6 at once (3 Sonnet on high effort, 2 Opus, 1 Sol). Up to 3 may start without asking for planned work; above 3 needs the user's yes each time. Each parallel writer gets its own folder, install and database copy. The project manager merges finished branches into the overhaul branch one at a time, with tests after each. Merges of shared code wait for the unreliable-tests investigation. Sol builds first, where a chunk fits.
@@ -429,7 +430,7 @@ Stage **done when**: all source fixtures pass, a link lesson with one failed par
 - Fix real green and tints across the app: `revision.css:4-33`, `#f7faf8`-style values in `globals.css`, `ExamWorkspace.module.css`, `ReadingExamPlayer.module.css`, hero gradients at `globals.css:9397,9460,9470`, `QuizPlayer.tsx:590`, `PracticeRunner.module.css:2,729`, `globals.css:43550-43578,48346-48347`, `ConversationWorkspace.module.css:515`, `AppearanceSettings.tsx:17` "Forêt", `skill-appearance.ts:13` fallback. Reading teal is allowlisted.
 - Done when: the script passes, and approved-page screenshots show the same layouts.
 
-**9.3 Graphics set** · S · Std — one inline SVG set in `src/components/competence/skill-graphics/`, tinted with `currentColor`. Lottie stays for AI and voice moments. At most one gradient.
+**9.3 Graphics set** · M · Std (grown by the user on 2026-11-05, see section 7a; review gate: samples approved first) — one inline SVG set in `src/components/competence/skill-graphics/`, tinted with `currentColor`. Lottie stays for AI and voice moments. At most one gradient.
 
 **9.4 Shared shell** · M · Std — `src/components/competence/`: `SkillLanding`, `SkillSetup`, `GenerationProgress`, `PartialState`, `HistoryList`, based on `app/speaking/SpeakingHome.module.css` and `ControlButton`. Progress uses learner language ("Écriture du texte", "Préparation des questions").
 
