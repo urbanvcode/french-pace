@@ -1395,7 +1395,7 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Luna for tests (user, 2026-11-06):** up to 12 calls at once across live test runs; only up to 6 has been measured. Runs whose times count go with nothing else on Luna. The app's own cap stays at 6.
 
-## Screens onto the system, batch 5 round 1: Daily French, Actualités, Analyse de texte (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, version 1.7.13+6)
+## Screens onto the system, batch 5 round 1: Daily French, Actualités, Analyse de texte (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, version 1.7.13+7)
 
 **What moved.** `DailyFrench.module.css`, `ConversationScene.module.css`, `EasyNews.module.css`, `NewsBroadcast.module.css`, `NewsAudioStudio.module.css` and `TextAnalysisWorkspace.module.css` lost their own palettes, literal greys, shadows and `backdrop-filter`s for the tokens. `NewsDialog` and the text history dialog use the shared `material-dialog`. 14 files moved to the owned icons. Text-only action buttons got a leading icon. Colour literals 4,210 to 3,949, `backdrop-filter` 58 to 46, direct icons 507 to 445, AI marks 99 to 93; raw buttons, inline colours and skill hex unchanged.
 

@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.13+6 — 2026-11-06 · Development
+## 1.7.13+7 — 2026-11-06 · Development
 
 - Daily French, Actualités (the edition, the reader, the daily summary and the broadcast) and Analyse de texte now take every colour, shadow and button from the app's shared design system instead of their own copies of the palette.
 - News rubriques and Daily French situations get their colours from a new family of eight shared category tones, with a lighter tone in dark mode, instead of colours typed into each screen.
