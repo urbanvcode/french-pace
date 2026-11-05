@@ -31,6 +31,7 @@
 | 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
+| 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -685,3 +686,9 @@ Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low,
 The user approved the plan change and all six other decisions; see PLAN.md section 7a. New chunks: 5.5–5.9, V.1, V.2, Q.1, Q.2. Activities now come before link lessons.
 
 **Switch target:** the user wants to aim for the real switch on 7–8 Nov 2026, with a rehearsal on a fresh copy first and the user's go on the day. `main` has uncommitted user work (1.7.10+19 and +20), which needs committing before a merge. Don't remove this folder until the trial ends.
+
+## Visual audit: Chunk 9.0 (2026-11-05)
+
+[VISUAL-AUDIT.md](VISUAL-AUDIT.md) was written by a read-only Sonnet session from source scans and git history; nothing was rendered, so contrast and how screens look are unverified. The project manager recounted 4,643 hex colours, 964 raw buttons and 68 `backdrop-filter` declarations plus 17 `-webkit-` duplicates, which match; its judgement calls weren't rechecked. The user's decisions are in PLAN.md section 7a.
+
+**Also done, recorded here:** the Luna test is in [LUNA-LIMIT.md](LUNA-LIMIT.md). The user chose a Codex cap of 4 with backoff on stalls in the next chunk after 5.5 merges, then 6 after a longer real-length test or real generation at 4 shows no stalls.

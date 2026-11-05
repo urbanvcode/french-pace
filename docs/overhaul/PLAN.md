@@ -178,6 +178,15 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 
 **Changed by the user on 2026-11-05 after [AUDIT.md](AUDIT.md):** activities move ahead of link lessons, and steps 3a, 3b, 4a and 5a are new. **Decisions accepted the same day:** free conversation uses the chosen connection, shows a clear error and never invents a reply or score; Grammar Studio gets the gateway only for now; a question that can't be fixed is dropped if the set still meets its minimum; the review part must catch at least 90% of seeded faults and wrongly block under 10% of clean sets, revised after the first live run; prepare-ahead keeps today's limit; unused features aren't deleted yet.
 
+**Visual scope changed by the user on 2026-11-05 after [VISUAL-AUDIT.md](VISUAL-AUDIT.md), overriding section 2's "green sweep only" for vocabulary and Réglages:** one app-wide design system. Chunk 9.1 grows into 9.1a (tokens, materials, icon rules, one competence source, a `check:design` ratchet that freezes today's counts), 9.1b (shared components, frost slider in Réglages, liquid-glass sample, direction samples for approval) and 9.1c (kept screens move onto the system). Rebuild screens are rebuilt on it in Stages 10, 12 and 13, not converted first.
+- **Single AI icon:** `Sparkles` on every AI action, with non-AI uses moved to other icons. The "Tuteur IA" navigation entry alone keeps one chat icon. Lottie is for the generating state only.
+- **Competences:** one colour, icon and label source. The user chooses the final ones from the 9.1 samples.
+- **Keep, moved onto the system only:** dashboard, sidebar and shell, Activités, audio studio, speaking workshop and home, Daily French, Actualités, Analyse de texte, shared dialogs, word card and help panels, Planifier, grammar lessons, Search, audio pill, job bar, word queue.
+- **Rebuild, features kept:** landings, library, study desk, `FreeFlowConversation`, recorder and pronunciation, listening player, quizzes and results, exams, vocabulary, word lists and Essentials, tutor (timing to check against the later list), Réglages, lesson creator (12.1), Révision (10.6), writing editor (12.5). Each still needs screenshot approval.
+- **Grammar Studio:** left for now, to revisit with 6.0's data.
+- **Liquid glass:** Chromium first, with real rim bending; other browsers get blur and a bright rim; only on a few floating pieces, sample approved first.
+- **Overlaps to avoid:** see audit section 7.8. 12.3 and 12.6 drop the kept audio studio and speaking screens, and 9.5 skips files rebuilt later.
+
 **Parallel rules (user, 2026-11-05):** at most 6 at once (3 Sonnet on high effort, 2 Opus, 1 Sol). Up to 3 may start without asking for planned work; above 3 needs the user's yes each time. Each parallel writer gets its own folder, install and database copy. The project manager merges finished branches into the overhaul branch one at a time, with tests after each. Merges of shared code wait for the unreliable-tests investigation. Sol builds first, where a chunk fits.
 
 Budget notes:
