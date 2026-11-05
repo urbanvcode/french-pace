@@ -26,6 +26,9 @@
 | 4 | 4.3 Part engine and defects | Done | Claude Opus; commit titled `4.3:`; no schema change; fixture recipes only, no real recipe or AI call until 5.3 and 6.x |
 | 4 | 4.4 Job API and progress | Done, with open items | Claude Sonnet 5.5; commit titled `4.4:`; see the 4.4 section for what is only partly met |
 | 5 | 5.1 `QuizItem` and adapters | Done | Claude Opus; commit titled `5.1:`; adapters only, nothing in the app uses them yet |
+| 5 | 5.2 Coded quiz checks | Done | Commit titled `5.2:`; unified coded checks with a fixture for each past defect |
+| 5 | 5.2a Bounded repeat calls | Done | Commit titled `5.2a:`; provider-call receipts and a cap of two `complete()` calls per call position in each saved try; see the Runner 5.2a section |
+| 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -584,3 +587,33 @@ The four load batches ran alongside one another (four full suites, each with fou
 **Typecheck:** both implementation checks reported exactly the four known errors, no new ones: `ScheduledActivities.tsx:1518/:1519/:1523` (missing expectedAnswer/acceptedAnswers/correctIndex) and `studio-examples.ts:44` (three arguments where two expected). **Version:** `1.7.12+4` in both package files (including the lockfile's root package entry). No changelog entry: the normal recipe allowlist is still empty; this changes engine infrastructure/fake-provider tests, not a user-visible flow.
 
 **Scope/cleanup:** no schema change, real recipes, F-A–F-D fix, job-input decision, F7 change, repair-escalation/reserve change, release/push/merge, install, paid AI/audio call, preview/dev server or study-data access. No supplied test changed. Other action races beyond the three controlled Stop cases were not audited. Temporary traces/switches and all probe filenames were removed; test output is saved in `%TEMP%/frenchprep-5.2a-20261105/` and the test harness's isolated DB artifacts remain only in its external temp directories. The pre-existing REVIEW PNGs were not staged. The new child helper, mock-clock use and short-grace worker option are permanent controlled-test infrastructure, not diagnostic switches. Unverified: actual provider billing/cancellation, a real process kill precisely between remote charging/response receipt and disk commit, a permanently unavailable database, production multi-process load, browser/production build and all real study data. The controlled pre-save barrier tests the response-received/save-pending interleaving without claiming to emulate a charged remote crash.
+
+**Project manager's rerun at `38add779` (2026-11-05):** 4 full unit runs, each 1,147 tests with 3 known TODOs. Three were clean at 1,144 passed; one had the known universal-queue failure. Typecheck: the 4 known errors.
+
+## Engine: Chunk 5.2b — prep fixes before real recipes (2026-11-05)
+
+**Changed** (`src/lib/generation/engine/run.ts`, `recipe.ts`; no schema change, no study-database access):
+
+- **F-D, incomplete is not a cut-off.** Only `ProviderTruncatedError` splits a part. A `ProviderIncompleteError` now becomes an ordinary critical defect (code `incomplete`) and gets the usual repair (low, then high). **Limit, stated plainly:** Codex never reports a stop reason, so a true length cut-off on Codex may now surface as "incomplete" and get a repair instead of a split. A repair resends the same, equally long request, so such a part may fail where a split would have succeeded. Nothing was run against a real Codex reply.
+- **Job input.** Every part can read `jobInput` (the input the job was enqueued with, from `telemetryJson.input`). It is part of the saved hash of every try, so a changed job input reruns the part on Retry instead of replaying a stale row. No schema change was needed.
+- **F-A, escalation once per part.** A rerun made in an audit round now carries its reasoning as a floor: its own check can only escalate above it. So a part is repaired at most at low then high across all audit rounds, not again at each round.
+- **F-B, deps in the saved hash.** The hash now covers `deps` as well as the part's own `input`, including split slices. A Retry after an upstream output changed reruns a part whose `input()` ignores some dependencies.
+- **F-C, time-skipped soft repair.** A soft repair given up only because the time reserve began is marked failed rather than completed, so a Retry with a fresh budget can still make it. A soft repair that failed for any other reason is still saved as discarded. The result that ships is unchanged. This touches the soft-repair deadline test's behaviour (the repair row's status after the job): that test passes unchanged.
+
+**Interaction with the 5.2a cap (unchanged):** the cap is two `complete()` calls per call position in each saved try. F-A reduces how many tries a part can have (from up to about 9 in the worst audit case down to 3: first, low, high), so the total cost falls. It does not touch the per-try cap. The deps/job-input hash change means a changed input is a different try with its own counter, as already described for changed input hashes in 5.2a. Rows saved by older code have a different hash, so after this change a Retry of an old job reruns its parts once (no fixture or real job is affected yet).
+
+**Tested** (`tests/generation-engine-prep.test.ts`, 5 tests, fake provider only). With the engine source reverted to `38add779` all 5 fail; with the fixes all 5 pass:
+
+1. F-D: an incomplete reply gives two calls of the whole part (none, then low) and no slice rows; a real cut-off still splits. Old: three calls with slices.
+2. F-A: a part rerun in audit round 2 that fails its own check ends at calls none, low, high; a rerun that fails in round 1 gets one high. Old: an extra low in each case.
+3. F-B: a split part whose `input()` ignores its dependency reruns the parent and both slices after the upstream row changes. Old: no calls.
+4. Job input: the part sees the input; changing it before Retry reruns the part with the new value. Old: the part saw nothing.
+5. F-C: the soft repair cut short by the reserve is saved as `failed`, the first try stays `completed`. Old: `completed`.
+
+No existing test or assertion was changed.
+
+**Not verified:** a real Retry after a real upstream remake (the upstream change was simulated by editing its saved row); real Codex or any provider replies; the Codex cut-off limit above; behaviour of old saved rows beyond the hash reasoning; F7 and the lease/heartbeat policy (untouched, left open).
+
+**Version:** `1.7.12+5`. No changelog entry, because nothing user-visible changed.
+
+**Unit runs on the final code:** four full runs, each 1,152 tests (1,147 + 5 new): 1,149 passed, 0 failed, 3 known TODOs. No intermittent failure appeared (`:160`, `:266`, `:480`, audio cache, universal queue and the soft-repair deadline test all passed in all four); that is not evidence they are cured. **Typecheck:** the 4 known errors, none new.

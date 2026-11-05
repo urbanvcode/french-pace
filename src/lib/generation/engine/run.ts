@@ -42,9 +42,6 @@ type Attempt = {
   depth?: number;
 };
 
-const isTruncation = (error: unknown) =>
-  error instanceof ProviderTruncatedError || error instanceof ProviderIncompleteError;
-
 async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>, job: GenerationJobContext) {
   const softStop = new AbortController();
   const soft = softStop.signal;
@@ -69,7 +66,10 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     deps: Record<string, unknown>,
     { repair = null, reasoning, softOnly }: Attempt,
   ): Promise<Outcome> => {
-    const saved = await job.part<Saved>(rowKey, { input, repair, reasoning }, async (signal, report, call) => {
+    // The hash covers deps and the job input, not just the part's own input, so a Retry
+    // after an upstream part was remade (or a changed job input) can't replay a stale row.
+    const hashed = { input, deps, jobInput: job.input, repair, reasoning };
+    const saved = await job.part<Saved>(rowKey, hashed, async (signal, report, call) => {
       const discarded: Saved = { ok: false, value: null, defects: [], discarded: true };
       if (softOnly && soft.aborted) return discarded;
       const stop = softOnly ? AbortSignal.any([signal, soft]) : signal;
@@ -77,6 +77,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         const work = node.run({
           input,
           deps,
+          jobInput: job.input,
           signal: stop,
           repair,
           complete: (request) => {
@@ -102,13 +103,19 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         let result: Saved;
         if (error instanceof PartDefectError)
           result = { ok: false, value: null, defects: toDefects(node.key, error.defects) };
-        else if (isTruncation(error))
+        else if (error instanceof ProviderTruncatedError || error instanceof ProviderIncompleteError)
+          // Only a real cut-off is split. An early exit with partial output (incomplete)
+          // is a plain critical defect and goes to the ordinary repair.
           result = {
             ok: false,
             value: null,
-            truncated: true,
+            ...(error instanceof ProviderTruncatedError ? { truncated: true } : {}),
             defects: toDefects(node.key, [
-              { code: "truncated", severity: "critical", message: (error as Error).message },
+              {
+                code: error instanceof ProviderTruncatedError ? "truncated" : "incomplete",
+                severity: "critical",
+                message: (error as Error).message,
+              },
             ]),
           };
         else throw error;
@@ -116,6 +123,9 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         return result;
       }
     });
+    // A soft repair given up only because the time reserve began isn't a finished result.
+    // Mark its row failed so a Retry with a fresh budget can still make it.
+    if (softOnly && saved.discarded && soft.aborted) await job.failPart(rowKey, []);
     return { ...saved, rowKey };
   };
 
@@ -157,7 +167,11 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       return !outcome.ok || hasCritical(outcome.defects) ? { ...outcome, discarded: true } : outcome;
     }
     let current = await once(base, first);
+    // An audit round's rerun already carries one repair at its own reasoning level, so
+    // escalation continues above it instead of starting over: one escalation per part.
+    const floor = first.repair ? REPAIR_REASONING.indexOf(first.reasoning as CodexReasoning) : -1;
     for (const [index, reasoning] of REPAIR_REASONING.entries()) {
+      if (index <= floor) continue;
       if (!current.defects.length) break;
       const critical = hasCritical(current.defects);
       // Soft defects get one repair, and none once the deadline is close.

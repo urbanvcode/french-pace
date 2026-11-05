@@ -13,6 +13,9 @@ export type PartRunContext = {
   input: unknown;
   /** Outputs of the parts in `needs`. */
   deps: Record<string, unknown>;
+  /** The input the job was enqueued with. It is part of the saved hash, so a changed job
+   * input reruns the part on Retry instead of replaying a stale result. */
+  jobInput: unknown;
   signal: AbortSignal;
   /** Null on a first try. */
   repair: PartRepair | null;
@@ -25,7 +28,9 @@ export type RecipePart = {
   stage?: GenerationStage;
   /** Parts whose outputs this one reads. Everything else runs in parallel with it. */
   needs?: string[];
-  /** Defaults to the outputs of `needs`. A change here reruns the part on Retry. */
+  /** Defaults to the outputs of `needs`. A change here reruns the part on Retry. The
+   * saved hash also covers every dependency's output and the job input, whatever this
+   * returns. */
   input?(deps: Record<string, unknown>): unknown;
   run(context: PartRunContext): Promise<unknown>;
   /** Defects in this part's own output. */
