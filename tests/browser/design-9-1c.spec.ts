@@ -19,6 +19,7 @@ const screens = [
   ["lessons-library", "/lessons", "main h1"],
   ["activities", "/flashcards", "main h1"],
   ["speaking", "/speaking", "main h1"],
+  ["audio-lab", "/settings/audio-lab", "main h1"],
 ] as const;
 
 const job = {
@@ -148,6 +149,49 @@ test.describe("design 9.1c", () => {
         await page.evaluate(() => document.documentElement.style.removeProperty("--frost"));
         await page.waitForTimeout(500);
         await page.screenshot({ path: path.join(dir!, `queue-phone-${theme}.png`) });
+      });
+
+      for (const skill of ["grammar", "listening", "speaking"]) {
+        test(`scheduled activity, ${skill}`, async ({ page }) => {
+          const activity = {
+            id: "browser-mission", skill, title: "Introduction au subjonctif présent", minutes: 15,
+            learningStage: "recall", cefrLevel: "B2", guidance: "Complétez les phrases.",
+            focusItems: ["il faut que", "bien que"], steps: ["Identifier.", "Répondre."], deliverable: "Des phrases.",
+          };
+          const exercise = {
+            format: "interactive", title: "Préparer une sortie", instructions: "Complétez les trois phrases.",
+            hints: [], questions: [0, 1].map((i) => ({
+              id: `q${i}`, question: `Quelle réponse convient (${i + 1}) ?`, practiceFormat: "choice",
+              responseType: "choice", options: ["Il faut que tu sois prêt", "Il faut que tu es prêt", "Il faut que tu étais prêt", "Il faut tu sois prêt"],
+            })),
+          };
+          await page.route("**/api/providers", (r) => r.fulfill({ json: [{ id: "gemini", configured: true }] }));
+          await page.route("**/api/practice?**", (r) => r.fulfill({ json: { savedCount: 0, dueCount: 0, active: null, history: { total: 0 } } }));
+          await page.route("**/api/scheduled-activities**", (r) =>
+            r.fulfill({ json: {
+              task: { scheduleId: "browser-schedule", dateKey: "2026-10-13", activity }, resources: null, history: [],
+              attempt: {
+                id: "attempt-1", requestId: "0b1cc982-3a2f-44a0-a03d-b6897a10a402", scheduleId: "browser-schedule",
+                activityId: activity.id, activity, status: "in_progress", provider: "gemini", exercise, responses: {},
+                revision: 0, feedback: null, helpUsed: false, error: null, createdAt: "2026-10-13T06:00:00Z",
+                completedAt: null, writingPrompt: null, submissions: [],
+              },
+            } }),
+          );
+          await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+          await expect(page.locator('[aria-label="Mission planifiée"]')).toBeVisible();
+          await ready(page, theme);
+          await page.screenshot({ path: path.join(dir!, `scheduled-${skill}-${theme}.png`), fullPage: true, animations: "disabled" });
+        });
+      }
+
+      test("tutor panel open", async ({ page }) => {
+        await page.goto("/");
+        await expect(page.locator(".home-dashboard")).toBeVisible();
+        await page.getByRole("button", { name: "Demander au tuteur" }).click();
+        await expect(page.locator(".compact-create-actions")).toBeVisible();
+        await ready(page, theme);
+        await page.screenshot({ path: path.join(dir!, `tutor-open-${theme}.png`) });
       });
 
       test("animations at real sizes", async ({ page }) => {

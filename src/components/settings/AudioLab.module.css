@@ -1,5 +1,5 @@
 .lab {
-  --accent: #497bd0;
+  --accent: var(--skill-listening);
   max-width: 1260px;
   margin: 0 auto;
   padding-bottom: 50px;
@@ -451,7 +451,7 @@
   width: 65px;
   height: 65px;
   border-radius: 22px;
-  box-shadow: 0 8px 25px #497bd023;
+  box-shadow: 0 8px 25px color-mix(in srgb, var(--skill-listening) 14%, transparent);
 }
 .player input {
   width: 100%;

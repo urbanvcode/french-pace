@@ -1232,3 +1232,19 @@ In plain words: the seven original animations are live, the frost slider moves t
 **Results.** `npm test` 1,319 tests, 1,316 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 81 passed, 29 skipped (capture-only specs) across the specs for the changed components. Ratchet, before then after: colour literals 4,772 to 4,643, `backdrop-filter` 85 to 75, raw buttons 948 to 947, direct icons 592 to 589, AI marks 114 to 112; inline colours 269 and skill hex 62 unchanged (batch 2).
 
 **Not verified.** Planifier "01" badge (measured 6.09 dark before and after, so the audit's 2.1 is some other element or state: look at the pale week bars in "La semaine en un regard" in dark); the audio pill by eye (needs live audio); weak hardware; the once-only animations in real screens. Evidence: `E:\Generation\fp-work\9.1c-shots\batch1\` (`before`, `after`, `after-changes`).
+
+## Screens onto the system, batch 2: competence consistency (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+28)
+
+In plain words: every competence colour now comes from the shared set, and Planifier and the tutor no longer say "Oral" or "Écrit". Approved by the user. The branch first merged `claude/competences-overhaul` (clean).
+
+**What changed.**
+- **Repeated skill colours: 62 in 9 files to 0.** `.skill-*` in `globals.css` read `--skill-*`; the listening player, listening answers, audio lab, grammar mark, conversation answer and the two series files use tokens or `color-mix`. The speaking home's three cards use `skillColors.speaking`. Solid competence fills use `--on-skill` (white on a pale dark-mode tone was unreadable). The six `:has(progress[aria-label*=...])` rules for the Planifier bars were dead (an inline `--skill-color` already won) and are deleted.
+- **Labels.** `PlannerPrimitives.skills` is built from `skill-appearance.ts` and `skill-icons.ts` (short labels Écoute, Parole, Lecture, Écriture, Grammaire, Vocabulaire). `SmartTutor`'s quick buttons use the same.
+- **`ScheduledActivities.tsx:823`.** `--green-strong` is now `color-mix(skill 40%, --action-deep)`, dark in both themes; `.studio .button.primary` and the correct-answer marker use `--on-skill`.
+- **Flaky `motion-runs.spec.ts:29`: the test, not the code.** It clicked "Nouveau texte" before hydration, so no dialog opened (failed repeatedly over 30 runs). It now waits for the localStorage draft to appear in the editor; 30 of 30 pass at zero retries.
+
+**Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations (66 to 64 preserved occurrences). Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 116 passed, 2 skipped (planner, schedule, scheduled-activities, listening, audio-lab, data-controls, speaking, series, tutor, motion, foundation). Ratchet: colour literals 4,643 to 4,564, direct icons 589 to 587, skill hex 62 to 0; others unchanged.
+
+**Left for batch 3.** Tutor header in dark (white on pale gradient); Planifier's pale week bars and the dark band behind its tabs; `ScheduledActivities.tsx:1616` "Suivante" uses `ArrowLeft` with an `arrowRight` class; the "Vocabulaire" badge showing the grammar icon in the scheduled studio (seeded data or a mapping bug). Other "Oral"/"Écrit" strings remain in `data-reset-catalog.ts:221` (pinned by `data-controls.spec`), `CompetencyExamPlayer` and `LessonCreator` (rebuild list).
+
+**Not verified.** The listening player and series creator by eye (no seeded state). Evidence: `E:\Generation\fp-work\9.1c-shots\batch2\`.

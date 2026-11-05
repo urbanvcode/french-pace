@@ -781,7 +781,7 @@
 .quizOptionRow > :global(.revision-answer-option) { flex: 1; min-width: 0; grid-template-columns: 31px minmax(0, 1fr) auto; }
 .quizOptionRow > :global(.revision-answer-option.correct) { border: 1px solid var(--green); box-shadow: none; }
 .quizOptionRow > :global(.revision-answer-option.selected.wrong) { border: 1px solid #c98576; box-shadow: none; }
-.quizOptionRow > :global(.revision-answer-option.correct) > span { color: #fff; background: var(--green); }
+.quizOptionRow > :global(.revision-answer-option.correct) > span { color: var(--on-skill); background: var(--green); }
 .quizOptionRow > :global(.practice-audio-control) { flex-shrink: 0; }
 .quizQuestion h4 {
   max-width: 920px;
@@ -897,6 +897,13 @@
   padding-top: 20px;
 }
 .quizNavigation button { display: inline-flex; align-items: center; gap: 8px; }
+/* The studio re-skins --green with the competence colour, which is a light tone in dark mode, so
+ * a solid primary button here takes the readable pair instead of white on --green. */
+.studio :global(.button.primary) {
+  background: var(--skill);
+  border-color: var(--skill);
+  color: var(--on-skill);
+}
 .quizNext,
 .quizSubmit {
   background: var(--skill) !important;

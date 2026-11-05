@@ -9,6 +9,11 @@ async function openConfirmation(page: import("@playwright/test").Page) {
     localStorage.setItem("frenchprep:text-analysis:draft", "Un brouillon.");
   });
   await page.goto("/text-analysis");
+  // The draft is read from localStorage after hydration, so once it shows, a click will land.
+  // Clicking earlier is ignored by the server-rendered button and no dialog ever opens.
+  await expect(
+    page.getByRole("textbox", { name: "Texte français à analyser" }),
+  ).toHaveValue("Un brouillon.");
   await page.getByRole("button", { name: "Nouveau texte", exact: true }).click();
   const dialog = page.getByRole("alertdialog", { name: "Commencer un nouveau texte ?" });
   await expect(dialog).toBeVisible();

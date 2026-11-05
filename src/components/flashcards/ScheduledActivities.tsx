@@ -820,7 +820,7 @@ export default function ScheduledActivities({
       className={s.studio}
       data-skill={a.skill}
       aria-label="Mission planifiée"
-      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 80%, var(--ink))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
+      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 40%, var(--action-deep))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
     >
       <div className={s.back}>
         <TooltipButton

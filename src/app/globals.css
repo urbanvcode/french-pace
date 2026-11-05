@@ -36119,22 +36119,22 @@ a.home-stat:hover {
   font-weight: 600;
 }
 .skill-listening {
-  --skill-color: #497bd0;
+  --skill-color: var(--skill-listening);
 }
 .skill-reading {
-  --skill-color: #398676;
+  --skill-color: var(--skill-reading);
 }
 .skill-writing {
-  --skill-color: #bc793c;
+  --skill-color: var(--skill-writing);
 }
 .skill-speaking {
-  --skill-color: #ab64bb;
+  --skill-color: var(--skill-speaking);
 }
 .skill-vocabulary {
-  --skill-color: #bd607f;
+  --skill-color: var(--skill-vocabulary);
 }
 .skill-grammar {
-  --skill-color: #7973ca;
+  --skill-color: var(--skill-grammar);
 }
 .home-plan-activity-copy {
   display: grid;
@@ -42931,24 +42931,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
 }
 .pl-skills > div {
   --skill-color: var(--green);
-}
-.pl-skills > div:has(progress[aria-label*="Écoute"]) {
-  --skill-color: #497bd0;
-}
-.pl-skills > div:has(progress[aria-label*="Oral"]) {
-  --skill-color: #ab64bb;
-}
-.pl-skills > div:has(progress[aria-label*="Lecture"]) {
-  --skill-color: #398676;
-}
-.pl-skills > div:has(progress[aria-label*="Écrit"]) {
-  --skill-color: #bc793c;
-}
-.pl-skills > div:has(progress[aria-label*="Grammaire"]) {
-  --skill-color: #7973ca;
-}
-.pl-skills > div:has(progress[aria-label*="Vocabulaire"]) {
-  --skill-color: #bd607f;
 }
 .pl-week-strip button.has-activities[aria-pressed="true"] {
   background: color-mix(in srgb, var(--day-color) 10%, var(--paper));
