@@ -17,7 +17,7 @@ Rehearsal done on 5 Nov 2026 (results in "What the rehearsal showed"). Re-run it
 | 2 | Fresh rehearsal on a copy of the database as it is *now*. | Claude | 15 min |
 | 3 | Close the study app (Stop FrenchPrep) and say **go**. | You | 1 min |
 | 4 | Backup: database, audio, and a tag on `main` marking where you were. | Claude | 5 min |
-| 5 | Merge the branch into `main`. Conflicts are version numbers only (see section 3). | Claude | 10 min |
+| 5 | Merge the branch into `main`. It already contains `main`, so no conflicts are expected (see section 3). | Claude | 5 min |
 | 6 | Generate the database client and apply the schema to the real database. | Claude | 3 min |
 | 7 | Automated checks on the real data: counts, readers, tests, type check. | Claude | 15 min |
 | 8 | Start the app (Start FrenchPrep) and a ten-minute walk through it. | You | 10 min |
@@ -33,7 +33,11 @@ Total for you: about 30 minutes of attention. Claude's steps run mostly unattend
 3. **Re-run the conflict check** (section 3) if you have changed `main` since 5 Nov.
 4. **Check the free disk space**: the backup needs about 1 GB.
 
-## 3. Conflicts with your uncommitted `main` work
+## 3. Conflicts with `main`
+
+**Current state (6 Nov 2026):** the user chose to bring `main` into the overhaul branch before the day, so the switch has nothing left to resolve. `main` at `f9e89410` was merged in through a checked rehearsal (`b22209d0`). There were five conflicts: version lines in `package.json` and `package-lock.json`, `CHANGELOG.md`, and wording only in `ActivityAudioStudio.tsx` and `SpeakingActivityPlayer.tsx`, keeping all of `main`'s behaviour. **If `main` changes, repeat this step in a throwaway folder, with tests, before the day.** Check with `git merge-tree --write-tree --name-only main claude/competences-overhaul`.
+
+**Older check, kept for the record:**
 
 Checked on 5 Nov 2026 with a read-only comparison: your uncommitted changes (`git diff HEAD` of the study folder, saved as a patch) were test-applied to this branch with `git apply --check`. Nothing in the study folder was touched.
 
@@ -88,7 +92,7 @@ It restores into a scratch file and compares every row of every table with the b
 git merge --no-ff claude/competences-overhaul -m "switch: merge the competences overhaul"
 ```
 
-Fix the three version/changelog conflicts from section 3, set the next version in both `package.json` and `package-lock.json`, and commit. Check that `git status` shows only what you expect.
+No conflicts are expected (section 3). If any appears, stop: it means `main` changed, so go back to the rehearsal. Set the next version in both `package.json` and `package-lock.json` if needed, and commit. Check that `git status` shows only what you expect.
 
 ### 4.4 Schema and client
 
@@ -107,7 +111,7 @@ Prisma prints what it will change and refuses data loss on its own; if it ever a
 python -I scripts/switch/switch-tools.py compare <backup folder>/counts-before.json prisma/dev.db
 ```
 
-Then, read-only against the real database, no AI: the same readers the app uses (`scripts/switch/read-check.mts`; copy the database first for the one step that writes a throwaway job row, or run it on the restore scratch file instead), the full `npm test` (three clean runs), and `npx tsc --noEmit` (4 known errors).
+Then, read-only against the real database, no AI: the same readers the app uses (`scripts/switch/read-check.mts`; copy the database first for the one step that writes a throwaway job row, or run it on the restore scratch file instead), the full `npm test` (three clean runs), and `npx tsc --noEmit` (0 errors).
 
 ### 4.6 You start the app and look
 
@@ -140,17 +144,18 @@ The restore routine (the restore-test command) has been run on a copy on 5 Nov: 
 | Check | Pass |
 |---|---|
 | Backup | `integrity ok`; every table count equals the live database; restore test identical |
-| Merge | only the three version/changelog conflicts; nothing else in conflict |
+| Merge | no conflict on the day, or only ones allowed by the conflict rule below |
 | Schema step | no data-loss prompt; `compare` shows no table with fewer rows, only the two new tables |
 | Readers | every saved activity attempt readable except the failed ones that never had content (6 on 5 Nov); all lessons and practice sessions parse |
 | Unit tests | three full runs, all passing |
-| Type check | exactly the 4 known errors, no new ones |
+| Type check | 0 errors |
 | Audio | every referenced exam audio file exists; file counts in `data/` are the same as before |
 | Your walk | all nine points work, no error page, your data visible |
 
-**No-go (back out with way A) if:** the backup or integrity check fails, a conflict touches anything but the version and changelog files, Prisma asks to drop or reset anything, a count falls, a saved lesson or exam doesn't open, or you see an error page on any main screen.
+**Conflict rule (user, 6 Nov 2026).** A conflict in code is acceptable only if all of these hold: it was resolved and committed on a rehearsal branch before the day; both sides' behaviour is kept and checked; typecheck, tests, build and the browser specs for the touched screens pass; and the user has seen before and after shots of each touched screen. It stays a no-go if it touches the schema, the data layer or saving, or if a resolution drops one side's behaviour. Files git merges silently can still be wrong, so the full test run is part of the merge.
 
-Not a no-go but noted: `next build` (the production build) still stops at the 4 known type errors. The app starts with `npm run dev`, which doesn't run that check, so it doesn't affect daily use. The build's own crash is fixed in this branch (see PROGRESS).
+**No-go (back out with way A) if:** the backup or integrity check fails, a conflict breaks the rule above, Prisma asks to drop or reset anything, a count falls, a saved lesson or exam doesn't open, or you see an error page on any main screen.
+
 
 ## 7. The trial: one app, one database, no copying
 

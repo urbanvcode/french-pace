@@ -520,13 +520,13 @@ export async function saveDailyWords(
     throw new Error(
       `La série contient des mots répétés : ${internalDuplicates.join(", ")}.`,
     );
-  return db.$transaction(async (tx) => {
-    const { reuseVocabularyCard, linkVocabularyFamilies, mergeVocabularyFamilies } = await import("./vocabulary-catalog");
+  const { reuseVocabularyCard, linkVocabularyFamilies, mergeVocabularyFamilies } = await import("./vocabulary-catalog");
+  const { set, ids } = await db.$transaction(async (tx) => {
     const existing = await tx.dailyWordSet.findUnique({ where: { dateKey } });
-    if (existing) return existing;
+    if (existing) return { set: existing, ids: [] as string[] };
     const ids: string[] = [];
     for (const w of words) {
-      const existingWord = await reuseVocabularyCard(w.french, w.partOfSpeech, true, tx);
+      const existingWord = await reuseVocabularyCard(w.french, w.partOfSpeech, true, tx, false);
       if (existingWord) {
         await mergeVocabularyFamilies(tx, existingWord.id, w);
         await tx.vocabularyItem.update({ where: { id: existingWord.id }, data: { saved: true } });
@@ -578,15 +578,20 @@ export async function saveDailyWords(
       await tx.$executeRaw`UPDATE VocabularyItem SET cardContentVersion=${contentVersion}, contentRevision=1, contentUpdatedAt=${new Date()} WHERE id=${word.id}`;
       ids.push(word.id);
     }
-    // Recheck after all roots exist so order within a batch cannot break family links.
-    for (const id of ids) await linkVocabularyFamilies(tx, id);
-    return tx.dailyWordSet.create({
-      data: {
-        dateKey,
-        cefrLevel: "Mixte",
-        theme,
-        wordIdsJson: JSON.stringify(ids),
-      },
+    const set = await tx.dailyWordSet.create({
+      data: { dateKey, cefrLevel: "Mixte", theme, wordIdsJson: JSON.stringify(ids) },
     });
-  });
+    return { set, ids };
+  }, { timeout: 15_000 });
+
+  // Family linking scans the saved catalog. Keep it outside the write transaction
+  // so those reads cannot expire the transaction before the set is created.
+  for (const id of ids) {
+    try {
+      await linkVocabularyFamilies(db, id);
+    } catch (error) {
+      console.warn("Could not link vocabulary family after saving a daily series.", error);
+    }
+  }
+  return set;
 }
