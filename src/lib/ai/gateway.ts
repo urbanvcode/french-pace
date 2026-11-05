@@ -4,6 +4,7 @@ import {
   acquireCall,
   hasCallRoom,
   releaseCall,
+  reportCallDuration,
   reportCallLimit,
   reportCallSuccess,
 } from "../generation/providers/call-limits";
@@ -127,12 +128,18 @@ async function takeTurn<R>(
   // Providers stop on abort. One that doesn't must not hold this turn for good once
   // its job has let go; a late reply can still save itself.
   signal?.addEventListener("abort", release, { once: true });
+  let calledAt = 0;
   try {
     const output = await work(() => {
       called = true;
+      calledAt = Date.now();
       markStarted();
     });
-    if (called) reportCallSuccess(provider);
+    if (called) {
+      // First, so a stall holds back the call that is added back for this success.
+      reportCallDuration(provider, Date.now() - calledAt);
+      reportCallSuccess(provider);
+    }
     return output;
   } catch (error) {
     if (isLimitError(error))

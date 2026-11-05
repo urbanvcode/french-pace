@@ -24,7 +24,7 @@ import { preferredListeningScenes } from "@/lib/schedule/listening-production";
 import { availableListeningAmbience } from "@/lib/server/listening-ambience";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { generate, type Provider } from "@/lib/ai/client";
+import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
 import {
   AcceptableDraftRejection,
   generateValidatedJson,
@@ -955,7 +955,8 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
     const activity: Activity = JSON.parse(attempt.activityJson);
     // Grammar parts are written side by side, but the AI queue limits how many
     // run at once, and a failing part gets one fresh attempt.
-    const grammarDeadline = AbortSignal.timeout(Math.max(150000, 100000 * grammarPlan.length));
+    // Starts with the first part to get a turn, not while parts wait under the call limit.
+    const grammarDeadline = turnDeadline(Math.max(150000, 100000 * grammarPlan.length));
     // Defects found by earlier listening reviews of this attempt, so later
     // reviews re-check them instead of starting over on each repaired draft.
     const reviewHistory: string[] = [];
@@ -1182,15 +1183,15 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
             async (p, phase) => {
               updateActivityPreparation(input.requestId, { stage: phase });
               if (generator) return generator(p);
-              const callDeadline = AbortSignal.timeout(90000);
+              const callDeadline = turnDeadline(90000);
               try {
                 return await generate(input.provider, p, {
                   feature: "grammar-activity",
                   task: "grammar-exercise",
-                  signal: AbortSignal.any([grammarDeadline, callDeadline]),
+                  deadlines: [grammarDeadline, callDeadline],
                 });
               } catch (error) {
-                if (grammarDeadline.aborted || callDeadline.aborted)
+                if (grammarDeadline.signal?.aborted || callDeadline.signal?.aborted)
                   throw new Error("Le service IA met trop de temps à répondre. La préparation a été arrêtée pour éviter une attente prolongée. Réessayez depuis l’activité.");
                 throw error;
               }

@@ -54,6 +54,7 @@ async function queuedPOST(request: Request) {
       const answer = await generate(body.provider, compactPrompt, {
         feature: "mini-tutor",
         json: false,
+        task: body.task,
         image: body.image
           ? { mimeType: body.image.mimeType, data: body.image.base64 }
           : undefined,

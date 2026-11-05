@@ -1,5 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { writeFileAtomic } from "./atomic-file";
+import { createHash } from "node:crypto";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type {
   ListeningAudio,
@@ -92,16 +93,15 @@ export async function retainSessionListeningAudio(
 ) {
   const file = bindingPath(attemptId, exercise, overrides, options);
   await mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  await writeFile(
-    temporary,
+  await writeFileAtomic(
+    file,
     JSON.stringify({
       audioId: audio.id,
       voices: audio.voices,
       savedAt: new Date().toISOString(),
     }),
+    { makeDirectory: false },
   );
-  await rename(temporary, file);
 }
 
 export async function prepareSessionListeningAudio(

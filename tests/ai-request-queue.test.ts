@@ -416,6 +416,8 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
         "../src/lib/generation/providers/call-limits"
       );
       process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS = "100";
+      // This test is about a provider limit below the overall one; Codex's default is now 4.
+      process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS = "2";
       resetCallLimits();
       await q.setQueueConcurrency(9);
       let running = 0;
@@ -457,6 +459,7 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       assert.deepEqual(results.filter((result) => result === "ok").length, 3);
       assert.equal(callLimit("codex-cli"), 2, "successes restore the limit");
       delete process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS;
+      delete process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS;
       resetCallLimits();
     }
     await q.setQueueConcurrency(3);
