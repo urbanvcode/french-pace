@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 6.1, 6.2 and 6.4 in separate folders; the live missionFit measure and the 60+ clean-set test for 5.9 next** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: 6.1, 6.3 and 6.5 to finish, 9.1c batch 5; paused overnight on 6 Nov** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -1531,3 +1531,5 @@ Baseline for comparison, not like for like because it includes questions and rev
 **Not verified.** The notes fix on live Luna (the rerun's two repairs both sat on day's-words cells, but the database is gone). Timing on Luna truly alone: the sample above had about 5 calls at once across sessions. Another provider (`gemini-cli`, API providers). Real activities: planned, new version, custom, prepare-ahead and the manual path are 6.6's. The recipe's output wasn't saved through `WritingPrompt`/`PracticeSession` (6.6). A person's read beyond mine.
 
 **6.4 merged by the manager (2026-11-06), still behind its flag.** Timing sample, 8 cells, about 5 Luna calls at once across samples, close to clean but not alone: complete P50 12.0 s, max 16.3 s against 45 s; first content P50 7.6 s, max 12.3 s against 30 s; queue wait 0.14 s in total. 32 of 32 usable across runs (lower bound about 89%), so 98% isn't shown. French isn't machine-checked. One model only. Version `1.7.13+6`.
+
+**Paused for the night (2026-11-06, about 02:30):** the user shut the computer down. Next: merge 9.1c batch 5 round 1 (approved), read and merge 6.1 and 6.5, renew 6.2's follow-up, and send 6.3 its go for run C. 39 of 106 merged, version `1.7.13+6`.
