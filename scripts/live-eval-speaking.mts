@@ -42,7 +42,7 @@ const [{ db }, engine, { enqueueGenerationJob }, { createGenerationWorker }, rec
   import("../src/lib/schedule/speaking-content"),
 ]);
 
-type Call = { job?: string | null; part?: string; reasoning?: string | null; durationMs: number; outcome: string; errorKind?: string; promptChars: number; outputChars: number; model?: string };
+type Call = { job?: string | null; part?: string; reasoning?: string | null; durationMs: number; queueWaitMs?: number; outcome: string; errorKind?: string; promptChars: number; outputChars: number; model?: string };
 // By job, since up to --parallel cells run at once. Times from a parallel run aren't clean.
 const callsByJob = new Map<string, Call[]>();
 const jobOfCell = new Map<string, string>();
@@ -176,6 +176,10 @@ const summary = {
             learnerQuestions: learnerQuestions(result.result.exercise),
             bank: phraseBankShape(result.result.exercise),
             turnsChars: result.calls.find((call) => call.part === "turns")?.outputChars,
+            completeMs: result.completeMs,
+            firstContentMs: result.firstContentMs,
+            callMs: Object.fromEntries(result.calls.map((call) => [call.part, call.durationMs])),
+            queueWaitMs: Object.fromEntries(result.calls.map((call) => [call.part, call.queueWaitMs ?? 0])),
             remarks: result.result.remarks,
           },
         ]
