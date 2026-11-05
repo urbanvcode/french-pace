@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+29 — 2026-11-05 · Development
+
+- The sidebar is now one frosted surface that follows the « Verre » slider, in light and dark, with its hand-set colours and gradients replaced by the app's colours.
+- The dashboard's panels, the top bar and the footer now use the app's colours instead of their own copies, and the « Créer » button and its menu use the shared button and glass.
+- « Le mot du jour » now uses the same font as the rest of the app and sizes the word so even a long one stays on one line, including on a phone; its dark-mode card is a dark surface close to the old one.
+- Fixed the tutor's header in dark mode, which showed unreadable dark text on grey; the tutor's launcher, panel and « Idées IA » button now use the app's colours in both themes.
+- Fixed Planifier in dark mode: the week bars and the competence tiles were pale white blocks, and a dark band showed behind the Aujourd'hui, Semaine and Mois tabs.
+- Fixed the « Suivante » button in a planned activity pointing backward.
+- Fixed the question badge in a planned activity: it showed the grammar icon for every competence and « Vocabulaire » for speaking or writing activities; it now shows the competence the question trains.
+
 ## 1.7.12+28 — 2026-11-05 · Development
 
 - Planifier's skill chips, filters and progress bars now say Écoute, Parole, Lecture, Écriture, Grammaire and Vocabulaire instead of « Oral » and « Écrit », which read as either skill.

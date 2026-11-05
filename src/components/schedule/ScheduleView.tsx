@@ -575,7 +575,7 @@ export default function ScheduleView({
               </p>
             </div>
           )}
-          <div className="pl-workspace-heading">
+          <div className="pl-view-heading">
             <div className="pl-view-controls">
               <nav className="pl-tabs" aria-label="Vue du programme">
                 {(["today", "week", "month"] as const).map((mode) => (

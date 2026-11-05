@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, BookOpen, Layers, Plus } from "lucide-react";
+import { ArrowUpRight, BookOpen, Layers } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import { AddIcon } from "@/components/ui/icons";
 import s from "./CreationMenu.module.css";
 
 const OnDemandActivity = dynamic(
@@ -50,21 +52,22 @@ export default function CreationMenu() {
             setOpen(false);
         }}
       >
-        <button
+        <ControlButton
           ref={trigger}
-          type="button"
-          className={s.trigger}
+          variant="primary"
+          size="comfortable"
+          icon={<AddIcon size={17} />}
           aria-label="Créer une activité ou une leçon"
           aria-expanded={open}
           aria-controls="dashboard-creation-options"
           onClick={() => setOpen(true)}
         >
-          <Plus size={17} /> Créer
-        </button>
+          Créer
+        </ControlButton>
         {open && (
           <div
             id="dashboard-creation-options"
-            className={s.options}
+            className={`material-frost motion-enter ${s.options}`}
             aria-label="Que souhaitez-vous créer ?"
           >
             <small>À VOUS DE CHOISIR</small>

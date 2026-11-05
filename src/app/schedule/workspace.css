@@ -321,7 +321,7 @@ html body .planner .pl-metric-hero progress {
 }
 
 /* ---------- View controls ---------- */
-html body .planner .pl-workspace-heading {
+html body .planner .pl-view-heading {
   margin-bottom: 18px;
   color: var(--muted);
 }
@@ -550,7 +550,7 @@ html body .planner .pl-chart-segment {
   background: linear-gradient(
     to top,
     var(--segment-color) 0 var(--validated-share),
-    color-mix(in srgb, var(--segment-color) 16%, #fff) var(--validated-share) 100%
+    color-mix(in srgb, var(--segment-color) 16%, var(--surface-card)) var(--validated-share) 100%
   ) !important;
 }
 html body .planner .pl-chart-segment:hover {
@@ -609,7 +609,7 @@ html body .planner .pl-skills strong small {
   height: 26px;
   border-radius: 8px;
   color: var(--skill-color);
-  background: color-mix(in srgb, var(--skill-color) 13%, #fff);
+  background: color-mix(in srgb, var(--skill-color) var(--tint-share), var(--surface-card));
 }
 html body .planner .pl-chart-caption,
 html body .planner .pl-footnote {
