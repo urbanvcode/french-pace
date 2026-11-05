@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
 import {
@@ -23,6 +23,15 @@ import {
   type RunnerInterruptKind,
 } from "./jobs";
 
+import {
+  invalidateProviderResponses,
+  PROVIDER_CALL_WAIT_MS,
+  savedHash,
+  savedProviderCalls,
+  savePartTimings,
+  type SavedProviderCall,
+} from "./provider-calls";
+
 export class PartFailedError extends Error {
   constructor(readonly partKey: string, message: string, options?: ErrorOptions) {
     super(message, options);
@@ -40,11 +49,12 @@ export type GenerationJobContext = {
   /** Runs one saved step. A part that finished with the same input returns its saved
    * output without running again, so a resumed or retried recipe just replays. The result
    * is always in its saved JSON form, on the first run too, so replays can't differ.
-   * `report` stores defects on the part's row when it finishes. */
+   * `report` stores defects on the part's row when it finishes. `call` is the
+   * durable provider-call wrapper used by compiled recipes' complete(). */
   part<T>(
     key: string,
     input: unknown,
-    run: (signal: AbortSignal, report: (defects: unknown[]) => void) => Promise<T>,
+    run: (signal: AbortSignal, report: (defects: unknown[]) => void, call: SavedProviderCall) => Promise<T>,
   ): Promise<T>;
   /** Marks a finished part failed, so Retry runs it again. */
   failPart(key: string, defects: unknown[]): Promise<void>;
@@ -61,16 +71,6 @@ export function registerGenerationRecipe(name: string, run: GenerationRecipeRun)
 }
 
 const toJson = (value: unknown) => JSON.stringify(value ?? null) ?? "null";
-const sortKeys = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(sortKeys);
-  if (!value || typeof value !== "object") return value;
-  const source = value as Record<string, unknown>;
-  return Object.fromEntries(Object.keys(source).sort().map((key) => [key, sortKeys(source[key])]));
-};
-/** Same saved JSON, same hash, whatever the key order. */
-const sha256 = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(sortKeys(JSON.parse(toJson(value))))).digest("hex");
-
 /** Lets the job move on when a step ignores its abort signal. Its late result is dropped. */
 export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   work.catch(() => {});
@@ -90,6 +90,7 @@ export function createGenerationWorker({
   heartbeatMs = HEARTBEAT_MS,
   pollMs = POLL_MS,
   renew = renewLease,
+  providerCallWaitMs = PROVIDER_CALL_WAIT_MS,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
@@ -97,6 +98,8 @@ export function createGenerationWorker({
   pollMs?: number;
   /** Test seam: replaces the lease renewal write. */
   renew?: typeof renewLease;
+  /** Bounded takeover grace for a provider reservation. Test seam; production uses five seconds. */
+  providerCallWaitMs?: number;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -181,10 +184,10 @@ export function createGenerationWorker({
     const runPart = async <T>(
       key: string,
       input: unknown,
-      run: (signal: AbortSignal, report: (defects: unknown[]) => void) => Promise<T>,
+      run: (signal: AbortSignal, report: (defects: unknown[]) => void, call: SavedProviderCall) => Promise<T>,
     ) => {
       await gate();
-      const inputHash = sha256(input);
+      const inputHash = savedHash(input);
       const saved = await db.generationPart.findUnique({ where: { jobId_key: { jobId: job.id, key } } });
       if (saved?.status === "completed" && saved.inputHash === inputHash)
         return JSON.parse(saved.outputJson ?? "null") as T;
@@ -204,32 +207,35 @@ export function createGenerationWorker({
       const report = (found: unknown[]) => {
         defects = found;
       };
+      const call = savedProviderCalls({
+        jobId: job.id, key, token, inputHash, signal, waitMs: providerCallWaitMs,
+      });
       try {
-        outputJson = toJson(await abortable(run(signal, report), signal));
+        outputJson = toJson(await abortable(run(signal, report, call), signal));
       } catch (error) {
         if (signal.aborted) throw signal.reason;
         if (error instanceof RunnerInterrupt) throw error;
         const message = error instanceof Error ? error.message : "Génération impossible.";
-        await fenced((tx) =>
+        await fenced(async (tx) =>
           tx.generationPart.update({
             where: { jobId_key: { jobId: job.id, key } },
             data: {
               status: "failed",
               defectsJson: partDefects(key, { code: "part_failed", message }),
-              timingsJson: JSON.stringify({ startedAt, ms: Date.now() - startedAt }),
+              timingsJson: await savePartTimings(tx, job.id, key, startedAt),
             },
           }),
         );
         throw new PartFailedError(key, message, { cause: error });
       }
-      await fenced((tx) =>
+      await fenced(async (tx) =>
         tx.generationPart.update({
           where: { jobId_key: { jobId: job.id, key } },
           data: {
             status: "completed",
             outputJson,
             defectsJson: JSON.stringify(defects),
-            timingsJson: JSON.stringify({ startedAt, ms: Date.now() - startedAt }),
+            timingsJson: await savePartTimings(tx, job.id, key, startedAt),
           },
         }),
       );
@@ -245,10 +251,14 @@ export function createGenerationWorker({
       signal,
       deadlineAt: job.deadlineAt,
       failPart: (key, defects) =>
-        fenced((tx) =>
+        fenced(async (tx) =>
           tx.generationPart.update({
             where: { jobId_key: { jobId: job.id, key } },
-            data: { status: "failed", defectsJson: JSON.stringify(defects) },
+            data: {
+              status: "failed",
+              defectsJson: JSON.stringify(defects),
+              timingsJson: await invalidateProviderResponses(tx, job.id, key),
+            },
           }),
         ),
       part(key, input, run) {

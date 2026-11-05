@@ -102,17 +102,27 @@ export async function changeGenerationJob(
     }
     if (!data) continue;
     const change = data;
+    let stoppedController: AbortController | undefined;
     await db.$transaction(async (tx) => {
       const changed = await tx.generationJob.updateMany({
-        where: { id: row.id, status: row.status },
+        // Stop applies to whichever active state exists at the write, including
+        // a queued job claimed since the read. Terminal states stay untouched.
+        where: {
+          id: row.id,
+          status: action === "stop" ? { in: ["queued", "processing", "pausing", "paused"] } : row.status,
+        },
         data: change,
       });
       if (!changed.count) return;
-      if (action === "stop")
+      if (action === "stop") {
+        // Capture this run before commit: a concurrent Retry after commit can
+        // register a new controller, which this Stop must never abort.
+        stoppedController = runtime.controllers.get(row.id);
         await tx.generationPart.updateMany({
           where: { jobId: row.id, status: "running" },
           data: { status: "pending" },
         });
+      }
       // Finished parts keep their output; everything else runs again.
       if (action === "retry")
         await tx.generationPart.updateMany({
@@ -120,7 +130,7 @@ export async function changeGenerationJob(
           data: { status: "pending", defectsJson: "[]" },
         });
     });
-    if (action === "stop") runtime.controllers.get(row.id)?.abort(new RunnerInterrupt("stopped"));
+    stoppedController?.abort(new RunnerInterrupt("stopped"));
   }
 }
 

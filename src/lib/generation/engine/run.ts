@@ -24,7 +24,7 @@ export const REPAIR_REASONING: readonly CodexReasoning[] = ["low", "high"];
 const MAX_SPLIT_DEPTH = 2;
 const DEFAULT_DEADLINE_RESERVE_MS = 60_000;
 
-/** One try at a part, saved as its own row so a crash or Retry never pays for it again. */
+/** One try at a part. Finished rows replay; provider receipts also bound repeat calls. */
 type Saved = {
   ok: boolean;
   value: unknown;
@@ -69,7 +69,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     deps: Record<string, unknown>,
     { repair = null, reasoning, softOnly }: Attempt,
   ): Promise<Outcome> => {
-    const saved = await job.part<Saved>(rowKey, { input, repair, reasoning }, async (signal, report) => {
+    const saved = await job.part<Saved>(rowKey, { input, repair, reasoning }, async (signal, report, call) => {
       const discarded: Saved = { ok: false, value: null, defects: [], discarded: true };
       if (softOnly && soft.aborted) return discarded;
       const stop = softOnly ? AbortSignal.any([signal, soft]) : signal;
@@ -79,7 +79,13 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
           deps,
           signal: stop,
           repair,
-          complete: (request) => complete(node, request, reasoning, stop),
+          complete: (request) => {
+            const { signal: _signal, onActivity: _activity, ...identity } = request;
+            return call(
+              { provider: recipe.provider?.id ?? job.provider, stage: node.stage, reasoning, ...identity },
+              () => complete(node, request, reasoning, stop),
+            );
+          },
         });
         const value = (await (softOnly ? abortable(work, soft) : work)) ?? null;
         if (node.audit) {
