@@ -372,13 +372,13 @@ export function exerciseToQuizItems(exercise: ActivityExercise): QuizItem[] {
 
 /**
  * Puts QuizItems back into an exercise and validates it against
- * `activityExerciseSchema`, which is the output contract. Only a listening
- * exercise can hold `evidence` or a sorting task: other formats' questions have
- * no such fields, and a sorting task without `task` would read as a typed
+ * `activityExerciseSchema`, which is the output contract. Reading, interactive and listening questions keep `evidence` (since 5.3). Only a listening
+ * exercise can hold a sorting task: other formats' questions have
+ * no such field, and a sorting task without `task` would read as a typed
  * question, so that combination is refused rather than silently broken.
  */
 export function quizItemsToExercise(
-  shell: { format: QuizExercise["format"] },
+  shell: { format: QuizExercise["format"]; positionsBalanced?: boolean },
   items: QuizItem[],
 ): ActivityExercise {
   if (shell.format !== "listening") {

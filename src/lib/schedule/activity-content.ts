@@ -12,6 +12,10 @@ import { activityWritingTask, writingTaskSpec } from "./writing-task";
 import { modelOptionIndex, speakingExerciseSchema, speakingGenerationPrompt, validateSpeakingExercise } from "./speaking-content";
 import { speakingFormatReminder } from "./speaking-task";
 
+/** The quote a reading or interactive answer rests on. Optional, so rows saved before it existed still read. */
+const questionWithEvidence = grammarQuestionSchema.safeExtend({
+  evidence: z.string().trim().min(1).max(2000).optional(),
+});
 export const activityExerciseSchema = z.discriminatedUnion("format", [
   listeningExerciseSchema,
   speakingExerciseSchema,
@@ -63,7 +67,8 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
       })
       .optional(),
     // Up to four grammar parts of about four questions each.
-    questions: z.array(grammarQuestionSchema).min(3).max(18),
+    questions: z.array(questionWithEvidence).min(3).max(18),
+    positionsBalanced: z.boolean().optional(),
     hints: z.array(z.string().max(1000)).max(5).default([]),
   }),
   z.object({
@@ -76,7 +81,8 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
       title: z.string().min(3).max(180),
       text: z.string().min(250).max(5000),
     })).min(1).max(2),
-    questions: z.array(grammarQuestionSchema).min(4).max(8),
+    questions: z.array(questionWithEvidence).min(4).max(8),
+    positionsBalanced: z.boolean().optional(),
     hints: z.array(z.string().max(1000)).max(5).default([]),
   }),
 ]);
@@ -101,6 +107,8 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
  * point at other options ("A et B", "toutes les réponses") stay put. */
 export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: string): ActivityExercise {
   if (exercise.format === "writing" || exercise.format === "speaking") return exercise;
+  // New content was balanced once when it was assembled and saved that way.
+  if (exercise.positionsBalanced) return exercise;
   let offset = 0;
   for (const character of attemptId) offset = (offset * 31 + character.charCodeAt(0)) >>> 0;
   let choiceNumber = 0;

@@ -198,6 +198,7 @@ export const listeningExerciseSchema = z.object({
     )
     .min(4)
     .max(8),
+  positionsBalanced: z.boolean().optional(),
   hints: z.array(z.string().max(1000)).max(5).default([]),
 });
 export type ListeningExercise = z.infer<typeof listeningExerciseSchema>;

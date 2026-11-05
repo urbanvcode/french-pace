@@ -179,7 +179,8 @@ test("reading exam units come back unchanged and become valid exercise questions
       again.rationale.perOption.map(({ answer, why }) => ({ answer, why })),
       item.rationale.perOption,
     );
-    assert.deepEqual(again.rationale.evidence, [], "non-listening questions have no evidence field");
+    // Since 5.3 reading and interactive questions keep their evidence quote.
+    assert.deepEqual(again.rationale.evidence, item.rationale.evidence.slice(0, 1).map(({ quote, turnIndex: _turn }) => ({ quote })));
   });
 });
 

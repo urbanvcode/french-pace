@@ -29,6 +29,7 @@
 | 5 | 5.2 Coded quiz checks | Done | Commit titled `5.2:`; unified coded checks with a fixture for each past defect |
 | 5 | 5.2a Bounded repeat calls | Done | Commit titled `5.2a:`; provider-call receipts and a cap of two `complete()` calls per call position in each saved try; see the Runner 5.2a section |
 | 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
+| 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -600,7 +601,7 @@ The four load batches ran alongside one another (four full suites, each with fou
 - **F-B, deps in the saved hash.** The hash now covers `deps` as well as the part's own `input`, including split slices. A Retry after an upstream output changed reruns a part whose `input()` ignores some dependencies.
 - **F-C, time-skipped soft repair.** A soft repair given up only because the time reserve began is marked failed rather than completed, so a Retry with a fresh budget can still make it. A soft repair that failed for any other reason is still saved as discarded. The result that ships is unchanged. This touches the soft-repair deadline test's behaviour (the repair row's status after the job): that test passes unchanged.
 
-**Interaction with the 5.2a cap (unchanged):** the cap is two `complete()` calls per call position in each saved try. F-A reduces how many tries a part can have (from up to about 9 in the worst audit case down to 3: first, low, high), so the total cost falls. It does not touch the per-try cap. The deps/job-input hash change means a changed input is a different try with its own counter, as already described for changed input hashes in 5.2a. Rows saved by older code have a different hash, so after this change a Retry of an old job reruns its parts once (no fixture or real job is affected yet).
+**Interaction with the 5.2a cap (unchanged):** the cap is two `complete()` calls per call position in each saved try. F-A reduces how many tries a part can have in the worst audit case (**corrected in 5.3, see below: the original wording here, "down to 3", was wrong**), so the total cost falls somewhat. It does not touch the per-try cap. The deps/job-input hash change means a changed input is a different try with its own counter, as already described for changed input hashes in 5.2a. Rows saved by older code have a different hash, so after this change a Retry of an old job reruns its parts once (no fixture or real job is affected yet).
 
 **Tested** (`tests/generation-engine-prep.test.ts`, 5 tests, fake provider only). With the engine source reverted to `38add779` all 5 fail; with the fixes all 5 pass:
 
@@ -617,3 +618,39 @@ No existing test or assertion was changed.
 **Version:** `1.7.12+5`. No changelog entry, because nothing user-visible changed.
 
 **Unit runs on the final code:** four full runs, each 1,152 tests (1,147 + 5 new): 1,149 passed, 0 failed, 3 known TODOs. No intermittent failure appeared (`:160`, `:266`, `:480`, audio cache, universal queue and the soft-repair deadline test all passed in all four); that is not evidence they are cured. **Typecheck:** the 4 known errors, none new.
+
+**Project manager's rerun at `e2276316` (2026-11-05):** 3 full unit runs, each 1,152 tests: 1,149 passed, 0 failed, 3 known TODOs. Typecheck: the 4 known errors.
+
+**Correction to the 5.2b wording above (made in 5.3).** The 5.2b section said F-A cuts a part to at most 3 tries (down from about 9). That was wrong. From `run.ts`: a part an audit names can get up to **6** tries: none, low, high (`~r1`, `~r2`), then in audit round 1 a rerun `~a1` at low and `~a1~r2` at high, then `~a2` at high. A part that is only rerun because a dependency changed starts with no repair, so each audit round restarts at none, low, high and it can still get **9**. F-A only stops the repaired part from starting its escalation over in each round. **Decision (user):** correct the document and measure real counts in 5.3; the code is not changed.
+
+## Questions stage: Chunk 5.3 (2026-11-05)
+
+**What was built, in plain language.** One place now says how questions are asked of the model (`src/lib/quiz/question-prompt.ts`). A new recipe (`src/lib/generation/recipes/questions.ts`) takes a finished reading or listening document, asks Codex for click-only questions, checks them with the 5.2 checks (`new` mode: evidence quote found in the document, a note on every option), and repairs once or twice if needed. Answer positions are then chosen once, in the assemble step, and saved with the questions. The recipe is **not** on the API allowlist, so nothing in the app can start it; the allowlist is still empty. Callers do not use it yet.
+
+**Decisions applied.** Evidence is now an optional field on reading and interactive questions, so it is no longer dropped (old rows without it still read). The prompt asks for an evidence quote and a reason for each option. The part reads job data through `jobInput`. Only a real cut-off splits a part (no split is defined for this recipe). Repairs escalate low then high. A new optional `positionsBalanced` flag on reading, interactive and listening exercises makes the old read-time rotation (`balanceChoiceAnswers`, `scheduled-activities.ts:561`) skip content that was already balanced; content without the flag is rotated exactly as before.
+
+**Does legacy output change? No.** `activity-content.ts` and `listening-content.ts` keep their own prompt wording: their question text differs from the shared wording, so moving it would change what the study-style flows generate. Only `grammar-sections.ts` now imports the shared `choiceContract`, which is byte-identical to its old string (a test pins it). So the three duplicates are **not** yet removed: the new source is the only one the questions recipe uses, and the legacy copies go when those callers move to the engine (6.x). The schema additions are optional fields; parsing old rows is unchanged.
+
+**Tests** (`tests/questions-stage.test.ts`, 9 tests, fake provider): prompt contents (final document, click-only, evidence, per-option rationale, no position request, repair block); the grammar choice wording; a job that ships click-only questions with positions balanced once and saved (every answer first in the fake, two per position out of eight afterwards, replay identical); deterministic balancing that leaves "A et B" style options alone; typed or unlisted kinds and a wrong question count rejected and repaired; missing evidence and option notes reported as in 5.2; questions asked of the document part's output, not the job input; evidence surviving the schema and an old row without it; the flag stopping the second rotation while unflagged content is still rotated. With the two schema edits reverted, the last two tests fail and the other seven pass (they depend only on new files).
+
+**Live eval** (Codex only, real calls, throwaway database, `node scripts/live-eval.mjs --questions`; reports in `data/eval-reports/questions-*.json`, untracked). Two documents I wrote (`src/lib/generation/eval/question-documents.ts`): a B1 market article and a B1 two-person dialogue. Total **7 real calls** of the 60 allowed; **1 of 2 fix rounds used**.
+
+| Run | Document | Result | Time | Rows (calls) |
+|---|---|---|---|---|
+| 1 | reading | **failed** | 186.5 s | questions (1), `~r1` (1), `~r2` (1) |
+| 1 | listening | completed | 46.4 s | questions (1) |
+| 2 (after the prompt fix) | reading | completed | 122.9 s | questions (1), `~r1` (1) |
+| 2 | listening | completed | 53.4 s | questions (1) |
+
+Defects: `evidence_not_in_source`, critical, on a reading question, every time the reading first try ran (3 tries in run 1, the first try in run 2). Codex quoted "Il se lève plus tard, mais …." with a capital and a full stop, where the text has a lower-case "il … dîner" in mid-sentence. Fix round 1 added "same case, same punctuation, no added capital or full stop" to the evidence rule; the first try still made the same error, but the repair then copied exactly, so run 2 shipped with **zero defects of any severity** on both documents. The check was not changed. Repair-prompt text only names the code and message, so the failed run's two repairs did not fix it; I did not spend the second round on that.
+
+Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low, high). Reading used 3 (failed) and 2; listening used 1 each time. Every part row made at most one provider call; **no repeated provider call** occurred. **No `ProviderIncompleteError` and no cut-off** on Codex in any of the 7 calls.
+
+**Human read of the generated questions** (the validators cannot see a wrong key). Reading (7 questions): I checked every key against the text and found none wrong; distractors are defensible, positions came out 1, 2, 2, 2. Minor: question 2's correct option says "après le travail", which the text only implies. Listening (5 questions, first run; second run's output was not read in full): keys right; **one explanation error**: the "why" text of the train-choice question says Camille said "ça nous laisse le temps de déjeuner", but Hugo said it. Validators cannot catch an explanation naming the wrong speaker. Positions 1, 1, 1, 2.
+
+**Not verified.** Only two documents on Codex; no other provider; no sorting questions (`order`, `classify`) or gap texts generated live (the prompt supports order and classify, only unit-tested); English translations of questions were not requested; no UI or callers use the recipe; positions are balanced for choice questions only (gap-text gaps are untouched); a quote check passing does not prove the quote supports the answer. Splitting on Codex remains effectively never exercised.
+
+**One existing assertion changed, by decision.** `tests/quiz-item.test.ts` ("reading exam units come back unchanged…") asserted that non-listening questions have no evidence field. That is exactly the behaviour the user asked to change, so that one line now expects the quote to be kept. Nothing else was edited.
+
+**Unit runs on the final code:** three full runs, each 1,161 tests (1,152 + 9 new): 1,158 passed, 0 failed, 3 known TODOs. An earlier set of three (before the assertion change) had that one failure each time; a set after it had the known audio-cache intermittent once (1 failure) and two clean runs. **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+6`. No changelog entry: the recipe cannot be started from the app and legacy output is unchanged.
+

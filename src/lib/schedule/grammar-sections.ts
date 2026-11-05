@@ -1,5 +1,6 @@
 import type { ActivityExercise } from "./activity-content";
 import type { Activity } from "./planner";
+import { choiceContract } from "../quiz/choice-contract";
 import { wordStem } from "./vocabulary-ladder";
 
 type Question = Extract<ActivityExercise, { format: "interactive" }>["questions"][number];
@@ -121,7 +122,7 @@ const ANGLES = [
   "ce qui pourrait se passer ensuite",
 ];
 
-const choice = `practiceFormat="choice", responseType="choice", options (4 chaînes distinctes), correctIndex (0..3)`;
+const choice = choiceContract;
 /** How every gap text is written, whatever it looks like. */
 const FORM_GAPS = "chaque trou avec exactement 4 formes concurrentes du même verbe, une seule possible dans ce contexte";
 const gapText = (layout: "message" | "text", body: string, gaps = FORM_GAPS) =>
