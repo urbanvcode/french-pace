@@ -501,3 +501,26 @@ The four load batches ran alongside one another (four full suites, each with fou
 **New intermittent failure, not investigated further:** `tests/generation-api.test.ts:115` "actions: unknown id, unknown action and wrong state" failed once in 7 full runs. Its output wasn't saved, so the failing assertion and cause are unknown. It then passed 8 of 8 alone and the next 5 full runs. It doesn't import this chunk's code. It comes from 4.4, and the test starts a job and then expects exact states while a worker runs, so a race is possible but unproven. Left unchanged.
 
 **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+2`. No changelog entry, because nothing visible changed.
+
+**Project manager's rerun at `b35061ed` (2026-11-05):** 3 full unit runs, each 1,070 tests with 3 known TODOs: 1,066 passed with 1 failure, then 1,067 passed twice with 0 failures. Typecheck: the 4 known errors. **New intermittent failure, not diagnosed:** `tests/generation-runner.test.ts:480` "the deadline aborts a running part, fails the job, and a retry gets a new deadline" timed out at line 503 waiting for the retried job to complete, in 1 of these 3 runs. It and `tests/generation-api.test.ts:115` are added to 5.2a; a shared cause with `:160` is possible but unproven.
+
+## Unified checks: Chunk 5.2 (2026-11-05)
+**What exists:** `src/lib/quiz/checks.ts` gives one coded list of defects. `checkQuizItems(output, options)` takes raw model text, raw JSON or QuizItems. `checkListeningExercise(exercise, options)` also checks the document and the mission. Both report every defect rather than stopping at the first, each with a code, the question id and French wording taken from the old validators. Nothing in the app imports them: only tests do.
+
+**Old validators:** unchanged and still used by their callers. The one edit is `export` on `key` in `quiz-quality.ts`, with no change in behaviour. The word-spotting check and the shape rules call `validateQuizQuality` and `validateInteractiveQuestion` rather than copying them. The other rules, including all listening rules, are copied into `checks.ts`, so they exist twice until callers move over and the old code goes.
+
+**Two modes:** `new` applies the authoring rules. `stored` only asks whether a saved question still works, and never reports missing evidence, missing rationale, typed answers, word-spotting or repeated stems.
+
+**Evidence rule in `new` mode:** with a document, each question needs a quote from it, and a quote that isn't in the document is `evidence_not_in_source` in both modes. Without a document (grammar practice), `reasoning` is enough. Sorting questions also need a proof per item. `repeat` is exempt, since there is no answer to justify. Per-option rationale is required for `choice` and every `gapText` option, with at least 12 characters as in `assertFreshQuizIntegrity`. `match`, `order`, `classify` and `build` have no options, so only `whyCorrect` applies.
+
+**Proof:** `tests/quiz-checks.test.ts`, 62 tests, with fixtures in `tests/fixtures/quiz-defects.ts`. Ten fixtures cover the six past defects, and each must produce exactly its expected codes: `ambiguous_answer`, `answer_leak`, `missing_key` (2), `weak_distractor`, `repeated_stem`, `malformed_output` (4). 12 refusals of `assertFreshQuizIntegrity` and 28 listening refusals each throw in the old validator and give the expected code in the new one. On the stored samples and repo seed, stored mode agrees with `validateInteractiveQuestion` on every question, and a real stored listening exercise passes.
+
+**Limits for later chunks:**
+- **Evidence can't be saved yet (matters for 5.3):** the checks read `rationale.evidence` on the QuizItem, so no schema changed. `activityExerciseSchema` still drops `evidence` from reading and interactive questions, so evidence that passes the check is lost when written out to those formats. Keeping it needs a schema change, which alters how existing generation behaves, so it wasn't made here. 5.3 must decide.
+- **Today's generators wouldn't pass `new` mode:** nothing asks them for evidence on grammar or reading questions, or feedback rules on listening options. `modernListeningExercise` passes the old validators and gets `missing_option_rationale` here. 5.3's prompts need both.
+- **Surface checks only:** `ambiguous_answer` catches options that are equal after normalising and non-unique pairings, not two different but equally defensible answers. `weak_distractor` catches only the word-spotting case. `answer_leak` covers only `build`. Those judgements stay with the AI review.
+- **`answerMode` isn't checked:** QuizItem has no slot for it, because the kind decides it.
+- **Not covered:** Grammar Lab checks, `validateNewReadingQuiz` and exam-unit validators weren't named in this chunk.
+- **Not run on all stored data:** only on repo samples and seed, not the whole study database.
+
+**Unit runs:** three full runs on the final code, each 1,132 tests (1,070 + 62 new): 1,129 passed, 0 failed, 3 known TODOs. No intermittent failure appeared. **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+3`. No changelog entry, because nothing visible changed.
