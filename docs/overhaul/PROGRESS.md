@@ -685,3 +685,15 @@ Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low,
 The user approved the plan change and all six other decisions; see PLAN.md section 7a. New chunks: 5.5–5.9, V.1, V.2, Q.1, Q.2. Activities now come before link lessons.
 
 **Switch target:** the user wants to aim for the real switch on 7–8 Nov 2026, with a rehearsal on a fresh copy first and the user's go on the day. `main` has uncommitted user work (1.7.10+19 and +20), which needs committing before a merge. Don't remove this folder until the trial ends.
+
+## Type errors cleared (2026-11-05)
+
+**Known type-error count is now 0** (`npx --no-install tsc --noEmit` reports nothing). Version `1.7.12+10`. No behaviour or visual change, so no changelog bullet.
+
+**What each error was.**
+- **`ScheduledActivities.tsx:1518`, `:1519`, `:1523`** (`expectedAnswer`, `acceptedAnswers`, `correctIndex`). The page's type for a gap or blank came from `publicInteractiveFields`, which was typed as just `{ id }` / `{ id, options }`. Chunk 5.4 sends the answer keys on completed attempts, so the data was right and the type was behind. The type now says what is actually sent: new `PublicGap` and `PublicBlank` in `src/lib/interactive-practice.ts`, with the keys optional because they only appear after correction. No cast, no `any`. The runtime object is identical, so before correction still nothing is revealed (`tests/single-grading.test.ts` still passes).
+- **`studio-examples.ts:44`**: `studioSourceSpan(sentence, part, part.role)`. The function takes two arguments and already reads `role` from the second one, and `part` already holds `role`. So the third argument was dead and nothing was ignored: the result is the same. **Not a bug.** The extra argument is removed.
+
+**Proof.** Typecheck: 0 errors. Three full `npm test` runs, one at a time, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. 
+
+**Not verified.** No real build (the build fix is on another branch), no browser check.

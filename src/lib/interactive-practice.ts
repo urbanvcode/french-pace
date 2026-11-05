@@ -404,6 +404,14 @@ export function gradeInteractiveAnswer(
       normalizePracticeAnswer(value) === normalizePracticeAnswer(responseText),
   );
 }
+/** A gap or blank as the page receives it. The answer keys are optional
+ * because they are sent only after the attempt is corrected. */
+export type PublicGap = { id: string; options: string[]; correctIndex?: number };
+export type PublicBlank = {
+  id: string;
+  expectedAnswer?: string;
+  acceptedAnswers?: string[];
+};
 export function publicInteractiveFields(q: InteractiveQuestion) {
   // A plain shuffle often leaves some answers already beside their term
   // (a 1 in 6 chance of a fully solved set of three). Keep no right card in
@@ -436,8 +444,8 @@ export function publicInteractiveFields(q: InteractiveQuestion) {
     textLayout: q.textLayout,
     textTitle: q.textTitle,
     sentenceTemplate: q.sentenceTemplate,
-    blanks: q.blanks?.map(({ id }) => ({ id })),
-    gaps: q.gaps?.map(({ id, options }) => ({ id, options })),
+    blanks: q.blanks?.map(({ id }): PublicBlank => ({ id })),
+    gaps: q.gaps?.map(({ id, options }): PublicGap => ({ id, options })),
     audioText: q.audioText,
     ...(q.pairs
       ? {
