@@ -1,6 +1,6 @@
 // Chunk 5.9: the seeded test of the AI review, on Luna only, through the gateway and the engine,
 // in the throwaway database prepared by scripts/live-eval.mjs (run it with --review).
-//   --build-sets     writes tests/fixtures/review-seeded/clean-sets.raw.json (read and curated by hand into clean-sets.json)
+//   --build-sets [--fresh | --clean60] [--topics id,id]   writes tests/fixtures/review-seeded/clean-sets.raw.json (read and curated by hand into clean-sets.json)
 //   --build-faults   writes faults.json, from one fixed seed per fault type
 //   --run --split tuning|heldBack [--what clean|faults] [--reasoning low] [--full] [--limit n]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +19,7 @@ const MODEL = "gpt-6-luna";
 const FIXTURES = path.resolve("tests/fixtures/review-seeded");
 const arg = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 
-const [{ db }, engine, { enqueueGenerationJob }, { createGenerationWorker }, recipes, { REVIEW_TOPICS, REVIEW_TOPICS_FRESH }, config, providers, errors, { parseGeneratedJson }] =
+const [{ db }, engine, { enqueueGenerationJob }, { createGenerationWorker }, recipes, { REVIEW_TOPICS, REVIEW_TOPICS_FRESH, REVIEW_TOPICS_CLEAN60 }, config, providers, errors, { parseGeneratedJson }] =
   await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/generation/engine"),
@@ -194,7 +194,7 @@ async function buildSets() {
   const failures: unknown[] = [];
   const only = arg("--topics")?.split(",");
   await runAll(
-    (process.argv.includes("--fresh") ? REVIEW_TOPICS_FRESH : REVIEW_TOPICS).filter((topic) => !only || only.includes(topic.id)),
+    (process.argv.includes("--clean60") ? REVIEW_TOPICS_CLEAN60 : process.argv.includes("--fresh") ? REVIEW_TOPICS_FRESH : REVIEW_TOPICS).filter((topic) => !only || only.includes(topic.id)),
     (topic) => enqueueGenerationJob({ owner: "eval", recipe: documentRecipe.name, provider: "codex-cli", input: topic, deadlineMs: 15 * 60_000 }),
     async (topic, documentJob) => {
       const document = (await engine.readGenerationResult(documentJob))?.value;

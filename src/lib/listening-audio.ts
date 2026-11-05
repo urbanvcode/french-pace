@@ -90,8 +90,8 @@ export type ListeningAudio = {
     start: number;
     end: number;
   }[];
-  /** Lines recorded later in the same voices (a learner's chosen variant),
-   * each in its own short file. */
+  /** Standalone learner-voice clips, including prepared answer choices and
+   * lines recorded later for a learner's chosen variant. */
   extras?: { speakerId: string; text: string; url: string; duration: number }[];
 };
 

@@ -52,7 +52,7 @@
   outline: none;
 }
 .search:focus-within {
-  outline: 2px solid var(--accent, #6366f1);
+  outline: 2px solid var(--accent, var(--action));
   outline-offset: 2px;
 }
 .grid {
@@ -76,12 +76,12 @@
 }
 .item:hover,
 .item:focus-visible {
-  background: var(--surface-alt, #f7f8fa);
-  outline: 2px solid var(--accent, #6366f1);
+  background: var(--surface-alt, var(--surface-page));
+  outline: 2px solid var(--accent, var(--action));
   outline-offset: 2px;
 }
 .selected {
-  background: var(--surface-alt, #f7f8fa);
+  background: var(--surface-alt, var(--surface-page));
 }
 .icon {
   display: grid;
@@ -89,8 +89,8 @@
   flex: 0 0 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--surface-alt, #f7f8fa);
-  color: var(--accent, #6366f1);
+  background: var(--surface-alt, var(--surface-page));
+  color: var(--accent, var(--action));
 }
 .copy {
   display: grid;

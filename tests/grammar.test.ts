@@ -11,7 +11,7 @@ import {
 import {
   analyzedTopicSchema,
   topicAnalysisPrompt,
-} from "../src/app/api/grammar/analyze-topic/route";
+} from "../src/lib/grammar-topic-analysis";
 import {
   generatedGrammarSchema,
   newGeneratedGrammarSchema,

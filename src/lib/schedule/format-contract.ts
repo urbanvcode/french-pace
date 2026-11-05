@@ -123,10 +123,17 @@ export function formatContractFor(
   };
 }
 
+/** What a listening or reading step asks of the learner: only what its format takes. « citer »
+ * and « justifier » stay out of it. A click quiz cannot ask for a quotation, and the quality
+ * reviewer reads such a demand as a contradiction (live measure of 5 Nov: 5 of the 20
+ * missionFit rejections came from « en le citant »). */
+export const CLICK_INPUT_TASK =
+  "Comprendre le document et choisir, remettre dans l’ordre ou classer les réponses qu’il permet de retrouver ; rien à rédiger ni à saisir : la production de fin de journée vient plus tard, dans un autre exercice.";
+
 /** The part of the day's mission a click activity serves. */
 export function clickMissionTask(skill: string, dayRole?: string) {
   if (dayRole === "input" || skill === "listening" || skill === "reading")
-    return "Comprendre le document et répondre aux questions en le citant ; la production de fin de journée vient plus tard, dans un autre exercice.";
+    return CLICK_INPUT_TASK;
   return "Choisir, associer ou remettre dans l’ordre les mots et formes du jour en contexte ; rien à rédiger.";
 }
 

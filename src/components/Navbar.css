@@ -1,11 +1,13 @@
 /* Shared navigation mechanics. The glass panel composition is defined below. */
+/* The sidebar is one frost surface (material-frost, set in Navbar.tsx): fill, blur, rim and
+   * shadow come from the material and follow the frost slider. Only its colours are named here. */
 html body .sidebar.sidebar-modern {
-  --nav-paper: #f5f5f7;
-  --nav-ink: #242426;
-  --nav-hover: #ffffff70;
-  --nav-selected: #ffffffb8;
-  --nav-muted: #858997;
-  --nav-line: #e6e8ef;
+  --nav-paper: var(--surface-card);
+  --nav-ink: var(--ink);
+  --nav-hover: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+  --nav-selected: var(--surface-raised);
+  --nav-muted: var(--ink-muted);
+  --nav-line: var(--line);
   width: 248px;
   position: fixed;
   inset: 0 auto 0 0;
@@ -13,16 +15,6 @@ html body .sidebar.sidebar-modern {
   display: flex !important;
   flex-direction: column;
   padding: 24px 14px 16px;
-  background:
-    linear-gradient(155deg, #ffffff80, #ffffff10),
-    color-mix(in srgb, var(--nav-paper) 72%, transparent) !important;
-  border: 0;
-  border-right: 1px solid #ffffff70;
-  box-shadow:
-    inset -1px 0 0 #00000005,
-    8px 0 32px #00000003;
-  -webkit-backdrop-filter: blur(36px) saturate(1.5);
-  backdrop-filter: blur(36px) saturate(1.5);
   color: var(--nav-ink);
   overflow-y: auto;
   overflow-x: hidden;
@@ -31,17 +23,6 @@ html body .sidebar.sidebar-modern {
     transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
     visibility 380ms;
   visibility: visible;
-}
-html[data-theme="dark"] body .sidebar.sidebar-modern {
-  --nav-paper: #222224;
-  --nav-ink: #f2f2f4;
-  --nav-hover: #ffffff09;
-  --nav-selected: #ffffff16;
-  --nav-muted: #9ca2b2;
-  --nav-line: #363943;
-  background:
-    linear-gradient(155deg, #ffffff05, transparent), #202022c9 !important;
-  border-right-color: #ffffff12;
 }
 html body .main {
   margin-left: 248px;
@@ -105,7 +86,7 @@ html body .sidebar-modern .brand i {
   padding: 0;
   border: 0;
   border-radius: 10px;
-  color: #8c919f;
+  color: var(--ink-muted);
   background: transparent;
   cursor: pointer;
   transition:
@@ -113,7 +94,7 @@ html body .sidebar-modern .brand i {
     transform 0.2s;
 }
 .sidebar-hide:hover {
-  background: #85899712;
+  background: color-mix(in srgb, var(--ink-muted) 8%, transparent);
   color: inherit;
 }
 .sidebar-hide:active,
@@ -127,18 +108,14 @@ html body .sidebar-modern .brand i {
   z-index: 79;
   width: 38px;
   height: 38px;
-  background: #fafbfd;
-  border: 1px solid #e6e8ef;
-  box-shadow: 0 3px 12px #2023330b;
+  color: var(--ink-muted);
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-control);
   animation: sidebar-control-in 0.25s ease-out;
 }
 .sidebar-reopen[hidden] {
   display: none !important;
-}
-html[data-theme="dark"] .sidebar-reopen {
-  background: #292c35;
-  border-color: #3b3f4b;
-  color: #adb3c1;
 }
 html[data-sidebar-hidden="true"] .main > .topbar {
   padding-left: 76px;
@@ -228,9 +205,7 @@ html body .sidebar-modern .nav-link:hover > svg:first-child {
 }
 html body .sidebar-modern .nav-link.active {
   background: var(--nav-selected) !important;
-  box-shadow:
-    0 1px 3px #00000008,
-    inset 0 0 0 1px #ffffff18 !important;
+  box-shadow: var(--shadow-control) !important;
   color: var(--nav-ink) !important;
   font-weight: 500;
 }
@@ -330,8 +305,8 @@ html
   .sidebar-theme-switch
   input:checked
   + .sidebar-theme-track {
-  background: #737378;
-  border-color: #737378;
+  background: var(--ink-muted);
+  border-color: var(--ink-muted);
 }
 html
   body
@@ -351,7 +326,7 @@ html body .sidebar-modern .local-indicator {
   margin-top: 12px;
 }
 html body .sidebar-modern .local-indicator > span {
-  background: #9ca4b3;
+  background: var(--ink-faint);
   width: 4px;
   height: 4px;
 }
@@ -360,7 +335,7 @@ html body .sidebar-modern .local-indicator > span {
 }
 html body .sidebar-modern :is(a, button):focus-visible,
 .sidebar-reopen:focus-visible {
-  outline: 2px solid #9b9eaf;
+  outline: 2px solid var(--ink-muted);
   outline-offset: 3px;
 }
 @keyframes sidebar-control-in {
@@ -382,7 +357,6 @@ html body .sidebar-modern :is(a, button):focus-visible,
   }
   html body .sidebar.sidebar-modern {
     width: min(280px, calc(100vw - 50px));
-    box-shadow: 18px 0 60px #11182728;
     padding: 18px 14px;
     z-index: 82;
   }
@@ -394,8 +368,7 @@ html body .sidebar-modern :is(a, button):focus-visible,
     position: fixed;
     inset: 0;
     z-index: 81;
-    background: #11182735;
-    backdrop-filter: blur(4px);
+    background: var(--material-scrim);
     border: 0;
     padding: 0;
     animation: sidebar-control-in 0.2s ease-out;
@@ -418,7 +391,6 @@ html body .sidebar-modern :is(a, button):focus-visible,
     border: 0;
     background: none;
     box-shadow: none;
-    backdrop-filter: none;
   }
   html body .main > .topbar > span {
     display: none;
@@ -430,7 +402,7 @@ html body .sidebar-modern :is(a, button):focus-visible,
     justify-content: center;
     border-radius: 999px;
     color: var(--nav-ink);
-    box-shadow: 0 4px 14px rgb(23 25 40 / 0.1);
+    box-shadow: var(--shadow-control);
   }
   html
     body
@@ -461,12 +433,6 @@ html body .sidebar-modern :is(a, button):focus-visible,
   .sidebar-modern .nav-link:hover {
     transform: none !important;
   }
-}
-html body .sidebar.sidebar-modern {
-  --nav-muted: #717784;
-}
-html[data-theme="dark"] body .sidebar.sidebar-modern {
-  --nav-muted: #a0a6b5;
 }
 
 /* Retire the old app's green active state (border and dark-mode text) left in globals.css. */
@@ -583,37 +549,12 @@ html body .sidebar-edge-close {
 /* Floating atelier: a separate glass object, with its own header, scroll area
    and bottom shelf. Colour belongs to skills; the surrounding chrome is neutral. */
 html body .sidebar.sidebar-glass {
-  --nav-ink: #262629;
-  --nav-muted: #717177;
-  --nav-line: #31313912;
-  --nav-selected: #fff;
-  --nav-hover: #ffffff80;
   width: 272px;
   inset: 12px auto 12px 12px;
   height: calc(100dvh - 24px);
   padding: 22px 12px 12px;
-  border: 1px solid #ffffffd9;
   border-radius: 26px;
-  background: linear-gradient(155deg, #ffffffb8, #f3f3f680) !important;
-  box-shadow:
-    0 18px 60px #24242c0a,
-    0 2px 8px #24242c05,
-    inset 0 0 0 1px #ffffff40;
-  -webkit-backdrop-filter: blur(44px) saturate(1.35);
-  backdrop-filter: blur(44px) saturate(1.35);
   overflow: hidden;
-}
-html[data-theme="dark"] body .sidebar.sidebar-glass {
-  --nav-ink: #f1f1f3;
-  --nav-muted: #a1a1aa;
-  --nav-line: #ffffff12;
-  --nav-selected: #ffffff16;
-  --nav-hover: #ffffff09;
-  background: linear-gradient(155deg, #323235db, #202023c9) !important;
-  border-color: #ffffff18;
-  box-shadow:
-    0 18px 60px #00000025,
-    inset 0 1px 0 #ffffff0c;
 }
 html body:has(.sidebar-glass) .main {
   margin-left: 296px;
@@ -709,7 +650,7 @@ html body .sidebar.sidebar-glass .nav-link.active,
 html[data-theme="dark"] body .sidebar.sidebar-glass .nav-link.active {
   background: var(--nav-selected) !important;
   box-shadow:
-    0 3px 10px #00000009,
+    var(--shadow-control),
     inset 0 0 0 1px var(--nav-line) !important;
   font-weight: 600;
 }
@@ -835,8 +776,8 @@ html body .sidebar-glass .sidebar-theme-label {
   font-size: 10px;
 }
 html body .sidebar-glass .sidebar-theme-track::after {
-  background: #fafafa;
-  box-shadow: 0 1px 3px #00000020;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-control);
 }
 html body .sidebar-glass .local-indicator {
   justify-content: flex-start;
@@ -882,7 +823,7 @@ html body .sidebar-glass .nav-link:focus-visible > svg:first-child {
     background: var(--nav-selected) !important;
     transform: translateY(-2px);
     box-shadow:
-      0 5px 12px #00000009,
+      var(--shadow-control),
       inset 0 0 0 1px var(--nav-line) !important;
     border-radius: 11px;
   }
@@ -902,9 +843,6 @@ html body:has(.sidebar-glass) .sidebar-edge-close .sidebar-edge-grip {
   width: 16px;
   height: 54px;
   border-color: var(--line);
-  background: color-mix(in srgb, var(--paper) 75%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
 }
 @media (max-width: 780px) {
   html body .sidebar.sidebar-glass {

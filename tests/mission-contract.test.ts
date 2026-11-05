@@ -246,3 +246,71 @@ test("generated practice keeps no typed answers: the click contract names only c
   assert.equal(contract.format, "click");
   assert.doesNotMatch(contract.accepts, /saisi|saisie|taper|typed/i);
 });
+
+// Live measure of 5 Nov: 5 of the 20 missionFit rejections came from the engine's own click text
+// "répondre aux questions en le citant", which the reviewer read as a demand no click format can meet.
+const OLD_CLICK_TASK =
+  "Comprendre le document et répondre aux questions en le citant ; la production de fin de journée vient plus tard, dans un autre exercice.";
+const QUOTATION_DEMAND = /\bcit(?:ant|er|ez)\b|justifi(?:er|ez|ant)/iu;
+
+test("the engine's click mission text asks for no quotation and no writing, for every click skill and role", () => {
+  for (const skill of clickSkills)
+    for (const role of ["input", "vocabulary", "grammar", "exit", "review", undefined]) {
+      const task = clickMissionTask(skill, role);
+      assert.doesNotMatch(task, QUOTATION_DEMAND, `${skill}/${role}`);
+      assert.match(task, /choisir/iu, `${skill}/${role}`);
+    }
+  // Not a text the engine could still hold: the old wording is what the checks below must catch.
+  assert.match(OLD_CLICK_TASK, QUOTATION_DEMAND);
+});
+
+test("no planned click activity carries the quotation demand in its mission, text or contract", () => {
+  const all = activitiesOf(generateFullCurriculum({ ...base, totalDays: 28 }));
+  const click = all.filter((a) => contractFormatOf(a.skill) === "click");
+  assert.ok(click.length > 50);
+  for (const a of click) {
+    const shown = [a.brief?.mission?.task, a.formatContract?.missionTask, a.deliverable, ...(a.steps || []), a.guidance, a.title].join(" | ");
+    assert.doesNotMatch(shown, QUOTATION_DEMAND, a.id);
+  }
+});
+
+test("a plan saved with the old click text gets the engine’s click text again at prompt time", () => {
+  const days = generateFullCurriculum({ ...base, totalDays: 7 });
+  const old = activitiesOf(days).find((a) => a.skill === "listening" && a.brief?.mission)!;
+  const legacy = { ...old, brief: { ...old.brief!, mission: { ...old.brief!.mission!, task: OLD_CLICK_TASK } } };
+  assert.equal(missionForPrompt(legacy).brief!.mission!.task, clickMissionTask("listening", legacy.brief!.dayRole));
+  assert.doesNotMatch(JSON.stringify(missionForPrompt(legacy)), /en le citant/u);
+});
+
+test("the reviewer and the format rules see the click text, never the old quotation demand", async () => {
+  const { listeningActivity } = await import("./fixtures/listening-activity");
+  const { modernListeningExercise } = await import("./fixtures/listening-modern");
+  const { approvedListeningReview } = await import("./fixtures/listening-modern");
+  const { reviewListeningExercise } = await import("../src/lib/schedule/listening-quality");
+  const { briefFormatRules } = await import("../src/lib/schedule/thread-context");
+  const legacy = {
+    ...listeningActivity,
+    brief: {
+      version: "brief-v1",
+      threadId: "2026-11-06",
+      dayRole: "input",
+      theme: "Vie pratique",
+      mission: { purpose: "inform", topic: "Un avis", input: "un dialogue", situation: "Deux voisins parlent.", task: OLD_CLICK_TASK },
+      targets: { words: ["avis"] },
+      operation: "recognize",
+      sourceActivityIds: [],
+      successEvidence: "Les réponses sont justes.",
+    },
+  } as unknown as Activity;
+  let reviewerPrompt = "";
+  await reviewListeningExercise(modernListeningExercise, legacy, [], async (prompt) => {
+    reviewerPrompt = prompt;
+    return JSON.stringify(approvedListeningReview);
+  });
+  assert.ok(reviewerPrompt.includes(CLICK_INPUT_TASK_FOR_TEST()), "the reviewer is shown the engine's click text");
+  assert.doesNotMatch(reviewerPrompt, /en le citant/u);
+  assert.doesNotMatch(briefFormatRules(legacy), /en le citant/u);
+});
+function CLICK_INPUT_TASK_FOR_TEST() {
+  return clickMissionTask("listening", "input");
+}

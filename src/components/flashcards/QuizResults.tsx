@@ -1,12 +1,10 @@
 import {
   CheckCircle2,
   CircleDashed,
-  ArrowRight,
-  Lightbulb,
   ScanText,
   Target,
-  RotateCcw,
 } from "lucide-react";
+import { ContinueIcon, HintIcon, RestartIcon } from "@/components/ui/icons";
 import { quizQuestionParts } from "@/lib/quiz-question-text";
 import QuizOptionText from "./QuizOptionText";
 import s from "./QuizResults.module.css";
@@ -61,7 +59,7 @@ export default function QuizResults({
                   )
                 }
               >
-                Revoir mes erreurs <ArrowRight size={16} />
+                Revoir mes erreurs <ContinueIcon size={16} />
               </button>
             )}
             <button
@@ -112,7 +110,7 @@ export default function QuizResults({
           <span>À préciser</span>
         </div>
         <div>
-          <RotateCcw size={19} />
+          <RestartIcon size={19} />
           <strong>{questions.length - correct - partial}</strong>
           <span>À revoir</span>
         </div>
@@ -131,7 +129,7 @@ export default function QuizResults({
         </article>
         <article>
           <span className={s.sectionTitle}>
-            <Lightbulb size={18} /> Votre prochaine étape
+            <HintIcon size={18} /> Votre prochaine étape
           </span>
           <p>
             <QuizOptionText
@@ -179,9 +177,9 @@ export default function QuizResults({
               {outcomes[index] === "correct" ? (
                 <CheckCircle2 size={18} className={s.correct} />
               ) : (
-                <RotateCcw size={18} className={s.review} />
+                <RestartIcon size={18} className={s.review} />
               )}
-              <ArrowRight size={16} />
+              <ContinueIcon size={16} />
             </button>
           ))}
         </div>

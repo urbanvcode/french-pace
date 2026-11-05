@@ -121,6 +121,7 @@ export default function StoryPassage({
               key={word}
               text={word}
               targetWord={word}
+              highlightPhrases={[word]}
               contextText={story.text}
               className={s.word}
             />

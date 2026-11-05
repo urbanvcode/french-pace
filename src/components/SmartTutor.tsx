@@ -382,7 +382,7 @@ export default function SmartTutor() {
                 onClick={() => setShowIdeas((v) => !v)}
                 title={showIdeas ? "Masquer les suggestions" : "Afficher des suggestions de questions"}
               >
-                <Sparkles size={12} color="#2563eb" />
+                <Sparkles size={12} />
                 <span>Idées IA</span>
               </button>
               <div className="compact-input-right">

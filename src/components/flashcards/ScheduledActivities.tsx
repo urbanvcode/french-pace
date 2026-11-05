@@ -36,27 +36,20 @@ import ReadingPassageTranslation from "./ReadingPassageTranslation";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { skillColorFor } from "@/lib/skill-appearance";
+import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/skill-appearance";
+import { skillIcons } from "@/components/ui/skill-icons";
+import { AddIcon, AiIcon, BackIcon, ContinueIcon, CorrectIcon, DeleteIcon, HintIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpen,
   BookOpenText,
-  Check,
   CheckCircle2,
   ChevronDown,
   CopyPlus,
-  History,
   Languages,
   ListRestart,
-  LoaderCircle,
-  Plus,
-  Sparkles,
   SpellCheck,
-  Lightbulb,
-  RotateCcw,
   Send,
-  Trash2,
   XCircle,
   Headphones,
   PenLine,
@@ -699,7 +692,7 @@ export default function ScheduledActivities({
   if (loading)
     return (
       <p role="status">
-        <LoaderCircle size={18} className="spin" /> Chargement des activités…
+        <LoadingIcon size={18} className="spin" /> Chargement des activités…
       </p>
     );
   if (!activityId || !scheduleId)
@@ -829,7 +822,7 @@ export default function ScheduledActivities({
           aria-label="Toutes les activités"
           onClick={() => router.push("/flashcards?tab=activities")}
         >
-          <ArrowLeft size={18} />
+          <BackIcon size={18} />
         </TooltipButton>
         <span>Votre atelier de pratique</span>
       </div>
@@ -904,7 +897,7 @@ export default function ScheduledActivities({
                 disabled={busy}
                 onClick={() => setHistoryOpen(!historyOpen)}
               >
-                <History size={20} />
+                <HistoryIcon size={20} />
               </TooltipButton>
               {historyOpen && (
                 <div
@@ -933,7 +926,7 @@ export default function ScheduledActivities({
                           void generateAttempt(true);
                         }}
                       >
-                        <Plus size={18} />
+                        <AddIcon size={18} />
                       </TooltipButton>
                     )}
                     {detail?.task && !!detail.history.length && (
@@ -1000,7 +993,7 @@ export default function ScheduledActivities({
                           }
                           onClick={() => void deleteAttempt(item.id)}
                         >
-                          <Trash2 size={15} />
+                          <DeleteIcon size={15} />
                         </TooltipButton>
                       </div>
                     ))}
@@ -1040,7 +1033,7 @@ export default function ScheduledActivities({
                   disabled={busy || !ready}
                   onClick={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
                 >
-                  <Sparkles size={21} />
+                  <AiIcon size={21} />
                 </TooltipButton>
               )}
               {detail?.task && (
@@ -1061,9 +1054,9 @@ export default function ScheduledActivities({
                   onClick={() => void validate()}
                 >
                   {detail.task.activity.checked ? (
-                    <RotateCcw size={19} />
+                    <RestartIcon size={19} />
                   ) : (
-                    <Check size={20} />
+                    <CorrectIcon size={20} />
                   )}
                 </TooltipButton>
               )}
@@ -1081,7 +1074,7 @@ export default function ScheduledActivities({
         <div className={s.card} role="status">
           <p>Cette activité ne peut plus être ouverte. Recréez-la pour continuer.</p>
           <ControlButton variant="primary" disabled={busy || !ready} onClick={() => void generateAttempt(true)}>
-            <Sparkles size={18} /> Recréer
+            <AiIcon size={18} /> Recréer
           </ControlButton>
         </div>
       )}
@@ -1367,16 +1360,20 @@ export default function ScheduledActivities({
                   >
                     <div className="revision-question-meta">
                       <span className="revision-kind-pill">
-                        {exercise.format === "listening" ? <Headphones size={14} /> : exercise.format === "reading" ? (
-                          <BookOpen size={14} />
-                        ) : (
-                          <SpellCheck size={14} />
-                        )}
-                        {exercise.format === "listening" ? "Écoute" : exercise.format === "reading"
-                          ? "Lecture"
-                          : a.skill === "grammar"
-                            ? "Grammaire"
-                            : "Vocabulaire"}
+                        {(() => {
+                          // The pill names the competence the question trains: the exercise
+                          // format first, then the activity's own skill (it was grammar for all).
+                          const id: SkillId =
+                            exercise.format === "listening" || exercise.format === "reading"
+                              ? exercise.format
+                              : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary";
+                          const PillIcon = skillIcons[id];
+                          return (
+                            <>
+                              <PillIcon size={14} /> {skillAppearance[id].shortLabel}
+                            </>
+                          );
+                        })()}
                       </span>
                       {question.section && (
                         <span className={s.sectionPill}>
@@ -1463,7 +1460,7 @@ export default function ScheduledActivities({
                                     <XCircle className={s.quizStatusIcon} size={20} role="img" aria-label="Votre choix"><title>Votre choix</title></XCircle>
                                   ) : null)}
                               {!result && responses[question.id] === option && (
-                                <Check size={17} aria-hidden="true" />
+                                <CorrectIcon size={17} aria-hidden="true" />
                               )}
                             </button>
                             {/* Hearing each option would answer a listen-and-choose question. */}
@@ -1513,20 +1510,12 @@ export default function ScheduledActivities({
                               <span>RÉPONSE ATTENDUE</span>
                             </div>
                             {(question.responseType === "listening_gaps"
-                              ? (question.blanks || []).map((blank) => ({
-                                  id: blank.id,
-                                  expected: blank.expectedAnswer || "",
-                                  acceptedAnswers: blank.acceptedAnswers,
-                                }))
-                              : (question.gaps || []).map((gap) => ({
-                                  id: gap.id,
-                                  expected: gap.options[gap.correctIndex ?? 0] || "",
-                                  acceptedAnswers: [],
-                                }))
+                              ? question.blanks || []
+                              : question.gaps || []
                             ).map((gap, blankIndex) => {
                               const submitted = parseConversationAnswer(responses[question.id] || "").find((item) => item.id === gap.id)?.answer || "";
-                              const expected = gap.expected;
-                              const assessment = assessWrittenAnswer(submitted, expected, gap.acceptedAnswers);
+                              const expected = result.correction.split(" · ")[blankIndex]?.replace(/^\d+\.\s*/, "") || "";
+                              const assessment = assessWrittenAnswer(submitted, expected);
                               const isCorrect = assessment.verdict === "correct";
                               return (
                                 <div className={`${s.gapReviewRow} ${isCorrect ? s.gapReviewCorrect : s.gapReviewIncorrect}`} key={gap.id}>
@@ -1588,7 +1577,7 @@ export default function ScheduledActivities({
                   disabled={readingIndex === 0}
                   onClick={() => moveReading(Math.max(0, readingIndex - 1))}
                 >
-                  <ArrowLeft size={17} /> Précédente
+                  <BackIcon size={17} /> Précédente
                 </button>
                 <div
                   className="revision-question-map"
@@ -1613,7 +1602,7 @@ export default function ScheduledActivities({
                     className={`${s.quizNext} button`}
                     onClick={() => moveReading(readingIndex + 1)}
                   >
-                    Suivante <ArrowLeft size={17} className={s.arrowRight} />
+                    Suivante <ContinueIcon size={17} />
                   </button>
                 ) : feedback && readingIndex < exercise.questions.length ? (
                   <button
@@ -1622,7 +1611,7 @@ export default function ScheduledActivities({
                     onClick={() => moveReading(exercise.questions.length)}
                   >
                     Voir le bilan{" "}
-                    <ArrowLeft size={17} className={s.arrowRight} />
+                    <ContinueIcon size={17} />
                   </button>
                 ) : feedback ? (
                   <button

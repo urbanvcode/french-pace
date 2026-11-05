@@ -22,8 +22,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    #a89cf328,
-    #b9d3f11c 45%,
+    color-mix(in srgb, var(--aura-violet) 16%, transparent),
+    color-mix(in srgb, var(--aura-sky) 11%, transparent) 45%,
     transparent 72%
   );
   filter: blur(10px);
@@ -35,7 +35,7 @@
   flex-basis: 100px;
 }
 .ready {
-  color: #8b85ca;
+  color: var(--ink-muted);
 }
 .copy {
   display: grid;
@@ -95,12 +95,12 @@
   background: color-mix(in srgb, var(--muted) 7%, var(--paper));
 }
 .steps li[aria-current="step"] {
-  color: #8c83cb;
+  color: var(--ink-muted);
   font-weight: 600;
 }
 .steps li[aria-current="step"] .stepIcon {
-  background: #9b8de71a;
-  box-shadow: 0 0 0 4px #9b8de709;
+  background: color-mix(in srgb, var(--aura-violet) 10%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--aura-violet) 3.5%, transparent);
 }
 .steps li[data-complete="true"] {
   color: var(--ink);
@@ -172,5 +172,5 @@
   font-size: 11px;
 }
 .outcomes svg {
-  color: #928bb8;
+  color: var(--ink-muted);
 }

@@ -1,22 +1,21 @@
 import {
-  Sparkles,
   ScanSearch,
   PencilLine,
   ListChecks,
-  RotateCcw,
   Timer,
   type LucideIcon,
 } from "lucide-react";
+import { AiIcon, RestartIcon } from "@/components/ui/icons";
 import { stageLabels } from "@/lib/schedule/engine";
 import type { LearningStage } from "@/lib/schedule/engine";
 import TooltipButton from "@/components/ui/TooltipButton";
 
 export const stageIcons: Record<LearningStage, LucideIcon> = {
-  discovery: Sparkles,
+  discovery: AiIcon,
   recognition: ScanSearch,
   application: PencilLine,
   correction: ListChecks,
-  recall: RotateCcw,
+  recall: RestartIcon,
   simulation: Timer,
 };
 
