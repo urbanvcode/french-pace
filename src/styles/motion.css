@@ -107,6 +107,9 @@
 .motion-fade-in {
   animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
 }
+.motion-fade-in-quick {
+  animation: motion-fade-in var(--motion-exit) var(--motion-ease-out) both;
+}
 .motion-step-forward {
   animation: motion-step-forward var(--motion-emphasis) var(--motion-ease-out)
     both;

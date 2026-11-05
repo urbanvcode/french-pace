@@ -1,11 +1,9 @@
 "use client";
-import QuotedText from "@/components/ui/QuotedText";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Check, ShieldQuestion, Sparkle, Trash2, X } from "lucide-react";
-import ControlButton, { ControlGroup } from "./ControlButton";
-import s from "./ConfirmDialog.module.css";
+import { useCallback, useRef, useState } from "react";
+import QuotedText from "@/components/ui/QuotedText";
+import { Confirmation } from "./Dialog";
+import { AskIcon, DeleteIcon } from "./icons";
 
 export type ConfirmDialogRequest = {
   title: string;
@@ -15,151 +13,45 @@ export type ConfirmDialogRequest = {
   destructive?: boolean;
 };
 
-function ConfirmDialog({
-  request,
-  onResolve,
-}: {
-  request: ConfirmDialogRequest | null;
-  onResolve: (confirmed: boolean) => void;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const closingRef = useRef(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [closing, setClosing] = useState(false);
-  const titleId = useId();
-  const messageId = useId();
-
-  useEffect(() => {
-    if (!request) return;
-    const element = dialogRef.current;
-    const opener = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    closingRef.current = false;
-    setClosing(false);
-    document.body.style.overflow = "hidden";
-    element?.showModal();
-    cancelRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-      element?.close();
-      document.body.style.overflow = previousOverflow;
-      if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true });
-    };
-  }, [request]);
-
-  const settle = useCallback(
-    (confirmed: boolean) => {
-      if (closingRef.current) return;
-      closingRef.current = true;
-      setClosing(true);
-      const reduceMotion =
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        document.documentElement.dataset.reducedMotion === "true";
-      closeTimer.current = setTimeout(
-        () => onResolve(confirmed),
-        reduceMotion ? 0 : 170,
-      );
-    },
-    [onResolve],
-  );
-
-  if (!request || typeof document === "undefined") return null;
-
-  return createPortal(
-    <dialog
-      ref={dialogRef}
-      className={`app-confirm-backdrop ${s.dialog}`}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={messageId}
-      aria-busy={closing}
-      data-destructive={request.destructive || undefined}
-      data-closing={closing || undefined}
-      onCancel={(event) => {
-        event.preventDefault();
-        settle(false);
-      }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        )
-          settle(false);
-      }}
-    >
-      <div className={s.graphic} aria-hidden="true">
-        <span className={s.halo} />
-        <span className={s.medallion}>
-          {request.destructive ? (
-            <Trash2 size={29} strokeWidth={1.45} />
-          ) : (
-            <ShieldQuestion size={30} strokeWidth={1.45} />
-          )}
-        </span>
-        <span className={s.glint}>
-          <Sparkle size={12} strokeWidth={1.5} />
-        </span>
-      </div>
-      <div className={s.copy}>
-        <h2 id={titleId}>
-          <QuotedText text={request.title} />
-        </h2>
-        <p id={messageId}>
-          <QuotedText text={request.message} />
-        </p>
-      </div>
-      <ControlGroup className={s.actions} aria-label="Confirmer votre choix">
-        <ControlButton
-          ref={cancelRef}
-          variant="icon"
-          tooltip={request.cancelLabel || "Annuler"}
-          className={`${s.action} ${s.cancel}`}
-          disabled={closing}
-          onClick={() => settle(false)}
-        >
-          <X size={21} />
-        </ControlButton>
-        <ControlButton
-          variant="icon"
-          tooltip={request.confirmLabel || "Confirmer"}
-          className={`${s.action} ${s.accept}`}
-          disabled={closing}
-          onClick={() => settle(true)}
-        >
-          <Check size={22} />
-        </ControlButton>
-      </ControlGroup>
-    </dialog>,
-    document.body,
-  );
-}
-
+/**
+ * Asks one question and resolves with the answer: `if (await confirm({ ... }))`. It is the shared
+ * `Confirmation` (circular X and check, focus on cancel); render `confirmDialog` once in the page.
+ */
 export function useConfirmDialog() {
   const [request, setRequest] = useState<ConfirmDialogRequest | null>(null);
+  const [open, setOpen] = useState(false);
   const resolver = useRef<((confirmed: boolean) => void) | null>(null);
 
   const confirm = useCallback((nextRequest: ConfirmDialogRequest) => {
     return new Promise<boolean>((resolve) => {
+      resolver.current?.(false);
       resolver.current = resolve;
       setRequest(nextRequest);
+      setOpen(true);
     });
   }, []);
 
   const resolve = useCallback((confirmed: boolean) => {
     resolver.current?.(confirmed);
     resolver.current = null;
-    setRequest(null);
+    // The request stays set so the dialog can play its exit with its text.
+    setOpen(false);
   }, []);
 
   return {
     confirm,
-    confirmDialog: <ConfirmDialog request={request} onResolve={resolve} />,
+    confirmDialog: request ? (
+      <Confirmation
+        open={open}
+        onCancel={() => resolve(false)}
+        onConfirm={() => resolve(true)}
+        title={<QuotedText text={request.title} />}
+        description={<QuotedText text={request.message} />}
+        icon={request.destructive ? <DeleteIcon size={26} /> : <AskIcon size={26} />}
+        cancelLabel={request.cancelLabel}
+        confirmLabel={request.confirmLabel}
+        destructive={request.destructive}
+      />
+    ) : null,
   };
 }

@@ -91,7 +91,7 @@
   min-height: 28px;
   padding: 3px 11px 3px 9px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--chip-colour) 14%, var(--surface-card));
+  background: color-mix(in srgb, var(--chip-colour) var(--tint-share), var(--surface-card));
   color: var(--chip-colour);
   font-size: var(--type-sm);
   font-weight: 500;

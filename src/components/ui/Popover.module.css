@@ -12,11 +12,10 @@
   font-size: var(--type-md);
   line-height: 1.5;
   transform-origin: top right;
-  animation: motion-enter var(--motion-enter) var(--motion-ease-out) both;
 }
+/* Enter and exit come from the global .motion-enter and .motion-exit classes (Popover.tsx). */
 .popover[data-closing] {
   pointer-events: none;
-  animation: motion-exit var(--motion-exit) var(--motion-ease-in) both;
 }
 .popover:focus {
   outline: none;

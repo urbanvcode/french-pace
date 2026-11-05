@@ -104,9 +104,10 @@ test("destructive glass confirmations support dark mobile layouts and reduced mo
   });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button")).toHaveCount(2);
+  // The shared dialog plays a 100 ms fade under reduced motion (tokens.css), not a movement.
   expect(
-    await dialog.evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("none");
+    await dialog.evaluate((element) => getComputedStyle(element).animationDuration),
+  ).toBe("0.1s");
   await expect
     .poll(() =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

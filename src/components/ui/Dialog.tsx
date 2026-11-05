@@ -99,7 +99,7 @@ export default function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-closing={closing || undefined}
-      className={`material-dialog ${s.dialog} ${s[size]} ${className}`}
+      className={`material-dialog ${closing ? "motion-exit" : "motion-enter"} ${s.dialog} ${s[size]} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         request();

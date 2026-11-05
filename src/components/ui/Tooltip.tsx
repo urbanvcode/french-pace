@@ -109,7 +109,7 @@ export function useTooltip(text: string) {
             id={id}
             role="tooltip"
             popover="manual"
-            className={s.tooltip}
+            className={`motion-fade-in-quick ${s.tooltip}`}
           >
             <QuotedText text={text} />
           </div>,

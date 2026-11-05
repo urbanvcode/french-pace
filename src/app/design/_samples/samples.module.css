@@ -739,6 +739,11 @@
   align-items: center;
   gap: 10px;
 }
+.lottieMoment {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
 .rowGap {
   margin-top: 14px;
 }

@@ -109,7 +109,7 @@ export default function GlobalAudioControl() {
   if (recording) {
     return (
       <aside
-        className={`global-audio-pill ${styles.player} ${styles.recording}`}
+        className={`global-audio-pill material-frost ${styles.player} ${styles.recording}`}
         role="status"
         aria-live="polite"
         aria-label="Enregistrement vocal en cours"
@@ -144,7 +144,7 @@ export default function GlobalAudioControl() {
   if (analyzing) {
     return (
       <aside
-        className={`global-audio-pill ${styles.player}`}
+        className={`global-audio-pill material-frost ${styles.player}`}
         role="status"
         aria-live="polite"
         aria-label="Analyse vocale en cours"
@@ -184,7 +184,7 @@ export default function GlobalAudioControl() {
   // Mode 3: Playback Mode Active
   return (
     <aside
-      className={`global-audio-pill ${styles.player}`}
+      className={`global-audio-pill material-frost ${styles.player}`}
       role="status"
       aria-live="polite"
       aria-label={paused ? "Lecture audio en pause" : "Lecture audio en cours"}

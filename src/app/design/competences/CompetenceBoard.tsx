@@ -28,7 +28,7 @@ function measure(dark: boolean) {
   return {
     minText: Math.min(...tones.map((tone) => contrast(tone, card))),
     minTint: Math.min(
-      ...tones.map((tone) => contrast(tone, mix(tone, 0.14, card))),
+      ...tones.map((tone) => contrast(tone, mix(tone, 0.1, card))),
     ),
     ...separation(tones),
   };

@@ -8,17 +8,11 @@
   overflow: auto;
   border-radius: var(--r-lg);
   color: var(--ink);
-  animation: motion-enter var(--motion-enter) var(--motion-ease-out) both;
 }
-.dialog::backdrop {
-  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
-}
+/* The animations come from the global .motion-enter and .motion-exit classes (Dialog.tsx) and
+ * the backdrop rules in materials.css: a CSS module would rename the keyframes. */
 .dialog[data-closing] {
   pointer-events: none;
-  animation: motion-exit var(--motion-exit) var(--motion-ease-in) both;
-}
-.dialog[data-closing]::backdrop {
-  animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
 }
 .small {
   width: min(400px, calc(100vw - 32px));
