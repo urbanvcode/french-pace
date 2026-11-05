@@ -1343,3 +1343,55 @@ In all, 187 calls for 62 sets, and no set lost a question or failed. If 30–50%
 **Results on the frozen code.** `npm test` three times, each 1,315 tests: 1,312 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed and wasn't changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
 
 **Not verified.** Whether the repaired questions are any good: I didn't read them. A person's read of shipped sets, which the plan asks for. Real activities (6.x). A real long wait or a limit error: none occurred in about 1,700 calls. Browser: nothing visual changed.
+
+## Reading recipe: Chunk 6.1 (2026-11-06, branch `claude/overhaul-6-1-reading`, version 1.7.13+1)
+
+**In plain language.** A reading activity can now be made on the new engine: one call writes the one or two passages with their English translation, one writes the questions from that final document, and the required AI review reads them. A new version of an activity still goes a step deeper. Nothing in the app uses this yet: `reading` stays on `legacy`, the recipe is off the allowlist, and no screen or real flow changed. 6.6 does the cut-over and is gated on the clean-set test. No changelog entry, because nothing visible changed.
+
+**The result, stated first.** Gate on frozen code (`324c9352`), 20 held-back cells, run once, on shared Luna: **20 of 20 usable, 72 calls, no critical defect shipped.** That can't show the 98% target: the 95% range on 20 of 20 is about 83–100%. **Calls: "4 on average" met (3.6); "at most 4 per activity" missed on 4 of 20.** Those 4 went through a confirmed repair, and that path costs at least 5 calls (document, questions, review, repair, re-check), so the strict reading can't be met whenever a question is repaired under the frozen 5.9. Repairs: 4 in all, at most 1 per activity (limit 2). **Time targets: not decided here,** because the gate ran on shared Luna. A clean sample with Luna to itself is queued; see below.
+
+| Measure | Target | Baseline | Gate (20 cells) |
+|---|---|---:|---:|
+| Usable | ≥98% | learner requests 33% failed; reading samples usable | 20/20 (range 83–100%) |
+| Calls per activity | ≤4 on average; audit: at most 4 | 5 planned, 3 custom; learner requests 6.0 | 3.6 average; 15 cells 3, one 4, one 5, three 6 |
+| Repairs per activity | ≤2 | 1 | at most 1 |
+| First content | ≤40 s | equal to complete | shared Luna: P50 19 s, P90 23 s, all under 40 s |
+| Complete | ≤100 s | 128 s planned, 79–109 s custom; learner P50 93 s, P90 306 s | shared Luna: P50 86 s, P90 111 s, max 123 s, 4 of 20 over |
+
+**What was built** (`src/lib/generation/recipes/reading.ts`)
+- `readingDocumentPart`: one call, with a strict reply schema, for the passages, translations, title, mission, instructions and hints. Its checks are coded defects, each repaired before any question is written: number of texts, length, translation missing or too short or still in French, two texts repeating each other, a text copied from an earlier version.
+- `readingQuestionsPart` wraps `questionsPart` without changing it. It gives the stage the generated document as its input, adds reading's rules, and adds the old path's checks on questions: copied from an earlier version, and the mission's target words (`validateQuizQuality` with `focusItems`).
+- `readingReviewPart`: `questionReviewPart` as it is. Leaving it out doesn't compile.
+- Assemble: positions balanced once and saved, then `quizItemsToExercise`, `validateActivityExercise` and `validateNewReadingQuiz`.
+- **Depth ladder kept:** `depthLadderGuidance` goes whole to the document prompt; its question lines go to the questions prompt (`ladderForQuestions`, pinned by a test).
+- Not touched: `quiz/review.ts`, `quiz/checks.ts`, `recipes/question-review.ts`, `recipes/questions.ts`, `engine/`, `flags.ts`. One shared line: `--reading` in `scripts/live-eval.mjs`.
+- **The 6-round loop and `activityRepairPrompt`:** the recipe doesn't use them. They stay in `activity-generation.ts` because the legacy path still does, and go at the cut-over.
+- `validateBriefExercise` isn't called: for reading it only throws on language-role briefs, which a reading activity doesn't have. Left for 6.6 to confirm on real plans.
+
+**Tuning (6 cells, 3 runs), in the order it happened**
+- Run 1: 6/6, 3.67 calls. Keys were the longest option in 28 of 40 questions. A heading said « Une organisation à trois jours » for a text about two remote days. Added a coherence line to the document prompt and an option-length line to the questions prompt.
+- Run 2: **5/6.** The model quoted « Nadia choisit souvent… » where the text says « Elle choisit souvent… ». The repair prompt only says to cite exactly, so it repeated the quote on both repairs. Dropping 2 of 7 would leave 5, under the minimum of 6, so the job failed. Added `snapQuote`, accepted by the manager with limits: a quote that is mostly a run of the document's own words (at least 5 words and 75%) becomes that run; anything else still goes to the check, which is unchanged. Every replacement keeps the model's words in `snappedFrom` in the saved row, and the question schema leaves that field out of what ships. Also added short explanations (20 words at most) as a trial.
+- Run 3: 6/6, 3.5 calls, no repairs.
+- Short explanations: median 17 → 13 words per option note, longest 28 → 21; output per question about 7% smaller. Read on run 3 (156 notes): they still say why each option is wrong, with a few empty ones (« C’est le sens de délais qui n’ont pas augmenté »). Kept.
+
+**Quote replacements: 0 in the gate and 0 in run 3,** so `snapQuote` has never fired live and is proven only with fake providers. There is no replaced question to read. The manager asked for each one to be read if any occurs.
+
+**Keys that are the longest option: not fixed.** 28/40 (70%) with no prompt line, then 20/34 (59%), 27/39 (69%) and 80/132 (61%) with it. Chance is about 25%. The prompt line doesn't do the job. It belongs to the shared stage, and the manager plans that fix after the clean-set test.
+
+**Human read of the gate** (all 132 stems, options, keys, evidence and `whyCorrect`; I wrote the cells and fixed nothing after reading): no plainly wrong key. One clear fault shipped: `h-planned-a2-1` q1 has a second defensible answer the review missed (« Elle termine son travail à 17 heures »). Four weak questions: `h-next-b1-1` q2 and q5, `h-next-a2-1` q3, `h-custom-a2-1a` q6. The ladder shows on both chains: a new complication, then a neighbouring document, then a general view with intent and tone questions. One continuity fault: `h-next-a2-1` opens with the lift still broken two days on, though the previous version repaired it the next day. Translations of questions: 132 of 132 present.
+
+**What flatters these numbers**
+- **No part reviews the document.** The 5.9 list covers questions; the old editorial review also covered the passages (level, French, invented facts). So 0 failures and 3.6 calls are compared with a path that checked more. Writing and speaking share the gap; the manager takes it to the user at 6.6.
+- Passage translations were read for sense on tuning run 1 only. Code checks only length and language.
+- Per-option notes weren't read on the gate, only on tuning.
+- I wrote the topics, and I read the same recipe's tuning output before the gate.
+- Baseline samples are few and old, and the learner figures come from real load.
+- Luna only. No other provider, so the plan's other reliability gates aren't touched.
+
+**Timing sample:** queued; not run yet.
+
+**Tests.** New `tests/reading-recipe.test.ts` (28), fake provider. One existing test caught my first draft: `tests/ai-gateway.test.ts` looks for `.complete(` outside the engine, so the wrapper now takes `complete` from its context. The test wasn't changed. No deliberate-break runs were done.
+
+**Results on the final code.** `npm test` three times, each 1,385 tests: 1,382 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Real activities (6.6). `snapQuote` on a real reply. Dropping on a real set: none happened. A real usage-limit stop: none occurred. Whether missed points really come back in a new version. Browser: nothing visual changed.
