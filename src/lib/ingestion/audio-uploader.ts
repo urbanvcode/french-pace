@@ -108,6 +108,7 @@ export async function transcribeAudio(audioUrl: string, existingText?: string) {
         ? ` Align the provided transcript to the audio. Preserve its entire text exactly, in order, including speaker labels; change only segment boundaries. Transcript data: ${JSON.stringify(existingText)}`
         : "");
     const response = await generate("gemini", instruction, {
+      feature: "audio-lesson",
       task: "study-content",
       ...("inlineData" in part ? { audio: [part.inlineData!] } : { files: [part.fileData!] }),
     });

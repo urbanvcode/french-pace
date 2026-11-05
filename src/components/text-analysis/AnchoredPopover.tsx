@@ -57,7 +57,7 @@ export default function AnchoredPopover({
         panel.current?.contains(target) ||
         anchor.current?.contains(target) ||
         target.closest?.(
-          ".global-word-menu, .tutor-word-menu, .interactive-word-hover-tooltip, .app-confirm-backdrop, [role=tooltip]",
+          ".global-word-menu, .tutor-word-menu, .interactive-word-hover-tooltip, dialog[role=alertdialog], [role=tooltip]",
         )
       )
         return;

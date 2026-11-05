@@ -46,7 +46,7 @@ async function queuedPOST(request: Request) {
         : `Propose des thèmes qui conviennent à une activité de ${body.skill}.`;
     const prompt = `Propose 6 thèmes précis et variés pour une activité de ${body.skill} niveau ${body.level}, parcours ${body.exam.toUpperCase()}. ${formatInstruction} Ils doivent ressembler aux formats et sujets fréquents des examens de français pour adultes au Canada, sans prétendre reproduire un sujet officiel. Évite ces thèmes récemment pratiqués : ${JSON.stringify(body.recent)}. Chaque proposition est un thème court et concret, idéalement moins de 12 mots. Retourne uniquement {"themes":["..."]}.`;
     return Response.json(
-      resultSchema.parse(parseJson(await generate(body.provider, prompt))),
+      resultSchema.parse(parseJson(await generate(body.provider, prompt, { feature: "lesson-themes" }))),
     );
   } catch (error) {
     return failure(error);

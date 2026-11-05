@@ -202,7 +202,7 @@ export default function ScheduleDayDetail({
                   style={
                     {
                       "--activity-color":
-                        skills[activity.skill]?.color || "#398676",
+                        skills[activity.skill]?.color || "#484850",
                       flex: `0 0 ${(activity.minutes / Math.max(1, sessionMinutes)) * 100}%`,
                     } as React.CSSProperties
                   }

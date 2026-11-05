@@ -46,8 +46,8 @@
   font-size: 12px;
 }
 .right .avatar {
-  background: color-mix(in srgb, #7973ca 12%, var(--paper));
-  color: #7973ca;
+  background: color-mix(in srgb, var(--skill-grammar) 12%, var(--paper));
+  color: var(--skill-grammar);
 }
 .bubble {
   padding: 14px 16px;

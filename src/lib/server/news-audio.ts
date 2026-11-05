@@ -1,5 +1,6 @@
+import { writeFileAtomic } from "./atomic-file";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
@@ -73,12 +74,7 @@ const directory = (dateKey: string) =>
   dataPath("audio", "news", newsDateSchema.parse(dateKey));
 const file = (dateKey: string, id: string, suffix = "json") =>
   path.join(directory(dateKey), `${z.string().uuid().parse(id)}.${suffix}`);
-async function atomic(target: string, value: string | Buffer) {
-  await mkdir(path.dirname(target), { recursive: true });
-  const temporary = `${target}.${randomUUID()}.tmp`;
-  await writeFile(temporary, value);
-  await rename(temporary, target);
-}
+const atomic = writeFileAtomic;
 async function save(version: Stored) {
   version.updatedAt = new Date().toISOString();
   await atomic(file(version.dateKey, version.id), JSON.stringify(version));
@@ -226,7 +222,7 @@ export async function directNewsScript(
   generator: (provider: Provider, prompt: string) => Promise<string> = (
     provider,
     prompt,
-  ) => generate(provider, prompt, { task: "assessment" }),
+  ) => generate(provider, prompt, { feature: "news-voice-director", task: "assessment" }),
 ) {
   const script = newsScriptSchema.parse(input.script),
     settings = newsAudioSettingsSchema.parse(input.settings);

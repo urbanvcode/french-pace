@@ -6,7 +6,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { generateFullCurriculum } from "../src/lib/ai/curriculum-generator";
 import type { Activity } from "../src/lib/schedule/planner";
-import { briefFormatRules, comprehensionFollowUp, validateBriefExercise } from "../src/lib/schedule/thread-context";
+import { briefFormatRules, comprehensionFollowUp, documentOf, validateBriefExercise } from "../src/lib/schedule/thread-context";
 
 const day = generateFullCurriculum({
   track: "exam",
@@ -98,9 +98,9 @@ test("generation of a practice step receives the day's real document and learner
         activityJson: JSON.stringify(input),
         format: "reading",
         generatedJson: JSON.stringify({
-          format: "reading",
-          passages: [{ title: "Texte A — Reconversion", text: "Le centre propose un contrat de formation de six mois." }],
-          questions: [{ id: "q1", question: "Quelle est la durée de la formation ?" }],
+          format: "reading", title: "Une reconversion", instructions: "Lisez le texte et répondez aux questions.",
+          passages: [{ title: "Texte A — Reconversion", text: "Le centre propose un contrat de formation de six mois. ".repeat(6) }],
+          questions: [1, 2, 3, 4].map(i => ({ id: `q${i}`, question: "Quelle est la durée de la formation ?", practiceFormat: "choice", responseType: "choice", options: ["six mois", "un an", "deux ans", "trois mois"], correctIndex: 0, explanation: "Le texte indique six mois." })),
         }),
         responseJson: JSON.stringify({ q1: "un an" }),
         feedbackJson: JSON.stringify({ summary: "0 réponses correctes sur 1.", nextStep: "Relisez.", answers: [{ questionId: "q1", verdict: "incorrect", correction: "six mois", explanation: "Le texte dit six mois." }] }),
@@ -109,6 +109,10 @@ test("generation of a practice step receives the day's real document and learner
         completedAt: new Date(),
       },
     });
+    await db.scheduledActivityAttempt.create({ data: {
+      requestId: "broken-input", scheduleId: schedule.id, activityId: input.id,
+      activityJson: JSON.stringify(input), generatedJson: "{ malformed", provider: "manual", status: "completed",
+    } });
     const vocabulary = byRole("vocabulary");
     const result = await generateActivityAttempt({ scheduleId: schedule.id, activityId: vocabulary.id, requestId: "vocab-1", provider: "manual" });
     assert.ok("prompt" in result && result.prompt);
@@ -160,4 +164,10 @@ test("grammar recall rejects answer assembly and lexical matching, while allowin
   assert.throws(() => validateBriefExercise({ ...grammar, brief: undefined }, {
     format: "interactive", questions: [{ question: "Assemblez", responseType: "tiles" }],
   }), /décision réelle/);
+});
+
+test("document extraction safely ignores malformed partial fields", () => {
+  for (const value of [null, [], { passages: "bad" }, { turns: [null, 8] }, { questions: { question: "bad" } }])
+    assert.equal(documentOf(value), undefined);
+  assert.equal(documentOf({ passages: [null, { text: "Un texte." }] }), "\nUn texte.");
 });

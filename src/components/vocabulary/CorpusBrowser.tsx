@@ -365,7 +365,7 @@ export default function CorpusBrowser({
                   <div
                     className="row align-center gap-xs small muted"
                     style={{
-                      color: "var(--success, #0f766e)",
+                      color: "var(--success, #606060)",
                       fontWeight: 600,
                       padding: "0.4rem 0",
                     }}

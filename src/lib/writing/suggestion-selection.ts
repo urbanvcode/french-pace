@@ -1,4 +1,5 @@
 import { suggestionKey, type WritingSuggestion } from "./suggestions";
+import { exactKey } from "./typo-match";
 export function suggestionCategory(item: WritingSuggestion) {
   return item.category || (/\s/.test(item.text.trim()) ? "expression" : "word");
 }
@@ -6,7 +7,7 @@ export function suggestionCategory(item: WritingSuggestion) {
 export function selectWritingSuggestions(items: WritingSuggestion[]) {
   const unique = new Map<string, WritingSuggestion>();
   for (const item of items) {
-    const key = suggestionKey(item.text);
+    const key = exactKey(item.text);
     if (!unique.has(key) || unique.get(key)!.score < item.score)
       unique.set(key, item);
   }

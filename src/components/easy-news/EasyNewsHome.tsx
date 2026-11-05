@@ -1357,8 +1357,8 @@ export default function EasyNewsHome({
                     <div>
                       <b>Votre compte IA est en mode manuel</b>
                       <p>
-                        Copiez la demande, générez le JSON des actualités
-                        retenues, puis collez la réponse complète ci-dessous.
+                        Copiez la demande, faites générer les actualités
+                        retenues par votre assistant, puis collez sa réponse complète ci-dessous.
                       </p>
                       <ControlButton
                         type="button"
@@ -1386,7 +1386,7 @@ export default function EasyNewsHome({
                         onChange={(event) =>
                           setDigestResponse(event.target.value)
                         }
-                        placeholder="Collez ici le JSON avec « introduction » et « sections »…"
+                        placeholder="Collez ici la réponse complète de l’assistant…"
                         rows={7}
                       />
                     </label>

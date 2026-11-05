@@ -20,7 +20,7 @@ type ChoiceQuestion = {
   options: string[];
   correctIndex: number;
 };
-const key = (text: string) =>
+export const key = (text: string) =>
   text
     .normalize("NFC")
     .toLocaleLowerCase("fr")

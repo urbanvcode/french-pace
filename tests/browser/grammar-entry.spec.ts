@@ -124,10 +124,14 @@ test("Mes leçons includes original lessons across pages and recreates them with
 
 test("saved lesson actions regenerate through the new pipeline and require confirmation before deleting", async ({
   page,
+  request,
 }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("frenchprep:ai-provider", "codex-cli"),
-  );
+  const setting = await request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "codex-cli" },
+  });
+  expect(setting.ok()).toBe(true);
+  // A stale browser choice must not override the learner's saved connection.
+  await page.addInitScript(() => localStorage.setItem("frenchprep:ai-provider", "gemini"));
   const lesson = {
     id: "test-library-original",
     title: "Les pronoms Y et EN",

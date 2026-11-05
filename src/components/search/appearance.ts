@@ -22,7 +22,7 @@ export const categoryAppearance = {
   activity: { icon: ListChecks, color: "#6683a5" },
   series: { icon: Layers, color: "#b58644" },
   list: { icon: List, color: "#b58644" },
-  lesson: { icon: BookOpen, color: skillColors.reading },
+  lesson: { icon: BookOpen, color: "#484850" },
   conversation: { icon: MessageCircle, color: skillColors["daily-french"] },
   news: { icon: Newspaper, color: "#ac738f" },
   navigation: { icon: Compass, color: "#7c8793" },

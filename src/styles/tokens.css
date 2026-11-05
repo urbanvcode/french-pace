@@ -1,0 +1,257 @@
+/* FrenchPrep design tokens (Chunk 9.1a). The one source of colour and scale values.
+ *
+ * Import: src/app/layout.tsx, once. Do not add colours to globals.css.
+ *
+ * Names are deliberately not the audit's --surface, --surface-sunken or --quiz-correct:
+ * those already mean something else and defining them here would repaint existing screens.
+ *   --surface, --surface-sunken  defined in dark mode only (globals.css); light mode relies on
+ *                                `var(--surface, #fff)`-style fallbacks in about 100 places.
+ *   --quiz-correct/-incorrect    scoped to grammar quizzes (PracticeRunner.module.css), and read
+ *                                outside that scope, where they are undefined today.
+ *
+ * Light values on :root, dark values on html[data-theme="dark"]. Old names are aliases on :root,
+ * so accent palettes (html[data-accent=...], globals.css) keep overriding --green and --soft
+ * whatever order the stylesheets load in. Exact old values are frozen in
+ * tests/fixtures/design-alias-values.json.
+ */
+:root {
+  /* Surfaces */
+  --surface-page: #f5f5f7;
+  --surface-card: #fff;
+  --surface-soft: #efeff3;
+  --surface-strong: #e5e5eb;
+  --surface-raised: #fff;
+
+  /* Lines */
+  --line: #e4e4ea;
+  --line-strong: #d2d2da;
+
+  /* Text */
+  --ink: #29292e;
+  --ink-muted: #73737d;
+  --ink-faint: #9a9aa4;
+
+  /* Action: charcoal primary. --action-tone is the old "green" accent, --action-deep its
+   * strong partner; both keep their exact old values. */
+  --action: #29292e;
+  --action-hover: #45454c;
+  --on-action: #fff;
+  --action-tone: #484850;
+  --action-deep: #29292e;
+
+  /* States. Green only ever means a correct answer. */
+  --state-correct: #24815c;
+  --state-correct-soft: #dcefe5;
+  --state-correct-ink: #176547;
+  --state-incorrect: #ba4354;
+  --state-incorrect-soft: #f8e4e7;
+  --state-incorrect-ink: #8f2f3d;
+  --state-partial: #a8740f;
+  --state-partial-soft: #f8eed8;
+  --state-partial-ink: #7a5408;
+  --state-warn: #c2621a;
+  --state-warn-soft: #fbeadb;
+  --state-warn-ink: #8f4510;
+
+  /* Theme-independent: the same in light and dark, as they are today. */
+  --on-image: #fff;
+  --danger: #b54b41;
+  --orange: #e59046;
+  --violet: #7067b7;
+  --blue: #367ca8;
+
+  /* Competences: set A · Atelier, chosen by the user on 2026-11-05. One hue each, with a lighter
+   * tone for dark mode. Keep in step with skillTones in src/lib/skill-appearance.ts
+   * (tests/design-tokens.test.ts). The vocabulary page overrides --skill-reading inline. */
+  --skill-listening: #0e32a8;
+  --skill-speaking: #9c2aa5;
+  --skill-reading: #157191;
+  --skill-writing: #b4491c;
+  --skill-grammar: #634ddc;
+  --skill-vocabulary: #bf1c5a;
+  /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
+  --tint-share: 10%;
+  /* Text and icons on a solid competence fill. */
+  --on-skill: #fff;
+
+  /* Type scale. Rebuilt screens and shared components use these, not pixel values. */
+  --type-xxs: 11px;
+  --type-xs: 12px;
+  --type-sm: 13px;
+  --type-md: 14px;
+  --type-base: 15px;
+  --type-lg: 16px;
+  --type-xl: 18px;
+  --type-2xl: 22px;
+  --type-3xl: 26px;
+  --type-4xl: 34px;
+  --type-5xl: 44px;
+  --type-6xl: 56px;
+  --type-7xl: 84px;
+  --type-8xl: 104px;
+
+  /* Aura: the one deliberate colour mix, for AI and voice animations only. Applied to Lottie at
+   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. */
+  --aura-sky: #6db3f8;
+  --aura-indigo: #6a6ff5;
+  --aura-violet: #a06cf0;
+  --aura-rose: #ef6fb0;
+  --aura-peach: #ffa37a;
+  --aura-glow: #fff;
+  --aura-depth: #3b2f96;
+
+  /* Radius */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  --r-circle: 50%;
+
+  /* Shadow */
+  --shadow-1:
+    0 1px 2px rgba(20, 20, 30, 0.04), 0 5px 18px rgba(20, 20, 30, 0.035);
+  --shadow-2: 0 16px 45px rgba(20, 20, 30, 0.09);
+  --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05);
+  --shadow-control: 0 3px 8px rgba(0, 0, 0, 0.03);
+  --shadow-tooltip: 0 5px 18px rgba(32, 32, 32, 0.15);
+  --shadow-capsule:
+    0 2px 3px rgba(32, 32, 44, 0.016), 0 8px 24px rgba(32, 32, 44, 0.02);
+
+  /* Icon */
+  /* Spacing: one 4 px step scale for gaps and padding on kept and rebuilt screens. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --icon-xs: 12px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 28px;
+  --icon-stroke: 1.7;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-slow: 280ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Patterns in src/styles/motion.css. Entering takes longer than leaving. */
+  --motion-enter: 240ms;
+  --motion-exit: 150ms;
+  --motion-emphasis: 420ms;
+  --motion-slow-reveal: 700ms;
+  --motion-stagger: 45ms;
+  --motion-loop: 1600ms;
+  --motion-spin: 900ms;
+  --motion-ambient: 9s;
+  --motion-shift: 8px;
+  --motion-zoom: 0.98;
+  --motion-swell: 1.012;
+  --motion-mark-from: 0.7;
+  --motion-grow-from: 0;
+
+  /* Old names. Aliases only; no bulk rename. */
+  --bg: var(--surface-page);
+  --paper: var(--surface-card);
+  --muted: var(--ink-muted);
+  --green: var(--action-tone);
+  --green-strong: var(--action-deep);
+  --soft: var(--surface-soft);
+  --soft-strong: var(--surface-strong);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+}
+
+html[data-theme="dark"] {
+  --surface-page: #19191d;
+  --surface-card: #25252b;
+  --surface-soft: #303037;
+  --surface-strong: #3b3b44;
+  --surface-raised: #2d2d34;
+
+  --line: #3a3a42;
+  --line-strong: #4c4c56;
+
+  --ink: #f1f1f5;
+  --ink-muted: #a4a4b0;
+  --ink-faint: #7d7d89;
+
+  --action: #e8e8ed;
+  --action-hover: #fff;
+  --on-action: #242426;
+  --action-tone: #c8c8d0;
+  --action-deep: #3b3b44;
+
+  --state-correct: #70cea5;
+  --state-correct-soft: #214a39;
+  --state-correct-ink: #b7efd0;
+  --state-incorrect: #f08e9c;
+  --state-incorrect-soft: #44262b;
+  --state-incorrect-ink: #f8c3cb;
+  --state-partial: #e3b667;
+  --state-partial-soft: #3a2f1c;
+  --state-partial-ink: #f2d59f;
+  --state-warn: #f0a468;
+  --state-warn-soft: #3e2a1c;
+  --state-warn-ink: #f7c9a4;
+
+  --skill-listening: #719dff;
+  --skill-speaking: #d58fdb;
+  --skill-reading: #aaeefc;
+  --skill-writing: #f2a47e;
+  --skill-grammar: #c9b5fa;
+  --skill-vocabulary: #fba5b3;
+  --on-skill: #19191d;
+  --aura-sky: #7cc0ff;
+  --aura-indigo: #7c82ff;
+  --aura-violet: #b184ff;
+  --aura-rose: #ff82c0;
+  --aura-peach: #ffb08c;
+  --aura-glow: #fff;
+  --aura-depth: #2a2170;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
+  --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
+  --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Reduced motion, from the device or from Réglages: a short fade stays, all movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-enter: 100ms;
+    --motion-exit: 60ms;
+    --motion-emphasis: 100ms;
+    --motion-slow-reveal: 100ms;
+    --motion-stagger: 0ms;
+    --motion-shift: 0px;
+    --motion-zoom: 1;
+    --motion-swell: 1;
+    --motion-mark-from: 1;
+    --motion-grow-from: 1;
+  }
+}
+html[data-reduced-motion="true"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+  --motion-enter: 100ms;
+  --motion-exit: 60ms;
+  --motion-emphasis: 100ms;
+  --motion-slow-reveal: 100ms;
+  --motion-stagger: 0ms;
+  --motion-shift: 0px;
+  --motion-zoom: 1;
+  --motion-swell: 1;
+  --motion-mark-from: 1;
+  --motion-grow-from: 1;
+}

@@ -58,7 +58,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 10px #205b471a;
+  box-shadow: 0 4px 10px #4d4d4d1a;
   transition:
     background 0.2s,
     transform 0.2s;
@@ -170,7 +170,7 @@
 }
 .translation {
   margin-top: 17px;
-  border-top: 1px solid #e7ece7;
+  border-top: 1px solid #ebebeb;
   font-size: 12px;
 }
 .translation summary {
@@ -200,7 +200,7 @@
 .generate:focus-visible,
 .audio:focus-visible,
 .translation summary:focus-visible {
-  outline: 3px solid #87b69d;
+  outline: 3px solid #aaaaaa;
   outline-offset: 3px;
 }
 .spin {

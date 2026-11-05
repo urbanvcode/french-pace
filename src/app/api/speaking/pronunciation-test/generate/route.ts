@@ -64,7 +64,7 @@ Fournis une réponse JSON contenant :
 
 Réponds UNIQUEMENT par un objet JSON valide.`;
 
-    const raw = await generate(b.provider, prompt, { json: true });
+    const raw = await generate(b.provider, prompt, { feature: "pronunciation-test", json: true });
     const parsed = testSchema.parse(parseJson(raw));
 
     return Response.json({

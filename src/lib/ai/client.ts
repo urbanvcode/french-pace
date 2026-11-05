@@ -1,233 +1,80 @@
 import { queuedGeneration } from "./request-queue";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { GoogleGenAI } from "@google/genai";
-import Anthropic from "@anthropic-ai/sdk";
-import OpenAI from "openai";
-import { cliEntrypoint, generateWithCli, startJob, endJob } from "./local-cli";
-import type { GenerationTask } from "./generation-policy";
+import { codexModelFor } from "./local-cli";
+import { codexReasoningFor, type GenerationTask } from "./generation-policy";
+import { GENERATION_PROVIDERS } from "../generation/providers";
+import { AIFeatureRequiredError, callAI } from "./gateway";
+import type { AIFeature } from "./features";
 import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
 // Preserve old validated imports and saved records; availability and the UI
 // expose only automatic connections.
 export const providers = ["manual", ...AUTOMATIC_PROVIDERS] as const;
 export type Provider = (typeof providers)[number];
-const names = {
-  gemini: "GEMINI",
-  anthropic: "ANTHROPIC",
-  openai: "OPENAI",
-  openrouter: "OPENROUTER",
-};
-
-function getEnv(name: string): string {
-  if (process.env[name]) return process.env[name]!;
-  try {
-    const file = path.join(process.cwd(), ".env.local");
-    if (existsSync(file)) {
-      const content = readFileSync(file, "utf8");
-      const match = content.match(new RegExp(`^${name}=(.*)$`, "m"));
-      if (match) return match[1].trim();
-    }
-  } catch {}
-  return "";
-}
 
 export function providerStatus() {
-  return AUTOMATIC_PROVIDERS.map((id) =>
-    id === "gemini-cli" || id === "codex-cli"
-      ? {
-          id,
-          configured: !!cliEntrypoint(id),
-          model: "Local account · sign-in required",
-        }
-      : {
-          id,
-          configured:
-            !!getEnv(`${names[id]}_API_KEY`) && !!getEnv(`${names[id]}_MODEL`),
-          model: getEnv(`${names[id]}_MODEL`) || "",
-        },
-  );
+  return AUTOMATIC_PROVIDERS.map((id) => GENERATION_PROVIDERS[id].status());
 }
+
+/**
+ * A time limit that starts when the model call starts, not while the call waits for a
+ * turn under the call limit. A wait of any length can't use it up.
+ */
+export type TurnDeadline = {
+  readonly ms: number;
+  /** Null until the first call using it gets its turn. */
+  readonly signal: AbortSignal | null;
+  start(): AbortSignal;
+};
+export function turnDeadline(ms: number): TurnDeadline {
+  let signal: AbortSignal | null = null;
+  return {
+    ms,
+    get signal() {
+      return signal;
+    },
+    start: () => (signal ??= AbortSignal.timeout(ms)),
+  };
+}
+
+type GenerationOptions = {
+  json?: boolean;
+  image?: { mimeType: string; data: string };
+  audio?: { mimeType: string; data: string }[];
+  files?: { mimeType: string; fileUri: string }[];
+  task?: GenerationTask;
+  signal?: AbortSignal;
+};
+export type GenerateOptions = GenerationOptions & {
+  feature: AIFeature;
+  /** Stops this one call this long after it gets its turn. */
+  timeoutMs?: number;
+  /** Limits that start when this call gets its turn. A shared one starts with the first
+   * call to use it and then stops every call using it. */
+  deadlines?: TurnDeadline[];
+};
+
 async function executeGeneration(
   provider: Provider,
   prompt: string,
-  options: {
-    json?: boolean;
-    image?: { mimeType: string; data: string };
-    audio?: { mimeType: string; data: string }[];
-    files?: { mimeType: string; fileUri: string }[];
-    task?: GenerationTask;
-    signal?: AbortSignal;
-  } = { json: true },
+  { json = true, image, audio, files, task, signal }: GenerationOptions,
 ) {
-  const isJson = options?.json ?? true;
   if (provider === "manual")
     throw new Error(
       "Choose an account or API connection in IA et réglages to use AI features.",
     );
   assertAIAllowed();
-  if (provider === "gemini-cli" || provider === "codex-cli")
-    return generateWithCli(provider, prompt, options.task, options.signal);
-  const prefix = names[provider],
-    apiKey = getEnv(`${prefix}_API_KEY`),
-    model = getEnv(`${prefix}_MODEL`);
-  if (!apiKey || !model)
-    throw new Error(
-      `Set ${prefix}_API_KEY and ${prefix}_MODEL in .env.local, then restart the app.`,
-    );
-  const abortController = new AbortController();
-  const abort = () => abortController.abort();
-  if (options.signal?.aborted) throw new Error("Génération annulée.");
-  options.signal?.addEventListener("abort", abort, { once: true });
-  const job = startJob(provider, model, abortController);
-  try {
-    if (provider === "gemini") {
-      const ai = new GoogleGenAI({ apiKey });
-      const candidateModels = Array.from(
-        new Set([
-          model,
-          "gemini-3.5-flash",
-          "gemini-3.1-flash-lite",
-          "gemini-flash-latest",
-        ]),
-      );
-      let lastError: unknown;
-      const geminiContents =
-        options?.image || options?.audio?.length || options?.files?.length
-          ? [
-              {
-                role: "user",
-                parts: [
-                  { text: prompt },
-                  ...(options.image ? [{ inlineData: options.image }] : []),
-                  ...(options.files ?? []).map((file) => ({ fileData: file })),
-                  ...(options.audio ?? []).map((audio) => ({
-                    inlineData: audio,
-                  })),
-                ],
-              },
-            ]
-          : prompt;
-
-      for (const m of candidateModels) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          if (abortController.signal.aborted) {
-            throw new Error("Génération annulée.");
-          }
-          try {
-            const r = await ai.models.generateContent({
-              model: m,
-              contents: geminiContents as any,
-              config: {
-                abortSignal: abortController.signal,
-                ...(isJson ? { responseMimeType: "application/json" } : {}),
-                httpOptions: { timeout: 120000 },
-              },
-            });
-            if (abortController.signal.aborted)
-              throw new Error("Génération annulée.");
-            return r.text || "";
-          } catch (err) {
-            lastError = err;
-            if (abortController.signal.aborted) {
-              throw new Error("Génération annulée.");
-            }
-            const msg = err instanceof Error ? err.message : "";
-            if (
-              /503|504|deadline.exceeded|deadline expired|timed? ?out|ETIMEDOUT|high demand|temporar|404|no longer available|429|quota|resource_exhausted/i.test(
-                msg,
-              )
-            ) {
-              if (/429|quota|resource_exhausted/i.test(msg)) {
-                break;
-              }
-              if (attempt === 0) {
-                await new Promise((resolve) => setTimeout(resolve, 1000));
-                continue;
-              }
-              break;
-            }
-            throw err;
-          }
-        }
-      }
-      throw lastError;
-    }
-    if (provider === "anthropic") {
-      const messagesContent: any = options?.image
-        ? [
-            { type: "text", text: prompt },
-            {
-              type: "image",
-              source: {
-                type: "base64",
-                media_type: options.image.mimeType,
-                data: options.image.data,
-              },
-            },
-          ]
-        : prompt;
-      const r = await new Anthropic({
-        apiKey,
-        timeout: 120000,
-        maxRetries: 1,
-      }).messages.create(
-        {
-          model,
-          max_tokens: 14000,
-          messages: [{ role: "user", content: messagesContent }],
-        },
-        { signal: abortController.signal },
-      );
-      return r.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join("");
-    }
-    const client = new OpenAI({
-      apiKey,
-      baseURL:
-        provider === "openrouter" ? "https://openrouter.ai/api/v1" : undefined,
-      timeout: 120000,
-      maxRetries: 1,
-    });
-    const openaiContent: any = options?.image
-      ? [
-          { type: "text", text: prompt },
-          {
-            type: "image_url",
-            image_url: {
-              url: `data:${options.image.mimeType};base64,${options.image.data}`,
-            },
-          },
-        ]
-      : prompt;
-    const r = await client.chat.completions.create(
-      {
-        model,
-        messages: [{ role: "user", content: openaiContent }],
-        ...(isJson ? { response_format: { type: "json_object" } } : {}),
-      },
-      { signal: abortController.signal },
-    );
-    return r.choices[0]?.message.content || "";
-  } catch (error) {
-    if (error instanceof Error) {
-      if (/429|quota|rate.limit/i.test(error.message)) {
-        throw new Error(
-          "Provider quota or rate limit reached. Retry later or choose another connection in IA et réglages.",
-        );
-      }
-      if (error.message) {
-        throw error;
-      }
-    }
-    throw new Error(
-      "The AI provider could not complete this request. Check your account connection or the configured API model and key in IA et réglages.",
-    );
-  } finally {
-    options.signal?.removeEventListener("abort", abort);
-    endJob(job);
-  }
+  // Callers parse the text themselves, so a cut-off reply reaches them as text,
+  // as it always has. `generateValidatedJson` recognises it there.
+  const { text } = await GENERATION_PROVIDERS[provider].complete({
+    prompt,
+    responseFormat: { type: json ? "json" : "text" },
+    image,
+    audio,
+    files,
+    task,
+    signal,
+    acceptPartial: true,
+  });
+  return text;
 }
 
 /** Isolated test runs must never reach a real AI account, CLI or API. */
@@ -241,19 +88,56 @@ function assertAIAllowed() {
 export async function generate(
   provider: Provider,
   prompt: string,
-  options: Parameters<typeof executeGeneration>[2] = { json: true },
+  options: GenerateOptions,
 ): Promise<string> {
-  if (provider === "manual")
-    return executeGeneration(provider, prompt, options);
+  const { signal, feature, timeoutMs, deadlines, ...request } = options ?? {};
+  if (!feature) throw new AIFeatureRequiredError();
+  if (provider === "manual") return executeGeneration(provider, prompt, request);
   assertAIAllowed();
-  const { signal, ...storedOptions } = options;
-  return queuedGeneration(provider, prompt, storedOptions, (queueSignal) =>
-    executeGeneration(provider, prompt, {
-      ...options,
-      signal:
-        signal && queueSignal
-          ? AbortSignal.any([signal, queueSignal])
-          : queueSignal || signal,
-    }),
+  // The queue hashes these to find saved replies, so naming a call must not change them.
+  // A call with no options used to mean `{ json: true }`.
+  const storedOptions =
+    Object.keys(request).length || signal || timeoutMs || deadlines
+      ? request
+      : { json: true };
+  return callAI(
+    {
+      feature,
+      provider,
+      // API providers can fall back to another model; this is the configured one.
+      model:
+        provider === "codex-cli"
+          ? codexModelFor(options.task)
+          : provider === "gemini-cli"
+            ? null
+            : GENERATION_PROVIDERS[provider].status().model || null,
+      task: options.task,
+      reasoning:
+        provider === "codex-cli" ? codexReasoningFor(options.task) : null,
+      promptChars: prompt.length,
+    },
+    (pass) =>
+      queuedGeneration(
+        provider,
+        prompt,
+        storedOptions,
+        (queueSignal) =>
+          executeGeneration(provider, prompt, {
+            ...request,
+            // Created here, once the call has its turn.
+            signal: combineSignals([
+              signal,
+              queueSignal,
+              ...(deadlines ?? []).map((item) => item.start()),
+              timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
+            ]),
+          }),
+        pass,
+      ),
   );
+}
+
+function combineSignals(signals: (AbortSignal | undefined)[]) {
+  const present = signals.filter((item): item is AbortSignal => !!item);
+  return present.length > 1 ? AbortSignal.any(present) : present[0];
 }

@@ -45,7 +45,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #497bd0;
+  border: 1px solid var(--skill-listening);
   border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
@@ -113,7 +113,7 @@
   width: 40px;
   height: 40px;
   background: var(--skill);
-  color: white;
+  color: var(--on-skill);
 }
 .classification {
   display: grid;

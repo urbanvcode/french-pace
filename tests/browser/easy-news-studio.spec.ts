@@ -126,6 +126,8 @@ test.beforeAll(async () => {
       lastError: null,
     },
   });
+  // An earlier page visit on this test server may have fetched today's real headlines.
+  await db.newsStory.deleteMany({});
   const archive = await db.newsEdition.upsert({
     where: { dateKey: archived },
     create: { dateKey: archived },
@@ -828,7 +830,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     exact: true,
   });
   const audio = page.getByRole("complementary", {
-    name: "Audio ElevenLabs du journal",
+    name: "Voix premium du journal",
     exact: true,
   });
   await expect(toolbar.getByRole("button")).toHaveCount(4);
@@ -848,14 +850,14 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
   expect(accountReads).toBe(0);
   expect(paidStarts).toBe(0);
   await toolbar
-    .getByRole("button", { name: "ElevenLabs", exact: true })
+    .getByRole("button", { name: "Voix premium", exact: true })
     .click();
   await expect(audio.getByText(/2.?000 crédits disponibles/)).toBeVisible();
   const after = await introduction.boundingBox();
   expect(after!.y).toBeCloseTo(before!.y, 0);
   expect(after!.width).toBeCloseTo(before!.width, 0);
   await expect(
-    toolbar.getByRole("button", { name: "ElevenLabs", exact: true }),
+    toolbar.getByRole("button", { name: "Voix premium", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
   await page.screenshot({
     path: ".tmp-ui/news-audio/sidebar-open.png",
@@ -932,24 +934,24 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await toolbar
     .getByRole("button", {
-      name: "Écouter l’enregistrement ElevenLabs",
+      name: "Écouter l’enregistrement en voix premium",
       exact: true,
     })
     .click();
   await expect(
     toolbar.getByRole("button", {
-      name: "Mettre en pause l’enregistrement ElevenLabs",
+      name: "Mettre en pause l’enregistrement en voix premium",
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await toolbar
     .getByRole("button", {
-      name: "Mettre en pause l’enregistrement ElevenLabs",
+      name: "Mettre en pause l’enregistrement en voix premium",
       exact: true,
     })
     .click();
   await toolbar
-    .getByRole("button", { name: "ElevenLabs", exact: true })
+    .getByRole("button", { name: "Voix premium", exact: true })
     .click();
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
@@ -991,7 +993,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     .getByRole("button", { name: "Résumé du jour", exact: true })
     .click();
   await toolbar
-    .getByRole("button", { name: "ElevenLabs", exact: true })
+    .getByRole("button", { name: "Voix premium", exact: true })
     .click();
   await expect(toolbar.locator("audio")).toHaveAttribute(
     "src",
@@ -1129,9 +1131,9 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     .getByRole("button", { name: "Résumé du jour", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "ElevenLabs", exact: true }).click();
+  await dialog.getByRole("button", { name: "Voix premium", exact: true }).click();
   const panel = page.getByRole("complementary", {
-    name: "Audio ElevenLabs du journal",
+    name: "Voix premium du journal",
   });
   await expect(
     panel.getByRole("region", { name: "Enregistrements du journal" }),
@@ -1266,7 +1268,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     .getByRole("button", { name: "Revenir au texte", exact: true })
     .click();
   await expect(page.locator(".easy-news-digest-body")).toBeVisible();
-  await dialog.getByRole("button", { name: "ElevenLabs", exact: true }).click();
+  await dialog.getByRole("button", { name: "Voix premium", exact: true }).click();
   await panel
     .getByRole("region", { name: "Enregistrements du journal" })
     .getByRole("button")
@@ -1305,18 +1307,25 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
       element.dispatchEvent(new Event("ended"));
     });
   await expect(broadcast).toHaveAttribute("data-ended", "true");
+  // The end screen keeps its labelled "Revoir le journal"; the transport button restarts
+  // the programme under its own accessible label.
   await expect(
     broadcast.getByRole("button", { name: "Revoir le journal", exact: true }),
-  ).toBeVisible();
-  await broadcast
+  ).toHaveCount(1);
+  await expect(
+    broadcast.getByRole("button", { name: "Relancer la lecture", exact: true }),
+  ).toHaveCount(1);
+  const replay = broadcast
     .getByRole("button", { name: "Revoir le journal", exact: true })
-    .click();
+    .filter({ hasText: "Revoir le journal" });
+  await expect(replay).toBeVisible();
+  await replay.click();
   await expect(broadcast).toHaveAttribute("data-ended", "false");
   await page.keyboard.press("Escape");
   await expect(broadcast).toHaveCount(0);
   await expect(
     dialog.getByRole("button", {
-      name: "Mettre en pause l’enregistrement ElevenLabs",
+      name: "Mettre en pause l’enregistrement en voix premium",
       exact: true,
     }),
   ).toBeVisible();

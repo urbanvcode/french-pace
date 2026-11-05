@@ -14,3 +14,14 @@ export function localEnvPath() {
     ? path.join(isolatedTestEnvironment().root, ".env.local")
     : path.join(process.cwd(), ".env.local");
 }
+
+/**
+ * Path inside the app folder to the large model and Python environment
+ * folders under `data/` (they may be Windows junctions in a branch folder).
+ * The Turbopack ignore comment stops `next build` from treating the path as
+ * an asset to bundle, which panics when it follows those links. Keep every
+ * `data/models` and `data/venvs` path behind this helper.
+ */
+export function appPath(...parts: string[]) {
+  return path.join(/* turbopackIgnore: true */ process.cwd(), ...parts);
+}

@@ -1216,7 +1216,7 @@ export default function FreeFlowConversation({
           topic,
           conversation: recentExchange,
           taskMode,
-          provider: provider !== "manual" ? provider : "gemini",
+          provider,
         }),
       });
       const data = await response.json();
@@ -1300,7 +1300,7 @@ export default function FreeFlowConversation({
           level,
           taskMode,
           intent: customIntent,
-          provider: provider !== "manual" ? provider : "gemini",
+          provider,
         }),
       });
       const data = await response.json();
@@ -1345,7 +1345,7 @@ export default function FreeFlowConversation({
           mode: "topics",
           context: `Sujets déjà proposés : ${[...CONVERSATION_TOPICS, ...generatedTopics.map((item) => item.title)].join(" ; ")}`,
           level: showNewConversationDialog ? newConversationLevel : level,
-          provider: provider !== "manual" ? provider : "gemini",
+          provider,
         }),
       });
       const data = await response.json();
@@ -1484,7 +1484,7 @@ export default function FreeFlowConversation({
           promptId: guidedLesson?.promptId,
           personaName: persona.name,
           personaGender: persona.gender,
-          provider: provider !== "manual" ? provider : "gemini",
+          provider,
           correctionMode,
           // Lesson turns belong to that lesson's local attempt history, not
           // the dashboard's general speaking-activity feed.
@@ -3390,7 +3390,9 @@ export default function FreeFlowConversation({
         </aside>
       )}
 
-      {showNewConversationDialog && (
+      {showNewConversationDialog &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className={styles.dialogBackdrop}
           onMouseDown={(event) => {
@@ -3476,8 +3478,9 @@ export default function FreeFlowConversation({
               </button>
             </div>
           </section>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   ));
 }

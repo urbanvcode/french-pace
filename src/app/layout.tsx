@@ -11,6 +11,9 @@ import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
 import appPackage from "../../package.json";
 import chrome from "@/components/ShellChrome.module.css";
+import "@/styles/tokens.css";
+import "@/styles/materials.css";
+import "@/styles/motion.css";
 import "./globals.css";
 import "./flashcards/revision.css";
 export const metadata: Metadata = {

@@ -1,4 +1,5 @@
 import type { Activity } from "./planner";
+import { contractFormatOf, missionForPrompt } from "./format-contract";
 
 type Exercise = {
   format: string;
@@ -56,10 +57,16 @@ export function briefFormatRules(activity: Activity) {
   const lines = [
     `ÉTAPE DE LA JOURNÉE : ${brief.dayRole}. Opération attendue : ${brief.operation}. Preuve de réussite : ${brief.successEvidence}`,
   ];
-  if (brief.mission)
+  if (brief.mission) {
+    // Chunk 5.8: the written output task of the day belongs to the writing
+    // step; a click-only step gets its own click version of the mission.
+    const mission = missionForPrompt(activity).brief!.mission!;
     lines.push(
-      `MISSION UNIQUE DU JOUR (données) : ${brief.mission.topic}. Document d’entrée : ${brief.mission.input}. Situation de production : ${brief.mission.situation} ${brief.mission.task} Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère à cette tâche.`,
+      contractFormatOf(activity.skill) === "click"
+        ? `MISSION UNIQUE DU JOUR (données) : ${mission.topic}. Document d’entrée : ${mission.input}. Situation : ${mission.situation} Rôle de cette étape : ${mission.task} Cette étape n’exige aucune production écrite ni aucune note : les réponses sont cliquées. Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère.`
+        : `MISSION UNIQUE DU JOUR (données) : ${mission.topic}. Document d’entrée : ${mission.input}. Situation de production : ${mission.situation} ${mission.task} Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère à cette tâche.`,
     );
+  }
   if (
     brief.dayRole === "input" &&
     (activity.listeningPresentation === "argument" ||
@@ -178,15 +185,15 @@ ERREURS DE COMPRÉHENSION RÉCENTES (données) : ${JSON.stringify(errors)}. Iden
 /** A compact, prompt-sized view of a generated exercise. */
 export function documentOf(generated: unknown, limit = 2400) {
   if (!generated || typeof generated !== "object") return undefined;
-  const g = generated as {
-    passages?: { title?: string; text?: string }[];
-    turns?: { text?: string }[];
-    questions?: { question?: string }[];
-  };
-  const text = g.passages?.length
-    ? g.passages.map((p) => `${p.title || ""}\n${p.text || ""}`).join("\n\n")
-    : g.turns?.length
-      ? g.turns.map((t) => t.text || "").join("\n")
-      : g.questions?.map((q) => q.question || "").join("\n");
+  const g = generated as Record<string, unknown>;
+  const entries = (value: unknown): Record<string, unknown>[] =>
+    Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item)) : [];
+  const textOf = (value: unknown) => typeof value === "string" ? value : "";
+  const passages = entries(g.passages), turns = entries(g.turns);
+  const text = passages.length
+    ? passages.map((p) => `${textOf(p.title)}\n${textOf(p.text)}`).join("\n\n")
+    : turns.length
+      ? turns.map((t) => textOf(t.text)).join("\n")
+      : entries(g.questions).map((q) => textOf(q.question)).join("\n");
   return text ? text.slice(0, limit) : undefined;
 }

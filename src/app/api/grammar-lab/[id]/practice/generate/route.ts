@@ -36,7 +36,7 @@ async function handler(
       record.lesson,
       body.count,
       body.focus,
-      (p) => generate(body.provider, p, { task: "grammar-analysis" }),
+      (p) => generate(body.provider, p, { feature: "grammar-lab-practice", task: "grammar-analysis" }),
       avoid,
     );
     const session = await startLabSession(record, "practice", checks);

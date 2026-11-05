@@ -1,0 +1,136 @@
+/* The landing. It paints with --skill, so any competence can wear it. */
+.today {
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--ink);
+}
+.quiet {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+
+.today {
+  display: grid;
+  gap: 20px;
+  --hero-fill: var(--skill);
+  --hero-ink: var(--surface-card);
+  --art-hero-ink: var(--surface-card);
+}
+/* The art stands on the hero: its ink and ground come from the hero's own colours. */
+.todayArt {
+  width: 100%;
+  max-width: 360px;
+  justify-self: center;
+  --art-ground: var(--hero-fill);
+  --art-ink: var(--art-hero-ink);
+}
+/* The dark-mode tone is pale, so the hero becomes a deep tint of it with light text. */
+:global(html[data-theme="dark"]) .today {
+  --hero-fill: color-mix(in srgb, var(--skill) 24%, var(--surface-card));
+  --hero-ink: var(--ink);
+  --art-hero-ink: var(--skill);
+}
+.todayHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 32px;
+  align-items: center;
+  padding: 52px 56px;
+  border-radius: var(--r-xl);
+  background: var(--hero-fill);
+  color: var(--hero-ink);
+}
+.todayText {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.todayLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-md);
+  font-weight: 500;
+}
+.todayTitle {
+  color: inherit;
+  font-size: var(--type-6xl);
+  font-weight: 600;
+  letter-spacing: -1.8px;
+  line-height: 1.06;
+}
+.todayExcerpt {
+  max-width: 560px;
+  font-size: var(--type-xl);
+  line-height: 1.5;
+}
+.todayMeta {
+  font-size: var(--type-md);
+  opacity: 0.86;
+}
+.todayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+/* On the coloured hero, light actions read better than the usual charcoal. */
+.todayHero .todayPrimary,
+.todayHero .todayPrimary:hover:not(:disabled) {
+  background: var(--surface-card);
+  color: var(--skill);
+}
+.todayHero .todaySecondary,
+.todayHero .todaySecondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--surface-card) 50%, transparent);
+  background: transparent;
+  color: var(--hero-ink);
+}
+:global(html[data-theme="dark"]) .todayHero .todaySecondary {
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent) !important;
+  background: transparent !important;
+}
+.todayMore {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+}
+.todayLink {
+  display: grid;
+  gap: 2px;
+  padding: 16px 2px;
+  border-top: 2px solid color-mix(in srgb, var(--skill) 50%, var(--line));
+  transition: border-color var(--motion-base);
+}
+.todayLink:hover {
+  border-color: var(--skill);
+  color: inherit;
+}
+.todayKicker {
+  color: var(--skill);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.todayLinkTitle {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+
+@media (max-width: 900px) {
+  .todayHero,
+  .todayMore {
+    grid-template-columns: 1fr;
+  }
+  .todayHero {
+    padding: 32px 24px;
+  }
+  .todayTitle {
+    font-size: var(--type-4xl);
+  }
+  .todayArt {
+    max-width: 260px;
+  }
+}

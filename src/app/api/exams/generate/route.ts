@@ -27,6 +27,7 @@ async function generate(provider: Provider, prompt: string): Promise<string> {
   let request = prompt;
   for (let attempt = 0; attempt < 3; attempt++) {
     const response = await generateRaw(provider, request, {
+      feature: "exam-generation",
       task: "study-content",
     });
     try {

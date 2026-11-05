@@ -52,7 +52,9 @@ async function queuedPOST(request: Request) {
     if (body.compact) {
       const compactPrompt = `Tu es le mini-tuteur contextuel de FrenchPrep. Réponds en français, de façon immédiate et utile, en 90 mots maximum. Une réponse doit tenir dans une petite fenêtre. Ne reproduis pas le long protocole du tuteur complet. Utilise au maximum trois blocs courts parmi : **Réponse**, **Correction**, **Exemple**, **À retenir**. Corrige seulement si cela aide directement. Pas de séparateurs --- et pas de préambule. Une liste ne doit pas dépasser trois éléments. Si la demande porte sur un mot, donne le sens en une phrase, un exemple naturel et un piège. Niveau d'explication : ${body.level}.${imageInstruction}\n\nConversation :\n${conversationHistory}\n\nRéponds maintenant avec du Markdown propre.`;
       const answer = await generate(body.provider, compactPrompt, {
+        feature: "mini-tutor",
         json: false,
+        task: body.task,
         image: body.image
           ? { mimeType: body.image.mimeType, data: body.image.base64 }
           : undefined,
@@ -166,6 +168,7 @@ ${conversationHistory}
 Fournis maintenant ta réponse pédagogique selon ces directives :`;
 
     let answer = await generate(body.provider, prompt, {
+      feature: "tutor",
       json: false,
       task: body.task,
       image: body.image

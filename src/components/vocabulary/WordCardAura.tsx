@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { skillColors } from "@/lib/skill-appearance";
+import { skillTones } from "@/lib/skill-appearance";
 import { useWordCardAura } from "@/lib/word-card-aura";
 
 /* Smoke behind the word card header's glass: many faint skill-colour puffs
    carried by a slow swirling flow, drawn to a low-resolution canvas that CSS
    blurs and a frosted layer diffuses. The pointer does not attract the smoke;
    it pushes puffs aside and drags them along its path, stirring the field. */
-const COLORS = [
-  skillColors.vocabulary,
-  skillColors.speaking,
-  skillColors.listening,
-  skillColors.grammar,
-  skillColors.writing,
-  skillColors.reading,
-];
+const colours = () => {
+  const tone = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return [
+    skillTones.listening[tone],
+    skillTones.speaking[tone],
+    skillTones.listening[tone],
+    skillTones.grammar[tone],
+    skillTones.grammar[tone],
+    "#a8a0d7",
+  ];
+};
 const PUFFS_PER_COLOR = 3;
 const SCALE = 0.25;
 // The canvas overhangs the header on every side (see .word-card-aura-field)
@@ -41,7 +44,7 @@ function hexToRgb(hex: string) {
 }
 
 function choosePalette(): string[] {
-  const shuffled = [...COLORS];
+  const shuffled = colours();
   for (let index = shuffled.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[swapIndex]] = [

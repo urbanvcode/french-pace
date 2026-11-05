@@ -32,7 +32,7 @@ async function queuedPOST(req: Request) {
     try {
       const raw =
         b.response ??
-        (await generate(b.provider, prompt, { task: "grammar-analysis" }));
+        (await generate(b.provider, prompt, { feature: "grammar-analyze-topic", task: "grammar-analysis" }));
       const parsed = analyzedTopicSchema.safeParse(parseJson(raw));
       if (parsed.success) {
         return Response.json(parsed.data);

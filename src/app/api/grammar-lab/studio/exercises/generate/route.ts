@@ -120,7 +120,7 @@ async function handler(req: Request) {
         );
       set = freshGrammarExerciseSetSchema.parse(
         await completeQuizChoiceFeedback(set, source, (p) =>
-          generate(input.provider, p, { task: "grammar-analysis" }),
+          generate(input.provider, p, { feature: "studio-exercises", task: "grammar-analysis" }),
         ),
       );
       assertFreshQuizIntegrity(set.questions);
@@ -133,7 +133,7 @@ async function handler(req: Request) {
     await reportAIQueueStage("Studio · Préparer une nouvelle série");
     const draft = await generateValidatedJson(
       prompt,
-      (p) => generate(input.provider, p, { task: "grammar-analysis" }),
+      (p) => generate(input.provider, p, { feature: "studio-exercises", task: "grammar-analysis" }),
       validate,
       undefined,
       { maxAttempts: 2 },
@@ -142,13 +142,13 @@ async function handler(req: Request) {
     const reviewed = await reviewAndRepairQuiz(
       draft,
       source,
-      (p) => generate(input.provider, p, { task: "grammar-analysis" }),
+      (p) => generate(input.provider, p, { feature: "studio-exercises", task: "grammar-analysis" }),
       (issues, current) =>
         repairQuizQuestions(
           current,
           issues,
           source,
-          (p) => generate(input.provider, p, { task: "grammar-analysis" }),
+          (p) => generate(input.provider, p, { feature: "studio-exercises", task: "grammar-analysis" }),
           validate,
         ),
     );

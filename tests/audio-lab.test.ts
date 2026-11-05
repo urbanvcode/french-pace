@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir } from "node:fs/promises";
+import { mkdtemp, open, readFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -107,13 +107,46 @@ test("speaker grouping keeps fixed voices and assembles the original conversatio
   assert.equal(DEFAULT_AUDIO_SETTINGS.engine, "edge");
 });
 
-test("identical tests reuse saved audio, queued work is shared, and unavailable casts never fall back", async () => {
+test("a save that lands while the run's file is being read still succeeds", async () => {
+  const directory = await temporary();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let rendering!: () => void;
+  const rendered = new Promise<void>((resolve) => {
+    rendering = resolve;
+  });
+  const run = await createLabRun(input, {
+    directory,
+    availability,
+    renderTurn: async () => {
+      rendering();
+      await gate;
+      return renderTurn();
+    },
+  });
+  await rendered;
+  // What a poll of the page does: Windows refuses to replace a file that is open for reading.
+  const reader = await open(path.join(directory, "runs", `${run.id}.json`), "r");
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await reader.close();
+  await waitForLabRuns();
+  const finished = await readLabRun(run.id, directory);
+  assert.equal(finished.error, undefined);
+  assert.equal(finished.status, "ready");
+});
+
+test("identical tests reuse saved audio, queued work is shared, and unavailable casts never fall back", async (t) => {
   const directory = await temporary();
   let release!: () => void,
     count = 0;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
+  // A failing assertion must not leave the shared render chain waiting on this gate for ever.
+  t.after(() => release());
   const options = {
     directory,
     availability,

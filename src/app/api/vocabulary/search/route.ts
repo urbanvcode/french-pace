@@ -685,6 +685,7 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
     let raw =
       body.response ??
       (await generate(body.provider, `${prompt}\n${verbInstructions}`, {
+        feature: "word-card",
         task: "vocabulary-card",
       }));
     const decode = (text: string) => safeParseGeneratedJson(generationSchema, text);
@@ -712,7 +713,7 @@ Crée la famille utile en UNE réponse : word est l'entrée demandée; familyEnt
       raw = await generate(
         body.provider,
         `${prompt}\n${verbInstructions}\n${repairInstruction} Erreurs de validation : ${JSON.stringify(parsed.error.issues)}. Fiche à corriger : ${raw}`,
-        { task: "vocabulary-card" },
+        { feature: "word-card", task: "vocabulary-card" },
       );
       parsed = decode(raw);
     }

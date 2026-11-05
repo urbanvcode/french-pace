@@ -409,6 +409,7 @@ model ScheduledActivityAttempt {
   activityJson String
   format String @default("")
   generatedJson String @default("")
+  schemaVersion Int @default(0)
   responseJson String @default("{}")
   feedbackJson String @default("")
   revision Int @default(0)
@@ -628,4 +629,44 @@ model GrammarLabSession {
   revision     GrammarLabRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
 
   @@index([revisionId, mode, updatedAt])
+}
+
+// Additive storage for the v2 engine; legacy generation does not use these tables.
+model GenerationJob {
+  id            String           @id @default(cuid())
+  owner         String // Application-owned reference, independent of any one content table.
+  recipe        String
+  version       Int              @default(1) // Recipe version used to create this job.
+  status        String           @default("queued")
+  leaseToken    String?
+  leaseUntil    DateTime?
+  deadlineAt    DateTime
+  provider      String
+  telemetryJson String           @default("{}")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  parts         GenerationPart[]
+
+  @@index([owner, createdAt])
+  @@index([status, createdAt])
+  @@index([status, leaseUntil])
+  @@index([status, deadlineAt])
+}
+
+model GenerationPart {
+  id          String        @id @default(cuid())
+  jobId       String
+  job         GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  key         String
+  inputHash   String
+  status      String        @default("pending")
+  outputJson  String?
+  defectsJson String        @default("[]")
+  attempts    Int           @default(0)
+  timingsJson String        @default("{}")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([jobId, key])
+  @@index([jobId, status])
 }

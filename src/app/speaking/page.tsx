@@ -20,10 +20,10 @@ import Link from "next/link";
 import FreeFlowConversation from "@/components/speaking/FreeFlowConversation";
 import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
 import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
-import SpeechHardwareStatus from "@/components/speaking/SpeechHardwareStatus";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
 import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
 import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
+import { skillColors } from "@/lib/skill-appearance";
 
 export const dynamic = "force-dynamic";
 
@@ -232,7 +232,6 @@ export default async function SpeakingPage({
                 <strong>{avgWpm > 0 ? `${avgWpm} mots/min` : "—"}</strong>
               </div>
             </div>
-            <SpeechHardwareStatus />
           </div>
         </section>
       )}
@@ -360,7 +359,7 @@ export default async function SpeakingPage({
                 {
                   href: "/speaking?mode=script",
                   icon: <Mic size={20} />,
-                  color: "#9c6caa",
+                  color: skillColors.speaking,
                   tag: "Sans enregistrement",
                   title: "Préparer ce que je dis",
                   text: "Apprenez quoi dire et ce que cela veut dire, répétez à voix haute, jouez la scène puis simulez l’épreuve.",
@@ -369,7 +368,7 @@ export default async function SpeakingPage({
                 {
                   href: "/speaking?mode=conversation",
                   icon: <MessageSquare size={20} />,
-                  color: "#5b63c9",
+                  color: skillColors.speaking,
                   tag: "Libre",
                   title: "Conversation libre",
                   text: "Parlez de ce que vous voulez avec un interlocuteur naturel, avec un suivi de votre aisance et de vos connecteurs.",
@@ -378,7 +377,7 @@ export default async function SpeakingPage({
                 {
                   href: "/new?skill=speaking&exam=tcf&step=2",
                   icon: <Award size={20} />,
-                  color: "#bc793c",
+                  color: skillColors.speaking,
                   tag: "TCF · TEF",
                   title: "Leçons et épreuves",
                   text: "Mises en situation d’examen avec minuteur de préparation, consigne de l’examinateur et grille d’évaluation.",

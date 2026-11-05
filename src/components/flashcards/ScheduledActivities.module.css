@@ -466,7 +466,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--paper);
-  box-shadow: 0 16px 48px #10251e25;
+  box-shadow: 0 16px 48px #20202025;
   overflow: hidden;
 }
 .historyMenuHeader {
@@ -648,7 +648,7 @@
 }
 .primaryIcon {
   background: var(--skill);
-  color: white;
+  color: var(--on-skill);
   border-color: transparent;
   border-radius: 50%;
 }
@@ -781,7 +781,7 @@
 .quizOptionRow > :global(.revision-answer-option) { flex: 1; min-width: 0; grid-template-columns: 31px minmax(0, 1fr) auto; }
 .quizOptionRow > :global(.revision-answer-option.correct) { border: 1px solid var(--green); box-shadow: none; }
 .quizOptionRow > :global(.revision-answer-option.selected.wrong) { border: 1px solid #c98576; box-shadow: none; }
-.quizOptionRow > :global(.revision-answer-option.correct) > span { color: #fff; background: var(--green); }
+.quizOptionRow > :global(.revision-answer-option.correct) > span { color: var(--on-skill); background: var(--green); }
 .quizOptionRow > :global(.practice-audio-control) { flex-shrink: 0; }
 .quizQuestion h4 {
   max-width: 920px;
@@ -897,13 +897,19 @@
   padding-top: 20px;
 }
 .quizNavigation button { display: inline-flex; align-items: center; gap: 8px; }
+/* The studio re-skins --green with the competence colour, which is a light tone in dark mode, so
+ * a solid primary button here takes the readable pair instead of white on --green. */
+.studio :global(.button.primary) {
+  background: var(--skill);
+  border-color: var(--skill);
+  color: var(--on-skill);
+}
 .quizNext,
 .quizSubmit {
   background: var(--skill) !important;
-  color: white !important;
+  color: var(--on-skill) !important;
   border-color: var(--skill) !important;
 }
-.arrowRight { transform: rotate(180deg); }
 .quizSubmit {
   display: inline-flex;
   justify-content: center;

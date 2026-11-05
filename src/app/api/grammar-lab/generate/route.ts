@@ -30,7 +30,7 @@ async function handler(req: Request) {
       .parse(await jsonBody(req));
     const result = await generateLabLesson(
       body,
-      (prompt) => generate(body.provider, prompt, { task: "grammar-analysis" }),
+      (prompt) => generate(body.provider, prompt, { feature: "grammar-lab-lesson", task: "grammar-analysis" }),
       (stage) => reportAIQueueStage(`Grammaire Lab · ${stage}`),
     );
     const saved = await saveLabRevision(result.lesson, {

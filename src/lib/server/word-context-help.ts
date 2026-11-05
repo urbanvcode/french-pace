@@ -48,7 +48,7 @@ export async function wordContextHelp(
   provider: Provider,
   response?: string,
   call = (prompt: string) =>
-    generate(provider, prompt, { task: "study-content" }),
+    generate(provider, prompt, { feature: "word-context-help", task: "study-content" }),
   force = false,
 ) {
   const cached = force ? null : await cachedContextHelp(word, sentence);

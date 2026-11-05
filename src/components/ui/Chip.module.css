@@ -1,0 +1,77 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base);
+}
+.chip svg {
+  flex-shrink: 0;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+.chip:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+}
+.chip[aria-pressed="true"],
+.chip[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--action);
+  border-color: transparent;
+  color: var(--on-action);
+}
+/* Inset, so a scrolling filter row can't clip the ring. */
+.chip:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.chip[aria-pressed="true"]:focus-visible {
+  outline-color: var(--on-action);
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.count {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="true"] .count {
+  color: inherit;
+  opacity: 0.75;
+}
+/* A legacy dark rule paints every button inside a page; keep the chip's own states. */
+:global(html[data-theme="dark"]) .chip {
+  background-color: var(--surface-card) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .chip:hover:not(:disabled) {
+  background-color: var(--surface-soft) !important;
+  border-color: var(--line-strong) !important;
+}
+:global(html[data-theme="dark"]) .chip[aria-pressed="true"],
+:global(html[data-theme="dark"]) .chip[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: var(--action) !important;
+  border-color: transparent !important;
+  color: var(--on-action) !important;
+}

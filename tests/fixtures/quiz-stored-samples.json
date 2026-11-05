@@ -1,0 +1,1733 @@
+{
+ "_about": "Real rows copied unchanged from the study database (read-only) on 2026-11-05 for the QuizItem round-trip tests. Learner answers and feedback are not included.",
+ "activityQuestions": [
+  {
+   "shape": "choice|choice|choice||||",
+   "origin": "ScheduledActivityAttempt.generatedJson (interactive)",
+   "question": {
+    "practiceFormat": "choice",
+    "responseType": "choice",
+    "id": "q3",
+    "question": "Pour que le jardin partagé ___ accessible à tous, l’équipe prévoit une rampe.",
+    "questionEnglish": "So that the shared garden is accessible to everyone, the team is planning a ramp.",
+    "options": [
+     "reste",
+     "restent",
+     "restes",
+     "restions"
+    ],
+    "correctIndex": 0,
+    "explanation": "« Pour que » est suivi du subjonctif. Le sujet « le jardin partagé » est singulier : « reste ».",
+    "explanationEnglish": ""
+   }
+  },
+  {
+   "shape": "legacyTyped|text|typed_gap||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "prenions",
+    "id": "q9",
+    "questionType": "form_choice",
+    "question": "Il faut que nous ____ (prendre) le train de 8h pour arriver à l'heure.",
+    "questionEnglish": "We must take the 8am train to arrive on time.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le subjonctif de 'prendre' avec 'nous' est 'prenions'.",
+    "explanationEnglish": "The subjunctive of 'prendre' with 'nous' is 'prenions'."
+   }
+  },
+  {
+   "shape": "order|text|typed_gap|chronology|evidence||",
+   "origin": "ScheduledActivityAttempt.generatedJson (listening)",
+   "question": {
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "e1, e2, e3",
+    "id": "trajectoire_depression",
+    "question": "Remettez dans l’ordre les étapes de la trajectoire annoncée pour la dépression.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "À midi, la dépression est située sur le Pas-de-Calais. Le bulletin prévoit ensuite son passage vers le nord des Hauts-de-France, puis son déplacement vers le Benelux.",
+    "explanationEnglish": "At noon, the depression is located over Pas-de-Calais. The bulletin then forecasts its passage toward northern Hauts-de-France, followed by a move toward Benelux.",
+    "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+    "evidenceTurnIndex": 5,
+    "purpose": "comprehension",
+    "listeningObjective": "chronology",
+    "task": {
+     "kind": "chronology",
+     "items": [
+      {
+       "id": "e1",
+       "text": "À midi, la dépression est située sur le Pas-de-Calais.",
+       "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+       "evidenceTurnIndex": 5
+      },
+      {
+       "id": "e2",
+       "text": "La dépression doit passer vers le nord des Hauts-de-France.",
+       "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+       "evidenceTurnIndex": 5
+      },
+      {
+       "id": "e3",
+       "text": "La dépression doit se déplacer vers le Benelux.",
+       "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+       "evidenceTurnIndex": 5
+      }
+     ],
+     "correctOrder": [
+      "e1",
+      "e2",
+      "e3"
+     ]
+    }
+   }
+  },
+  {
+   "shape": "classify|text|typed_gap|classification|evidence||",
+   "origin": "ScheduledActivityAttempt.generatedJson (listening)",
+   "question": {
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "Le plafond de 20 euros par personne : obligation. Choisir le théâtre pour le confort de papa : recommandation.",
+    "id": "obligation_recommandation",
+    "question": "Classez chaque élément selon ce que Léa et Yanis en disent : obligation ou recommandation.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le plafond est explicitement appelé une « obligation » et une « limite à respecter ». Le choix du théâtre vient de l’avis de leur mère et n’est pas imposé.",
+    "explanationEnglish": "The spending limit is explicitly called an obligation and a limit to respect. Choosing the theatre comes from their mother’s advice and is not imposed.",
+    "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+    "evidenceTurnIndex": 8,
+    "purpose": "comprehension",
+    "task": {
+     "kind": "classification",
+     "items": [
+      {
+       "id": "budget",
+       "text": "Ne pas dépasser 20 euros par personne.",
+       "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+       "evidenceTurnIndex": 8
+      },
+      {
+       "id": "lieu",
+       "text": "Choisir le théâtre parce que papa pourra rester assis.",
+       "evidence": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+       "evidenceTurnIndex": 7
+      }
+     ],
+     "categories": [
+      {
+       "id": "obligation",
+       "label": "Obligation"
+      },
+      {
+       "id": "recommendation",
+       "label": "Recommandation"
+      }
+     ],
+     "correctCategories": {
+      "budget": "obligation",
+      "lieu": "recommendation"
+     }
+    }
+   }
+  },
+  {
+   "shape": "choice|choice|choice||evidence||",
+   "origin": "ScheduledActivityAttempt.generatedJson (listening)",
+   "question": {
+    "practiceFormat": "choice",
+    "responseType": "choice",
+    "expectedAnswer": "Dans la salle calme prévue par l'établissement.",
+    "id": "q3",
+    "question": "Où un enfant peut-il aller s'il a besoin de se reposer après avoir mangé ?",
+    "options": [
+     "Dans la cour de récréation avec ses camarades.",
+     "Directement dans sa salle de classe habituelle.",
+     "Dans la salle calme prévue par l'établissement.",
+     "À l'extérieur de l'école après l'accord du directeur."
+    ],
+    "correctIndex": 2,
+    "explanation": "Mme Roussel précise que les enfants fatigués peuvent rejoindre un espace calme.",
+    "explanationEnglish": "Mme Roussel specifies that tired children can go to a calm room.",
+    "evidence": "Dans ce cas, l'enfant peut aller se reposer un moment dans la salle calme. Il suffit de nous prévenir.",
+    "evidenceTurnIndex": 7,
+    "listeningObjective": "inference"
+   }
+  },
+  {
+   "shape": "legacyTyped|text|typed_gap||evidence||",
+   "origin": "ScheduledActivityAttempt.generatedJson (listening)",
+   "question": {
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "chacun de notre côté ; chacun dans son coin ; ensemble (ou : on se répartit les autres ; on gardera une méthode commune)",
+    "acceptedAnswers": [
+     "chacun de notre côté ; chacun dans son coin ; ensemble",
+     "chacun de notre côté, chacun dans son coin, ensemble",
+     "chacun dans son coin ; une méthode commune ; on se répartit les autres"
+    ],
+    "id": "expressions_liste",
+    "question": "Notez trois expressions entendues qui opposent le travail séparé au travail coordonné. Vous pouvez reprendre des expressions exactes du dialogue.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le dialogue oppose explicitement le fait de traiter les boîtes séparément à la définition d’une méthode ensemble et à la répartition du travail.",
+    "explanationEnglish": "",
+    "evidence": "Il nous reste le lot des dossiers de 2022. On pourrait se partager les boîtes et les traiter chacun de notre côté. Comme ça, on avancera vite.",
+    "evidenceTurnIndex": 0,
+    "purpose": "comprehension"
+   }
+  },
+  {
+   "shape": "match|matching|matching||||",
+   "origin": "ScheduledActivityAttempt.generatedJson (interactive)",
+   "question": {
+    "practiceFormat": "matching",
+    "responseType": "matching",
+    "pairs": [
+     {
+      "left": "réparer",
+      "right": "remettre en état un objet qui fonctionne mal"
+     },
+     {
+      "left": "aménager",
+      "right": "organiser un espace pour un usage précis"
+     },
+     {
+      "left": "un voisin",
+      "right": "une personne qui habite près de chez soi"
+     }
+    ],
+    "id": "q1",
+    "question": "Associez chaque mot à ce qu’il désigne.",
+    "questionEnglish": "Match each word with what it refers to.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Réparer consiste à remettre quelque chose en état. Aménager, c’est organiser un lieu selon un usage. Un voisin est une personne qui habite à proximité.",
+    "explanationEnglish": ""
+   }
+  },
+  {
+   "shape": "build|tiles|sentence_builder||||",
+   "origin": "ScheduledActivityAttempt.generatedJson (interactive)",
+   "question": {
+    "practiceFormat": "sentence_builder",
+    "responseType": "tiles",
+    "tokens": [
+     "loyer",
+     "690",
+     "Le",
+     "était",
+     "de",
+     "euros."
+    ],
+    "expectedAnswer": "Le loyer était de 690 euros.",
+    "id": "q4",
+    "question": "Reconstituez la phrase du récit qui donne le montant du loyer.",
+    "questionEnglish": "Rebuild the sentence from the story that gives the rent amount.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le récit associe le montant de 690 euros au loyer. Les 75 euros sont indiqués séparément comme charges.",
+    "explanationEnglish": ""
+   }
+  },
+  {
+   "shape": "build|tiles|listen_build||||",
+   "origin": "ScheduledActivityAttempt.generatedJson (interactive)",
+   "question": {
+    "practiceFormat": "listen_build",
+    "responseType": "tiles",
+    "tokens": [
+     "propriétaire",
+     "meublé.",
+     "le",
+     "demande",
+     "louer",
+     "de",
+     "Le",
+     "studio"
+    ],
+    "expectedAnswer": "Le propriétaire demande de louer le studio meublé.",
+    "audioText": "Le propriétaire demande de louer le studio meublé.",
+    "id": "q8-listen-louer",
+    "question": "Écoutez la phrase, puis réorganisez les étiquettes pour la reconstituer exactement.",
+    "questionEnglish": "Listen to the sentence, then rearrange the tiles to reconstruct it exactly.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La phrase entendue est : « Le propriétaire demande de louer le studio meublé. »",
+    "explanationEnglish": ""
+   }
+  },
+  {
+   "shape": "gapText|conversation|conversation_gaps||||dialogue",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+     {
+      "speaker": "A",
+      "french": "Il faut que le groupe {{g1}} notre nouvelle stratégie.",
+      "english": "The group needs to validate our new strategy."
+     },
+     {
+      "speaker": "B",
+      "french": "Très bien, et voulez-vous que je {{g2}} la réunion ?",
+      "english": "Very well, and do you want me to organize the meeting?"
+     }
+    ],
+    "gaps": [
+     {
+      "id": "g1",
+      "options": [
+       "valide",
+       "valider",
+       "validait",
+       "validera"
+      ],
+      "correctIndex": 0
+     },
+     {
+      "id": "g2",
+      "options": [
+       "organise",
+       "organiser",
+       "organisais",
+       "organisera"
+      ],
+      "correctIndex": 0
+     }
+    ],
+    "responseType": "conversation",
+    "id": "q3",
+    "questionType": "dialogue_completion",
+    "question": "Complétez le dialogue entre un collègue et son équipe.",
+    "questionEnglish": "Complete the dialogue between a colleague and his team.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le subjonctif est nécessaire après 'il faut que' et 'vouloir que' pour exprimer l'influence.",
+    "explanationEnglish": "The subjunctive is necessary after 'il faut que' and 'vouloir que' to express influence."
+   }
+  },
+  {
+   "shape": "gapText|conversation|conversation_gaps||||",
+   "origin": "ScheduledActivityAttempt.generatedJson (interactive)",
+   "question": {
+    "instruction": "Choisissez une forme pour chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+     {
+      "speaker": "A",
+      "french": "Bonjour, je {{g1}} le formulaire Prévention depuis mon espace adhérent.",
+      "english": "Hello, I submitted the Prevention form through my member account."
+     },
+     {
+      "speaker": "A",
+      "french": "Je {{g2}} au programme pour faire le point sur mes habitudes de santé.",
+      "english": "I signed up for the programme to review my health habits."
+     },
+     {
+      "speaker": "A",
+      "french": "Un conseiller {{g3}} hier pour confirmer ma demande.",
+      "english": "An adviser called me yesterday to confirm my request."
+     },
+     {
+      "speaker": "A",
+      "french": "Je {{g4}} à l’agence pour mon rendez-vous avec une infirmière.",
+      "english": "I arrived at the branch for my appointment with a nurse."
+     },
+     {
+      "speaker": "A",
+      "french": "J’{{g5}} à cet entretien de prévention et j’aimerais savoir quels documents apporter la prochaine fois.\nMerci pour votre aide.\nMina",
+      "english": "I took part in this prevention appointment, and I would like to know which documents to bring next time.\nThank you for your help.\nMina"
+     }
+    ],
+    "speakerNames": {
+     "A": "Mina",
+     "B": "l’agence"
+    },
+    "textLayout": "message",
+    "gaps": [
+     {
+      "id": "g1",
+      "options": [
+       "ai envoyé",
+       "suis envoyée",
+       "avais envoyé",
+       "étais envoyée"
+      ],
+      "correctIndex": 0
+     },
+     {
+      "id": "g2",
+      "options": [
+       "ai inscrite",
+       "me suis inscrite",
+       "m’ai inscrite",
+       "m’étais inscrite"
+      ],
+      "correctIndex": 1
+     },
+     {
+      "id": "g3",
+      "options": [
+       "a appelé",
+       "est appelé",
+       "a appelée",
+       "est appelée"
+      ],
+      "correctIndex": 0
+     },
+     {
+      "id": "g4",
+      "options": [
+       "suis arrivée",
+       "ai arrivée",
+       "suis arrivé",
+       "étais arrivée"
+      ],
+      "correctIndex": 0
+     },
+     {
+      "id": "g5",
+      "options": [
+       "ai participé",
+       "suis participé",
+       "avais participé",
+       "étais participé"
+      ],
+      "correctIndex": 0
+     }
+    ],
+    "responseType": "conversation",
+    "id": "s3-q1",
+    "questionType": "phrase_completion",
+    "question": "Complétez le message de Mina à l’agence.",
+    "section": "Le message",
+    "questionEnglish": "Complete Mina’s message to the agency.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Lacune 1 — ai envoyé : Envoyer se construit ici avec avoir au passé composé.\nLacune 2 — me suis inscrite : La forme pronominale se construit avec être et s’accorde avec Mina.\nLacune 3 — a appelé : Appeler se construit avec avoir ; le complément me est sous-entendu et le participe reste appelé.\nLacune 4 — suis arrivée : Arriver se construit avec être et le participe s’accorde avec Mina.\nLacune 5 — ai participé : Participer se construit avec avoir au passé composé.",
+    "explanationEnglish": "The message describes completed actions: envoyer and appeler take avoir here. S’inscrire is pronominal and arriver takes être; their past participles agree with Mina. Participer takes avoir."
+   }
+  },
+  {
+   "shape": "legacyTyped|text|none||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "responseType": "text",
+    "expectedAnswer": "donc",
+    "acceptedAnswers": [
+     "donc",
+     "alors"
+    ],
+    "id": "q8",
+    "questionType": "pronoun_choice",
+    "question": "Remplissez la lacune : Il a enfin obtenu son diplôme, ___ il est très heureux.",
+    "questionEnglish": "Fill the gap: He finally got his degree, ___ he is very happy.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "'Donc' ou 'alors' sont des marqueurs de conséquence adaptés ici.",
+    "explanationEnglish": "'Donc' or 'alors' are consequence markers suitable here."
+   }
+  },
+  {
+   "shape": "choice|choice|none||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "responseType": "choice",
+    "id": "q6",
+    "questionType": "contrast_choice",
+    "question": "Complétez avec le bon mot : J'ai oublié mon parapluie, ___ je suis trempé.",
+    "questionEnglish": "Complete with the right word: I forgot my umbrella, ___ I am soaked.",
+    "options": [
+     "parce que",
+     "puisque",
+     "donc",
+     "à cause de"
+    ],
+    "optionsEnglish": [
+     "because",
+     "since",
+     "so/therefore",
+     "because of"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Donc' introduit une conséquence logique.",
+    "explanationEnglish": "'Donc' introduces a logical consequence."
+   }
+  },
+  {
+   "shape": "gapText|conversation|none||||dialogue",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "turns": [
+     {
+      "speaker": "A",
+      "french": "Il faut que nous {{g1}} la réunion maintenant.",
+      "english": "We must start the meeting now."
+     },
+     {
+      "speaker": "B",
+      "french": "D'accord, je veux que tout le monde {{g2}} concentré.",
+      "english": "Okay, I want everyone to stay focused."
+     },
+     {
+      "speaker": "A",
+      "french": "C'est compris, nous serons efficaces.",
+      "english": "Understood, we will be efficient."
+     }
+    ],
+    "gaps": [
+     {
+      "id": "g1",
+      "options": [
+       "commençons",
+       "commencions"
+      ],
+      "correctIndex": 1
+     },
+     {
+      "id": "g2",
+      "options": [
+       "reste",
+       "restera"
+      ],
+      "correctIndex": 0
+     }
+    ],
+    "responseType": "conversation",
+    "id": "q4",
+    "questionType": "dialogue_completion",
+    "question": "Complétez le dialogue suivant :",
+    "questionEnglish": "Complete the following dialogue:",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le subjonctif est requis après 'il faut que' et 'je veux que'.",
+    "explanationEnglish": "The subjunctive is required after 'il faut que' and 'je veux que'."
+   }
+  },
+  {
+   "shape": "choice|none|none||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "id": "q8",
+    "questionType": "pronoun_choice",
+    "question": "Complétez avec le pronom sujet correct : (Nous) ____ mangé avant de partir.",
+    "options": [
+     "Nous avions",
+     "Nous avons",
+     "Nous étions",
+     "Nous sommes"
+    ],
+    "correctIndex": 0,
+    "explanation": "Le plus-que-parfait exige l'auxiliaire 'avoir' ou 'être' à l'imparfait : ici, c'est 'avions'.",
+    "explanationEnglish": "The pluperfect requires the auxiliary 'avoir' or 'être' in the imperfect: here, it is 'avions'."
+   }
+  },
+  {
+   "shape": "repeat|repeat|listen_repeat||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "listen_repeat",
+    "responseType": "repeat",
+    "audioText": "Je veux que tu sortes maintenant.",
+    "id": "q4",
+    "questionType": "contextual_use",
+    "question": "Écoutez la phrase et répétez-la à haute voix : 'Je veux que tu sortes maintenant.'",
+    "questionEnglish": "Listen to the sentence and repeat it aloud: 'I want you to go out now.'",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La répétition permet d'intégrer la terminaison -es pour le sujet 'tu' au subjonctif.",
+    "explanationEnglish": "Repetition helps internalize the -es ending for the 'tu' subject in the subjunctive."
+   }
+  },
+  {
+   "shape": "legacyTyped|listening_gaps|listening_gaps||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "listening_gaps",
+    "sentenceTemplate": "Il faut que nous {{b1}} ce projet et que vous {{b2}} l'examen.",
+    "blanks": [
+     {
+      "id": "b1",
+      "expectedAnswer": "finissions"
+     },
+     {
+      "id": "b2",
+      "expectedAnswer": "réussissiez"
+     }
+    ],
+    "responseType": "listening_gaps",
+    "audioText": "Il faut que nous finissions ce projet et que vous réussissiez l'examen.",
+    "id": "q3",
+    "questionType": "contextual_use",
+    "question": "Écoutez la phrase et remplissez les trous.",
+    "questionEnglish": "Listen to the sentence and fill in the blanks.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Les verbes 'finir' et 'réussir' au subjonctif suivent les terminaisons en -issions et -issiez.",
+    "explanationEnglish": "The verbs 'finir' and 'réussir' in the subjunctive follow the endings -issions and -issiez."
+   }
+  },
+  {
+   "shape": "legacyTyped|text|translation||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "translation",
+    "questionLanguage": "en",
+    "responseType": "text",
+    "expectedAnswer": "Il faut que les étudiants arrivent tôt.",
+    "id": "q4",
+    "questionType": "phrase_completion",
+    "question": "It is necessary that the students arrive early.",
+    "questionEnglish": "It is necessary that the students arrive early.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La structure 'Il faut que' exige le subjonctif présent : 'arrivent'.",
+    "explanationEnglish": "The structure 'Il faut que' requires the present subjunctive: 'arrivent'."
+   }
+  },
+  {
+   "shape": "legacyTyped|text|repair||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "repair",
+    "responseType": "text",
+    "expectedAnswer": "Il faut que tu fasses attention.",
+    "id": "q6",
+    "questionType": "sentence_correction",
+    "question": "Corrigez l'erreur dans la phrase suivante : Il faut que tu fais attention.",
+    "correctedSentence": "Il faut que tu fasses attention.",
+    "errorSpan": "fais",
+    "questionEnglish": "Correct the error in the following sentence: Il faut que tu fais attention.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Après 'il faut que', on doit utiliser le subjonctif présent, pas l'indicatif.",
+    "explanationEnglish": "After 'il faut que', the present subjunctive must be used, not the indicative."
+   }
+  },
+  {
+   "shape": "legacyTyped|text|transform||||",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "transform",
+    "responseType": "text",
+    "expectedAnswer": "Il faut qu'ils viennent au bureau.",
+    "id": "q7",
+    "questionType": "transformation",
+    "question": "Transformez cette phrase à l'indicatif en une phrase exprimant une nécessité avec 'Il faut que' : Ils viennent au bureau.",
+    "questionEnglish": "Transform this indicative sentence into one expressing necessity with 'Il faut que': Ils viennent au bureau.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Transformation du verbe 'venir' à l'indicatif vers le subjonctif après 'il faut que'.",
+    "explanationEnglish": "Transformation of the verb 'venir' from indicative to subjunctive after 'il faut que'."
+   }
+  },
+  {
+   "shape": "legacyTyped|text|dialogue||||dialogue",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "practiceFormat": "dialogue",
+    "responseType": "text",
+    "expectedAnswer": "Je veux que tu finisses ce dossier ce soir.",
+    "id": "q8",
+    "questionType": "dialogue_completion",
+    "question": "Un chef demande à son employé de travailler tard. Complétez la réplique : 'Je veux que tu ____ ce dossier ce soir.'",
+    "questionEnglish": "A boss asks his employee to work late. Complete the response: 'I want you to ____ this file tonight.'",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "On utilise le subjonctif 'finisses' après 'je veux que'.",
+    "explanationEnglish": "The subjunctive 'finisses' is used after 'je veux que'."
+   }
+  },
+  {
+   "shape": "choice|none|none||||dialogue",
+   "origin": "PracticeSession.questionsJson (grammar)",
+   "question": {
+    "id": "q5",
+    "questionType": "dialogue_completion",
+    "question": "Complétez le dialogue entre deux amis concernant un voyage.",
+    "options": [
+     "Tu avais déjà réservé ?",
+     "Tu as déjà réservé ?",
+     "Tu avais déjà réserver ?",
+     "Tu avais réserver ?"
+    ],
+    "correctIndex": 0,
+    "explanation": "L'action de réserver est antérieure à l'arrivée au voyage, donc on utilise le plus-que-parfait.",
+    "explanationEnglish": "Booking is an action prior to arriving at the trip, so we use the pluperfect."
+   }
+  }
+ ],
+ "activityExercises": [
+  {
+   "format": "interactive",
+   "title": "Bail, loyer et charges du logement",
+   "instructions": "Associez chaque mot à sa définition. Puis choisissez le terme qui convient dans des situations liées à un déménagement. Pour finir, remettez les mots dans l’ordre pour formuler une information sur le paiement du loyer.",
+   "questions": [
+    {
+     "practiceFormat": "matching",
+     "responseType": "matching",
+     "pairs": [
+      {
+       "left": "un bail",
+       "right": "Le contrat qui précise les conditions de location du logement."
+      },
+      {
+       "left": "un loyer",
+       "right": "La somme payée régulièrement pour pouvoir habiter le logement."
+      },
+      {
+       "left": "les charges",
+       "right": "Les frais supplémentaires liés au logement ou à l’immeuble."
+      }
+     ],
+     "id": "logement-match-1",
+     "question": "Associez chaque terme à sa définition.",
+     "questionEnglish": "Match each term with its definition.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le bail est le contrat de location. Le loyer est la somme payée pour occuper le logement. Les charges désignent des frais liés au logement ou à l’immeuble, qui peuvent s’ajouter au loyer.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-2",
+     "question": "Après une visite qui lui plaît, votre ami veut vérifier les conditions écrites de la location avant de signer. Quel document doit-il lire ?",
+     "questionEnglish": "After a viewing he likes, your friend wants to check the written rental conditions before signing. Which document should he read?",
+     "options": [
+      "Le loyer",
+      "Les charges",
+      "Le bail",
+      "Le dépôt de garantie"
+     ],
+     "correctIndex": 2,
+     "explanation": "Le bail est le contrat qui précise les conditions de location. Le loyer est une somme à payer, les charges sont des frais liés au logement et le dépôt de garantie est une somme versée au début de la location.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-3",
+     "question": "Chaque mois, vous versez au propriétaire une somme pour occuper l’appartement, distincte des frais de l’immeuble. De quelle somme s’agit-il ?",
+     "questionEnglish": "Each month, you pay the landlord a sum for living in the apartment, separate from the building expenses. What is this sum?",
+     "options": [
+      "Des charges",
+      "D’un dépôt de garantie",
+      "Du loyer",
+      "D’un bail"
+     ],
+     "correctIndex": 2,
+     "explanation": "Le loyer est la somme payée régulièrement pour occuper le logement. Les charges correspondent aux frais liés au logement ou à l’immeuble, le bail est le contrat et le dépôt de garantie est versé au début de la location.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-4",
+     "question": "Après votre emménagement, une somme s’ajoute au loyer sur le décompte. Le contrat précise qu’elle couvre l’entretien des parties communes. Comment appelle-t-on ces frais ?",
+     "questionEnglish": "After you move in, a sum is added to the rent on the statement. The contract says it covers maintenance of shared areas. What are these expenses called?",
+     "options": [
+      "Le loyer",
+      "Le dépôt de garantie",
+      "Le bail",
+      "Les charges"
+     ],
+     "correctIndex": 3,
+     "explanation": "Les frais d’entretien des parties communes peuvent faire partie des charges liées à l’immeuble. Le loyer est payé pour occuper le logement, le bail est le contrat et le dépôt de garantie est versé au début.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "sentence_builder",
+     "responseType": "tiles",
+     "tokens": [
+      "Le",
+      "mois.",
+      "loyer",
+      "chaque",
+      "se",
+      "paie"
+     ],
+     "expectedAnswer": "Le loyer se paie chaque mois.",
+     "id": "logement-builder-5",
+     "question": "Remettez les mots dans l’ordre pour formuler une information générale sur la fréquence de paiement du loyer.",
+     "questionEnglish": "Put the words in order to state how often rent is paid.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le loyer est payé régulièrement pour occuper le logement. Dans cette phrase, le sujet est suivi du verbe se paie, puis de l’indication de fréquence chaque mois.",
+     "explanationEnglish": ""
+    }
+   ],
+   "hints": [
+    "Demandez-vous si la situation parle d’un contrat, du paiement pour occuper le logement ou de frais liés à celui-ci. Cette aide est cachée pendant le rappel."
+   ]
+  },
+  {
+   "format": "reading",
+   "title": "Mise en pratique · Distinguer faits et opinions · Mobilité et environnement",
+   "instructions": "Lisez les deux textes ci-dessous concernant l'auto-partage dans une municipalité. Identifiez les informations objectives et les points de vue personnels, puis répondez aux questions.",
+   "passages": [
+    {
+     "title": "Texte A — Rapport d'activité annuel",
+     "text": "L'association 'Mobilité Verte' a installé 40 véhicules électriques en libre-service dans le centre-ville au cours du premier trimestre. Le taux d'occupation moyen des voitures est de 65 % sur les week-ends. Le coût d'abonnement est de 15 euros par mois. Selon les relevés techniques, les véhicules ont parcouru un total de 12 000 kilomètres en trois mois, ce qui a permis d'éviter l'émission de 2 tonnes de CO2 dans l'atmosphère."
+    },
+    {
+     "title": "Texte B — Témoignage d'un citoyen",
+     "text": "J'utilise ces voitures électriques depuis mars. Je trouve que la technologie est vraiment impressionnante et très intuitive. Cependant, je suis très déçu car le processus de réservation est souvent complexe et peu fiable. Par conséquent, je pense que le prix de 15 euros est trop onéreux pour un service qui ne fonctionne pas toujours parfaitement. Il est impératif que la ville simplifie l'application mobile pour améliorer l'expérience des usagers."
+    }
+   ],
+   "questions": [
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q1",
+     "question": "Quelle information du Texte A est un fait vérifiable ?",
+     "questionEnglish": "Which information from Text A is a verifiable fact?",
+     "options": [
+      "Le taux d'occupation est de 65 % le week-end.",
+      "Le service est extrêmement satisfaisant pour les citoyens.",
+      "Les voitures électriques sont plus agréables à conduire.",
+      "L'installation des voitures est une excellente décision politique."
+     ],
+     "correctIndex": 0,
+     "explanation": "Le taux d'occupation est une donnée chiffrée issue d'un rapport, donc vérifiable par les relevés techniques.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q2",
+     "question": "Quelle expression du Texte B révèle une opinion subjective ?",
+     "questionEnglish": "Which expression from Text B reveals a subjective opinion?",
+     "options": [
+      "J'utilise ces voitures électriques depuis mars.",
+      "Le prix est de 15 euros par mois.",
+      "La technologie est vraiment impressionnante.",
+      "Il y a 40 véhicules en centre-ville."
+     ],
+     "correctIndex": 2,
+     "explanation": "L'adjectif 'impressionnante' exprime un jugement de valeur propre à l'auteur du témoignage.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q3",
+     "question": "Quelle est la conséquence mentionnée dans le Texte B à cause de la complexité de l'application ?",
+     "questionEnglish": "What is the consequence mentioned in Text B due to the complexity of the app?",
+     "options": [
+      "La ville a décidé de baisser le prix de l'abonnement.",
+      "L'usager estime que le prix est trop onéreux pour le service rendu.",
+      "Les voitures ne fonctionnent plus du tout.",
+      "L'association a retiré les 40 véhicules du centre-ville."
+     ],
+     "correctIndex": 1,
+     "explanation": "L'usager lie directement le prix trop élevé à son mécontentement sur le fonctionnement du service dans son raisonnement.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "conséquence positive",
+     "id": "q4",
+     "question": "Complétez la phrase suivante pour résumer la cause de la réduction de CO2 dans le Texte A : Le nombre élevé de kilomètres parcourus a permis d'éviter l'émission de CO2, ce qui constitue une...",
+     "questionEnglish": "Complete the following sentence to summarize the cause of CO2 reduction in Text A: The high number of kilometers driven allowed to avoid CO2 emissions, which constitutes a...",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le texte présente la réduction des émissions de CO2 comme le résultat (conséquence) direct de l'utilisation des véhicules électriques.",
+     "explanationEnglish": ""
+    }
+   ],
+   "hints": [
+    "Un fait peut être vérifié, mesuré ou documenté.",
+    "Une opinion est marquée par des adjectifs appréciatifs (ex: 'impressionnante') ou des verbes de sentiment (ex: 'je trouve').",
+    "La cause et la conséquence sont souvent reliées par des connecteurs comme 'par conséquent', 'donc', ou 'ce qui a permis'."
+   ]
+  },
+  {
+   "format": "listening",
+   "listeningType": "details",
+   "sources": [
+    {
+     "title": "•\n        Direct\n\n\n\n  \n\n\n\n  \n\n\n\n\n  \n  Tempête Austen : près de 300 000 foyers privés d'électricité dans le quart nord-ouest de l'Hexagone",
+     "url": "https://www.franceinfo.fr/environnement/evenements-meteorologiques-extremes/tempetes/direct-tempete-austen-161-000-foyers-prives-d-electricite-dans-le-nord-ouest-de-la-france_8250151.html",
+     "publishedAt": "2026-10-23T07:26:02.000Z"
+    }
+   ],
+   "title": "Austen : coupures et vigilance en évolution",
+   "activityMission": "Écoutez ce bulletin sur la tempête Austen pour distinguer les bilans successifs et suivre la trajectoire prévue de la dépression.",
+   "instructions": "Écoutez le document une première fois sans transcription. Répondez ensuite aux questions à votre rythme, en remettant la trajectoire prévue dans l’ordre. Consultez la correction, puis réécoutez les passages difficiles.",
+   "dialoguePlan": {
+    "communicationMode": "in_person",
+    "listeningPerspective": "L’auditeur entend directement une seule voix, enregistrée dans un studio calme.",
+    "situation": "Une présentatrice expose les informations publiées le vendredi 23 octobre 2026 sur la tempête Austen : coupures d’électricité, niveaux de vigilance, trajectoire prévue et perturbations aériennes.",
+    "speakerGoals": [
+     {
+      "speakerId": "presentateur",
+      "personality": "Présentatrice posée, attentive à distinguer les bilans observés des prévisions.",
+      "baselineEmotion": "calm",
+      "intention": "Présenter les conséquences rapportées de la tempête et la trajectoire annoncée par Météo-France."
+     }
+    ],
+    "beats": [
+     {
+      "purpose": "Situer le bulletin et rapporter le chiffre du matin ainsi que le niveau de vigilance initial.",
+      "turnIndexes": [
+       0,
+       1
+      ]
+     },
+     {
+      "purpose": "Comparer les décomptes successifs de coupures d’électricité.",
+      "turnIndexes": [
+       2,
+       3
+      ]
+     },
+     {
+      "purpose": "Présenter les changements de vigilance et la trajectoire prévue de la dépression.",
+      "turnIndexes": [
+       4,
+       5
+      ]
+     },
+     {
+      "purpose": "Signaler les perturbations aériennes et la possibilité d’une extension de la vigilance.",
+      "turnIndexes": [
+       6,
+       7
+      ]
+     }
+    ]
+   },
+   "scene": {
+    "setting": "studio",
+    "description": "Un studio calme où une présentatrice enregistre un bulletin d’actualité."
+   },
+   "speakers": [
+    {
+     "id": "presentateur",
+     "name": "Nora",
+     "gender": "female",
+     "role": "Présentatrice d’un bulletin d’actualité",
+     "channel": "direct"
+    }
+   ],
+   "turns": [
+    {
+     "speakerId": "presentateur",
+     "text": "Nous sommes le vendredi 23 octobre 2026. La tempête Austen concerne le nord-ouest de la France. Voici les informations rapportées au fil de la journée.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "À sept heures du matin, Enedis signalait environ 121 000 foyers privés d’électricité. Vingt-trois départements étaient alors en vigilance orange pour le vent.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "Un décompte précédent d’Enedis faisait état de 161 000 foyers sans électricité. La Bretagne, les Pays de la Loire et la Normandie étaient les régions les plus touchées dans ce bilan.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "Dans un bilan actualisé, le nombre atteint au moins 288 600 clients privés d’électricité dans le nord-ouest. Les chiffres cités correspondent à des décomptes successifs.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "À la mi-journée, le Finistère, le Morbihan et la Loire-Atlantique passent de l’alerte orange à l’alerte jaune ; vingt départements restent en orange. Météo-France situe alors la dépression sur le Pas-de-Calais.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "Le trafic aérien est aussi perturbé à Paris-Charles de Gaulle, Paris-Orly et Nantes. La direction générale de l’aviation civile indique que des retards et des annulations sont à prévoir.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "presentateur",
+     "text": "Enfin, Météo-France prévient que d’autres départements pourraient passer en vigilance orange. Cette évolution reste donc possible, mais elle n’est pas annoncée comme certaine.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "narrate"
+    }
+   ],
+   "questions": [
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "regions_bilan",
+     "question": "Dans le décompte précédent, quelles régions sont citées comme les plus touchées ?",
+     "options": [
+      "La Bretagne, les Pays de la Loire et la Normandie.",
+      "La Bretagne, la Normandie et les Hauts-de-France.",
+      "Les Pays de la Loire, les Hauts-de-France et l’Île-de-France.",
+      "La Normandie, l’Île-de-France et les Pays de la Loire."
+     ],
+     "correctIndex": 0,
+     "explanation": "Le décompte précédent cite la Bretagne, les Pays de la Loire et la Normandie. Les autres choix remplacent une région par les Hauts-de-France ou l’Île-de-France, qui ne figurent pas dans cette liste.",
+     "explanationEnglish": "The previous tally names Brittany, Pays de la Loire, and Normandy. The other choices replace one of these with Hauts-de-France or Île-de-France, which are not in that list.",
+     "evidence": "Un décompte précédent d’Enedis faisait état de 161 000 foyers sans électricité. La Bretagne, les Pays de la Loire et la Normandie étaient les régions les plus touchées dans ce bilan.",
+     "evidenceTurnIndex": 2,
+     "purpose": "comprehension",
+     "listeningObjective": "details"
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "bilans_electricite",
+     "question": "Comment faut-il comprendre les chiffres de 161 000 et d’au moins 288 600 clients privés d’électricité ?",
+     "options": [
+      "Ce sont deux décomptes successifs, le bilan actualisé étant plus élevé.",
+      "Ce sont deux estimations concurrentes pour le même décompte.",
+      "Le premier chiffre concerne les foyers et le second les départements.",
+      "Le chiffre le plus élevé est une prévision, pas un bilan rapporté."
+     ],
+     "correctIndex": 0,
+     "explanation": "Le bulletin présente 161 000 comme un décompte précédent et au moins 288 600 comme un bilan actualisé. Il ne s’agit ni d’estimations concurrentes, ni d’un nombre de départements, ni d’une prévision.",
+     "explanationEnglish": "The bulletin presents 161,000 as an earlier tally and at least 288,600 as an updated one. They are not competing estimates, a department count, or a forecast.",
+     "evidence": "Dans un bilan actualisé, le nombre atteint au moins 288 600 clients privés d’électricité dans le nord-ouest. Les chiffres cités correspondent à des décomptes successifs.",
+     "evidenceTurnIndex": 3,
+     "purpose": "comprehension",
+     "listeningObjective": "details"
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "vigilance_departements",
+     "question": "Après le changement de niveau dans trois départements, combien restent en vigilance orange ?",
+     "options": [
+      "Vingt départements.",
+      "Vingt-trois départements.",
+      "Trois départements.",
+      "Dix-sept départements."
+     ],
+     "correctIndex": 0,
+     "explanation": "Le bulletin indique que vingt départements restent en orange après le passage de trois départements au jaune. Vingt-trois correspond au chiffre précédent ; trois désigne ceux qui changent de niveau, et dix-sept n’est pas indiqué.",
+     "explanationEnglish": "The bulletin says twenty departments remain on orange after three move to yellow. Twenty-three is the earlier figure; three is the number changing level, and seventeen is not given.",
+     "evidence": "À la mi-journée, le Finistère, le Morbihan et la Loire-Atlantique passent de l’alerte orange à l’alerte jaune ; vingt départements restent en orange. Météo-France situe alors la dépression sur le Pas-de-Calais.",
+     "evidenceTurnIndex": 4,
+     "purpose": "comprehension",
+     "listeningObjective": "details"
+    },
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "e1, e2, e3",
+     "id": "trajectoire_depression",
+     "question": "Remettez dans l’ordre les étapes de la trajectoire annoncée pour la dépression.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "À midi, la dépression est située sur le Pas-de-Calais. Le bulletin prévoit ensuite son passage vers le nord des Hauts-de-France, puis son déplacement vers le Benelux.",
+     "explanationEnglish": "At noon, the depression is located over Pas-de-Calais. The bulletin then forecasts its passage toward northern Hauts-de-France, followed by a move toward Benelux.",
+     "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+     "evidenceTurnIndex": 5,
+     "purpose": "comprehension",
+     "listeningObjective": "chronology",
+     "task": {
+      "kind": "chronology",
+      "items": [
+       {
+        "id": "e1",
+        "text": "À midi, la dépression est située sur le Pas-de-Calais.",
+        "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+        "evidenceTurnIndex": 5
+       },
+       {
+        "id": "e2",
+        "text": "La dépression doit passer vers le nord des Hauts-de-France.",
+        "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+        "evidenceTurnIndex": 5
+       },
+       {
+        "id": "e3",
+        "text": "La dépression doit se déplacer vers le Benelux.",
+        "evidence": "Le bulletin de midi prévoit ensuite son passage vers le nord des Hauts-de-France, avant un déplacement vers le Benelux. C’est une trajectoire annoncée, pas un déplacement déjà achevé.",
+        "evidenceTurnIndex": 5
+       }
+      ],
+      "correctOrder": [
+       "e1",
+       "e2",
+       "e3"
+      ]
+     }
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "trafic_aerien",
+     "question": "Que doivent prévoir les voyageurs concernés par les perturbations aériennes ?",
+     "options": [
+      "Des retards et des annulations possibles dans les aéroports cités.",
+      "La fermeture certaine des trois aéroports jusqu’au passage de la tempête.",
+      "Des retards uniquement à Nantes, sans annulation possible.",
+      "Des annulations uniquement à Paris-Orly, sans retard annoncé."
+     ],
+     "correctIndex": 0,
+     "explanation": "La direction générale de l’aviation civile prévoit des retards et des annulations dans les aéroports cités. Le bulletin ne signale ni leur fermeture, ni des perturbations limitées à un seul aéroport.",
+     "explanationEnglish": "The civil aviation authority expects delays and cancellations at the named airports. The bulletin does not report closures or disruption limited to just one airport.",
+     "evidence": "Le trafic aérien est aussi perturbé à Paris-Charles de Gaulle, Paris-Orly et Nantes. La direction générale de l’aviation civile indique que des retards et des annulations sont à prévoir.",
+     "evidenceTurnIndex": 6,
+     "purpose": "comprehension",
+     "listeningObjective": "details"
+    }
+   ],
+   "hints": [
+    "Repérez les marqueurs de temps comme « à sept heures », « à la mi-journée » et « ensuite ».",
+    "Distinguez les décomptes déjà rapportés des trajectoires annoncées."
+   ]
+  }
+ ],
+ "readingExamUnits": [
+  {
+   "id": "u2",
+   "type": "everyday",
+   "documents": [
+    {
+     "id": "u2-a",
+     "kind": "notice",
+     "title": "Horaires de la bibliothèque",
+     "body": "La bibliothèque municipale est ouverte du mardi au samedi de 10h à 18h. Fermée le dimanche et le lundi pour inventaire.",
+     "heading": "Service Public",
+     "rows": [
+      [
+       "Mardi-Samedi",
+       "10h-18h"
+      ],
+      [
+       "Dimanche-Lundi",
+       "Fermée"
+      ]
+     ]
+    }
+   ],
+   "charts": [],
+   "questions": [
+    {
+     "id": "u2q1",
+     "questionFrench": "Quand peut-on aller à la bibliothèque ?",
+     "options": {
+      "A": "Le lundi matin",
+      "B": "Le samedi après-midi",
+      "C": "Le dimanche soir",
+      "D": "Le lundi après-midi"
+     },
+     "correctOption": "B",
+     "sourceIds": [
+      "u2-a"
+     ],
+     "targetSkill": "detail",
+     "explanation": "La bibliothèque est ouverte le samedi jusqu'à 18h.",
+     "distractorNotes": {
+      "A": "Fermée le lundi.",
+      "B": "Correct.",
+      "C": "Fermée le dimanche.",
+      "D": "Fermée le lundi."
+     },
+     "evidence": {
+      "sourceId": "u2-a",
+      "quote": "ouverte du mardi au samedi de 10h à 18h",
+      "reasoning": "Le samedi est inclus dans les jours d'ouverture jusqu'à 18h."
+     }
+    }
+   ],
+   "difficultyLevel": "A1"
+  },
+  {
+   "id": "u11",
+   "type": "professional",
+   "documents": [
+    {
+     "id": "u11-a",
+     "kind": "email",
+     "title": "Changement de salle de réunion",
+     "body": "Bonjour à toute l'équipe, la réunion hebdomadaire de demain est déplacée dans la salle 'Azur' au rez-de-chaussée, car la salle habituelle est en travaux. Merci de noter ce changement important.",
+     "heading": "De : Administration - À : Personnel",
+     "rows": [
+      [
+       "Lieu habituel",
+       "3ème étage"
+      ],
+      [
+       "Nouveau lieu",
+       "Rez-de-chaussée"
+      ]
+     ]
+    }
+   ],
+   "charts": [],
+   "questions": [
+    {
+     "id": "u11q1",
+     "questionFrench": "Pourquoi la réunion change-t-elle de salle ?",
+     "options": {
+      "A": "La salle habituelle est trop petite.",
+      "B": "La salle Azur est plus moderne.",
+      "C": "Des travaux sont prévus dans la salle habituelle.",
+      "D": "Le personnel préfère le rez-de-chaussée."
+     },
+     "correctOption": "C",
+     "sourceIds": [
+      "u11-a"
+     ],
+     "targetSkill": "detail",
+     "explanation": "Le texte précise que le changement est dû aux travaux dans la salle habituelle.",
+     "distractorNotes": {
+      "A": "La taille de la salle n'est pas évoquée.",
+      "B": "La modernité n'est pas mentionnée.",
+      "C": "Correct, c'est la raison directe du déplacement.",
+      "D": "Aucune préférence n'est citée."
+     },
+     "evidence": {
+      "sourceId": "u11-a",
+      "quote": "la salle habituelle est en travaux",
+      "reasoning": "L'auteur justifie le changement par l'indisponibilité due aux travaux."
+     }
+    }
+   ],
+   "difficultyLevel": "A2"
+  },
+  {
+   "id": "u26",
+   "type": "press",
+   "documents": [
+    {
+     "id": "u26-a",
+     "kind": "article",
+     "title": "La revitalisation des centres-villes par la culture",
+     "body": "Face à la désertification commerciale, plusieurs municipalités ont fait le pari d'implanter des pôles culturels au cœur des anciens quartiers marchands. L'idée est de créer un flux constant de visiteurs en journée comme en soirée. Cependant, les commerçants locaux soulignent que si la fréquentation augmente, le chiffre d'affaires ne suit pas nécessairement, car le public culturel n'est pas toujours enclin à la consommation immédiate.",
+     "heading": "Urbanisme et culture",
+     "rows": []
+    }
+   ],
+   "charts": [],
+   "questions": [
+    {
+     "id": "u26q1",
+     "questionFrench": "Quel est le principal point de divergence entre les autorités et les commerçants ?",
+     "options": {
+      "A": "La localisation des nouveaux centres culturels.",
+      "B": "La durée des travaux de revitalisation.",
+      "C": "L'effet positif de la culture sur les revenus locaux.",
+      "D": "Le choix des disciplines artistiques privilégiées."
+     },
+     "correctOption": "C",
+     "sourceIds": [
+      "u26-a"
+     ],
+     "targetSkill": "detail",
+     "explanation": "Les autorités espèrent dynamiser l'économie via le flux, tandis que les commerçants constatent que le flux ne génère pas de profit.",
+     "distractorNotes": {
+      "A": "Non mentionné.",
+      "B": "Non mentionné.",
+      "C": "Correct. Il y a un désaccord sur la transformation du flux en ventes.",
+      "D": "Non mentionné."
+     },
+     "evidence": {
+      "sourceId": "u26-a",
+      "quote": "si la fréquentation augmente, le chiffre d'affaires ne suit pas nécessairement",
+      "reasoning": "La divergence porte sur la corrélation entre augmentation de visiteurs et augmentation des ventes."
+     }
+    }
+   ],
+   "difficultyLevel": "B2"
+  }
+ ],
+ "competencyUnits": [
+  {
+   "id": "u26",
+   "title": "Protection des espaces verts",
+   "instructions": "Écoutez le reportage et répondez à la question.",
+   "documents": [],
+   "turns": [
+    {
+     "speaker": "a",
+     "text": "La municipalité a voté hier le classement en zone protégée de la forêt ancienne du secteur nord, interdisant toute nouvelle construction immobilière sur ce site fragile."
+    }
+   ],
+   "spokenPrompt": "Quelle est la conséquence de cette décision municipale ?",
+   "visualOptions": [],
+   "questions": [
+    {
+     "id": "u26q1",
+     "prompt": "Quelle est la conséquence de cette décision municipale ?",
+     "options": [
+      "L'agrandissement de la route principale.",
+      "L'ouverture d'un nouveau sentier pédestre.",
+      "L'interdiction de construire sur le site.",
+      "La création d'un parking public."
+     ],
+     "answer": 2,
+     "evidence": "interdisant toute nouvelle construction immobilière sur ce site",
+     "explanation": "La décision entraîne une interdiction de bâtir pour protéger la forêt.",
+     "distractors": [
+      "L'option A est fausse car aucune mention de travaux routiers n'est faite.",
+      "L'option B est fausse car les sentiers ne sont pas le sujet du vote.",
+      "L'option C est correcte car elle reformule l'interdiction de construction.",
+      "L'option D est fausse car le parking n'est pas évoqué."
+     ],
+     "difficultyLevel": "B1",
+     "difficultyReason": "Syntaxe claire avec un lien de causalité explicite entre la décision et son effet."
+    }
+   ],
+   "opening": "Écoutez attentivement ce reportage sur la gestion urbaine.",
+   "facts": [
+    "Classement en zone protégée.",
+    "Interdiction de construction immobilière."
+   ],
+   "plan": {
+    "id": "u26",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   "audio": {
+    "url": "/api/exams/assets/326037c4-7c6f-4c8d-a18a-f89ca1ceb7ae.wav",
+    "duration": 15.713333333333335,
+    "segments": [
+     {
+      "text": "La municipalité a voté hier le classement en zone protégée de la forêt ancienne du secteur nord, interdisant toute nouvelle construction immobilière sur ce site fragile.",
+      "start": 0,
+      "end": 11.396416666666667
+     },
+     {
+      "text": "Quelle est la conséquence de cette décision municipale ?",
+      "start": 11.696416666666668,
+      "end": 15.413333333333334
+     }
+    ]
+   }
+  },
+  {
+   "id": "u25",
+   "title": "Innovation technologique en agriculture",
+   "instructions": "Écoutez le reportage et répondez à la question.",
+   "documents": [],
+   "turns": [
+    {
+     "speaker": "a",
+     "text": "La start-up québécoise Agri-Tech vient de lancer un système de surveillance par drones pour optimiser l'irrigation des champs, réduisant la consommation d'eau de 30 % cet été."
+    }
+   ],
+   "spokenPrompt": "Quel est l'objectif principal de ce nouveau système ?",
+   "visualOptions": [],
+   "questions": [
+    {
+     "id": "u25q1",
+     "prompt": "Quel est l'objectif principal de ce nouveau système ?",
+     "options": [
+      "Réduire le temps de récolte.",
+      "Diminuer l'usage de l'eau.",
+      "Surveiller les animaux d'élevage.",
+      "Améliorer la vente des produits."
+     ],
+     "answer": 1,
+     "evidence": "réduisant la consommation d'eau de 30 %",
+     "explanation": "Le reportage mentionne explicitement la réduction de 30% de la consommation d'eau grâce aux drones.",
+     "distractors": [
+      "L'option A est incorrecte car la vitesse de récolte n'est pas mentionnée.",
+      "L'option B est la bonne réponse car elle correspond directement à la réduction de l'irrigation évoquée.",
+      "L'option C est incorrecte car il s'agit de surveillance des champs et non d'élevage.",
+      "L'option D est incorrecte car la commercialisation n'est pas l'objectif du système."
+     ],
+     "difficultyLevel": "A2",
+     "difficultyReason": "Le vocabulaire est courant et l'information est directe sans inférence complexe."
+    }
+   ],
+   "opening": "Voici un extrait concernant l'agriculture au Québec.",
+   "facts": [
+    "Utilisation de drones pour l'irrigation.",
+    "Réduction de 30% de la consommation d'eau."
+   ],
+   "plan": {
+    "id": "u25",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   "audio": {
+    "url": "/api/exams/assets/4f7b6d95-e3dc-426c-9bfe-0fd53aff2106.wav",
+    "duration": 16.000333333333334,
+    "segments": [
+     {
+      "text": "La start-up québécoise Agri-Tech vient de lancer un système de surveillance par drones pour optimiser l'irrigation des champs, réduisant la consommation d'eau de 30 % cet été.",
+      "start": 0,
+      "end": 11.732083333333334
+     },
+     {
+      "text": "Quel est l'objectif principal de ce nouveau système ?",
+      "start": 12.032083333333334,
+      "end": 15.700333333333335
+     }
+    ]
+   }
+  },
+  {
+   "id": "u1",
+   "title": "Identification de situation quotidienne",
+   "instructions": "Écoutez la proposition et choisissez l'image qui correspond à la situation décrite.",
+   "documents": [],
+   "turns": [
+    {
+     "speaker": "a",
+     "text": "Il est huit heures, je range mes livres dans mon sac pour aller à l'école."
+    }
+   ],
+   "spokenPrompt": "Quelle image correspond à la scène ?",
+   "visualOptions": [
+    {
+     "label": "Option 1",
+     "description": "Une personne avec un livre et un sac.",
+     "drawing": [
+      {
+       "icon": "person",
+       "x": 100,
+       "y": 100
+      },
+      {
+       "icon": "book",
+       "x": 120,
+       "y": 110
+      },
+      {
+       "icon": "bag",
+       "x": 140,
+       "y": 120
+      }
+     ]
+    },
+    {
+     "label": "Option 2",
+     "description": "Une maison avec une voiture devant.",
+     "drawing": [
+      {
+       "icon": "house",
+       "x": 50,
+       "y": 50
+      },
+      {
+       "icon": "car",
+       "x": 200,
+       "y": 120
+      }
+     ]
+    },
+    {
+     "label": "Option 3",
+     "description": "Un bus devant un arbre.",
+     "drawing": [
+      {
+       "icon": "bus",
+       "x": 50,
+       "y": 100
+      },
+      {
+       "icon": "tree",
+       "x": 200,
+       "y": 50
+      }
+     ]
+    },
+    {
+     "label": "Option 4",
+     "description": "Une horloge sur une table.",
+     "drawing": [
+      {
+       "icon": "clock",
+       "x": 150,
+       "y": 50
+      },
+      {
+       "icon": "table",
+       "x": 100,
+       "y": 100
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "id": "u1q1",
+     "prompt": "Quelle image illustre la phrase entendue ?",
+     "options": [
+      "L'étudiant qui prépare ses affaires.",
+      "La maison avec le véhicule.",
+      "Le transport en commun.",
+      "L'heure sur la table."
+     ],
+     "answer": 0,
+     "evidence": "je range mes livres dans mon sac",
+     "explanation": "La phrase indique explicitement l'action de ranger des livres dans un sac, ce qui correspond visuellement à la première option.",
+     "distractors": [
+      "La maison n'est pas mentionnée dans le script.",
+      "Le bus n'est pas mentionné dans le script.",
+      "L'horloge seule ne suffit pas à l'action de ranger.",
+      "L'action de ranger est l'élément clé absent des autres options."
+     ],
+     "difficultyLevel": "A1",
+     "difficultyReason": "The vocabulary is basic and functional (books, bag, school). The syntax is a simple present tense sentence. The distractor options are clearly unrelated to the auditory stimulus."
+    }
+   ],
+   "opening": "",
+   "facts": [],
+   "plan": {
+    "id": "u1",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   "audio": {
+    "url": "/api/exams/assets/11cb3294-df54-4c2e-9960-61a41556e05e.wav",
+    "duration": 7.683945578231293,
+    "segments": [
+     {
+      "text": "Il est huit heures, je range mes livres dans mon sac pour aller à l'école.",
+      "start": 0,
+      "end": 7.383945578231293
+     }
+    ]
+   },
+   "visualUrls": [
+    "/api/exams/assets/4cc9eaec-d5dd-420f-ac72-e23a9d94647d.svg"
+   ]
+  },
+  {
+   "id": "u10",
+   "title": "Réaction spontanée : Invitation",
+   "instructions": "Écoutez la situation et choisissez la réponse la plus naturelle.",
+   "documents": [],
+   "turns": [
+    {
+     "speaker": "a",
+     "text": "Salut Marc, ça te dirait de venir faire une randonnée en forêt samedi matin avec nous ?"
+    }
+   ],
+   "spokenPrompt": "Quelle est la meilleure réponse ?",
+   "visualOptions": [],
+   "questions": [
+    {
+     "id": "u10q1",
+     "prompt": "Que répondez-vous à Marc ?",
+     "options": [
+      "C'est une excellente idée, je serai là !",
+      "Je préfère le thé au café le matin.",
+      "La forêt est souvent verte en été.",
+      "Merci, mais je travaille le samedi soir."
+     ],
+     "answer": 0,
+     "evidence": "ça te dirait de venir faire une randonnée en forêt samedi matin avec nous ?",
+     "explanation": "La réponse accepte l'invitation en répondant positivement à la proposition de randonnée.",
+     "distractors": [
+      "La bonne réponse : c'est une acceptation directe de la proposition de randonnée.",
+      "L'option B est hors sujet car elle parle de boissons au lieu de l'activité.",
+      "L'option C est une simple observation sans rapport avec l'invitation.",
+      "L'option D est illogique car l'activité est le matin et le refus porte sur le soir."
+     ],
+     "difficultyLevel": "A2",
+     "difficultyReason": "The task tests social pragmatic competence and basic vocabulary related to scheduling, which is standard for A2 level."
+    }
+   ],
+   "opening": "Écoutez le dialogue.",
+   "facts": [
+    "L'interlocuteur propose une randonnée.",
+    "Le moment prévu est le samedi matin."
+   ],
+   "plan": {
+    "id": "u10",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A2"
+   },
+   "audio": {
+    "url": "/api/exams/assets/061a677f-eb76-4596-99f6-fecd30feebe1.wav",
+    "duration": 22.538500000000006,
+    "segments": [
+     {
+      "text": "Salut Marc, ça te dirait de venir faire une randonnée en forêt samedi matin avec nous ?",
+      "start": 0,
+      "end": 5.7316666666666665
+     },
+     {
+      "text": "Quelle est la meilleure réponse ?",
+      "start": 6.031666666666666,
+      "end": 8.213083333333334
+     },
+     {
+      "text": "A. C'est une excellente idée, je serai là !",
+      "start": 8.513083333333334,
+      "end": 11.462791666666668
+     },
+     {
+      "text": "B. Je préfère le thé au café le matin.",
+      "start": 11.762791666666669,
+      "end": 15.021875000000001
+     },
+     {
+      "text": "C. La forêt est souvent verte en été.",
+      "start": 15.321875000000002,
+      "end": 18.606583333333337
+     },
+     {
+      "text": "D. Merci, mais je travaille le samedi soir.",
+      "start": 18.906583333333337,
+      "end": 22.238500000000005
+     }
+    ]
+   }
+  },
+  {
+   "id": "u1",
+   "title": "Tâche 1 : Message à un ami",
+   "instructions": "Vous venez de participer à un atelier de cuisine locale dans votre quartier. Écrivez un message à votre ami Thomas pour lui raconter cette expérience et l'inviter à participer au prochain atelier. (60 à 120 mots)",
+   "documents": [],
+   "turns": [],
+   "spokenPrompt": "",
+   "visualOptions": [],
+   "questions": [],
+   "opening": "",
+   "facts": [],
+   "plan": {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 60,
+    "max": 120,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  }
+ ],
+ "quizQuestionRows": [
+  {
+   "id": "cmuwz9zbf000hk6kczm23oeun",
+   "lessonId": "sample-city",
+   "questionFrench": "Quel est l’objectif prioritaire de la municipalité ?",
+   "questionEnglish": "",
+   "optionA": "Augmenter le prix du stationnement.",
+   "optionB": "Faciliter l’accès au centre-ville pour les habitants éloignés.",
+   "optionC": "Supprimer toutes les voitures le samedi.",
+   "optionD": "Offrir des trajets gratuits tous les jours.",
+   "correctOption": "B",
+   "targetSkill": "main_idea",
+   "cefrLevel": "B1",
+   "explanation": "The word « surtout » explicitly marks the priority.\n\n« elle veut surtout permettre aux habitants des quartiers éloignés de rejoindre le centre-ville »",
+   "distractorNotes": "{\"A\":\"Parking charges are never mentioned.\",\"B\":\"Cette option correspond à la preuve citée dans le texte.\",\"C\":\"Reduction of traffic is not a total ban.\",\"D\":\"The experiment is limited to Saturdays.\"}"
+  },
+  {
+   "id": "cmuwz9zbf000ik6kcmyatfzdw",
+   "lessonId": "sample-city",
+   "questionFrench": "Que prouve la hausse de 30 % ?",
+   "questionEnglish": "",
+   "optionA": "La circulation automobile a baissé de 30 %.",
+   "optionB": "Tous les nouveaux voyageurs conduisaient auparavant.",
+   "optionC": "Les autobus passent 30 % plus souvent.",
+   "optionD": "Le nombre de personnes utilisant les autobus a augmenté.",
+   "correctOption": "D",
+   "targetSkill": "detail",
+   "cefrLevel": "B1",
+   "explanation": "« Fréquentation » refers to usage, not service frequency or the number of cars.\n\n« la fréquentation a augmenté de 30 % »",
+   "distractorNotes": "{\"A\":\"The source gives no measured reduction in car traffic.\",\"B\":\"It explicitly says previous travel choices are unknown.\",\"C\":\"A lexical trap: fréquentation and fréquence are different.\",\"D\":\"Cette option correspond à la preuve citée dans le texte.\"}"
+  },
+  {
+   "id": "cmuwz9zbf000jk6kchk413ra2",
+   "lessonId": "sample-city",
+   "questionFrench": "Pourquoi les résultats doivent-ils être interprétés avec prudence ?",
+   "questionEnglish": "",
+   "optionA": "L’origine des nouveaux voyageurs reste inconnue.",
+   "optionB": "La ville n’a compté aucun voyageur.",
+   "optionC": "Tous les commerçants sont opposés à l’expérience.",
+   "optionD": "La chercheuse refuse de donner son avis.",
+   "correctOption": "A",
+   "targetSkill": "inference",
+   "cefrLevel": "B2",
+   "explanation": "More bus passengers do not by themselves demonstrate that motorists changed their habits.\n\n« sans que l’on sache encore combien de voyageurs ont réellement abandonné leur voiture »",
+   "distractorNotes": "{\"A\":\"Cette option correspond à la preuve citée dans le texte.\",\"B\":\"There is a preliminary assessment with a numerical increase.\",\"C\":\"Some shopkeepers report positive effects.\",\"D\":\"Her position is explicitly stated in the last sentence.\"}"
+  },
+  {
+   "id": "cmuwz9zbf000kk6kc0gku6w0f",
+   "lessonId": "sample-city",
+   "questionFrench": "L’augmentation de la fréquence des autobus est…",
+   "questionEnglish": "",
+   "optionA": "déjà mise en place.",
+   "optionB": "impossible selon la chercheuse.",
+   "optionC": "envisagée sous réserve de financement.",
+   "optionD": "exigée uniquement par les commerçants.",
+   "correctOption": "C",
+   "targetSkill": "detail",
+   "cefrLevel": "B2",
+   "explanation": "« Envisage » expresses a proposal and « à condition que » introduces the financial condition.\n\n« à condition que le budget le permette »",
+   "distractorNotes": "{\"A\":\"A planned measure is not an implemented measure.\",\"B\":\"The researcher does not call it impossible.\",\"C\":\"Cette option correspond à la preuve citée dans le texte.\",\"D\":\"Passengers, not only shopkeepers, raise the frequency issue.\"}"
+  },
+  {
+   "id": "cmuwz9zbf000lk6kcsy04zasl",
+   "lessonId": "sample-city",
+   "questionFrench": "Quelle position Léa Martin défend-elle ?",
+   "questionEnglish": "",
+   "optionA": "La gratuité entraîne nécessairement un changement durable.",
+   "optionB": "La qualité du service compte autant que son prix pour changer les habitudes.",
+   "optionC": "Il faut abandonner immédiatement les transports collectifs.",
+   "optionD": "Seuls les quartiers centraux devraient bénéficier des autobus.",
+   "correctOption": "B",
+   "targetSkill": "tone_opinion",
+   "cefrLevel": "B2",
+   "explanation": "She rejects the idea that free fares alone are sufficient and stresses reliability.\n\n« la gratuité ne suffit pas : un service fiable est indispensable »",
+   "distractorNotes": "{\"A\":\"« Ne suffit pas » directly contradicts this absolute claim.\",\"B\":\"Cette option correspond à la preuve citée dans le texte.\",\"C\":\"She advocates a reliable service, not abandoning it.\",\"D\":\"She makes no claim that access should be limited by neighbourhood.\"}"
+  }
+ ]
+}

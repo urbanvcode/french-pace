@@ -502,7 +502,7 @@ html[data-theme="dark"] .vocabulary-review-link > span {
   --v-blue: var(--vocab-accent);
   --v-rose: var(--vocab-accent);
   --v-amber: var(--skill-writing);
-  --v-aqua: var(--skill-reading);
+  --v-aqua: var(--muted);
   --soft-strong: color-mix(in srgb, var(--vocab-accent) 10%, var(--paper));
 }
 html[data-theme="dark"] .vocabulary-workspace {
@@ -511,7 +511,7 @@ html[data-theme="dark"] .vocabulary-workspace {
   --v-blue: var(--green);
   --v-rose: var(--green);
   --v-amber: color-mix(in srgb, var(--skill-writing) 70%, #fff);
-  --v-aqua: color-mix(in srgb, var(--skill-reading) 65%, #fff);
+  --v-aqua: color-mix(in srgb, var(--muted) 65%, #fff);
   --soft-strong: color-mix(in srgb, var(--vocab-accent) 18%, var(--paper));
 }
 .vocabulary-destination-icon {
@@ -536,7 +536,7 @@ html[data-theme="dark"] .vocabulary-workspace {
 }
 [data-destination="essentials"] .vocabulary-destination-icon {
   color: var(--v-aqua);
-  background: color-mix(in srgb, var(--skill-reading) 14%, var(--paper));
+  background: color-mix(in srgb, var(--muted) 14%, var(--paper));
 }
 .vocabulary-review-link > span {
   color: var(--green);
@@ -589,7 +589,7 @@ html[data-theme="dark"]
   [data-destination="essentials"]
   .vocabulary-destination-icon {
   color: var(--v-aqua);
-  background: color-mix(in srgb, var(--skill-reading) 18%, var(--paper));
+  background: color-mix(in srgb, var(--muted) 18%, var(--paper));
 }
 html[data-theme="dark"] .vocabulary-workspace .vocabulary-review-link > span {
   background: color-mix(in srgb, var(--vocab-accent) 20%, var(--paper));

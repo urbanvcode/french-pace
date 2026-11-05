@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: clamp(12px, 3vw, 40px);
-  background: rgb(21 30 28 / 56%);
+  background: rgba(28, 28, 28, 56%);
   backdrop-filter: blur(5px);
 }
 
@@ -19,7 +19,7 @@
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--paper);
-  box-shadow: 0 28px 90px rgb(10 20 17 / 30%);
+  box-shadow: 0 28px 90px rgba(18, 18, 18, 30%);
 }
 
 .header {

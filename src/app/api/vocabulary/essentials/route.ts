@@ -117,7 +117,7 @@ async function queuedPOST(request: Request) {
       const generated = schema.parse(
         parseJson(
           input.response ??
-            (await generate(input.provider, prompt, { task: "study-content" })),
+            (await generate(input.provider, prompt, { feature: "vocabulary-essentials", task: "study-content" })),
         ),
       );
       const normalizedTerms = terms.map((term) =>

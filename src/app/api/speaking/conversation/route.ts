@@ -123,15 +123,12 @@ async function queuedPOST(req: Request) {
       })
       .parse(await jsonBody(req));
 
-    // Resolve active provider (auto-fallback if manual or cli bridges that aren't authenticated)
-    let activeProvider: Provider = body.provider;
-    if (
-      activeProvider === "manual" ||
-      activeProvider === "gemini-cli" ||
-      activeProvider === "codex-cli"
-    ) {
-      activeProvider = "gemini";
-    }
+    // The learner's chosen connection is used as is. No other provider stands in for it.
+    const activeProvider: Provider = body.provider;
+    if (activeProvider === "manual")
+      throw new Error(
+        "Choisissez une connexion IA dans IA et réglages pour la conversation libre.",
+      );
 
     // Calculate basic WPM
     const words = body.userMessage.trim().split(/\s+/).filter(Boolean);
@@ -262,42 +259,13 @@ Fournis UNIQUEMENT un objet JSON valide avec cette structure :
   ]
 }`;
 
-    let parsed;
-    // Primary generation attempt
-    try {
-      const raw = await generate(activeProvider, prompt, { json: true });
-      parsed = conversationTurnSchema.parse(parseJson(raw));
-    } catch (primaryErr) {
-      console.warn(
-        `[Speaking Conversation] Provider ${activeProvider} failed:`,
-        primaryErr,
-      );
-
-      // Attempt Gemini API fallback if primary was different
-      if (activeProvider !== "gemini") {
-        try {
-          const raw = await generate("gemini", prompt, { json: true });
-          parsed = conversationTurnSchema.parse(parseJson(raw));
-        } catch (geminiFallbackErr) {
-          console.warn(
-            "[Speaking Conversation] Gemini fallback also failed:",
-            geminiFallbackErr,
-          );
-        }
-      }
-    }
-
-    // Smart contextual heuristic fallback if AI calls failed (never give a static repeated answer!)
-    if (!parsed) {
-      parsed = buildSmartContextualReply(
-        body.userMessage,
-        body.personaName,
-        body.personaGender,
-        body.targetLevel,
-        body.messages,
-        body.taskMode,
-      );
-    }
+    // When the call or its parsing fails, the learner sees the error. A made-up reply or
+    // score would be saved and shown as if the assistant had said it.
+    const raw = await generate(activeProvider, prompt, {
+      feature: "speaking-conversation",
+      json: true,
+    });
+    const parsed = conversationTurnSchema.parse(parseJson(raw));
 
     // Free conversation is private practice by default. Only count a turn when
     // the learner explicitly opts in to adding it to their speaking activity.
@@ -344,207 +312,6 @@ Fournis UNIQUEMENT un objet JSON valide avec cette structure :
     console.error("[Speaking Conversation Error]", error);
     return failure(error);
   }
-}
-
-/**
- * Heuristic conversational generator used when network/APIs are completely unreachable.
- * Dynamically parses user intent, extracts identity markers (name, country, goals),
- * and creates varied, encouraging French responses so the assistant never repeats canned lines.
- */
-function buildSmartContextualReply(
-  userMessage: string,
-  personaName: string,
-  gender: "female" | "male",
-  targetLevel: string,
-  history: Array<{ role: string; content: string }>,
-  taskMode: TaskMode,
-) {
-  const lower = userMessage.toLowerCase();
-
-  // 1. Extract user name if stated
-  const nameMatch = userMessage.match(
-    /(?:je m'appelle|moi c'est|mon nom est|je suis)\s+([A-ZÀ-ÖØ-ö][a-zà-öø-ÿ]+)/i,
-  );
-  let userName = nameMatch ? nameMatch[1] : "";
-  // Check previous user messages if not in current
-  if (!userName) {
-    for (const h of history) {
-      if (h.role === "user") {
-        const prevMatch = h.content.match(
-          /(?:je m'appelle|moi c'est|mon nom est)\s+([A-ZÀ-ÖØ-ö][a-zà-öø-ÿ]+)/i,
-        );
-        if (prevMatch) {
-          userName = prevMatch[1];
-          break;
-        }
-      }
-    }
-  }
-
-  // 2. Identify key thematic intents
-  const mentionsCanada =
-    /canada|québec|quebec|montréal|montreal|ontario|immigration|immigrer/i.test(
-      lower,
-    );
-  const mentionsIndia = /inde|indien|indienne/i.test(lower);
-  const mentionsLearning =
-    /apprends|apprendre|étudie|étudier|français|longue|langue/i.test(lower);
-  const mentionsWork =
-    /travail|boulot|poste|métier|entreprise|carrière|collègue/i.test(lower);
-  const mentionsFood = /manger|cuisine|plat|café|restaurant|recette/i.test(
-    lower,
-  );
-  const isGreeting = /bonjour|salut|coucou|bonsoir/i.test(lower);
-
-  // 3. Connectors & Fillers detection
-  const connectorsFound: string[] = [];
-  if (/(?:parce que|passe que|car|puisque)/i.test(lower))
-    connectorsFound.push("parce que");
-  if (/(?:donc|alors)/i.test(lower)) connectorsFound.push("donc");
-  if (/(?:mais|pourtant|cependant)/i.test(lower)) connectorsFound.push("mais");
-  if (/(?:aussi|également|en plus)/i.test(lower)) connectorsFound.push("aussi");
-
-  const fillerWordsFound: string[] = [];
-  if (/(?:euh|bah|ben)/i.test(lower)) fillerWordsFound.push("euh");
-  if (/(?:du coup|en fait|genre|voilà)/i.test(lower))
-    fillerWordsFound.push("en fait");
-
-  let reply = "";
-  let translation = "";
-  let tip = "";
-  let suggestedReplies: string[] = [];
-
-  if (mentionsCanada) {
-    const intro = userName
-      ? `C'est fantastique, ${userName} ! `
-      : "C'est un magnifique projet ! ";
-    reply = `${intro}S'installer ou vivre au Canada est une opportunité formidable. As-tu déjà une province en tête, comme le Québec, l'Ontario, ou une ville comme Montréal ?`;
-    translation =
-      "That's a wonderful project! Moving to Canada is a great adventure. Do you have a specific province or city in mind?";
-    tip =
-      "À l'oral, utilise la tournure fluide : « J'ai pour projet de m'installer au Canada d'ici un an. »";
-    suggestedReplies = [
-      "J'aimerais beaucoup aller à Montréal pour vivre dans un milieu bilingue et stimulant.",
-      "Le Québec m'attire particulièrement pour la culture francophone et les opportunités professionnelles.",
-      "J'explore encore les différentes provinces, mais je recherche une ville dynamique et accueillante.",
-    ];
-  } else if (mentionsIndia && isGreeting) {
-    const greeting = userName ? `Enchantée ${userName} ! ` : "Enchantée ! ";
-    reply = `${greeting}C'est un grand plaisir de discuter avec toi ! Tu habites en Inde ou dans un autre pays en ce moment ?`;
-    translation =
-      "Delighted to meet you! It's a real pleasure chatting with you. Do you live in India or another country right now?";
-    tip =
-      "Pour te présenter avec aisance : « Je m'appelle..., je viens d'Inde et je pratique le français tous les jours. »";
-    suggestedReplies = [
-      "J'habite actuellement en Inde, mais je prépare activement un départ à l'étranger.",
-      "Je viens d'Inde et j'adore découvrir de nouvelles cultures et langues comme le français.",
-      "Je vis en Inde et je pratique le français pour mes futures démarches d'immigration.",
-    ];
-  } else if (mentionsLearning) {
-    reply = `Bravo pour ta motivation à pratiquer le français ! Qu'est-ce qui te plaît le plus dans cette langue, ou que trouves-tu le plus difficile à l'oral ?`;
-    translation =
-      "Kudos for your dedication to learning French! What do you enjoy most or find most challenging when speaking?";
-    tip =
-      "Emploie le connecteur « d'autant plus que » pour expliquer tes raisons de manière élégante.";
-    suggestedReplies = [
-      "Ce qui me plaît le plus, c'est la sonorité et la richesse du vocabulaire français.",
-      "À l'oral, j'ai parfois du mal à trouver le bon mot rapidement sans trop hésiter.",
-      "J'apprends le français surtout pour me sentir à l'aise au quotidien et au travail.",
-    ];
-  } else if (mentionsWork) {
-    reply = `Le monde professionnel francophone a ses propres codes ! Parle-moi un peu de ton domaine : dans quel secteur aimerais-tu travailler ?`;
-    translation =
-      "The Francophone work environment is very dynamic! What field or industry are you working or looking to work in?";
-    tip =
-      "Utilise l'expression orale : « Je travaille dans le domaine de... » pour être percutant(e).";
-    suggestedReplies = [
-      "Je travaille dans les nouvelles technologies et j'aimerais continuer dans cette voie.",
-      "Je suis dans l'ingénierie et la gestion de projet, ce qui demande une bonne communication.",
-      "J'aimerais me réorienter ou trouver un poste qui me permette d'évoluer à l'international.",
-    ];
-  } else if (mentionsFood) {
-    reply = `Miam, la gastronomie est toujours un sujet passionnant ! As-tu déjà goûté à des spécialités françaises ou aimes-tu cuisiner des plats de chez toi ?`;
-    translation =
-      "Gastronomy is such a great topic! Have you tasted French dishes or do you enjoy cooking your local specialties?";
-    tip =
-      "Pour exprimer tes goûts : « J'ai un vrai faible pour la cuisine... »";
-    suggestedReplies = [
-      "J'adore la gastronomie française, surtout les pâtisseries et les fromages !",
-      "Chez moi, la cuisine est très épicée et pleine de saveurs variées.",
-      "J'aime beaucoup cuisiner et faire découvrir les spécialités de mon pays d'origine.",
-    ];
-  } else {
-    // Dynamic open-ended engagement
-    const greetings = [
-      "C'est passionnant ce que tu dis !",
-      "Je vois tout à fait ce que tu veux dire.",
-      "Ah oui, vraiment ?",
-    ];
-    const chosenIntro = greetings[Math.floor(Math.random() * greetings.length)];
-    reply = `${chosenIntro} Peux-tu m'en dire un peu plus ou me donner un exemple concret de ce que tu as vécu ?`;
-    translation =
-      "I understand what you mean. Can you tell me a little more or share a concrete example?";
-    tip =
-      "Pense à relier tes idées avec « Par exemple... » ou « D'ailleurs... » pour donner du relief à ton propos.";
-    suggestedReplies = [
-      "Par exemple, la semaine dernière, j'ai vécu une situation assez similaire...",
-      "Pour être honnête, c'est une question que je me pose souvent ces derniers temps.",
-      "D'ailleurs, cela me fait penser à une expérience que j'ai eue récemment.",
-    ];
-  }
-
-  const fluencyScore = Math.min(
-    90,
-    Math.max(
-      55,
-      60 +
-        (userName ? 10 : 0) +
-        connectorsFound.length * 5 -
-        fillerWordsFound.length * 4,
-    ),
-  );
-
-  const betterWay = isGreeting
-    ? userName
-      ? `Bonjour ${personaName}, je m'appelle ${userName} et je suis ravi d'échanger avec toi aujourd'hui.`
-      : `Bonjour ${personaName}, je suis ravi de discuter avec toi.`
-    : mentionsCanada
-      ? "J'ai pour projet de m'installer au Canada d'ici quelques mois et je prépare activement mes démarches."
-      : userMessage.charAt(0).toUpperCase() +
-        userMessage.slice(1) +
-        (userMessage.endsWith(".") ? "" : ".");
-
-  const explanation = isGreeting
-    ? "Formule de salutation chaleureuse et complète pour engager la conversation."
-    : mentionsCanada
-      ? "Tournure fluide et idiomatique avec « avoir pour projet de »."
-      : "Structure claire et spontanée.";
-
-  return {
-    reply,
-    replyEnglishTranslation: translation,
-    fillerWordsFound,
-    connectorsFound,
-    fluencyScore,
-    conversationalTip: tip,
-    userCorrection: {
-      original: userMessage,
-      betterWay,
-      explanation,
-    },
-    suggestedReplies,
-    suggestedReplyTags: fallbackReplyTags(taskMode),
-    suggestedReplyTranslations: [
-      "Here is a direct response.",
-      "Here is a nuanced experience.",
-      "Here is an alternative angle.",
-    ],
-    continuationTopics: [
-      "Partager un exemple personnel lié à votre quotidien",
-      `Demander à ${personaName} son avis ou son expérience sur ce sujet`,
-      "Aborder les perspectives d'avenir ou vos projets",
-    ],
-  };
 }
 
 export const POST = withAIQueue("Expression orale", queuedPOST);

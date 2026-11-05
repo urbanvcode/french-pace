@@ -1613,7 +1613,7 @@ export default function FormattedText({
               <div className="tutor-quiz-footer-actions">
                 {isSubmitted ? (
                   <div className="tutor-quiz-submitted-badge">
-                    <CheckCircle2 size={14} color="#059669" />
+                    <CheckCircle2 size={14} color="#747474" />
                     <span>
                       Réponses envoyées au Tuteur IA. Analyse et correction en
                       cours...

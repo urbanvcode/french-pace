@@ -45,7 +45,7 @@ async function queuedPOST(
     const generated = grammarExamplesSchema.parse(
       parseJson(
         body.response ??
-          (await generate(body.provider, prompt, { task: "simple-examples" })),
+          (await generate(body.provider, prompt, { feature: "grammar-examples", task: "simple-examples" })),
       ),
     );
     const updated = { ...parsed.data, examples: generated.examples };

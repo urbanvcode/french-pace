@@ -530,9 +530,9 @@ export default function NewsAudioStudio({
         ? "Voir la génération du journal"
         : selectedVersion?.audio
           ? recordingPlaying
-            ? "Mettre en pause l’enregistrement ElevenLabs"
-            : "Écouter l’enregistrement ElevenLabs"
-          : "Configurer l’audio ElevenLabs";
+            ? "Mettre en pause l’enregistrement en voix premium"
+            : "Écouter l’enregistrement en voix premium"
+          : "Configurer la voix premium";
   const playbackActive =
     engine === "app" ? playing && !paused : recordingPlaying;
   return (
@@ -549,7 +549,7 @@ export default function NewsAudioStudio({
         <ControlButton
           ref={elevenTrigger}
           variant="icon"
-          tooltip="ElevenLabs"
+          tooltip="Voix premium"
           aria-pressed={engine === "elevenlabs"}
           aria-expanded={panelPresent && !panelClosing}
           aria-controls={panelPresent ? panelId : undefined}
@@ -686,13 +686,13 @@ export default function NewsAudioStudio({
             id={panelId}
             tabIndex={-1}
             className={s.panel}
-            aria-label="Audio ElevenLabs du journal"
+            aria-label="Voix premium du journal"
             data-closing={panelClosing || undefined}
           >
             <header className={s.panelHeading}>
               <div>
                 <span className={s.eyebrow}>
-                  <AudioLines size={12} /> ElevenLabs · Français
+                  <AudioLines size={12} /> Voix premium · Français
                 </span>
                 <h2>La voix du journal</h2>
               </div>
@@ -707,7 +707,7 @@ export default function NewsAudioStudio({
             <div className={s.eleven}>
               <div className={s.connection}>
                 <div>
-                  <span className={s.eyebrow}>ElevenLabs · Journal radio</span>
+                  <span className={s.eyebrow}>Voix premium · Journal radio</span>
                   <p>
                     {accountLoading ? (
                       "Vérification des voix et des crédits…"
@@ -718,7 +718,7 @@ export default function NewsAudioStudio({
                         crédits disponibles
                       </>
                     ) : (
-                      "Votre connexion ElevenLabs habituelle"
+                      "Votre compte de voix premium habituel"
                     )}
                   </p>
                 </div>
@@ -737,7 +737,7 @@ export default function NewsAudioStudio({
               {account && !account.configured ? (
                 <div className={s.connect}>
                   <p>
-                    Connectez ElevenLabs dans les réglages audio pour retrouver
+                    Connectez votre compte de voix premium dans les réglages audio pour retrouver
                     vos voix et votre solde ici.
                   </p>
                   <Link href="/settings?tab=audio">
@@ -807,7 +807,7 @@ export default function NewsAudioStudio({
                     {!voices.length && (
                       <p className={s.help}>
                         Aucune voix française disponible. Ajoutez une voix
-                        française à votre compte ElevenLabs, puis actualisez.
+                        française à votre compte de voix premium, puis actualisez.
                       </p>
                     )}
                     <div className={s.scriptHeading}>

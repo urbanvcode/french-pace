@@ -15,7 +15,7 @@
   flex-direction: column;
 }
 .dialog::backdrop {
-  background: #17342d70;
+  background: #2d2d2d70;
   backdrop-filter: blur(7px);
 }
 .shell {
@@ -23,8 +23,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  background:
-    radial-gradient(ellipse at top left, #edf6ef, transparent 48%), white;
+  background: #f4f4f4;
 }
 .top {
   display: flex;
@@ -32,7 +31,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 17px 25px;
-  border-bottom: 1px solid #e3ece6;
+  border-bottom: 1px solid #eaeaea;
 }
 .top > span {
   display: flex;
@@ -61,7 +60,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 26px 30px;
-  scrollbar-color: #b9cfc1 transparent;
+  scrollbar-color: #c9c9c9 transparent;
   scrollbar-width: thin;
 }
 .body::-webkit-scrollbar {
@@ -73,11 +72,11 @@
 .body::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 8px;
-  background: #b9cfc1;
+  background: #c9c9c9;
   background-clip: padding-box;
 }
 .body::-webkit-scrollbar-thumb:hover {
-  background: #8eae9a;
+  background: #a6a6a6;
   background-clip: padding-box;
 }
 .body::-webkit-scrollbar-button {
@@ -174,7 +173,7 @@
   gap: 13px;
   margin-top: 12px;
   padding: 14px 0;
-  border-bottom: 1px solid #e7ece8;
+  border-bottom: 1px solid #ebebeb;
 }
 .examples article > span {
   color:var(--green);
@@ -248,7 +247,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 18px 30px;
-  border-top: 1px solid #e0e9e2;
+  border-top: 1px solid #e7e7e7;
   background: var(--soft);
 }
 .footer > span {
@@ -284,7 +283,7 @@
   position: absolute;
   inset: -6px;
   border: 2px solid var(--green);
-  border-top-color: #4c8c6e;
+  border-top-color: #7c7c7c;
   border-radius: 50%;
   animation: turn 1.4s linear infinite;
 }
@@ -293,7 +292,7 @@
   width: 80%;
   margin: 24px auto 0;
   border-radius: 10px;
-  background: linear-gradient(90deg, #eef3ef, #dce9e0, #eef3ef);
+  background: #f2f2f2;
   background-size: 200% 100%;
   animation: shimmer 1.6s ease infinite;
 }
@@ -309,7 +308,7 @@
   animation: turn 1s linear infinite;
 }
 .dialog button:focus-visible {
-  outline: 3px solid #8dbba2;
+  outline: 3px solid #afafaf;
   outline-offset: 3px;
 }
 @keyframes turn {
@@ -358,14 +357,14 @@
   background: var(--paper);
 }
 :global(html[data-theme="dark"]) .body {
-  scrollbar-color: #61776a transparent;
+  scrollbar-color: #717171 transparent;
 }
 :global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb {
-  background: #61776a;
+  background: #717171;
   background-clip: padding-box;
 }
 :global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb:hover {
-  background: #829b8b;
+  background: #959595;
   background-clip: padding-box;
 }
 :global(html[data-theme="dark"]) .top {

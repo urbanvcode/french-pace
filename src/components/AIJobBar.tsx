@@ -7,6 +7,7 @@ import type { WordAddJob } from "@/lib/server/word-add-queue";
 import type { AIQueueJob } from "@/lib/ai/request-queue";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { JobView } from "@/lib/generation/api/client";
 
 type Snapshot = {
   jobs: AIQueueJob[];
@@ -22,11 +23,14 @@ export default function AIJobBar() {
   const [contextResult, setContextResult] = useState<WordContextResult | null>(
     null,
   );
+  // Staged generations (the job API). Only what the learner may see: no provider or model.
+  const [staged, setStaged] = useState<JobView[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const polling = useRef(false);
   const knownCompleted = useRef<Set<string> | null>(null);
+  const firstSnapshot = useRef(true);
   const apply = useCallback((next: Snapshot) => {
     window.dispatchEvent(
       new CustomEvent("frenchprep:ai-queue-status", { detail: next.jobs }),
@@ -45,13 +49,29 @@ export default function AIJobBar() {
     )
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
     knownCompleted.current = completed;
+    // After a reload the queue reopens by itself only when work is running or has failed;
+    // when idle it stays closed, and work added later stays in the quiet activity pill.
+    if (firstSnapshot.current) {
+      firstSnapshot.current = false;
+      const needsAttention = (status: string) =>
+        ["queued", "processing", "pausing", "failed"].includes(status);
+      if (
+        next.words.some((job) => needsAttention(job.status)) ||
+        next.jobs.some((job) => !job.owner && needsAttention(job.status))
+      )
+        setExpanded(true);
+    }
     setData(next);
   }, []);
   const refresh = useCallback(async () => {
     if (polling.current || document.hidden) return;
     polling.current = true;
     try {
-      const response = await fetch("/api/ai/queue", { cache: "no-store" });
+      const [response, generation] = await Promise.all([
+        fetch("/api/ai/queue", { cache: "no-store" }),
+        fetch("/api/generation/jobs", { cache: "no-store" }).catch(() => null),
+      ]);
+      if (generation?.ok) setStaged((await generation.json()).jobs ?? []);
       if (response.ok) apply(await response.json());
     } catch {
       /* retry on the next poll */
@@ -134,6 +154,24 @@ export default function AIJobBar() {
         .join(" · "),
     });
   }
+  for (const job of staged) {
+    const done = job.stages.filter((stage) => stage.status === "done").length;
+    const current = job.stages.find((stage) => stage.status === "running");
+    const count = `${done} sur ${job.stages.length}`;
+    items.push({
+      id: job.id,
+      target: "generation",
+      title: job.title,
+      status: job.status,
+      createdAt: job.updatedAt,
+      error: job.error?.message,
+      progress: current
+        ? `${current.label} · ${count}`
+        : job.status === "processing"
+          ? count
+          : undefined,
+    });
+  }
   const visible =
     items.length > 0 &&
     !(
@@ -205,7 +243,7 @@ export default function AIJobBar() {
           <div
             ref={panel}
             popover="manual"
-            className={`ai-job-bar ${queueStyles.dock}`}
+            className={`ai-job-bar material-frost ${queueStyles.dock}`}
           >
             <WordQueuePanel
               jobs={items}

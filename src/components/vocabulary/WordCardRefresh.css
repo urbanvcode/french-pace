@@ -269,7 +269,7 @@ html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n + 4) {
-  background: #dcece57a !important;
+  background: #e8e8e87a !important;
 }
 html
   body
@@ -302,12 +302,7 @@ html
   color: inherit !important;
 }
 html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
-  background: linear-gradient(
-    110deg,
-    #dcebf4b0,
-    #e6ebf5b0,
-    #e8f1edb0
-  ) !important;
+  background: #dedee4 !important;
   color: var(--ink) !important;
   border: 0 !important;
   border-radius: 5px !important;
@@ -320,7 +315,7 @@ html[data-theme="dark"]
   body
   :is(.word-card-modern, .word-tile-modern)
   mark.word-highlight {
-  background: linear-gradient(110deg, #3a5667, #414d60, #3c5653) !important;
+  background: #52525e !important;
 }
 html body .lexical-modal.word-card-modern {
   position: relative;
@@ -379,6 +374,9 @@ html body .word-card-modern .lexical-meta-line {
   align-items: center;
   margin: 0 !important;
   min-height: 36px;
+}
+html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head .lexical-meta-line {
+  background: transparent !important;
 }
 html body .word-card-modern .lexical-meta-line > .badge {
   background: var(--soft) !important;
@@ -1324,7 +1322,7 @@ html[data-theme="dark"]
   .word-tile.word-tile-modern
   .word-tile-example
   mark.word-highlight {
-  background: linear-gradient(110deg, #3a5667, #414d60, #3c5653) !important;
+  background: #52525e !important;
   color: var(--ink) !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1532,7 +1530,7 @@ html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #ffffff4d, #ffffff0d 48%),
+    linear-gradient(180deg, #eef0ff4d, #eef0ff0d 48%),
     color-mix(in srgb, var(--paper) 30%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.1);
   backdrop-filter: blur(22px) saturate(1.1);
@@ -1549,7 +1547,7 @@ html[data-theme="dark"] .word-card-aura-field {
 }
 html[data-theme="dark"] .word-card-aura-glass {
   background:
-    linear-gradient(180deg, #ffffff0d, #ffffff00 40%),
+    linear-gradient(180deg, #e6eaff0d, #e6eaff00 40%),
     color-mix(in srgb, var(--paper) 40%, transparent);
 }
 html[data-theme="dark"] body .lexical-modal.word-card-modern {

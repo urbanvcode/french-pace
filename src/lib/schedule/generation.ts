@@ -11,6 +11,7 @@ import type {
   GeneratedScheduleDay,
 } from "../ai/curriculum-generator";
 import { vocabularyDraftFor, vocabularyLaunchLink } from "./vocabulary-draft";
+import { enforceContract, formatContractFor, missionForPrompt } from "./format-contract";
 
 export type GenerationMeta = {
   version: 4;
@@ -99,12 +100,13 @@ export function batchPrompt(
         practiceFormat: a.practiceFormat,
         reviewSourceId: a.reviewSourceId,
         focusItems: a.focusItems,
+        formatContract: (({ format, accepts, forbids }) => ({ format, accepts, forbids }))(a.formatContract || formatContractFor(a)),
         task: a.lessonDraft?.task,
         scope: a.lessonDraft?.readingScope || a.lessonDraft?.listeningScope,
         ...(a.brief
           ? {
               dayRole: a.brief.dayRole,
-              mission: a.brief.mission,
+              mission: missionForPrompt(a).brief!.mission,
               operation: a.brief.operation,
               buildsOn: a.brief.sourceActivityIds,
             }
@@ -128,7 +130,7 @@ export function batchPrompt(
     )
     .slice(-100);
   return `You are a French learning architect. Supply distinct concrete French-only assignments for EVERY slot below, across at most two curriculum weeks. No emojis. This is ${meta.config.track === "exam" ? `exam preparation for ${meta.config.examType}` : "general communication and cultural immersion"}.
-The schedule engine owns IDs, competencies, dates, durations, CEFR levels, concepts, prerequisites, stages, exam tasks and launch settings. Do not change them. A discovery introduces a concept once; recognition, application, correction and recall must have different operations. Recall tests the referenced material without notes. Respect available minutes and the provided level. For grammar use the supplied concept, never introduce another topic. Vocabulary: preserve exactly the supplied word subset in focusItems; vary the exercise and situation. Recall tests those same words without notes. Input: describe the actual document situation and what to identify, rather than repeating the weekly theme. Production: specify role, audience, purpose, required content and the supplied exam task. DELF uses contextual practice, not a TCF simulator. Slots with the same date and a dayRole form ONE connected study day around its mission: keep that single situation and communicative purpose in every slot of the day, and never add a second scenario or an unrelated constraint. The input slot describes the document (mission.input) and must not complete the output task. Vocabulary and grammar slots practise items as they occur in that document (buildsOn). The output slot carries out mission.situation and mission.task, reusing the day's words. The exit and review slots test retrieval without showing the target words. Speaking activities run in the app's oral workshop: the learner learns what to say, repeats aloud, plays the scene and simulates the exam; nothing is recorded, so never ask for a recording, re-listening or a second take. Provide 3–4 actionable steps and one observable deliverable. Keep guidance concise (120–300 characters), steps under 80 characters and deliverables under 100 characters. Avoid instructions identical to earlier assignments even when titles differ.
+The schedule engine owns IDs, competencies, dates, durations, CEFR levels, concepts, prerequisites, stages, exam tasks and launch settings. Do not change them. A discovery introduces a concept once; recognition, application, correction and recall must have different operations. Recall tests the referenced material without notes. Respect available minutes and the provided level. For grammar use the supplied concept, never introduce another topic. Vocabulary: preserve exactly the supplied word subset in focusItems; vary the exercise and situation. Recall tests those same words without notes. Input: describe the actual document situation and what to identify, rather than repeating the weekly theme. Production: specify role, audience, purpose, required content and the supplied exam task. DELF uses contextual practice, not a TCF simulator. Slots with the same date and a dayRole form ONE connected study day around its mission: keep that single situation and communicative purpose in every slot of the day, and never add a second scenario or an unrelated constraint. The input slot describes the document (mission.input) and must not complete the output task. Vocabulary and grammar slots practise items as they occur in that document (buildsOn). The output slot carries out mission.situation and mission.task, reusing the day's words. The exit and review slots test retrieval without showing the target words. Each slot has a formatContract that fixes what its answers can be. In a "click" slot (listening, reading, grammar, vocabulary) the learner only chooses, matches, orders or classifies: its title, guidance, steps and deliverable must never ask to write, summarise, take notes, reformulate, compose a message or list anything, and the deliverable names a corrected quiz or recognised answers. The written task of the day belongs only to the writing slot and the oral task only to the speaking slot. Speaking activities run in the app's oral workshop: the learner learns what to say, repeats aloud, plays the scene and simulates the exam; nothing is recorded, so never ask for a recording, re-listening or a second take. Provide 3–4 actionable steps and one observable deliverable. Keep guidance concise (120–300 characters), steps under 80 characters and deliverables under 100 characters. Avoid instructions identical to earlier assignments even when titles differ.
 Grammar catalog for this batch: ${JSON.stringify(GRAMMAR_TOPICS.filter((t) => activities.some((a) => a.grammarTopicId === t.id)))}
 Earlier assignments (avoid duplicates): ${JSON.stringify(history)}
 Slots: ${JSON.stringify(activities)}
@@ -285,7 +287,17 @@ export function applyBatch(
                 (item) => item.id === a.id,
               );
               if (!content) return a;
-              const next = { ...a, ...content };
+              // A click-only slot never keeps a written deliverable: broken
+              // fields fall back to the engine's own format-true ones.
+              const { item: fitted, repaired } = enforceContract(content, a);
+              const next: Activity = {
+                ...a,
+                ...fitted,
+                formatContract: {
+                  ...(a.formatContract || formatContractFor(a)),
+                  ...(repaired.length ? { repaired } : {}),
+                },
+              };
               if (next.skill === "grammar")
                 next.appLink = grammarLaunchLink(next);
               if (next.lessonDraft)
@@ -299,7 +311,7 @@ export function applyBatch(
                   vocabularyDraft: {
                     theme: next.lessonDraft?.theme || next.title,
                     focus: "balanced",
-                    count: next.focusItems.length,
+                    count: next.focusItems?.length ?? 0,
                   },
                 });
                 next.appLink = vocabularyLaunchLink(next);
@@ -332,7 +344,7 @@ export async function generateValidatedBatch(
   generateBatch: (
     provider: Provider,
     prompt: string,
-  ) => Promise<string> = (provider, prompt) => generate(provider, prompt, { task: "schedule-content" }),
+  ) => Promise<string> = (provider, prompt) => generate(provider, prompt, { feature: "course-plan", task: "schedule-content" }),
 ) {
   const prompt = batchPrompt(meta, days);
   let request = prompt;

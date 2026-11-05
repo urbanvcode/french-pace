@@ -1,0 +1,91 @@
+.bar {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bar::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.tab svg {
+  flex-shrink: 0;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+.tab:hover:not(:disabled) {
+  color: var(--ink);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.segmented {
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.segmented .tab {
+  min-height: 32px;
+  padding: 5px 15px;
+  border-radius: var(--r-pill);
+}
+.segmented .tab[aria-selected="true"] {
+  background: var(--surface-card);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+/* A legacy dark rule paints every button inside a page. */
+:global(html[data-theme="dark"]) .tab {
+  background-color: transparent !important;
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .tab:hover:not(:disabled) {
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .tab[aria-selected="true"] {
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .segmented .tab[aria-selected="true"] {
+  background-color: var(--surface-strong) !important;
+}
+
+.underline {
+  gap: 20px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.underline .tab {
+  min-height: 38px;
+  padding: 6px 2px;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.underline .tab[aria-selected="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--action);
+}

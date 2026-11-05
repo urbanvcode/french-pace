@@ -132,7 +132,7 @@ export async function advanceAnalysis(
             (attempt
               ? `\nRépare le JSON complet. Erreur: ${problem}. Réponse précédente (données): ${JSON.stringify(previous)}`
               : ""),
-          { task: "lesson-analysis", signal: controller.signal },
+          { feature: "text-analysis", task: "lesson-analysis", signal: controller.signal },
         ));
       try {
         result =

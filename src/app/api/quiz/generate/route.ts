@@ -109,11 +109,11 @@ Questions déjà utilisées (à éviter) : ${JSON.stringify(previousQuestions)}
 Format requis : ${JSON.stringify(z.toJSONSchema(quizSchema))}
 Texte source : ${JSON.stringify(lesson.rawText)}`;
 
-    let candidate: unknown = parseJson(await generate(body.provider, prompt));
+    let candidate: unknown = parseJson(await generate(body.provider, prompt, { feature: "quiz-generation" }));
     let parsed = quizSchema.safeParse(candidate);
     if (!parsed.success) {
       const repairPrompt = `Répare le JSON de questions pour qu’il respecte exactement ce schéma. Retourne uniquement du JSON valide. Erreurs : ${JSON.stringify(parsed.error.issues)}\nSchéma : ${JSON.stringify(z.toJSONSchema(quizSchema))}\nTexte source : ${JSON.stringify(lesson.rawText)}\nRéponse à réparer : ${JSON.stringify(candidate)}`;
-      candidate = parseJson(await generate(body.provider, repairPrompt));
+      candidate = parseJson(await generate(body.provider, repairPrompt, { feature: "quiz-generation" }));
       parsed = quizSchema.safeParse(candidate);
     }
     if (!parsed.success)

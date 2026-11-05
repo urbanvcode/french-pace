@@ -1,3 +1,4 @@
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { writingRequest } from "@/lib/writing/requests";
@@ -41,8 +42,8 @@ async function queuedPOST(req: Request) {
     // An écrit activity is a real exam-format task: it is corrected with the
     // full writing rubric, while still completing its activity.
     const activity = linked?.skill === "writing" ? null : linked;
-    const practiceInstructions = activityAttempt?.generatedJson
-      ? JSON.parse(activityAttempt.generatedJson).instructions
+    const practiceInstructions = activityAttempt
+      ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const prompt = activity
       ? activityEvaluationPrompt(activity, practiceInstructions, b.userText)
@@ -100,7 +101,7 @@ async function queuedPOST(req: Request) {
           : activity
             ? await generateValidatedJson(
                 prompt,
-                (p) => generate(b.provider, p, { task: "writing-correction" }),
+                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
                 (() => {
                   let validationAttempt = 0;
                   return (value: unknown) => {
@@ -132,7 +133,7 @@ async function queuedPOST(req: Request) {
                 prompt,
                 b.userText,
                 task,
-                (p) => generate(b.provider, p, { task: "writing-correction" }),
+                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
               );
         // Preserve manual exchanges made with the previous rubric.
         const result = activity

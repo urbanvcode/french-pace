@@ -1,12 +1,10 @@
+import { writeFileAtomic } from "./atomic-file";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
-  mkdir,
   readFile,
   readdir,
-  rename,
   unlink,
-  writeFile,
 } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -45,7 +43,7 @@ import {
   labPhraseDirection,
   labSpeechUnits,
 } from "../audio-lab-phrasing";
-import { dataPath } from "@/lib/runtime-paths";
+import { appPath, dataPath } from "@/lib/runtime-paths";
 
 export const audioLabDirectory = dataPath("audio", "lab");
 const execute = promisify(execFile);
@@ -69,16 +67,7 @@ const state = (globalLab.audioLabState ??= {
 });
 const admissions = new Map<string, Promise<LabRun>>();
 const key = (id: string, directory: string) => `${directory}:${id}`;
-async function atomic(file: string, content: string | Buffer) {
-  await mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, content);
-    await rename(temporary, file);
-  } finally {
-    await unlink(temporary).catch(() => {});
-  }
-}
+const atomic = writeFileAtomic;
 const runPath = (directory: string, id: string) =>
   path.join(directory, "runs", `${uuid.parse(id)}.json`);
 async function save(run: LabRun, directory: string) {
@@ -186,10 +175,10 @@ export async function labCapabilities(
           profile.voices.every(
             (v) =>
               existsSync(
-                path.join(process.cwd(), `data/models/piper/${v.id}.onnx`),
+                appPath(`data/models/piper/${v.id}.onnx`),
               ) &&
               existsSync(
-                path.join(process.cwd(), `data/models/piper/${v.id}.onnx.json`),
+                appPath(`data/models/piper/${v.id}.onnx.json`),
               ),
           );
       if (
@@ -212,7 +201,7 @@ export async function labCapabilities(
       if (
         markers[profile.id] &&
         !existsSync(
-          path.join(process.cwd(), "data/models", markers[profile.id]),
+          appPath("data/models", markers[profile.id]),
         )
       ) {
         available = false;
@@ -245,8 +234,7 @@ export async function labCapabilities(
 function referencePath(id: string) {
   if (!/^qwen-fr-[a-z]+$/.test(id))
     throw new Error("Référence audio inconnue.");
-  return path.join(
-    process.cwd(),
+  return appPath(
     "data/models/qwen3-tts/french-voices",
     `${id}.mp3`,
   );

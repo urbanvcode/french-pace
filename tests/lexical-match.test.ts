@@ -155,3 +155,17 @@ test("accents and unrelated endings are not collapsed", () => {
     0,
   );
 });
+
+test("a required plural noun matches the saved singular card", () => {
+  const charge = { french: "la charge", partOfSpeech: "nom", detailsJson: "{}" };
+  assert.deepEqual(lexicalMatches("les charges", [charge]), [charge]);
+  const animal = { french: "un cheval", partOfSpeech: "nom", detailsJson: null };
+  assert.deepEqual(lexicalMatches("des chevaux", [animal]), [animal]);
+  const bureau = { french: "un bureau", partOfSpeech: "nom" };
+  assert.deepEqual(lexicalMatches("les bureaux", [bureau]), [bureau]);
+  // Only an explicit plural article links a plural to a singular card.
+  assert.deepEqual(lexicalMatches("charges", [charge]), []);
+  // A verb or another word is not pulled in.
+  const verb = { french: "charger", partOfSpeech: "verbe", detailsJson: "{}" };
+  assert.deepEqual(lexicalMatches("les charges", [verb]), []);
+});

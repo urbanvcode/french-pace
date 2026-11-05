@@ -3,6 +3,7 @@ import { GRAMMAR_FORMULAS } from "./paragraph-suggestions";
 import {
   CONTEXT_CONTINUATIONS,
   contextualWordFit,
+  contextualWordMatch,
   contextHint,
   writingContext,
   writingTopics,
@@ -14,10 +15,13 @@ import {
 } from "./personal-vocabulary";
 import {
   COMMON_WRITING_WORDS,
+  PRIORITY_WRITING_WORDS,
   WRITING_PHRASES,
   type WritingPhrase,
 } from "./suggestion-phrases";
+import { exactKey, foldKey } from "./typo-match";
 export type WritingSuggestion = {
+  common?: boolean;
   text: string;
   deleteBefore: number;
   deleteAfter: number;
@@ -43,30 +47,30 @@ export function suggestionKey(value: string) {
 export function currentWritingPrefix(before: string) {
   return before.match(/[\p{L}\p{M}-]+$/u)?.[0] || "";
 }
-export function nearWritingPrefix(typed: string, candidate: string) {
-  const a = suggestionKey(typed),
-    full = suggestionKey(candidate);
-  if (a.length < 4 || a.slice(0, 2) !== full.slice(0, 2)) return false;
-  function near(b: string) {
-    if (Math.abs(a.length - b.length) > 1) return false;
-    let i = 0;
-    while (i < a.length && i < b.length && a[i] === b[i]) i++;
-    if (i === a.length && i === b.length) return true;
-    if (a.length === b.length)
-      return (
-        a.slice(i + 1) === b.slice(i + 1) ||
-        (a[i] === b[i + 1] &&
-          a[i + 1] === b[i] &&
-          a.slice(i + 2) === b.slice(i + 2))
-      );
-    return a.length > b.length
-      ? a.slice(i + 1) === b.slice(i)
-      : a.slice(i) === b.slice(i + 1);
-  }
-  return [a.length - 1, a.length, a.length + 1].some(
-    (length) => length <= full.length && near(full.slice(0, length)),
+export { nearWritingPrefix } from "./typo-match";
+/** Small words that are already complete: nothing should be added to them. */
+const FUNCTION_WORDS = new Set(
+  "il elle on je tu nous vous ils elles le les un une de en et ne ni ce se me te y que qui dont mais car donc si par pour sans avec dans chez vers mon ma mes ton ta tes son sa ses leur leurs notre votre nos vos ces cet cette bien mal peu trop tant pas non oui au aux".split(
+    " ",
+  ),
+);
+/** Function words that may still stand where a conjugated verb is expected. */
+const CLITIC_WORDS = new Set(
+  "ne pas plus jamais me te se nous vous y en le la les lui leur bien trop".split(" "),
+);
+export function isCommonCandidate(word: LexicalSuggestion) {
+  const key = foldKey(word.form);
+  return (
+    COMMON_WRITING_WORDS.has(key) ||
+    word.analyses.some((analysis) =>
+      COMMON_WRITING_WORDS.has(foldKey(analysis.lemma || "")),
+    )
   );
 }
+const sharesLemma = (a: LexicalSuggestion, b: LexicalSuggestion) =>
+  a.analyses.some((x) =>
+    b.analyses.some((y) => x.lemma && x.lemma === y.lemma && x.part === y.part),
+  );
 export function rankWritingSuggestions(
   before: string,
   after: string,
@@ -98,6 +102,27 @@ export function rankWritingSuggestions(
       item,
     );
   }
+  // What is already typed: a complete word that fits needs no completion, only same-word forms.
+  const typedLower = prefix.toLocaleLowerCase("fr");
+  const typedWord = prefix.length >= 2 ? words.find((word) => word.form.toLocaleLowerCase("fr") === typedLower) : undefined;
+  const constrainedContext =
+    context.infinitive ||
+    context.infinitiveSoft ||
+    context.participle ||
+    !!context.person ||
+    !!context.nominal ||
+    !!context.gender ||
+    !!context.nominalNumber ||
+    !!context.nounAgreementBefore;
+  const openingTyped = /[,;:]\s*$/.test(
+    before.slice(0, before.length - prefix.length),
+  );
+  const typedIsFunctionWord = FUNCTION_WORDS.has(prefixKey) && typedLower === prefixKey;
+  const typedFits = typedIsFunctionWord
+    ? !constrainedContext || (CLITIC_WORDS.has(prefixKey) && !context.nominal)
+    : !!typedWord &&
+      isCommonCandidate(typedWord) &&
+      (!constrainedContext || contextualWordFit(typedWord, context) >= 20);
   function topicBonus(text: string, topics = writingTopics(text)) {
     return context.topics.some((topic) => topics.includes(topic)) ? 18 : 0;
   }
@@ -133,6 +158,21 @@ export function rankWritingSuggestions(
       const normalized = suggestionKey(suffix);
       if (normalized.length < 2 || !target.startsWith(normalized)) continue;
       const completedLength = suffix.lastIndexOf(" ") + 1;
+      // A phrase that starts at the word being typed needs a real stub, not "de" or "pa".
+      // Exception: a whole two-letter opening word at a clause start ("au" after a comma
+      // opens "au contraire"); the opening-word and clause-start checks below still apply.
+      const clauseStart =
+        offset === 0 || /[,;:]\s*$/.test(sentence.slice(0, offset));
+      if (
+        completedLength === 0 &&
+        prefixKey.length < 3 &&
+        !(
+          prefixKey.length === 2 &&
+          clauseStart &&
+          target.split(" ")[0] === prefixKey
+        )
+      )
+        continue;
       const completedKey = suggestionKey(suffix.slice(0, completedLength));
       const remainder = phraseText.slice(completedKey.length);
       if (!remainder || remainder === prefix) continue;
@@ -146,19 +186,27 @@ export function rankWritingSuggestions(
       const firstWord = words.find(
         (word) => suggestionKey(word.form) === firstKey,
       );
-      const constrained =
-        context.infinitive ||
-        context.participle ||
-        context.nominal ||
-        context.gender ||
-        context.nominalNumber;
+      // A phrase begun at the typed word must open with a word that fits the local grammar;
+      // one that began earlier already used the words that set the frame.
+      const startsHere = completedLength === 0;
+      const constrained = startsHere && constrainedContext;
+      if (startsHere && typedFits && firstKey !== foldKey(prefix)) continue;
+      // "pour" or "en" typed in full opens a phrase only at the start of a clause: "pour conclure, …".
+      if (
+        startsHere &&
+        typedIsFunctionWord &&
+        offset > 0 &&
+        !/[,;:]\s*$/.test(sentence.slice(0, offset))
+      )
+        continue;
       const phraseFit = constrained
-        ? functionalHead
+        ? functionalHead && !CLITIC_WORDS.has(firstKey)
           ? -50
           : firstWord
             ? Math.max(-50, Math.min(30, contextualWordFit(firstWord, context)))
             : -40
         : 0;
+      if (constrained && phraseFit < 20) continue;
       const discourse =
         /[,;:]\s*[\p{L}\p{M}-]*$/u.test(before) &&
         /^(?:autrement dit|en effet|en revanche|au contraire|par consequent|de plus|d'ailleurs|pourtant|cependant|tout d'abord|par ailleurs|par exemple|au premier abord)$/.test(
@@ -176,6 +224,7 @@ export function rankWritingSuggestions(
         category: phrase.category,
         score:
           85 +
+          (completedLength > 0 ? 12 : 0) +
           Math.min(normalized.length, 40) +
           (normalized.length > prefixKey.length + 1 ? 20 : 0) +
           register +
@@ -230,7 +279,40 @@ export function rankWritingSuggestions(
         (key === prefixKey && word.form === prefix)
       )
         continue;
-      const fit = contextualWordFit(word, context);
+      const match = contextualWordMatch(word, context);
+      const fit = match.fit;
+      // The reading that fits decides commonness: "faute" after "il" is a verb of a rare lemma.
+      const common =
+        constrainedContext && match.readings.length
+          ? match.readings.some(
+              (reading) =>
+                COMMON_WRITING_WORDS.has(foldKey(reading.lemma || "")) ||
+                (reading.part !== "verbe" && COMMON_WRITING_WORDS.has(key)),
+            )
+          : isCommonCandidate(word);
+      // Typing "pris" after "j'ai" is finished: offer nothing more. Elsewhere a typed word
+      // takes only its own other forms or common longer words.
+      if (typedFits && typedWord && word !== typedWord) {
+        if (constrainedContext) continue;
+        if (!sharesLemma(word, typedWord) && !common) continue;
+      }
+      // A two-letter opener after a comma ("au") may still become a common longer word.
+      if (
+        typedIsFunctionWord &&
+        typedFits &&
+        word.form !== prefix &&
+        !(
+          openingTyped &&
+          prefixKey.length === 2 &&
+          common &&
+          key !== prefixKey &&
+          word.analyses.every((analysis) => analysis.part !== "verbe")
+        )
+      )
+        continue;
+      if (word.approximate && !common && prefix.length < 7) continue;
+      // A word that cannot follow what is written is dropped, not merely ranked low.
+      if (constrainedContext && fit < 0) continue;
       const personalEntry =
         personalByForm.get(key) ||
         word.analyses
@@ -254,22 +336,33 @@ export function rankWritingSuggestions(
           )
             ? "construction"
             : "word",
-        family: word.analyses[0]?.lemma || key,
+        family: (() => {
+          const reading = match.readings[0] || word.analyses[0];
+          const lemma = reading?.lemma || key;
+          // Agreeing forms of a participle or adjective are different answers: "désolé" and "désolée".
+          return reading &&
+            (reading.part === "adjectif" || reading.features.includes("participe"))
+            ? `${lemma}|${reading.features.filter((f) => ["masculin", "féminin", "singulier", "pluriel"].includes(f)).join("")}`
+            : lemma;
+        })(),
+        common,
         score:
           40 +
-          (COMMON_WRITING_WORDS.has(key) ||
+          (common ? 30 : 0) +
+          (PRIORITY_WRITING_WORDS.has(key) ||
           word.analyses.some((analysis) =>
-            COMMON_WRITING_WORDS.has(suggestionKey(analysis.lemma || "")),
+            PRIORITY_WRITING_WORDS.has(suggestionKey(analysis.lemma || "")),
           )
-            ? 25
+            ? 6
             : 0) +
+          (key === prefixKey && word.form !== prefix ? 15 : 0) +
           (personalEntry ? 4 : 0) +
           (personalEntry?.favorite ? 2 : 0) +
           (personalEntry?.learning ? 1 : 0) +
           topicBonus(word.form, personalEntry?.topics) +
           registerBonus(personalEntry?.register) +
           fit -
-          Math.min(word.form.length - prefix.length, 20) -
+          Math.min((word.form.length - prefix.length) / 2, 10) -
           (word.approximate ? 15 : 0),
         hint: word.approximate
           ? "Orthographe proche : insérez uniquement si ce mot convient."
@@ -278,8 +371,11 @@ export function rankWritingSuggestions(
             : undefined,
       });
     }
+  // Rare dictionary forms only fill the list when no common word fits.
+  const hasCommonWord = entries.some((entry) => entry.kind === "word" && entry.common);
   const unique = new Map<string, WritingSuggestion>();
   for (const entry of entries) {
+    if (hasCommonWord && entry.kind === "word" && !entry.common) continue;
     // Keep matching case at sentence starts or all-caps inputs.
     if (prefix && prefix === prefix.toLocaleUpperCase("fr"))
       entry.text = entry.text.toLocaleUpperCase("fr");
@@ -299,7 +395,7 @@ export function rankWritingSuggestions(
           : 0,
       ),
     );
-    const key = suggestionKey(entry.text);
+    const key = exactKey(entry.text);
     if (!unique.has(key) || unique.get(key)!.score < entry.score)
       unique.set(key, entry);
   }

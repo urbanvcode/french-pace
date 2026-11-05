@@ -165,7 +165,7 @@ async function queuedPOST(
     } else {
       generated = await generateValidatedJson(
         prompt,
-        (text) => generate(input.provider, text, { task: "study-content" }),
+        (text) => generate(input.provider, text, { feature: "grammar-quiz", task: "study-content" }),
         validate,
       );
     }
@@ -178,11 +178,11 @@ async function queuedPOST(
     const reviewed = await reviewAndRepairQuiz(
       generated,
       parsedLesson,
-      (text) => generate(input.provider, text, { task: "grammar-analysis" }),
+      (text) => generate(input.provider, text, { feature: "grammar-quiz", task: "grammar-analysis" }),
       (issues) =>
         generateValidatedJson(
           `${prompt}\nRépare ces problèmes pédagogiques précis sans changer le nombre ni les formats : ${issues}`,
-          (text) => generate(input.provider, text, { task: "study-content" }),
+          (text) => generate(input.provider, text, { feature: "grammar-quiz", task: "study-content" }),
           validate,
           undefined,
           { maxAttempts: 2 },

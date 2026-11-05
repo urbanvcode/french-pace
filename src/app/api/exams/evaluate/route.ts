@@ -108,7 +108,7 @@ async function queuedPOST(req: Request) {
         const raw = await generate(
           b.provider,
           `${prompt}\nÉvalue uniquement ${u.id}; les audios joints sont les réponses originales de cette tâche dans l'ordre. Les pauses entre fichiers ne sont pas mesurées: n'en déduis aucune aisance continue. Retourne l'objet tâche seul.`,
-          { json: true, audio: audios, task: "assessment" },
+          { feature: "exam-marking", json: true, audio: audios, task: "answer-grading" },
         );
         tasks.push(taskSchema.parse(parseJson(raw)));
       }
@@ -119,7 +119,7 @@ async function queuedPOST(req: Request) {
         .parse(
           parseJson(
             b.response ??
-              (await generate(b.provider, prompt, { task: "assessment" })),
+              (await generate(b.provider, prompt, { feature: "exam-marking", task: "answer-grading" })),
           ),
         ).tasks;
     if (

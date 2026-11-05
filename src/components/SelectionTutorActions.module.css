@@ -6,8 +6,8 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow:
-    0 12px 35px #17282024,
-    0 2px 6px #17282008;
+    0 12px 35px #24242424,
+    0 2px 6px #24242408;
   overflow: auto;
   overscroll-behavior: contain;
   transform-origin: var(--selection-origin-x, 50%) top;

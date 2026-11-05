@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { tmpdir } from "node:os";
 
@@ -161,13 +163,31 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       "Reprise",
     );
     await db.$disconnect();
-    const originalFetch = globalThis.fetch;
+    // A real server, because the queue calls its own routes over HTTP, not `fetch`.
+    const routeServer = createServer(async (incoming, outgoing) => {
+      let body = "";
+      for await (const chunk of incoming) body += chunk;
+      const reply = await recoveredRoute(
+        new Request(`http://127.0.0.1${incoming.url}`, {
+          method: incoming.method,
+          headers: Object.fromEntries(
+            Object.entries(incoming.headers).filter(
+              ([name]) => name === "content-type" || name.startsWith("x-frenchprep-"),
+            ),
+          ) as Record<string, string>,
+          body,
+        }),
+      );
+      outgoing.writeHead(reply.status, { "content-type": "application/json" });
+      outgoing.end(await reply.text());
+    });
+    await new Promise<void>((resolve) => routeServer.listen(0, "127.0.0.1", resolve));
     try {
-      globalThis.fetch = async (url, init) =>
-        recoveredRoute(new Request(String(url), init));
-      await q.runAIQueue("http://127.0.0.1:3000");
+      const { port } = routeServer.address() as AddressInfo;
+      await q.runAIQueue(`http://127.0.0.1:${port}`);
     } finally {
-      globalThis.fetch = originalFetch;
+      routeServer.closeAllConnections();
+      routeServer.close();
     }
     assert.equal(
       (await q.listAIQueueJobs()).find((job) => job.id === recoveredId)?.status,
@@ -331,6 +351,28 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       [`${lesson.id}-call-0-h0`],
       "Retry keeps the accepted plan and discards the rejected block",
     );
+    // Failures saved with the old activity wording still get a fresh draft.
+    const oldWording = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/scheduled-activities",body:JSON.stringify({action:"generate"})}),metaJson:JSON.stringify({label:"Old activity",error:"L’activité n’a pas pu être validée après 6 tentatives de rédaction et de correction."})}});
+    await db.practiceSession.create({data:{kind:"ai_queue_checkpoint",reference:oldWording.id,questionsJson:"{}",metaJson:JSON.stringify({output:"invalid draft"})}});
+    await q.changeAIQueue("retry",oldWording.id);
+    assert.equal(await db.practiceSession.count({where:{kind:"ai_queue_checkpoint",reference:oldWording.id}}),0,"Old wording must also discard the rejected draft");
+    await q.changeAIQueue("delete",oldWording.id);
+    // A replay that reaches parallel calls in another order pays for none of them.
+    const replay = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"processing",questionsJson:JSON.stringify({path:"",method:"DIRECT",body:"{}",contentType:"application/json"}),metaJson:"{}"}});
+    const { scopes } = (globalThis as unknown as { frenchprepAIQueue: { scopes: { run: <T>(scope: unknown, run: () => T) => T } } }).frenchprepAIQueue;
+    let paid = 0;
+    const replayRun = (prompts: string[]) =>
+      scopes.run({ id: replay.id, cursor: 0, controller: new AbortController() }, () =>
+        Promise.all(prompts.map((prompt) =>
+          q.queuedGeneration("gemini", prompt, {}, async () => `${prompt}:${++paid}`),
+        )),
+      );
+    const firstRun = await replayRun(["a", "b", "b"]);
+    assert.equal(paid, 3);
+    const secondRun = await replayRun(["b", "a", "b"]);
+    assert.equal(paid, 3, "A replay must reuse every saved call");
+    assert.deepEqual(secondRun, [firstRun[1], firstRun[0], firstRun[2]]);
+    await q.changeAIQueue("delete", replay.id);
     assert.equal((await q.queueSettings()).maxConcurrent, 3);
     for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
       await assert.rejects(() => q.setQueueConcurrency(invalid));
@@ -366,6 +408,59 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       }
       await Promise.all(calls);
       assert.equal(peak, limit);
+    }
+    {
+      // Job and call limits are separate: 9 are allowed overall, Codex runs 2,
+      // and a mocked limit error brings it to 1 until calls succeed again.
+      const { callLimit, resetCallLimits } = await import(
+        "../src/lib/generation/providers/call-limits"
+      );
+      process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS = "100";
+      // This test is about a provider limit below the overall one; Codex's default is now 6.
+      process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS = "2";
+      resetCallLimits();
+      await q.setQueueConcurrency(9);
+      let running = 0;
+      let started = 0;
+      const gates: { pass: () => void; fail: (error: Error) => void }[] = [];
+      const calls = Array.from({ length: 4 }, (_, index) =>
+        q
+          .queuedGeneration("codex-cli", `limited-${index}`, {}, async () => {
+            running++;
+            started++;
+            try {
+              await new Promise<void>((pass, fail) => gates.push({ pass, fail }));
+            } finally {
+              running--;
+            }
+            return "ok";
+          })
+          .catch((error: Error) => error.message),
+      );
+      await until(async () => started === 2);
+      await wait(250);
+      assert.equal(started, 2, "Codex must stay at 2 calls with 9 allowed overall");
+      // Another provider isn't held up by Codex being full.
+      assert.equal(
+        await q.queuedGeneration("test", "not-held-up", {}, async () => "ok"),
+        "ok",
+      );
+      gates.shift()!.fail(new Error("You've hit your usage limit"));
+      await until(async () => callLimit("codex-cli") === 1);
+      await wait(250);
+      // The cooldown is over and only 1 call runs, so the old limit of 2 would start another.
+      assert.equal(running, 1);
+      assert.equal(started, 2, "at the reduced limit, the other call still fills it");
+      // That success restores 2, so both remaining calls start.
+      gates.shift()!.pass();
+      await until(async () => started === 4);
+      gates.splice(0).forEach((gate) => gate.pass());
+      const results = await Promise.all(calls);
+      assert.deepEqual(results.filter((result) => result === "ok").length, 3);
+      assert.equal(callLimit("codex-cli"), 2, "successes restore the limit");
+      delete process.env.FRENCHPREP_CODEX_LIMIT_COOLDOWN_MS;
+      delete process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS;
+      resetCallLimits();
     }
     await q.setQueueConcurrency(3);
   } finally {

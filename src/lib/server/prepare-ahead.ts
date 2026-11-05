@@ -1,4 +1,5 @@
-import { queueSettings } from "@/lib/ai/request-queue";
+import { readExercise } from "@/lib/schedule/read-exercise";
+import { aiQueueStopAllCount, queueSettings } from "@/lib/ai/request-queue";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Provider } from "@/lib/ai/client";
@@ -44,14 +45,17 @@ export async function activitiesToPrepare(today = localDate()) {
   );
   const attempts = await db.scheduledActivityAttempt.findMany({
     where: { scheduleId: schedule.id, activityId: { in: candidates.map((a) => a.id) } },
-    select: { activityId: true, status: true, generatedJson: true, requestId: true, leaseUntil: true },
+    select: { activityId: true, status: true, generatedJson: true, schemaVersion: true, requestId: true, leaseUntil: true },
   });
   const activityIds = candidates
     .filter((activity) => {
       const own = attempts.filter((a) => a.activityId === activity.id);
+      // Intentionally prepare a replacement for unreadable saved content without
+      // waiting for Recréer: background preparation promises usable content.
+      // Keep the old attempt; the normal background failure cap still applies.
       const usable = own.some(
         (a) =>
-          a.generatedJson ||
+          readExercise(a).status === "readable" ||
           (["pending", "generating", "evaluating"].includes(a.status) && !isAbandonedAttempt(a)),
       );
       const preparedFailures = own.filter(
@@ -81,6 +85,7 @@ export function prepareUpcomingActivities(
       const days = await db.scheduleDay.findMany({ where: { scheduleId } });
       const activities = days.flatMap(activitiesFor);
       const waiting = new Set(activityIds);
+      const stopCount = aiQueueStopAllCount();
       const active = new Map<string, Promise<void>>();
       const prepare = async (activityId: string) => {
         try {
@@ -98,6 +103,9 @@ export function prepareUpcomingActivities(
       };
       while (waiting.size || active.size) {
         const config = await queueSettings();
+        // « Stop all » stopped the rows being prepared; it must also stop the loop from
+        // starting the next activity.
+        if (aiQueueStopAllCount() !== stopCount) { report.skipped.push(...waiting); break; }
         if (config.paused) { report.skipped.push(...waiting); break; }
         for (const activityId of waiting) {
           if (active.size >= config.maxConcurrent) break;

@@ -1,3 +1,4 @@
+import { missionForPrompt } from "./format-contract";
 import { briefFormatRules } from "./thread-context";
 import { quizQualityGuidance } from "../quiz-quality";
 import { activityEditorialGuidance } from "./activity-editorial";
@@ -98,7 +99,8 @@ export function generateActivityJson<T>(
       const previousIssues = issues.filter((previous) => previous !== issue);
       if (!issues.includes(issue)) issues.push(issue);
       return activityRepairPrompt(
-        activity,
+        // A plan saved before the contract still holds the day's written task.
+        missionForPrompt(activity),
         issue,
         draft,
         prompt,
@@ -123,7 +125,7 @@ export function generateActivityJson<T>(
         "",
       );
       throw new Error(
-        `L’activité n’a pas pu être validée après ${activityMaxRounds} tentatives de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
+        `L’activité n’a pas pu être validée après ${activityMaxRounds} essais de rédaction et de correction. Dernier problème : ${detail.replace(/^factualSupport\s*:\s*/u, "Un passage n’est pas étayé par la source : ")}`,
       );
     }
     throw error;

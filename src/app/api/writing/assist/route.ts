@@ -1,3 +1,4 @@
+import { requireExercise } from "@/lib/schedule/read-exercise";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import {
   validateGeneratedAid,
@@ -99,8 +100,8 @@ async function queuedPOST(request: Request) {
     const activity = activityAttempt
       ? JSON.parse(activityAttempt.activityJson)
       : null;
-    const practiceInstructions = activityAttempt?.generatedJson
-      ? JSON.parse(activityAttempt.generatedJson).instructions
+    const practiceInstructions = activityAttempt
+      ? requireExercise(activityAttempt).instructions
       : task.instructions;
     const saved = await db.writingAssistVersion.findFirst({
       where: { promptId: body.promptId, action: body.action },
@@ -181,7 +182,7 @@ ${writingTaskActivityContext(activity)}`
         const result = await generateValidatedJson(
           generationPrompt,
           (nextPrompt) =>
-            generate(body.provider, nextPrompt, { task: "writing-assistance" }),
+            generate(body.provider, nextPrompt, { feature: "writing-help", task: "writing-assistance" }),
           (value) => {
             if (!value || typeof value !== "object" || Array.isArray(value))
               throw new Error("L’aide doit être un objet JSON complet.");

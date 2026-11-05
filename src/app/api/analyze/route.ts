@@ -52,7 +52,7 @@ async function queuedPOST(req: Request) {
       return Response.json({ prompt });
     const response =
       b.response ??
-      (await generate(b.provider, prompt, { task: "study-content" }));
+      (await generate(b.provider, prompt, { feature: "link-analysis", task: "study-content" }));
     let candidate: unknown;
     let jsonError: unknown;
     try {
@@ -70,7 +70,7 @@ async function queuedPOST(req: Request) {
       try {
         candidate = normalizeAnalysisInput(
           parseJson(
-            await generate(b.provider, repairPrompt, { task: "study-content" }),
+            await generate(b.provider, repairPrompt, { feature: "link-analysis", task: "study-content" }),
           ),
         );
         parsed = analysisSchema.safeParse(candidate);

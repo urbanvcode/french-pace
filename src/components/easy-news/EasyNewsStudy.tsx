@@ -1068,7 +1068,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 prompt={analysisPrompt}
                 response={manualAnalysis}
                 setResponse={setManualAnalysis}
-                placeholder="Collez le JSON complet avec les mots, verbes, grammaire, connecteurs, locutions et questions…"
+                placeholder="Collez la réponse complète avec les mots, verbes, grammaire, connecteurs, locutions et questions…"
               />
               <ControlButton
                 variant="primary"
@@ -1190,7 +1190,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       prompt={wordCardPrompt}
                       response={wordCardResponse}
                       setResponse={setWordCardResponse}
-                      placeholder="Collez le JSON complet de la fiche lexicale…"
+                      placeholder="Collez la réponse complète de la fiche lexicale…"
                     />
                     <ControlButton
                       variant="primary"

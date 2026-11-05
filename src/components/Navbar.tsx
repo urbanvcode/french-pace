@@ -6,16 +6,9 @@ import {
   BookOpen,
   LayoutDashboard,
   Layers,
-  PenLine,
-  Settings,
   ArrowUpRight,
-  Headphones,
-  Mic,
-  Languages,
-  SpellCheck,
   Library,
   ChevronRight,
-  BotMessageSquare,
   MessageCircleMore,
   Newspaper,
   CalendarCheck,
@@ -25,6 +18,8 @@ import {
   ScanText,
   ChevronLeft,
 } from "lucide-react";
+import { SettingsIcon, TutorNavIcon } from "@/components/ui/icons";
+import { skillIcons } from "@/components/ui/skill-icons";
 import { skillColors } from "@/lib/skill-appearance";
 import "./Navbar.css";
 const navColours: Record<string, string> = {
@@ -101,10 +96,10 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", escape);
   }, [hidden]);
   const competenceLinks = [
-    { href: "/listening", name: "Compréhension orale", icon: Headphones },
-    { href: "/reading", name: "Compréhension écrite", icon: BookOpen },
-    { href: "/writing", name: "Expression écrite", icon: PenLine },
-    { href: "/speaking", name: "Expression orale", icon: Mic },
+    { href: "/listening", name: "Compréhension orale", icon: skillIcons.listening },
+    { href: "/reading", name: "Compréhension écrite", icon: skillIcons.reading },
+    { href: "/writing", name: "Expression écrite", icon: skillIcons.writing },
+    { href: "/speaking", name: "Expression orale", icon: skillIcons.speaking },
   ];
   const competenceActive = competenceLinks.some(
     ({ href }) => path === href || path.startsWith(`${href}/`),
@@ -216,7 +211,7 @@ export default function Navbar() {
       </button>
       <aside
         id="app-sidebar"
-        className="sidebar sidebar-modern sidebar-glass"
+        className="sidebar sidebar-modern sidebar-glass material-frost"
         aria-label="Navigation principale"
         aria-hidden={hidden}
         inert={hidden}
@@ -258,14 +253,14 @@ export default function Navbar() {
                   name: "Actualités faciles",
                   icon: Newspaper,
                 },
-                { href: "/tutor", name: "Tuteur IA", icon: BotMessageSquare },
+                { href: "/tutor", name: "Tuteur IA", icon: TutorNavIcon },
                 {
                   href: "/daily-french",
                   name: "Daily French",
                   icon: MessageCircleMore,
                 },
-                { href: "/vocabulary", name: "Vocabulaire", icon: Languages },
-                { href: "/grammar", name: "Grammaire", icon: SpellCheck },
+                { href: "/vocabulary", name: "Vocabulaire", icon: skillIcons.vocabulary },
+                { href: "/grammar", name: "Grammaire", icon: skillIcons.grammar },
                 {
                   href: "/text-analysis",
                   name: "Analyse de texte",
@@ -392,7 +387,7 @@ export default function Navbar() {
             style={navStyle("/settings")}
             className={`nav-link ${path === "/settings" ? "active" : ""}`}
           >
-            <Settings size={18} /> IA et réglages <ArrowUpRight size={15} />
+            <SettingsIcon size={18} /> IA et réglages <ArrowUpRight size={15} />
           </Link>
           <div className="local-indicator">
             <span /> Données locales

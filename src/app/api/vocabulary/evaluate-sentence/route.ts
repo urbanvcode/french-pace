@@ -114,6 +114,7 @@ Retourne UNIQUEMENT du JSON valide respectant rigoureusement ce schéma :
 }`;
 
     const raw = await generate(b.provider, prompt, {
+      feature: "word-sentence-check",
       task: "writing-correction",
     });
     const parsed = evaluationSchema.parse(parseJson(raw));

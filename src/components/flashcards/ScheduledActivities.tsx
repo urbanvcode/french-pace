@@ -1,4 +1,6 @@
 "use client";
+
+import ControlButton from "@/components/ui/ControlButton";
 import {
   useCallback,
   useEffect,
@@ -34,10 +36,11 @@ import ReadingPassageTranslation from "./ReadingPassageTranslation";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { skillColorFor } from "@/lib/skill-appearance";
+import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/skill-appearance";
+import { skillIcons } from "@/components/ui/skill-icons";
+import { BackIcon, ContinueIcon } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpen,
   BookOpenText,
   Check,
@@ -818,7 +821,7 @@ export default function ScheduledActivities({
       className={s.studio}
       data-skill={a.skill}
       aria-label="Mission planifiée"
-      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 80%, var(--ink))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
+      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 40%, var(--action-deep))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
     >
       <div className={s.back}>
         <TooltipButton
@@ -827,7 +830,7 @@ export default function ScheduledActivities({
           aria-label="Toutes les activités"
           onClick={() => router.push("/flashcards?tab=activities")}
         >
-          <ArrowLeft size={18} />
+          <BackIcon size={18} />
         </TooltipButton>
         <span>Votre atelier de pratique</span>
       </div>
@@ -1036,7 +1039,7 @@ export default function ScheduledActivities({
                         : "Pratiquer"
                   }
                   disabled={busy || !ready}
-                  onClick={() => void generateAttempt(!!attempt?.exercise)}
+                  onClick={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
                 >
                   <Sparkles size={21} />
                 </TooltipButton>
@@ -1075,6 +1078,14 @@ export default function ScheduledActivities({
           </div>
         )}
       </div>
+      {attempt?.unreadable && (
+        <div className={s.card} role="status">
+          <p>Cette activité ne peut plus être ouverte. Recréez-la pour continuer.</p>
+          <ControlButton variant="primary" disabled={busy || !ready} onClick={() => void generateAttempt(true)}>
+            <Sparkles size={18} /> Recréer
+          </ControlButton>
+        </div>
+      )}
       {confirmDialog}
 
       {!detail?.task && (
@@ -1357,16 +1368,20 @@ export default function ScheduledActivities({
                   >
                     <div className="revision-question-meta">
                       <span className="revision-kind-pill">
-                        {exercise.format === "listening" ? <Headphones size={14} /> : exercise.format === "reading" ? (
-                          <BookOpen size={14} />
-                        ) : (
-                          <SpellCheck size={14} />
-                        )}
-                        {exercise.format === "listening" ? "Écoute" : exercise.format === "reading"
-                          ? "Lecture"
-                          : a.skill === "grammar"
-                            ? "Grammaire"
-                            : "Vocabulaire"}
+                        {(() => {
+                          // The pill names the competence the question trains: the exercise
+                          // format first, then the activity's own skill (it was grammar for all).
+                          const id: SkillId =
+                            exercise.format === "listening" || exercise.format === "reading"
+                              ? exercise.format
+                              : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary";
+                          const PillIcon = skillIcons[id];
+                          return (
+                            <>
+                              <PillIcon size={14} /> {skillAppearance[id].shortLabel}
+                            </>
+                          );
+                        })()}
                       </span>
                       {question.section && (
                         <span className={s.sectionPill}>
@@ -1570,7 +1585,7 @@ export default function ScheduledActivities({
                   disabled={readingIndex === 0}
                   onClick={() => moveReading(Math.max(0, readingIndex - 1))}
                 >
-                  <ArrowLeft size={17} /> Précédente
+                  <BackIcon size={17} /> Précédente
                 </button>
                 <div
                   className="revision-question-map"
@@ -1595,7 +1610,7 @@ export default function ScheduledActivities({
                     className={`${s.quizNext} button`}
                     onClick={() => moveReading(readingIndex + 1)}
                   >
-                    Suivante <ArrowLeft size={17} className={s.arrowRight} />
+                    Suivante <ContinueIcon size={17} />
                   </button>
                 ) : feedback && readingIndex < exercise.questions.length ? (
                   <button
@@ -1604,7 +1619,7 @@ export default function ScheduledActivities({
                     onClick={() => moveReading(exercise.questions.length)}
                   >
                     Voir le bilan{" "}
-                    <ArrowLeft size={17} className={s.arrowRight} />
+                    <ContinueIcon size={17} />
                   </button>
                 ) : feedback ? (
                   <button
@@ -1691,7 +1706,7 @@ export default function ScheduledActivities({
         );
       } catch {
         setSaveStatus(
-          "Copie locale indisponible — enregistrement serveur en cours.",
+          "Copie locale indisponible — enregistrement en cours.",
         );
       }
     setManual("");

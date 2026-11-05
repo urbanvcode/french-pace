@@ -1622,7 +1622,7 @@ export default function DailyWords({
             <div>
               <b>Votre demande est prête</b>
               <p>
-                Copiez-la dans votre assistant IA puis collez sa réponse JSON
+                Copiez-la dans votre assistant IA puis collez sa réponse
                 ici.
               </p>
             </div>
@@ -1644,7 +1644,7 @@ export default function DailyWords({
               <textarea
                 value={response}
                 onChange={(event) => setResponse(event.target.value)}
-                placeholder="Collez la réponse JSON complète…"
+                placeholder="Collez la réponse complète…"
                 rows={5}
               />
             </label>

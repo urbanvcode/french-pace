@@ -318,10 +318,12 @@ test("speaker gender controls avatars in the stage, transcript and settings rega
   ).toBeEnabled();
   const portraits = player.locator('svg[data-speaker-gender="female"]');
   await expect(portraits).toHaveCount(2);
-  const hairstyles = await portraits.evaluateAll((nodes) =>
-    nodes.map((svg) => svg.querySelectorAll("path")[1]?.getAttribute("d")),
+  // Gender picks the portrait set; appearance (hairstyle included) now comes from the person,
+  // so two women in one scene are drawn as two different people.
+  const appearances = await portraits.evaluateAll((nodes) =>
+    nodes.map((svg) => svg.getAttribute("data-appearance")),
   );
-  expect(hairstyles[0]).toEqual(hairstyles[1]);
+  expect(new Set(appearances).size).toBe(2);
   await player
     .getByRole("button", { name: "Afficher la transcription", exact: true })
     .click();
@@ -363,7 +365,7 @@ test("audio is fully prepared before play and one recording drives both speakers
   await expect(player.locator("select")).toHaveCount(0);
   await expect(page.locator(".lesson-quiz-progress > span")).toHaveCSS(
     "background-color",
-    "rgb(73, 123, 208)",
+    "rgb(14, 50, 168)",
   );
   await expect(player).toContainText("Au café");
   await expect(player.getByText(listeningExercise.turns[0].text)).toHaveCount(
@@ -1166,8 +1168,9 @@ test("activity preparation popup follows content checks and real audio progress 
       deviceName: "NVIDIA GeForce RTX 5090",
     },
   };
+  // During the audio stage the exercise itself is ready; the voices are still being made.
   await expect(popup.getByRole("status")).toContainText(
-    "Votre activité est prête",
+    "Exercice prêt · préparation des voix",
   );
   await expect(popup.getByRole("progressbar")).toHaveCount(0);
   await expect(popup.getByText("Prêt", { exact: true })).toBeVisible();

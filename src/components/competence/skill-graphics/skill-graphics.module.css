@@ -1,0 +1,120 @@
+/* The Papier graphics (9.3). No colour sits inside the art: every tone is mixed from the art's ink
+ * (currentColor) and the ground it stands on, so it follows the competence and the theme.
+ * A parent can set --art-ink and --art-ground; on a plain card the defaults are right. */
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  color: var(--art-ink, var(--skill));
+  --art-paper: var(--art-ground, var(--surface-card));
+  --art-shade-tone: var(--ink);
+  --t1: color-mix(in srgb, currentColor 13%, var(--art-paper));
+  --t2: color-mix(in srgb, currentColor 25%, var(--art-paper));
+  --t3: color-mix(in srgb, currentColor 42%, var(--art-paper));
+  --t4: color-mix(in srgb, currentColor 68%, var(--art-paper));
+  --t5: currentColor;
+}
+:global(html[data-theme="dark"]) .art {
+  --art-shade-tone: var(--surface-page);
+}
+
+.f1 { fill: var(--t1); }
+.f2 { fill: var(--t2); }
+.f3 { fill: var(--t3); }
+.f4 { fill: var(--t4); }
+.f5 { fill: var(--t5); }
+.fg { fill: var(--art-paper); }
+
+.s1, .s2, .s3, .s4, .s5 {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.s1 { stroke: var(--t1); }
+.s2 { stroke: var(--t2); }
+.s3 { stroke: var(--t3); }
+.s4 { stroke: var(--t4); }
+.s5 { stroke: var(--t5); }
+
+/* A small graphic drops its fine detail, which would only turn to noise. */
+.quiet .fine {
+  display: none;
+}
+
+.shade {
+  filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--art-shade-tone) 26%, transparent));
+}
+
+/* A layer rises into place once; then one small thing stays alive. Opacity and transform only. */
+@keyframes skill-graphic-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-shift) * var(--art-depth, 1)));
+  }
+}
+/* Long stillness, then a small glance and back. */
+@keyframes skill-graphic-glance {
+  0%, 62%, 100% {
+    transform: rotate(0deg);
+  }
+  68%, 84% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes skill-graphic-drift {
+  50% {
+    transform: translateY(calc(var(--motion-shift) * -0.6));
+  }
+}
+@keyframes skill-graphic-swell {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.layer {
+  animation: skill-graphic-rise var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger) * 2);
+}
+.head {
+  transform-box: fill-box;
+  transform-origin: 40% 90%;
+  animation: skill-graphic-glance var(--motion-ambient) var(--motion-ease) infinite;
+  animation-delay: calc(var(--art-wait, 0) * var(--motion-ambient) / 4);
+}
+.drift {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: skill-graphic-drift var(--motion-ambient) ease-in-out infinite;
+}
+.swell {
+  transform-box: fill-box;
+  transform-origin: 30% 100%;
+  animation: skill-graphic-swell var(--motion-ambient) ease-in-out infinite;
+}
+.pulse {
+  animation: motion-breathe var(--motion-ambient) ease-in-out infinite;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-emphasis));
+}
+.mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: motion-mark var(--motion-emphasis) var(--motion-ease-out) both;
+}
+
+/* Nothing moves under reduced motion: the art simply is there. */
+@media (prefers-reduced-motion: reduce) {
+  .layer, .head, .drift, .swell, .pulse, .mark {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .layer,
+:global(html[data-reduced-motion="true"]) .head,
+:global(html[data-reduced-motion="true"]) .drift,
+:global(html[data-reduced-motion="true"]) .swell,
+:global(html[data-reduced-motion="true"]) .pulse,
+:global(html[data-reduced-motion="true"]) .mark {
+  animation: none;
+}

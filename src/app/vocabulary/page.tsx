@@ -645,11 +645,7 @@ export default async function Vocabulary({
       style={
         {
           "--vocab-accent": skillColors.vocabulary,
-          "--skill-grammar": skillColors.grammar,
-          "--skill-reading": skillColors.reading,
-          "--skill-writing": skillColors.writing,
-          "--skill-speaking": skillColors.speaking,
-          "--skill-listening": skillColors.listening,
+          "--skill-reading": "#484850",
         } as CSSProperties
       }
     >

@@ -2,6 +2,198 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+1 — 2026-11-06 · Development
+
+- Merged the study app's 1.7.10 work (Répéter icon bar, exact audio line boundaries, recording chosen lines, speaking generation fix, listening continuation, « Apprendre » answer choices in prepared audio) into the overhaul. The new voice-choice notices and the audio quote say « voix premium » instead of naming the provider.
+
+## 1.7.12+30 — 2026-11-05 · Development
+
+- The sidebar is now one frosted surface that follows the « Verre » slider, in light and dark, with its hand-set colours and gradients replaced by the app's colours.
+- The dashboard's panels, the top bar and the footer now use the app's colours instead of their own copies, and the « Créer » button and its menu use the shared button and glass.
+- « Le mot du jour » now uses the same font as the rest of the app and sizes the word so even a long one stays on one line, including on a phone; its dark-mode card is a dark surface close to the old one.
+- Fixed the tutor's header in dark mode, which showed unreadable dark text on grey; the tutor's launcher, panel and « Idées IA » button now use the app's colours in both themes.
+- Fixed Planifier in dark mode: the week bars and the competence tiles were pale white blocks, and a dark band showed behind the Aujourd'hui, Semaine and Mois tabs.
+- Fixed the « Suivante » button in a planned activity pointing backward.
+- Fixed the question badge in a planned activity: it showed the grammar icon for every competence and « Vocabulaire » for speaking or writing activities; it now shows the competence the question trains.
+
+## 1.7.12+28 — 2026-11-05 · Development
+
+- Planifier's skill chips, filters and progress bars now say Écoute, Parole, Lecture, Écriture, Grammaire and Vocabulaire instead of « Oral » and « Écrit », which read as either skill.
+- The tutor's quick-create buttons now read Écoute, Lecture and Écriture, with the competence icons, instead of « Oral », « Lecture » and « Écrit ».
+- The listening player, listening answers, audio lab, grammar marks, series creation and series preview now use the approved competence colours instead of the old ones, and their solid buttons show readable text in dark mode.
+- The speaking home's three practice cards now use the speaking colour.
+- In a planned activity, buttons and the correct-answer mark that use the competence colour now stay readable in dark mode.
+
+## 1.7.12+27 — 2026-11-05 · Development
+
+- Redesigned the typing-suggestion popup: calmer frosted surface, one clear group each for words, expressions and constructions with their own icon, and a small Tab key on the selected suggestion.
+- Replaced the popup's keyboard hint with a tidy line (↑↓ choisir · Tab insérer · Échap fermer) that gives way to the explanation of the selected suggestion.
+- Gave the typing popup a soft enter and exit motion and a gentle selection highlight; with « Réduire les animations » it only fades.
+- Fixed the typing popup jumping when you hover a suggestion: the explanation area now keeps a fixed height, so rows no longer move under the pointer and a click lands on the row you chose.
+- Fixed the missing popup after a two-letter opening word such as « au » following a comma: « au contraire » and common words like « aussi » are offered again.
+- Added the Papier graphics: original cut-paper scenes with one recurring sparrow for each of the six competences. They appear only on the design samples for now; real screens get them when they are rebuilt.
+- Added graphics for empty, success and error states, in the same style.
+- Added a shorter version of each graphic for small sizes, without fine detail.
+- The graphics take their colours from the competence and the theme, and stay still when animations are reduced.
+## 1.7.12+25 — 2026-11-05 · Development
+
+- Switched the AI-generating, queue and voice animations to the new original set (merging orb, beads, speaking and listening waves), painted from the app's colours and repainted when you change theme or accent. The old stock animations are removed.
+- Below 40 px the generating mark now uses the beads animation instead of the merging orb, which turned into a blob at small sizes.
+- The « Verre » slider now changes the floating audio player and the generations panel: moving it from clear to frosted changes how much they blur the page behind.
+- Floating audio player and generations panel now follow the app's colours in light and dark, without their own hand-set colours.
+- Confirmation questions (delete, start again and similar) now use the shared confirmation with round cancel and confirm buttons.
+- Fixed dialogs, menus and tooltips never playing their opening and closing animation; with « Réduire les animations » on they now fade in 100 ms.
+- Expression orale is now orchid and Expression écrite terracotta, each with a lighter tone in dark mode; competence tints are slightly lighter so text on them stays readable.
+- Fixed the « Mes leçons » cards: in dark mode they were white with pale, unreadable text, and their « Ouvrir » link was barely visible.
+- Added spacing and icon-size scales for the design system.
+- The design sample pages (/design) now answer « page not found » in the production app.
+
+## 1.7.12+24 — 2026-11-05 · Development
+
+- Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).
+- The generations queue now reopens by itself after a reload only while work is running or has failed; when nothing is running it stays closed.
+- Gave the news broadcast's play button its own label « Relancer la lecture » once the journal has ended, so it is no longer confused with « Revoir le journal » on the end screen.
+- Raised the number of Codex AI calls that run at once from 4 to 6 (Gemini CLI stays at 2). The automatic backoff on stalls and limit errors is unchanged.
+
+## 1.7.12+22 — 2026-11-05 · Development
+
+- Old listening activities no longer tell you to summarise or take notes in their steps; they now ask you to listen, spot details and check your understanding.
+
+- Changed the competence colours across the app to one approved set, with a lighter tone of each colour in dark mode so labels and icons stay readable. A few screens with hand-copied colours keep the old ones until they move to the new design system.
+- Tooltips on buttons now wait 300 ms when you hover, and appear at once with the keyboard, so passing the pointer over a row no longer flashes labels.
+- Rounded tooltip corners slightly, as part of giving every tooltip one look.
+- Added a « Verre » slider with a live preview in Réglages › Apparence. It saves your choice, though most screens won't show it until they move to the new glass.
+- Kept the « Verre » setting when you change the theme or accent colour, and when you restore a backup.
+- Fixed unreadable white text on solid competence-coloured buttons and marks in dark mode.
+- The generation animation and the voice animation now stop on a still frame when « Réduire les animations » is on in Réglages, not only when the device asks for it.
+## 1.7.12+20 — 2026-11-05 · Development
+
+- Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
+- Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.
+- Listening, reading, grammar and vocabulary steps no longer show the day's written task (such as « Écrivez à l’agence… »); they show a click version of the mission instead, so a mission can't ask a click-only activity for a note or a summary.
+- Written deliverables, steps and guidance that the AI wrote for a click-only activity (note de synthèse, résumé, tableau, récit, « Rédigez cinq phrases »…) are replaced when the plan is prepared by a clear quiz-based result and steps.
+- The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
+- The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
+- Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Added seven original animations in one liquid-glass style, for AI generating, the queue, voice speaking, voice listening, a right answer, results and ready. They are not on any screen yet.
+- Added a shared animation colour palette to the design tokens, applied when an animation loads, so colours follow the theme.
+
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.
+- Added Réglages › Diagnostic with the speech hardware status, the processor choice (GPU, automatique, CPU), the active transcription model, recent AI tasks with their technical details and original errors, and a list of recent request errors.
+- Removed the hardware card from the speaking home and the processor and transcription-model choices from the speaking audio menu; its title is now « Audio et voix » and it points to Réglages › Audio et voix for transcription.
+- Removed the « Détail technique » fold-out and the model line from the generations list; it shows a plain sentence only.
+- Shortened the full-analysis footer to « Analyse enregistrée » and dropped the credits sentence from the regenerate note.
+- Replaced the engine, GPU and CPU line of the listening preparation with « Voix en préparation ».
+- Renamed ElevenLabs to « voix premium » in the news audio studio, the activity audio studio and the speaking activity, and « Local · VoiceDesign » to « Local · Voix décrites ».
+- Replaced « Écouter avec Chatterbox TTS » with « Écouter le modèle » and « Erreur serveur (n) » with a plain sentence in the guided speaking lesson.
+- Removed the word « JSON » from pasted-answer prompts in Actualités, Daily French words and the text analysis.
+- Replaced « enregistrement serveur » with « enregistrement » in the local-copy notice of scheduled activities.
+- Fixed a vocabulary series failing again and again on a required plural such as « les charges » when the saved card is « la charge ».
+- Free conversation now uses the AI connection you chose and, if it fails, shows a clear error instead of an invented reply and score. With no connection chosen it asks you to pick one.
+- Fixed grammar activities reporting that the AI took too long when they had only been waiting their turn; the time limits now start when the AI call starts.
+- Retrying a background request in the generations bar no longer pays for a new AI answer nobody reads; it finishes from the saved answer or says it can't be retried alone.
+- « Tout arrêter » now also stops background preparation of upcoming activities from starting the next one.
+- Fixed the mini tutor running translations and example questions at medium reasoning instead of low.
+- An editorial review rejection that doesn't say how serious it is no longer blocks an activity as critical; only a stated critical defect does.
+- Kept earlier errors when retrying a request in the generations bar, and what a request was before it was cleared.
+- Fixed more saves on Windows (listening audio, news audio and images, voice versions, Audio Lab anchors, saved keys) that could fail while a page was reading the same file.
+- Raised Codex's simultaneous AI calls from 2 to 4, with automatic backoff when a call stalls.
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Typing suggestions no longer offer a saved or built-in phrase just because its letters match: a phrase that starts at the word you are typing must now fit the sentence. After « Tu m'as demand… » only « demandé » appears, not « demander au pharmacien » or « demandée ».
+- After avoir the participle stays masculine singular (« demandé »); it agrees only when an object comes before it (« je les ai vus », « les lettres que j'ai écrites »). After être it agrees with the subject, including named people and noun phrases (« Elle est allée », « Ils sont allés », « Mes sœurs sont allées »), and « je » or « tu » get both genders.
+- A finished word that fits the sentence is left alone: no « prise » after « j'ai pris », no « île » after « il », no « pour commencer » after « désolé pour ».
+- Pronouns after a preposition are read as objects (« pour vous dem… », « de vous déran… »), so the suggestion is an infinitive, not a conjugated form.
+- Infinitives are recognised after many more verbs and phrases (voudrais, pourrais, il vient de, être en train de, content de) and subjunctives after more triggers (heureux que, il est important que, craignent que).
+- Verb tense follows the sentence: demain asks for the present or future, hier and « quand j'étais » for the imparfait, and « si + imparfait » for the conditionnel. Verb forms for the wrong person or number are dropped, not just ranked low.
+- Adjectives agree with the noun before them (« des plats traditionnels », « mes salutations distinguées »), and a noun is expected after « de nombreuses », « beaucoup de » or a determiner.
+- Typos and missing accents recover better: words one slip away are searched across the whole dictionary, and « soeur » or « coeur » are understood as « sœur » and « cœur ».
+- Rare dictionary forms (passé simple, obscure words) no longer fill the list when a common word fits, and 1,500 more everyday words are ranked as common.
+- Numbers, determiners, pronouns and conjunctions can now be completed (« trois », « plusieurs »).
+- « Être d'accord » now completes « accord » after « d'… ».
+- Suggestions are slightly faster: a typical request takes about 2 ms and the slowest few percent under 15 ms.
+
+## 1.7.12+9 — 2026-11-05 · Development
+
+- Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.
+- Stopped the listening player downloading the same recording twice while preparing it; it now reuses the copy it already has.
+## 1.7.12+8 — 2026-11-05 · Development
+
+- Named background AI requests in the generations list by what they do, such as « Rédaction d’une activité », instead of the generic « Génération IA ». Requests saved earlier show « Ancienne requête IA ».
+
+## 1.7.12+7 — 2026-11-05 · Development
+
+- Fixed the correction table of gap-filling dialogues: after correction it compared each gap with its first option, so correct answers could be shown as wrong. Each gap now carries its own answer key once corrected.
+
+## 1.7.12+1 — 2026-11-05 · Development
+
+- Added staged generation jobs to the generations bar: each shows its current stage and step count, a plain failure sentence, and a Réessayer button that keeps finished stages. No provider or model is shown.
+- Fixed the generations bar summary reading "1 prêtes"; it now reads "1 prête".
+
+## 1.7.11+9 — 2026-11-04 · Development
+
+- Fixed grammar-lab buttons ("Créer une nouvelle version", "Régénérer", "Renouveler ces exemples") that could stay greyed out after a page load because the connection state was read before the page finished loading.
+
+## 1.7.11+8 — 2026-11-04 · Development
+
+- Kept activity regeneration in progress after a restart instead of reporting a false failure while its unreadable saved content is being replaced.
+- Made writing correction and assistance reject empty linked activities with the same Recréer guidance as other unreadable saved content.
+- Hid the server-saved connection footer when the connection setting cannot be read or saved.
+- Showed a successful connection confirmation once instead of repeating it above and below the actions.
+- Made connection test results and error messages as readable as the panel’s help text in dark mode.
+- Restored readable dark faces for revision flashcards, including flipped cards.
+- Restored readable dark Essentials colour rows without changing their teaching swatches.
+- Removed the opaque dark strip behind word-card level and word-type labels.
+
+## 1.7.11+7 — 2026-11-04 · Development
+
+- Removed decorative greens and faint green tints from light and dark surfaces, borders, highlights, focus rings and shadows throughout the app; reading teal and answer feedback retain their existing colours.
+- Replaced green decorative gradients, including the skill landing heroes, with solid neutral colours without changing layouts.
+- Made the Forest appearance swatch, unknown-skill and daily French accents neutral.
+- Preserved the real Essentials teaching colours, including vert, turquoise, olive, jade and cyan; decorative fallback surfaces remain neutral.
+- Restored the revision flashcard heading rule and the original highlight cascade priority; word-card context highlights use visible neutral fills in light and dark.
+- Replaced muddy word-card header puffs with blue and lilac and a cool pale glass wash.
+
+## 1.7.11+6 — 2026-11-04 · Development
+
+- AI connection choices are saved on the server for all browsers; an older browser choice is imported once, and queued jobs keep the connection selected when they were created.
+- AI settings now show the current connection with Test and Change actions, with model and test duration under Diagnostic.
+- A failed connection-settings read now offers a Retry action; corrupt saved provider metadata no longer blocks queued requests.
+
+## 1.7.11+5 — 2026-11-04 · Development
+
+- An unreadable saved activity now offers a French « Recréer » action using the shared primary control.
+- Malformed previous versions no longer block history, thread context, preparing another activity or creating a new version.
+- Writing, speaking notes, grading, copying and audio now read saved activities through the tolerant reader; newly generated content keeps strict validation.
+
+## 1.7.11+4 — 2026-11-04 · Development
+
+- Saved activities now have a versioned, tolerant reader; older content can be read without applying today’s draft quality rules.
+
+## 1.7.11+3 — 2026-11-04 · Development
+
+- All AI connections now run through the new provider code, so errors are clearer and limits, retries and time limits come from the central settings.
+- Sending audio, files or an image to a connection that can't read them now gives a clear error. Before, the attachment was silently ignored and the AI answered without it.
+- Retrying a failed activity now really writes a fresh draft. Before, the retry could repeat the draft that had just been rejected.
+- A queued job that takes more than 5 minutes is no longer marked failed while its work carries on.
+- Resuming a job no longer pays again for AI calls that had already succeeded when parallel calls come back in a different order.
+- A reply that was cut off is now reported as cut off and repaired as such. An empty reply is asked again without using a repair round.
+- Link lessons now accept a reply with text around the JSON or an extra closing bracket, as activities already did.
+
+## 1.7.11+2 — 2026-11-04 · Development
+
+- Codex and Gemini CLI now run at most two AI calls at once, even if "Simultaneous AI requests" is set higher, because more calls often stalled. You can change this with `maxParallelCalls` in `data/generation-settings.json`.
+- When a provider reports a usage or rate limit, the app halves how many calls it runs at once and waits 30 seconds before starting another, then builds back up as calls succeed. Other providers keep working during that wait.
+
+## 1.7.11+1 — 2026-11-04 · Development
+
+- Codex now writes activities and checks them at medium reasoning instead of high, which should make them faster. Grading your own answers stays at high.
+- AI models, reasoning, time limits, token caps and retries now live in one per-provider, per-stage configuration. You can change them in `data/generation-settings.json` or with environment variables, and existing `FRENCHPREP_CODEX_*` overrides still work.
+
 ## 1.7.10 — 2026-11-05
 
 - Updated the transitive HTTP server dependency to fix a static-path middleware bypass advisory.

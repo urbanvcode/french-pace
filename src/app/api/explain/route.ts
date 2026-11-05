@@ -36,7 +36,7 @@ async function queuedPOST(request: Request) {
     if (body.provider === "manual" && !body.response)
       return Response.json({ prompt });
     const result = explanationSchema.parse(
-      parseJson(body.response ?? (await generate(body.provider, prompt))),
+      parseJson(body.response ?? (await generate(body.provider, prompt, { feature: "explain" }))),
     );
     const normalizedKey = normalizeWord(body.french);
     const details = addVocabularyThemeTags({ french: body.french, ...result }, [

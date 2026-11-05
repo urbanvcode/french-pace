@@ -1,7 +1,9 @@
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
+import { preferredAutomaticProvider } from "../../src/lib/ai/automatic-providers";
 
 test.beforeEach(async ({ page }) => {
+  await db.practiceSession.deleteMany({ where: { id: "ai-provider-setting" } });
   await page.route("**/api/ai/queue", (route) =>
     route.fulfill({
       json: {
@@ -20,7 +22,13 @@ test("saved-word restoration can miss the cache without generating or exporting 
   await db.lesson.upsert({
     where: { id: "sample-city" },
     update: {},
-    create: { id: "sample-city", title: "Sample city", sourceType: "text", rawText: "Depuis septembre, une petite ville québécoise expérimente la gratuité des autobus le samedi." },
+    create: {
+      id: "sample-city",
+      title: "Sample city",
+      sourceType: "text",
+      rawText:
+        "Depuis septembre, une petite ville québécoise expérimente la gratuité des autobus le samedi.",
+    },
   });
   const response = await request.post("/api/lookup", {
     data: {
@@ -38,39 +46,50 @@ test("saved-word restoration can miss the cache without generating or exporting 
 test("a retired manual choice migrates to a working account and survives refresh", async ({
   page,
 }) => {
+  const available = await (await page.request.get("/api/providers")).json();
+  const expected = preferredAutomaticProvider(available, "manual");
   await page.addInitScript(() => {
     if (!localStorage.getItem("frenchprep:test-provider-migrated")) {
       localStorage.setItem("frenchprep:ai-provider", "manual");
       localStorage.setItem("frenchprep:test-provider-migrated", "1");
     }
   });
-  await page.route("**/api/providers", (route) =>
-    route.fulfill({
-      json: [
-        { id: "manual", configured: true },
-        { id: "codex-cli", configured: true },
-      ],
-    }),
-  );
   await page.goto("/settings?tab=ai");
   const connections = page.getByRole("region", {
-    name: "Connexion IA par défaut",
+    name: "Connexion IA actuelle",
   });
-  const account = connections.getByRole("button", {
-    name: "Compte ChatGPT · Codex CLI",
+  await expect(connections.getByTestId("current-ai-connection")).not.toHaveText(
+    "Chargement…",
+  );
+  expect(
+    await (await page.request.get("/api/settings/ai-provider")).json(),
+  ).toEqual({ provider: expected });
+  await connections
+    .getByRole("button", { name: "Changer", exact: true })
+    .click();
+  const options = connections.getByRole("group", {
+    name: "Connexion IA",
     exact: true,
   });
-  await expect(account).toHaveAttribute("aria-pressed", "true");
-  await expect(connections.getByRole("button")).toHaveCount(6);
+  await expect(options.getByRole("button")).toHaveCount(6);
+  await expect(options.locator('button[aria-pressed="true"]')).toHaveCount(1);
+  const confirmed = await connections
+    .getByTestId("current-ai-connection")
+    .textContent();
   await expect(page.getByText("Manual", { exact: true })).toHaveCount(0);
   await expect(
     connections.getByText(/Mon compte web|Échange manuel|Copier-coller/),
   ).toHaveCount(0);
   expect(
     await page.evaluate(() => localStorage.getItem("frenchprep:ai-provider")),
-  ).toBe("codex-cli");
+  ).toBeNull();
   await page.reload();
-  await expect(account).toHaveAttribute("aria-pressed", "true");
+  await expect(connections.getByTestId("current-ai-connection")).toHaveText(
+    confirmed!,
+  );
+  expect(
+    await (await page.request.get("/api/settings/ai-provider")).json(),
+  ).toEqual({ provider: expected });
   await page.screenshot({
     path: test.info().outputPath("automatic-ai-connections.png"),
   });

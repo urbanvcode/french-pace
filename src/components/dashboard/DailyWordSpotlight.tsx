@@ -3,7 +3,10 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles, Volume2, LoaderCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+} from "lucide-react";
+import { AiIcon, ListenIcon, LoadingIcon } from "@/components/ui/icons";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
 import QuotedText from "@/components/ui/QuotedText";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -43,7 +46,7 @@ export default function DailyWordSpotlight({
     >
       <div className={s.featureHeading}>
         <span>
-          <Sparkles size={15} /> LE MOT DU JOUR
+          <AiIcon size={15} /> LE MOT DU JOUR
         </span>
         <small>À redécouvrir dans vos mots</small>
       </div>
@@ -53,7 +56,10 @@ export default function DailyWordSpotlight({
             <span className={s.wordMonogram} aria-hidden="true">
               {featured.french.charAt(0)}
             </span>
-            <div className={s.wordTitleRow}>
+            <div
+              className={s.wordTitleRow}
+              style={{ "--word-length": featured.french.length } as React.CSSProperties}
+            >
               <button
                 type="button"
                 className={s.featuredWord}
@@ -70,7 +76,7 @@ export default function DailyWordSpotlight({
                 disabled={speaking}
                 onClick={() => void listen()}
               >
-                {speaking ? <LoaderCircle size={19} /> : <Volume2 size={19} />}
+                {speaking ? <LoadingIcon size={19} /> : <ListenIcon size={19} />}
               </button>
             </div>
             <span className={s.wordMeta}>

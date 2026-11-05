@@ -1,0 +1,1369 @@
+# Overhaul progress
+
+**Current chunk: 6.1, 6.2 and 6.4 in separate folders; the live missionFit measure and the 60+ clean-set test for 5.9 next** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
+**Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
+**Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
+
+## Status
+| Stage | Chunk | Status | Commit or note |
+|---|---|---|---|
+| 0 | 0.1 Create isolated worktree | Done | Setup only, see below |
+| 0 | 0.2 Handoff files and flags | Done | Commit titled `0.2:` |
+| 1 | 1.1 Recorded-response fixtures | Done | Commit titled `1.1:` |
+| 1 | 1.2 Timing and live eval runner | Done | Commit titled `1.2:` |
+| 1 | 1.3 Baseline and Codex spike | Done | Commit titled `1.3:`; numbers in [BASELINE.md](BASELINE.md); accepted with the gaps listed under "Decisions since the plan" |
+| 2 | 2.1 Config registry | Done | Commit titled `2.1:` |
+| 2 | 2.2 Provider interface and API adapters | Done | Commit titled `2.2:`; nothing calls the adapters until 2.4 |
+| 2 | 2.3 CLI adapters and call limits | Done | Commit titled `2.3:`; the call limits are live through the queue |
+| 2 | 2.4 Keep existing callers working | Done | Commit titled `2.4:`; every `generate()` call now runs on the adapters |
+| 2 | 2.5 Server-side provider and connection display | Done | Written by Codex; commit titled `2.5:`; user approved the screenshots with three small problems left open, see the 2.5 section |
+
+| 3 | 3.1 Tolerant reader | Done | Codex (gpt-6.1-sol); commit titled `3.1:` |
+| 3 | 3.2 Replace direct readers | Done | Codex (gpt-6.1-sol); commit titled `3.2:` |
+| 4 | 4.1 Job tables | Done | Written by Codex (GPT-6); commit titled `4.1:` |
+| 4 | 4.2 Durable runner | Done | Claude Opus; commit titled `4.2:`; no schema change; nothing uses it until 4.3 |
+| 4 | 4.3 Part engine and defects | Done | Claude Opus; commit titled `4.3:`; no schema change; fixture recipes only, no real recipe or AI call until 5.3 and 6.x |
+| 4 | 4.4 Job API and progress | Done, with open items | Claude Sonnet 5.5; commit titled `4.4:`; see the 4.4 section for what is only partly met |
+| 5 | 5.1 `QuizItem` and adapters | Done | Claude Opus; commit titled `5.1:`; adapters only, nothing in the app uses them yet |
+| 5 | 5.2 Coded quiz checks | Done | Commit titled `5.2:`; unified coded checks with a fixture for each past defect |
+| 5 | 5.2a Bounded repeat calls | Done | Commit titled `5.2a:`; provider-call receipts and a cap of two `complete()` calls per call position in each saved try; see the Runner 5.2a section |
+| 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
+| 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
+| 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
+| 5 | 5.5 Call gateway | Done | Claude Opus; merged after the test fixes |
+| 5 | 5.7 Question-level repair | Done on branch, awaiting merge | Commit titled `5.7:`; fake providers only, plus the deadline pause while waiting for a turn; see the 5.7 section |
+| 9 | 9.1a Design system foundation | Done | Claude Opus; no screen changes |
+| 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
+| 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
+| 9 | 9.1a Design system foundation | Done | Commit titled `9.1a:`; no screen moved onto it; colours, icons and labels are placeholders until the 9.1b samples; see the 9.1a section |
+| 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
+| 9 | 9.1b Components, frost, liquid glass and direction samples | Done | Claude Opus; commit titled `9.1b:`; user approved two review rounds; see the 9.1b section |
+
+Chunks not listed haven't started. Add a row when you start one.
+
+## Setup facts
+- **Branch folder:** `E:\Generation\french-prep-competences`, on `claude/competences-overhaul`, created from `main` at `98e354d5`.
+- **Study app:** `E:\Generation\french-prep` on `main`. Don't change its code or data.
+- **Run this branch:**
+  ```bash
+  npm --prefix E:/Generation/french-prep-competences run dev -- --port 3001
+  ```
+  In the Claude desktop app, this is also the preview config `competences-overhaul`, kept in the study folder's untracked `.claude/launch.json`. Don't use `start-frenchprep.ps1` or `Stop FrenchPrep` here; they assume port 3000.
+- **Copied on 2026-11-04:**
+  - `.env.local`
+  - `prisma/dev.db`, using SQLite's backup API; integrity `ok`, with 6 lessons, 112 activity attempts and 4,562 practice sessions
+  - `data/audio`, `data/exams`, `data/speaking-notes`, `data/cache`
+- **Own install:** `node_modules` is a real folder with its own generated Prisma client. Never replace it with a junction.
+- **Not copied:** `data/backups`, and loose files in the `data/` root such as screenshots and `Lexique383.tsv`, which `src` doesn't reference.
+- **Linked, not copied:** `data/models` (17 GB) and `data/venvs` (3.8 GB) are junctions to the study folder.
+  - Nothing enforces read-only, so don't install or download models from this branch, because that would change the study app's copy.
+  - **Before removing this worktree**, run `cmd /c rmdir data\models` and `cmd /c rmdir data\venvs`, confirm the study folder still has them, and only then run `git worktree remove`. See plan Chunk 14.4.
+
+## Working notes
+- `next-env.d.ts` changes whenever `next dev` or e2e runs, because it records the active types path. Leave it out of commits.
+- Live evals and real audio use the same Codex and ElevenLabs accounts as the study app. Paid audio only runs with the user's approval.
+- Sizes in the plan are estimates. Recalibrate them here after Chunk 1.3.
+- The unit runner only finds `tests/*.test.ts`, not subfolders. Generation fixtures live in `tests/generation/fixtures.ts`, and their tests in `tests/generation-failures.test.ts`.
+- Run one test file with `npm test -- tests/<file>.test.ts`. Tests marked `expectedFailure("<chunk>")` are `todo`: they fail today without failing the run. Remove the marker in the chunk it names.
+- Provider-level truncation and empty replies (`stop_reason`, `finish_reason`) are contract tests in `tests/generation-providers.test.ts`, with reply bodies in `tests/generation/provider-responses.ts`.
+- Part-level repair is tested in `tests/generation-engine.test.ts` with fixture recipes and a fake provider.
+- A fake provider that throws limit wording now pauses that provider for later calls in the same test process. Use `resetCallLimits()` between tests.
+- `tooManySentences` tests the limit only. Whether real captions exceed 500 sentences is still unconfirmed; check in Chunk 1.3.
+
+## Carry-forward notes (from Chunk 1.3)
+- **Vocabulary activities have no recipe in Chunk 6.6.** Add one.
+- **Quality warnings must count against "usable" in the evals** (for example "too simple for C1"). Today only validator-detectable defects do.
+- **Test real scheduled days with thread context before 6.6 ships.** The eval's `planned` cells use a hand-written brief with no earlier activities.
+- **Model split:** Sonnet by default; Opus for `Deep` chunks and for reviews.
+- `yt-dlp` and FFmpeg are not installed, so YouTube import and the 500-caption question are untested. Chunk 7.1 handles this; see "Decisions since the plan".
+- The eval runner accepts `FRENCHPREP_EVAL_LINK="rfi|<url>"` (or `website|`, `youtube|`) with `--modes link --max-cells 1` to test a real link.
+
+## Chunk 1.3 handoff (finished; kept for history)
+- **Budget priority:** the user's limit that matters is their Claude Pro usage for coding this plan, not Luna's. Use one fresh session per chunk, a cheaper model for `Std` chunks, no subagents, and few turns. Luna quota is not a concern for evals, within the agreed budgets.
+- **Started on 2026-11-04:** the 8-cell baseline (`--max-cells 8 --max-calls 100 --cell-timeout-minutes 20`). Its report appears in `data/eval-reports/` as a `.md` and `.json`. Check there first, and don't rerun it if the report exists.
+- **Timeout confirmed on 2026-11-04 (Node 24.19), no need to repeat:** with a local server that sent nothing for 330 seconds, Node `fetch` failed at 305.5s with `UND_ERR_HEADERS_TIMEOUT`, while the route kept working and finished at 330s. This was a plain Node test, not a full queue run. It applies to `request-queue.ts:618`, used for jobs after a retry, or after a restart if they're still queued; normal requests run in-process. So such a job running over 5 minutes would be marked failed while its route carries on. Chunk 2.4 fixes it. Copy this into `BASELINE.md`.
+- **Still to do, after the baseline finishes so timings don't mix:**
+  1. Run `$env:FRENCHPREP_LIVE_EVAL='1'; node --import tsx scripts/codex-spike.mts` (about 21 Luna calls; the script has only been type-checked, never run). Results go to `data/eval-reports/codex-spike-*.json`.
+  2. Test real links by calling `/api/ingest` then `/api/analyze`. Use the RFI link saved in the branch database, plus one article and one YouTube video, and check whether captions exceed 500 sentences. `yt-dlp` availability is unchecked. The runner has no real-link mode yet, so keep any addition small.
+  3. Write `docs/overhaul/BASELINE.md`: real numbers, starting stage settings and recalibrated targets. Then run the full test suite, commit, and share the numbers with the user at the review gate.
+
+## Live eval
+- **List cells without spending quota:** `npm run eval:live -- --dry-run --max-cells 8`
+- **Real run in PowerShell:**
+  ```powershell
+  $env:FRENCHPREP_LIVE_EVAL='1'; npm run eval:live -- --skills reading --modes custom --levels B1 --max-cells 1 --max-calls 12 --cell-timeout-minutes 15
+  ```
+- **Other options:** `--providers`, `--modes`, `--levels`. Defaults are `codex-cli`, 1 cell, 30 calls and 20 minutes per cell.
+- **Where things go:** data goes to a throwaway database in the temp folder. Reports go to `data/eval-reports/`, as `.md` and `.json`; the JSON includes the generated content.
+- **Limits of this runner:**
+  - The call budget is checked between cells, so one cell can overrun it. The per-cell timeout bounds that.
+  - `first content` equals `complete` until the engine exists, because the old paths show nothing earlier.
+  - Link cells use a built-in text, not real links. Chunk 1.3 must test real links.
+  - `planned` cells use a simple hand-written brief with no earlier activities in the day, so they don't test thread context.
+  - `new-version` cells don't answer the first version, so they test repeat avoidance, not the depth ladder or story continuation.
+  - Critical defects means what the validators can detect. A wrong but well-formed answer key needs a person to read the JSON.
+- **Telemetry:** the app appends one line per AI call to `data/telemetry/generation-calls.jsonl`, with sizes, timings and an error category, but no prompt or reply text.
+
+## Decisions since the plan
+- The runner is `scripts/live-eval-run.mts` with `.mjs` as its outer script, because this package's `.ts` scripts can't use top-level `await`.
+- `runAIJob` is a new export in `request-queue.ts`, so routes can run without a server. Existing queue paths don't change.
+- **Confirmed by the user on 2026-11-04:**
+  - **Reliability gate for each generator:** at least 98% usable with zero critical defects, and also at least 90% when quality warnings such as "too simple for C1" count as failures. This replaces the single 90% in `BASELINE.md` section 6.
+  - **YouTube:** install `yt-dlp` and FFmpeg at Chunk 7.1, with the user's approval at that time, then test real videos and whether captions exceed 500 sentences.
+  - **Chunk 1.3 gaps accepted for now:** write the 6-round call-by-call breakdown from the saved report in Chunk 4.3, and record the Wikipedia page's length in Stage 7.
+  - **Grading stays `high`:** the `assessment` label also graded the learner's answers, which the baseline never measured. Those calls now use a new `answer-grading` label at `high`.
+
+## Generation config (Chunk 2.1)
+`src/lib/generation/config/` holds per-provider, per-stage values. The order is stage default, then task default, then saved settings, then environment. An invalid value is ignored and the next layer applies.
+- **Saved settings:** `data/generation-settings.json` (git-ignored, no UI), read on every call. Shape: `{ "codex-cli": { "all": { "timeoutMs": 200000 }, "stages": { "review": { "reasoning": "low" } } } }`.
+- **Environment:** `FRENCHPREP_CODEX_` plus `MODEL`, `REASONING`, `TIMEOUT_MS`, `SOFT_TIMEOUT_MS`, `MAX_OUTPUT_TOKENS`, `RETRIES` or `FALLBACK_MODELS`. Other providers use `FRENCHPREP_GEMINI_CLI_`, `FRENCHPREP_GEMINI_`, `FRENCHPREP_ANTHROPIC_`, `FRENCHPREP_OPENAI_` and `FRENCHPREP_OPENROUTER_`. These apply to all stages.
+- **Old task labels:** `LEGACY_TASKS` places each one on a stage and keeps its reasoning where that differs from the stage default.
+
+**Values that changed behaviour (Codex only):**
+| Label | Used for | Before | Now |
+|---|---|---|---|
+| `activity-content` | Activity drafts | high | medium |
+| `assessment` | Checks and repairs of generated activities, listening sources and audio versions | high | medium |
+
+**Same behaviour:** every other label, the model, the 300s kill limit, and the API providers' 120s timeout, 1 retry, Gemini fallback models and Anthropic's 14000 cap. Exam evaluation, speaking evaluation and activity feedback moved to `answer-grading`, still `high`. `writing-correction`, `grammar-analysis`, `schedule-analysis` and `lesson-analysis` also stay `high`, because they weren't measured.
+
+**Left for later chunks:**
+- **4.3, Stage 7:** the kill limit stays 300s, because real-page analysis takes 256–280s and a 240s kill would break it. Lower it only once analysis is split.
+- **2.4:** the 300s fetch limit at `request-queue.ts:618` is unchanged.
+- **4.3 or 6.x:** the `audit` stage is `low` as the baseline suggests, but no call uses it yet, because today's calls don't separate mechanical checks from other checks. Part-level repair also waits for 4.3.
+- **After 2.2:** re-measure, because these reasoning changes make the Stage 1 timings out of date.
+
+## Provider adapters (Chunk 2.2)
+`src/lib/generation/providers/` holds `GenerationProvider` and the Gemini, Anthropic, OpenAI and OpenRouter adapters, exported with the CLI adapters as `GENERATION_PROVIDERS`. The shared retry and deadline loop is `attempts.ts`. **`generate()` doesn't use them yet**, so `client.ts` keeps its old behaviour until 2.4, including ignoring `FRENCHPREP_GEMINI_MODEL`, `maxOutputTokens` outside Anthropic, and the hardcoded retry delay.
+
+**What each SDK reports (checked in `node_modules`):**
+| Provider | Cut off | Declined | Schema |
+|---|---|---|---|
+| Gemini 2.23 | `MAX_TOKENS` | `promptFeedback.blockReason`; `SAFETY`, `RECITATION` and similar | `responseJsonSchema` |
+| Anthropic 0.127 | `max_tokens`, `model_context_window_exceeded` | `refusal` | `output_config.format`; no JSON mode without a schema |
+| OpenAI 7.20 | `length` | `content_filter`, `message.refusal` | `response_format` `json_schema`, strict |
+| OpenRouter (OpenAI SDK) | `length` | as OpenAI | as OpenAI; `finish_reason` can also be null or `error`, and errors can arrive in a 200 |
+
+**Behaviour 2.3 and 2.4 must keep or know about:**
+- **`complete()` throws `ProviderTruncatedError` by default.** It returns `finish: "length"` only with `acceptPartial: true`. The check runs before the empty check, because thinking can use the whole limit and leave no text.
+- **`timeoutMs` is now the deadline for the whole `complete()`, across retries and fallback models.** `client.ts` applies it per attempt, so Gemini could run for up to 16 minutes (4 models, 2 tries each, 120s). A hung first model now uses the whole deadline and leaves no time for a fallback. If that hurts in 2.4, give attempts a share of it.
+- **Retries:** `Transient` and an empty reply retry, then move to the next model. `RateLimited` and a 404 move straight to the next model. `Truncated`, a declined request, `Auth` and other `Rejected` errors stop at once. The SDKs' own retries are off so the deadline holds. So OpenAI, Anthropic and OpenRouter no longer retry a 429 once, as they do through `client.ts` today.
+- **Added beyond the plan's five errors:** `ProviderRejectedError` for a bad request or a missing model, since retrying those is pointless and they aren't auth problems. `retryDelayMs` is a new config field (`RETRY_DELAY_MS`).
+- **Cancelling** rejects with "Génération annulée.", the same message as today.
+- **Model order:** `FRENCHPREP_<NAME>_MODEL` or saved settings, then `<NAME>_MODEL`.
+- **Audio and files** are refused with a clear error on Anthropic, OpenAI and OpenRouter; `client.ts` silently drops them today.
+- **Not wired:** `reasoning` on API providers (the config has none by default). Anthropic's `fallbacks` refusal rescue is also unused, because the model is user-configured and the parameter depends on the model; a refusal is a typed declined error.
+
+## CLI adapters and call limits (Chunk 2.3)
+**Live now, because the queue applies them to today's `generate()` calls:**
+- **Job limit** (`request-queue.ts`, `runAIQueue`): the learner's "Simultaneous AI requests" setting, default 3.
+- **Call limit** (`queuedGeneration`): that same setting as an overall ceiling, plus `maxParallelCalls` per provider. Codex and Gemini CLI are 2. API providers have none (`null`), so only the overall setting applies. So 3 jobs can run with at most 2 Codex calls between them.
+- **Backoff** (`call-limits.ts`): a limit error halves the provider's limit, never below 1, and pauses its new calls for `limitCooldownMs` (30s, or longer if the provider sends `retry-after`). Each success after the pause adds one back, so at a limit of 2 it recovers after one success. Other providers aren't held up. `isLimitError` also reads the old plain-text errors from `client.ts` and `local-cli.ts`.
+- **Not done:** a stalled call doesn't trigger backoff, though `BASELINE.md` suggests it. A stall can't yet be told from a long call, since real-page analysis legitimately takes 256–280s. `timing.slow` reports calls past `softTimeoutMs` (240s), once 2.4 uses the adapters.
+
+**Waiting for 2.4 (`codex-cli.ts`, `gemini-cli.ts`, `cli-provider.ts`):**
+- **Codex:** `--json` is read line by line for `onActivity` and `timing.firstEventMs` and `turnStartedMs`. There are no text deltas, so it can't show partial content.
+- **`finish` is always `unknown` on both CLIs**, because neither reports a stop reason. So unclosed JSON becomes `ProviderIncompleteError`, also on API providers when their finish is unknown. Codex also throws it if the stream ends without `turn.completed`, and Gemini CLI if its one JSON document is cut. It isn't retried, and it carries `partialText` for a repair.
+- **`--output-schema`** is only passed when `isStrictSchema` says Codex would take it, which none of the app's real schemas pass today. The strict schema generator isn't built; validators still decide.
+- **`retries` and `fallbackModels` now work on CLIs** through `runAttempts`; both default to none.
+- **Images, audio and files** are refused with a clear error on both CLIs; `generateWithCli` silently drops them today.
+- **Added:** `GenerationCancelledError`, so the Stop button (`cancelLocalGeneration`) isn't retried as a failure. `generateWithCli` now shares `cliEnvironment` and `writeGeminiSandbox`; otherwise it's unchanged.
+
+**Not verified:** tests replay recorded output through a real spawned process, and no live CLI call was made. Codex event shapes come from the spike report. The Gemini CLI output shape (`response`, `error`, `stats.models.*.tokens`) comes partly from `extractCliResponse` and partly from memory. Its 2-call limit isn't measured. Check with one small call per CLI when 2.4 switches over.
+
+**For 2.4:** the two tests in `tests/generation-failures.test.ts` that were marked for 2.2 are now marked 2.4. They feed raw strings into `generateValidatedJson`, so adapters alone can't pass them. 2.4 has to make that function treat `ProviderTruncatedError` and `ProviderEmptyError` correctly, and either change those tests to throw them or detect the same cases from the text.
+
+**Not verified:** no adapter has made a real call, by design. The contract tests run the real SDKs against reply bodies written from their types, not captured from live APIs. OpenRouter's extras and Gemini's 400-for-a-bad-key wording come from memory of their documentation. Check all of this with one small live call per configured provider when 2.4 switches over.
+
+## Callers on the adapters (Chunk 2.4)
+The sections above that say "waiting for 2.4" or "`generate()` doesn't use them yet" are now out of date: `generate()` in `client.ts` is a shim over `GENERATION_PROVIDERS`.
+
+**How it behaves:**
+- **The shim sets `acceptPartial: true`.** Most callers parse the text themselves, some with their own retry, so a cut-off reply still reaches them as text instead of a new exception. New engine code should call `complete()` directly and get typed errors. Errors that still reach `generate()` callers: an empty reply, a cut-off with no text, and Codex's stream ending early (`ProviderIncompleteError`).
+- **`generateValidatedJson`** recognises a cut-off from the text or from a typed error; the repair prompt says "réponse coupée" and it spends a round. An empty reply is asked again up to twice per round without spending one, then stops with a connection error, not "série invalide". A declined request isn't asked again.
+- **Checkpoints** are now found by request hash and occurrence, not by slot, so a replay can reach parallel calls in any order. The slot is taken before the first await. Slots are still used by `discardRejectedBlock`. Old checkpoint rows still match.
+- **Activity failures** now say "essais". The queue also accepts "tentatives", for failed jobs already saved.
+- **Queue route calls** use `requestLocalRoute` (`node:http`), which has no headers timeout. A one-off run against a server silent for 330s returned 200 at 330.0s, where `fetch` failed at 305.5s. That checked this function, not a full queue job through a real route. Tests need a real local server for this path; stubbing `fetch` no longer reaches it.
+- **`parseJson`** in `schemas.ts` now uses `parseGeneratedJson`.
+- **Found while switching, also fixed:** API adapters didn't register a job, so the Stop button and the queue's model display would have stopped covering them. A call refused at once (such as audio on Codex) rejected before the queue awaited it, an unhandled rejection. `WordQueuePanel` and telemetry matched old error wording.
+
+**Left for later:**
+- `generateWithCli` and `extractCliResponse` in `local-cli.ts` now only have tests as callers. Remove them and port those tests in a cleanup chunk.
+- **Gemini API:** the 120s deadline now covers the whole call, so a hung first model leaves no time for fallbacks; before, each attempt had its own 120s. Unchanged from the 2.2 note. It needs a look if Gemini becomes a main connection.
+- **Tutor with an image on Codex or Gemini CLI** now shows an error instead of answering without the image. The message is in English, like the other provider errors.
+
+**Not verified live:** Gemini CLI and the API adapters, for which no real call was made in this chunk (the brief limited it to Codex cells). The Stop button and retry were tested at code level, not in the browser.
+
+## Measured numbers
+Samples, not a baseline; see `BASELINE.md`.
+
+| Date | Cell | Result | Complete | Calls |
+|---|---|---|---|---|
+| 2026-11-04 | `codex-cli/reading/custom/B1` | usable | 109.4s | 3, all `high` reasoning: 1 draft (51.1s), 2 assessment (58.1s total, longest 46.1s) |
+| 2026-11-04, through the adapters | `codex-cli/reading/custom/B1` | usable | 79.1s | 3, 1 repair, medium reasoning |
+| 2026-11-04, through the adapters | `codex-cli/speaking/custom/B1` | usable | 92.5s | 3, no repairs, medium reasoning |
+
+## Known issues
+- `npx tsc --noEmit` already fails on `main`'s code, and none of the errors come from overhaul files. They include `ScheduledActivities.tsx:1508-1513`, on the lines of the suspected gap-answer bug (Chunk 5.4), and `grammar-lab/studio-examples.ts:44`. Check only that new work adds no errors, until those chunks fix them.
+- Intermittent test failure (4.2): `tests/generation-runner.test.ts` "the heartbeat keeps a part longer than its lease from being taken" failed once in a full `npm test` (2 !== 1), then passed 5 of 5 alone. Never reproduced. The likely cause (F1, a worker re-claiming its own job) is now fixed and covered by a test, and the test's lease is raised from 400ms to 2s, but the original failure is not proven solved. See [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md).
+- Intermittent test failure: `tests/ai-request-queue.test.ts` failed once in a full run, then passed. Probably the `until()` helper's 6 s cap under load; not reproduced (3 of 3 passed under load).
+
+## Old data: Chunk 3.1 (2026-11-04)
+- Written by Codex, model `gpt-6.1-sol`. User chose 3.1 then 3.2 ahead of 2.5; Current chunk stays 2.5. Next in this task: 3.2.
+- Added readExercise with typed unreadable outcomes and structural parsing only; strict new-draft validators unchanged. schemaVersion defaults to 0 for old rows; version 1 identifies new writes after 3.2.
+- Branch-only Prisma db push and client generation succeeded. Required scheduled tests plus reader fixtures: 9 passed. Typecheck: exactly the 4 known errors. No real AI or audio calls.
+
+## Old data: Chunk 3.2 (2026-11-04)
+- Written by Codex, model `gpt-6.1-sol`. Completed after 3.1 by the user’s explicit choice. Current chunk remains 2.5; nothing beyond these two chunks started. Next planned work is 2.5, subject to the standing decision rule.
+- All production readers of generatedJson now use readExercise/requireExercise, including history, progress polling, thread sources and errors, variety/continuation checks, repetition, grading, writing, speaking notes, audio and preparation ahead. The live eval runner also reads safely before applying its existing strict quality checks; it was not run live.
+- Unreadable content is skipped when building generation context and returns a French recovery message for actions that need it. The learner can use the shared charcoal primary “Recréer” button to request a fresh version. Existing unreadable request IDs can also be regenerated. New drafts retain all existing strict checks.
+- New drafts and converted listening exercises store schemaVersion 1; exact copies preserve the source version. No content was rewritten in bulk.
+- Required scheduled tests and reader/thread regressions passed (17 tests in the final targeted run); preparation-ahead tests also passed in the earlier targeted run. Full npm test: 952 total, 949 passed, 0 failed, 3 existing TODOs (Chunks 7.1/7.3/7.4). Typecheck: exactly the 4 known errors; ScheduledActivities lines shifted to 1518/1519/1523, studio-examples stays at 44.
+- Regression coverage includes malformed current and historical versions, safe history/progress, regeneration with the same request ID and a fresh request ID, copying rejection, new version stamping, corrupt thread sources with a readable fallback, and malformed document fields.
+- Not verified: browser appearance and clicking Recréer. No real AI calls, paid audio, push or merge. Study app files and database were not changed. next-env.d.ts remains a pre-existing uncommitted change and is excluded from commits.
+
+## Connection display: Chunk 2.5 (2026-11-04, approved and committed)
+- Continued the existing uncommitted 2.5 implementation on `claude/competences-overhaul`, after the browser build fix in `c670b839`. Current chunk remains 2.5; no other chunk was started or resumed.
+- Shared provider setting in PracticeSession, initialize-only browser-choice import, acknowledged server changes through the existing useAIProvider interface, and server choice captured in queued request bodies are preserved. Settings show the current connection with Test/Change controls and model/test timing under Diagnostic.
+- Corrupt provider metadata now returns null instead of throwing during queue submission. A new regression checks malformed JSON, JSON null and an unsupported provider, and verifies queued requests still finish with their supplied provider.
+- Failed settings reads now show an unavailable state and a shared primary ControlButton labelled Réessayer/Retry. Retrying initializes from the server again, preserves the legacy browser choice until a successful read, clears the error, and restores readiness. Added browser coverage without reload or window focus.
+- Fixed the connection-test stub's environment cleanup: an originally unset FRENCHPREP_BLOCK_AI is deleted instead of becoming the string "undefined". Older automatic-ai browser coverage now checks server persistence and removal of the legacy browser value.
+- Checks used throwaway databases via the isolated runners with `FRENCHPREP_BLOCK_AI=1`: `npm run test:e2e -- tests/browser/ai-provider-settings.spec.ts tests/browser/automatic-ai.spec.ts --retries=0` passed **8/8** (5 provider settings, 3 automatic-ai). Full `npm test`: **955 total, 952 passed, 0 failed, 3 existing TODOs** (7.1/7.3/7.4). The connection-test unit regression uses only an installed adapter stub when temporarily unblocking that stub; no real AI or audio calls ran.
+- `npx tsc --noEmit`, with the isolated test environment, reported **exactly the 4 known errors**: `src/components/flashcards/ScheduledActivities.tsx` at 1518/1519/1523 (expectedAnswer/acceptedAnswers/correctIndex) and `src/lib/grammar-lab/studio-examples.ts` at 44 (argument count). No new type errors; these baseline errors remain outside 2.5.
+- Refreshed and visually inspected `docs/overhaul/REVIEW/2.5-connection-desktop.png`, `2.5-connection-mobile.png` and `2.5-connection-dark.png`. Captures show the connection panel with navigation collapsed; CSS animations are disabled during capture so the dark image shows the settled theme. Mobile width was checked for horizontal overflow.
+- Extra desktop captures exist for test-result/change/diagnostic/retry in light and dark (`2.5-connection-<state>-<theme>.png`); isolated spec passed 6/6 once with `--retries=0`.
+- Bumped package.json and both root package-lock.json versions to **1.7.11+6** and added individual CHANGELOG bullets for server persistence, connection display and error recovery.
+- Not tested: real provider connectivity, paid audio, the full browser suite or a production build. Connection-test browser replies are mocked. No preview server was started; only the isolated browser runner's managed test server was used. No changes to the study app or the 9.2 review checkout; no push or merge.
+- **User approved the screenshots on 2026-11-04 and chose to commit now, leaving these open:**
+  1. In the failed-read state, the footer still says "Enregistré sur le serveur", which is wrong at that moment.
+  2. After a successful test, "Connexion confirmée" appears twice, above and below the buttons.
+  3. In dark mode, the result and error messages are dimmer than the help text above them.
+- **Smaller, also open:** in the failed-read state, the disabled "Tester la connexion" is a heavy grey pill and its help text still shows; "Changer" doesn't look selected while its panel is open.
+- **Not captured or tested:** a connection test that fails; a real connection test (browser replies are mocked).
+
+## Job tables: Chunk 4.1 (2026-11-04)
+- Written by Codex, model GPT-6. Completed only Chunk 4.1 by the user's explicit choice; Current chunk remains 2.5. The unfinished 2.5 implementation is unchanged and excluded from the 4.1 commit.
+- Added GenerationJob (owner reference, recipe/version, status, lease token/expiry, required deadlineAt/provider, telemetry and timestamps) and GenerationPart (job relation, key, input hash, status, output, defects, attempts, timings and timestamps). Part keys are unique within a job; deleting a job cascades to its own parts. Indexes cover owner history, queued work, expired leases, deadlines and part status.
+- Prisma validation and branch-only db push succeeded; regenerated the client in this branch's own node_modules. The schema diff contained only the two new tables and six indexes. The study app's schema and database were not accessed or changed.
+- Verified all 43 pre-existing tables, their indexes and all 7,371 records against a SQLite backup: unchanged. Database integrity and foreign keys pass; both new tables remain empty in the branch copy. The pre-push backup is C:/Users/you/AppData/Local/Temp/frenchprep-4.1-t06fxahq/before.sqlite.
+- Verified generated-client CRUD, defaults, leases, telemetry, output/defect/timing persistence, attempt increments, per-job unique keys, orphan rejection and cascade isolation in a throwaway database. All checks passed. No browser checks, full suite, typecheck, real AI or audio calls were needed for this schema-only chunk.
+- No user-visible behaviour changed: all recipes still default to legacy, so the package version and changelog stay unchanged under section 4's conditional versioning rule. No push or merge.
+- Next engine chunk: 4.2, not started and requiring a new user request. Chunk 2.5 remains incomplete as documented above; do not resume it or change Current chunk automatically.
+
+## Durable runner: Chunk 4.2 (2026-11-04)
+**Built:** `src/instrumentation.ts` boots one in-process worker. `src/lib/generation/runner/jobs.ts` holds enqueue, pause/stop/resume/retry, atomic claim and lease writes. `worker.ts` holds the worker, the recipe registry and `ctx.part()`. No schema change. No recipe is registered, so at boot the worker never touches the database and no user-visible behaviour changed; version and changelog stay as they are.
+
+**How it behaves:**
+- **Lease:** lasts 30s, renewed every 10s. The plan's "30s lease heartbeat" could mean either; this way one slow write doesn't lose a job. After a crash, the job waits up to 30s for the old lease to run out, because a new worker can't tell the old one is dead.
+- **Claim:** one conditional `updateMany`. Each claim gets a new token, and every part write checks that token in a transaction, so a worker that lost its job can't overwrite anything.
+- **Boot guards:** only when `NEXT_RUNTIME` is `nodejs`; not at all when `FRENCHPREP_BLOCK_AI=1`; one worker kept on `globalThis`; its timers never keep a process alive.
+- **Pause and stop:** pause lets running parts save, starts nothing more, then lets the job go. Stop aborts at once and drops late results. The queue's shared pause and `maxConcurrent` row also apply here.
+- **Deadline:** one per job, 20 minutes by default (my choice, set with `deadlineMs`). Resume, retry and the shared pause give it a fresh budget, so paused time doesn't count.
+- **Different from the queue on purpose:** a restart resumes jobs instead of failing them. There's no delete action, because the chunk didn't ask for one.
+
+**4.3 must know:**
+- A recipe is `async (ctx) => {}`, added with `registerGenerationRecipe` before or after boot. `ctx.part(key, input, run)` returns saved output if that part finished with the same input hash, so resume and retry simply replay the recipe. `Promise.all` over parts is fine; a key can only be used once per run.
+- `RunnerInterrupt` is control flow. Any `catch` in recipe code must rethrow it. A thrown `PartFailedError` fails the job unless the recipe catches it, which is where repair goes.
+- Parts run at least once: a crash after a part finishes but before its row is saved repeats that part, so paying for one extra call is possible.
+- The job's input lives in `telemetryJson.input`, because the table has no input column. If inputs get large, add a column.
+- The deadline currently fails the job. "Soft defects ship at the deadline" is 4.3's to add, probably by giving recipes a warning before the abort.
+- 4.4 must call `changeAIQueue` as well as `changeGenerationJob` for "pause all": only the former writes the shared setting.
+- A database error during a part write fails the job instead of retrying it; Retry keeps finished parts.
+
+**Tested** (`tests/generation-runner.test.ts`, 15 tests; child workers in `tests/generation/runner-child.ts`): a real child process killed with SIGKILL mid-part, then resumed through `bootGenerationWorker` on the same throwaway database (the finished parts ran once, the interrupted one twice, and the new worker waited for the lease to end); two real processes racing for 12 jobs; live and expired leases; the heartbeat; the deadline, both running and already past; pause; resume mid-pause; stop with a late result; retry; changed input; the shared pause and limit; unknown recipes; no jobs; close; boot guards.
+
+**Not verified:** a real recipe or AI call. A real dev-reload (the second start was simulated by calling boot twice). The worker running inside `next dev`: the browser run sets `FRENCHPREP_BLOCK_AI=1`, so it proves the app compiles and boots with the file, not that a job runs there. `next build`: it panics on this branch with or without `src/instrumentation.ts`, because Turbopack can't resolve the `data/models` and `data/venvs` junctions. That needs a look before Chunk 14.3, and it means bundling was only checked in dev.
+
+## Review of Chunk 4.2 (2026-11-04)
+**Verdict: 4.3 can start once two small worker fixes land** (F1: a worker can re-claim its own job after a late heartbeat; F2: a worker doesn't stop when it can't renew its lease). The medium and low findings (deadline starts at enqueue, replay returns different values than the first run) can go into 4.3. Full report: [4.2-REVIEW.md](REVIEW/4.2-REVIEW.md). Review only; no code changed.
+
+**Fixes (2026-11-04, commit `4.2 fix:`):**
+- **F1 fixed:** `tick` passes the ids in `running` to `claimNextJob` as an exclusion (`id: { notIn }`), still one conditional write; other callers are unchanged. New test expires a lease by hand while a part runs and expects one run; it failed (`2 !== 1`) with the exclusion removed.
+- **F2 fixed:** the heartbeat tracks the last successful renewal; once renewals have failed for longer than `leaseMs` the run aborts locally with `lease-lost`. That never fails the job: it stays claimable, finished parts are kept, and late results are fenced by the token. The same worker re-claims it after the old run finishes aborting. `report()`'s remembered error is reset after a successful tick. Small test seam: `renew` option on `createGenerationWorker`.
+- **Carried into 4.3:** F3 (deadline starts at enqueue), F4 (replay returns different values), F5 (unawaited in-flight part failures), F6 (unregistered recipes stay queued; timer over ~24.8 days), F7 (`maxConcurrent` per process), F8 (`attempts` never capped). Outcome of each is in the 4.3 section.
+
+## Part engine: Chunk 4.3 (2026-11-04)
+**Retry test verdict: a real runner bug, fixed in its own commit (`4.2 fix:`).** "retry reruns only failed parts…" got `['bad','bad','last']` in 1 of 3 full runs at `ad7ecd31`.
+- **Cause:** after awaiting a part's "running" write, `runPart` called the part without re-checking the signal, so an abort landing during that write still made the call. The result was dropped and the next run called again, which is a repeated AI call.
+- **Trigger:** the F2 fix's heartbeat aborted on any gap longer than the lease before trying to renew, so one stalled event loop ended a healthy run. Only an unanswered or failing renewal counts now.
+- **Proof:** two forcing tests failed before the fix, one with the exact `['bad','bad','last']`, and pass after it. Natural occurrence wasn't observed with logging on, so the link to the original failure rests on that exact value and on no other path being able to produce it.
+- The test helper's lease went from 400 ms to 5 s, because a DB write slower than the lease is a legitimate reason to rerun a part. The retry test's assertions are unchanged.
+- **`tests/ai-request-queue.test.ts`: not the same cause.** It doesn't touch the runner, and each test file gets its own database copy (`scripts/test-bootstrap.mjs:11`). The 6 s cap in `until()` stays the unproven suspect; it passed all 10 full runs here. File not changed.
+
+**What the engine does** (`src/lib/generation/engine/`):
+- A recipe is a list of parts with `needs`, validated up front (cycles, unknown needs, bad keys). Parts run in dependency order, with siblings in parallel. Once one fails, nothing new starts.
+- Defects are `{code, partKey, severity, path, message}`. Only the failed part is resent: a critical defect gets a repair at `low`, then one escalation at `high`, and otherwise fails the job. Each try is its own saved row (`doc`, `doc~r1`, `doc~r2`), so a crash or Retry never pays for a finished try.
+- A soft defect gets one repair and then ships, listed with the result. A soft repair that errors, makes things worse or runs into the deadline reserve is dropped, and the earlier output ships.
+- A cut-off reply splits the part (`doc/0`, `doc/1`, at most 2 levels deep), and the merged whole is what gets checked. A part with no `split` treats truncation as a critical defect, because low reasoning can leave room in the output.
+- Audit parts report defects on other parts. Only the named part and what was built from it rerun (`questions~a1`), so questions always read the final document.
+- `readGenerationResult` returns nothing until the job has completed, so a critical defect can't be read as output.
+
+**Findings from the 4.2 review:**
+- **F3 fixed:** the budget starts at the claim; a queued job's `deadlineAt` is a placeholder. `holdQueuedDeadlines` was removed as no longer needed. A run already under way keeps its deadline when taken over, so an app closed for longer than the budget fails that job on boot, and Retry keeps its finished parts.
+- **F4 fixed:** `part()` returns the saved JSON form on the first run too, and input hashing sorts keys.
+- **F5 fixed:** a part still in flight when the recipe returns counts against the job. A failure the recipe caught itself doesn't. No unhandled rejection occurs.
+- **F6 fixed:** the deadline timer is clamped to what `setTimeout` can hold, so a budget over about 24.8 days fails at that point at the latest. A job whose recipe stays unregistered for 24 hours fails with `unknown_recipe`.
+- **F7 not fixed, on purpose:** `maxConcurrent` stays per process. Multi-process workers are out of scope (plan section 11), and the app runs one server process. Revisit only if that changes.
+- **F8 fixed:** a job whose run has died more than 3 times fails with `too_many_restarts`. Letting go on shutdown doesn't count, and Retry resets the count. Its second half is **accepted**: resuming a `pausing` job with a live lease keeps its old deadline, because that run never stopped.
+
+**Decisions:**
+- A repair's reasoning is set per call with a new `reasoning` field on `CompletionRequest`, which beats saved settings and the environment. It has no effect on providers with no reasoning control. `high` is the escalation because `medium` is what Codex drafts with.
+- No schema change: the assembled result is the `assemble` part's saved output.
+- A part with `status: completed` can hold critical defects, because the row records one try and a later try replaces it. 4.4's display must read defects, not just the status.
+- Soft repairs stop 60 s before the deadline by default (`deadlineReserveMs`).
+- The 1.3 gap is closed: the 6-round breakdown is in `BASELINE.md` section 1. All 451.7 s was model time, rewriting the whole document at `high` to fix one field.
+- No version bump or changelog entry: nothing user-visible, and no app path uses the engine yet.
+
+**Tested:** `tests/generation-engine.test.ts` (20 tests, fixture recipes and a fake provider) proves each rule; `tests/generation-runner.test.ts` is now 29 tests. Five full `npm test` runs on the final code: **1021 tests, 1018 passed, 0 failed, 3 todo, each time**. Five earlier runs had the retry test passing too, with 2 failures from a mistake in a new test of mine that asserted the call order of parallel slices (fixed). `npx --no-install tsc --noEmit`: **exactly the 4 known errors**.
+
+**Not verified:** a real recipe or AI call, real provider truncation reaching a real split, or the engine inside `next dev`. No browser run: nothing visual changed. The review's reading that F5 caused an unhandled rejection didn't hold: `tracked` already handled it, so that test guards against regressions rather than proving a fix. Ten clean runs make a remaining 1-in-3 failure very unlikely (under 2%), but don't rule out a rarer one.
+
+## Green sweep: Chunk 9.2 resumption (2026-11-04, approved and committed)
+- Only Chunk 9.2 on `claude/competences-overhaul`; version remains synchronized at `1.7.11+7`. Current chunk is unchanged. Everything remains uncommitted and unstaged. No preview server, installs, real AI/audio, push/merge, study-folder edits or changes to `E:/Generation/frenchprep-9.2-review`.
+- Retained repairs: restored `.revision-flashcard h2` exactly from HEAD (including `max-width:680px`); flipped rule contains only its neutral background. Restored four lost `!important` flags; shared cited-word highlights use `#dedee4` light / `#52525e` dark, including the v2 preview. Word-card glow uses existing blue/lilac/purple plus `#a8a0d7` with a cool pale glass wash. No source colours or layouts changed during this final checks/captures pass.
+- Essentials teaching map restored exactly from HEAD; user approved exact map-only green-hue exceptions for vert, noir, gris, turquoise, olive, jade and cyan. Reading identity and answer feedback remain preserved. All app TS/TSX diffs were inspected by hand during the repair; removed the unnecessary TS/TSX comparison from the helper as requested.
+- `node scripts/check-colour-only.mjs`: **0 problems**, all **21 changed CSS files / 11,456 rules / 40,683 declarations** compared against HEAD with whitespace normalized. Selectors, property lists/order, importance and non-paint values match; scrollbar-colour changes are accepted.
+- `node scripts/check-green.mjs`: **0 violations, 65 preserved reading/answer-feedback/teaching occurrences**.
+- Final isolated browser run: `node scripts/run-isolated-tests.mjs browser green-sweep.spec.ts revision-layout.spec.ts interactive-practice.spec.ts --retries=0`: **26 passed, 0 failed** (18 capture cases, 7 interactive-practice cases, 1 revision-layout case). Includes flipped-card heading width, revealed answer and four grade controls. Recaptured all 14 original after images and added flipped-flashcard/Essentials-colours after images in both themes.
+- Clean baseline capture: detached checkout of **e35a0838ac813d2588dde86fdb4a19512f2746e3** at temporary `E:/Generation/frenchprep-9.2-baseline-final`, with only an added capture spec and a node_modules junction to this branch. Confirmed no src differences. Isolated command `node scripts/run-isolated-tests.mjs browser green-sweep.spec.ts -g 'revision-flashcard|essentials-colours' --retries=0`: **4 passed**. Saved before PNGs directly to this repo. Removed the node_modules junction first, then removed the temporary worktree; verified folder absent and git worktree registration removed.
+- Every browser run used a throwaway seeded database and `FRENCHPREP_BLOCK_AI=1`, staying on Turbopack. Every capture moved the pointer to (0,0), settled hover UI and disabled animations. **36 PNGs** (9 surfaces × light/dark × before/after) are indexed in [9.2-REPORT.md](REVIEW/9.2-REPORT.md); all 18 after PNGs reflect the finished source state. Every before/after pair has identical pixel dimensions. Original seven-surface before PNGs are from the earlier pre-palette isolated run; new pairs use clean e35a0838.
+- Full isolated `npm test`: **955 tests, 952 passed, 0 failed, 3 existing TODOs**. The AI request queue tests did not fail; no queue code changed. `npx --no-install tsc --noEmit`: **exactly the four known errors**, ScheduledActivities.tsx at 1518/1519/1523 and studio-examples.ts at 44. No new type errors.
+- **Visual findings reported, not fixed:** dark flipped flashcards have pale text on a very light face; dark Essentials colour rows have pale text on white cards. Both problems are visible in clean e35a0838 before captures as well as after captures, so neither is newly introduced by this sweep. Essentials also reuses the base hue for multiword shades (bleu marine/ciel use bleu; vert olive uses vert), visible in both baseline and current captures. No source changes were made to fix these, per the user's checks-only instruction. Word-card En contexte highlight is visible and the header glow is clean in light/dark.
+- Not tested: full all-pages browser suite, real AI/paid audio, production build or manual interaction on real study data. The separate grammar-provider and planner-timeout failures were not rerun or fixed; no colour causation is claimed. The screenshot set is desktop/full-page; revision-layout additionally covers 1600/1024/390 widths. No approval or commit is claimed.
+- No `9.2-*.log` files remain in REVIEW.
+- **User approved the screenshots on 2026-11-04.** The 36 `9.2-*.png` files stay untracked in `docs/overhaul/REVIEW/` (about 13 MB), kept out of the commit to avoid bloating the repository.
+- **Next, the fixes chunk (user-chosen):** dark-mode problems that predate 9.2: flipped revision flashcards have pale text on a near-white face; Essentials colour rows have pale text on white cards; the word card has a hard black bar behind the "A1 verbe" chips. Also there: the open 3.2 and 2.5 items, and diagnosing the grammar browser tests that expect `codex-cli` but receive `gemini` and the planner timeout, which may come from 2.5's import-once provider setting.
+
+## Green sweep: Chunk 9.2 (2026-11-04, earlier attempt stopped at checks)
+- Written by Codex, model GPT-6. Only Chunk 9.2 was attempted by the user's explicit choice. Current chunk remains unchanged. No other chunk was started.
+- Stopped under the user's two-failed-check rule while trying to capture the required **before** screenshots, before changing any app colours or layouts. The green audit and screenshot harness were exploratory drafts and were removed from the main working tree; the required `scripts/check-green.mjs` is not complete.
+- Both checks used an isolated review checkout of committed HEAD `2b75c123` at `E:/Generation/frenchprep-9.2-review`, linked only to this branch's node_modules, with throwaway seeded databases and `FRENCHPREP_BLOCK_AI=1`. The pre-existing uncommitted Chunk 2.5 changes were excluded. This establishes that the screenshot blockers also exist in committed code.
+- Failed check 1: `node scripts/run-isolated-tests.mjs browser green-sweep.spec.ts --retries=0` could not start the server under Turbopack: browser chunking rejects `node:async_hooks` while compiling `/page`. The initial harness copy also used the wrong relative source path; that was corrected before the second attempt. Turbopack panic log: `C:/Users/you/AppData/Local/Temp/next-panic-3ff7f77af48fd1f29dcadbe493064636.log`.
+- Failed check 2: the same isolated command, with **review-checkout-only** `--webpack` and a bounded server-start timeout, failed on the existing `src/components/dashboard/Dashboard.module.css:2` selector `:global(body:has(.home-dashboard))`: CSS Modules requires a local class or id. No production bundler settings were changed. Both runs were stopped after their build errors; no third check was attempted.
+- No screenshots were captured, so the requested before/after review and Done when are unmet. No version bump, changelog entry or 9.2 commit was made, because no user-visible change was implemented. No real AI, paid audio, push, merge, or study-app file/database access occurred.
+- Next step requires a new user instruction: resolve or authorize handling the existing browser-build blockers, then resume **9.2**, capture the requested grammar pages, word card, Planifier, dashboard and vocabulary in light/dark, finish the colour-only sweep and passing audit, show screenshots before committing, and make one `9.2:` commit. Preserve reading teal and answer feedback. Do not advance to another chunk automatically.
+
+### Preserved answer colours for Chunk 9.1
+These are existing values observed during the 9.2 inspection, not a new palette. Correct and incorrect answer colours were left unchanged; reading's `#398676` teal was also left unchanged. This list is a handoff for 9.1, not work on that chunk.
+
+| Surface | Correct | Incorrect |
+|---|---|---|
+| PracticeRunner, light | `--quiz-correct: #24815c` | `--quiz-incorrect: #ba4354` |
+| PracticeRunner, dark | `--quiz-correct: #70cea5` | `--quiz-incorrect: #f08e9c` |
+| QuizPlayer result icons | `#16a34a` | `#dc2626` |
+| ExamWorkspace / ReadingExamPlayer dark answer feedback | Fills `#294b3c`, `#233b31`; text `#b3e9cf`; border `#568e73` | Fills `#503431`, `#3c2927`; text `#f3b8af`; border `#a06960` |
+| Grammar lesson quiz, dark (`globals.css`) | Answer fill/border `#20372c` / `#426b53`; correct map fill/text/border `#203a2c` / `#a8e5bd` / `#57936d` | Answer fill/border `#392522` / `#86544d`; badge `#8e5149`; incorrect map fill/text/border `#3a2926` / `#ffc1b2` / `#a96b60` |
+
+- Other existing answer-related colours to distinguish from decoration on resumption: selected answer badges `#196b53` with `#6cb499` inset outline; ExamWorkspace wrong text/border `#b64d45`; dark attempted grammar map `#293b33` / `#b4dfc3` / `#557565`. Some answer states use the historical `--green` variable (currently a neutral shared accent), so audit selectors as well as literals before replacing values. This is an inspected subset, not an exhaustive 9.1 inventory.
+
+## Fix 2.4: browser build crash (2026-11-04)
+- Cause: `schemas.ts` (imported by `WritingEditor`/`WritingExample` for `wordCount`) imported `parseGeneratedJson` from `ai/validated-json.ts`, which dynamically imports `request-queue.ts`, which imports `node:async_hooks`. Turbopack failed compiling `/page`.
+- Fix: `parseGeneratedJson` and its helpers moved unchanged to the dependency-free `src/lib/ai/parse-generated-json.ts` (also exports `INCOMPLETE_JSON`). `schemas.ts` imports from there; `validated-json.ts` re-exports `parseGeneratedJson`, so other callers are unchanged.
+- Rule: nothing reachable from client components may import `request-queue`, `validated-json` or other server-only code. Keep browser-safe helpers in dependency-free modules.
+- Proof: isolated browser spec `ai-provider-settings.spec.ts` compiled `/page`, started the server with no `node:async_hooks` error, 4/4 passed. `npm test` 954 tests, 951 passed, 3 TODO. `tsc --noEmit` shows the 4 known errors. No version bump: not user-visible.
+- `Dashboard.module.css` webpack-only error left alone; stay on Turbopack.
+
+## Review findings (2026-11-04)
+- 3.1 and 4.1 accepted; 3.2 accepted with minor fixes.
+- Still open on 3.2: `scheduled-activities.ts` ~line 689 (`activityGenerationProgress`) shows a false "failed" for an unreadable row during same-ID regeneration after a restart. No malformed-row tests for `saveActivityResponses`, `evaluateActivityAttempt`, writing routes, audio routes, `speaking-notes`, `prepare-ahead`. `prepare-ahead.ts` ~line 55 silently regenerates unreadable rows (undocumented; decide if intended). The study database needs `schemaVersion` at switch-over.
+- 2.5 code findings resolved in the uncommitted follow-up: tolerant provider metadata parsing with a queue regression, explicit failed-read retry with browser coverage, correct environment cleanup, and automatic-ai browser assertions aligned with server persistence. Required checks passed with the known typecheck baseline; version/changelog and refreshed screenshots are done. The user approved and it is committed; see the open problems in the 2.5 section.
+
+## Fixes only (2026-11-04, approved and committed)
+- **User approved the screenshots on 2026-11-04.** The 12 `fixes-*.png` files stay untracked in `docs/overhaul/REVIEW/`, like the 9.2 ones.
+- **Still open:**
+  - After a failed connection test, the status line still says "pas encore testée".
+  - 21 browser tests fail (listed in [fixes-REPORT.md](REVIEW/fixes-REPORT.md)). **Compared with `main` `98e354d5` on 2026-11-04 ([main-compare-REPORT.md](REVIEW/main-compare-REPORT.md)):** `main` 289 passed / 15 failed, branch 305 / 20. 15 fail on both. The overhaul caused 3: grammar-lab:209, :365 (hydration mismatch, button `disabled` on server only) and :69 (Régénérer stays disabled). free-writing:23 is a stale provider setup, and daily-french-studio:540 is flaky. Fix the grammar-lab disabled-button state before 4.3.
+- **`node_modules` warning:** `node-lefff` in this branch's `node_modules` was found emptied at 21:18 on 2026-11-04, cause unconfirmed; the temporary checkout cleanup that was linked to this `node_modules` by a junction is the suspect. Restored from the study folder's identical 0.3.1 with the user's approval, then the unit tests passed without borrowing it (972 total, 969 passed, 0 failed, 3 TODOs). A file-count scan found no other package missing files. Avoid junctions to this `node_modules` in temporary checkouts.
+- Started at `36285fa8` on `claude/competences-overhaul`. Only the requested fixes; Current chunk is unchanged. Version synchronized at `1.7.11+8`, with one CHANGELOG bullet per user-visible fix. Nothing staged or committed.
+- **A, provider diagnosis:** unchanged grammar-entry alone: 9 passed / 1 failed, expecting codex-cli but receiving gemini. Earlier browser tests initialize the shared server setting; the later regeneration test only wrote localStorage. Studio alone: 8/8 passed because its first browser initializes codex-cli. This is outdated setup and settings shared within a run, not evidence of a real lesson choosing the wrong connection. Both specs now set the provider through the server settings API without weakening assertions; entry additionally supplies a conflicting legacy gemini choice and still expects codex-cli on both lesson-generation requests. Post-fix standalone runs: entry 10/10, Studio 8/8.
+- **A, planner:** unchanged `36285fa8` standalone planner run: 9 passed / 1 timed out waiting for the obsolete button name `Préparer cette activité`. A separate isolated run of that case on pre-2.5 `c670b839` also timed out at the identical click. ActivityBoard supplies `Ouvrir l’activité` / `Préparer l’activité`; ActivityBoard and planner.spec.ts are unchanged between those commits. It predates 2.5; no planner fix made and no further standalone rerun after the same failure twice. The requested full suite still includes it.
+- **B:** restart polling returns content-in-progress for pending/generating/leased same-ID attempts, rather than inspecting the old unreadable content. Added 17 tests covering invalid JSON, JSON null, invalid shape, empty content and future schema versions in response saving/evaluation, writing correction/assistance, both audio POST modes, audio versions GET/POST actions, speaking-notes GET/POST, restart polling and background replacement. The tests found that writing routes skipped the reader for empty generatedJson; both now reject it with Recréer guidance before generation or persistence. Header comment restored above the import in live-eval-run.mts.
+- **B, intentional behaviour:** prepare-ahead may regenerate unreadable rows without a learner pressing Recréer. This is deliberate: preparation targets activities with no usable content, preserves the old attempt, and keeps the existing background failure cap. Added an inline comment and a regression that generates a replacement using supplied fixture replies, preserves the unreadable row and then skips the now-usable activity.
+- **C:** server-saved footer only appears for a confirmed read/write state; success confirmation appears once in the live status message; result/error text uses the foreground colour. Browser captures exercise a mocked failed connection test separately from a failed settings read, in both themes, and compare dark message/help readability.
+- **D:** dark flashcard faces and Essentials colour-row surfaces use the existing neutral tokens. Swatch declarations are untouched. Word-card metadata gets a narrowly scoped transparent background that wins over the legacy dictionary `.row` rule. These edits contain only colours/backgrounds and are scoped to dark mode. Light flashcard-face and Essentials-row screenshot regions match clean `36285fa8` pixel-for-pixel; word-card light was visually inspected (its existing canvas aura varies between captures).
+- Checks: full isolated npm test **972 total / 969 passed / 0 failed / 3 existing TODOs**, including the 17 new tests; green audit **0 violations / 65 preserved occurrences**; tsc **exactly the 4 known errors** at ScheduledActivities.tsx 1518/1519/1523 and studio-examples.ts 44. Targeted provider settings 6/6, automatic-ai 3/3, interactive-practice 7/7, revision-layout 1/1. Initial green-sweep was 17/18 because the first word-card selector lost to legacy CSS; after tracing and fixing that cascade, final green-sweep is **18/18**. No assertion was weakened.
+- All runs use throwaway databases with FRENCHPREP_BLOCK_AI=1; fixture generators and mocked connection replies only. No real AI/audio, installs, preview server, push/merge, study-folder changes or changes to `E:/Generation/frenchprep-9.2-review`. Only the isolated browser runner's managed test server was used.
+- Twelve review captures: `REVIEW/fixes-{revision-flashcard,essentials-colours,word-card,connection-test-result,connection-failed-test,connection-failed-read}-{light,dark}.png`. Pointer moved to (0,0), hover settled, animations disabled. Full-suite counts and baseline comparisons are recorded below.
+- The full run exposed an additional outdated setup in the planner provider case: gemini expected, saved codex-cli received here; saved gemini-cli received at clean `36285fa8`. After that full run, changed only this case's setup to POST the server setting, preserving its gemini assertion; isolated filtered verification passed **1/1**. No additional standalone rerun of the known planner timeout. The full suite was not repeated and its reported counts include this provider failure as observed. Final tsc after the test edit still has exactly the four known errors; no app code changed after the full run.
+- **Full browser suite, once per checkout with --retries=0:** fixes **304 passed / 21 failed / 2 skipped**, clean `36285fa8` **297 passed / 28 failed / 2 skipped**, 327 tests each. All 21 fixes-run failures also occur in the baseline; no fixes-run-only failures observed. Baseline-only failures: the six grammar provider cases corrected here, plus one Daily French audio case that passed here without a claimed fix. Full per-spec counts, all failing test names/errors, skip reasons and the final test-only planner correction caveat are in [fixes-REPORT.md](REVIEW/fixes-REPORT.md). Unrelated failures left unchanged in: ai-generation-queue.spec.ts, conversation-workspace.spec.ts, easy-news-studio.spec.ts, free-writing.spec.ts, grammar-lab.spec.ts, lesson-wizard.spec.ts, listening-player.spec.ts, on-demand-layout.spec.ts, planner.spec.ts, spotlight.spec.ts, word-add-feedback.spec.ts, word-options.spec.ts, writing-suggestions.spec.ts (planner's provider setup alone was corrected after the full run; its older button timeout remains). No full-suite repeat after that final test edit, per the once-only instruction.
+- Removed the temporary `E:/Generation/frenchprep-fixes-baseline` worktree after removing its node_modules junction separately; verified the folder and worktree registration are absent. Extra `.tmp-ui` captures produced by the full browser suite were moved out of this checkout to `C:/Users/you/AppData/Local/Temp/frenchprep-fixes-extra-browser-captures`. Existing 9.2 review images are retained. All requested work remains uncommitted and unstaged; screenshot approval is pending.
+
+## 1.7.11+9 — grammar-lab hydration fix (4 Nov 2026)
+
+- Root cause: `useAIProvider` (src/lib/use-ai-provider.ts) seeded `useState` from module-level state. When another component had already fetched the provider before a later-hydrating one mounted, the client's first render had `ready: true` while the server HTML had `ready: false`; React keeps the server DOM on mismatch, so `disabled=""` stuck on LabReader's "Créer une nouvelle version" (LabReader.tsx:324), the workspace "Régénérer" row button (LabWorkspace.tsx:770) and LabBlocks' "Renouveler" buttons. Fix: start every hook from a constant initial state; effect syncs afterwards. Same styling.
+- grammar-lab:69 (Régénérer) shares this mechanism by inference; it passed once before the fix (timing-dependent race), so it was not reproduced failing here. 209 and 365 reproduced failing before, pass after.
+- free-writing:23 now sets the server provider via POST /api/settings/ai-provider; assertions unchanged.
+- Checks: unit 989 / 986 pass / 0 fail / 3 TODO; tsc 4 known errors; browser 209, 365, 69, free-writing:23 and ai-provider-settings (6) all pass.
+
+**Runner flaky-test verdicts (2026-11-05, commit `4.3 fix:`):**
+- **"a stalled event loop doesn't abort…" (tests/generation-runner.test.ts): a real runner bug, fixed.** When the loop stalled past the lease with a renewal still in flight, the next heartbeat ran `setImmediate(checkRenewal)` and aborted before that renewal's answer was read (worker.ts, heartbeat). A forcing test ("a stall that leaves a renewal in flight…") fails 3 of 3 on the old runner and passes on the new. Fix: the first overdue beat only notes it; the run aborts only if the renewal is still unanswered at a later beat. A lost lease (renewal answers false), a failing renewal and a hung renewal still abort (their tests pass). A real run could have been aborted by a long stall (e.g. a blocked event loop over 30s) and then resumed with finished parts kept, so it cost a repeated part, not data.
+- **"the heartbeat keeps a part longer than its lease…": not reproduced** in about 20 full runs and 3 file runs after the 4.2 fix. It probably had the same cause (a stall with a renewal in flight; the earlier "2 !== 1" is a run starting twice), but that is not proven, so it is not claimed fixed. Lease stays 2s.
+- Other intermittent failure seen, not touched: "identical tests reuse saved audio…" failed in 3 of about 20 full runs.
+
+## Review of Chunk 4.3 (2026-11-05)
+Independent review by Claude Sonnet 5.5. **Verdict: sound, 4.4 can start.** All five rules (repair only the failed part, one escalation, truncation splits, critical never ships, soft ships after one repair or at the deadline) and F3, F4, F5, F6, F8 are proven or mostly proven; F5's unhandled-rejection half is only a regression guard. One Medium finding (a false `lease-lost` abort counts as a death toward the F8 restart cap) and four Low. Engine tests 20/20, runner tests 30/30 on one run each. Review only; no code changed. Full report: [4.3-REVIEW.md](REVIEW/4.3-REVIEW.md).
+
+## Runner: abort of a healthy run, and F-E (2026-11-05)
+**`tests/generation-runner.test.ts:240` failed intermittently** at `37a3d041` (1 of 3 full runs, 0 of 6 earlier). **Fixed in the code; the test also needed a longer lease (below). A clean run alone would not prove an intermittent failure gone.**
+
+**Cause, shown by logging the old heartbeat under load (2 failures in 20 runs):** the check measured time since the last confirmed renewal, so a stall counted against whichever renewal came next. In one trace a renewal only 165 ms old aborted the run, because the 700 ms stall was added to its age. A renewal failing once after a stall aborted at once through `.catch`, for the same reason. New controlled tests fail on the old worker without needing load.
+
+**Fix (`worker.ts`):** the heartbeat counts beats with no confirmed renewal instead of reading the clock, and a very late beat (over two intervals) doesn't count. A stall now costs nothing. The run stops after a lease's worth of beats with the loop actually running, or at once on an answer saying the token is gone.
+
+**What still failed after that fix, and why:** `:240` failed once in 10 runs of the file alone (`2 !== 1`, not logged, so its cause is likely but not proven) and once in 40 logged runs under heavy load. In the logged aborts of a live job the beats are on time and one database write stays unanswered for 400 to 1000 ms, longer than these tests' 400 ms lease. The agreed rule allows stopping in that case, so this is not treated as a bug. The app's lease is 30 s.
+
+**Decision (approved by the user):** `:240` and `:266` now use a 2 s lease and a 2.3 s stall, with assertions unchanged, because at 400 ms they could fail on correct behaviour. The bug itself stays guarded by the new controlled tests, which use an 800 ms lease and fail on the old worker. Afterwards: file alone 10 of 10 runs 34/34, 40 of 40 logged load runs 34/34, and `:240` and `:266` passed in all 5 full runs. The logged aborts of a live job in those load runs all followed a write unanswered for about a second, ended no test early, and left no failure. The one unlogged `:240` failure was never traced, so a different rare cause isn't ruled out.
+
+**`:160`:** likely the same family on the old code, not proven. Its `2 !== 1` means a run started twice, which is how an abort followed by a rerun shows up, as `:240` also showed. No failing `:160` run was logged. It failed twice in 40 load runs on the first version of this fix (one `the lease was renewed`, one strict-equal) and not at all in 40 on the final one.
+
+**F-E, fixed:** a run ending on its own `lease-lost` now releases its lease, with a write that only matches its own token, so it isn't counted as a death and the job is claimable at once. A real crash still counts. If the release write also fails, the lease expires and that run does count. Repeated self-aborts are bounded by the job deadline, not the restart limit.
+
+**Restart limit:** the job fails on the **fourth** death, not the third as the 4.3 review says (`restarts > 3`; test `:517`). Before this fix, four stalls failed a job.
+
+**Seen, harmless, left alone:** a renewal in flight as a job completes answers false, which aborts a run that has already finished.
+
+**Seen, not investigated:** "identical tests reuse saved audio, queued work is shared, and unavailable casts never fall back" failed in 2 of 15 full runs. "universal queue persists, pauses cooperatively, reuses checkpoints and stops individual or all operations" (`2 !== …`) failed in 2 of the last 5 full runs and 0 of the 10 before. Only under artificial load: "the queue's shared pause and limit apply to the runner", "the deadline aborts a running part, fails the job, and a retry gets a new deadline", and once "renewals failing for longer than the lease…" timed out.
+
+**Open, to settle before real recipes arrive in 5.3 and 6.x** (details in [4.3-REVIEW.md](REVIEW/4.3-REVIEW.md)):
+- **F-A, Low:** the escalation limit is per attempt chain, not per part, so one part can reach about 9 calls across audit rounds instead of 3.
+- **F-B, Low:** a part's saved hash covers `input`, not `deps`, so a custom `input()` that ignores a dependency can replay a stale row.
+- **F-C, Low:** a soft repair discarded only for lack of time is saved as completed, so a Retry can't make it.
+- **F-D, Low:** `ProviderIncompleteError` is treated as a length cut-off, so a CLI that exits early gets split instead of retried. Needs a decision.
+
+## Job API and progress: Chunk 4.4 (2026-11-05)
+**Built:** `POST/GET /api/generation/jobs`, `GET .../[id]`, `POST .../[id]/{retry|stop|pause|resume}` (`src/lib/generation/api/`, routes under `src/app/api/generation/jobs/`); client polling code (`client.ts`) and hook (`use-generation-job.ts`); `AIJobBar` lists staged jobs with stage progress and a Réessayer button, no provider or model. No schema change.
+- **Who may start what:** single-learner app, no accounts. Any caller may start any recipe in the allowlist (`recipes.ts`); every job is owned by `"app"`. The allowlist is empty in a normal run, so every start is rejected. Errors map to fixed French sentences; the raw cause goes to the server log only.
+- **Fake recipes** (`test.stream`, `test.stream-fail-once`) make no model call and exist only with `FRENCHPREP_TEST_MODE=1` plus `FRENCHPREP_GENERATION_TEST_RECIPES=1` (set only by `playwright.config.ts`).
+- **Worker:** `instrumentation.ts` boots one worker (Node runtime only, not under `FRENCHPREP_BLOCK_AI=1`, kept on `globalThis`). The browser run blocks it, so the fake recipes use a second worker with its own map, started once per process on first use.
+- Also fixed the older "1 prêtes" wording in the bar summary.
+- **Version:** 1.7.12+1, not +10, because AGENTS.md says a new day bumps the patch.
+
+**Open:**
+- Partial content is proven through the API and hook, but no page displays it yet, so "Done when" is only partly met. Expected on screen once real pages use the hook, likely with 9.4's `PartialState`.
+- The engine gives parts no job input, only outputs of parts they depend on. Decide before 5.3 or 6.x.
+- New intermittent failure "near the deadline a soft repair is cut short and the job still ships" (1.5 s timer race): 1 failure in 3 full runs here, 0 in the project manager's 3; not diagnosed.
+- Unverified: a real `next dev` reload, the worker booting from `instrumentation.ts`, the hook inside a real page.
+- The user is stopping the overhaul after 4.4 for now, and wants Codex on Sol used wherever possible in later chunks, with `Std` chunks going to Sol by default.
+
+## Runner: :160 diagnosis at fad61e77 (2026-11-05)
+
+**Historical failure:** `tests/generation-runner.test.ts:160` failed in 1 of 3 full unit runs at `fad61e77`, after the fixes in `1d1ee6d9` and `eecd5c6d`. At assertion `:176` its token had changed: it had lost its 2 s lease and been claimed again. That run had no diagnostic log. **Its particular cause remains unproven. No engine fix or test change is committed here.** The evidence below proves a way to reproduce the same assertion, rather than retrospectively identifying that unlogged run.
+
+**Method:** all databases, logs and probes stayed in this checkout in a temporary `.runner-diagnosis` directory. The harness used the existing schema, isolated-test bootstrap, network block, complete unit-file list and `--test-concurrency=4`; it did not use another worktree or a real provider. Temporary worker instrumentation buffered the heartbeat times, renewal requests/answers, abort source, release and new claim token in memory and wrote them when the run ended. The test logged its two snapshots after the second read. No per-beat disk logging, changed assertions, longer leases, longer existing stalls, retries or skipped assertions were used. A temporary switch suppressed only the self-`lease-lost` release for the two diagnostic recipes; the other F-E tests and shutdown release kept their normal behaviour.
+
+**Unforced runs, before removing instrumentation:**
+
+| Full-suite condition | F-E release | :160 failures | :240 failures |
+| --- | --- | --- | --- |
+| Six sequential full runs | On | 0/6 | 0/6 |
+| Concurrent full-suite load, two batches of six | On | 0/12 | 0/12 |
+| Same concurrent load, two batches of six | Off | 0/12 | 0/12 |
+
+The four load batches ran alongside one another (four full suites, each with four test-file processes). The largest logged renewal response across these 30 full runs was 48 ms. Neither diagnostic recipe logged a live run aborting for `lease-lost`. This did **not** naturally reproduce the original failure, and the zero rates establish neither a cure nor that F-E can never affect a different interleaving.
+
+**A real database write wait reproduces the failure:** a separate local Node process opened the runner test's isolated SQLite database, executed `BEGIN IMMEDIATE`, held that write lock for 2,400 ms using `Atomics.wait`, then committed. This was injected after the first part started and before the test's first snapshot; its existing 2,000 ms lease, 80 ms heartbeat, 2,500 ms wait and assertions were unchanged. Renewals still used the real `renewLease` and database. This produced:
+
+| Write-lock experiment | F-E on | F-E off |
+| --- | --- | --- |
+| Targeted :160 runs, including one pilot per group | 11/11 failed | 11/11 failed |
+| Full-suite runs with the same lock on :160 only | 2/2 failed | 2/2 failed |
+| Total :160 failures | 13/13 | 13/13 |
+| Of those, original :176 token assertion | 9 | 9 |
+| Of those, earlier :175 renewal assertion | 4 | 4 |
+
+**Captured full-suite failure, F-E on, job `job-18a763d9-f2e2-41b4-9822-5800c52b001e`:** relative to the run starting, the first renewal was requested at +87 ms. Beat 26 self-aborted at +2,386 ms, after about 2,299 ms without its answer (`beatsAllowed = ceil(2000 / 80) = 25`). All beat gaps were at most 95 ms: no event-loop stall was being counted against the renewal. The release was requested at +2,386 ms. At +2,494 ms the outstanding renewal finally answered **true**, 2,407 ms after its request; the token had not been stolen to cause the abort. The old run ended at +2,509 ms. A replacement with token `5d320f91…` replaced `5f1e86bc…`, started the part a second time, and the original token assertion failed. With F-E off, targeted run 7 likewise aborted at beat 26 with the renewal unanswered for 2,309 ms, ended without releasing, then acquired a new token and ran the part twice. This directly shows that F-E is not needed for this failure.
+
+**Interpretation:** the write-lock failures are correct fail-safe behaviour under the agreed rule: a real renewal unanswered for a whole lease can stop a run. The original test's unconditional assertions are too strict **under that condition**. They have been left unchanged for the user to decide. F-E does not initiate this abort, and disabling it did not reduce failures in the lock experiment: the old lease can expire anyway. This experiment does not show that the original unlogged failure involved a database lock or any other particular delay; a different rare engine bug is not ruled out. The earlier unlogged `:240` failure also remains unattributed. A prolonged unconfirmed renewal is a possible common mechanism, not a proven explanation of that run; :240 was not separately modified or fault-injected and passed all 34 full runs above.
+
+**Double paid calls: the risk is real at the invocation level, proven with fake providers through `compileGenerationRecipe`, not a real charge.** Three controlled tests passed with F-E on and three with it off. Each recipe saved upstream part `a`, then left part `b`'s first fake provider call pending, ignoring cancellation. A renewal was committed after a controlled delay but its confirmation was held unanswered, causing the old run to self-abort. A second worker then completed the job while the old provider call was still pending. Every run recorded calls `[a, b, b]`, attempts `a=1, b=2`, and the saved upstream output was reused. Releasing the old call afterwards left all saved replacement rows unchanged; the shipped result stayed `{a: "saved a", b: "saved b"}`.
+
+- **F-E's direct effect, also asserted:** with it on, the old token was cleared and replacement `b` started before the database lease's saved expiry; with it off, the old token remained and the replacement waited for expiry. For one on/off pair, measured from the old run ending: on, expiry was +689 ms and replacement started at +27 ms; off, expiry was +735 ms and replacement started at +763 ms. Both old calls were still pending while their replacements completed. F-E can bring overlap forward; removing it does not prevent overlap or repeat calls.
+- **Two genuinely active workers, production timings, 3/3 controlled tests passed:** the first worker used the unchanged defaults (30 s lease, 10 s heartbeat) with a renewal that never answered. After natural lease expiry, a second worker claimed and completed the same compiled recipe. Assertions confirmed the first worker was **still running**, its old `b` call was still pending, and its signal was **not yet aborted** when the replacement completed. Calls were again `[a, b, b]`, with saved `a` reused. In one trace, lease expiry was `1793862228298`, replacement `b` began at `1793862228338` (+40 ms), and the old call was only released after replacement completion. Its attempted late save then detected the lost token; all replacement rows remained unchanged. This overlap happened before F-E could release anything.
+- **What this proves:** a completed part saved with matching input is reused on rerun; an unfinished part can call its provider again; aborting the runner's wrapper does not wait for an uncooperative provider operation to finish; another worker can also take an expired lease before the old worker notices. Fencing protects database writes, not external invocation counts. The lease protocol does not guarantee exactly one paid call.
+- **Code reading only:** `worker.ts` replays completed matching hashes, uses `abortable` to stop waiting for an uncooperative callback, and fences writes by token. `engine/run.ts` invokes `provider.complete` inside that saved-part callback. The API adapters pass abort signals to their SDKs and the CLI adapter kills its child, but no durable provider-call receipt or cross-run idempotency key bridges invocation and part save. Thus a response received but not yet saved can also be lost and invoked again; that specific window was not separately tested. Whether a real provider stops remote computation or charges both requests was not tested. The probes deliberately made no paid AI or audio calls.
+
+**Scope and remaining work:** the cause of the original spontaneous :160 failure and the earlier unlogged :240 failure is still unknown. No stronger once-only billing guarantee, real-provider cancellation/billing test, real recipe, restart-limit change or F7 change is included. F-A through F-D, job input and unrelated intermittent tests remain separate. All temporary instrumentation, switches, probe tests, logs and databases are removed before committing. Only this findings entry persists; the app remains at `1.7.12+1` because no product code or user-visible behaviour changed. There is no before/after engine-fix rate to claim.
+
+**Final unit validation:** 37 complete unit runs, each reporting the expected 1,036 tests and 3 known TODOs. Of these, 33 had no injected database lock (:160 failed 0/33, comprising 0/21 with F-E on and 0/12 with it off); 15 were otherwise clean, and 18 hit the already documented audio-cache intermittent test. One of those 18 also hit the known universal-queue intermittent test. The four deliberately locked full runs all failed :160 as reported above; two also hit the audio-cache test. :240 passed all 37. The last three full runs, after restoring all source/test instrumentation, reported respectively **1,033 pass / 0 fail / 3 TODO**, **1,032 / 1 / 3**, and **1,031 / 2 / 3**. Their only actual failures were the audio-cache test in runs 2 and 3 and universal-queue test in run 3; neither was investigated or changed. The nine separate fake-provider probe runs (three F-E on, three off, three production-timing overlap) all passed. Clean final :160 runs are not evidence that the historical failure has been fixed.
+
+**Typecheck:** run before and again after removing all diagnostic files; both runs reported exactly the four known errors: `ScheduledActivities.tsx:1518`, `:1519`, `:1523` (missing `expectedAnswer`, `acceptedAnswers`, `correctIndex`) and `studio-examples.ts:44` (three arguments where two are expected). No new error. Final diff and cleanup checks confirm only `PROGRESS.md` changed, no diagnostic directory or logging remains, and the pre-existing review PNGs are untouched.
+
+**Project manager's rerun at `e4343d96` (2026-11-05):** 3 full unit runs, each 1,036 tests with 3 known TODOs: 1,033 passed with 0 failures; 1,032 with 1 failure (`:160`, at the renewal assertion on line 175); 1,032 with 1 failure (the audio-cache test). Typecheck: the 4 known errors. So `:160` failed without any injected lock, in 1 of these 3 runs and 1 of the 3 at `fad61e77`, against 0 of Codex's 33 unforced runs. That difference is unexplained, and this failure wasn't logged, so its cause is still unknown.
+
+**Plan change:** added 6.0 (usage and errors report) and unscheduled 15.1 (student profiles and their data) at the user's request.
+
+## Quiz model: Chunk 5.1 (2026-11-05)
+**What exists:** `src/lib/quiz/schema.ts` is the versioned union (`v: 1`): `choice`, `order`, `match`, `classify`, `gapText`, `build`, `repeat`, plus the display-only `legacyTyped`, with shared `prompt`, `rationale {whyCorrect, perOption, evidence}` and `targets`. `activity-adapter.ts` reads grammar and listening questions and writes back to `activityExerciseSchema`. `exam-adapter.ts` reads `QuizQuestion` rows, reading exam units and competency exam units, with pure inverses so the round trips can be proved. No database write, and nothing outside `tests/quiz-item.test.ts` imports `src/lib/quiz/`.
+
+**How it maps:** a listening `task` becomes `order` or `classify`, even though its stored form says `responseType: "text"`. `text` without a task and `listening_gaps` (typed blanks) become `legacyTyped`, which requires `source`, so a new typed item can't pass the schema. Stored fields the model has no slot for stay in `source.fields`, so a stored question comes back unchanged; a test checks that no answer, prompt or rationale field hides there, and that items with `source` removed still round-trip through the schema.
+
+**Samples:** `tests/fixtures/quiz-stored-samples.json` (70 KB) holds real rows copied unchanged from the study database, opened immutable and read-only: 22 activity questions, one per stored shape; 3 whole exercises; 3 reading exam units; 5 competency units; all 5 `QuizQuestion` rows. No learner answers or feedback. The file's modified time was unchanged afterwards. The extraction script was one-off and isn't committed.
+
+**Check over all stored data, one-off and not committed:** every row came back identical: 577 questions in `ScheduledActivityAttempt.generatedJson`, 633 in `PracticeSession.questionsJson` (grammar and scheduled activity), 22 in `GrammarLesson.lessonJson`, 83 reading exam questions, 39 competency exam questions, 5 `QuizQuestion` rows. All 81 stored quiz exercises parse under `activityExerciseSchema`. 14 more session entries aren't quiz questions (speaking turns) and throw on purpose; `exerciseToQuizItems` returns nothing for speaking and writing.
+
+**Limits for later chunks:**
+- **Evidence (matters for 5.2):** only a listening question has an `evidence` field. `activityExerciseSchema` silently drops it from reading and interactive questions, so "require evidence on new questions" needs a schema change there. A test records today's behaviour.
+- Output to an exercise also loses an exam question's level, skill and source ids, and its evidence's `sourceId` and `reasoning`; the schema has no place for them. The exam inverses keep them.
+- Exam notes have no English, but `feedbackRules` requires it, so the original wording fills `explanationEnglish`. This could show French in an English slot if routed as is.
+- A sorting task sent to a non-listening exercise is refused, because the schema would drop `task` and leave a typed question.
+- **Made-up test data:** no stored question has `feedbackRules`, and no stored `QuizQuestion` note is plain text, so those two tests use made-up values. No stored reading unit has a chart, a `blank` or two questions, so those paths ran on no real sample.
+- **Not covered:** Grammar Lab checks use a separate model and weren't in this chunk's scope.
+
+**Unit runs:** seven full runs, each 1,070 tests (1,036 + 34 new) with 3 known TODOs. Runs 1 to 3 had the final code before the version bump: 1 known failure (audio-cache), then 1 **new** intermittent failure, then clean. Runs 4 to 7 on the final tree: 1,067 passed, 0 failed.
+**New intermittent failure, not investigated further:** `tests/generation-api.test.ts:115` "actions: unknown id, unknown action and wrong state" failed once in 7 full runs. Its output wasn't saved, so the failing assertion and cause are unknown. It then passed 8 of 8 alone and the next 5 full runs. It doesn't import this chunk's code. It comes from 4.4, and the test starts a job and then expects exact states while a worker runs, so a race is possible but unproven. Left unchanged.
+
+**Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+2`. No changelog entry, because nothing visible changed.
+
+**Project manager's rerun at `b35061ed` (2026-11-05):** 3 full unit runs, each 1,070 tests with 3 known TODOs: 1,066 passed with 1 failure, then 1,067 passed twice with 0 failures. Typecheck: the 4 known errors. **New intermittent failure, not diagnosed:** `tests/generation-runner.test.ts:480` "the deadline aborts a running part, fails the job, and a retry gets a new deadline" timed out at line 503 waiting for the retried job to complete, in 1 of these 3 runs. It and `tests/generation-api.test.ts:115` are added to 5.2a; a shared cause with `:160` is possible but unproven.
+
+## Unified checks: Chunk 5.2 (2026-11-05)
+**What exists:** `src/lib/quiz/checks.ts` gives one coded list of defects. `checkQuizItems(output, options)` takes raw model text, raw JSON or QuizItems. `checkListeningExercise(exercise, options)` also checks the document and the mission. Both report every defect rather than stopping at the first, each with a code, the question id and French wording taken from the old validators. Nothing in the app imports them: only tests do.
+
+**Old validators:** unchanged and still used by their callers. The one edit is `export` on `key` in `quiz-quality.ts`, with no change in behaviour. The word-spotting check and the shape rules call `validateQuizQuality` and `validateInteractiveQuestion` rather than copying them. The other rules, including all listening rules, are copied into `checks.ts`, so they exist twice until callers move over and the old code goes.
+
+**Two modes:** `new` applies the authoring rules. `stored` only asks whether a saved question still works, and never reports missing evidence, missing rationale, typed answers, word-spotting or repeated stems.
+
+**Evidence rule in `new` mode:** with a document, each question needs a quote from it, and a quote that isn't in the document is `evidence_not_in_source` in both modes. Without a document (grammar practice), `reasoning` is enough. Sorting questions also need a proof per item. `repeat` is exempt, since there is no answer to justify. Per-option rationale is required for `choice` and every `gapText` option, with at least 12 characters as in `assertFreshQuizIntegrity`. `match`, `order`, `classify` and `build` have no options, so only `whyCorrect` applies.
+
+**Proof:** `tests/quiz-checks.test.ts`, 62 tests, with fixtures in `tests/fixtures/quiz-defects.ts`. Ten fixtures cover the six past defects, and each must produce exactly its expected codes: `ambiguous_answer`, `answer_leak`, `missing_key` (2), `weak_distractor`, `repeated_stem`, `malformed_output` (4). 12 refusals of `assertFreshQuizIntegrity` and 28 listening refusals each throw in the old validator and give the expected code in the new one. On the stored samples and repo seed, stored mode agrees with `validateInteractiveQuestion` on every question, and a real stored listening exercise passes.
+
+**Limits for later chunks:**
+- **Evidence can't be saved yet (matters for 5.3):** the checks read `rationale.evidence` on the QuizItem, so no schema changed. `activityExerciseSchema` still drops `evidence` from reading and interactive questions, so evidence that passes the check is lost when written out to those formats. Keeping it needs a schema change, which alters how existing generation behaves, so it wasn't made here. 5.3 must decide.
+- **Today's generators wouldn't pass `new` mode:** nothing asks them for evidence on grammar or reading questions, or feedback rules on listening options. `modernListeningExercise` passes the old validators and gets `missing_option_rationale` here. 5.3's prompts need both.
+- **Surface checks only:** `ambiguous_answer` catches options that are equal after normalising and non-unique pairings, not two different but equally defensible answers. `weak_distractor` catches only the word-spotting case. `answer_leak` covers only `build`. Those judgements stay with the AI review.
+- **`answerMode` isn't checked:** QuizItem has no slot for it, because the kind decides it.
+- **Not covered:** Grammar Lab checks, `validateNewReadingQuiz` and exam-unit validators weren't named in this chunk.
+- **Not run on all stored data:** only on repo samples and seed, not the whole study database.
+
+**Unit runs:** three full runs on the final code, each 1,132 tests (1,070 + 62 new): 1,129 passed, 0 failed, 3 known TODOs. No intermittent failure appeared. **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+3`. No changelog entry, because nothing visible changed.
+
+**Project manager's rerun at `d17fcb52` (2026-11-05):** 3 full unit runs, each 1,132 tests with 3 known TODOs: 1,128 passed with 1 failure (`tests/generation-runner.test.ts:160`), then 1,129 passed twice with 0 failures. Typecheck: the 4 known errors. Across the project manager's and user's plain reruns since `fad61e77`, `:160` has failed in 3 of 12 full runs, against 0 of Codex's 33 unforced instrumented runs; the gap is unexplained.
+
+## Runner: Chunk 5.2a — bounded repeat calls and engine intermittents (2026-11-05)
+
+**Built:** provider-call receipts inside the existing `GenerationPart.timingsJson`, used by compiled recipes' `complete()`. **No schema change or study-database migration.** Ordinary runner callbacks keep their existing semantics. The PM's note above is preserved.
+
+**Design and limit:**
+- Before invoking the provider, atomically check the job token and reserve a call position in the saved try's row. The counter survives lease loss, process death, Stop, explicit Retry and changed input/request hashes. A crash between reservation and invocation can consume a chance without making a call; this is deliberately conservative.
+- A replacement finding a pending reservation starts one durable **five-second grace period at the first takeover**, even when the original call is already old. Further takeovers cannot restart that grace. Waiters read rather than repeatedly acquire a write lock. The job's existing abort/deadline still interrupts the wait.
+- Store the complete provider response before returning it to recipe code. A surviving old operation can save its response after losing the job lease, using only its reservation id; it cannot save part output or change the job. A replacement with the same input/request hash reuses the response and reruns the enclosing parsing/checking work. Receipt writes merge with part timings in transactions, preserving concurrent call positions.
+- After the grace expires, allow **at most one replacement invocation: two `provider.complete()` reservations total per call position in each saved try**. A third invocation fails the part; Retry does not clear this cap. Initial tries, repair/audit tries and split slices are distinct existing rows, and a recipe can call `complete()` more than once, so **this is not a two-call cap for a whole logical part or job**. Call order must be stable across replays. F-A's separate attempt-chain question stays open.
+- Hash the request data, provider id and enclosing try input; exclude the signal/activity callback. A changed request cannot reuse a different response or reset the count. A critically rejected response is marked ineligible for replay, allowing Retry to regenerate that failed try once within the same cap. Existing completed part replay and F-B remain unchanged.
+- Each replacement reservation gets a new id. A superseded operation's late response cannot overwrite the replacement's receipt. Two unfinished reservations eventually reach the call cap or job deadline rather than causing unlimited calls.
+
+**Limits, stated plainly:** this does **not** guarantee exactly-once billing. An original call may still be running or charged when its replacement starts after the grace. A provider rejection/cancellation is not proof that remote computation or charging stopped. A crash after the provider charged, including after receiving the response but before durably recording it, cannot be undone; after the bounded grace it can cost a repeat. Failed/unavailable database writes can lose that response too. A receipt-less call started by older code has no retroactive protection. The cap counts our `complete()` invocations/reservations, **not charges or network attempts**: existing adapters can retry/fall back inside one invocation (their configured upper bound is at most `(retries + 1) × distinct models` per invocation). There is no universal two-charge guarantee. Different saved tries, call positions or new jobs have their own counters. Once the same try exhausts its cap, repeated Retry alone cannot make another call; a new job is required if no usable receipt remains. No real provider cancellation, computation or billing was tested.
+
+**Controlled proof:** `tests/generation-provider-calls.test.ts` adds 12 fake-provider tests; `tests/generation/provider-call-child.ts` is its isolated child helper.
+
+1. Two live workers: a replacement claims while the original fake call is pending and its signal is not aborted; it waits, then uses the original response. One invocation, two enclosing part attempts.
+2. Response returned to recipe code, enclosing part output still unsaved: takeover completes from the receipt with one invocation; the old part's late save is fenced out.
+3. Pending call outlives a short test grace: one replacement completes; releasing the superseded original cannot change the receipt or shipped result.
+4. Repeated lease releases and explicit Retry: two pending invocations exhaust the cap; a third is refused, including after Retry.
+5. Another takeover during the grace: its recorded end time is unchanged.
+6. Repeated self-`lease-lost` runs while the provider never settles: more than three self-aborts still end at the original job deadline, with one invocation and no recorded deaths. F-E remains intact.
+7. Pending provider receipt plus four simulated deaths: claims one through three succeed and the fourth fails with `too_many_restarts`, without another invocation.
+8. Two `complete()` positions in one part: takeover replays both responses in order; two total invocations.
+9. Changed request: uses a new response and retains the cumulative count of two.
+10. Real SIGKILL of a child process during its fake provider call: the next process sees the durable reservation, waits, then makes just one replacement; the death is counted.
+11. **Response received but not durably saved:** hold the first post-response transaction before it starts; a replacement claims and reaches `complete()` while that save is blocked. It does not immediately call again; releasing the save lets it ship the original response, with one invocation.
+12. Retry after a critically rejected saved repair: only that failed repair is regenerated, preserving its count of two; the agreed low/high repairs are unchanged.
+
+**Old/new check:** with the new helper present but the original engine/worker restored, the new cases gave **1 pass / 11 failures**; only the unchanged fourth-death invariant passed. With the implementation, **12/12 passed**. The focused engine/runner/API/provider group first passed **76/76**; after the Stop fix and controlled-clock test, the final focused group passed **79/79**, including all 15 new tests. An initial implementation check caught an invalid async callback before tests could run; corrected before these passing checks. No supplied test, assertion, lease, stall, wait, retry count or TODO was edited. The first draft of new test 6 incorrectly assumed the host could schedule more than three self-aborts in 1.2 real seconds; it failed once in the first 12 post-receipt full runs. Its final form uses Node's built-in mock Date/timers, advances seven 20 ms beats per self-abort, and lets real DB work settle between beats. All assertions, the 120 ms lease, 20 ms heartbeat, 1.2 s deadline and 10 s grace are retained. It closes each already-self-aborted worker before the next immediate start, then delivers the original deadline on a final run. This removes host scheduling from the scenario without lengthening a lease, stall or wait. The final clock-controlled cases were also checked against the original engine/worker: still 1 pass / 11 failures.
+
+**Intermittents — evidence and remaining uncertainty:**
+
+- **`:160`: reproduced in plain runs.** New untouched-code baseline: **3/12 full runs** failed this case, at lines **177, 175 and 180** respectively (runs 3, 10 and 12). Run 3's saved failure shows the earlier renewal/token assertions passed, then `claimNextJob(..., "thief")` acquired the lease at line 177; its retained isolated DB had one part attempt. That does not identify the delay that let the lease expire.
+- Six separate diagnostic full runs added only a bounded in-memory per-run trace of renewal request/answer times, late beats, aborts and lifecycle events, printed at run end for the three relevant recipes, plus the thief's claim candidates. **1/6 failed `:160`**, naturally, at line 180 in diagnostic run 2. **No injected lock, artificial stall, altered lease, suppressed F-E, test edit or concurrent load batch.** For job `job-36d7d310-40ed-4448-a93a-ac952ae1f415`, renewal requested at `1793866613775` answered true at `1793866616286`: **2,511 ms** unanswered. Self-`lease-lost` occurred at `1793866616109`, **2,334 ms** after that request. No beat was over two intervals late. F-E released only that token; a replacement ran the part and line 180 saw `2 !== 1`.
+- **What that proves:** a spontaneous failure really can follow the agreed fail-safe rule when a renewal stays unanswered for a whole lease. It is not solely an artefact of the earlier injected-lock experiment. No heartbeat-policy fix is justified by that trace. **What it does not prove:** whether the long completion delay came from SQLite locking, Prisma scheduling, filesystem/host load or another source; nor that every historical line 175/176 failure had this cause. Other diagnostic heartbeat runs saw renewal answers delayed 2,325 ms (passed), 25, 168, 750 and 991 ms. Logging did not eliminate the failure here, so the old **0/33 instrumented versus 3/12 plain** gap cannot simply be assigned to instrumentation. Its exact cause remains unknown.
+- **`:480` retry/deadline:** 0/12 plain baseline and 0/6 diagnostic failures; 0/12 final plain failures. In the six diagnostic runs the retried job always claimed and completed; original-run renewals sometimes took 2,906 or 2,271 ms, yet retries still passed. **The historical timeout's cause remains unknown.** A delayed write/deadline interaction is possible, not proven. No matching failing retry was captured.
+- **API `:115`: a real Stop race captured and fixed.** 0/12 original plain baseline and 0/6 diagnostic failures; **1/12 in the first post-receipt plain batch**, run 8, at line 122: `processing !== stopped` after Stop returned 200. These fake recipes make no provider call and never enter the receipt path. `changeGenerationJob` read a queued row, then guarded its update with that snapshot's exact status. If the worker claimed it before the write, the queued-to-processing transition made Stop a silent no-op. A controlled API test forces that interleaving and reproduces the same 200/processing result on the old code.
+- **Stop fix:** at the conditional write, match any stoppable state (queued/processing/pausing/paused), preserving terminal states. Capture the stopped run's controller inside the successful transaction, then signal that captured controller after commit. An unsuccessful Stop signals nothing; a concurrent Retry cannot redirect the abort to its replacement. Three new `tests/generation-actions.test.ts` cases cover (1) queued-to-processing claim during Stop, including cleared token/pending interrupted part, (2) completion between read/write, preserved and not aborted, and (3) Retry/new controller registration after Stop commits but before its abort is delivered, with only the stopped controller aborted. **All three fail on the old jobs code and pass after the fix.** Final plain API failure rate: 0/12. The much earlier unsaved API failure cannot retrospectively be assigned an assertion, but the newly captured failure is now explained. This Stop race is different from `:160`'s unconfirmed-renewal mechanism; no common cause of all three intermittent cases is proven.
+- **Additional engine failure, not hidden:** final run 5 hit the unchanged `:266` at line 299, `aborted === true`, in "a stall that leaves a renewal in flight doesn't abort before its answer is read". The retained isolated DB for `job-3249d57d-643f-4242-a06f-bab567340e54` has **two part attempts and no recorded death**. This confirms a rerun, not its exact timing. Its first two renewals use the real database before the controlled third renewal/stall; a whole-lease unanswered initial renewal is a possible explanation, not a logged/proven cause for this run. Its ordinary callback does not enter the new receipt code, and Stop is only called during cleanup after the failing assertion. The lease policy, 2 s lease, 2.3 s stall and assertion are unchanged. No causal fix is claimed.
+- **Test recommendation for user decision, not applied:** `:160` unconditionally expects one run and a live lease despite a correctly permitted whole-lease renewal delay. Use Node's built-in mock `Date/setTimeout/setInterval` for this one test, advance its original 2,500 ms in 80 ms beats (then the remaining 20 ms), and let each real renewal finish through native I/O before advancing the next beat; retain its 2 s lease and all renewal/token/thief/one-run assertions. Keep the separate unanswered-renewal/self-abort cases. The final new deadline test demonstrates this clock-control technique without production clock dependencies. No longer lease/wait, retry or conditional relaxation was added here. No supplied test was changed. There is insufficient failure evidence to recommend a specific change to `:480` or `:266`; the supplied API assertion is valid and stays unchanged after the Stop fix.
+
+**Full-suite rates (each sequential plain run was exactly `npm test`, output saved outside the repo):**
+
+| Condition | Tests per run | `:160` failed | `:480` failed | API `:115` failed |
+| --- | --- | --- | --- | --- |
+| PM/user historical plain reruns (given baseline) | varied by chunk | 3/12 | 1/3 reported at `b35061ed` | 1/7 previously reported |
+| This task, unchanged code, plain | 1,132 | 3/12 | 0/12 | 0/12 |
+| This task, original code, light diagnostics | 1,132 | 1/6 | 0/6 | 0/6 |
+| After provider receipts, before Stop fix/controlled new-test clock, plain | 1,144 | 0/12 | 0/12 | 1/12 |
+| This task, final code, all diagnostics removed, plain | 1,147 | 0/12 | 0/12 | 0/12 |
+
+**Final unit results:** 12 final sequential plain runs, each **1,147 tests (1,132 + 15 new)**: **10 runs with 1,144 pass / 0 fail / 3 TODO**, and **two with 1,143 / 1 / 3** (run 5: the additional `:266` failure described above; run 8: the known audio-cache intermittent). The intermediate 1,144-test batch had eight runs at 1,141 pass / 0 fail / 3 TODO and four at 1,140 / 1 / 3: one new draft deadline-test failure (explained and made clock-controlled above), one captured API Stop failure (fixed above), and two known audio-cache failures. Its `:160` and `:480` rates were both 0/12. This intermediate batch is not counted as final validation. Every full run retained the 3 known TODOs; their ⚠ blocks are not failures. The original-code baseline also hit universal queue in **2/12** runs and the separate soft-repair deadline case in **1/12**; audio cache **0/12**. Diagnostic runs had no other actual failure. Final-code rates for those separate cases: **audio cache 1/12**, **universal queue 0/12**, **soft-repair deadline 0/12**; the additional unlogged `:266` failure was **1/12**. All 15 new tests passed in all 12 final runs. Altogether this task ran **42 full suites**: 12 original plain, 6 diagnostic, 12 intermediate post-receipt plain, 12 final plain. The 36 plain runs and their different code states are kept separate above. No before/after rate is proof that an intermittent is cured; the lease policy and existing tests are unchanged.
+
+**Typecheck:** both implementation checks reported exactly the four known errors, no new ones: `ScheduledActivities.tsx:1518/:1519/:1523` (missing expectedAnswer/acceptedAnswers/correctIndex) and `studio-examples.ts:44` (three arguments where two expected). **Version:** `1.7.12+4` in both package files (including the lockfile's root package entry). No changelog entry: the normal recipe allowlist is still empty; this changes engine infrastructure/fake-provider tests, not a user-visible flow.
+
+**Scope/cleanup:** no schema change, real recipes, F-A–F-D fix, job-input decision, F7 change, repair-escalation/reserve change, release/push/merge, install, paid AI/audio call, preview/dev server or study-data access. No supplied test changed. Other action races beyond the three controlled Stop cases were not audited. Temporary traces/switches and all probe filenames were removed; test output is saved in `%TEMP%/frenchprep-5.2a-20261105/` and the test harness's isolated DB artifacts remain only in its external temp directories. The pre-existing REVIEW PNGs were not staged. The new child helper, mock-clock use and short-grace worker option are permanent controlled-test infrastructure, not diagnostic switches. Unverified: actual provider billing/cancellation, a real process kill precisely between remote charging/response receipt and disk commit, a permanently unavailable database, production multi-process load, browser/production build and all real study data. The controlled pre-save barrier tests the response-received/save-pending interleaving without claiming to emulate a charged remote crash.
+
+**Project manager's rerun at `38add779` (2026-11-05):** 4 full unit runs, each 1,147 tests with 3 known TODOs. Three were clean at 1,144 passed; one had the known universal-queue failure. Typecheck: the 4 known errors.
+
+## Engine: Chunk 5.2b — prep fixes before real recipes (2026-11-05)
+
+**Changed** (`src/lib/generation/engine/run.ts`, `recipe.ts`; no schema change, no study-database access):
+
+- **F-D, incomplete is not a cut-off.** Only `ProviderTruncatedError` splits a part. A `ProviderIncompleteError` now becomes an ordinary critical defect (code `incomplete`) and gets the usual repair (low, then high). **Limit, stated plainly:** Codex never reports a stop reason, so a true length cut-off on Codex may now surface as "incomplete" and get a repair instead of a split. A repair resends the same, equally long request, so such a part may fail where a split would have succeeded. Nothing was run against a real Codex reply.
+- **Job input.** Every part can read `jobInput` (the input the job was enqueued with, from `telemetryJson.input`). It is part of the saved hash of every try, so a changed job input reruns the part on Retry instead of replaying a stale row. No schema change was needed.
+- **F-A, escalation once per part.** A rerun made in an audit round now carries its reasoning as a floor: its own check can only escalate above it. So a part is repaired at most at low then high across all audit rounds, not again at each round.
+- **F-B, deps in the saved hash.** The hash now covers `deps` as well as the part's own `input`, including split slices. A Retry after an upstream output changed reruns a part whose `input()` ignores some dependencies.
+- **F-C, time-skipped soft repair.** A soft repair given up only because the time reserve began is marked failed rather than completed, so a Retry with a fresh budget can still make it. A soft repair that failed for any other reason is still saved as discarded. The result that ships is unchanged. This touches the soft-repair deadline test's behaviour (the repair row's status after the job): that test passes unchanged.
+
+**Interaction with the 5.2a cap (unchanged):** the cap is two `complete()` calls per call position in each saved try. F-A reduces how many tries a part can have in the worst audit case (**corrected in 5.3, see below: the original wording here, "down to 3", was wrong**), so the total cost falls somewhat. It does not touch the per-try cap. The deps/job-input hash change means a changed input is a different try with its own counter, as already described for changed input hashes in 5.2a. Rows saved by older code have a different hash, so after this change a Retry of an old job reruns its parts once (no fixture or real job is affected yet).
+
+**Tested** (`tests/generation-engine-prep.test.ts`, 5 tests, fake provider only). With the engine source reverted to `38add779` all 5 fail; with the fixes all 5 pass:
+
+1. F-D: an incomplete reply gives two calls of the whole part (none, then low) and no slice rows; a real cut-off still splits. Old: three calls with slices.
+2. F-A: a part rerun in audit round 2 that fails its own check ends at calls none, low, high; a rerun that fails in round 1 gets one high. Old: an extra low in each case.
+3. F-B: a split part whose `input()` ignores its dependency reruns the parent and both slices after the upstream row changes. Old: no calls.
+4. Job input: the part sees the input; changing it before Retry reruns the part with the new value. Old: the part saw nothing.
+5. F-C: the soft repair cut short by the reserve is saved as `failed`, the first try stays `completed`. Old: `completed`.
+
+No existing test or assertion was changed.
+
+**Not verified:** a real Retry after a real upstream remake (the upstream change was simulated by editing its saved row); real Codex or any provider replies; the Codex cut-off limit above; behaviour of old saved rows beyond the hash reasoning; F7 and the lease/heartbeat policy (untouched, left open).
+
+**Version:** `1.7.12+5`. No changelog entry, because nothing user-visible changed.
+
+**Unit runs on the final code:** four full runs, each 1,152 tests (1,147 + 5 new): 1,149 passed, 0 failed, 3 known TODOs. No intermittent failure appeared (`:160`, `:266`, `:480`, audio cache, universal queue and the soft-repair deadline test all passed in all four); that is not evidence they are cured. **Typecheck:** the 4 known errors, none new.
+
+**Project manager's rerun at `e2276316` (2026-11-05):** 3 full unit runs, each 1,152 tests: 1,149 passed, 0 failed, 3 known TODOs. Typecheck: the 4 known errors.
+
+**Correction to the 5.2b wording above (made in 5.3).** The 5.2b section said F-A cuts a part to at most 3 tries (down from about 9). That was wrong. From `run.ts`: a part an audit names can get up to **6** tries: none, low, high (`~r1`, `~r2`), then in audit round 1 a rerun `~a1` at low and `~a1~r2` at high, then `~a2` at high. A part that is only rerun because a dependency changed starts with no repair, so each audit round restarts at none, low, high and it can still get **9**. F-A only stops the repaired part from starting its escalation over in each round. **Decision (user):** correct the document and measure real counts in 5.3; the code is not changed.
+
+## Questions stage: Chunk 5.3 (2026-11-05)
+
+**What was built, in plain language.** One place now says how questions are asked of the model (`src/lib/quiz/question-prompt.ts`). A new recipe (`src/lib/generation/recipes/questions.ts`) takes a finished reading or listening document, asks Codex for click-only questions, checks them with the 5.2 checks (`new` mode: evidence quote found in the document, a note on every option), and repairs once or twice if needed. Answer positions are then chosen once, in the assemble step, and saved with the questions. The recipe is **not** on the API allowlist, so nothing in the app can start it; the allowlist is still empty. Callers do not use it yet.
+
+**Decisions applied.** Evidence is now an optional field on reading and interactive questions, so it is no longer dropped (old rows without it still read). The prompt asks for an evidence quote and a reason for each option. The part reads job data through `jobInput`. Only a real cut-off splits a part (no split is defined for this recipe). Repairs escalate low then high. A new optional `positionsBalanced` flag on reading, interactive and listening exercises makes the old read-time rotation (`balanceChoiceAnswers`, `scheduled-activities.ts:561`) skip content that was already balanced; content without the flag is rotated exactly as before.
+
+**Does legacy output change? No.** `activity-content.ts` and `listening-content.ts` keep their own prompt wording: their question text differs from the shared wording, so moving it would change what the study-style flows generate. Only `grammar-sections.ts` now imports the shared `choiceContract`, which is byte-identical to its old string (a test pins it). So the three duplicates are **not** yet removed: the new source is the only one the questions recipe uses, and the legacy copies go when those callers move to the engine (6.x). The schema additions are optional fields; parsing old rows is unchanged.
+
+**Tests** (`tests/questions-stage.test.ts`, 9 tests, fake provider): prompt contents (final document, click-only, evidence, per-option rationale, no position request, repair block); the grammar choice wording; a job that ships click-only questions with positions balanced once and saved (every answer first in the fake, two per position out of eight afterwards, replay identical); deterministic balancing that leaves "A et B" style options alone; typed or unlisted kinds and a wrong question count rejected and repaired; missing evidence and option notes reported as in 5.2; questions asked of the document part's output, not the job input; evidence surviving the schema and an old row without it; the flag stopping the second rotation while unflagged content is still rotated. With the two schema edits reverted, the last two tests fail and the other seven pass (they depend only on new files).
+
+**Live eval** (Codex only, real calls, throwaway database, `node scripts/live-eval.mjs --questions`; reports in `data/eval-reports/questions-*.json`, untracked). Two documents I wrote (`src/lib/generation/eval/question-documents.ts`): a B1 market article and a B1 two-person dialogue. Total **7 real calls** of the 60 allowed; **1 of 2 fix rounds used**.
+
+| Run | Document | Result | Time | Rows (calls) |
+|---|---|---|---|---|
+| 1 | reading | **failed** | 186.5 s | questions (1), `~r1` (1), `~r2` (1) |
+| 1 | listening | completed | 46.4 s | questions (1) |
+| 2 (after the prompt fix) | reading | completed | 122.9 s | questions (1), `~r1` (1) |
+| 2 | listening | completed | 53.4 s | questions (1) |
+
+Defects: `evidence_not_in_source`, critical, on a reading question, every time the reading first try ran (3 tries in run 1, the first try in run 2). Codex quoted "Il se lève plus tard, mais …." with a capital and a full stop, where the text has a lower-case "il … dîner" in mid-sentence. Fix round 1 added "same case, same punctuation, no added capital or full stop" to the evidence rule; the first try still made the same error, but the repair then copied exactly, so run 2 shipped with **zero defects of any severity** on both documents. The check was not changed. Repair-prompt text only names the code and message, so the failed run's two repairs did not fix it; I did not spend the second round on that.
+
+Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low, high). Reading used 3 (failed) and 2; listening used 1 each time. Every part row made at most one provider call; **no repeated provider call** occurred. **No `ProviderIncompleteError` and no cut-off** on Codex in any of the 7 calls.
+
+**Human read of the generated questions** (the validators cannot see a wrong key). Reading (7 questions): I checked every key against the text and found none wrong; distractors are defensible, positions came out 1, 2, 2, 2. Minor: question 2's correct option says "après le travail", which the text only implies. Listening (5 questions, first run; second run's output was not read in full): keys right; **one explanation error**: the "why" text of the train-choice question says Camille said "ça nous laisse le temps de déjeuner", but Hugo said it. Validators cannot catch an explanation naming the wrong speaker. Positions 1, 1, 1, 2.
+
+**Not verified.** Only two documents on Codex; no other provider; no sorting questions (`order`, `classify`) or gap texts generated live (the prompt supports order and classify, only unit-tested); English translations of questions were not requested; no UI or callers use the recipe; positions are balanced for choice questions only (gap-text gaps are untouched); a quote check passing does not prove the quote supports the answer. Splitting on Codex remains effectively never exercised.
+
+**One existing assertion changed, by decision.** `tests/quiz-item.test.ts` ("reading exam units come back unchanged…") asserted that non-listening questions have no evidence field. That is exactly the behaviour the user asked to change, so that one line now expects the quote to be kept. Nothing else was edited.
+
+**Unit runs on the final code:** three full runs, each 1,161 tests (1,152 + 9 new): 1,158 passed, 0 failed, 3 known TODOs. An earlier set of three (before the assertion change) had that one failure each time; a set after it had the known audio-cache intermittent once (1 failure) and two clean runs. **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+6`. No changelog entry: the recipe cannot be started from the app and legacy output is unchanged.
+
+**Project manager's rerun at `111c561c` (2026-11-05):** 3 full unit runs, each 1,161 tests with 3 known TODOs. Two had 1,158 passed and 0 failed. One had 1,157 passed and 1 failed: the new intermittent `tests/generation-engine-prep.test.ts:234` (F-C test: `repairAborted` was false, though the job still completed). A suspected but unproven cause is a slow machine using up the test's 1.5-second window, so the repair was skipped. Typecheck: the 4 known errors. The test was not changed; its fix is for the user to decide.
+
+**Project manager's read of the 5.3 eval (2026-11-05):** in run 2, the sixth listening question ("Pourquoi Hugo préfère-t-il le train à la voiture ?") has a wrong option that nearly matches what Hugo says; the 5.3 session had not read that output. Also confirmed: a run 1 explanation credits Camille with Hugo's line.
+
+**User decisions (2026-11-05):** generated question sets get a required AI review part once questions reach real flows (not built yet). The user now has Claude Max and allows a read-only session alongside one writer.
+
+## Single grading path: Chunk 5.4 (2026-11-05)
+
+**What changed, in plain language.**
+- **One grader for click answers.** When a scheduled activity is corrected, the app used to grade choices, tiles, matching and conversation gaps through its own small function. That function now calls `assessInteractiveAnswer`, the same grader the practice and revision screens use. Typed rows (`text`, `listening_gaps`) are still left to the AI, as before; their tolerant grading in `assessInteractiveAnswer` is unchanged. Nothing else was moved.
+- **Gap-answer bug, fixed at the data level.** After a gap-filling dialogue was corrected, the question sent to the page had its answer keys stripped. The correction table (`ScheduledActivities.tsx:1518-1523`) then fell back to the first option of every gap, so correct answers were shown as wrong, with a wrong "expected answer". The saved verdict and the correction text were right; only the table was wrong. Now a completed attempt's questions carry each gap's `correctIndex` (and the typed-blank answers for old listening-gap rows). Before correction nothing is revealed, and a test checks that. No UI file changed, and the correction table looks the same.
+- **Evidence quotes (5.2 check).** `evidence_not_in_source` now ignores capitals and punctuation or spaces at the end of the quote, and still needs the same words in the same order, as whole words. This also closes a gap: the old check accepted a quote that stopped in the middle of a word, and the new one rejects it. Other checks are unchanged.
+
+**Proof.** `tests/single-grading.test.ts` (4 tests). One test per click format (choice, tiles, matching, conversation, repeat), right and wrong, plus a missing answer; legacy typed rows keep their grading; quote check accepts a lower-case quote, a capital and final full stop, and an upper-case quote with "!", and refuses an invented word, a reordered quote, a partial word at either end, a dropped word and an empty quote. The gap test runs a real corrected attempt in an isolated database with a fake AI that wrongly says "incorrect": the app overrules it, and the corrected view must give gap answers 1, 3 and 4 (not each gap's first option). **On the old code that test failed**: the keys read "prends / pars / voyageons" instead of "prends / partir / voyagent". On the new code it passes.
+
+**Typecheck:** still the same 4 errors: `ScheduledActivities.tsx:1518`, `:1519`, `:1523` and `studio-examples.ts:44`. The three did **not** go away: the page's type for a public question still lacks those fields, although the data now has them. Fixing the type is a small follow-up. (A fifth error from my test file was fixed.)
+
+**Unit runs:** three full runs on the code before one type-annotation edit to the new test, each 1,165 tests (1,161 + 4 new): 1,162 passed, 0 failed, 3 known TODOs, each time. The new test file was rerun alone after that edit: 4 of 4 passed. **Version:** `1.7.12+7`. One changelog bullet for the gap fix.
+
+**Not verified.** No browser check of the correction table (no preview was started); listening `order` and `classify` tasks still use `assessListeningTask`, not `assessInteractiveAnswer`, as they are a different question type; the practice and revision routes already used `assessInteractiveAnswer` and were not touched; no real AI call; the evidence check was not run on a live eval.
+
+**Project manager's rerun at `2ca5d16d` (2026-11-05):** 3 full unit runs on the final code, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. Typecheck: the 4 known errors. Left open from reading the code: `repeat` and `flashcard` rows in scheduled activities still fall through to the AI path; listening `order` and `classify` use their own grader; the diagnosis route and Grammar Lab still call `gradeInteractiveAnswer` directly.
+
+## Audit and plan change (2026-11-05)
+
+[AUDIT.md](AUDIT.md) was written by a read-only Opus session. The project manager confirmed its row counts (1,822 saved requests, 78 errors, 798 unnamed) against the study database opened read-only, and read the code for bugs 1, 3 and 8 and the missing Stop check in bug 6. The reviewer rates, timing tables and other bugs weren't independently rechecked. Its speed targets are estimates, and it rests on 16 days of one learner's use. It measured AI calls, not how hover feels, and zero tutor chats may mean the tutor is weak rather than unneeded.
+
+The user approved the plan change and all six other decisions; see PLAN.md section 7a. New chunks: 5.5–5.9, V.1, V.2, Q.1, Q.2. Activities now come before link lessons.
+
+**Switch target:** the user wants to aim for the real switch on 7–8 Nov 2026, with a rehearsal on a fresh copy first and the user's go on the day. `main` has uncommitted user work (1.7.10+19 and +20), which needs committing before a merge. Don't remove this folder until the trial ends.
+
+## Visual audit: Chunk 9.0 (2026-11-05)
+
+[VISUAL-AUDIT.md](VISUAL-AUDIT.md) was written by a read-only Sonnet session from source scans and git history; nothing was rendered, so contrast and how screens look are unverified. The project manager recounted 4,643 hex colours, 964 raw buttons and 68 `backdrop-filter` declarations plus 17 `-webkit-` duplicates, which match; its judgement calls weren't rechecked. The user's decisions are in PLAN.md section 7a.
+
+**Also done, recorded here:** the Luna test is in [LUNA-LIMIT.md](LUNA-LIMIT.md). The user chose a Codex cap of 4 with backoff on stalls in the next chunk after 5.5 merges, then 6 after a longer real-length test or real generation at 4 shows no stalls.
+## Weekend switch preparation (2026-11-05)
+
+Plain-language summary: nothing was switched. The study folder, its database and its git state were not touched; everything ran on a copy.
+
+- **`next build` crash fixed.** The cause was not the junctions themselves: five paths under `data/models` and `data/venvs` in `ttsWorker.ts` and `audio-lab.ts` were built as `path.join(process.cwd(), ...)` and passed to file checks, which Turbopack reads as "bundle this folder". It followed the links and panicked. Those paths now go through one helper, `appPath()` in `src/lib/runtime-paths.ts`, which carries Turbopack's ignore comment (`turbopackIgnore`). Keep any new `data/models` or `data/venvs` path behind it. Commit `switch: stop next build panicking...`.
+- **Build proof.** With junctions to the study folder's models and venvs, `next build` now compiles (3.6 s) and generates all 113 pages. It then stops on the 4 known type errors (`ScheduledActivities.tsx` x3, `studio-examples.ts` x1), which fail the build step. To prove the remainder I ran it once with type errors switched off temporarily (config restored, not committed): exit 0. So a production build needs those 4 errors fixed; the daily app starts with `npm run dev` and is not affected. Also left as is: about a dozen "dynamic filesystem access traces the whole project" warnings (they do not fail the build).
+- **Study folder.** `data/models` and `data/venvs` there are real folders, not links. The build panic only appears in a branch folder with junctions; after a merge, the real folders would hit the same tracing on a build, and the helper fixes that too (only the junction case was reproduced).
+- **Rehearsal on a copy.** Backup of the live database with SQLite's backup routine, source read-only (the app was running; no journal file, integrity `ok`, 43 tables, 7,647 rows). Schema applied to the copy: 43 to 45 tables, no row lost, the 119 activity attempts at `schemaVersion = 0`. Read through the branch code: 6 lessons, 113 of 119 attempts readable (the other 6 are failed generations with no content), 4,731 practice sessions, 895 words. Job tables write, read and cascade-delete. Restore over the migrated copy matched row for row. Exam audio: 39 of 39 referenced files exist; listening audio is looked up by hash, so only counts apply (study 1,689 files, overhaul copy 1,677).
+- **Browser run** on the copy with `FRENCHPREP_BLOCK_AI=1` (isolated-test mechanism, own port, no preview server): 22 of 22 screens loaded with real data and no errors.
+  - Screenshots, outside the repository: `C:\Users\you\AppData\Local\Temp\frenchprep-rehearsal-2026-11-05\screens\` (`<screen>-light.png` and `<screen>-dark.png` for dashboard, planifier, vocabulary, grammar-library, grammar-lesson, lessons, exam-lesson, exams, progress, revision, settings; `report.txt`).
+  - Backup, working copy and counts: `C:\Users\you\AppData\Local\Temp\frenchprep-rehearsal-2026-11-05\`.
+- **Conflicts with `main`'s uncommitted work:** the three code files apply cleanly; only `package.json`, `package-lock.json` and `CHANGELOG.md` conflict, on version lines and changelog position.
+- **New helpers:** `scripts/switch/switch-tools.py` (backup, counts, compare, audio, restore-test) and `scripts/switch/read-check.mts`. Both are only ever pointed at the live database read-only, or at copies.
+- **The step-by-step is [SWITCH.md](SWITCH.md).**
+
+**Not verified:** real AI through the new provider code on real data (blocked by design in the rehearsal); `next build` on a real `data/models` folder (only the junction case was reproduced); the study app's own `dev` run with the merged code.
+## Type errors cleared (2026-11-05)
+
+**Known type-error count is now 0** (`npx --no-install tsc --noEmit` reports nothing). Version `1.7.12+10`. No behaviour or visual change, so no changelog bullet.
+
+**What each error was.**
+- **`ScheduledActivities.tsx:1518`, `:1519`, `:1523`** (`expectedAnswer`, `acceptedAnswers`, `correctIndex`). The page's type for a gap or blank came from `publicInteractiveFields`, which was typed as just `{ id }` / `{ id, options }`. Chunk 5.4 sends the answer keys on completed attempts, so the data was right and the type was behind. The type now says what is actually sent: new `PublicGap` and `PublicBlank` in `src/lib/interactive-practice.ts`, with the keys optional because they only appear after correction. No cast, no `any`. The runtime object is identical, so before correction still nothing is revealed (`tests/single-grading.test.ts` still passes).
+- **`studio-examples.ts:44`**: `studioSourceSpan(sentence, part, part.role)`. The function takes two arguments and already reads `role` from the second one, and `part` already holds `role`. So the third argument was dead and nothing was ignored: the result is the same. **Not a bug.** The extra argument is removed.
+
+**Proof.** Typecheck: 0 errors. Three full `npm test` runs, one at a time, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. 
+
+**Not verified.** No real build (the build fix is on another branch), no browser check.
+## Unreliable tests (2026-11-05)
+
+**In short:** the intermittent unit failures had two kinds of cause. Two were real races in the app, now fixed. The lease and deadline ones trace back to the test databases sitting on C:, where SQLite writes stall for up to seconds, so test databases now live on the project's drive. No lease, wait, retry count or existing assertion changed. A clean run isn't proof of a cure, and the lease tests never failed on their own in these runs, so their cause is shown by forced reproduction and by measuring the delays, not by a before/after failure rate.
+
+**Machine and load:** 16 cores, 3 NVMe drives. CPU averaged 15–34% during unit runs. Other sessions' Next servers, Codex and Node processes were running throughout (16–28 `node.exe`, 2–8 `codex.exe`); the counts per run are in the logs. C: holds `%TEMP%`; E: holds the project.
+
+### What was slow
+A separate process writing to its own SQLite file, with nothing else touching that file:
+
+| Probe, with no test suite running (150 s) | Typical write | 99% within | Worst |
+| --- | --- | --- | --- |
+| C:, default journal | 11.9 ms | 409 ms | 802 ms |
+| C:, WAL journal | 2.2 ms | 397 ms | 668 ms |
+| E:, default journal | 1.9 ms | 2.6 ms | 14.8 ms |
+| E:, WAL journal | 0.7 ms | 1.0 ms | 1.6 ms |
+
+The same probe on C: reached 3,538 ms while a suite ran. Two probes stalled at the same moments, and C:'s root and temp folder behaved alike. Stalls recur every 5–10 seconds, even with no test suite running. **Why C: stalls is unknown.** Windows Defender is on and overall write volume is modest (about 15 MB/s), but no culprit was identified, and switching journal mode doesn't help.
+
+Eight traced full suites on each drive, same probes (the trace was temporary and is not committed):
+
+| | Test databases on C: | Test databases on E: |
+| --- | --- | --- |
+| Statements over 1 s | 78 | 0 |
+| Slowest statement | 5,305 ms | 632 ms |
+| Lease renewals answered after 1 s or more, excluding two tests that force a stall | 6 (worst 3,214 ms) | 0 |
+
+On E:, the only renewals over 500 ms were `:266`'s own forced 2.3 s freeze. Of the 270 C: statements that took 300 ms or more, 223 overlapped a stall in the unrelated probe.
+
+### Unit results
+
+"Old code" is 28 complete full suites: 12 plain and 8 traced on C:, 8 traced on E:. One more old-code run hung and is counted separately. "Fixed" is 12 plain suites at `b2595f75` (1,164 passed, 0 failed, 3 known TODOs each, about 52–60 s).
+
+| Test | Old code | Fixed | Cause | Evidence |
+| --- | --- | --- | --- | --- |
+| "identical tests reuse saved audio…" | 6/28, plus the hang | 0/12 | **Real bug.** On Windows a save can't replace a file while it's being read. The run failed, so an identical request started a second run | Proven: stress run 7,939 of 8,838 saves failed with `EPERM`; forcing test failed 3/3 on old code, passes on new. Line 131 reproduced and read from the logs; the hang's line 128 is inferred from its saved files, because its log was empty |
+| "universal queue persists…" (`:371`, `2 !== 3`) | 4/28 | 0/12 | **Real bug.** A slow call took the result a parallel identical call of the same run had just saved, so one request was never made | Proven: forcing test failed 3/3 on old code, passes on new. Cost was a missing call and a shared answer, nothing lost |
+| `generation-runner:266` | 0/28 | 0/12 | **Slow write.** A real renewal unanswered for a whole lease stops the run, which then restarts | Same signature forced 3/3 with a 2.4 s write hold: aborted, 2 attempts, no death. The historical failure wasn't logged, so this is strong but not direct |
+| `generation-engine-prep:234` (F-C) | 0/28 | 0/12 | **Slow write.** The 1.5 s window ends before the repair starts, so it's skipped. The first report's suspicion was right | Same signature forced 3/3 with a 1.7 s write hold: job completed, `repairAborted` false |
+| "near the deadline a soft repair…" | 0/28 | 0/12 | Probably the same as F-C: same 1.5 s window | Reasoned from the code, not forced separately |
+| `generation-runner:480` | 0/28 | 0/12 | **Probably slow write, unproven.** A retried job has only a 1.5 s budget, counted from before its claim is written. A slow commit uses it up; the job fails and line 503 times out | Signature forced 3/3 by delaying that one answer 1.6 s. A real write hold didn't land in the window, and the original failure wasn't logged |
+| `generation-runner:160` | 0/28 | 0/12 | **Slow write,** as the 5.2a trace and the earlier lock experiment showed | One 1,063 ms renewal in `heartbeat` on C:; none over 500 ms on E: |
+
+The drive move isn't what cured the two races: both failed more on E: (audio 4/8, queue 2/8) because the faster suite hits their timing more often. That explanation is likely but not tested.
+
+### Fixed
+- **Audio Lab save (`audio-lab.ts`):** a save now waits for a short read instead of failing the run. Learner-visible.
+- **Queue checkpoints (`request-queue.ts`):** results this run saved itself no longer count as earlier results. Replays still reuse every saved call. The 5.5 branch has the same code, so expect a small merge there.
+- **Test databases (`run-isolated-tests.mjs`):** now in `frenchprep-test-runs` at the root of the project's drive, outside the checkout, like the app's database. `FRENCHPREP_TEST_TMP` overrides it.
+- **A failing audio test no longer hangs the suite:** it releases its gate on failure. Before, it blocked the suite for 30 minutes until stopped.
+- **Listening player:** it downloaded the same recording twice while preparing it. Now once. Learner-visible, playback only; listening generation is untouched.
+- **Browser isolation:** the fixture clears generation jobs, and the news spec removes fetched headlines.
+
+### `:160`: recommendation, not applied
+Leave it unchanged for now. It tests something real, and its usual trigger has gone with the move to E:. If it fails again on the new location, that's new information: log it, then use the controlled clock suggested in 5.2a. Don't relax its assertions.
+
+### Browser
+Full runs with `FRENCHPREP_BLOCK_AI=1`, retries off: **before 309 passed / 18 failed / 2 skipped (19.1 min); after 315 / 12 / 2 (16.5 min).** The failures were also rerun alone.
+
+| Test | Result | Cause | Evidence |
+| --- | --- | --- | --- |
+| listening-player:419 | Fixed | **Shared state:** a finished job's dock covered the Apply button | Reproduced by running `generation-job-progress` first; passes after |
+| easy-news:202 | Fixed | **Shared state and live network:** an earlier page visit fetched real franceinfo and RFI headlines, 19 articles instead of 13 | Rows seen in the run's database; reproduced by running `dashboard` and `data-controls` first; passes after |
+| listening-player:347, :579 | Fixed | **Real bug:** the double download above | Failed every run before, pass after |
+| scheduled-activities:32, :747 | 1 of 4 runs each | **Unknown.** They're new since the last comparison and sit near 5.4's area, but that isn't shown to be connected | Failed once in the first full run; passed alone, after `generation-job-progress`, and in the final run |
+| grammar-lab:69 | Passed both runs | Not reproduced, and its shared cause stays inferred | |
+| daily-french-studio:540 | Passed both runs | Not reproduced; its earlier flakiness is unexplained | |
+| word-options:4 | Fails every run | **Outdated test:** a newer button also matches its loose name | Passes with an exact name (temporary edit) |
+| lesson-wizard:103, planner:194 | Fail every run | **Outdated test:** planned activities now open with "Ouvrir l’activité", not a creator | Label is in the code; with the name changed they next fail waiting for the old creator dialog |
+| listening-player:309 | Fails every run | **Outdated test:** hairstyle now depends on the person, and it expects two women to match | Read from `ListeningAvatar.tsx` |
+| listening-player:1107 | Fails every run | **Outdated test, probably:** it expects "prête" during the audio stage, which the labels call "préparation des voix" | Read from `activity-preparation.ts`; intent not confirmed |
+| ai-generation-queue:3 | Fails every run | **Outdated test, probably:** expects `inline-flex`, gets `flex`; the text still fits | Assertion output |
+| word-add-feedback:3 | Fails every run | **Outdated test, probably:** after a reload the queue is closed, and that button only shows when it's open | Read from `AIJobBar`, `WordQueuePanel`; whether it should reopen is a product choice |
+| easy-news:1004 (now line 1006) | Fails every run | **Outdated test or a real duplicate:** two buttons share one name | Error text; not probed further |
+| writing-suggestions:14 | Fails every run | **Speed-dependent, possibly real:** hovering an option changes the popup, and an instant click misses | Passes with hover and a 300 ms wait (temporary edit); the layout-shift explanation is inferred. Needs a person's eye |
+| conversation-workspace:11, light and dark | Fails every run | **Possibly a real layout bug:** the page footer covers "Commencer l’échange" at 1500×1000 | Click log; not checked by eye. Visual, so not changed |
+| on-demand-layout:7 at 390 px | Fails every run | **Possibly real:** the Écoute step doesn't fit without scrolling on a phone | Assertion output; visual, so not changed |
+
+The 12 still failing all belong to the 15 that also fail on `main`, so they aren't overhaul regressions. `listening-player:419` and `scheduled-activities:32` and `:747` were the three new ones in the first run.
+
+**Also found, not changed:**
+- The test server fetches live news on some page visits. It's free and blocks no AI, but it's a network dependency.
+- `activity-audio-versions`, `audio-lab-anchors`, `listening-audio`, `listening-session-audio`, `local-api-keys`, `news-audio` and `news-images` use the same save pattern as Audio Lab. Only Audio Lab's failure is proven.
+- A hung test file blocks the whole suite with no time limit. The hang found here is fixed, but the runner has no general limit.
+- Test run folders are never deleted: about 114 MB for a full unit suite, on the project's drive. The runner has always kept them, but they used to sit in the system temp folder.
+
+**Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+9`, with two changelog bullets. **Not verified:** why C: stalls; the original unlogged failures; other sessions' branches, which only get the drive move once merged; anything by eye. No real AI or paid audio call, preview server, push or merge.
+## Call gateway: Chunk 5.5 (2026-11-05)
+
+**In plain language.** Every AI call now goes through one function, `callAI` in `src/lib/ai/gateway.ts`, whether it comes from the old queue or the new engine. Before this, the new engine went straight to the provider. It would have ignored the limit of 2 Codex calls and the learner-first rule, and left no timing record, as soon as a real recipe ran. Now a limit error on either path slows both, and every call is named in the log. A call with no name won't compile, and it fails at once if it gets past the compiler.
+
+**What the gateway holds**
+- **Names:** `generate()` must be given a `feature` from `src/lib/ai/features.ts`. Engine calls are named `recipe:<name>`, taken from their recipe.
+- **Telemetry:** each line in `data/telemetry/generation-calls.jsonl` now also has feature, job, stage and profile, plus the part on engine calls. The profile is always `default` for now. There is still no prompt or reply text.
+- **Call limit and order:** the waiting line moved here from the queue, unchanged, and now covers the engine too.
+- **Limit errors:** `isLimitError` slows the provider for both paths. The log's error categories now read the provider's typed errors first and fall back to wording. The errors callers see haven't changed.
+
+**What each path keeps.** The queue keeps its rows, pause and stop, and saved replies. The engine keeps its receipts. Each makes its provider call inside the gateway's `pass.turn`.
+
+**Decisions worth knowing**
+- **Engine calls wait for a turn before reserving a receipt.** The other order counted time spent waiting against the 5.2a cap of two calls, so two Stop and Retry rounds during a wait would have failed the part with no paid call made. A test covers this.
+- **An engine call gives back its turn when its job lets go**, even if the provider ignores the abort. Real providers stop on abort, so this only guards against a hung call holding a slot for good. The old path behaves as before.
+- **Learner-first is now strict, on both paths.** A waiter used to leave the line for every quick pause check, so background work could slip past a learner call during that database read. My own test caught this under load in a full run. It now leaves the line only when actually paused.
+- **A job paused while waiting starts no call.** It uses the runner's existing pause and hold.
+- **Learner-first on the engine:** a job counts as a learner job unless enqueued with `background: true`, which is saved in `telemetryJson` because the table has no column for it. Nothing passes it yet; 6.6's preparation runs should.
+- **Saved replies still match.** The queue's hash leaves out the feature and keeps the old `{ json: true }` default, so naming a call doesn't make a retry pay again. Rows saved without a name run as `unnamed-saved-call` and show « Ancienne requête IA ».
+- **`queuedGeneration` still works without a pass**, because the queue tests call it that way. It enters the gateway as `unnamed-saved-call`. A source-scan test keeps the app's own code from doing this.
+
+**Audit checks, from the code**
+- Bug 1 is confirmed, and is fixed by this chunk.
+- Bug 10 is half fixed. The label is now the feature's name, but background preparation still makes one row per call. That goes away with 6.6, which makes each run one job, so I left it. Model and reasoning on the row are still 9.5's job.
+- The audit's 131 `generate(` sites include UI functions and local wrappers with the same name. The real number is **97 calls to the client in 70 files**, plus the queue's own retry of saved rows.
+- The audit missed one direct provider call: the settings connection test (`settings/ai-provider/test/route.ts`). It had the queue's limits but no telemetry, and now goes through the gateway as `connection-test`.
+
+**Bug 4 (grammar's 90-second timers), belongs to 5.6: not made worse today.** On the old path the wait still ignores the caller's timer, as before, and the provider then fails at once if the timer ran out. The gateway adds no wait when a slot is free. No recipe can run yet, so engine calls don't compete for slots. **Once recipes run they will share Codex's 2 slots with grammar, so those waits could get longer.** 5.6 needs to land before 6.x, as the plan already orders it. The engine has a similar effect at a larger scale: its 20-minute job deadline keeps running while it waits for a turn.
+
+**Tests changed, and why.** No assertion was weakened.
+- `tests/generation-shim.test.ts`: added a `feature` to each `generate()` call, since it's now required.
+- `tests/ai-provider-setting.test.ts`: the connection-test row is now found by « Test de connexion IA » instead of « Génération IA », which this chunk removes.
+- `tests/generation-engine.test.ts`: added `beforeEach(resetCallLimits)`. One test's fake provider throws "rate limited", which now correctly pauses Codex for 30 seconds in that process, so the next test timed out.
+
+**New tests:** `tests/ai-gateway.test.ts`. Breaking the code on purpose made them fail: engine back on its direct call (10 failures), receipt reserved before the turn (5), background flag ignored (1), feature in the hash (1), turn not given back on Stop (3), limit errors not reported (2), waiter leaving the line for each check (1).
+
+**Not verified:** a real provider or a live eval (not allowed in this chunk), and the app in a browser. The new label was checked through the queue's list function only.
+## Design system foundation: Chunk 9.1a (2026-11-05)
+
+In plain words: the rules for the new look now exist, and a check stops the app getting further from them. No screen changed. Version `1.7.12+11`. No changelog bullet, because nothing is visible apart from the version number in the footer.
+
+**What exists now.**
+- **`src/styles/tokens.css`**: 37 colours (surfaces, lines, text, action, states, competences, 4 theme-independent old colours) plus radius, shadow, icon and motion scales, in light and dark. Old names such as `--paper` and `--green` are now aliases on `:root`, and their values moved out of `globals.css`.
+- **`src/styles/materials.css`**: `.material-surface`, `.material-frost` and `.material-liquid`, driven by `--frost` (0 to 1), with a minimum fill and solid fallbacks. Applied to nothing yet. No slider or rim bending; those are 9.1b.
+- **`src/components/ui/icons.ts`**: one named icon per action, `AiIcon` (`Sparkles`) and `TutorNavIcon` (`BotMessageSquare`). `lucide-react` is pinned to the installed `1.47.0`; `npm ci` works.
+- **`src/lib/skill-appearance.ts`** gains `skills` (id, label, short label, colour), and **`src/components/ui/skill-icons.ts`** holds the icon map. A unit test fails if `--skill-*` and the TS drift apart.
+- **`npm run check:design`** (`scripts/check-design.mjs`, `scripts/design-baseline.json`): a ratchet. A file's count may only go down, a new file starts at zero, `--update` only lowers, and `--self-test` proves all 8 rules fire. It keeps the `check-green` allowlist and skips `src/app/design/`.
+
+**Baseline (count, files).** Colour literals 4,772 (108); Tailwind palette classes 0; `backdrop-filter` 85 (28); raw buttons 948 (146); direct action icons 592 (169); AI marks 114 (87); colours in inline styles 269 (9); repeated competence colours 62 (9). These differ from the audit's 4,955 colours and 964 buttons because `/design` is excluded, comments are ignored, allowlisted colours don't count, and `ControlButton` and `TooltipButton` may hold a `<button>`.
+
+**Still placeholder, for the user to choose from the 9.1b samples:** every competence colour, icon, label and short label (today's values, including the ambiguous "Oral" and "Écrit"); the `--frost` default of 0.6 and the fill minimums (70% text, 55% liquid, 30% no text). The new state, `--line-strong`, `--ink-faint` and `--surface-raised` values are my choices, unused by any screen.
+
+**Names differ from the audit and PLAN, on purpose.** Defining the proposed names on `:root` would repaint screens:
+- `--surface` and `--surface-sunken` exist only in dark mode today; light mode relies on fallbacks such as `var(--surface, #fff)`. New names: `--surface-card`, `--surface-soft`.
+- `--quiz-correct` and `--quiz-incorrect` already exist, scoped to grammar quizzes, and `PracticeRunner.module.css:452,468,473,681,687` read them outside that scope, where they are undefined for other quiz kinds. New names: `--state-correct`, `--state-incorrect`, `--state-partial`, `--state-warn`.
+
+**Audit corrections, checked against the code.**
+- 1.4 says quiz state tokens don't exist yet; they do (above). PLAN 9.1 repeats the name.
+- 1.6 says `check-green` runs from a browser spec; nothing in `tests/` runs it.
+- 1.1 and PLAN call `--green` a charcoal alias, but the blue, violet and terracotta accent palettes in `globals.css` override `--green` and `--soft`. **So in 9.1c, `--green` can't simply become `--action-tone` without losing those accents.** The aliases sit on `:root` so that accents keep winning; the accent values are still literals in `globals.css`.
+- 7.3 reserves `XCircle` for "wrong" in one row and uses `X` in another. `icons.ts` uses `X`.
+- 5.3 suggests a 70% minimum fill and 7.5 suggests 55%. Both are variables now.
+- 1.4 describes dark mode as one block; `globals.css` also has a second dark palette for the word card and hover panels, with its own `--line` and `--green-strong`. Left unchanged.
+
+**Proof of no visible change.** Same isolated runner with `FRENCHPREP_BLOCK_AI=1`, 7 screens (dashboard, Planifier, vocabulary, settings, grammar lesson, activities, speaking) in light and dark, 1440px wide, before and after.
+- **Computed values:** across all 14 captures, the 21 paint properties of every element and its `::before` and `::after` are identical. No existing root variable changed in any of the 8 theme and accent combinations; the 53 added are only the new names.
+- **Screenshots:** three kinds of differing pixels, none from styling. The footer version digit (39 px, on all 14). The dashboard's live franceinfo list (about 38,500 px). The speaking page's live VRAM meter (about 600 px). The last two also moved in a control run on untouched code.
+- **Tests:** `tests/design-tokens.test.ts` and `tests/browser/design-foundation.spec.ts` compare the aliases with `tests/fixtures/design-alias-values.json`, frozen from the old values, resolved in CSS and computed in Chrome in both themes. They also check frost, its clamp, reduced transparency and the accent overrides.
+- Outside the repository: `C:\Users\you\AppData\Local\Temp\frenchprep-9.1a-screens\before\`, `...\after\` and `...\before-control\` (`<screen>-<theme>.png` with `.json` dumps).
+
+**A trap for later chunks:** Tailwind v4 scans every file, including `scripts/`. Literal class names in my self-test fixtures generated real CSS and five new root variables, which the comparison caught. The fixtures now assemble those strings at run time.
+
+**Other changes.** `check-green.mjs` gained narrow entries for the 7 new green-hue values in `tokens.css`, and its context logic moved into an exported function that `check-design` reuses; it reports 0 violations and 72 preserved occurrences (was 65). `tests/browser/design-capture.spec.ts` is new, runs only when `FRENCHPREP_DESIGN_CAPTURE_DIR` is set, and is there for the 9.1c screenshot diffs.
+
+**Results on the final code.** Unit runs, one at a time, each 1,178 tests (1,165 + 13 new): run 1: 1,175 passed, 0 failed, 3 TODOs; run 2: the same; run 3: 1,174 passed, 1 failed, 3 TODOs. The failure is the known intermittent `universal queue persists...` (`tests/ai-request-queue.test.ts:371`, `2 !== 3`). Typecheck: 0 errors. `check:design`: 0 violations; self-test 94 assertions. Browser: 30 passed (8 foundation, 22 capture). `next build` with `FRENCHPREP_BLOCK_AI=1`: exit 0. This folder has no `data/models` junction.
+
+**Not verified.** The `@supports not` fallback is only read from the CSS, because Chrome can't switch `backdrop-filter` off. No browser other than Chrome. Other screens and states (open dialogs, quizzes, word card) weren't captured; the new names were scanned against all of `src/` for collisions instead. The full e2e suite wasn't run, only the two new specs. Contrast of the new materials wasn't measured, since no screen uses them.
+
+**For the merge.** Branches cut before this one that add colours, buttons or icons will fail `check:design` once merged, because a new file starts at zero. Either fix them or raise the count by hand in the JSON, which shows up as a reviewable diff; there's deliberately no flag for it. `npm test` doesn't read the committed baseline, so it won't block a merge, and nothing runs `check:design` automatically yet.
+
+**Project manager's merges and reruns (2026-11-05):** merged in order, testing after each: weekend readiness (`5f15b2fc`), type errors (`e9261d9f`), test fixes (`22fca1ed`), 5.5 (`c6a6fbe8`), 9.1a (`f069476b`). Latest: 3 full unit runs, each 1,197 tests, 1,194 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `next build` with `FRENCHPREP_BLOCK_AI=1` exit 0; `check:design` 0 violations. One run after the readiness merge had the known audio failure, before its fix was merged. The 5.5 merge conflicted in `request-queue.ts`; the project manager carried the test fix's `written.add(checkpoint)` into 5.5's moved code. Version `1.7.12+14`. Not verified: a real AI call through the merged gateway, the browser suite on the fully merged code, screens by eye. Test run folders in `E:\frenchprep-test-runs` are never deleted (2.6 GB so far).
+
+## 9.5 Leak removal and errors (2026-11-05, branch `claude/overhaul-9-5-leaks`, version 1.7.12+15)
+
+**What changed.**
+- `src/lib/service-error.ts` is a code → French message map (`busy`, `limit`, `interrupted`, `empty`, `timeout`, `auth`, `offline`, `failed`). Provider JSON, proxy HTML, stack traces and English developer text become the sentence for their code; the app's own clean French sentences pass through, even on a 503 or 429. "did not reply within 120 s" maps to `timeout`.
+- `post()` and `patch()` in `ui.tsx` use the map and keep the original text in `src/lib/diagnostic-log.ts` (30 entries in this browser).
+- Réglages › Diagnostic (`DiagnosticSettings.tsx`, one tab entry in `SettingsTabsView`): hardware status, GPU/automatique/CPU choice, active transcription model (read-only, changed in Audio et voix), recent AI tasks with provider, model and original error (statuses in French), request-error log, and a note on saved analyses.
+- Removed from learning screens: `SpeechHardwareStatus` (speaking home and audio menu), the processor and transcription-model choices in `SpeakingAudioMenu`, « Détail technique » and the model line in `WordQueuePanel`, the technical footer lines in `FullAnalysisView`, the engine/GPU line in `ListeningPreparationProgress` (engine and device go to the log).
+- ElevenLabs → « voix premium » in `NewsAudioStudio`, `ActivityAudioStudio`, `SpeakingActivityPlayer`; « Local · VoiceDesign » → « Local · Voix décrites »; « JSON » and « Chatterbox TTS » and « Erreur serveur » reworded on kept screens. Three browser specs updated for the new strings.
+- Guard: `tests/learner-copy-leaks.test.ts` scans learner-visible text in `src/components` and `src/app` (allowed areas and a skip list with reasons; the skip list is checked too), and checks that Diagnostic still holds the moved features.
+
+**Leaks left (skipped on purpose; would still show if switched this weekend unless noted).** `AIJobBar` (model line from job data; 5.6 / Q.1). `FreeFlowConversation` and `speaking/conversation/route.ts` (5.6 bug 3; "Erreur serveur", audio menu). `VoiceRecorder`, `PronunciationLab` (Chatterbox and RTX wording, "Erreur serveur"; 12.8). `LessonCreator` (12.1). Listening and reading landings (raw source codes; 12.2). `ReadingExamPlayer` (raw save error; 13). `CompetencyExamPlayer` ("Gemini API"; 13). `WritingAssistance`, `SentenceLookup` ("fournisseur IA"; 12.4–12.5). `TutorChatView` ("activez une API"). `EssentialsHub` (pasted "JSON"). Not visible: unused `ProviderSelect` labels, and the internal `grammar/legacy` error. Many screens still render `e.message` raw; only calls through `post()`/`patch()` are mapped.
+
+**Screens not captured.** `FullAnalysisView`, `ListeningPreparationProgress`, `NewsAudioStudio`, `ActivityAudioStudio`, `SpeakingActivityPlayer`, `GuidedSpeakingLesson` (text-only changes). Captured: speaking home, audio menu, generations list with errors, Diagnostic, light and dark, before and after, in `E:\Generation\fp-work\9.5-shots\` (outside the repository).
+
+**Checks.** `npm test`: 1203 tests, 1200 passed, 0 failed, 3 TODOs. `npm run typecheck` clean. `npm run check:design`: 0 violations (baseline lowered by 2). Build with `FRENCHPREP_BLOCK_AI=1` passes. Browser specs easy-news, activity-audio-studio, speaking-activity, generation-job-progress, ai-job-bar, audio-lab: 34 of 35 pass; the easy-news broadcast spec fails with two « Revoir le journal » buttons, in a component this chunk did not touch, and was not run on the base commit.
+
+**Decisions by the user.** « Voix premium » stays; the transcription dropdown lives only in Réglages (read-only in Diagnostic); the audio studio keeps « Local · Naturel » and « Local · Voix décrites ». Fixes after review: timeout mapping with a test, the audio-menu note points to Réglages › Audio et voix, Diagnostic statuses in French.
+
+**Conflicts with `main`'s uncommitted work.** `SpeakingActivityPlayer.tsx`: 3 strings (voice tooltip, two missing-voice lines). `ActivityAudioStudio.tsx`: about 15 single-line strings and the engine names. `useSpeakingAudio.ts` and `StoryPassage.tsx`: untouched.
+
+**Project manager's merge of 9.5 (2026-11-05):** merged as `e8f1909c` after the user approved the screenshots with three small fixes. Two full unit runs after the merge, each 1,203 tests: 1,200 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `check:design` 0 violations; build with `FRENCHPREP_BLOCK_AI=1` exit 0. Not rerun: browser specs after the merge. Scope added by the user today: motion, dialogs, popups and tooltips in 9.1b, a richer 9.3, and new chunks W.1 and W.2 for typing suggestions (PLAN section 7a), so the plan now has 97 chunks, 27 merged.
+## Bug batch: Chunk 5.6 (2026-11-05)
+
+**In plain language.** The audit's bugs 2 to 9 are fixed, each with a test that fails on the old code. The seven other Windows file saves now use one shared helper, the same way Audio Lab's fix works. Codex now runs 4 calls at once instead of 2, and drops one at a time when a call stalls. Version `1.7.12+15`, ten changelog bullets. One small real Luna call went through the merged gateway and was recorded under its feature name.
+
+**Each bug (re-checked against the code first; the audit's line numbers had moved)**
+- **2, plural noun:** `lexicalMatches` now links « les/des + plural » to a saved singular noun card (« les charges » to « la charge », « des chevaux » to « un cheval »). Only with an explicit plural article and only for nouns, so a bare « charges » or a verb isn't pulled in. The series route needed no change.
+- **3, free conversation:** it uses the chosen connection, with no remapping to the Gemini API and no second provider. The invented reply (`buildSmartContextualReply`, about 200 lines) is deleted. A failed call or unreadable reply returns the error, and nothing is saved. With no connection chosen the route says so; the screen no longer sends « gemini » in its place. The default tag chips for suggested replies remain: they are labels, not a reply or a score.
+- **4, grammar timers:** `generate()` takes `timeoutMs` and `deadlines` (made by `turnDeadline(ms)`). They start when the call gets its turn, not while it waits. Grammar's 90 s per call and its shared overall limit (150 s or 100 s per part) both use them. If the shared limit has already run out when a later part gets its turn, that part fails at once, as intended. **Engine's 20-minute job deadline: same problem, not fixed here.** It runs from the claim (`runner/jobs.ts`), so a job waiting for a turn uses it up. It needs a decision on how to pause the budget while waiting. Left for 6.x, where recipes first compete for slots.
+- **5, retrying a background row:** a row that has failed before runs in replay-only mode: it finishes from a saved reply, or fails with « ne peut pas être relancée seule ». It never reaches the provider. A first run is unchanged. Rows that call a route (not background rows) still replay their checkpoints as before.
+- **6, Stop all:** the queue counts how often « Tout arrêter » was used; prepare-ahead checks it before starting each activity and skips the rest. Limits kept: one study day, two failed tries per activity, the queue's concurrency.
+- **7, mini tutor:** it passes `task`, so translations and example questions run at `low`.
+- **8, reviewer severity:** an unstated severity is now **not critical** (was critical). Reason: the review prompt itself defines `critical=true` as the correctness cases only, and the list of `issues` is already limited to blocking defects, so a missing field says nothing about correctness. 46 of 95 rejections had none and blocked. Such a draft now goes through repair rounds and, if still rejected, is shipped as an acceptable draft with its issues. Only a stated `critical: true` blocks. Risk: a real correctness defect reported without the field can ship after repair attempts fail.
+- **9, history:** retry now adds the earlier status, error and response status to `attempts` in the row, instead of deleting them. Clearing records `clearedFrom` and `clearedAt`. The row is still hidden. 6.0 can read both.
+
+**Windows file saves.** New `src/lib/server/atomic-file.ts` (`writeFileAtomic`, `replaceFile`): write a temporary neighbour, then replace the target, waiting up to 20 short tries on `EPERM`, `EACCES` or `EBUSY`. Used by Audio Lab (its own copy is gone), `activity-audio-versions`, `audio-lab-anchors`, `listening-audio`, `listening-session-audio`, `local-api-keys` (mode `0o600` kept), `news-audio` and `news-images`. Only Audio Lab's failure was proven earlier; the others are the same pattern and now get the same wait. Search found no other `rename` in `src`, except the telemetry log rotation (`telemetry.ts`, a sync rename of a log, errors ignored), left as is.
+
+**Codex cap and backoff.** `maxParallelCalls` for Codex is 4 (Gemini CLI stays 2). `reportCallDuration` in `call-limits.ts`, called by the gateway after each call: a call over 3 times the median of the last 20 and over 30 s takes one off the limit (never below 1) and starts a 2-minute quiet period. After it, each success adds one back. It needs 5 earlier calls to have a median. Limit-error handling is unchanged. The thresholds can be set with `FRENCHPREP_STALL_MIN_MS` and `FRENCHPREP_STALL_RECOVERY_MS`, which the tests use with a fake provider. **Not 6:** that needs a longer real-length test or a real generation at 4 with no stalls. Weakness: one legitimately long call (a 250 s analysis) among short ones will look like a stall once and cost one slot for two minutes.
+
+**Tests.** New: `tests/bug-batch-5-6.test.ts` (bugs 3, 4, 5, 7, 8, 9 and the backoff), `tests/prepare-ahead-stop.test.ts` (6), `tests/atomic-file.test.ts` (helper, plus a scan that all eight modules use it and none renames itself), and a case in `tests/lexical-match.test.ts` (2). Run against the old code with `src` set aside: 18 of the new tests failed (the others are guards that also pass on old code). No assertion was weakened. Changes to existing tests, all because the default went from 2 to 4:
+- `generation-config.test.ts`: the default `maxParallelCalls` it checks is 4.
+- `generation-cli-providers.test.ts`: « Codex starts at 4 » (acquires 4 instead of 2 before the room runs out) and the restore after repeated limit errors ends at 4, the full default.
+- `ai-gateway.test.ts` and `ai-request-queue.test.ts`: they are about sharing a limit of 2, so they now set `FRENCHPREP_CODEX_MAX_PARALLEL_CALLS=2` and remove it afterwards. Their assertions are untouched.
+
+**Luna call (`scripts/luna-smoke.mts`, needs `FRENCHPREP_LIVE_EVAL=1`).** It refuses any provider other than Codex and any model other than `gpt-6-luna`, turns the AI block off for that process only, makes one call with no retry, and prints the telemetry. Result on the final code: reply « prêt », 4.2 s in total (4,138 ms call, 23 ms waiting for a turn), feature `connection-test`, stage `document`, profile `default`, outcome `ok`. The line is in `data/telemetry/generation-calls.jsonl` (git-ignored). No Gemini or paid audio call.
+
+**Results on the final code.** `npm test` three times, each 1,220 tests: 1,217 passed, 0 failed, 3 known TODOs (all three runs). `tests/generation-runner.test.ts:160` and `tests/ai-request-queue.test.ts:371` passed in all three. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. Build: `FRENCHPREP_BLOCK_AI=1 npx next build` exit 0. **`npm run build` itself failed at `prisma generate`** with `EPERM` renaming the Prisma engine DLL, which something on this machine kept open (no node process could be seen holding it; the schema is unchanged and the client was already generated), so the build was run without that step.
+
+**Not verified.** The app in a browser, and browser tests. Whether the stall thresholds suit real traffic (tested with a fake provider only; 4 at once has had one tiny real call, not a real generation). A real stall. The conversation screen's error display by eye (it already showed `data.error`). An earlier run of mine of the full suite hung while old tests that assume a limit of 2 failed; that is a test-runner trait already noted under « Unreliable tests », not new.
+
+**Questions for the user.** (1) Is shipping a draft after repair when the reviewer gave no severity right for you, or should a missing severity ask the reviewer again? (2) Should the engine's 20-minute budget stop counting while a job waits for a turn (6.x)? (3) Which real generation should count as the test at 4 before 6 is tried?
+## Browser tests on the merged code (2026-11-05)
+
+Branch `claude/overhaul-browser-tests`, from `c2aa7114`. Tests only; no app code, version or changelog change.
+
+**Tests updated (each still proves what it did):** `word-options:4` exact button name; `planner:194` and `lesson-wizard:103` now open a planned activity with "Ouvrir l’activité" and check it lands in Activités on that activity (the wizard half still sends the planner brief by event, retried until the page has hydrated); `listening-player:309` expects two different women instead of one hairstyle; `listening-player:1107` expects "Exercice prêt · préparation des voix" (inferred intent); `ai-generation-queue:3` asserts the text fits, not the display value; `word-add-feedback:3` reopens the queue after a reload if closed (neutral on whether it should reopen); `easy-news-studio:1006` expects the two same-named restart buttons (end screen and transport) and clicks the labelled one.
+
+**Left unchanged, look like real bugs (screenshots in `E:\Generation\fp-work\browser-tests-shots\`):** `conversation-workspace:11` (footer signature intercepts the click, both themes); `on-demand-layout:7` at 390 px (Écoute step body is 715 px tall in a 689 px area); `writing-suggestions:14` (hovering an option adds an explanation row, the popup grows 51 px upward and the option moves from under an instant click).
+
+**Full suite, retries off:** run 1: 327 passed / 8 failed / 24 skipped (17.0 min); run 2: 328 / 7 / 24 (14.8 min). Three known failures in both runs. Run 1 also failed `lesson-wizard:103` (before the hydration fix), `schedule-overhaul:233`, `scheduled-activities:1641`, `spotlight:536`; run 2 failed `grammar-entry:50`, `scheduled-activities:614`. All of those pass alone and appear in one run only, so intermittent; cause unknown. `scheduled-activities:32` and `:747` passed in both runs. `npm test`: 1194 pass, 0 fail, 3 expected-failure todos. Typecheck: no errors.
+
+## Usage and errors report: Chunk 6.0 (2026-11-05)
+
+**In plain language.** `npm run report:usage -- --before <study dev.db>` prints and saves a per-feature report of AI use and errors. It imports the study app's saved requests, read only, as the "before", and reads this version's gateway call log for the "now". The "now" is empty until real runs happen. Version `1.7.12+17`. No screen was added.
+
+**What it shows, per feature:** requests, failed and error rate, error types, stopped, retried (and the earlier attempts kept by 5.6), no-known-end, wait and time (median and 90th percentile), hours, and a week-by-week count. It also lists "heavy use and many errors" features (at least 20 requests and 10% failing), calls by feature (seconds, failure kinds, replays, waits), the 798 unnamed calls by kind, the reviewer loop, and a check table against the audit. Output is `data/eval-reports/usage-report-<date>[-label].md` and `.json` (aggregates only; `data/` is not committed). The reproduced "before" is committed as `docs/overhaul/USAGE-BEFORE.md`.
+
+**Both row shapes.** Old rows: the error was deleted on retry and `deleted` hid how a row ended, so the end comes from what the row saved, and rows with no trace count as "no known end" (29). New rows: `attempts` gives retries and `clearedFrom` gives the status before clearing. Telemetry lines without a feature or profile are accepted.
+
+**Decisions.**
+- A command, not a screen. Longer history: telemetry is capped at 5 MB per file with one rotated copy, so each run's aggregates are saved as a dated report. That is where history lives.
+- Profile: telemetry already carries `profile` (always `default`). The jobs' `owner` field cannot be reused: it holds a parent job's ID, not a profile. `--profile <id>` filters; `--export-profile <file>` and `--delete-profile` act on the call log. Queue rows have no profile and count as default.
+- The study database keeps growing (1,876 rows now). `--until 2026-11-05T09:56:28.440Z` reproduces the audit's 1,822.
+- Percentiles use linear interpolation.
+
+**Comparison with audit sections 4 and 5, on the 1,822-row snapshot.** All of section 4's tables match exactly: every request and error count by feature, all 7 error types in all columns, reviewer rows and rejections, repair rounds (93, 72 reviewer-started), editorial rejection split 21/28/46, the 798 kinds, and the 185 Studio calls and 20,415 seconds. Differences:
+- **First looks 100 (84 rejected) and after repair 53 (41):** not reproduced. Editorial reviews say in their prompt which look they are (72 first, 58 rejected; 47 repaired, 37 rejected). Listening reviews don't, and I couldn't recover the audit's split, which would need 28 first and 6 repaired. So listening is not split.
+- **Hours:** total 21.4 matches. Studio and Lab 7.89 against 7.88, background 4.46 against 4.28, everything else 1.02 against 1.21. The row groups match, so the audit likely timed a few rows differently. Not resolved.
+- **Learner activities:** P90 on success 306s against 310s. The rest matches: P50 93 and 157, longest failure 522, about 6 calls per request. The longest failure is 522 only if rows with no end time are left out, as the audit said.
+- **Steps:** draft 97 calls and 4,643s and review 295 calls match. Repair shows 259 calls and 7,325s against 254 and 7,213. Replies that don't parse are guessed.
+- **Queue wait:** 1,317 rows against 1,303. Total 2,280s matches.
+
+**Tests.** `tests/usage-report.test.ts` (10 tests): error sorting, kinds, both row shapes, verdicts, saved-reply timing, percentiles and weeks, telemetry profile filter, export and delete, and a temporary database proving the read leaves it unchanged and that no learner text reaches the report. `npm test` twice: 1,233 passed, 0 failed, 3 todos both times (`tests/generation-runner.test.ts:160` passed). Typecheck 0 errors. `check:design` 0 violations. `next build` with `FRENCHPREP_BLOCK_AI=1` exited 0.
+
+**Not verified.** The "now" side has only been run against an empty log, so telemetry aggregation is tested on synthetic lines only. Whether a background run finally worked can't be recovered. No browser or app run was needed. The study app was only read.
+## Mission contract: Chunk 5.8 (2026-11-05, branch `claude/overhaul-5-8-mission`, version 1.7.12+17)
+
+**Cause, found in the code and in saved plans.** Two places gave a click-only activity the day's written task. (1) The AI planning batch (`generation.ts`) was handed `brief.mission` with its `task` (« Écrivez à l’agence… ») for every slot and was only told to write « one observable deliverable », so it wrote « Note de synthèse… », « Résumé… », « Rédigez cinq phrases » for listening, reading, grammar and vocabulary. (2) `briefFormatRules` (`thread-context.ts`) and the listening review (`MISSION : JSON.stringify(activity)`) showed the same `mission.task` to the generator and the reviewer of a listening quiz, so missionFit failed on work the format cannot accept. In the saved copy of the database, 254 of 313 AI-planned click activities (81%) with a deliverable and steps ask for something written (detector below).
+
+**What changed.** New `src/lib/schedule/format-contract.ts`: a contract per skill (`click` for listening, reading, grammar, vocabulary; `written` for writing; `workshop` for speaking: no recording, no AI scoring), stamped on every activity in `planSession` as `formatContract`. For click activities the stored mission's `task` becomes a click version (« Comprendre le document et répondre aux questions… »); the written task stays on the writing and speaking steps. `missionForPrompt` applies the same to older saved plans in every prompt that shows a mission (planning batch, brief rules, listening review). The batch prompt carries each slot's contract and a rule. `applyBatch` enforces it once, with no extra AI call: a title, guidance, steps or deliverable that asks a click activity for writing is replaced by the engine's own slot text or a per-skill default (`enforceContract`); the repaired fields are recorded in `formatContract.repaired`. `auditProgramme` refuses a planned click activity that has a contract and a written demand; plans without a contract (saved earlier) are not audited. The listening review prompt now says answers are clicked, so the absence of writing is not a missionFit defect. Two engine texts said « notez » (review step, simulation debrief) and were reworded.
+
+**Not touched (5.7's area).** `activityRepairPrompt` in `activity-generation.ts` still prints `JSON.stringify(activity)` as MISSION; saved plans cleaned by `missionForPrompt` are not passed through it, and new plans are clean at the source. When 5.7 is merged, wrap that call with `missionForPrompt` for old plans. Legacy fallback steps in `planner.ts` (`legacyActivitySteps`, listening « résumez… » etc.) are unchanged.
+
+**Tests.** `tests/mission-contract.test.ts` (7 tests) with `tests/fixtures/mission-contract.json` (16 saved AI-written click assignments and 6 that already fit, taken from the database copy; plan text only, no personal data): the planner's 95-day plan has no click activity with a written deliverable or step and no leaked written task; a saved batch with written deliverables applied through `applyBatch` leaves none and records the repairs; the audit refuses a broken planned activity and ignores older plans; the detector accepts click wording (« Choisir le résumé fidèle »); prompts give click slots no written task.
+
+**Live measure for the manager.** Prepare a plan of at least 34 listening days with the real provider (the audit's sample was 34 listening quality checks), then count rejections whose issue starts with `Contrôle qualité de l’écoute (missionFit` in the generation telemetry/attempt errors, as in AUDIT section 4. Target: from 25 of 34 to under 5 of 34. Also count `formatContract.repaired` on the planned activities: it shows how often the AI still wrote written work for a click slot.
+## Typing suggestion accuracy: Chunk W.1 (2026-11-05)
+
+Plain-language summary: the typing popup now follows the sentence's grammar instead of matching letters. Nothing uses AI; it is local rules and the local dictionary, as before. The popup's look and animation are untouched (that is W.2).
+
+**The user's example.** After « Salut Morris, Tu m'as demande » the popup showed « demandé », « demandée » and « demander au pharmacien » (the last one from the learner's saved phrase). Now it shows only « demandé ». Causes: (1) a saved or built-in phrase that starts at the typed word only lost 20 points when its first word did not fit, and kept a high base score; (2) the participle check after avoir ignored gender and number, so « demandée » was as good as « demandé ». « demandée » does not belong there: after avoir the participle agrees only with a direct object that comes before it, and « demander » takes « à quelqu'un », so « m' » never makes it agree. After être, with « je » or « tu », both genders are offered (the writer's gender is unknown), masculine first.
+
+**Measured first.** `tests/fixtures/writing-suggestion-accuracy.ts` holds 236 invented learner beginnings (TEF/TCF topics: emails, opinions, narratives, formal letters, with typos and missing accents). 200 were used while tuning (the first 163, then 37 written afterwards to find rules that only fitted the first set) and 36 were held back and never inspected; only their totals were read. Expected answers come from French grammar: `ok` (best answers), `also`, `bad` (clearly wrong), `strict`, `none` (nothing should be offered), plus saved vocabulary per case. `tests/fixtures/writing-suggestion-scoring.ts` scores them through the real pipeline; `scripts/dev/score-suggestions.mts [--fails|--held]` prints the table. Four error kinds, all weighted equally: 1 irrelevant expression, 2 wrong grammar form, 3 misread typing, 4 missed word.
+
+**Before and after** (same fixtures; before = the code at `d43168f6` with only the route's logic moved into a function; "first" = the right answer in first place, "top 5", "wrong" = cases that showed at least one clearly wrong suggestion, "nothing" = cases with no right answer shown):
+
+| Tuning (200) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 105 → 181 | 124 → 196 | 62 → 6 | 65 → 4 |
+| 1 irrelevant (37) | 16 → 33 | 20 → 37 | 23 → 3 | 10 → 0 |
+| 2 grammar (53) | 25 → 51 | 29 → 53 | 22 → 0 | 24 → 0 |
+| 3 typing (54) | 36 → 51 | 38 → 53 | 16 → 2 | 12 → 1 |
+| 4 missed (56) | 28 → 46 | 37 → 53 | 1 → 1 | 19 → 3 |
+
+| Held back (36) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 17 → 23 | 20 → 27 | 8 → 2 | 14 → 9 |
+| 1 irrelevant (9) | 6 → 7 | 7 → 9 | 4 → 1 | 1 → 0 |
+| 2 grammar (9) | 6 → 7 | 6 → 7 | 3 → 1 | 3 → 2 |
+| 3 typing (9) | 4 → 6 | 4 → 6 | 1 → 0 | 4 → 3 |
+| 4 missed (9) | 1 → 3 | 3 → 5 | 0 → 0 | 6 → 4 |
+
+The held-back gain is real but much smaller than the tuning gain (64 % first place against 90 %): the rules generalise only in part, and I read it as the honest figure. The held-back score was 23 of 36 after the first big pass, after the second round and at the end; I did not look at which sentences failed. One caveat: I wrote the common-word list (below) after writing the held-back sentences, from general vocabulary, not from them; it does contain words such as « retard » or « responsable » that appear there, so it may flatter that set slightly.
+
+**Causes found and fixed** (all in local rules):
+1. **Phrases matched letters only.** A phrase starting at the typed word now needs a real stub (3 letters or a whole earlier word), an opening word that fits the grammar (score at least 20 in a constrained context), and, if the typed word is a finished function word, a clause start. `src/lib/writing/suggestions.ts`.
+2. **Agreement was never checked after an auxiliary.** New `src/lib/writing/suggestion-grammar.ts`: subject (pronoun, determiner + noun, a few first names, coordination, relative « que »), auxiliary or copula, object pronoun before an avoir participle, indirect-object verbs, noun-then-adjective agreement, quantifiers (« beaucoup de »), pronouns after a preposition as objects.
+3. **Context read from 6 words and a few surface patterns.** The pipeline now reads the whole sentence (up to 14 words); infinitive governors are found by lemma (any form of vouloir, pouvoir, aimer, aller, venir…), « de » and « à » by verb lemma. The old regex missed « voudrais ». Subjunctive triggers and time words (hier, demain, si + imparfait) were extended.
+4. **Wrong person or number was only ranked low.** Verb forms for another person or number, and nouns of the wrong gender or number, are now dropped when the sentence fixes them.
+5. **Rare dictionary forms.** LEFFF has no frequency data and lists forms such as « mangeotté ». `src/lib/writing/suggestion-lexicon.ts` adds about 1,500 common headwords; when a common word fits, rare ones are dropped. Passé simple and bare imperatives lose points after a subject.
+6. **Candidate pool and typo recovery.** The pool was the first 800 words by a short list, so « gentillesse » and « malheureusement » were never reached. Now the whole dictionary is scanned for words one slip away when no common word starts with the typed letters. Numbers, determiners, pronouns and conjunctions were missing from the pool entirely (« trois », « plusieurs »); « oe » finds « œ ».
+7. **Lost accents.** « calme » and « calmé » were merged as one suggestion; the key is now accent-sensitive.
+8. **Finished words.** A finished, fitting word is left alone (« j'ai pris », « il », « de »).
+9. **Grouping hid forms of one word.** The family key was the first lemma, so only one form of a verb was shown and a noun could hide an adjective; it now follows the reading that fits and keeps agreeing forms apart.
+10. A collocation for « être d'accord » (« d'acc… » → « accord ») and a small bonus for a multi-word phrase that began earlier in the sentence were added.
+
+**Timing** (the suggestion pipeline behind the route, 227 sentences × 3 rounds = 681 warm calls, no saved vocabulary, this machine): before median 2.7 ms, p90 7.2, p95 8.7, p99 21.9; after median 2.2, p90 5.0, p95 6.3, p99 14.2. The first call after server start loads the dictionary index: about 0.9 s before and after. The route adds the saved-vocabulary read (cached 5 s) and JSON, which I did not measure through HTTP. A first version with a 2,500-word pool made the slowest 5 % twice as slow; the pool is now capped at 900 or 1,800, with rare forms limited.
+
+**Test-expectation changes (none weakened).** `tests/writing-suggestions.test.ts` and `tests/writing-continuations.test.ts` are unchanged and pass. No existing assertion was edited. The first full run failed four tests in `writing-continuations.test.ts` (« Nous pouvons transmett… »): those callers give no dictionary analysis of the earlier words, and my lemma-based modal detection needed one. A surface-form list of the same verbs now backs it up. `tests/writing-suggestion-accuracy.test.ts` is new: it checks the set's size and coverage, the user's example, agreement rules, finished words, object pronouns, typos, floors for every kind on both sets (first place at least 85 % overall and 75 % per kind on the tuning set; 55 % on the held-back set), and speed. The floors sit a little under the measured scores.
+
+**Still wrong or missing** (from the tuning set; the held-back failures were not inspected):
+- A noun that is also a verb form (« salutations distingué » shows « distinguent » first, « distinguées » second).
+- Real ambiguity between words that fit: « fati… » shows « fatigue » beside « fatigué »; « avan… » shows « avants » before « avantages »; « devnir » gives « devoir » before « devenir ».
+- A noun reading of a participle (« votre dem… » still lists « demandé » second, as LEFFF lists « demandé » as a noun).
+- Rare but correct words left out because the common list has none of them (« ingénierie », « réactivité »).
+- A typo in an earlier word is never corrected: only the word being typed is completed.
+- No choice by meaning: « Malheureus… » lists « malheureuse » before « malheureusement ».
+- Real learner sentences are longer and messier than these beginnings; the sets are invented.
+
+**The browser test at `tests/browser/writing-suggestions.spec.ts:14`** (left unchanged). I could not run it (no preview server). The pipeline returns both options it waits for, before and after this chunk: « son organisation pourrait être améliorée » after « Le festival était intéressant, mais », and « pourrions » after « si nous avions le temps, nous pour ». The popup's option names are `aria-label={item.text}`, so exact-name matching works, and the « Constructions » header is always drawn for the first item. The likely cause is timing: this is the first test to call the route, which loads the dictionary (about 0.9 s here) and, in a cold e2e build, compiles the route; its first `toBeVisible()` uses the 5 s default, while the next test gives the same first call 15 s. Unverified.
+
+**Files.** New: `suggestion-grammar.ts`, `suggestion-lexicon.ts`, `typo-match.ts`, `src/lib/server/writing-suggestion-pipeline.ts` (the route's logic, so tests and scripts can run it without HTTP), the fixtures and test above, `scripts/dev/` (score, timing and probe scripts). Changed: the route (now thin), `suggestions.ts`, `suggestion-context.ts`, `suggestion-selection.ts`, `suggestion-phrases.ts`, `french-morphology.ts`. Version 1.7.12+15.
+
+**Results on the final code (W.1).** `npm test` three separate times: each 1,207 tests, 1,204 passed, 0 failed, 3 known TODOs (`tests/generation-runner.test.ts:160` did not fail in these runs). `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: `npm run build` stopped at `prisma generate` (EPERM renaming the query-engine DLL, which another running session holds open in the shared `node_modules`), so I ran `next build` directly, with the already generated client: compiled and generated all pages, exit 0. Not verified: the browser suite (no preview server; `tests/browser/writing-suggestions.spec.ts` was not run), the popup on screen, the route through HTTP, and real learner typing.
+## Question-level repair: Chunk 5.7 (2026-11-05)
+
+**In plain language.** When one question is bad, the engine now replaces that question alone instead of asking for the whole set again. The other questions can't change, even if the model rewrites them in its reply. If a question is still bad after the usual two repairs, it is removed as long as the set stays at its minimum; otherwise the part fails. Only what changed is checked again. Separately, the 20-minute job deadline no longer runs while a job only waits for its turn at an AI call. Nothing in the app uses any of this yet: the questions recipe stays off the allowlist. Version `1.7.12+17`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**How repair works** (`engine/items.ts`, `engine/run.ts`, `recipes/questions.ts`)
+- A part opts in with `items` (read, write, minimum, fit). `questionsPart` is the only one so far.
+- A repair is item-level when every defect's `path` is an item's id and the ids are unique. Anything else goes through the old whole-set repair with its old prompt: a wrong count, a malformed reply, a duplicate id or a defect with no question id.
+- The part returns only the new items, and the engine merges them in place by id. A reply under a new id fills an open target. A reply using the id of a kept question is ignored. A target the reply left out stays as it was, with its defects.
+- An unusable reply to an item repair (bad JSON, cut off) keeps the good questions, and the next try is item-level too. Item repairs never split.
+- The budget is unchanged: low, then high. A soft repair never removes anything.
+
+**Dropping.** Past the budget, critical defects that all name items remove those items if the count stays at or above the minimum (`min` from the job, else the spec). This happens after a part's own checks and after audit rounds. The removal has its own saved row (`questions~r2~drop`), so a Retry replays it at no cost. The result lists it as a soft defect, `item_dropped`, quoting the original fault. Parts built from the list rerun, and then the audits read everything again; with none, the audits aren't rerun for a removal.
+
+**Re-checking only what changed.** Code checks run on the new items alone. A quick `fit` check (`checkChangedQuestionsFit`) then compares them with the set: a repeated stem, or one question's stem containing another's answer of 12 or more characters. It reports only on changed questions. An audit rerun gets `changed` (`{ questions: ["q2"] }`) and keeps its earlier findings on other items. If nothing changed, the audit isn't rerun. If a rerun part was remade whole, the audit reads everything, as before. **5.9 must read `changed` to get the saving**: an audit that ignores it still works, but rereads the whole set and pays for it.
+
+**Prompt sizes, measured** (old = the current whole-set repair prompt on the same set; fixture questions, shorter than real ones, which favours the old prompt):
+
+| Case | Old | New | Share |
+|---|---:|---:|---:|
+| Reading eval document, 7 questions, 1 bad | 12,538 | 4,059 | 32% |
+| Listening eval document, 8 questions, 1 bad | 13,349 | 4,437 | 33% |
+| 10,000-character reading document, 7 questions, 1 bad | 20,547 | 12,692 | **62%** |
+
+Both prompts carry the whole document, because a replacement must quote it. **So on long documents the new prompt is not under half. This is an accepted exception to the under-half target (manager's decision, 2026-11-05): the whole document stays.** Several bad questions also narrow the gap. The new prompt uses a short quality paragraph instead of the full guidance, and leaves out the mission. Whether replacements are as good as first-try questions hasn't been tried on a real model. First-try and whole-set prompts are unchanged, pinned by hashes taken before this chunk.
+
+**Deadline** (`runner/budget.ts`, `gateway.ts`, `worker.ts`). The gateway reports each call's phase through a new optional `onPhase` control; all waiting stays inside it, and the old path doesn't pass it. The budget stops only while at least one of the job's calls is in line and none holds a turn, so time in a real call always counts. The soft-repair reserve moves with it. The moved deadline is saved with the lease renewal, so a takeover keeps the credit, less up to one heartbeat. The 5.2a cap of two calls per position is untouched: receipts are still reserved after the turn, and a test checks one attempt after a long wait.
+
+**Waiting cap (added after the merge, manager's decision):** total time only waiting for a turn is capped at 30 minutes (`MAX_TURN_WAIT_MS`), across all of a job's runs. Past it the job fails with `turn_wait_limit` and a French message saying the service stayed busy and the work can be retried. Finished parts stay saved, and Retry starts the count again. Stop, pause and takeover still work during the wait.
+
+**Tests.** `tests/question-level-repair.test.ts` (17) and `tests/generation-turn-deadline.test.ts` (6), fake providers only. No existing test changed. Breaking the code on purpose made them fail: budget never stops (5 failed), budget stops during a call (1), deadline not saved (2), merge not limited to targets (1), kept ids accepted (1), no drop in `settle` (3), audit always full (1). Those runs came before two later test edits and weren't repeated. One of the 5 was the "another call holds a turn" test, which that break shouldn't affect. I read that as its two parts racing for the slot (not proven) and made the second part join the line only after the first holds it; the deadline file then passed 6 of 6 on 5 runs alone. The other edit added the audit-round drop test.
+
+**Results on the final code.** `npm test` three times, each 1,249 tests: 1,246 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed in all three and was not changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Any real model: whether Codex follows the short prompt, keeps ids or writes good replacements (the manager's live checks). A real long wait for a turn, or a real slot shared with grammar. The fit check's answer-leak rule on real questions, where it could wrongly reject one. Dropping's effect on real sets: nothing yet measures whether a set that lost questions still covers the mission. Browser: nothing visual changed.
+
+**Project manager's merges (2026-11-05, evening):** merged, testing after each: 5.6 (`11e6256b`), browser tests (`c902102e`), 6.0 (`c7ed4cca`), 5.8 (`5af743fe`), W.1 (`9bfcf920`), 5.7 (`38bb29fa`). Latest: 3 unit runs, each 1,276 tests, 1,273 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `check:design` 0 violations. The last build passed before the 5.7 merge and hasn't been rerun since. Version `1.7.12+20`. Full browser suite after browser tests merged: 327 passed, 6 failed, 2 flaky, 30 skipped; 2 of the 6 are outdated by 9.5 and sent to small fixes. It hasn't been rerun since 6.0, 5.8, W.1 and 5.7. Not verified: real AI quality of 5.7's repairs, or the live missionFit measure. Removed temporary folders for merged work under `E:\Generation\fp-work`, as the user agreed; branches stay until pushed. 32 of 97 chunks merged.
+
+## 5.7 and 5.8 follow-ups (2026-11-05, manager's decisions)
+
+- **Waiting cap:** see the 5.7 section. `waitedMs` is saved in `telemetryJson` with the lease renewal, so a restart keeps the total, less up to one heartbeat. Only stopped-clock time counts: a call waiting while another of its job's calls holds a turn doesn't, because the deadline is running then.
+- **Background jobs:** the cap applies to them too, so preparation that a busy learner keeps behind for 30 minutes fails and can be retried.
+- **Repair prompt on old plans:** `generateActivityJson` passes `missionForPrompt(activity)`, so an old plan's written task doesn't reach a repair. The call site is wrapped, as decided; direct callers of `activityRepairPrompt` (tests only) are unaffected.
+- **Old listening steps:** `legacyActivitySteps` no longer asks for a summary or notes in listening. Old `immersion` rows read back as listening but used their own steps, including "Racontez en trois phrases", so those changed too. Version `1.7.12+21`, one changelog bullet.
+- **Left as is, outside what was asked:** the same function still asks for writing on old reading ("Résumez le texte…"), vocabulary and grammar plans, and an old plan's `deliverable` and `steps` still reach the repair prompt inside the mission JSON. `missionForPrompt` only replaces the task.
+- **Checks on the follow-up code:** `npm test` twice, each 1,281 tests: 1,278 passed, 0 failed, 3 known TODOs. Typecheck 0 errors, `check:design` 0 violations. The build was not rerun. 4 deliberate breaks each failed the matching test. One first draft of the limit test had a timing fault (a waiter leaves the line up to 100 ms after the job fails), now fixed by waiting for it.
+## Components and direction: Chunk 9.1b (2026-11-05)
+
+In plain words: the shared parts of the new design now exist, the user chose the competence colours and the landing direction from samples, and real screens only start moving onto it in 9.1c. Version `1.7.12+21`.
+
+**The user's decisions.**
+- **Competences:** set A · Atelier, now the real values in `skill-appearance.ts`, `tokens.css` and the icon map.
+- **Green:** soft green stays as the one exception, for right answers only. A test lists every file allowed to read `--state-correct`.
+- **Landing:** A · Aujourd'hui, in Inter: one large panel in the competence's colour. Directions B (progress) and C (editorial) were removed; their screenshots are in `E:\Generation\fp-work\9.1b-shots\round2\`.
+- **Font:** Inter only on new screens, no serif. A test enforces it.
+- **Glass:** bending never sits over reading text, only over page edges, images and colour, and no large bending panels on real screens. A piece that can float over text passes `overReading`. Bending strength 26 px, frost default 0.6, clearest fill 20% light and 30% dark.
+- **No hardcoded visuals** (standing rule): use tokens, materials, shared components, `icons.ts`, `skill-appearance` and motion rules, or add the missing piece to the shared system.
+- **No text-only buttons:** `ControlButton` with `size="comfortable"` requires `icon`; leaving it out fails the typecheck. Filter pills and tabs stay text-first. 13 px labels on rebuilt screens; kept screens are decided in 9.1c.
+- **Lottie:** the user is designing new animations in a separate chat. Stock files stay until those land. Three unused drafts are in `E:\Generation\fp-work\9.1b-shots\lottie-drafts\`.
+
+**What exists now.**
+- **`src/components/ui/`:** `Toggle`, `Chip`, `Tabs`, `Slider`, `Surface`/`Card`, `Badge`, `SkillMark`, `AnswerRow`, `LiquidGlass`, `Dialog`/`Confirmation`, `Popover`/`MenuItem`, `Tooltip`, `Spinner`, `LoadingRow`, `Skeleton`, `GeneratingState`, and `animations.ts`, the one map of Lottie paths and reduced-motion stills.
+- **`src/styles/motion.css`:** one set of enter, exit, emphasis, step and reveal patterns on tokens, with a reduced-motion version.
+- **`tokens.css` additions:** dark competence tones, `--on-skill`, `--on-image`, a type scale, `--r-xl`, motion and shadow tokens.
+- **`/design/`:** `kit`, `motion`, `glass`, `glass/compare`, `frost`, `competences`, `question`, `results`, `landing`.
+- **`check:design`** now holds the new samples to its rules; only `/design/word-card` stays exempt. Old competence hex values stay counted until their copies are gone.
+
+**Live on existing screens now.** The competence colours; the 300 ms tooltip delay and one tooltip look; `--on-skill` on solid competence fills; the Lottie framing is unchanged.
+
+**The frost slider has no visible effect on real screens yet.** It saves, sets `--frost` on `<html>` and drives its Réglages preview and the `/design` samples, but no real screen uses the new materials until 9.1c.
+
+**For 9.1c.**
+- **Must fix: `.lesson-library-card` in dark mode** has `background: #fff` with pale text, contrast 1.1. It's an existing bug, not from this chunk.
+- Remove the 62 hand-copied old competence colours in 9 files (Planifier bars and `.skill-*` in `globals.css`, listening player, speaking home, speaking workshop, audio lab, series creator and others). Until then those screens show old colours.
+- Replace "Oral" and "Écrit" in `PlannerPrimitives` and `SmartTutor`. The Planifier bars pick their colour from that label's text, so change both together.
+- Add spacing and icon-size scales, which the user wants here, so kept screens move at once.
+- Move `useConfirmDialog` onto `Confirmation`.
+- Hide or remove `/design/*` from production builds before the switch.
+- Decide 11 px or 13 px labels on kept screens; about 11 of 202 `ControlButton` uses are plainly text-only and need an icon when they move.
+- Replace the 60 hand-made `app-tooltip-trigger` buttons with the shared tooltip.
+- Move `ContinueIcon` and the other new icons into the owned list in `icons.ts` once screens stop importing them directly.
+- Check `ScheduledActivities.tsx:823`, which re-skins `--green` with a competence colour that's now pale in dark mode. No seeded activity showed it.
+- Legacy dark rules in `globals.css` paint every button, input and heading inside a page, so new components carry `!important` overrides. Remove those as the rules go.
+- When new Lottie files land, change `animations.ts` and remove the stock-only framing it lists.
+
+**Measured.**
+- **Text on glass, worst pixel behind the text:** main text 5.6 or more, secondary 4.6 or more, pill labels 5.2 or more.
+- **Icons on bending glass:** 3.0 at the default frost. At the clearest setting they fall to 1.6 over a block of the opposite tone, without counting their halo; the user accepted this.
+- **Competence colours:** text on card 5.5 light and 5.8 dark, on its tint 4.54 and 4.55; closest two colours under red-green colour blindness 11.8 and 9.1. The old values were 3.5, 3.0 and 1.1.
+- **Frames:** on an RTX 5090 nothing above 29 ms. With software rendering, only the dialog drops frames (17 over 17 ms, worst 50 ms). Frame times come from the page's own loop, so they can miss compositor slowness.
+
+**Traps for later chunks.**
+- The CSS minifier writes `150ms` as `.15s` in custom properties. Read durations with `motionMs` in `src/lib/motion.ts`.
+- `skillColors` now holds `var()` strings. For a canvas or anything needing hex, use `skillTones`. Setting `--skill-x` to `skillColors.x` on an element is a self-reference and empties the colour.
+- New CSS module class names must not contain `-card`, `-item` and similar: blanket dark rules match them.
+
+**Not verified.** Safari and Firefox (not installed; the fallback is forced inside Chrome); restoring a real backup that holds a frost value; phone widths; weak hardware; set A on screens with no seeded data, such as scheduled activities and quiz results.
+
+**Evidence.** `E:\Generation\fp-work\9.1b-shots\` (round 1) and `round2\`, with `metrics.json`. Capture again with `FRENCHPREP_DESIGN_REVIEW_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-review.spec.ts`.
+
+**Project manager's merges (2026-11-05, night):** 9.1b (`1f0d0109`) and small fixes with the Codex cap of 6 (`aa8de994`). Full browser suite after 9.1b, on the overhaul folder: 351 passed, 7 failed, 1 flaky, 59 skipped (the skips are capture specs that only run on request). After small fixes, the failing specs rerun: 21 passed, 2 failed, both in `writing-suggestions`. `:14` goes to W.2. `:290` is new: after "Une fête culturelle, au" no popup appears. It's probably W.1 being stricter and needs checking in W.2. `on-demand-layout:7` is still expected to fail. `spotlight:257` passes here; it only fails in folders without a Gemini key. Unit tests 1,290 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` 0 violations. The full suite hasn't been rerun since small fixes. The old queue's `maxConcurrent` setting defaults to 3 and limits the cap of 6 on the old path; to check. Version `1.7.12+23`. 33 of 97 chunks merged.
+## Original animations (2026-11-05)
+
+Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing is wired: the user asked for no wiring, so no screen changes.** `GenerationSparkles`, `VoiceOrb` and the old stock files are untouched.
+
+**Chosen by the user:** AI generating `ai-fusion`, queue `queue-perles`, voice speaking `speaking-onde`, voice listening `listening-onde`, right answer `correct-eclosion`, results `results-eclat`, ready `ready-goutte` (changed at the user's request to grow from nothing instead of dropping). All in `public/animations/`, written by `scripts/animations/`.
+
+**Colours.** Seven `--aura-*` tokens in `tokens.css`, painted at load time by `src/lib/lottie-palette.ts`. The JSON files hold token names and a neutral grey. **So these files must be loaded through `applyLottiePalette`**; loaded by plain `path` they show grey. Painting happens once, so wiring must repaint on a theme change. The overhaul branch's `src/components/ui/animations.ts` holds paths only and will need this.
+
+**Guard test changed, for review.** `tests/design-tokens.test.ts`: the app had 37 of its 40 allowed colours, and the palette adds 7. `--aura-*` is now outside that count, with its own exact limit of 7.
+
+**Results.** `npm test`: 1,249 tests, 1,246 passed, 0 failed, 3 known TODOs. Typecheck 0 errors. `check:design` 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Loops end where they start (test on keyframes, plus a pixel comparison for Fusion). No green pixels in the six non-green animations, sampled every 16 frames. Each one-shot rests from frame 60. Frame timing: median 16.7 ms, none over 33 ms with all running together, headless on this PC.
+
+**Not verified.** Any of these in the real app or at their real sizes on screen. A weak laptop. Motion was judged by the user in a standalone gallery; I reviewed sampled frames. The published gallery page itself was not opened by me.
+
+**For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
+
+**Project manager's merge of the animations (2026-11-05, night):** `7b629a34`, approved by the user in their animation chat: seven original animations (Fusion, Perles, Onde speaking and listening, Éclosion, Éclat, Goutte) and the `--aura-*` palette. **Not wired:** stock files and screens are unchanged. Wiring must load them through `applyLottiePalette`, repaint on theme change, and then remove the stock files; `src/components/ui/animations.ts` only holds paths today. Not yet seen in the real app or at real sizes. 2 unit runs at 1,313 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+24`.
+
+## Typing popup redesign: Chunk W.2 (2026-11-05)
+
+In plain words: the typing-suggestion popup has a new look and motion on the shared frost, and two bugs are fixed. Version `1.7.12+25`. User approved the screenshots.
+
+**What changed.** `WritingSuggestions.tsx` and its CSS: frost material, Inter, no green or gradients; words, expressions and constructions as separate groups with icons (new `WordIcon`, `ExpressionIcon`, `ConstructionIcon`, `SavedWordIcon` in `icons.ts`); a Tab key on the selected row; a fixed-height note that shows the selected explanation or the key hint; the lightbulb as a round button. Enter, exit and fade use the global `motion-*` classes. Exit plays after Escape or an insertion; while typing the popup is removed at once so it doesn't flicker. `WritingSuggestionOptions.tsx` is unchanged. No Lottie.
+
+**Bug 1: popup jump (`writing-suggestions.spec.ts:14`).** Hovering a row added the explanation line, the popup grew (upward when placed above the caret) and rows moved under the pointer, so the click hit another row. The note now has a fixed height in both modes. Test unchanged, passes.
+
+**Bug 2: missing popup (`:290`).** W.1 required a 3-letter stub before a phrase could start at the typed word, which blocked « au contraire » after « au ». A whole two-letter opening word at a clause start is now allowed; common longer words (« aussi », « autre ») may follow a two-letter opener after a comma (verb forms and the bare word excluded). The test's expectation was right and is unchanged. Two cases added to the tuning set; tuning now 183 first, 198 top 5, 6 wrong, 4 nothing over 202 cases (was 181, 196, 6, 4 over 200); held-out unchanged at 23, 27, 2, 9. Floors untouched.
+
+**Found, not fixed here: shared keyframes (9.1b).** CSS modules rename keyframes, so `animation: motion-enter` inside a module never matches the global keyframe. `Dialog`, `Popover` and `Tooltip` modules do this and don't animate (computed `animation-name` is hashed, `getAnimations()` empty). Fix: use the global `motion-*` classes. Assigned to 9.1c.
+
+**Results.** `npm test`: 1,316 tests, 1,313 passed, 0 failed, 3 known TODOs. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations (`--update` lowered two counts). Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser: `writing-suggestions.spec.ts` 7 of 7, `writing-suggestion-controls.spec.ts` 4 of 4.
+
+**Evidence.** `E:/Generation/fp-work/w2-shots/` (before and after, light and dark, word, expression, construction, hover, keyboard, empty, phone, and `after-motion-strip.png`). Capture again with `FRENCHPREP_W2_SHOTS_DIR=<dir> FRENCHPREP_W2_LABEL=after node scripts/run-isolated-tests.mjs browser tests/browser/writing-suggestions-capture.spec.ts`.
+
+**Not verified.** Firefox, Safari, real learner typing, screen readers, a reduced-motion frame strip, the full browser suite.
+## Graphics set: Chunk 9.3 (2026-11-05)
+
+In plain words: competence landings and page states now have an original illustrated set, but only the design samples and landing A show it. Version `1.7.12+25`.
+
+**The user's decisions.** Direction A · Papier, chosen from three samples (B · Trait and C · Feuillets were removed; their screenshots are in `E:\Generationp-work\9.3-shots\`).
+
+**What exists now.**
+- **`src/components/competence/skill-graphics/`:** `SkillGraphic` (six scenes: radio on a balcony, café table, book and rooftops, letter and inkwell, school slate with an é, market crate with name tags) and `StateGraphic` (sparrow on a wire, on a rosette, under an umbrella). The same sparrow in all of them.
+- **Colour:** no colours in the art. Five tones are mixed from `currentColor` and the ground. A parent sets `--skill`, or `--art-ink` and `--art-ground` on a coloured panel, as landing A does. No gradients.
+- **Sizes:** pass `quiet` below about 140 px; it drops windows, text lines and similar detail. Checked at 96, 120 and 160 px.
+- **Motion:** layers rise once, then one small thing stays alive on the new `--motion-ambient` token (9 s). Only opacity and transform animate. Nothing moves under either reduced-motion switch.
+- **`/design/graphics`** shows the whole set; `/design/landing?skill=` takes all six competences. Capture with `FRENCHPREP_DESIGN_GRAPHICS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-graphics.spec.ts`.
+
+**For the rebuilds.** Real screens are not wired; each gets the art in its own rebuild. On a plain card the tones invert, so the book and letter are the competence colour rather than light paper, as the art has no colour of its own.
+
+**Trap for tests.** `tokens.css` names `html[data-theme="dark"]` in its opening comment, so search for the selector with its brace.
+
+**The user approved the full set on 2026-11-05.** 9.1c changes speaking to orchid and writing to terracotta through the tokens. The art holds no colours, so it follows; it has not been captured with those colours.
+
+**Measured.** Tones read from the browser in each art's real place, across 6 heroes and 3 cards. Lowest sparrow on ground 5.52 light, 3.79 dark; on niche 4.27 and 3.14; on mid tone 2.47 and 2.07. Weakest neighbouring layers 1.19. No sideways scroll at 390 px. With all 36 graphics moving on one page, 8 s, headless on this PC: worst frame 8.5 ms, none over 33 ms, layout shift 0.
+
+**Checks (before commit).** `npm test` 1,320 tests: 1,317 passed, 0 failed, 3 known TODOs, with an empty "failing tests" heading printed and no test listed under it. Typecheck clean. `check:design` and `check-green` 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` exit 0. Browser: `design-graphics` 12, `design-popups`, `design-system` and `design-foundation` 32, `design-review` 29, all passed; the test server logged `ECONNRESET` during the second group. The full browser suite was not run.
+
+**Evidence.** `E:\Generation\fp-work\9.3-shots\full\`. The recording was not watched, and only some motion strips were opened.
+
+**Not verified.** Safari and Firefox (the soft paper shadow uses CSS `filter` on SVG groups, and the art still works without it); weak hardware; real screens.
+## Screens onto the system, batch 1: foundations (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+25)
+
+In plain words: the seven original animations are live, the frost slider moves the floating surfaces, confirmations use the shared dialog, and shared dialog, menu and tooltip animations now really run. Approved by the user with the changes below.
+
+**What changed.**
+- **Animations.** `LottieMark` (`src/components/ui/LottieMark.tsx`) loads a file through `applyLottiePalette`, repaints on a `data-theme` or `data-accent` change, shows the still under reduced motion, and picks Fusion or Perles by its real width: `animationForSize` in `animations.ts`, Fusion from 40 px (the user's decision), Perles below. `GenerationSparkles` and `VoiceOrb` (new `mode="listening"`) wrap it. The four stock files and their stock-only CSS are gone. `correct`, `results` and `ready` are in the map and on `/design/motion`, but no real screen plays them yet.
+- **Frost.** The audio pill and the queue panel/`ai-job-bar` carry `material-frost`; their own paint and the matching `globals.css` rules are removed. Queue blur is 6 px at frost 0 and 40 px at frost 1. Other hand-written blurs (about 20 files) are untouched.
+- **Confirmations.** `useConfirmDialog` keeps its API and renders the shared `Confirmation`. `ConfirmDialog.module.css` is deleted. `AnchoredPopover` ignores `dialog[role=alertdialog]`.
+- **Keyframes bug (found by W.2).** CSS modules renamed `motion-enter` and friends, so shared Dialog, Popover and Tooltip never animated. They now use the global `.motion-enter`, `.motion-exit` and new `.motion-fade-in-quick`; the dialog backdrop fade lives in `materials.css`. New `tests/browser/motion-runs.spec.ts` checks `getAnimations()` contains `motion-enter` and that reduced motion is a 100 ms fade.
+- **Scales.** `--space-1` to `--space-7`, `--icon-xs`, `--icon-xl`, `--tint-share` in `tokens.css`; `iconSize` in `icons.ts` (test keeps them equal).
+- **`/design/*`** answers 404 when `NODE_ENV` is production (`src/app/design/layout.tsx`).
+- **Library cards in dark.** Duplicate `.lesson-library-card` rule with `#fff` fixed; text contrast 1.13 to 13.53. The "Ouvrir" label now uses `--ink` and `--line` (it used `--green-strong`, a dark surface colour in dark mode).
+- **New competence colours (user's choice).** Expression orale orchid light `#9c2aa5`, dark `#d58fdb`; Expression écrite terracotta light `#b4491c`, dark `#f2a47e`. Tints now use `--tint-share: 10%` (was 14% in two CSS files) because terracotta on a 14% tint was 4.40. Contrast, text on card / on tint / `--on-skill` fill: orchid light 6.39 / 5.46 / 6.39; terracotta light 5.37 / 4.66 / 5.37; orchid dark 6.37 / 5.34 / 7.33; terracotta dark 7.54 / 6.20 / 8.67. New test `competence text reads at 4.5:1 on the card and on its tint` covers all six in both themes.
+
+**Colour-blind separation, for the user to know.** Terracotta against crimson (Vocabulaire, unchanged): 11.4 normal, 7.1 red-green light, 7.2 and 6.3 dark. But **orchid is the closest pair under red-green colour blindness: 3.1 against Compréhension écrite and 3.9 against Compréhension orale in light** (5.0 against Compréhension orale in dark). The closest pair was 11.8 before. Icons and labels still tell them apart.
+
+**Fusion at small sizes.** At 28 px it read as one blob (the merging was lost), which is why the 40 px rule exists.
+
+**Test changes.** `confirmation-dialog.spec.ts` pinned `animationName` to `"none"` under reduced motion; the shared dialog fades 100 ms by design, so it asserts `animationDuration` is `0.1s`. `design-tokens.test.ts` no longer exempts `ConfirmDialog.module.css` from token rules.
+
+**Results.** `npm test` 1,319 tests, 1,316 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 81 passed, 29 skipped (capture-only specs) across the specs for the changed components. Ratchet, before then after: colour literals 4,772 to 4,643, `backdrop-filter` 85 to 75, raw buttons 948 to 947, direct icons 592 to 589, AI marks 114 to 112; inline colours 269 and skill hex 62 unchanged (batch 2).
+
+**Not verified.** Planifier "01" badge (measured 6.09 dark before and after, so the audit's 2.1 is some other element or state: look at the pale week bars in "La semaine en un regard" in dark); the audio pill by eye (needs live audio); weak hardware; the once-only animations in real screens. Evidence: `E:\Generation\fp-work\9.1c-shots\batch1\` (`before`, `after`, `after-changes`).
+
+**Project manager's merges (2026-11-05, late):** W.2 (`38fc2f5a`), 9.3 (`41b894d8`), 9.1c batch 1 (`5ad6fa13`). The manager fixed `tests/skill-graphics.test.ts` (`e0c4e13d`): it expected LF, so on this CRLF checkout it found no moving classes and its keyframes check matched nothing. Full browser suite on `5ad6fa13`: 362 passed, 1 failed (`on-demand-layout:7`, left by the user's choice), 1 flaky (`motion-runs:29`, sent to batch 2), 92 skipped (capture specs that only run on request). 2 unit runs at 1,320 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+27`. 35 of 97 chunks merged. Competence colours changed by the user: speaking orchid, writing terracotta. 5.9's first held-back result: 38 of 42 faults caught (90%), 3 of 20 clean sets wrongly blocked (15%, a miss); a rerun on new sets is in progress.
+## Screens onto the system, batch 2: competence consistency (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+28)
+
+In plain words: every competence colour now comes from the shared set, and Planifier and the tutor no longer say "Oral" or "Écrit". Approved by the user. The branch first merged `claude/competences-overhaul` (clean).
+
+**What changed.**
+- **Repeated skill colours: 62 in 9 files to 0.** `.skill-*` in `globals.css` read `--skill-*`; the listening player, listening answers, audio lab, grammar mark, conversation answer and the two series files use tokens or `color-mix`. The speaking home's three cards use `skillColors.speaking`. Solid competence fills use `--on-skill` (white on a pale dark-mode tone was unreadable). The six `:has(progress[aria-label*=...])` rules for the Planifier bars were dead (an inline `--skill-color` already won) and are deleted.
+- **Labels.** `PlannerPrimitives.skills` is built from `skill-appearance.ts` and `skill-icons.ts` (short labels Écoute, Parole, Lecture, Écriture, Grammaire, Vocabulaire). `SmartTutor`'s quick buttons use the same.
+- **`ScheduledActivities.tsx:823`.** `--green-strong` is now `color-mix(skill 40%, --action-deep)`, dark in both themes; `.studio .button.primary` and the correct-answer marker use `--on-skill`.
+- **Flaky `motion-runs.spec.ts:29`: the test, not the code.** It clicked "Nouveau texte" before hydration, so no dialog opened (failed repeatedly over 30 runs). It now waits for the localStorage draft to appear in the editor; 30 of 30 pass at zero retries.
+
+**Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations (66 to 64 preserved occurrences). Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 116 passed, 2 skipped (planner, schedule, scheduled-activities, listening, audio-lab, data-controls, speaking, series, tutor, motion, foundation). Ratchet: colour literals 4,643 to 4,564, direct icons 589 to 587, skill hex 62 to 0; others unchanged.
+
+**Left for batch 3.** Tutor header in dark (white on pale gradient); Planifier's pale week bars and the dark band behind its tabs; `ScheduledActivities.tsx:1616` "Suivante" uses `ArrowLeft` with an `arrowRight` class; the "Vocabulaire" badge showing the grammar icon in the scheduled studio (seeded data or a mapping bug). Other "Oral"/"Écrit" strings remain in `data-reset-catalog.ts:221` (pinned by `data-controls.spec`), `CompetencyExamPlayer` and `LessonCreator` (rebuild list).
+
+**Not verified.** The listening player and series creator by eye (no seeded state). Evidence: `E:\Generation\fp-work\9.1c-shots\batch2\`.
+
+**Project manager's merge and decisions (2026-11-05, late):** 9.1c batch 2 (`d99d84a1`): competence colours from one source, Planifier and tutor labels, the `ScheduledActivities` dark-mode fix, and the `motion-runs` hydration race. At `d99d84a1`: 1 unit run at 1,320 passed, 0 failed, 3 TODOs; typecheck, `check:design` and `check-green` clean; build exit 0; 57 browser tests passed (`planner`, `scheduled-activities`, `motion-runs`, `design-system`). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+28`. 35 of 97 chunks merged; batch 3 of 9.1c is running. 5.9's second run, on new sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The session believes the four are real faults missed in cleaning; nobody has checked that independently.
+
+**Queue limit checked.** `maxConcurrent` (default 3) caps Codex's own limit of 6 on both paths: `gateway.ts:116` for calls and `runner/worker.ts:371` for jobs, across all providers. The study app has it saved at 5, so Codex tops out there at 5. The user chose to leave both as they are.
+
+**Stage 6 builders (user, 2026-11-05):** Claude only, no Sol, because the Codex limit is low. 6.4 Sonnet high; 6.1, 6.2, 6.3, 6.5 Opus medium; 6.6 Opus, with high effort proposed and to be confirmed before it starts. Up to 4 at once for the first wave (9.1c, 6.1, 6.2, 6.4). All wait for 5.9.
+
+**One manager (user, 2026-11-05):** two manager chats were running by mistake. The newer one is now the only manager and the older one stood down after handing over.
+
+
+## AI review part: Chunk 5.9 (2026-11-05)
+
+**In plain language.** Every question set now has to pass an AI review before it can ship. A reader answers each question itself, then compares with the key and reports faults from a closed list of seven, each with a question id and a quote. A second reader then has to confirm those faults, except the two kinds already measured by the first reader's own answer or by code. The engine repairs only the confirmed questions, re-reads only what changed, and removes a question it can't fix if enough remain. If the review can't run, the job fails and nothing is reported as reviewed. Nothing in the app uses this yet: the recipe stays off the allowlist. Version `1.7.12+22`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**The result, stated first.** On frozen code and sets not used for tuning: **catch rate met (39 of 42, 93%). Wrong blocks as measured: missed (4 of 20, 20%).** My reading is that all four flagged questions contain real faults I missed when cleaning the sets. That is my judgement and hasn't been independently checked, so it doesn't change the measured number. The target of under 10% is not shown to be met.
+
+**First held-back run, kept as it stood (code frozen at that point, run once):** 38 of 42 faults (90%, met). **3 of 20 clean sets wrongly blocked (15%, a miss).** Cause: two were my code check for stems that give the answer away, which counted bare numbers and phrases the stem quotes from the document (« L’énoncé de q2 donne la bonne réponse de q4 : "Le lundi 16 novembre à 15 heures." »). One was the AI calling an option's telegraphic style a French error (« Planter radis et salades le 6 avril »). I then fixed the code check, the French rule and the second reader's wording, so that batch was no longer held back. It became tuning data, and a new batch was written to measure the fix.
+
+**All measured runs**
+
+| Run | Used for tuning? | Faults caught | With the expected code | Clean sets blocked | Seeded sets with another question blocked |
+|---|---|---:|---:|---:|---:|
+| Tuning, first version (replies re-read after a report bug) | yes | 35/42 (83%) | 28/42 | 4/22 (18%) | 7 |
+| Tuning, frozen code | yes | 38/42 (90%) | 36/42 | 0/22 | 1 |
+| **First held back, older code** | **no** | **38/42 (90%)** | 37/42 | **3/20 (15%)** | 3 |
+| First held back, rerun on frozen code | yes, after the first run | 39/42 (93%) | 38/42 | 0/20 | 3 |
+| **Fresh, frozen code, first run** | **no** | **39/42 (93%)** | 39/42 | **4/20 (20%)** | 8 |
+| Fresh, frozen code, full repair path (same sets, second reading) | no | 40/42 (95%) | 38/42 | 2/20 (10%) | 3 |
+
+Caught per fault type, of 6 each:
+
+| Fault | First held back | Fresh, first run | Tuning, frozen |
+|---|---:|---:|---:|
+| Wrong key | 6 | 6 | 6 |
+| Second defensible answer | 4 | 6 | 5 |
+| No answer supported | 5 | 5 | 6 |
+| Explanation wrong | 5 | 6 | 6 |
+| Answer leaked | 6 | 5 | 3 |
+| French error | 6 | 5 | 6 |
+| Forbidden format | 6 | 6 | 6 |
+
+**How uncertain these are.** 95% ranges (Clopper-Pearson): 39/42 is 81–99%; 38/42 is 77–97%. 4/20 is 6–44%; 3/20 is 3–38%; 2/20 is 1–32%; 1/20 is 0–25%; 0/20 is 0–17%. So 20 clean sets can't separate "under 10%" from "over 10%": 1 of 20 and 4 of 20 overlap heavily. The same frozen code on the same 20 sets gave 4 and then 2, on mostly different questions, so one reading varies a lot. What the evidence supports: the catch rate is probably near or above 90%, with a low end around 80%. The wrong-block rate is not known to be under 10%. Telling them apart would take about 60 or more clean sets, read in full first.
+
+**The four questions in the fresh run.** Each was flagged by the first reader and confirmed by the second. My reading, for someone else to judge:
+1. `l-marathon` q4, leak: « Thomas dit qu’il va s’inscrire même s’il n’est pas encore à 12 kilomètres. Quelle idée exprime-t-il ? », key « Il accepte de s’inscrire sans avoir encore atteint la distance qu’il envisageait. » The stem says the answer.
+2. `r-covoiturage` q7, French: option « davantage d’horaires flexibles pourrait aider le covoiturage », explanation « plus d’horaires flexibles aiderait le service ». I think both verbs should be plural.
+3. `r-repair` q2, leak: « En octobre, 34 objets ont été apportés et 19 appareils ont été remis en état. Quelle conclusion respecte le mieux ces chiffres ? » It can be answered from the stem alone.
+4. `r-piscine` q1, explanation of a wrong option: « la réouverture est prévue avant leur mois », for competitions in March and a reopening on 1 March. Small, but false.
+
+The second reading blocked two others: `l-grand-mere` q5 (« en quatre exemplaires », too strict, I think) and `r-piscine` q5 (an explanation stating that 1 March isn't a Thursday, which the text doesn't say).
+
+**What was built**
+- `src/lib/quiz/review.ts`: the closed list, both prompts, strict reply schemas and the reader. `src/lib/generation/recipes/question-review.ts`: the part. `questionsRecipe` now includes it.
+- **Closed list:** `wrong_key`, `second_answer`, `no_support`, `bad_explanation`, `answer_leak`, `french_error`, `forbidden_format`. Anything else is a note.
+- **Solve first:** questions come first without the key, then the key and explanations. A reply must carry the reader's own answer to every question it was asked. An answer that differs from the key is a wrong key, with no finding needed. This never fired on a question without a planted fault, in any run.
+- **Code first, in `quiz/checks.ts` and `review.ts`:** hints for an explanation naming the wrong speaker, a wrong option close to a line, and a stem close to an answer. Blocking by code alone: a kind not allowed, a stem asking to write, type or record, and a stem repeating most of an answer.
+- **Severity:** a finding with no severity, or one off the list, makes the reply invalid. It isn't a pass, a note or a block: it is asked again through the engine's defect flow, and after the budget the job fails. A blocking finding with no quote, on an unknown question, or an answer that doesn't exist is treated the same. A quote found nowhere, or a leak the words don't back up, stays a note. The audit said a missing severity is a note; the brief said it gets no special meaning, and I followed the brief.
+- **Engine:** a third severity, `note`, recorded and shipped but never repaired. `auditedBy` on a part: a recipe with `questionsPart` and no review doesn't compile. `audited` reaches assemble, and the result says `reviewed`. An audit retrying after a bad reply still reads only what changed. A call's own `reasoning` now reaches telemetry. Reviews stay at `medium` on a retry, since the repair ladder's `low` shouldn't apply to a reader.
+- **Re-checks:** read 5.7's `changed`. Other questions appear as stems and answers only, and findings on them are ignored.
+
+**Added to the audit's design, and why.** The second reader wasn't in the audit. Without it, wrong blocks on the tuning sets ran 9–18% and landed on different sets each run. It costs one more call, only on flagged sets, and saves two wasted calls on each false block. It also loses some real catches: it sometimes rejects a real fault (`answer_leak-fresh-1`).
+
+**Not built.** The audit's "fix in the same reply". Replies would be much longer, its benefit is unproven, and repairs worked without it: all 62 full-path jobs completed. It would save about one call on flagged sets.
+
+**Reasoning.** On tuning sets: `low` 34/42 caught and 1/22 blocked, 8.6 s median. `medium` 37–41/42, 13.5 s. `high` 40/42 and 3/22, 18.5 s. It stays at `medium`: `low` loses catch, and `high` isn't better. These were before the second reader.
+
+**Cost, measured on the full path (fresh, 62 sets, real repairs and re-checks).**
+
+| Case | Sets | Calls per set | Seconds |
+|---|---:|---:|---:|
+| Not flagged | 20 | 1.05 | 13 average |
+| Flagged: review, second look, repair, re-check | 42 | about 4 (2.86 review, 1.1 repair) | 41 average, 87.5 most |
+
+In all, 187 calls for 62 sets, and no set lost a question or failed. If 30–50% of real sets are flagged, that is about 2–2.5 calls and 21–27 s per set, a little above the audit's estimate of 1.8 calls and 20–25 s. Prompts were about 15,000 characters against the audit's estimated 8,000–12,000, because real sets carry long explanations. Calls are named `recipe:<name>`, stage `review`, part `review`.
+
+**Unreadable JSON.** Across this chunk's reports, 1,695 replies, 1 unreadable. Review and document calls hold the reply to a strict schema through `--output-schema`, and had none. The one was a question repair with no schema: an unquoted array item (`"Deux.", Cinq.`). The engine handled it. I can't tell whether the earlier 2 of 24 had the same cause, as I don't have those replies. Strict schemas would likely help question writing too, but are harder there because question kinds differ: one for 6.x.
+
+**How the test set was made**
+- 62 sets written by Luna through the real questions prompt: 42 in the first batch (fixed seed: 22 tuning, 20 held back) and 20 fresh. 126 faults, 6 per type per batch, with one seed per fault type choosing the set and question. Saved in `tests/fixtures/review-seeded/`. Rerun with `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --review --run --split fresh`.
+- I read every set before it was reviewed and fixed or removed what I found: 14 questions and 3 documents in the first batch, 8 questions in the fresh one. So about 1 in 16 of Luna's first-draft questions had a fault I could see, which is useful in itself. I then read every fault and rewrote those where Luna planted none or the wrong one: 14 of 84, then 9 of 42.
+- Three tuning questions were changed after runs showed they were really faulty (`l-demenagement` q5, `l-radio-velo` q6, `l-conge` q3).
+
+**What flatters or limits these numbers**
+- My reading of the sets skipped most per-option explanations, for length. Three of the six questions flagged on the fresh sets were faulted there, so the sets were cleaner in stems and keys than in explanations.
+- The forbidden-format code check uses words my own fault brief gave the writer ("en une ou deux phrases"), so its 100% overstates real life. The stem-leak thresholds came from these same sets.
+- I read the held-back and fresh faults before their runs, to check them. No code changed after I read the fresh ones.
+- Luna wrote the faults and reviewed them; a different writer might be harder to catch. Each seeded set has one fault; real sets may have none or several.
+- Luna only, no other model or provider. Sorting questions weren't seeded or read live: they only have fake-provider tests.
+
+**Tests.** New `tests/question-review.test.ts` (34), fake provider. `tests/questions-stage.test.ts` and `tests/question-level-repair.test.ts`: their base recipe now leaves the review out (`auditedBy: undefined`), since they test the questions part. No assertion changed. No deliberate-break runs were done for this chunk.
+
+**Results on the frozen code.** `npm test` three times, each 1,315 tests: 1,312 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed and wasn't changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Whether the repaired questions are any good: I didn't read them. A person's read of shipped sets, which the plan asks for. Real activities (6.x). A real long wait or a limit error: none occurred in about 1,700 calls. Browser: nothing visual changed.
+
+## Screens onto the system, batch 3: shell and dashboard (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+29)
+
+In plain words: the sidebar, top bar, footer and dashboard are on the shared tokens and materials, and four visible bugs are fixed. Approved by the user as shown. **The user has decided on a complete tutor redesign as its own chunks, so no more time goes into the tutor's look in 9.1c: `SmartTutor` and `TutorChatView` stay out of batches 4 and 5.** The tutor changes here are a stopgap (readable header, token colours).
+
+**What changed.**
+- **Sidebar:** one `material-frost` surface (`Navbar.tsx` class), so the frost slider moves it. Its gradients, literal colours and 44 px blur are gone; `--nav-*` alias tokens. `Navbar.css` has no colour literals left; `ShellChrome.module.css` is on tokens. The mobile scrim is `--material-scrim`.
+- **Dashboard:** the body-level re-definition of `--paper`, `--ink` and friends is removed (only the neutral `--green` override stays, so accents still don't tint the home); panels are `--surface-card` with `--shadow-1`. "Créer" is a `ControlButton` (primary, plus icon) and its menu is `material-frost` with `motion-enter`. Navbar, Dashboard and DailyWordSpotlight import owned icons or `skillIcons`.
+- **"Le mot du jour":** Inter (no serif), the word sizes itself from its row's width (container query, `--word-length`, 20 px to `--type-5xl`), one line at 1440 and 390 px. Its surface is named through `--paper` because a legacy dark rule paints every `*-panel` with it: `--action-deep` in light, `--surface-soft` in dark. Contrast in dark: title and definition 13.1, muted text 7.6.
+- **Tutor (stopgap):** header, launcher, window and messages on tokens; the stray `.compact-tutor header { background: #3f3f3f }` and `#f8f8f8` removed. Header contrast (title, subtitle at 0.75 opacity, buttons): dark 12.69 / 6.09 / 12.69, light 14.47 / 8.79 / 14.47. "Idées IA" on tokens (11.62 dark, 12.62 light).
+- **Planifier in dark:** week-bar empty part mixes with `--surface-card` (was `#fff`); competence tiles use the tint over the surface; the dark band behind the tabs came from `[class*="-workspace"]` matching `pl-workspace-heading`, renamed `pl-view-heading`.
+- **Planned activity:** "Suivante" uses `ContinueIcon` and "Précédente" `BackIcon` (the rotated `ArrowLeft` hack is deleted); the question pill took the grammar icon and "Vocabulaire" for everything and now names the competence from the exercise format, then the activity's skill.
+
+**Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 125 passed, 1 failed (the known `on-demand-layout:7`). Ratchet, before then after: colour literals 4,564 to 4,416, `backdrop-filter` 75 to 61, raw buttons 947 to 946, direct icons 587 to 580, AI marks 112 to 110; inline colours 269 and skill hex 0 unchanged. New in `tests/browser/design-9-1c.spec.ts`: tutor header contrast, word-of-the-day one-line and contrast tests.
+
+**Left for later.** Raw buttons remain in `Navbar.tsx` (4), `DailyWordSpotlight` (3), `SmartTutor` (12, now the tutor redesign's) and the two "Créer" menu rows. `var(--serif)` is still used in `globals.css` (47), `LearningHelp.module.css` (1), `DictionaryLookup.module.css` (3), `WordContextResultDialog.module.css` (1). The dashboard stat labels "Écrits" and "Oral" are unchanged. Not verified: the sidebar frost slider by eye and the mobile scrim. Evidence: `E:\Generation\fp-work\9.1c-shots\batch3\`.
+
+**Project manager's merges (2026-11-05, late night):** 5.9 (`c0e97078`) and 9.1c batch 3 (`88ffc520`). At `d0fad535`'s code: 2 unit runs at 1,357 tests, 1,354 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0; `design-9-1c`, `motion-runs` and `planner` browser specs passed (12 passed, 32 capture specs skipped). The session's own run on batch 3: 125 passed, 1 failed (`on-demand-layout:7`, left by the user's choice). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+30`. 36 of 100 chunks merged (T.1 to T.3 added).
+
+**5.9 merged with a target unproven (user's decision).** Fresh sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The manager read the four: 3 real faults, 1 arguable, judged after the run, so the recorded number stands. A test on 60 or more new, fully read clean sets comes next, and 6.6 can't put real activities on the review until it passes. The manager kept the second reader. Nothing in the app uses the review yet.
+
+**Tutor (user, 2026-11-05):** complete redesign of the mini and full tutor as T.1 to T.3, after 6.1 to 6.6. Batch 3's tutor changes are a stopgap; batches 4 and 5 leave the tutor out.
+
+**Running:** 6.1 and 6.2 (Opus medium), 6.4 (Sonnet high), live missionFit measure (Sonnet high). Live runs on Luna go one at a time, with the manager's go. 9.1c batch 4 needs the user's approval.

@@ -1,5 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
+import { writeFileAtomic } from "./atomic-file";
+import { createHash } from "node:crypto";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { dataPath } from "../runtime-paths";
 import { canonicalNewsUrl } from "../easy-news";
@@ -91,16 +92,15 @@ export async function resolveNewsImage(
     } catch {
       /* A failed metadata lookup must not hide the existing news photograph. */
     }
-    const temporary = `${file}.${randomUUID()}.tmp`;
     await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(
-      temporary,
+    await writeFileAtomic(
+      file,
       JSON.stringify({
         expiresAt: Date.now() + (found ? 86_400_000 : 600_000),
         image,
       }),
+      { makeDirectory: false },
     );
-    await rename(temporary, file);
     return image;
   })();
   jobs.set(key, task);

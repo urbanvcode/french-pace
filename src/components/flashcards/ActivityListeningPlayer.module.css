@@ -1,5 +1,5 @@
 .player {
-  --listen: #497bd0;
+  --listen: var(--skill-listening);
   display: grid;
   gap: 20px;
   padding: clamp(18px, 3vw, 30px);
@@ -334,8 +334,8 @@
   display: grid;
   place-items: center;
   background: var(--listen);
-  color: white;
-  box-shadow: 0 8px 22px #497bd03b;
+  color: var(--on-skill);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--skill-listening) 23%, transparent);
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -343,7 +343,7 @@
 }
 .playButton:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px #497bd050;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--skill-listening) 31%, transparent);
 }
 .playButton svg {
   flex-shrink: 0;
@@ -546,7 +546,7 @@
   font-size: 0.95rem;
 }
 .settingTitle svg {
-  color: var(--listen, #497bd0);
+  color: var(--listen);
 }
 .speakerTabs {
   display: flex;
@@ -599,8 +599,8 @@
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: color-mix(in srgb, #497bd0 8%, var(--paper));
-  color: #497bd0;
+  background: color-mix(in srgb, var(--skill-listening) 8%, var(--paper));
+  color: var(--skill-listening);
 }
 .voiceTile strong {
   font-size: 0.75rem;
@@ -613,12 +613,12 @@
   position: absolute;
   top: 9px;
   right: 9px;
-  color: #497bd0;
+  color: var(--skill-listening);
 }
 .selected {
-  border-color: #497bd0 !important;
-  box-shadow: 0 0 0 1px #497bd0;
-  background: color-mix(in srgb, #497bd0 5%, var(--paper)) !important;
+  border-color: var(--skill-listening) !important;
+  box-shadow: 0 0 0 1px var(--skill-listening);
+  background: color-mix(in srgb, var(--skill-listening) 5%, var(--paper)) !important;
 }
 .speedGrid {
   display: grid;
@@ -671,9 +671,9 @@
   padding-bottom: 8px;
 }
 .applyButton {
-  color: white;
-  background: #497bd0;
-  border-color: #497bd0;
+  color: var(--on-skill);
+  background: var(--skill-listening);
+  border-color: var(--skill-listening);
 }
 @keyframes talk {
   0%,

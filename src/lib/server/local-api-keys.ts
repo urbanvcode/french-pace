@@ -1,6 +1,6 @@
-import { readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { writeFileAtomic } from "./atomic-file";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { localEnvPath } from "@/lib/runtime-paths";
 
 const envFile = localEnvPath();
@@ -42,13 +42,11 @@ export async function editLocalEnvironment(
           ? text.replace(pattern, () => line)
           : `${text.trimEnd()}${text.trim() ? "\n" : ""}${line}`;
       }
-      const temporary = `${file}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temporary, text, { encoding: "utf8", mode: 0o600 });
-        await rename(temporary, file);
-      } finally {
-        await unlink(temporary).catch(() => {});
-      }
+      await writeFileAtomic(file, text, {
+        encoding: "utf8",
+        mode: 0o600,
+        makeDirectory: false,
+      });
     });
   edits = edit;
   return edit;

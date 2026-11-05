@@ -1,91 +1,111 @@
 "use client";
 import { useEffect, useState } from "react";
-import {
-  AUTOMATIC_PROVIDERS,
-  isAutomaticProvider,
-  preferredAutomaticProvider,
-} from "./ai/automatic-providers";
+import { isAutomaticProvider } from "./ai/automatic-providers";
 
 const storageKey = "frenchprep:ai-provider";
-let cachedProvider: string | null = null;
-let pending: Promise<string> | null = null;
-const listeners = new Set<(value: string) => void>();
-const providerIds = new Set<string>(AUTOMATIC_PROVIDERS);
-function savedProvider() {
+const syncKey = "frenchprep:ai-provider-updated";
+const initialState = { provider: "gemini", ready: false, error: "" };
+let state = initialState;
+let pending: Promise<void> | null = null;
+let changes = Promise.resolve();
+const listeners = new Set<(value: typeof state) => void>();
+function publish(update: Partial<typeof state>) {
+  state = { ...state, ...update };
+  for (const notify of listeners) notify(state);
+}
+function legacyProvider() {
   try {
-    const value = localStorage.getItem(storageKey);
-    if (value && !isAutomaticProvider(value)) {
-      localStorage.removeItem(storageKey);
-      return null;
-    }
-    return value;
+    return localStorage.getItem(storageKey);
   } catch {
     return null;
   }
 }
-
-function resolveProvider() {
-  if (!pending)
-    pending = fetch("/api/providers")
-      .then((response) => response.json())
-      .then((items: { id: string; configured: boolean }[]) => {
-        let migrate = false;
-        try {
-          migrate = localStorage.getItem(storageKey) === "manual";
-        } catch {}
-        const saved = savedProvider();
-        const selected = preferredAutomaticProvider(items, saved);
-        if (migrate) {
-          try {
-            localStorage.setItem(storageKey, selected);
-          } catch {}
+async function requestProvider(body?: object) {
+  const response = await fetch(
+    "/api/settings/ai-provider",
+    body
+      ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
         }
-        return selected;
+      : { cache: "no-store" },
+  );
+  const data = await response.json();
+  if (!response.ok || !isAutomaticProvider(data.provider))
+    throw new Error(
+      "Impossible de lire ou d’enregistrer la connexion IA. Réessayez.",
+    );
+  return data.provider as string;
+}
+function refresh(initialize = false) {
+  if (!pending) {
+    publish({ error: "" });
+    pending = changes
+      .then(async () => {
+        try {
+          const provider = await requestProvider(
+            initialize
+              ? {
+                  action: "initialize",
+                  legacyProvider: legacyProvider(),
+                }
+              : undefined,
+          );
+          if (initialize) {
+            try {
+              localStorage.removeItem(storageKey);
+            } catch {}
+          }
+          publish({ provider, ready: true, error: "" });
+        } catch (error) {
+          publish({ ready: false, error: (error as Error).message });
+        }
       })
-      .catch(() => savedProvider() || "gemini");
+      .finally(() => {
+        pending = null;
+      });
+    changes = pending;
+  }
   return pending;
 }
 
 export function useAIProvider() {
-  const [provider, setValue] = useState("gemini");
-  const [ready, setReady] = useState(false);
+  // Always start from the constant server state so hydration matches the server
+  // render even when another component already published a ready provider.
+  const [value, setValue] = useState(initialState);
   useEffect(() => {
-    const listener = (value: string) => {
-      setValue(value);
-      setReady(true);
-    };
-    listeners.add(listener);
-    if (cachedProvider) listener(cachedProvider);
-    else
-      resolveProvider().then((value) => {
-        // A selection made while detection was pending wins over detection.
-        cachedProvider = cachedProvider || savedProvider() || value;
-        for (const notify of listeners) notify(cachedProvider);
-      });
+    listeners.add(setValue);
+    setValue(state);
+    void refresh(true);
     const sync = (event: StorageEvent) => {
-      if (
-        event.key !== storageKey ||
-        !event.newValue ||
-        !providerIds.has(event.newValue) ||
-        cachedProvider === event.newValue
-      )
-        return;
-      cachedProvider = event.newValue;
-      for (const notify of listeners) notify(event.newValue);
+      if (event.key === syncKey) void refresh();
+    };
+    const focus = () => {
+      void refresh(true);
     };
     window.addEventListener("storage", sync);
+    window.addEventListener("focus", focus);
     return () => {
-      listeners.delete(listener);
+      listeners.delete(setValue);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", focus);
     };
   }, []);
-  function setProvider(value: string) {
-    if (!providerIds.has(value)) return;
-    cachedProvider = value;
-    try {
-      localStorage.setItem(storageKey, value);
-    } catch {}
-    for (const notify of listeners) notify(value);
+  function setProvider(provider: string) {
+    if (!isAutomaticProvider(provider)) return;
+    publish({ ready: false, error: "" });
+    changes = changes.then(async () => {
+      try {
+        const selected = await requestProvider({ action: "change", provider });
+        publish({ provider: selected, ready: true, error: "" });
+        try {
+          localStorage.setItem(syncKey, String(Date.now()));
+        } catch {}
+      } catch (error) {
+        publish({ ready: true, error: (error as Error).message });
+      }
+    });
   }
-  return { provider, setProvider, ready };
+  return { ...value, setProvider, retry: () => refresh(true) };
 }

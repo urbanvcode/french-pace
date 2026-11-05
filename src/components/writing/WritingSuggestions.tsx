@@ -10,7 +10,15 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { BookMarked, Lightbulb, TextCursorInput } from "lucide-react";
+import { TextCursorInput } from "lucide-react";
+import {
+  ConstructionIcon,
+  ExpressionIcon,
+  HintIcon,
+  SavedWordIcon,
+  WordIcon,
+} from "@/components/ui/icons";
+import { motionMs } from "@/lib/motion";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import WritingSuggestionOptions from "./WritingSuggestionOptions";
@@ -26,6 +34,11 @@ const categoryLabels = {
   word: "Mots",
   expression: "Expressions",
   construction: "Constructions",
+};
+const categoryIcons = {
+  word: WordIcon,
+  expression: ExpressionIcon,
+  construction: ConstructionIcon,
 };
 type Field = HTMLTextAreaElement | HTMLInputElement;
 type View = {
@@ -111,6 +124,30 @@ export default function WritingSuggestions({
   const side = useRef<{ key: string; below: boolean } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // The popup stays mounted for its exit motion after Escape or an insertion.
+  const [leaving, setLeaving] = useState<View | null>(null);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const shown = view ?? leaving;
+  function dismiss() {
+    const current = viewRef.current;
+    clearTimeout(leaveTimer.current);
+    setView(null);
+    if (!current) return;
+    setLeaving(current);
+    leaveTimer.current = setTimeout(
+      () => setLeaving(null),
+      motionMs("--motion-exit"),
+    );
+  }
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useEffect(() => {
+    if (view) {
+      clearTimeout(leaveTimer.current);
+      setLeaving(null);
+    }
+  }, [view]);
   const [notice, setNotice] = useState("");
   const popup = useRef<HTMLDivElement>(null),
     id = useId();
@@ -153,7 +190,7 @@ export default function WritingSuggestions({
     invalidate.current();
     insertRef.current(next, field);
     preferenceRef.current.learn(suggestionKey(item.text), 2);
-    setView(null);
+    dismissRef.current();
     setNotice(`Suggestion insérée : ${item.text}`);
     requestAnimationFrame(() => {
       field.focus();
@@ -291,7 +328,7 @@ export default function WritingSuggestions({
           -1,
         );
         cancel();
-        setView(null);
+        dismissRef.current();
       } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
         event.preventDefault();
         const next =
@@ -358,11 +395,13 @@ export default function WritingSuggestions({
     };
   }, [scope, preference.ready, preference.enabled, disabled, typesKey]);
   useLayoutEffect(() => {
-    if (!view || !popup.current) return;
+    if (!shown || !popup.current) return;
+    const view = shown;
     const box = popup.current;
     const place = () => {
       if (!view.field.isConnected) {
         setView(null);
+        setLeaving(null);
         return;
       }
       const caret = caretPosition(view.field),
@@ -374,6 +413,7 @@ export default function WritingSuggestions({
         caret.rect.top > innerHeight
       ) {
         setView(null);
+        setLeaving(null);
         return;
       }
       // Keep the chosen side while the caret stays put: a taller popup (an explanation
@@ -384,6 +424,7 @@ export default function WritingSuggestions({
           key,
           below: caret.y + caret.line + height + 12 <= innerHeight,
         };
+      box.dataset.side = side.current.below ? "below" : "above";
       box.style.left = `${Math.max(8, Math.min(caret.x, innerWidth - box.offsetWidth - 8))}px`;
       box.style.top = `${Math.max(8, Math.min(side.current.below ? caret.y + caret.line + 6 : caret.y - height - 6, innerHeight - height - 8))}px`;
     };
@@ -395,7 +436,7 @@ export default function WritingSuggestions({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [view, preference.hints]);
+  }, [shown, preference.hints]);
   useEffect(() => {
     if (!view) return;
     const field = view.field;
@@ -442,83 +483,125 @@ export default function WritingSuggestions({
       <span className={s.srOnly} role="status" aria-live="polite">
         {notice}
       </span>
-      {view &&
+      {shown &&
         createPortal(
-          <div ref={popup} popover="manual" className={s.popup}>
+          <div
+            ref={popup}
+            popover="manual"
+            className={`material-frost ${s.popup} ${view ? "motion-enter" : "motion-exit"}`}
+            data-closing={view ? undefined : ""}
+          >
             <div className={s.heading}>
-              Suggestions locales
-              <span className={s.popupTools}>
-                <small>Tab ↹ · Échap</small>
-                <TooltipButton
-                  tooltip={
-                    preference.hints
-                      ? "Masquer les explications"
-                      : "Afficher les explications"
-                  }
-                  aria-label={
-                    preference.hints
-                      ? "Masquer les explications"
-                      : "Afficher les explications"
-                  }
-                  aria-pressed={preference.hints}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={preference.toggleHints}
-                >
-                  <Lightbulb size={15} />
-                </TooltipButton>
-              </span>
+              Suggestions
+              <TooltipButton
+                className={s.lightbulb}
+                tooltip={
+                  preference.hints
+                    ? "Masquer les explications"
+                    : "Afficher les explications"
+                }
+                aria-label={
+                  preference.hints
+                    ? "Masquer les explications"
+                    : "Afficher les explications"
+                }
+                aria-pressed={preference.hints}
+                onPointerDown={(event) => event.preventDefault()}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={preference.toggleHints}
+              >
+                <HintIcon aria-hidden="true" />
+              </TooltipButton>
             </div>
             <div
               id={id}
               role="listbox"
+              className={s.list}
               aria-label="Suggestions de mots et expressions"
             >
-              {view.items.map((item, index) => (
-                <Fragment key={`${item.text}:${index}`}>
-                  {(index === 0 ||
-                    suggestionCategory(view.items[index - 1]) !==
-                      suggestionCategory(item)) && (
-                    <div className={s.category} role="presentation">
-                      {categoryLabels[suggestionCategory(item)]}
-                    </div>
-                  )}
-                  <button
-                    id={`${id}-${index}`}
-                    role="option"
-                    aria-label={item.text}
-                    aria-selected={view.selected === index}
-                    tabIndex={-1}
-                    onPointerDown={(event) => event.preventDefault()}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onMouseMove={() =>
-                      view.selected !== index &&
-                      setView({ ...view, selected: index })
-                    }
-                    onClick={() => accept(index)}
-                  >
-                    <span>{item.text}</span>
-                    {item.kind === "saved" && (
-                      <BookMarked
-                        size={12}
-                        className={s.savedIcon}
-                        aria-hidden="true"
-                      />
+              {shown.items.map((item, index) => {
+                const category = suggestionCategory(item),
+                  CategoryIcon = categoryIcons[category],
+                  selected = shown.selected === index;
+                return (
+                  <Fragment key={`${item.text}:${index}`}>
+                    {(index === 0 ||
+                      suggestionCategory(shown.items[index - 1]) !==
+                        category) && (
+                      <div className={s.category} role="presentation">
+                        <CategoryIcon aria-hidden="true" />
+                        <span>{categoryLabels[category]}</span>
+                      </div>
                     )}
-                  </button>
-                </Fragment>
-              ))}
+                    <button
+                      id={`${id}-${index}`}
+                      role="option"
+                      className={s.option}
+                      aria-label={item.text}
+                      aria-selected={selected}
+                      tabIndex={-1}
+                      onPointerDown={(event) => event.preventDefault()}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseMove={() =>
+                        view &&
+                        view.selected !== index &&
+                        setView({ ...view, selected: index })
+                      }
+                      onClick={() => view && accept(index)}
+                    >
+                      <span className={s.text}>{item.text}</span>
+                      {item.kind === "saved" && (
+                        <SavedWordIcon
+                          className={s.savedIcon}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {(selected || (shown.selected < 0 && index === 0)) && (
+                        <kbd
+                          className={`${s.key} motion-fade-in`}
+                          data-quiet={selected ? undefined : ""}
+                          aria-hidden="true"
+                        >
+                          Tab
+                        </kbd>
+                      )}
+                    </button>
+                  </Fragment>
+                );
+              })}
             </div>
-            {preference.hints &&
-              view.selected >= 0 &&
-              view.items[view.selected]?.hint && (
-                <div className={s.explanation} aria-live="polite">
-                  {view.items[view.selected]
+            {/* One fixed-height note: an explanation or the key hint, so rows never move. */}
+            <div
+              className={s.note}
+              data-compact={preference.hints ? undefined : ""}
+              aria-live="polite"
+            >
+              {preference.hints &&
+              shown.selected >= 0 &&
+              shown.items[shown.selected]?.hint ? (
+                <span
+                  className={`${s.explanation} motion-fade-in`}
+                  key={shown.selected}
+                >
+                  {shown.items[shown.selected]
                     .hint!.replace(/[«»<>]/g, "")
                     .replace(/\s+/g, " ")
                     .trim()}
-                </div>
+                </span>
+              ) : (
+                <span className={s.keys} aria-hidden="true">
+                  <span>
+                    <kbd>↑↓</kbd>choisir
+                  </span>
+                  <span>
+                    <kbd>Tab</kbd>insérer
+                  </span>
+                  <span>
+                    <kbd>Échap</kbd>fermer
+                  </span>
+                </span>
               )}
+            </div>
           </div>,
           document.body,
         )}

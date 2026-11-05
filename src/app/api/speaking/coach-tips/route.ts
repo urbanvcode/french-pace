@@ -60,7 +60,7 @@ Retourne :
 - responseStructure : pour une opinion argumentée ou une tâche de persuasion, exactement 5 étapes adaptées au sujet et au niveau, chacune sous la forme {"step":"...","purpose":"..."}. Pour une opinion, aide à construire un paragraphe oral : position, raison, exemple, nuance/objection, conclusion. Pour convaincre, guide vers bénéfice, argument, preuve, réponse à une objection ou compromis, puis demande de décision. En mode libre, examine le sujet et l'échange récent et fournis ce plan si l'apprenant doit développer une opinion ou un raisonnement long; sinon retourne []. Explique en une courte phrase le rôle de chaque étape; ne rédige pas le discours à la place de l'apprenant. Pour les entretiens et demandes d'information, retourne [].
 
 Réponds uniquement en JSON valide sous cette forme : {"tips":["...","...","..."],"continuationTopics":["...","...","..."],"coachActions":[{"label":"...","intent":"..."},{"label":"...","intent":"..."},{"label":"...","intent":"..."},{"label":"...","intent":"..."},{"label":"...","intent":"..."}],"responseStructure":[{"step":"Position claire","purpose":"..."},{"step":"Raison principale","purpose":"..."},{"step":"Exemple concret","purpose":"..."},{"step":"Nuance ou limite","purpose":"..."},{"step":"Conclusion","purpose":"..."}]}. Pour les autres modes, responseStructure doit être vide, sauf en mode libre si l'échange demande un raisonnement long.`;
-    const raw = await generate(body.provider, prompt, { json: true });
+    const raw = await generate(body.provider, prompt, { feature: "speaking-coach-tips", json: true });
     const parsed = coachTipsSchema.parse(parseJson(raw));
     return Response.json(parsed);
   } catch (error) {
