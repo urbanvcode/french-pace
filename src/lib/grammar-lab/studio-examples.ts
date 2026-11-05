@@ -41,7 +41,7 @@ export function validateStudioExamples(
   for (const example of examples) {
     example.breakdown = example.breakdown.map((part) => ({
       ...part,
-      ...studioSourceSpan(example.sentence, part, part.role),
+      ...studioSourceSpan(example.sentence, part),
     }));
     const annotations = example.sentence.annotations.map((annotation) => {
       const auxiliary = example.breakdown.find(

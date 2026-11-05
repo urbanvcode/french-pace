@@ -708,3 +708,14 @@ Plain-language summary: nothing was switched. The study folder, its database and
 - **The step-by-step is [SWITCH.md](SWITCH.md).**
 
 **Not verified:** real AI through the new provider code on real data (blocked by design in the rehearsal); `next build` on a real `data/models` folder (only the junction case was reproduced); the study app's own `dev` run with the merged code.
+## Type errors cleared (2026-11-05)
+
+**Known type-error count is now 0** (`npx --no-install tsc --noEmit` reports nothing). Version `1.7.12+10`. No behaviour or visual change, so no changelog bullet.
+
+**What each error was.**
+- **`ScheduledActivities.tsx:1518`, `:1519`, `:1523`** (`expectedAnswer`, `acceptedAnswers`, `correctIndex`). The page's type for a gap or blank came from `publicInteractiveFields`, which was typed as just `{ id }` / `{ id, options }`. Chunk 5.4 sends the answer keys on completed attempts, so the data was right and the type was behind. The type now says what is actually sent: new `PublicGap` and `PublicBlank` in `src/lib/interactive-practice.ts`, with the keys optional because they only appear after correction. No cast, no `any`. The runtime object is identical, so before correction still nothing is revealed (`tests/single-grading.test.ts` still passes).
+- **`studio-examples.ts:44`**: `studioSourceSpan(sentence, part, part.role)`. The function takes two arguments and already reads `role` from the second one, and `part` already holds `role`. So the third argument was dead and nothing was ignored: the result is the same. **Not a bug.** The extra argument is removed.
+
+**Proof.** Typecheck: 0 errors. Three full `npm test` runs, one at a time, each 1,165 tests: 1,162 passed, 0 failed, 3 known TODOs. 
+
+**Not verified.** No real build (the build fix is on another branch), no browser check.
