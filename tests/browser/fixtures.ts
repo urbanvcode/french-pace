@@ -16,6 +16,7 @@ export const test = base.extend<{
       await db.practiceSession.deleteMany({
         where: { kind: "ai_request_queue" },
       });
+      await db.generationJob.deleteMany({});
       await use();
     },
     { auto: true },

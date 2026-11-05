@@ -400,7 +400,7 @@ export default function ActivityListeningPlayer({
         // replays and loops cut in the real pause between voices instead.
         void (async () => {
           try {
-            const bytes = await (await fetch(data.url)).arrayBuffer();
+            const bytes = await blob.arrayBuffer();
             const buffer = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(bytes);
             const refined = refineSegments(
               buffer.getChannelData(0),

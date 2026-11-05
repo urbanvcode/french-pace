@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+9 — 2026-11-05 · Development
+
+- Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.
+- Stopped the listening player downloading the same recording twice while preparing it; it now reuses the copy it already has.
+
 ## 1.7.12+7 — 2026-11-05 · Development
 
 - Fixed the correction table of gap-filling dialogues: after correction it compared each gap with its first option, so correct answers could be shown as wrong. Each gap now carries its own answer key once corrected.

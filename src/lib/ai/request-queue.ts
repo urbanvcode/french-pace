@@ -56,6 +56,8 @@ type Scope = {
   group?: number;
   /** How many calls with each request hash this run has made. */
   seen?: Map<string, number>;
+  /** Checkpoints this run saved itself, which are not earlier results to replay. */
+  written?: Set<string>;
 };
 type Waiter = { background: boolean; ticket: number; ready: boolean; provider: string };
 type Runtime = {
@@ -384,7 +386,8 @@ export async function queuedGeneration<T extends string>(
   seen.set(hash, occurrence + 1);
   await gate(scope);
   const checkpoint = `${scope.id}-call-${slot}-${hash}`;
-  const saved = await savedCheckpoint(scope.id, hash, occurrence);
+  const written = (scope.written ??= new Set());
+  const saved = await savedCheckpoint(scope.id, hash, occurrence, written);
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
   // Provider slots are granted in turn: learner jobs first, then
   // arrival order. Polling races let a stream of background preparation
@@ -458,6 +461,7 @@ export async function queuedGeneration<T extends string>(
       },
       update: {},
     });
+    written.add(checkpoint);
     return output;
   } catch (error) {
     if (isLimitError(error))
@@ -474,7 +478,7 @@ export async function queuedGeneration<T extends string>(
 }
 /** Matches on the request, not the slot: a replay may reach its calls in another
  * order, and a slot mismatch would pay for a call that already succeeded. */
-async function savedCheckpoint(id: string, hash: string, occurrence: number) {
+async function savedCheckpoint(id: string, hash: string, occurrence: number, written: Set<string>) {
   const rows = await db.practiceSession.findMany({
     where: {
       kind: "ai_queue_checkpoint",
@@ -485,7 +489,10 @@ async function savedCheckpoint(id: string, hash: string, occurrence: number) {
   });
   const slot = (row: { id: string }) =>
     Number(row.id.slice(id.length).match(/^-call-(\d+)-/)?.[1] ?? -1);
-  return rows.sort((a, b) => slot(a) - slot(b))[occurrence];
+  // A parallel identical call of this run may have saved first; its result isn't this call's.
+  return rows
+    .filter((row) => !written.has(row.id))
+    .sort((a, b) => slot(a) - slot(b))[occurrence];
 }
 function nextWaiter() {
   let next: Waiter | undefined;
