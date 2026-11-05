@@ -623,7 +623,7 @@ export default function SpeakingActivityPlayer({
                   <ControlButton
                     variant="icon"
                     className={s.voiceOption}
-                    tooltip="Voix ElevenLabs pour la conversation"
+                    tooltip="Voix premium pour la conversation"
                     aria-pressed={voice === "eleven"}
                     onClick={() => chooseVoice("eleven")}
                   >
@@ -650,8 +650,8 @@ export default function SpeakingActivityPlayer({
               <div className={s.voiceGap} role="status">
                 <span>
                   {missingVoices.length === 1
-                    ? "Une de vos répliques n’a pas encore la voix ElevenLabs"
-                    : `${missingVoices.length} de vos répliques n’ont pas encore la voix ElevenLabs`}{" "}
+                    ? "Une de vos répliques n’a pas encore la voix premium"
+                    : `${missingVoices.length} de vos répliques n’ont pas encore la voix premium`}{" "}
                   : vous avez choisi une autre façon de dire que le modèle
                   enregistré.
                 </span>

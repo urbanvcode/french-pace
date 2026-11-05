@@ -1709,7 +1709,7 @@ export default function ScheduledActivities({
         );
       } catch {
         setSaveStatus(
-          "Copie locale indisponible — enregistrement serveur en cours.",
+          "Copie locale indisponible — enregistrement en cours.",
         );
       }
     setManual("");

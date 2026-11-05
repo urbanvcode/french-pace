@@ -281,7 +281,7 @@ test("new activities stay silent and persona-free until explicit audio generatio
   await studio
     .getByRole("button", { name: "Réglages audio et voix", exact: true })
     .click();
-  await studio.getByRole("button", { name: /Local · VoiceDesign/ }).click();
+  await studio.getByRole("button", { name: /Local · Voix décrites/ }).click();
   await studio
     .getByRole("button", { name: "Retour au studio audio", exact: true })
     .click();
@@ -305,7 +305,7 @@ test("new activities stay silent and persona-free until explicit audio generatio
     .screenshot({ path: info.outputPath("preparation-waiting.png") });
   releaseQuote();
   await expect(
-    studio.getByText("Sans crédit ElevenLabs · 1 passage", { exact: true }),
+    studio.getByText("Sans crédit premium · 1 passage", { exact: true }),
   ).toBeVisible();
   await studio
     .getByRole("button", { name: "Studio audio", exact: true })

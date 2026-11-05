@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.
+- Added Réglages › Diagnostic with the speech hardware status, the processor choice (GPU, automatique, CPU), the active transcription model, recent AI tasks with their technical details and original errors, and a list of recent request errors.
+- Removed the hardware card from the speaking home and the processor and transcription-model choices from the speaking audio menu; its title is now « Audio et voix » and it points to Réglages › Audio et voix for transcription.
+- Removed the « Détail technique » fold-out and the model line from the generations list; it shows a plain sentence only.
+- Shortened the full-analysis footer to « Analyse enregistrée » and dropped the credits sentence from the regenerate note.
+- Replaced the engine, GPU and CPU line of the listening preparation with « Voix en préparation ».
+- Renamed ElevenLabs to « voix premium » in the news audio studio, the activity audio studio and the speaking activity, and « Local · VoiceDesign » to « Local · Voix décrites ».
+- Replaced « Écouter avec Chatterbox TTS » with « Écouter le modèle » and « Erreur serveur (n) » with a plain sentence in the guided speaking lesson.
+- Removed the word « JSON » from pasted-answer prompts in Actualités, Daily French words and the text analysis.
+- Replaced « enregistrement serveur » with « enregistrement » in the local-copy notice of scheduled activities.
+
 ## 1.7.12+9 — 2026-11-05 · Development
 
 - Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.

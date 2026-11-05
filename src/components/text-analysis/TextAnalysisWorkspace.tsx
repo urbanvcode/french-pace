@@ -1626,7 +1626,7 @@ export default function TextAnalysisWorkspace() {
                     />
                     <ControlButton
                       variant="primary"
-                      aria-label="Valider la réponse JSON"
+                      aria-label="Valider la réponse"
                       disabled={!manual.trim() || busy}
                       onClick={() => {
                         setManual("");
