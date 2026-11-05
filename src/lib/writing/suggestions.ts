@@ -114,6 +114,9 @@ export function rankWritingSuggestions(
     !!context.gender ||
     !!context.nominalNumber ||
     !!context.nounAgreementBefore;
+  const openingTyped = /[,;:]\s*$/.test(
+    before.slice(0, before.length - prefix.length),
+  );
   const typedIsFunctionWord = FUNCTION_WORDS.has(prefixKey) && typedLower === prefixKey;
   const typedFits = typedIsFunctionWord
     ? !constrainedContext || (CLITIC_WORDS.has(prefixKey) && !context.nominal)
@@ -156,7 +159,20 @@ export function rankWritingSuggestions(
       if (normalized.length < 2 || !target.startsWith(normalized)) continue;
       const completedLength = suffix.lastIndexOf(" ") + 1;
       // A phrase that starts at the word being typed needs a real stub, not "de" or "pa".
-      if (completedLength === 0 && prefixKey.length < 3) continue;
+      // Exception: a whole two-letter opening word at a clause start ("au" after a comma
+      // opens "au contraire"); the opening-word and clause-start checks below still apply.
+      const clauseStart =
+        offset === 0 || /[,;:]\s*$/.test(sentence.slice(0, offset));
+      if (
+        completedLength === 0 &&
+        prefixKey.length < 3 &&
+        !(
+          prefixKey.length === 2 &&
+          clauseStart &&
+          target.split(" ")[0] === prefixKey
+        )
+      )
+        continue;
       const completedKey = suggestionKey(suffix.slice(0, completedLength));
       const remainder = phraseText.slice(completedKey.length);
       if (!remainder || remainder === prefix) continue;
@@ -280,7 +296,20 @@ export function rankWritingSuggestions(
         if (constrainedContext) continue;
         if (!sharesLemma(word, typedWord) && !common) continue;
       }
-      if (typedIsFunctionWord && typedFits && word.form !== prefix) continue;
+      // A two-letter opener after a comma ("au") may still become a common longer word.
+      if (
+        typedIsFunctionWord &&
+        typedFits &&
+        word.form !== prefix &&
+        !(
+          openingTyped &&
+          prefixKey.length === 2 &&
+          common &&
+          key !== prefixKey &&
+          word.analyses.every((analysis) => analysis.part !== "verbe")
+        )
+      )
+        continue;
       if (word.approximate && !common && prefix.length < 7) continue;
       // A word that cannot follow what is written is dropped, not merely ranked low.
       if (constrainedContext && fit < 0) continue;

@@ -6,10 +6,14 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
+  BookOpen,
+  MessageSquareText,
   Minimize2,
   PanelTop,
   Pencil,
   Save,
+  SpellCheck,
 } from "lucide-react";
 
 export {
@@ -54,3 +58,8 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
+/* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */
+export const WordIcon = BookOpen;
+export const ExpressionIcon = MessageSquareText;
+export const ConstructionIcon = SpellCheck;
+export const SavedWordIcon = BookMarked;
