@@ -86,6 +86,7 @@ function nextWaiter() {
 
 async function takeTurn<R>(
   provider: string,
+  callKind: string,
   { signal, background, beforeTry, onPhase }: TurnControls,
   markStarted: () => void,
   work: (markStarted: () => void) => Promise<R>,
@@ -147,7 +148,7 @@ async function takeTurn<R>(
     });
     if (called) {
       // First, so a stall holds back the call that is added back for this success.
-      reportCallDuration(provider, Date.now() - calledAt);
+      reportCallDuration(provider, Date.now() - calledAt, callKind);
       reportCallSuccess(provider);
     }
     return output;
@@ -195,6 +196,8 @@ export async function callAI<T extends GenerationOutput>(
   const details = { job: call.job ?? null, model: call.model ?? config?.model ?? null };
   const task = call.task ?? "general";
   const stage = call.stage ?? (LEGACY_TASKS[task]?.stage as GenerationStage | undefined) ?? null;
+  // Stall detection compares a call only with others of its kind.
+  const callKind = [call.feature, stage, call.part].filter(Boolean).join("/");
   return measureGenerationCall(
     {
       provider: call.provider,
@@ -215,7 +218,7 @@ export async function callAI<T extends GenerationOutput>(
     (markStarted) =>
       route({
         feature: call.feature,
-        turn: (controls, work) => takeTurn(call.provider, controls, markStarted, work),
+        turn: (controls, work) => takeTurn(call.provider, callKind, controls, markStarted, work),
         identify: ({ job, model }) => {
           if (job) details.job = job;
           if (model) details.model = model;

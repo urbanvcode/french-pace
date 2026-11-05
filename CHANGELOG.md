@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+4 — 2026-11-06 · Development
+
+- Fixed AI work slowing itself down: a normal long draft running among quick checks was mistaken for a stalled connection, which cut how many AI calls could run at once.
+
 ## 1.7.13+3 — 2026-11-06 · Development
 
 - Fixed the listening and reading mission text that told the quiz to answer « en le citant », which no click quiz can do and which made the quality check reject listening activities. It now asks only to choose, put in order or sort the answers the document supports, and saved plans get the new text too.

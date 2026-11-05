@@ -14,8 +14,9 @@ type LimitState = {
   reducedTo: number | null;
   restoreTo: number;
   pausedUntil: number;
-  /** Durations (ms) of recent calls that weren't stalls. */
-  durations: number[];
+  /** Durations (ms) of recent calls that weren't stalls, per kind of call: a long draft is
+   * only slow against other drafts, never against quick reviews. */
+  durations: Map<string, number[]>;
   /** Successes don't add back a call lost to a stall before this. */
   recoverAfter: number;
 };
@@ -53,7 +54,7 @@ function stateFor(provider: string) {
       reducedTo: null,
       restoreTo: Infinity,
       pausedUntil: 0,
-      durations: [],
+      durations: new Map(),
       recoverAfter: 0,
     };
     shared.states.set(provider, state);
@@ -114,18 +115,20 @@ const envMs = (name: string, fallback: number) => {
  * may run at once (never below one) and starts a quiet period. Returns whether it was one.
  * Providers with no limit of their own are left alone.
  */
-export function reportCallDuration(provider: string, durationMs: number) {
+export function reportCallDuration(provider: string, durationMs: number, kind = "") {
   if (settingsFor(provider).max === Infinity) return false;
   const state = stateFor(provider);
-  const sorted = [...state.durations].sort((a, b) => a - b);
+  const durations = state.durations.get(kind) ?? [];
+  const sorted = [...durations].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
   const stalled =
     sorted.length >= STALL_MIN_SAMPLES &&
     durationMs > envMs("FRENCHPREP_STALL_MIN_MS", STALL_MIN_MS) &&
     durationMs > STALL_RATIO * median;
   if (!stalled) {
-    state.durations.push(durationMs);
-    if (state.durations.length > STALL_WINDOW) state.durations.shift();
+    durations.push(durationMs);
+    if (durations.length > STALL_WINDOW) durations.shift();
+    state.durations.set(kind, durations);
     return false;
   }
   const allowed = callLimit(provider);
