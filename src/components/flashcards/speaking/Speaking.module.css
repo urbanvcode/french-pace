@@ -3,7 +3,7 @@
   --oral-soft: color-mix(in srgb, var(--oral-accent) 7%, var(--paper));
   --oral-line: color-mix(in srgb, var(--oral-accent) 24%, var(--line));
   --oral-trap: #a35a52;
-  --grammar-mark: #7973ca;
+  --grammar-mark: var(--skill-grammar);
   --word-mark: #b0496d;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

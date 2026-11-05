@@ -162,6 +162,7 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 | 3a | 5.5, 5.6, 6.0 | One gateway for every AI call, the audit's bug batch, and a usage and errors report |
 | 3b | 5.7, 5.8, 5.9 | Repair only the failed question, missions that can't contradict their format, one required AI review |
 | 4 | 6.1–6.6 | Activities on the new generator: fewer errors, faster |
+| 4b | T.1–T.3 | The mini and full tutor redesigned from the ground up. Added and moved up by the user on 2026-11-05 |
 | 4a | V.1, V.2 | Word card and series plumbing on the engine; no new word features |
 | 5 | 7.1–7.6, 6.7 | Link lessons in one action, with questions first; LessonCreator moved over |
 | 5a | Q.1, Q.2 | One job list; the old queue removed |
@@ -359,7 +360,7 @@ Chunks 5.5–5.9, V.1, V.2, Q.1 and Q.2 come from [AUDIT.md](AUDIT.md) section 1
 
 **6.5 Speaking recipe** · M · Deep — situation → turns → notes. Keeps `validateSpeakingExercise` and the four stages.
 
-**6.6 Activity cut-over** · M · Deep — move `generateActivityAttempt` for each skill to v2 behind its flag, including planned, custom, new version, `prepare-ahead`, and the manual `response` path. Grammar remains on its own workflow, using the shared checks. Writes the same side records (`WritingPrompt`, `PracticeSession`).
+**6.6 Activity cut-over** · M · Deep — move `generateActivityAttempt` for each skill to v2 behind its flag, including planned, custom, new version, `prepare-ahead`, and the manual `response` path. Grammar remains on its own workflow, using the shared checks. Writes the same side records (`WritingPrompt`, `PracticeSession`). **Gate (user, 2026-11-05):** 5.9's review was merged with its wrong-block target unproven (39 of 42 caught, 4 of 20 clean sets wrongly blocked), so no real activity moves onto it until a test on 60 or more new, fully read clean sets shows at least 90% caught and under 10% wrongly blocked. Targets are not lowered.
 
 **6.7 LessonCreator cut-over** · M · Std — `api/reading/generate`, `api/writing/generate`, `api/speaking/generate` route to recipes, writing existing `Lesson`, `WritingPrompt`, `SpeakingPrompt`. `scripts/mcp-server.ts` keeps working through output adapters.
 
@@ -376,6 +377,18 @@ Starting targets, recalibrated in 1.3:
 | Expression écrite | ≤30s | ≤45s |
 | Expression orale | ≤40s | ≤90s |
 | Link lesson | source ≤10s (YouTube ≤60s) | ≤3 min |
+
+### Tutor redesign
+
+Added by the user on 2026-11-05: the mini tutor and the full tutor need a complete redesign from the ground up, not small improvements. Runs after 6.1–6.6 in the first activities work, ahead of its earlier place on the later list. 9.1c's tutor changes are a stopgap, and its later batches leave `SmartTutor` and `TutorChatView` out. Sizes come from T.1.
+
+**T.1 Tutor audit** — what `SmartTutor`, `TutorChatView`, `/tutor`, `SelectionTutorActions` and their APIs do today and which features must be kept, on the gateway. Includes the later-list aims: one tutor in full and mini forms, knowing what the learner is studying, live replies, history, actions from chat. Which of these go in is confirmed with the user. Done when: a feature list and chunk sizes are approved.
+
+**T.2 Tutor design samples** — direction samples on the design system, for both forms, light and dark. Done when: the user approves one by screenshot.
+
+**T.3 Tutor build** — one tutor with two forms on the shared components, keeping the features chosen in T.1. Split per [TUTOR-AUDIT.md](TUTOR-AUDIT.md) section 7: T.3a reply contract, context pack and conversation store (M, Deep); T.3b tutor kit and full page (M, Std); T.3c reply renderer (M, Deep); T.3d mini form and entry points (M, Std); T.3e starters, history polish and settings (S, Std); T.3f removal of old code and rules (S, Std); T.3g streaming, optional and unscheduled (M–L, Deep). Done when: the user approves screenshots and the old tutor code and its `globals.css` rules are gone.
+
+**Tutor decisions (user, 2026-11-06):** a better wait state first (progress line, elapsed time, cancel), with word-by-word replies left to T.3g. History in the app's database, shared by both forms. By default the tutor sees the current screen, today's plan, quiz mistakes, saved words and writing, and the learner sees what's attached and can remove it; check the effect on prompt length and reply time in T.3a. One tutor in two forms sharing one conversation. Audit questions 4, 5 and 7 to 12 are still open, for T.2.
 
 ### Word plumbing and one job list
 

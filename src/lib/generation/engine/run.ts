@@ -105,7 +105,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
                 stage: request.stage ?? node.stage,
                 part: rowKey,
                 task: request.task,
-                ...(reasoning ? { reasoning } : {}),
+                ...(request.reasoning ?? reasoning ? { reasoning: request.reasoning ?? reasoning } : {}),
                 promptChars: request.prompt.length,
               },
               (pass) =>
@@ -289,6 +289,8 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         reasoning,
         softOnly: !critical,
         carry: current,
+        // An audit that has to try again still only looks at what changed.
+        ...(first.recheck ? { recheck: first.recheck } : {}),
       };
       const next = await once(`${base}~r${index + 1}`, attempt);
       if (!critical && (next.discarded || !next.ok || hasCritical(next.defects))) break;
@@ -395,7 +397,8 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     await runSet(new Set(nodes.keys()), "", new Map());
 
     for (let round = 1; ; round += 1) {
-      const defects = auditDefects();
+      // Notes are only recorded: they ship with the result and start no repair.
+      const defects = auditDefects().filter((defect) => defect.severity !== "note");
       if (!defects.length) break;
       const critical = defects.filter((defect) => defect.severity === "critical");
       const stuck = critical.find((defect) => !repairable(defect));
@@ -475,7 +478,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       {
         key: ASSEMBLE_KEY,
         run: async ({ signal }) => ({
-          result: await recipe.assemble.run({ outputs, defects: shipping, signal }),
+          result: await recipe.assemble.run({ outputs, defects: shipping, audited: audits, signal }),
           defects: shipping,
         }),
         check: (output) => recipe.assemble.check?.((output as { result: unknown }).result) ?? [],

@@ -215,6 +215,7 @@ export async function reuseVocabularyCard(
   category?: string | null,
   saved = false,
   client: CatalogDb = db,
+  linkFamilies = true,
 ) {
   const entry = await findCatalogEntry(french, category, client);
   if (!entry) return undefined;
@@ -227,7 +228,7 @@ export async function reuseVocabularyCard(
       : await client.vocabularyItem.findUniqueOrThrow({
           where: { id: entry.id },
         });
-    return linkVocabularyFamilies(client, word.id);
+    return linkFamilies ? linkVocabularyFamilies(client, word.id) : word;
   }
   const details = wordDetailsSchema.parse(JSON.parse(entry.detailsJson!));
   const key = normalizeWord(details.french);
@@ -255,7 +256,7 @@ export async function reuseVocabularyCard(
       saved,
     },
   });
-  return linkVocabularyFamilies(client, word.id);
+  return linkFamilies ? linkVocabularyFamilies(client, word.id) : word;
 }
 /** Merge relationship metadata only; keep the canonical definition and personal record intact. */
 export async function mergeVocabularyFamilies(

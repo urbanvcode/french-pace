@@ -2,6 +2,28 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+1 — 2026-11-06 · Development
+
+- Merged the study app's 1.7.10 work (Répéter icon bar, exact audio line boundaries, recording chosen lines, speaking generation fix, listening continuation, « Apprendre » answer choices in prepared audio) into the overhaul. The new voice-choice notices and the audio quote say « voix premium » instead of naming the provider.
+
+## 1.7.12+30 — 2026-11-05 · Development
+
+- The sidebar is now one frosted surface that follows the « Verre » slider, in light and dark, with its hand-set colours and gradients replaced by the app's colours.
+- The dashboard's panels, the top bar and the footer now use the app's colours instead of their own copies, and the « Créer » button and its menu use the shared button and glass.
+- « Le mot du jour » now uses the same font as the rest of the app and sizes the word so even a long one stays on one line, including on a phone; its dark-mode card is a dark surface close to the old one.
+- Fixed the tutor's header in dark mode, which showed unreadable dark text on grey; the tutor's launcher, panel and « Idées IA » button now use the app's colours in both themes.
+- Fixed Planifier in dark mode: the week bars and the competence tiles were pale white blocks, and a dark band showed behind the Aujourd'hui, Semaine and Mois tabs.
+- Fixed the « Suivante » button in a planned activity pointing backward.
+- Fixed the question badge in a planned activity: it showed the grammar icon for every competence and « Vocabulaire » for speaking or writing activities; it now shows the competence the question trains.
+
+## 1.7.12+28 — 2026-11-05 · Development
+
+- Planifier's skill chips, filters and progress bars now say Écoute, Parole, Lecture, Écriture, Grammaire and Vocabulaire instead of « Oral » and « Écrit », which read as either skill.
+- The tutor's quick-create buttons now read Écoute, Lecture and Écriture, with the competence icons, instead of « Oral », « Lecture » and « Écrit ».
+- The listening player, listening answers, audio lab, grammar marks, series creation and series preview now use the approved competence colours instead of the old ones, and their solid buttons show readable text in dark mode.
+- The speaking home's three practice cards now use the speaking colour.
+- In a planned activity, buttons and the correct-answer mark that use the competence colour now stay readable in dark mode.
+
 ## 1.7.12+27 — 2026-11-05 · Development
 
 - Redesigned the typing-suggestion popup: calmer frosted surface, one clear group each for words, expressions and constructions with their own icon, and a small Tab key on the selected suggestion.
@@ -172,7 +194,16 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Codex now writes activities and checks them at medium reasoning instead of high, which should make them faster. Grading your own answers stays at high.
 - AI models, reasoning, time limits, token caps and retries now live in one per-provider, per-stage configuration. You can change them in `data/generation-settings.json` or with environment variables, and existing `FRENCHPREP_CODEX_*` overrides still work.
 
-## 1.7.10+18 — 2026-11-03 · Development
+## 1.7.10 — 2026-11-05
+
+- Updated the transitive HTTP server dependency to fix a static-path middleware bypass advisory.
+- Fixed gap-answer review to read expected answers from saved feedback, so corrections remain available without exposing solutions in unanswered questions.
+
+- Prepared activity audio now includes every distinct answer choice in « Apprendre » as a saved clip in the learner’s voice; the quote includes those choices before generation.
+
+- Saving a custom vocabulary series now commits the series before linking word-family cards, avoiding transaction timeouts during « Enregistrer et ouvrir ».
+
+- Story “Mots du jour” chips now keep leading articles such as « une » inside the rounded clickable word pill.
 
 - Listening line replays and loops now cut in the real pause between voices, like the speaking audio, so they no longer carry the start of the next line.
 - Planned oral activities now describe the workshop steps (learn, repeat aloud, play the scene, simulate) instead of asking for a recording, re-listening and a second take; activities already planned show the new steps too.
@@ -186,63 +217,39 @@ Published changes, grouped around what they make possible. Expand the developmen
 - When you choose a different natural way than the model line, an ElevenLabs version now offers to record just those lines in the same voice (a few credits, only on request); until then they keep the app voice.
 - Rebuilt the Répéter controls as one bar of icons with tooltips: one round play button, toggles for slow speed, long pause and muting your lines, and icons for the four text levels, with a line summarising the current settings.
 
-## 1.7.10+17 — 2026-11-03 · Development
-
 - While you rebuild a moment's key expression from memory, the ways to say it are hidden so they cannot be copied; they return with their notes once the expression is checked or revealed.
 - Removed the translate button from the rebuilt key expression, whose English is already shown just above it.
 
-## 1.7.10+16 — 2026-11-03 · Development
-
 - Generated speaking audio now cuts each line in the actual pause between voices, measured on the recording: ElevenLabs line boundaries can be up to 0.2 s off, which let the start of the next line leak in and clipped the first syllable of some lines.
-
-## 1.7.10+15 — 2026-11-03 · Development
 
 - Replaced the green-tinted base dark palette with the neutral one used by the refreshed pages, so older screens and windows such as the grammar lesson no longer show green backgrounds, borders or accents in dark mode.
 - In dark mode, the former green accent now appears as the neutral default; the blue, violet and terracotta accents keep their colours and competency colours are unchanged.
 
-## 1.7.10+14 — 2026-11-03 · Development
-
 - Removed the remaining dark-mode boxes: a second legacy rule painted every line whose class contained « -popover », « -card » or « -panel » (such as the word card's pronunciation and translation); now only the outer card, panel or popover is painted.
 - Activity titles on Planifier cards no longer show a dark box or a box on hover in dark mode.
-
-## 1.7.10+13 — 2026-11-03 · Development
 
 - Removed the darker boxes behind titles and rows inside cards in dark mode: the legacy dark-surface rule now paints only the outer card, not text and rows nested inside it.
 - The word card's sections now share its frosted glass in dark mode instead of showing as solid boxes.
 - Made the word card's « Ajouter » button a light primary button in dark mode, with a visible hover, instead of black on black.
-
-## 1.7.10+12 — 2026-11-03 · Development
 
 - A « Nouvelle pratique » of a planned listening now continues the story you already worked on: the next scene, with new facts and the day's words, instead of an unrelated situation.
 - Characters can leave, come back from an earlier episode or join as the story needs; anyone who returns keeps the same name, gender, face and, when generated, ElevenLabs voice.
 - The listening quality check now judges a continuation on what is new in the story rather than asking for different people or places.
 - A conversation is no longer framed as a recorded message or announcement played by several voices.
 
-## 1.7.10+11 — 2026-11-03 · Development
-
 - Fixed planned activities (speaking in particular) failing after six attempts because the quality review never saw the day's source documents and rejected facts taken from them as invented; the review now receives the same sources as the writer.
 - Replaced earlier topic-specific workarounds (menus, portions, medical steps) with a general rule: facts may come from the mission or its source documents, nothing else; speaking repairs now keep the day's target words.
 - Later activities of the day now build on the version of a source activity you actually completed, instead of a newer unfinished « Nouvelle pratique » version.
 
-## 1.7.10+10 — 2026-11-03 · Development
-
 - Added an oral-activity repair for unsupported scenario details in `situation` and partner turns; it grounds fictional details in the spoken setup or removes them and excludes unprovided medical advice.
 
-## 1.7.10+9 — 2026-11-03 · Development
-
 - Expanded targeted activity repairs to recognize missing evidence reported as “no dialogue or document,” “no content supports this,” or question labels such as Q2, so unsupported attributions are removed or grounded in the activity.
-
-## 1.7.10+8 — 2026-11-03 · Development
 
 - Prevented generated activities from asking learners to recall an exchange or document that was never provided; targeted repairs now ground comprehension questions in supplied content or make each scenario self-contained.
 - Added guidance to avoid presenting unsupported menu changes, portion details or medical instructions as facts from the mission.
 
-## 1.7.10+7 — 2026-11-03 · Development
-
 - Removed the old green tint from the word card, word hover and text-selection bar in dark mode; they now use the neutral dark palette of the refreshed pages.
 - Fixed the word hover and text-selection bar keeping a green tint in dark mode through their frosted-glass fill.
-
-## 1.7.10+6 — 2026-11-03 · Development
 
 - Replaced the speaking marker button with a small, subtle switch beside its status line in the Expressions, Grammaire and Vocabulaire tabs.
 - Grammar hovers in a speaking activity now show the grammar point's name as the heading with one short explanation, instead of a single long paragraph.
@@ -254,8 +261,6 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Fixed generated audio lines letting the start of the next line be heard: each line now stops precisely at its own end.
 - Added a « Refaire l’analyse » button to the Grammaire and Vocabulaire tabs to prepare fresh notes, for example to get French explanations on notes made earlier.
 
-## 1.7.10+5 — 2026-11-03 · Development
-
 - Redesigned the activity audio studio button as a round icon button that sits in the header's control capsule, with a small dot while an audio version is being generated.
 - Gave every audio studio panel a frosted-glass look with soft open, close and step transitions (turned off when reduced motion is on) and matching light and dark themes.
 - Reorganised the audio studio menu: each option now shows the current voice engine, how many recordings are ready, and the live progress of a generation in progress.
@@ -265,8 +270,6 @@ Published changes, grouped around what they make possible. Expand the developmen
 - The cost step now shows the steps (interprétation, coût, audio), the estimated credits, your balance and the balance after generation (or a warning when it is too low), with an explicit « Plus tard » next to « Générer l’audio »; nothing is generated before you confirm.
 - Explained Voice Director in the prepared interpretation: what it adds (emotion, rhythm, pauses), how many cues, and that the original lines stay unchanged.
 
-## 1.7.10+4 — 2026-11-03 · Development
-
 - Expanded the speaking side card to four icon-only tabs (Mission, Expressions, Grammaire, Vocabulaire) with tooltips, each tab coloured by its competency when active.
 - Added on-demand grammar and vocabulary notes for speaking activities: one AI call when you first open either tab, kept for the activity, quoting only words that appear in it.
 - Marked expressions, grammar and vocabulary in the activity with three distinct styles (soft tint, dashed underline, bold colour), each switchable from its tab; grammar inside an expression or word keeps its own mark, with its explanation on hover.
@@ -275,22 +278,16 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Gave each speaking marker a clear on/off look (filled when on, outlined when off) and a status line under the tab title: how many places it marks in the scene, « Marquage désactivé », or that the items do not appear in this scene's text.
 - Labelled English translations in the speaking side card with a small EN tag and italics so they no longer read like the usage note beneath them.
 
-## 1.7.10+3 — 2026-11-03 · Development
-
 - Combined Votre mission and Expressions utiles into one speaking side card, with a tab bar built into the top of the card (Mission first) and an underline for the active tab.
 - Removed the separately scrolling speaking side panel; it now scrolls with the page.
 - Useful expressions are now highlighted wherever they appear in the speaking conversation, with a highlighter button in the activity header to turn this off; reply options stay unmarked until you have chosen, so the highlight never gives the answer away.
 - Added a conversation voice toggle to the speaking header: the free app voice is selected by default, and ElevenLabs becomes available once your replies are ready, opening the audio studio beside it.
-
-## 1.7.10+2 — 2026-11-03 · Development
 
 - Moved Expressions utiles to the top of the speaking side panel, kept the panel in view while scrolling, and added an Expressions utiles button in the activity header that opens them right above the moment on any screen size.
 - Tightened Expressions utiles into compact rows separated by a faint line, with their use directly under each expression.
 - Explained the locked speaking steps under the stepper, with how many replies are ready.
 - Moved the speaking audio studio into the activity header once every reply is ready; ElevenLabs is generated only when you choose it, and its voices play only the conversation (Répéter, Jouer la scène, Simuler, script), never the reply options, expressions or instructions.
 - New speaking versions now bring back, in a new moment, the intentions where you first chose the trap.
-
-## 1.7.10+1 — 2026-11-03 · Development
 
 - Rebuilt the Expression orale activity from scratch in the refreshed workspace style: a stepped workshop (Apprendre, Répéter, Jouer la scène, Simuler) with a conversation thread, a side rail for the partner, your mission and useful expressions, and no checkboxes, dropdowns or green accents.
 - Each speaking moment now offers two natural ways to say it and one trap, each explained once tried; your chosen way becomes your own script line, with listen, translate and word hover on every option.
@@ -303,47 +300,25 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Placed Expression orale on the same row as the other skills in Nouvelle pratique, with an oral task picker matching the writing one.
 - Redesigned Expression orale › Préparer ce que je dis as a full page with exam tabs, task cards, level and duration pills, an optional theme and a four-step overview, defaulting to the planner's exam and level.
 
-## 1.7.9+12 — 2026-11-02 · Development
-
 - Extended item-by-item answer comparisons to conversation-gap questions as well as listening-gap questions.
-
-## 1.7.9+11 — 2026-11-02 · Development
 
 - Reworked fill-in-the-blank review feedback into numbered, item-by-item comparisons with clear correctness markers.
 
-## 1.7.9+10 — 2026-11-02 · Development
-
 - Made grammar translation controls circular and vertically centered like their neighboring audio controls across grammar views.
-
-## 1.7.9+9 — 2026-11-02 · Development
 
 - Corrected standalone auxiliary highlighting across all grammar-studio sentence sections, including conversation examples and previously saved lessons.
 
-## 1.7.9+8 — 2026-11-02 · Development
-
 - Corrected grammar-studio auxiliary highlights to bind to standalone words instead of matching the same letters inside preceding names or words.
-
-## 1.7.9+7 — 2026-11-02 · Development
 
 - Randomized the word-card aura to a softly blended pair of skill colors each time the card opens, retaining pointer-driven movement and frosted glass.
 
-## 1.7.9+6 — 2026-11-02 · Development
-
 - Softened and simplified the vocabulary word-card aura while strengthening its frosted overlay and muted-text contrast; pointer-driven color movement remains enabled.
-
-## 1.7.9+5 — 2026-11-02 · Development
 
 - Fixed matching cards so clicking an answer selects it while hover definitions remain available for inline words.
 
-## 1.7.9+4 — 2026-11-02 · Development
-
 - Applied vocabulary mini-card tag-pill alignment to the main saved-words grid as well as saved series.
 
-## 1.7.9+3 — 2026-11-02 · Development
-
 - Centered the hashtag icon and label within the vocabulary mini-card tag pills.
-
-## 1.7.9+2 — 2026-11-02 · Development
 
 - Corrected the speaking content review so planned oral activities retain their speaking format and model replies are checked against the English cue and fictional scene, rather than being rejected under grammar/vocabulary quiz rules.
 - Fixed speaking preparation repeatedly rejecting a generated instruction in the task metadata field; the planner now supplies the known exam/task descriptor while generation and repair prompts explicitly require an object.
@@ -356,17 +331,13 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Added the Expression orale mode Préparer ce que je dis, defaulting to the active planner’s exam and opening the shared activity player.
 - Included speaking activity attempts in the Expression orale data and result resets, preserving unfinished practice when clearing only results.
 
-## 1.7.8+9 — 2026-11-01 · Development
-
 - Replaced broadcast RSS thumbnails with the publisher’s original signed large-image variants, matching the lead photograph and avoiding unrelated article tiles or artificial CDN upscales.
 - Added cached, deduplicated image metadata lookup and preloading during the presenter’s opening, including for previously saved audio bulletins; small offline/failure fallback images now use a restrained frame instead of stretching and zooming across the display.
-
 
 - Recovered precise word timestamps for existing paid news recordings from their saved local ElevenLabs receipts, preserving the original metadata in a backup and leaving audio files and billed credits unchanged.
 - Saved a bulletin and source snapshot with each audio version, and restored the recorded paragraphs of older bulletins after regeneration so subtitles, story images, chapters, and progression follow the recording rather than a rewritten article summary.
 - Fixed story matching around percentages, decimal numbers, and punctuation token boundaries; captions now break at authored passage boundaries and story changes use the actual media clock, including after seeking backwards.
 - Replaced the opening and closing story-display placeholder with a presenter-focused layout; news images and headline screens now appear only during their individual news items, with responsive and reduced-motion states.
-
 
 - Added an immersive journal télévisé mode for app audio and saved ElevenLabs recordings, with a dedicated TV control, a focused broadcast screen, quick return to the text, and playback retained when changing views.
 - Extended the existing persona system with presenter attire and a studio desk; narrator identity follows the selected voice, with speaking, blinking, audio-meter, story-transition, and camera motion that pause with playback and respect reduced-motion settings.
@@ -374,13 +345,11 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Retained ElevenLabs word alignment and voice gender with new recordings, while keeping existing paid recordings usable through their stored passage timings; edited or older scripts only show story visuals for matching passages and never trigger a new paid generation to enable broadcast mode.
 - Refined bulletin generation with a shorter main headline, concise spoken opening, factual subject banners, simpler sentences, clearer date handling, varied transitions, and a shorter sign-off; older saved digests remain readable.
 
-
 - Fixed selected-filter hover contrast across the redesigned news, Daily French, and text workspaces, and moved focus rings inside controls to prevent clipping in scrolling rows and utility capsules.
 - Moved journal audio into compact app/ElevenLabs icon toggles and one shared play/pause control; ElevenLabs settings now open in an animated right-side inspector with independent scrolling, keyboard dismissal, focus restoration, and responsive overlay behaviour without pushing news down.
 - Added French news narration through the existing ElevenLabs connection, with voice previews, an editable script, reading and delivery options, and a collapsible Voice Director that preserves the spoken facts while refining delivery.
 - Added a credit review before paid narration, showing the connected balance, exact compiled-script estimate, and spending cap; generation requires a separate explicit action and rechecks the source, tariff, and balance before starting.
 - Saved generated journal recordings for replay with script, timing, and charged-credit receipts; duplicate starts share one job, failed paid generation never retries automatically, and older recordings remain available after the journal changes.
-
 
 - Rebuilt Actualités faciles as an editorial news space with a featured story, animated daily briefing, larger article cards, progressive browsing, and consistent card/list views.
 - Added searchable category and study-progress filters with counts, whole-surface selection, charcoal pill actions, and circular utility controls in the established Activities/Planner style.
@@ -389,17 +358,14 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Removed retired news styles, green brand accents, tinted category badges, and green learning-panel treatments across the feed, digest, archives, and reading workspace, with matching dark, mobile, and reduced-motion states.
 - Fixed news quiz progress saving to use the PATCH endpoint so answers and completed scores persist correctly.
 
-
 - Rebuilt the shared editor suggestion settings as a neutral frosted panel with category icons, animated opening and dismissal, sliding switches, responsive positioning, keyboard dismissal, and reduced-motion support.
 - Fixed clipped and misaligned editor suggestion controls by using one shared circular-button capsule; removed conflicting text-studio overrides and preserved circular hover, selection, and focus shapes against legacy accent-key styles.
-
 
 - Turned Daily French practice into an animated conversation with a growing message thread, persona portraits, typing cues, and separate reply-send actions; retained saved attempts, contextual coaching, and full conversation review.
 - Extended scene generation with explicit character casting and stable identities for existing conversations, with speaking animation tied to the selected character’s audio playback.
 - Made French conversation text and reply suggestions interactive for word hover and dictionary actions; added independent audio and hidden-by-default translation controls to messages, suggestions, and turn feedback, replacing the global translation toggle.
 - Kept the scene title, description, character details, challenge, and coach panels free of audio and translation icons while preserving word interactions.
 - Restored the unsent reply state when saving a conversation answer fails, so retrying does not leave a message falsely marked as saved.
-
 
 - Rebuilt Daily French around separate situation exploration and conversation-library views, with a focused scene creator, category navigation, larger cards, and progressive catalogue browsing.
 - Replaced all situation emoji with a curated Lucide icon system and restrained category colours; removed the old green branding, gradients, panel treatments, and retired global Daily French styles.

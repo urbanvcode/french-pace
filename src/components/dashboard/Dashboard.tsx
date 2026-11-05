@@ -1,17 +1,15 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   BookOpen,
   FilePenLine,
   Layers,
   Languages,
   MessageCircle,
-  Mic,
-  RotateCcw,
-  SpellCheck,
   CalendarDays,
   type LucideIcon,
 } from "lucide-react";
+import { ContinueIcon, RestartIcon } from "@/components/ui/icons";
+import { skillIcons } from "@/components/ui/skill-icons";
 import type { DashboardSummary, HomeActivity } from "@/lib/dashboard-summary";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import TodayPlanCard from "./TodayPlanCard";
@@ -25,13 +23,13 @@ const activityIcons: Record<HomeActivity["kind"], LucideIcon> = {
   conversation: MessageCircle,
   quiz: BookOpen,
   writing: FilePenLine,
-  speaking: Mic,
+  speaking: skillIcons.speaking,
 };
 const statIcons = {
   activity: Layers,
   conversation: MessageCircle,
   writing: FilePenLine,
-  speaking: Mic,
+  speaking: skillIcons.speaking,
 };
 function formatActivityDate(value: string) {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -76,7 +74,7 @@ export default function Dashboard({
       {data.resumable.length > 0 && (
         <section className={s.resume} aria-label="Séances à reprendre">
           <h2>
-            <RotateCcw size={15} /> Là où vous en étiez
+            <RestartIcon size={15} /> Là où vous en étiez
           </h2>
           <div className={s.resumeList}>
             {data.resumable.map((item) => (
@@ -85,7 +83,7 @@ export default function Dashboard({
                   <b>{item.title}</b>
                   <small>{item.description}</small>
                 </span>
-                <ArrowRight size={16} />
+                <ContinueIcon size={16} />
               </Link>
             ))}
           </div>
@@ -127,7 +125,7 @@ export default function Dashboard({
             );
           })}
           <Link href="/grammar" className={s.stat}>
-            <SpellCheck size={17} />
+            <skillIcons.grammar size={17} />
             <strong>{data.grammarLessons}</strong>
             <span>Leçons de grammaire</span>
             <small>Votre collection</small>
@@ -164,7 +162,7 @@ export default function Dashboard({
                   : "Explorez votre collection de mots."}
               </small>
             </span>
-            <ArrowRight size={18} />
+            <ContinueIcon size={18} />
             <span className={s.srOnly}>
               {data.dueWords ? "Réviser mes mots" : "Explorer le vocabulaire"}
             </span>
@@ -172,7 +170,7 @@ export default function Dashboard({
           <div className={s.shortcuts}>
             {[
               { href: "/vocabulary", label: "Vocabulaire", Icon: Languages },
-              { href: "/grammar", label: "Grammaire", Icon: SpellCheck },
+              { href: "/grammar", label: "Grammaire", Icon: skillIcons.grammar },
               {
                 href: "/text-analysis?mode=writing",
                 label: "Écriture libre",
@@ -187,7 +185,7 @@ export default function Dashboard({
               <Link href={href} key={href}>
                 <Icon size={16} />
                 {label}
-                <ArrowRight size={13} />
+                <ContinueIcon size={13} />
               </Link>
             ))}
           </div>
@@ -204,7 +202,7 @@ export default function Dashboard({
         <div className="home-section-heading">
           <h2>Dernières séances</h2>
           <Link href="/progress" className="home-text-link">
-            Mes progrès <ArrowRight size={14} />
+            Mes progrès <ContinueIcon size={14} />
           </Link>
         </div>
         {data.recent.length ? (
@@ -222,7 +220,7 @@ export default function Dashboard({
                 <time dateTime={item.occurredAt}>
                   {formatActivityDate(item.occurredAt)}
                 </time>
-                <ArrowRight size={14} />
+                <ContinueIcon size={14} />
               </Link>
             );
           })

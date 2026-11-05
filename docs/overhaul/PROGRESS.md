@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: the unreliable-tests investigation and weekend readiness, in separate folders; 5.5 call gateway awaits merging** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: 6.1, 6.2 and 6.4 in separate folders; the live missionFit measure and the 60+ clean-set test for 5.9 next** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -1234,3 +1234,140 @@ In plain words: the seven original animations are live, the frost slider moves t
 **Not verified.** Planifier "01" badge (measured 6.09 dark before and after, so the audit's 2.1 is some other element or state: look at the pale week bars in "La semaine en un regard" in dark); the audio pill by eye (needs live audio); weak hardware; the once-only animations in real screens. Evidence: `E:\Generation\fp-work\9.1c-shots\batch1\` (`before`, `after`, `after-changes`).
 
 **Project manager's merges (2026-11-05, late):** W.2 (`38fc2f5a`), 9.3 (`41b894d8`), 9.1c batch 1 (`5ad6fa13`). The manager fixed `tests/skill-graphics.test.ts` (`e0c4e13d`): it expected LF, so on this CRLF checkout it found no moving classes and its keyframes check matched nothing. Full browser suite on `5ad6fa13`: 362 passed, 1 failed (`on-demand-layout:7`, left by the user's choice), 1 flaky (`motion-runs:29`, sent to batch 2), 92 skipped (capture specs that only run on request). 2 unit runs at 1,320 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+27`. 35 of 97 chunks merged. Competence colours changed by the user: speaking orchid, writing terracotta. 5.9's first held-back result: 38 of 42 faults caught (90%), 3 of 20 clean sets wrongly blocked (15%, a miss); a rerun on new sets is in progress.
+## Screens onto the system, batch 2: competence consistency (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+28)
+
+In plain words: every competence colour now comes from the shared set, and Planifier and the tutor no longer say "Oral" or "Écrit". Approved by the user. The branch first merged `claude/competences-overhaul` (clean).
+
+**What changed.**
+- **Repeated skill colours: 62 in 9 files to 0.** `.skill-*` in `globals.css` read `--skill-*`; the listening player, listening answers, audio lab, grammar mark, conversation answer and the two series files use tokens or `color-mix`. The speaking home's three cards use `skillColors.speaking`. Solid competence fills use `--on-skill` (white on a pale dark-mode tone was unreadable). The six `:has(progress[aria-label*=...])` rules for the Planifier bars were dead (an inline `--skill-color` already won) and are deleted.
+- **Labels.** `PlannerPrimitives.skills` is built from `skill-appearance.ts` and `skill-icons.ts` (short labels Écoute, Parole, Lecture, Écriture, Grammaire, Vocabulaire). `SmartTutor`'s quick buttons use the same.
+- **`ScheduledActivities.tsx:823`.** `--green-strong` is now `color-mix(skill 40%, --action-deep)`, dark in both themes; `.studio .button.primary` and the correct-answer marker use `--on-skill`.
+- **Flaky `motion-runs.spec.ts:29`: the test, not the code.** It clicked "Nouveau texte" before hydration, so no dialog opened (failed repeatedly over 30 runs). It now waits for the localStorage draft to appear in the editor; 30 of 30 pass at zero retries.
+
+**Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations (66 to 64 preserved occurrences). Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 116 passed, 2 skipped (planner, schedule, scheduled-activities, listening, audio-lab, data-controls, speaking, series, tutor, motion, foundation). Ratchet: colour literals 4,643 to 4,564, direct icons 589 to 587, skill hex 62 to 0; others unchanged.
+
+**Left for batch 3.** Tutor header in dark (white on pale gradient); Planifier's pale week bars and the dark band behind its tabs; `ScheduledActivities.tsx:1616` "Suivante" uses `ArrowLeft` with an `arrowRight` class; the "Vocabulaire" badge showing the grammar icon in the scheduled studio (seeded data or a mapping bug). Other "Oral"/"Écrit" strings remain in `data-reset-catalog.ts:221` (pinned by `data-controls.spec`), `CompetencyExamPlayer` and `LessonCreator` (rebuild list).
+
+**Not verified.** The listening player and series creator by eye (no seeded state). Evidence: `E:\Generation\fp-work\9.1c-shots\batch2\`.
+
+**Project manager's merge and decisions (2026-11-05, late):** 9.1c batch 2 (`d99d84a1`): competence colours from one source, Planifier and tutor labels, the `ScheduledActivities` dark-mode fix, and the `motion-runs` hydration race. At `d99d84a1`: 1 unit run at 1,320 passed, 0 failed, 3 TODOs; typecheck, `check:design` and `check-green` clean; build exit 0; 57 browser tests passed (`planner`, `scheduled-activities`, `motion-runs`, `design-system`). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+28`. 35 of 97 chunks merged; batch 3 of 9.1c is running. 5.9's second run, on new sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The session believes the four are real faults missed in cleaning; nobody has checked that independently.
+
+**Queue limit checked.** `maxConcurrent` (default 3) caps Codex's own limit of 6 on both paths: `gateway.ts:116` for calls and `runner/worker.ts:371` for jobs, across all providers. The study app has it saved at 5, so Codex tops out there at 5. The user chose to leave both as they are.
+
+**Stage 6 builders (user, 2026-11-05):** Claude only, no Sol, because the Codex limit is low. 6.4 Sonnet high; 6.1, 6.2, 6.3, 6.5 Opus medium; 6.6 Opus, with high effort proposed and to be confirmed before it starts. Up to 4 at once for the first wave (9.1c, 6.1, 6.2, 6.4). All wait for 5.9.
+
+**One manager (user, 2026-11-05):** two manager chats were running by mistake. The newer one is now the only manager and the older one stood down after handing over.
+
+
+## AI review part: Chunk 5.9 (2026-11-05)
+
+**In plain language.** Every question set now has to pass an AI review before it can ship. A reader answers each question itself, then compares with the key and reports faults from a closed list of seven, each with a question id and a quote. A second reader then has to confirm those faults, except the two kinds already measured by the first reader's own answer or by code. The engine repairs only the confirmed questions, re-reads only what changed, and removes a question it can't fix if enough remain. If the review can't run, the job fails and nothing is reported as reviewed. Nothing in the app uses this yet: the recipe stays off the allowlist. Version `1.7.12+22`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**The result, stated first.** On frozen code and sets not used for tuning: **catch rate met (39 of 42, 93%). Wrong blocks as measured: missed (4 of 20, 20%).** My reading is that all four flagged questions contain real faults I missed when cleaning the sets. That is my judgement and hasn't been independently checked, so it doesn't change the measured number. The target of under 10% is not shown to be met.
+
+**First held-back run, kept as it stood (code frozen at that point, run once):** 38 of 42 faults (90%, met). **3 of 20 clean sets wrongly blocked (15%, a miss).** Cause: two were my code check for stems that give the answer away, which counted bare numbers and phrases the stem quotes from the document (« L’énoncé de q2 donne la bonne réponse de q4 : "Le lundi 16 novembre à 15 heures." »). One was the AI calling an option's telegraphic style a French error (« Planter radis et salades le 6 avril »). I then fixed the code check, the French rule and the second reader's wording, so that batch was no longer held back. It became tuning data, and a new batch was written to measure the fix.
+
+**All measured runs**
+
+| Run | Used for tuning? | Faults caught | With the expected code | Clean sets blocked | Seeded sets with another question blocked |
+|---|---|---:|---:|---:|---:|
+| Tuning, first version (replies re-read after a report bug) | yes | 35/42 (83%) | 28/42 | 4/22 (18%) | 7 |
+| Tuning, frozen code | yes | 38/42 (90%) | 36/42 | 0/22 | 1 |
+| **First held back, older code** | **no** | **38/42 (90%)** | 37/42 | **3/20 (15%)** | 3 |
+| First held back, rerun on frozen code | yes, after the first run | 39/42 (93%) | 38/42 | 0/20 | 3 |
+| **Fresh, frozen code, first run** | **no** | **39/42 (93%)** | 39/42 | **4/20 (20%)** | 8 |
+| Fresh, frozen code, full repair path (same sets, second reading) | no | 40/42 (95%) | 38/42 | 2/20 (10%) | 3 |
+
+Caught per fault type, of 6 each:
+
+| Fault | First held back | Fresh, first run | Tuning, frozen |
+|---|---:|---:|---:|
+| Wrong key | 6 | 6 | 6 |
+| Second defensible answer | 4 | 6 | 5 |
+| No answer supported | 5 | 5 | 6 |
+| Explanation wrong | 5 | 6 | 6 |
+| Answer leaked | 6 | 5 | 3 |
+| French error | 6 | 5 | 6 |
+| Forbidden format | 6 | 6 | 6 |
+
+**How uncertain these are.** 95% ranges (Clopper-Pearson): 39/42 is 81–99%; 38/42 is 77–97%. 4/20 is 6–44%; 3/20 is 3–38%; 2/20 is 1–32%; 1/20 is 0–25%; 0/20 is 0–17%. So 20 clean sets can't separate "under 10%" from "over 10%": 1 of 20 and 4 of 20 overlap heavily. The same frozen code on the same 20 sets gave 4 and then 2, on mostly different questions, so one reading varies a lot. What the evidence supports: the catch rate is probably near or above 90%, with a low end around 80%. The wrong-block rate is not known to be under 10%. Telling them apart would take about 60 or more clean sets, read in full first.
+
+**The four questions in the fresh run.** Each was flagged by the first reader and confirmed by the second. My reading, for someone else to judge:
+1. `l-marathon` q4, leak: « Thomas dit qu’il va s’inscrire même s’il n’est pas encore à 12 kilomètres. Quelle idée exprime-t-il ? », key « Il accepte de s’inscrire sans avoir encore atteint la distance qu’il envisageait. » The stem says the answer.
+2. `r-covoiturage` q7, French: option « davantage d’horaires flexibles pourrait aider le covoiturage », explanation « plus d’horaires flexibles aiderait le service ». I think both verbs should be plural.
+3. `r-repair` q2, leak: « En octobre, 34 objets ont été apportés et 19 appareils ont été remis en état. Quelle conclusion respecte le mieux ces chiffres ? » It can be answered from the stem alone.
+4. `r-piscine` q1, explanation of a wrong option: « la réouverture est prévue avant leur mois », for competitions in March and a reopening on 1 March. Small, but false.
+
+The second reading blocked two others: `l-grand-mere` q5 (« en quatre exemplaires », too strict, I think) and `r-piscine` q5 (an explanation stating that 1 March isn't a Thursday, which the text doesn't say).
+
+**What was built**
+- `src/lib/quiz/review.ts`: the closed list, both prompts, strict reply schemas and the reader. `src/lib/generation/recipes/question-review.ts`: the part. `questionsRecipe` now includes it.
+- **Closed list:** `wrong_key`, `second_answer`, `no_support`, `bad_explanation`, `answer_leak`, `french_error`, `forbidden_format`. Anything else is a note.
+- **Solve first:** questions come first without the key, then the key and explanations. A reply must carry the reader's own answer to every question it was asked. An answer that differs from the key is a wrong key, with no finding needed. This never fired on a question without a planted fault, in any run.
+- **Code first, in `quiz/checks.ts` and `review.ts`:** hints for an explanation naming the wrong speaker, a wrong option close to a line, and a stem close to an answer. Blocking by code alone: a kind not allowed, a stem asking to write, type or record, and a stem repeating most of an answer.
+- **Severity:** a finding with no severity, or one off the list, makes the reply invalid. It isn't a pass, a note or a block: it is asked again through the engine's defect flow, and after the budget the job fails. A blocking finding with no quote, on an unknown question, or an answer that doesn't exist is treated the same. A quote found nowhere, or a leak the words don't back up, stays a note. The audit said a missing severity is a note; the brief said it gets no special meaning, and I followed the brief.
+- **Engine:** a third severity, `note`, recorded and shipped but never repaired. `auditedBy` on a part: a recipe with `questionsPart` and no review doesn't compile. `audited` reaches assemble, and the result says `reviewed`. An audit retrying after a bad reply still reads only what changed. A call's own `reasoning` now reaches telemetry. Reviews stay at `medium` on a retry, since the repair ladder's `low` shouldn't apply to a reader.
+- **Re-checks:** read 5.7's `changed`. Other questions appear as stems and answers only, and findings on them are ignored.
+
+**Added to the audit's design, and why.** The second reader wasn't in the audit. Without it, wrong blocks on the tuning sets ran 9–18% and landed on different sets each run. It costs one more call, only on flagged sets, and saves two wasted calls on each false block. It also loses some real catches: it sometimes rejects a real fault (`answer_leak-fresh-1`).
+
+**Not built.** The audit's "fix in the same reply". Replies would be much longer, its benefit is unproven, and repairs worked without it: all 62 full-path jobs completed. It would save about one call on flagged sets.
+
+**Reasoning.** On tuning sets: `low` 34/42 caught and 1/22 blocked, 8.6 s median. `medium` 37–41/42, 13.5 s. `high` 40/42 and 3/22, 18.5 s. It stays at `medium`: `low` loses catch, and `high` isn't better. These were before the second reader.
+
+**Cost, measured on the full path (fresh, 62 sets, real repairs and re-checks).**
+
+| Case | Sets | Calls per set | Seconds |
+|---|---:|---:|---:|
+| Not flagged | 20 | 1.05 | 13 average |
+| Flagged: review, second look, repair, re-check | 42 | about 4 (2.86 review, 1.1 repair) | 41 average, 87.5 most |
+
+In all, 187 calls for 62 sets, and no set lost a question or failed. If 30–50% of real sets are flagged, that is about 2–2.5 calls and 21–27 s per set, a little above the audit's estimate of 1.8 calls and 20–25 s. Prompts were about 15,000 characters against the audit's estimated 8,000–12,000, because real sets carry long explanations. Calls are named `recipe:<name>`, stage `review`, part `review`.
+
+**Unreadable JSON.** Across this chunk's reports, 1,695 replies, 1 unreadable. Review and document calls hold the reply to a strict schema through `--output-schema`, and had none. The one was a question repair with no schema: an unquoted array item (`"Deux.", Cinq.`). The engine handled it. I can't tell whether the earlier 2 of 24 had the same cause, as I don't have those replies. Strict schemas would likely help question writing too, but are harder there because question kinds differ: one for 6.x.
+
+**How the test set was made**
+- 62 sets written by Luna through the real questions prompt: 42 in the first batch (fixed seed: 22 tuning, 20 held back) and 20 fresh. 126 faults, 6 per type per batch, with one seed per fault type choosing the set and question. Saved in `tests/fixtures/review-seeded/`. Rerun with `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --review --run --split fresh`.
+- I read every set before it was reviewed and fixed or removed what I found: 14 questions and 3 documents in the first batch, 8 questions in the fresh one. So about 1 in 16 of Luna's first-draft questions had a fault I could see, which is useful in itself. I then read every fault and rewrote those where Luna planted none or the wrong one: 14 of 84, then 9 of 42.
+- Three tuning questions were changed after runs showed they were really faulty (`l-demenagement` q5, `l-radio-velo` q6, `l-conge` q3).
+
+**What flatters or limits these numbers**
+- My reading of the sets skipped most per-option explanations, for length. Three of the six questions flagged on the fresh sets were faulted there, so the sets were cleaner in stems and keys than in explanations.
+- The forbidden-format code check uses words my own fault brief gave the writer ("en une ou deux phrases"), so its 100% overstates real life. The stem-leak thresholds came from these same sets.
+- I read the held-back and fresh faults before their runs, to check them. No code changed after I read the fresh ones.
+- Luna wrote the faults and reviewed them; a different writer might be harder to catch. Each seeded set has one fault; real sets may have none or several.
+- Luna only, no other model or provider. Sorting questions weren't seeded or read live: they only have fake-provider tests.
+
+**Tests.** New `tests/question-review.test.ts` (34), fake provider. `tests/questions-stage.test.ts` and `tests/question-level-repair.test.ts`: their base recipe now leaves the review out (`auditedBy: undefined`), since they test the questions part. No assertion changed. No deliberate-break runs were done for this chunk.
+
+**Results on the frozen code.** `npm test` three times, each 1,315 tests: 1,312 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed and wasn't changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Whether the repaired questions are any good: I didn't read them. A person's read of shipped sets, which the plan asks for. Real activities (6.x). A real long wait or a limit error: none occurred in about 1,700 calls. Browser: nothing visual changed.
+
+## Screens onto the system, batch 3: shell and dashboard (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+29)
+
+In plain words: the sidebar, top bar, footer and dashboard are on the shared tokens and materials, and four visible bugs are fixed. Approved by the user as shown. **The user has decided on a complete tutor redesign as its own chunks, so no more time goes into the tutor's look in 9.1c: `SmartTutor` and `TutorChatView` stay out of batches 4 and 5.** The tutor changes here are a stopgap (readable header, token colours).
+
+**What changed.**
+- **Sidebar:** one `material-frost` surface (`Navbar.tsx` class), so the frost slider moves it. Its gradients, literal colours and 44 px blur are gone; `--nav-*` alias tokens. `Navbar.css` has no colour literals left; `ShellChrome.module.css` is on tokens. The mobile scrim is `--material-scrim`.
+- **Dashboard:** the body-level re-definition of `--paper`, `--ink` and friends is removed (only the neutral `--green` override stays, so accents still don't tint the home); panels are `--surface-card` with `--shadow-1`. "Créer" is a `ControlButton` (primary, plus icon) and its menu is `material-frost` with `motion-enter`. Navbar, Dashboard and DailyWordSpotlight import owned icons or `skillIcons`.
+- **"Le mot du jour":** Inter (no serif), the word sizes itself from its row's width (container query, `--word-length`, 20 px to `--type-5xl`), one line at 1440 and 390 px. Its surface is named through `--paper` because a legacy dark rule paints every `*-panel` with it: `--action-deep` in light, `--surface-soft` in dark. Contrast in dark: title and definition 13.1, muted text 7.6.
+- **Tutor (stopgap):** header, launcher, window and messages on tokens; the stray `.compact-tutor header { background: #3f3f3f }` and `#f8f8f8` removed. Header contrast (title, subtitle at 0.75 opacity, buttons): dark 12.69 / 6.09 / 12.69, light 14.47 / 8.79 / 14.47. "Idées IA" on tokens (11.62 dark, 12.62 light).
+- **Planifier in dark:** week-bar empty part mixes with `--surface-card` (was `#fff`); competence tiles use the tint over the surface; the dark band behind the tabs came from `[class*="-workspace"]` matching `pl-workspace-heading`, renamed `pl-view-heading`.
+- **Planned activity:** "Suivante" uses `ContinueIcon` and "Précédente" `BackIcon` (the rotated `ArrowLeft` hack is deleted); the question pill took the grammar icon and "Vocabulaire" for everything and now names the competence from the exercise format, then the activity's skill.
+
+**Results.** `npm test` 1,323 tests, 1,320 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 125 passed, 1 failed (the known `on-demand-layout:7`). Ratchet, before then after: colour literals 4,564 to 4,416, `backdrop-filter` 75 to 61, raw buttons 947 to 946, direct icons 587 to 580, AI marks 112 to 110; inline colours 269 and skill hex 0 unchanged. New in `tests/browser/design-9-1c.spec.ts`: tutor header contrast, word-of-the-day one-line and contrast tests.
+
+**Left for later.** Raw buttons remain in `Navbar.tsx` (4), `DailyWordSpotlight` (3), `SmartTutor` (12, now the tutor redesign's) and the two "Créer" menu rows. `var(--serif)` is still used in `globals.css` (47), `LearningHelp.module.css` (1), `DictionaryLookup.module.css` (3), `WordContextResultDialog.module.css` (1). The dashboard stat labels "Écrits" and "Oral" are unchanged. Not verified: the sidebar frost slider by eye and the mobile scrim. Evidence: `E:\Generation\fp-work\9.1c-shots\batch3\`.
+
+**Project manager's merges (2026-11-05, late night):** 5.9 (`c0e97078`) and 9.1c batch 3 (`88ffc520`). At `d0fad535`'s code: 2 unit runs at 1,357 tests, 1,354 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0; `design-9-1c`, `motion-runs` and `planner` browser specs passed (12 passed, 32 capture specs skipped). The session's own run on batch 3: 125 passed, 1 failed (`on-demand-layout:7`, left by the user's choice). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+30`. 36 of 100 chunks merged (T.1 to T.3 added).
+
+**5.9 merged with a target unproven (user's decision).** Fresh sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The manager read the four: 3 real faults, 1 arguable, judged after the run, so the recorded number stands. A test on 60 or more new, fully read clean sets comes next, and 6.6 can't put real activities on the review until it passes. The manager kept the second reader. Nothing in the app uses the review yet.
+
+**Tutor (user, 2026-11-05):** complete redesign of the mini and full tutor as T.1 to T.3, after 6.1 to 6.6. Batch 3's tutor changes are a stopgap; batches 4 and 5 leave the tutor out.
+
+**Running:** 6.1 and 6.2 (Opus medium), 6.4 (Sonnet high), live missionFit measure (Sonnet high). Live runs on Luna go one at a time, with the manager's go. 9.1c batch 4 needs the user's approval.
+
+**T.1 tutor audit merged (2026-11-06):** `fe65b34a`, document only: [TUTOR-AUDIT.md](TUTOR-AUDIT.md). The manager spot-checked it against the code (the separate tutors, the 32,000 and 4,000 limits, the dead `full-tutor-draft` event, the leak-test exemption). It found one small difference: 25 lines with `<button` in `TutorChatView.tsx` against the audit's 30, probably counted differently. Its timings aren't measured for chat: 0 chat requests were recorded in 16 days. The user's decisions are in PLAN.md under "Tutor redesign". T.3 is now T.3a to T.3f, plus an optional T.3g, so 37 of 106 chunks are merged. Limit raised for that day's starts only, above 3 Sonnet, 2 Opus and 6 in total, by the user.
+
+**`main` brought into the overhaul (user's decision, 2026-11-06):** through rehearsal `b22209d0`, so the switch has no conflicts while `main` stays at `f9e89410`. Two code conflicts, wording only (`ActivityAudioStudio.tsx`, `SpeakingActivityPlayer.tsx`), with `main`'s behaviour kept. The manager checked the diff against `main` and that the study folder and database were untouched. `main`'s own browser specs for those screens are out of date on `main`, and are fixed here. SWITCH.md updated: the user's new conflict rule, plus stale wording about 4 type errors and the build. Version `1.7.13+1`. Not verified by the rehearsal: real AI or paid audio, the real database, and SWITCH.md's on-the-day checks. Steps to repeat: `E:\Generation\fp-work\switch-conflicts-shots\RESOLUTION.md`.

@@ -37,7 +37,7 @@ import {
   inferGrammarClassification,
   normalizeTopicText,
 } from "@/lib/grammar-topics";
-import type { AnalyzedTopic } from "@/app/api/grammar/analyze-topic/route";
+import type { AnalyzedTopic } from "@/lib/grammar-topic-analysis";
 
 const LEVELS: CEFRLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const LEVEL_ORDER = new Map(LEVELS.map((level, index) => [level, index]));

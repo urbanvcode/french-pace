@@ -337,7 +337,7 @@ test.describe("speaking workshop in Épuré", () => {
       // ElevenLabs is optional but always reachable for the conversation.
       await oral
         .getByRole("button", {
-          name: "Voix premium pour la conversation",
+          name: "Voix premium pour la conversation et les choix",
           exact: true,
         })
         .click();
@@ -541,7 +541,7 @@ test.describe("speaking workshop in Épuré", () => {
       ).toHaveCount(0);
       await oral
         .getByRole("button", {
-          name: "Voix premium pour la conversation",
+          name: "Voix premium pour la conversation et les choix",
           exact: true,
         })
         .click();
@@ -663,7 +663,7 @@ test.describe("speaking workshop in Épuré", () => {
     });
     await oral
       .getByRole("button", {
-        name: "Voix premium pour la conversation",
+        name: "Voix premium pour la conversation et les choix",
         exact: true,
       })
       .click();

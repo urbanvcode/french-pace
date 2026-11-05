@@ -95,8 +95,11 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
   await waitFor("job end", async () => ["completed", "failed"].includes((await db.generationJob.findUniqueOrThrow({ where: { id } })).status));
   return id;
 }
+// This file is about the questions part. The required review has its own tests (question-review.test.ts).
+const unreviewedParts: GenerationRecipe["parts"] = [documentPart(), { ...questionsPart(), auditedBy: undefined }];
 const withProvider = (provider: GenerationProvider, extra: Partial<GenerationRecipe> = {}): GenerationRecipe => ({
   ...questionsRecipe,
+  parts: unreviewedParts,
   name: `questions-test-${Math.random().toString(36).slice(2)}`,
   provider,
   ...extra,
@@ -218,7 +221,7 @@ test("the questions are asked of the final document, not of the job input", asyn
             : document;
         },
       },
-      questionsPart(),
+      unreviewedParts[1],
     ],
   };
   const { provider, prompts } = fakeProvider(() => JSON.stringify([]));

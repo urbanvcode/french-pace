@@ -11,16 +11,19 @@ import {
   type QuestionSpec,
 } from "@/lib/quiz/question-prompt";
 import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
+import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import { alignItems } from "../engine/items";
 import type { GenerationRecipe, PartRepair, RecipePart } from "../engine/recipe";
+import { REVIEW_PART, questionReviewPart } from "./question-review";
 
 /**
  * The questions stage. It asks for the questions of a document that is already
  * final: the part needs the document part, so the prompt is built from the
  * document that ships, never from a draft. Answer positions are chosen once in
  * the assemble step and saved. Not on the API allowlist: a real recipe (6.1, 6.2)
- * reuses `questionsPart` after its own document part.
+ * reuses `questionsPart` after its own document part. Every set is read by the AI
+ * review (`reviewPart`); a recipe that leaves it out doesn't compile.
  */
 export const QUESTIONS_RECIPE = "questions";
 
@@ -127,6 +130,7 @@ export const questionsPart = (): RecipePart => ({
   key: "questions",
   stage: "questions",
   needs: ["document"],
+  auditedBy: REVIEW_PART,
   async run({ deps, jobInput, repair, complete }) {
     const input = questionsInputSchema.parse(jobInput);
     const document = deps.document as QuestionDocument;
@@ -201,8 +205,18 @@ export const questionsPart = (): RecipePart => ({
   },
 });
 
+/** The required review of `questionsPart`. */
+export const reviewPart = (reasoning?: CodexReasoning): RecipePart =>
+  questionReviewPart({
+    read: (output) => (output as QuestionsTry).items,
+    allowedKinds: (jobInput) => specOf(questionsInputSchema.parse(jobInput)).allowedKinds,
+    ...(reasoning ? { reasoning } : {}),
+  });
+
 export type QuestionsResult = {
   items: QuizItem[];
+  /** True only when the AI review finished on these questions. */
+  reviewed: boolean;
   /** True: positions were chosen here and saved, so nothing rotates them again. */
   positionsBalanced: true;
   positions: number[];
@@ -210,14 +224,19 @@ export type QuestionsResult = {
 
 export const questionsRecipe: GenerationRecipe = {
   name: QUESTIONS_RECIPE,
-  parts: [documentPart(), questionsPart()],
+  parts: [documentPart(), questionsPart(), reviewPart()],
   assemble: {
-    async run({ outputs }) {
+    async run({ outputs, audited }) {
       const items = z.array(quizItemSchema).parse((outputs.questions as QuestionsTry).items);
       const document = outputs.document as QuestionDocument;
       // The seed is the final document, so the same document gives the same positions on replay.
       const balanced = balanceAnswerPositions(items, `${document.title}\n${documentText(document)}`);
-      return { items: balanced, positionsBalanced: true, positions: answerPositionCounts(balanced) } satisfies QuestionsResult;
+      return {
+        items: balanced,
+        reviewed: audited.includes(REVIEW_PART),
+        positionsBalanced: true,
+        positions: answerPositionCounts(balanced),
+      } satisfies QuestionsResult;
     },
     check(result) {
       const { items } = result as QuestionsResult;

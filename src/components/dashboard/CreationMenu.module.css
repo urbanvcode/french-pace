@@ -3,26 +3,6 @@
   flex-shrink: 0;
   z-index: 5;
 }
-.root .trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 14px 23px;
-  border: 1px solid #ffffff12;
-  border-radius: 999px;
-  background: #252527;
-  color: #fff !important;
-  font-size: 12px;
-  box-shadow: 0 5px 16px #00000012;
-  transition:
-    background 180ms,
-    transform 180ms;
-}
-.root .trigger:is(:hover, :focus-visible) {
-  background: #414145;
-  color: #fff !important;
-  transform: translateY(-1px);
-}
 .options {
   position: absolute;
   top: calc(100% + 10px);
@@ -30,20 +10,14 @@
   width: 330px;
   max-width: calc(100vw - 40px);
   padding: 12px;
-  border: 1px solid #ffffffa0;
   border-radius: 23px;
-  background: #fafafaef;
-  box-shadow: 0 18px 60px #00000020;
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  color: #252527;
-  animation: menuIn 180ms ease-out;
+  color: var(--ink);
 }
 .options > small {
   display: block;
   padding: 6px 10px 10px;
   font-size: 9px;
-  color: #77777f;
+  color: var(--ink-muted);
   letter-spacing: 0.1em;
 }
 .options button {
@@ -60,7 +34,7 @@
   text-align: left;
 }
 .options button:hover {
-  background: #00000006;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .options b {
   display: block;
@@ -70,37 +44,16 @@
 .options button small {
   display: block;
   font-size: 10px;
-  color: #77777f;
+  color: var(--ink-muted);
   margin-top: 5px;
   line-height: 1.5;
 }
 .options svg {
-  color: #77777f;
+  color: var(--ink-muted);
 }
 .root button:focus-visible {
-  outline: 2px solid #8b8b94;
+  outline: 2px solid var(--ink-muted);
   outline-offset: 2px;
-}
-:global(html[data-theme="dark"]) .options {
-  color: #f2f2f4;
-  background: #29292ef0;
-  border-color: #ffffff1a;
-}
-:global(html[data-theme="dark"]) .options button:hover {
-  background: #ffffff0a;
-}
-:global(html[data-theme="dark"]) .options :is(svg, small) {
-  color: #aaaab3;
-}
-@keyframes menuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 @media (max-width: 600px) {
   .options {
