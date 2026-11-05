@@ -31,6 +31,8 @@
 | 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
+| 5 | 5.5 Call gateway | Done | Claude Opus; merged after the test fixes |
+| 9 | 9.1a Design system foundation | Done | Claude Opus; no screen changes |
 | 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
 | 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
 | 9 | 9.1a Design system foundation | Done | Commit titled `9.1a:`; no screen moved onto it; colours, icons and labels are placeholders until the 9.1b samples; see the 9.1a section |
@@ -887,3 +889,5 @@ In plain words: the rules for the new look now exist, and a check stops the app 
 **Not verified.** The `@supports not` fallback is only read from the CSS, because Chrome can't switch `backdrop-filter` off. No browser other than Chrome. Other screens and states (open dialogs, quizzes, word card) weren't captured; the new names were scanned against all of `src/` for collisions instead. The full e2e suite wasn't run, only the two new specs. Contrast of the new materials wasn't measured, since no screen uses them.
 
 **For the merge.** Branches cut before this one that add colours, buttons or icons will fail `check:design` once merged, because a new file starts at zero. Either fix them or raise the count by hand in the JSON, which shows up as a reviewable diff; there's deliberately no flag for it. `npm test` doesn't read the committed baseline, so it won't block a merge, and nothing runs `check:design` automatically yet.
+
+**Project manager's merges and reruns (2026-11-05):** merged in order, testing after each: weekend readiness (`5f15b2fc`), type errors (`e9261d9f`), test fixes (`22fca1ed`), 5.5 (`c6a6fbe8`), 9.1a (`f069476b`). Latest: 3 full unit runs, each 1,197 tests, 1,194 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `next build` with `FRENCHPREP_BLOCK_AI=1` exit 0; `check:design` 0 violations. One run after the readiness merge had the known audio failure, before its fix was merged. The 5.5 merge conflicted in `request-queue.ts`; the project manager carried the test fix's `written.add(checkpoint)` into 5.5's moved code. Version `1.7.12+14`. Not verified: a real AI call through the merged gateway, the browser suite on the fully merged code, screens by eye. Test run folders in `E:\frenchprep-test-runs` are never deleted (2.6 GB so far).
