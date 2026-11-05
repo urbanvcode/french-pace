@@ -6,7 +6,7 @@ import { skills, skillTones, type SkillId } from "../src/lib/skill-appearance";
 
 const folder = "src/components/competence/skill-graphics";
 const files = fs.readdirSync(folder).map((name) => path.join(folder, name));
-const read = (file: string) => fs.readFileSync(file, "utf8");
+const read = (file: string) => fs.readFileSync(file, "utf8").replaceAll(String.fromCharCode(13), "");
 const art = files.map(read).join("\n");
 const css = read(path.join(folder, "skill-graphics.module.css"));
 const tokens = read("src/styles/tokens.css");
