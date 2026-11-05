@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+2 — 2026-11-06 · Development
+
+- Planifier now uses the app's neutral accent instead of indigo: the progress ring is one neutral colour instead of a pink, violet and blue gradient, and the other accent touches (target icon, focus dot) turn grey.
+- Planifier's dark mode: the competence tile in an activity's instructions is a tinted tile instead of a pale white block, and dialogs dim and blur the page behind them like every other dialog.
+- Activités and Révision now take every colour from the app's colour set; the main buttons (Générer ma révision, Créer une activité, the selected filter) are the neutral primary, which is a light pill in dark mode.
+- Wrong-answer and partial-answer colours in revision and planned activities now use the app's shared warm tones.
+- The AI-preparation screens and the listening player use the app's gradient colours instead of their own purple and beige.
+- Planifier, Activités and the grammar lessons now use the app's shared icons for add, delete, restart, play, close, check and the AI mark.
+- Fixed unreadable text in dark mode on the disabled « Générer ma révision avec l'IA » button and on the selected filter's count.
+
 ## 1.7.13+1 — 2026-11-06 · Development
 
 - Merged the study app's 1.7.10 work (Répéter icon bar, exact audio line boundaries, recording chosen lines, speaking generation fix, listening continuation, « Apprendre » answer choices in prepared audio) into the overhaul. The new voice-choice notices and the audio quote say « voix premium » instead of naming the provider.
