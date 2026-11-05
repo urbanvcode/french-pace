@@ -5,8 +5,6 @@ import VisualSelect from "@/components/ui/VisualSelect";
 import {
   AudioLines,
   ChevronDown,
-  Cpu,
-  Mic2,
   Settings2,
   Volume2,
   X,
@@ -15,21 +13,15 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
-  AVAILABLE_ASR_MODELS,
   AVAILABLE_VOICES,
-  DEFAULT_ASR_SETTINGS,
   DEFAULT_AUDIO_SETTINGS,
   SPEED_OPTIONS,
   buildAudioUrl,
-  getAsrSettings,
   getAudioSettings,
-  saveAsrSettings,
   saveAudioSettings,
   stopFrenchAudio,
-  subscribeAsrSettings,
   subscribeAudioSettings,
 } from "@/lib/audioSettings";
-import SpeechHardwareStatus from "./SpeechHardwareStatus";
 
 interface PopoverPosition {
   left: number;
@@ -43,7 +35,6 @@ export default function SpeakingAudioMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [audio, setAudio] = useState(DEFAULT_AUDIO_SETTINGS);
-  const [asr, setAsr] = useState(DEFAULT_ASR_SETTINGS);
   const [popoverPosition, setPopoverPosition] =
     useState<PopoverPosition | null>(null);
   const [tooltipPosition, setTooltipPosition] =
@@ -68,12 +59,9 @@ export default function SpeakingAudioMenu({
 
   useEffect(() => {
     setAudio(getAudioSettings());
-    setAsr(getAsrSettings());
     const offAudio = subscribeAudioSettings(setAudio);
-    const offAsr = subscribeAsrSettings(setAsr);
     return () => {
       offAudio();
-      offAsr();
     };
   }, []);
 
@@ -111,7 +99,6 @@ export default function SpeakingAudioMenu({
   }, [open]);
 
   const voice = AVAILABLE_VOICES.find((item) => item.id === audio.voice);
-  const model = AVAILABLE_ASR_MODELS.find((item) => item.id === asr.model);
 
   const selectVoice = (voiceId: string) => {
     const selected = AVAILABLE_VOICES.find((item) => item.id === voiceId);
@@ -170,7 +157,7 @@ export default function SpeakingAudioMenu({
             <span>
               <b>Audio et voix</b>
               <small>
-                {voice?.name || "Voix"} · {model?.name || "Transcription"}
+                {voice?.name || "Voix"}
               </small>
             </span>
             <ChevronDown size={14} />
@@ -182,7 +169,7 @@ export default function SpeakingAudioMenu({
             <div
               className="speaking-audio-popover"
               role="dialog"
-              aria-label="Audio et reconnaissance vocale"
+              aria-label="Audio et voix"
               style={{
                 position: "fixed",
                 top: popoverPosition.top,
@@ -195,10 +182,10 @@ export default function SpeakingAudioMenu({
               <header>
                 <div>
                   <small>OPTIONS ORALES</small>
-                  <h3>Audio et reconnaissance vocale</h3>
+                  <h3>Audio et voix</h3>
                   <p>
                     Ces choix s’appliquent à Conversation, Épreuves et
-                    Prononciation.
+                    Prononciation. La transcription se règle dans Réglages › Audio et voix.
                   </p>
                 </div>
                 <button
@@ -233,7 +220,7 @@ export default function SpeakingAudioMenu({
                         {item.engine === "chatterbox"
                           ? " · Haute qualité"
                           : item.engine === "piper"
-                            ? " · Instantané local"
+                            ? " · Instantanée"
                             : " · Rapide"}
                       </option>
                     ))}
@@ -266,65 +253,7 @@ export default function SpeakingAudioMenu({
                     ))}
                   </VisualSelect>
                 </label>
-                <label>
-                  <span>
-                    <Mic2 size={15} />
-                    <span>
-                      <b>Modèle de transcription</b>
-                      <small>Transforme votre réponse orale en texte.</small>
-                    </span>
-                  </span>
-                  <VisualSelect
-                    value={asr.model}
-                    onChange={(event) => {
-                      const selected = AVAILABLE_ASR_MODELS.find(
-                        (item) => item.id === event.target.value,
-                      );
-                      if (selected)
-                        setAsr(
-                          saveAsrSettings({
-                            engine: selected.engine,
-                            model: selected.id,
-                          }),
-                        );
-                    }} aria-label="Modèle de transcription"
-                  >
-                    {AVAILABLE_ASR_MODELS.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </VisualSelect>
-                </label>
               </section>
-              <section className="speaking-device-choice">
-                <div>
-                  <Cpu size={15} />
-                  <span>
-                    <b>Processeur d’inférence</b>
-                    <small>
-                      GPU utilise explicitement CUDA pour les modèles locaux.
-                    </small>
-                  </span>
-                </div>
-                <div>
-                  {(["gpu", "auto", "cpu"] as const).map((device) => (
-                    <button
-                      type="button"
-                      className={asr.device === device ? "active" : ""}
-                      key={device}
-                      onClick={() => setAsr(saveAsrSettings({ device }))}
-                    >
-                      {device === "gpu"
-                        ? "GPU · CUDA"
-                        : device === "auto"
-                          ? "Automatique"
-                          : "CPU"}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <SpeechHardwareStatus />
               <Link href="/settings">
                 <AudioLines size={14} /> Ouvrir tous les réglages audio
               </Link>

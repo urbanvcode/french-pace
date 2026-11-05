@@ -20,6 +20,7 @@ import {
 import VoiceRecorder from "./VoiceRecorder";
 import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
 import { useAIProvider } from "@/lib/use-ai-provider";
+import { serviceError } from "@/lib/service-error";
 
 export interface OralTaskItem {
   id: string;
@@ -214,7 +215,7 @@ export default function GuidedSpeakingLesson({
       });
 
       if (!res.ok) {
-        throw new Error(`Erreur serveur (${res.status})`);
+        throw new Error(serviceError("", res.status));
       }
 
       const data = await res.json();
@@ -686,7 +687,7 @@ export default function GuidedSpeakingLesson({
                   )}
                   {isPlayingModel
                     ? "Arrêter la lecture"
-                    : "Écouter avec Chatterbox TTS"}
+                    : "Écouter le modèle"}
                 </button>
               </div>
               <p

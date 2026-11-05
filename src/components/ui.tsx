@@ -1,7 +1,8 @@
 "use client";
 import QuotedText from "@/components/ui/QuotedText";
 
-import { serviceError } from "@/lib/service-error";
+import { serviceError, serviceErrorDetail } from "@/lib/service-error";
+import { recordDiagnostic } from "@/lib/diagnostic-log";
 import {
   assertAutomaticResponse,
   AUTOMATIC_RESPONSE_ERROR,
@@ -21,15 +22,18 @@ export async function post<T = any>(url: string, body: unknown): Promise<T> {
     try {
       result = JSON.parse(raw);
     } catch {
+      recordDiagnostic(url, serviceErrorDetail(raw.slice(0, 400), r.status) || `HTTP ${r.status}`);
       throw new Error(
         r.ok
-          ? "La réponse du service IA est vide ou invalide. Réessayez ou changez de fournisseur dans Réglages."
+          ? serviceError("vide ou invalide")
           : serviceError(raw, r.status),
       );
     }
   }
-  if (!r.ok)
-    throw new Error(result.error || `La demande a échoué (${r.status}).`);
+  if (!r.ok) {
+    recordDiagnostic(url, serviceErrorDetail(result.error, r.status) || `HTTP ${r.status}`);
+    throw new Error(serviceError(result.error, r.status));
+  }
   assertAutomaticResponse(result);
   if (
     !result.prompt &&
@@ -56,15 +60,18 @@ export async function patch<T = any>(url: string, body: unknown): Promise<T> {
     try {
       result = JSON.parse(raw);
     } catch {
+      recordDiagnostic(url, serviceErrorDetail(raw.slice(0, 400), r.status) || `HTTP ${r.status}`);
       throw new Error(
         r.ok
-          ? "La réponse du service est vide ou invalide. Réessayez."
+          ? serviceError("vide ou invalide")
           : serviceError(raw, r.status),
       );
     }
   }
-  if (!r.ok)
-    throw new Error(result.error || `La demande a échoué (${r.status}).`);
+  if (!r.ok) {
+    recordDiagnostic(url, serviceErrorDetail(result.error, r.status) || `HTTP ${r.status}`);
+    throw new Error(serviceError(result.error, r.status));
+  }
   assertAutomaticResponse(result);
   return result;
 }
@@ -102,12 +109,12 @@ export function ProviderSelect({
         ].map((id) => (
           <option key={id} value={id}>
             {id === "gemini-cli"
-              ? "Compte Google · Gemini CLI"
+              ? "Compte Google"
               : id === "codex-cli"
-                ? "Compte ChatGPT · Codex CLI"
+                ? "Compte ChatGPT"
                 : (id === "anthropic"
                     ? "Claude"
-                    : id.charAt(0).toUpperCase() + id.slice(1)) + " API"}
+                    : id.charAt(0).toUpperCase() + id.slice(1)) + " · clé personnelle"}
             {items.find((x) => x.id === id)?.configured
               ? " · connecté"
               : " · configuration nécessaire"}

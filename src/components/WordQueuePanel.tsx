@@ -18,6 +18,7 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { ManualExchange } from "@/components/ui";
+import { serviceError } from "@/lib/service-error";
 import s from "./WordQueuePanel.module.css";
 import GenerationSparkles from "./GenerationSparkles";
 export type QueueItem = {
@@ -203,28 +204,13 @@ export default function WordQueuePanel({
         ),
     }))
     .filter((group) => group.jobs.length > 0);
-  /** A learner-facing sentence first; validation details stay available. */
-  function plainError(message: string): { summary: string; detail?: string } {
+  /** A learner-facing sentence only. The original text is in Réglages > Diagnostic. */
+  function plainError(message: string): string {
     if (/série invalide ou incomplète|Relecture Studio|JSON invalide/u.test(message))
-      return {
-        summary:
-          "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.",
-        detail: message,
-      };
-    if (/^Codex n’a pas pu terminer la demande|Local AI timed out|could not (?:finish|complete) the request|did not reply within|ran out of time|returned an empty reply|aucune réponse/u.test(message))
-      return {
-        summary:
-          "La connexion à l’IA s’est interrompue. Réessayez dans un instant; le travail déjà validé est conservé.",
-        detail: message,
-      };
-    return { summary: friendlyError(message) };
-  }
-  function friendlyError(message: string) {
-    return /Cannot read properties of undefined \(reading '(?:get|set)'\)/.test(
-      message,
-    )
-      ? "Préparation interrompue pendant une mise à jour. Vous pouvez réessayer."
-      : message;
+      return "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.";
+    if (/Cannot read properties of undefined \(reading '(?:get|set)'\)/.test(message))
+      return "Préparation interrompue pendant une mise à jour. Vous pouvez réessayer.";
+    return serviceError(message);
   }
   return (
     <section
@@ -398,13 +384,7 @@ export default function WordQueuePanel({
                         )}
                         {job.error && (
                           <small className={s.error}>
-                            {plainError(job.error).summary}
-                            {plainError(job.error).detail && (
-                              <details className={s.errorDetail}>
-                                <summary>Détail technique</summary>
-                                {plainError(job.error).detail}
-                              </details>
-                            )}
+                            {plainError(job.error)}
                           </small>
                         )}
                       </span>
@@ -494,9 +474,6 @@ export default function WordQueuePanel({
                           role="group"
                           aria-label={`Autres actions pour ${job.title}`}
                         >
-                          {job.detail && (
-                            <p className={s.engineDetail}>{job.detail}</p>
-                          )}
                           {active(job.status) && (
                             <button
                               type="button"
@@ -549,7 +526,7 @@ export default function WordQueuePanel({
       </div>
       {error && (
         <p role="alert" className={s.error}>
-          {friendlyError(error)}
+          {plainError(error)}
         </p>
       )}
     </section>

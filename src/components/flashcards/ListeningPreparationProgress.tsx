@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Cpu } from "lucide-react";
+import { describeAudioEngine, recordDiagnostic } from "@/lib/diagnostic-log";
 import type { ListeningAudioProgress } from "@/lib/listening-audio";
 import { listeningPreparationLabel, listeningPreparationPercent } from "@/lib/listening-audio-progress";
 import { skillColors } from "@/lib/skill-appearance";
@@ -14,6 +15,10 @@ export default function ListeningPreparationProgress({ progress }: { progress: L
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, [progress.startedAt]);
+  useEffect(() => {
+    if (!progress.engine) return;
+    recordDiagnostic("Préparation audio", describeAudioEngine(progress));
+  }, [progress.engine, progress.device, progress.deviceName]);
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return <section className={s.preparation} aria-label="Préparation audio" style={{ "--listen": skillColors.listening } as CSSProperties}>
     <div className={s.preparationHeading}>
@@ -29,7 +34,7 @@ export default function ListeningPreparationProgress({ progress }: { progress: L
     </div>
     <div className={s.preparationDevice}>
       <Cpu size={15} />
-      {progress.engine ? <span>{progress.engine.startsWith("qwen-") ? "Qwen · local" : progress.engine} · {progress.device === "gpu" ? `GPU · ${progress.deviceName || "CUDA"}` : progress.device === "cpu" ? "CPU" : progress.device === "remote" ? "Service vocal distant" : "Détection du moteur"}</span> : <span>Vérification du moteur vocal et du cache</span>}
+      <span>{progress.engine ? "Voix en préparation" : "Vérification des voix et de la mémoire"}</span>
     </div>
   </section>;
 }
