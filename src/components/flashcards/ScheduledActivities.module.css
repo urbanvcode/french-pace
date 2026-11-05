@@ -910,7 +910,6 @@
   color: var(--on-skill) !important;
   border-color: var(--skill) !important;
 }
-.arrowRight { transform: rotate(180deg); }
 .quizSubmit {
   display: inline-flex;
   justify-content: center;

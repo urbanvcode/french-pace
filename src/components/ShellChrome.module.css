@@ -1,18 +1,11 @@
 .topbar.topbar,
 .footer.footer {
-  --chrome-ink: #303035;
-  --chrome-muted: #8a8a94;
-  --chrome-line: #38384112;
-  --chrome-fill: #ffffff80;
+  --chrome-ink: var(--ink);
+  --chrome-muted: var(--ink-muted);
+  --chrome-line: var(--line);
+  --chrome-fill: color-mix(in srgb, var(--surface-card) 50%, transparent);
   color: var(--chrome-ink);
   background: transparent !important;
-}
-:global(html[data-theme="dark"]) :is(.topbar.topbar, .footer.footer) {
-  --chrome-ink: #e5e5eb;
-  --chrome-muted: #9b9ba7;
-  --chrome-line: #ffffff14;
-  --chrome-fill: #ffffff08;
-  color: var(--chrome-ink);
 }
 .topbar.topbar {
   height: 80px;
