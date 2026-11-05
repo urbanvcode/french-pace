@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+25 — 2026-11-05 · Development
+
+- Redesigned the typing-suggestion popup: calmer frosted surface, one clear group each for words, expressions and constructions with their own icon, and a small Tab key on the selected suggestion.
+- Replaced the popup's keyboard hint with a tidy line (↑↓ choisir · Tab insérer · Échap fermer) that gives way to the explanation of the selected suggestion.
+- Gave the typing popup a soft enter and exit motion and a gentle selection highlight; with « Réduire les animations » it only fades.
+- Fixed the typing popup jumping when you hover a suggestion: the explanation area now keeps a fixed height, so rows no longer move under the pointer and a click lands on the row you chose.
+- Fixed the missing popup after a two-letter opening word such as « au » following a comma: « au contraire » and common words like « aussi » are offered again.
+
 ## 1.7.12+24 — 2026-11-05 · Development
 
 - Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).

@@ -291,3 +291,9 @@ export const heldOutCases: AccuracyCase[] = [
   c(4, "Nous espérons que cette proposition vous convien", ["convient", "convienne"], {}),
   c(4, "Je regrette de ne pas pouvoir part", ["participer"], { also: ["partir"] }),
 ];
+
+/** Chunk W.2: a whole two-letter opener at a clause start must still offer its expression ("au contraire"). */
+tuningCases.push(
+  c(4, "Une fête culturelle, au", ["au contraire"], { bad: ["aura", "aurai"] }),
+  c(4, "Le marché est calme. Au", ["au contraire"], { bad: ["aura"] }),
+);

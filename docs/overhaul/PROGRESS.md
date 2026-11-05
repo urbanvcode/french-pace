@@ -1165,3 +1165,21 @@ Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing i
 **For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
 
 **Project manager's merge of the animations (2026-11-05, night):** `7b629a34`, approved by the user in their animation chat: seven original animations (Fusion, Perles, Onde speaking and listening, Éclosion, Éclat, Goutte) and the `--aura-*` palette. **Not wired:** stock files and screens are unchanged. Wiring must load them through `applyLottiePalette`, repaint on theme change, and then remove the stock files; `src/components/ui/animations.ts` only holds paths today. Not yet seen in the real app or at real sizes. 2 unit runs at 1,313 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+24`.
+
+## Typing popup redesign: Chunk W.2 (2026-11-05)
+
+In plain words: the typing-suggestion popup has a new look and motion on the shared frost, and two bugs are fixed. Version `1.7.12+25`. User approved the screenshots.
+
+**What changed.** `WritingSuggestions.tsx` and its CSS: frost material, Inter, no green or gradients; words, expressions and constructions as separate groups with icons (new `WordIcon`, `ExpressionIcon`, `ConstructionIcon`, `SavedWordIcon` in `icons.ts`); a Tab key on the selected row; a fixed-height note that shows the selected explanation or the key hint; the lightbulb as a round button. Enter, exit and fade use the global `motion-*` classes. Exit plays after Escape or an insertion; while typing the popup is removed at once so it doesn't flicker. `WritingSuggestionOptions.tsx` is unchanged. No Lottie.
+
+**Bug 1: popup jump (`writing-suggestions.spec.ts:14`).** Hovering a row added the explanation line, the popup grew (upward when placed above the caret) and rows moved under the pointer, so the click hit another row. The note now has a fixed height in both modes. Test unchanged, passes.
+
+**Bug 2: missing popup (`:290`).** W.1 required a 3-letter stub before a phrase could start at the typed word, which blocked « au contraire » after « au ». A whole two-letter opening word at a clause start is now allowed; common longer words (« aussi », « autre ») may follow a two-letter opener after a comma (verb forms and the bare word excluded). The test's expectation was right and is unchanged. Two cases added to the tuning set; tuning now 183 first, 198 top 5, 6 wrong, 4 nothing over 202 cases (was 181, 196, 6, 4 over 200); held-out unchanged at 23, 27, 2, 9. Floors untouched.
+
+**Found, not fixed here: shared keyframes (9.1b).** CSS modules rename keyframes, so `animation: motion-enter` inside a module never matches the global keyframe. `Dialog`, `Popover` and `Tooltip` modules do this and don't animate (computed `animation-name` is hashed, `getAnimations()` empty). Fix: use the global `motion-*` classes. Assigned to 9.1c.
+
+**Results.** `npm test`: 1,316 tests, 1,313 passed, 0 failed, 3 known TODOs. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations (`--update` lowered two counts). Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser: `writing-suggestions.spec.ts` 7 of 7, `writing-suggestion-controls.spec.ts` 4 of 4.
+
+**Evidence.** `E:/Generation/fp-work/w2-shots/` (before and after, light and dark, word, expression, construction, hover, keyboard, empty, phone, and `after-motion-strip.png`). Capture again with `FRENCHPREP_W2_SHOTS_DIR=<dir> FRENCHPREP_W2_LABEL=after node scripts/run-isolated-tests.mjs browser tests/browser/writing-suggestions-capture.spec.ts`.
+
+**Not verified.** Firefox, Safari, real learner typing, screen readers, a reduced-motion frame strip, the full browser suite.
