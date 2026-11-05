@@ -1,0 +1,127 @@
+.spinner {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: currentColor;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+.skeleton .bone {
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger) * 3);
+}
+.bone {
+  display: block;
+  width: var(--bone-width);
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.generating {
+  display: grid;
+  gap: 16px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+.mark > span:not(.doneMark) {
+  transform: scale(1.45);
+}
+.doneMark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-circle);
+  background: var(--action);
+  color: var(--on-action);
+}
+.headText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.title {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.35;
+}
+.note {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+.track {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--action);
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  transition: color var(--motion-base);
+}
+.step[data-state="active"] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.step[data-state="done"] {
+  color: var(--ink);
+}
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-circle);
+  background: var(--line-strong);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

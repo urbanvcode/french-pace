@@ -9,13 +9,14 @@
   box-sizing: border-box;
   overflow-wrap: anywhere;
   border: 1px solid color-mix(in srgb, var(--ink) 85%, var(--paper));
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: var(--ink);
   color: var(--paper);
-  box-shadow: 0 5px 18px #20202026;
-  font-size: 12px;
+  box-shadow: var(--shadow-tooltip);
+  font-size: var(--type-xs);
   font-weight: 600;
   line-height: 1.45;
   text-align: center;
   pointer-events: none;
+  animation: motion-fade-in var(--motion-exit) var(--motion-ease-out) both;
 }

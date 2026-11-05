@@ -41419,7 +41419,7 @@ html:not([data-theme="dark"]) .grammar-explorer .grammar-inline-lesson-options {
 }
 .pl-check[aria-pressed="true"] {
   background: var(--green);
-  color: white;
+  color: var(--on-skill);
   border-color: var(--green);
 }
 .pl-skill-icon {
@@ -42766,7 +42766,7 @@ html[data-theme="dark"] .pl-steps .pl-step-card.is-current {
 }
 .pl-check[aria-pressed="true"] {
   background: var(--green);
-  color: #fff;
+  color: var(--on-skill);
   border-color: var(--green);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--green) 23%, transparent);
 }
@@ -42901,7 +42901,7 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
 .pl-check[aria-pressed="true"] {
   background: var(--skill);
   border-color: var(--skill);
-  color: #fff;
+  color: var(--on-skill);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--skill) 24%, transparent);
 }
 .pl-activity-copy > .pl-text-button,

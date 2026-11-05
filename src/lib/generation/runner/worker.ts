@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
+import type { TurnPhase } from "@/lib/ai/gateway";
+import { jobBudget } from "./budget";
 import {
   HEARTBEAT_MS,
   LEASE_MS,
-  MAX_TIMER_MS,
+  MAX_TURN_WAIT_MS,
   POLL_MS,
   RunnerInterrupt,
   claimNextJob,
@@ -20,6 +22,7 @@ import {
   settlePause,
   sharedQueueSettings,
   sweepJobs,
+  waitLimitError,
   type RunnerInterruptKind,
 } from "./jobs";
 
@@ -45,7 +48,11 @@ export type GenerationJobContext = {
   provider: string;
   input: unknown;
   signal: AbortSignal;
-  deadlineAt: Date;
+  /** Runs `fire` when this much of the budget is left. Time waiting for a turn doesn't
+   * count, so this moves with the deadline. Returns a cancel. */
+  beforeDeadline(reserveMs: number, fire: () => void): () => void;
+  /** A fresh tracker for one call's turn, to pass to the gateway as `onPhase`. */
+  trackTurn(): (phase: TurnPhase) => void;
   /** Nobody is waiting for this job, so learner calls go first. */
   background: boolean;
   /** Throws if the job was stopped or paused, so it doesn't start another paid call. */
@@ -95,6 +102,7 @@ export function createGenerationWorker({
   pollMs = POLL_MS,
   renew = renewLease,
   providerCallWaitMs = PROVIDER_CALL_WAIT_MS,
+  turnWaitLimitMs = MAX_TURN_WAIT_MS,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
@@ -104,6 +112,8 @@ export function createGenerationWorker({
   renew?: typeof renewLease;
   /** Bounded takeover grace for a provider reservation. Test seam; production uses five seconds. */
   providerCallWaitMs?: number;
+  /** Test seam; production uses `MAX_TURN_WAIT_MS`. */
+  turnWaitLimitMs?: number;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -122,11 +132,13 @@ export function createGenerationWorker({
       return signal.reason as RunnerInterrupt;
     };
     jobControllers.set(job.id, controller);
-    const deadline = setTimeout(
-      () => abort("deadline"),
-      Math.min(MAX_TIMER_MS, Math.max(0, job.deadlineAt.getTime() - Date.now())),
-    );
-    deadline.unref?.();
+    const telemetry = readTelemetry(job.telemetryJson);
+    const budget = jobBudget(job.deadlineAt, {
+      waitedMs: telemetry.waitedMs ?? 0,
+      limitMs: turnWaitLimitMs,
+      onLimit: () => abort("wait-limit"),
+    });
+    budget.beforeDeadline(0, () => abort("deadline"));
     // Renewals that stay unanswered or keep failing for a whole lease mean another worker
     // may now own the job, so this run stops. Finished parts are kept. This counts beats,
     // not time since the last renewal, and a very late beat doesn't count: the loop wasn't
@@ -136,6 +148,7 @@ export function createGenerationWorker({
     let unconfirmedBeats = 0;
     let lastBeatAt = Date.now();
     let renewing = false;
+    let savedDeadline = job.deadlineAt.getTime();
     const heartbeat = setInterval(() => {
       const late = Date.now() - lastBeatAt > 2 * heartbeatMs;
       lastBeatAt = Date.now();
@@ -146,10 +159,19 @@ export function createGenerationWorker({
       }
       if (renewing) return;
       renewing = true;
-      renew(job.id, token, leaseMs)
+      const deadlineAt = budget.current();
+      const moved = deadlineAt.getTime() !== savedDeadline;
+      // Only this run writes the telemetry while it holds the lease, so this can't undo anything.
+      const waited = moved
+        ? { deadlineAt, telemetryJson: JSON.stringify({ ...telemetry, waitedMs: budget.waited() }) }
+        : undefined;
+      renew(job.id, token, leaseMs, waited)
         .then((owned) => {
           if (!owned) abort("lease-lost");
-          else unconfirmedBeats = 0;
+          else {
+            unconfirmedBeats = 0;
+            savedDeadline = deadlineAt.getTime();
+          }
         })
         // A failed write isn't proof of losing the job; the next beat tries again.
         .catch(report)
@@ -246,14 +268,14 @@ export function createGenerationWorker({
       return JSON.parse(outputJson) as T;
     };
 
-    const telemetry = readTelemetry(job.telemetryJson);
     const context: GenerationJobContext = {
       jobId: job.id,
       owner: job.owner,
       provider: job.provider,
       input: telemetry.input,
       signal,
-      deadlineAt: job.deadlineAt,
+      beforeDeadline: budget.beforeDeadline,
+      trackTurn: budget.trackTurn,
       background: !!telemetry.background,
       checkControls: gate,
       failPart: (key, defects) =>
@@ -297,6 +319,7 @@ export function createGenerationWorker({
       const interrupt = signal.aborted ? signal.reason : outcome;
       if (interrupt instanceof RunnerInterrupt) {
         if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
+        else if (interrupt.kind === "wait-limit") await failJob(job.id, token, waitLimitError);
         else if (interrupt.kind === "paused") await settlePause(job.id, token);
         else if (interrupt.kind === "held") await holdJob(job.id, token);
         // Letting go of a lost lease isn't a death, so a stall doesn't use up a restart. The
@@ -316,7 +339,7 @@ export function createGenerationWorker({
       // The lease runs out on its own and the job is picked up again.
       report(error);
     } finally {
-      clearTimeout(deadline);
+      budget.close();
       clearInterval(heartbeat);
       if (jobControllers.get(job.id) === controller) jobControllers.delete(job.id);
     }

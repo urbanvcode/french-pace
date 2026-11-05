@@ -1,6 +1,6 @@
 {
   "name": "frenchprep",
-  "version": "1.7.12+17",
+  "version": "1.7.12+23",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -10,6 +10,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "test": "node scripts/run-isolated-tests.mjs unit",
     "typecheck": "tsc --noEmit",
+    "report:usage": "tsx scripts/usage-report.mts",
     "check:design": "node scripts/check-design.mjs",
     "mcp": "tsx scripts/mcp-server.ts",
     "test:e2e": "node scripts/run-isolated-tests.mjs browser",

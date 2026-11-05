@@ -6,7 +6,8 @@ export type Defect = {
   /** The recipe part responsible, which is what a repair resends. */
   partKey: string;
   severity: DefectSeverity;
-  /** Where in the part's output, such as `questions[2].answer`. Empty for the whole part. */
+  /** Where in the part's output, such as `questions[2].answer`, or the item's id on a part
+   * with `items`. Empty for the whole part. */
   path: string;
   message: string;
 };

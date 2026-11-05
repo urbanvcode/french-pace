@@ -1,15 +1,15 @@
-/* FrenchPrep materials (Chunk 9.1a). Defined here, applied to no screen yet.
+/* FrenchPrep materials (Chunk 9.1a, 9.1b). Applied through the shared components.
  *
  *   .material-surface  level 0: opaque card, for anything with long text
  *   .material-frost    level 1: blur and translucent fill, driven by --frost
  *   .material-liquid   level 2: frost with a bright rim, for a few floating pieces only
+ *   .material-refract  added to level 2 by LiquidGlass when the browser can bend the background
  *
- * --frost runs from 0 (clearest) to 1 (most frosted). 9.1b adds the slider that sets it on
- * <html>, and the real rim bending. The derived values live inside the classes, not on :root,
- * so a --frost set on any ancestor takes effect.
+ * --frost runs from 0 (clearest) to 1 (most frosted). The slider in Réglages sets it on <html>.
+ * The derived values live inside the classes, not on :root, so a --frost set on any ancestor
+ * takes effect.
  *
- * PLACEHOLDER: --frost and the two fill minimums below. The audit leaves the minimum open
- * (70% in section 5.3, 55% in 7.5); the user decides from the 9.1b samples.
+ * PLACEHOLDER until the user chooses from the 9.1b samples: --frost and the fill minimums below.
  */
 :root {
   --frost: 0.6;
@@ -19,11 +19,32 @@
   --material-liquid-fill-min: 55%;
   /* For glass with no text on it, such as scrims. */
   --material-clear-fill-min: 30%;
+  /* The clear centre of bending glass with icons only, at the clearest setting. */
+  --material-refract-fill-min: 20%;
+  /* Bending glass with a text label. Set so ink stays at 4.5:1 over the darkest content. */
+  --material-refract-text-fill-min: 55%;
+  /* --ink-muted is too faint once a dark page shows through; text on glass uses this. */
+  --material-ink-soft: #4a4a51;
+  --material-scrim: rgba(25, 25, 35, 0.22);
   --material-rim: rgba(255, 255, 255, 0.55);
+  --material-rim-bright: rgba(255, 255, 255, 0.95);
+  --material-rim-dim: rgba(255, 255, 255, 0.28);
+  --material-edge: rgba(20, 20, 30, 0.12);
+  --material-halo: rgba(255, 255, 255, 0.9);
 }
 
 html[data-theme="dark"] {
+  /* Dark glass over a pale block needs more fill than light glass over a dark one. */
+  --material-liquid-fill-min: 68%;
+  --material-refract-fill-min: 30%;
+  --material-refract-text-fill-min: 68%;
+  --material-ink-soft: #dcdce2;
+  --material-scrim: rgba(14, 14, 24, 0.3);
   --material-rim: rgba(255, 255, 255, 0.1);
+  --material-rim-bright: rgba(255, 255, 255, 0.5);
+  --material-rim-dim: rgba(255, 255, 255, 0.08);
+  --material-edge: rgba(0, 0, 0, 0.4);
+  --material-halo: rgba(0, 0, 0, 0.75);
 }
 
 .material-surface {
@@ -33,7 +54,10 @@ html[data-theme="dark"] {
 }
 
 .material-frost,
-.material-liquid {
+.material-liquid,
+.material-dialog {
+  --ink-muted: var(--material-ink-soft);
+  --muted: var(--material-ink-soft);
   --material-amount: clamp(0, var(--frost), 1);
   --material-fill: max(
     var(--material-fill-min),
@@ -51,9 +75,21 @@ html[data-theme="dark"] {
     saturate(calc(1 + 0.6 * var(--material-amount)));
 }
 
-.material-frost {
+.material-frost,
+.material-dialog {
   --material-fill-min: var(--material-text-fill-min);
   box-shadow: var(--shadow-2);
+}
+
+.material-dialog {
+  box-shadow: var(--shadow-3);
+}
+
+/* One backdrop for every modal. */
+.material-dialog::backdrop {
+  background: var(--material-scrim);
+  -webkit-backdrop-filter: blur(6px) saturate(0.8);
+  backdrop-filter: blur(6px) saturate(0.8);
 }
 
 /* Opt-out for glass that carries no text. */
@@ -63,10 +99,81 @@ html[data-theme="dark"] {
 
 .material-liquid {
   --material-fill-min: var(--material-liquid-fill-min);
+  border-color: transparent;
   box-shadow:
     var(--shadow-2),
+    0 0 0 0.5px var(--material-edge),
     inset 0 1px 0 var(--material-rim),
     inset 0 0 0 1px color-mix(in srgb, var(--material-rim) 45%, transparent);
+}
+
+/* :where keeps specificity at zero, so a piece's own fixed or sticky position wins. */
+:where(.material-liquid) {
+  position: relative;
+}
+
+/* The thin bright rim: strongest on the top-left and bottom-right, as light on a real edge. */
+.material-liquid::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--material-rim-bright),
+    var(--material-rim-dim) 34%,
+    var(--material-rim-dim) 66%,
+    var(--material-rim-bright)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  pointer-events: none;
+}
+
+/* Chromium only (see lib/liquid-glass-map.ts). A clear centre and bent edges, with almost no
+ * blur. Icons and short labels get a soft halo, so they hold over busy content. */
+.material-liquid.material-refract {
+  --material-fill: calc(
+    var(--material-refract-fill-min) + 30% * var(--material-amount)
+  );
+  -webkit-backdrop-filter: var(--liquid-filter)
+    blur(calc(1.4px * var(--material-amount))) saturate(1.2);
+  backdrop-filter: var(--liquid-filter)
+    blur(calc(1.4px * var(--material-amount))) saturate(1.2);
+  text-shadow:
+    0 0 3px var(--material-halo),
+    0 0 10px var(--material-halo);
+}
+
+/* A piece with a text label needs more behind it than one with icons. */
+.material-liquid.material-refract.material-refract-text {
+  --material-fill: max(
+    var(--material-refract-text-fill-min),
+    calc(var(--material-refract-fill-min) + 30% * var(--material-amount))
+  );
+  /* Words can't compete with sharp words behind them, so the centre softens. */
+  -webkit-backdrop-filter: var(--liquid-filter)
+    blur(calc(4px + 4px * var(--material-amount))) saturate(1.2);
+  backdrop-filter: var(--liquid-filter)
+    blur(calc(4px + 4px * var(--material-amount))) saturate(1.2);
+}
+
+/* Holds the lens filter. It paints nothing, and must not be display:none or the filter is lost. */
+.material-lens-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.material-liquid button svg {
+  filter: drop-shadow(0 0 1px var(--material-halo))
+    drop-shadow(0 0 3px var(--material-halo));
 }
 
 /* No blur available, or the learner asked for less transparency: solid, readable surfaces. */
@@ -74,7 +181,8 @@ html[data-theme="dark"] {
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .material-frost,
-  .material-liquid {
+  .material-liquid,
+  .material-dialog {
     background: var(--surface-card);
     border-color: var(--line);
   }
@@ -82,10 +190,34 @@ html[data-theme="dark"] {
 
 @media (prefers-reduced-transparency: reduce) {
   .material-frost,
-  .material-liquid {
+  .material-dialog,
+  .material-liquid,
+  .material-liquid.material-refract,
+  .material-liquid.material-refract.material-refract-text {
     background: var(--surface-card);
     border-color: var(--line);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    text-shadow: none;
+  }
+
+  .material-dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .material-liquid::after {
+    display: none;
+  }
+
+  /* Holds the lens filter. It paints nothing, and must not be display:none or the filter is lost. */
+.material-lens-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.material-liquid button svg {
+    filter: none;
   }
 }

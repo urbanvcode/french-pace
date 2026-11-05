@@ -13,6 +13,7 @@ import {
   grammarLaunchLink,
 } from "./lesson-draft";
 import { examTaskFor, missionFor, type Mission } from "./missions";
+import { contractViolations, formatContractFor, missionForPrompt } from "./format-contract";
 
 export const competencies = [
   "listening",
@@ -500,7 +501,7 @@ export function planSession(
       focusItems: topic ? [topic.concept] : words,
       steps: [
         "Répondez d’abord sans regarder vos notes.",
-        "Vérifiez et notez les formes oubliées.",
+        "Vérifiez et repérez les formes oubliées.",
         "Relisez l’explication des formes oubliées.",
       ],
       deliverable: "Des réponses retrouvées sans aide et les formes oubliées repérées.",
@@ -579,7 +580,7 @@ export function planSession(
       skill: simulationSkill,
       title: "Analyser les erreurs de la simulation",
       minutes: 10,
-      guidance: `Analyse du ${date} : reprenez la simulation de ${simulationSkill === "reading" ? "compréhension écrite" : simulationSkill === "listening" ? "compréhension orale" : simulationSkill === "writing" ? "production écrite" : "production orale"} que vous venez de faire : classez trois erreurs (sens, construction ou méthode), expliquez la correction de chacune et notez ce que vous ferez autrement à la prochaine épreuve.`,
+      guidance: `Analyse du ${date} : reprenez la simulation de ${simulationSkill === "reading" ? "compréhension écrite" : simulationSkill === "listening" ? "compréhension orale" : simulationSkill === "writing" ? "production écrite" : "production orale"} que vous venez de faire : classez trois erreurs (sens, construction ou méthode), expliquez la correction de chacune et retenez ce que vous ferez autrement à la prochaine épreuve.`,
       objective: "Analyser la simulation",
       learningStage: "correction",
       practiceFormat: "focused",
@@ -587,7 +588,7 @@ export function planSession(
       // Not a fresh scheduled quiz: the debrief works on the simulation just taken.
       category: "simulation",
       focusItems: [theme],
-      steps: ["Relisez vos réponses.", "Classez trois erreurs.", "Notez la correction de chacune."],
+      steps: ["Relisez vos réponses.", "Classez trois erreurs.", "Relisez la correction de chacune."],
       deliverable: "Trois erreurs classées et corrigées.",
       checked: false,
       appLink: `/${simulationSkill}`,
@@ -783,7 +784,9 @@ export function planSession(
     state.lastSessions[activities.at(-1)!.skill] = session;
     state.slot++;
   });
-  return activities;
+  // Chunk 5.8: fix each activity's format contract now, so the day's mission
+  // can never ask a click-only activity for something it cannot accept.
+  return activities.map((a) => ({ ...missionForPrompt(a), formatContract: formatContractFor(a) }));
 }
 
 function simulationActivity(
@@ -876,6 +879,14 @@ export function auditProgramme(
       }
       if (!competencies.includes(a.skill as Competency) || a.minutes <= 0)
         throw new Error("Compétence ou durée invalide.");
+
+      // The plan is where mission and format are checked, once (chunk 5.8).
+      // Plans saved before the contract existed are left as they were.
+      const broken = a.formatContract ? contractViolations(a) : [];
+      if (broken.length)
+        throw new Error(
+          `Format incompatible : « ${a.title} » demande une production écrite dans une activité à réponses cliquées (${broken.join(", ")}).`,
+        );
 
       const key = assignmentKey(a);
 

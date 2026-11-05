@@ -1,17 +1,19 @@
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
-import { checkQuizItems } from "@/lib/quiz/checks";
+import { checkChangedQuestionsFit, checkQuizItems } from "@/lib/quiz/checks";
 import { balanceAnswerPositions, answerPositionCounts } from "@/lib/quiz/positions";
 import {
   defaultQuestionSpec,
   documentText,
+  questionRepairPrompt,
   questionsPrompt,
   type QuestionDocument,
   type QuestionSpec,
 } from "@/lib/quiz/question-prompt";
 import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
-import type { GenerationRecipe, RecipePart } from "../engine/recipe";
+import { alignItems } from "../engine/items";
+import type { GenerationRecipe, PartRepair, RecipePart } from "../engine/recipe";
 
 /**
  * The questions stage. It asks for the questions of a document that is already
@@ -56,11 +58,11 @@ const specOf = (input: QuestionsInput): QuestionSpec => ({
 /** What the questions part saves: the raw questions and the defects its checks found. */
 type QuestionsTry = { items: unknown; found: { code: string; questionId?: string; message: string }[] };
 
-/** Rules the unified checks leave to the recipe: how many, and click-only. */
-function recipeDefects(items: unknown, spec: QuestionSpec) {
+/** Rules the unified checks leave to the recipe: how many (for a whole set), and click-only. */
+function recipeDefects(items: unknown, spec: QuestionSpec, wholeSet = true) {
   const found: QuestionsTry["found"] = [];
   if (!Array.isArray(items)) return found;
-  if (items.length < spec.min || items.length > spec.max)
+  if (wholeSet && (items.length < spec.min || items.length > spec.max))
     found.push({
       code: "question_count",
       message: `Il faut de ${spec.min} à ${spec.max} questions ; il y en a ${items.length}.`,
@@ -75,6 +77,43 @@ function recipeDefects(items: unknown, spec: QuestionSpec) {
       });
   }
   return found;
+}
+
+const parseReply = (text: string) => {
+  try {
+    return parseGeneratedJson(text);
+  } catch {
+    throw new PartDefectError([
+      { code: "malformed_output", severity: "critical", message: "La réponse n’est pas un JSON valide." },
+    ]);
+  }
+};
+
+/** The prompt to replace only the rejected questions. */
+function itemRepairPrompt(
+  input: QuestionsInput,
+  document: QuestionDocument,
+  spec: QuestionSpec,
+  repair: PartRepair,
+  list: unknown[],
+) {
+  const idOf = (item: unknown) => (item as { id: string }).id;
+  const targets = repair.targets!;
+  const stemOf = (item: unknown) => String((item as { prompt?: { text?: unknown } }).prompt?.text ?? "");
+  return questionRepairPrompt({
+    document,
+    level: input.level,
+    spec,
+    rejected: list
+      .filter((item) => targets.includes(idOf(item)))
+      .map((item) => ({
+        item,
+        defects: repair.defects
+          .filter((defect) => defect.path === idOf(item))
+          .map(({ code, message }) => ({ code, message })),
+      })),
+    keptStems: list.filter((item) => !targets.includes(idOf(item))).map(stemOf).filter(Boolean),
+  });
 }
 
 export const documentPart = (): RecipePart => ({
@@ -93,6 +132,25 @@ export const questionsPart = (): RecipePart => ({
     const document = deps.document as QuestionDocument;
     const spec = specOf(input);
     const previous = repair?.previous as QuestionsTry | null | undefined;
+    if (repair?.targets) {
+      // Only the rejected questions go out, come back and get checked. The engine merges them.
+      const list = previous!.items as unknown[];
+      const prompt = itemRepairPrompt(input, document, spec, repair, list);
+      const { text } = await complete({ prompt, responseFormat: { type: "json" } });
+      const parsed = parseReply(text);
+      const replies = Array.isArray(parsed) ? parsed : ((parsed as { questions?: unknown } | null)?.questions ?? [parsed]);
+      if (!Array.isArray(replies))
+        throw new PartDefectError([
+          { code: "malformed_output", severity: "critical", message: "La réponse doit être une liste de questions." },
+        ]);
+      const kept = list.map((item) => (item as { id: string }).id).filter((id) => !repair.targets!.includes(id));
+      const items = alignItems(replies, repair.targets, kept);
+      const found = [
+        ...recipeDefects(items, spec, false),
+        ...(await checkQuizItems(items, { mode: "new", document: documentText(document) })),
+      ];
+      return { items, found } satisfies QuestionsTry;
+    }
     const prompt = questionsPrompt({
       document,
       level: input.level,
@@ -110,14 +168,7 @@ export const questionsPart = (): RecipePart => ({
         : null,
     });
     const { text } = await complete({ prompt, responseFormat: { type: "json" } });
-    let parsed: unknown;
-    try {
-      parsed = parseGeneratedJson(text);
-    } catch {
-      throw new PartDefectError([
-        { code: "malformed_output", severity: "critical", message: "La réponse n’est pas un JSON valide." },
-      ]);
-    }
+    const parsed = parseReply(text);
     const items = Array.isArray(parsed) ? parsed : (parsed as { questions?: unknown } | null)?.questions ?? parsed;
     const found = [
       ...recipeDefects(items, spec),
@@ -135,6 +186,19 @@ export const questionsPart = (): RecipePart => ({
         path: defect.questionId ?? "",
       }),
     ),
+  items: {
+    read: (output) => (output as QuestionsTry).items,
+    // `found` described the try that wrote it; defects are tracked by the engine from here.
+    write: (output, items) => ({ ...(output as QuestionsTry), items, found: [] }),
+    minimum: (jobInput) => specOf(questionsInputSchema.parse(jobInput)).min,
+    fit: (items, changed) =>
+      checkChangedQuestionsFit(items, changed).map((defect): DefectDraft => ({
+        code: defect.code,
+        severity: "critical",
+        message: defect.message,
+        path: defect.questionId,
+      })),
+  },
 });
 
 export type QuestionsResult = {

@@ -159,7 +159,7 @@ test("planner word actions work on tile titles and inside modals; filter icons a
   await page.getByRole("button", { name: "Filtrer : Compétence" }).click();
   const skill = page.getByRole("radio", { name: "Lecture", exact: true });
   await expect(skill.locator("svg")).toHaveCount(1);
-  await expect(skill).toHaveCSS("color", "rgb(57, 134, 118)");
+  await expect(skill).toHaveCSS("color", "rgb(21, 113, 145)");
   await page.getByRole("button", { name: "Filtrer : Étape" }).click();
   const stage = page.getByRole("radio", { name: "Découverte", exact: true });
   await expect(stage.locator("svg")).toHaveCount(1);

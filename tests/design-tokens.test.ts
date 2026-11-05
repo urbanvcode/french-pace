@@ -8,7 +8,7 @@ import postcss from "postcss";
 import { skillColors, skills, type SkillId } from "../src/lib/skill-appearance";
 import { skillIcons } from "../src/components/ui/skill-icons";
 import * as icons from "../src/components/ui/icons";
-import { readSkillHex, scanTree } from "../scripts/check-design.mjs";
+import { readSkillHex, readSkillTones, scanTree } from "../scripts/check-design.mjs";
 
 const read = (file: string) => fs.readFileSync(file, "utf8");
 const frozen: Record<"light" | "dark", Record<string, string>> = JSON.parse(
@@ -92,7 +92,7 @@ test("the dark block defines every colour token, apart from the named theme-inde
     "--orange",
     "--violet",
     "--blue",
-    ...Object.keys(skills).map((id) => `--skill-${id}`),
+    "--on-image",
   ]);
   for (const [name, value] of root()) {
     if (isColourLiteral(value) && !independent.has(name))
@@ -140,15 +140,81 @@ test("--skill-* variables match skill-appearance.ts exactly", () => {
   assert.deepEqual(inCss, ids.map((id) => `--skill-${id}`).sort());
   for (const id of ids) {
     assert.equal(root().get(`--skill-${id}`), skills[id].colour, id);
-    assert.equal(skills[id].colour, skillColors[id], id);
+    assert.equal(dark().get(`--skill-${id}`), skills[id].colourDark, id);
+    assert.equal(skillColors[id], `var(--skill-${id})`, id);
     assert.equal(skills[id].id, id);
     assert.ok(skills[id].label && skills[id].shortLabel, id);
     assert.ok(skillIcons[id], id);
   }
   assert.deepEqual(
-    [...readSkillHex(read("src/lib/skill-appearance.ts"))].sort(),
-    ids.map((id) => skills[id].colour).sort(),
+    readSkillTones(read("src/lib/skill-appearance.ts")).sort(),
+    ids.flatMap((id) => [skills[id].colour, skills[id].colourDark]).sort(),
   );
+  for (const id of ids) {
+    assert.ok(readSkillHex(read("src/lib/skill-appearance.ts")).has(skills[id].colour));
+    assert.ok(!["Oral", "Écrit"].includes(skills[id].shortLabel), id);
+  }
+});
+
+test("new shared components and samples take type and corners from tokens", () => {
+  const legacy = ["ChoiceCards", "ConfirmDialog", "VisualOptions"];
+  const files = [
+    ...fs
+      .readdirSync("src/components/ui")
+      .filter((name) => name.endsWith(".module.css"))
+      .filter((name) => !legacy.some((old) => name.startsWith(old)))
+      .map((name) => `src/components/ui/${name}`),
+    "src/components/settings/FrostSetting.module.css",
+    "src/app/design/_samples/samples.module.css",
+    "src/app/design/competences/competences.module.css",
+    "src/app/design/landing/landing.module.css",
+  ];
+  assert.ok(files.length > 10);
+  for (const file of files) {
+    const css = read(file);
+    assert.doesNotMatch(css, /font-size:\s*\d/, file);
+    assert.doesNotMatch(css, /border-radius:\s*[1-9]/, file);
+    // The user's decision: the app's Inter everywhere on new screens, with no serif.
+    assert.doesNotMatch(css, /--serif|font-family/, file);
+  }
+});
+
+test("--on-skill reads on every solid competence fill, in both themes", () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join("")}` : hex;
+      const c = parseInt(full.slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [high, low] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (high + 0.05) / (low + 0.05);
+  };
+  for (const id of Object.keys(skills) as SkillId[]) {
+    assert.ok(ratio(skills[id].colour, root().get("--on-skill")!) >= 4.5, id);
+    assert.ok(ratio(skills[id].colourDark, dark().get("--on-skill")!) >= 4.5, id);
+  }
+});
+
+test("soft green means a right answer, so only right-answer styles may read it", () => {
+  const readers: string[] = [];
+  const walk = (folder: string) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name).replaceAll("\\", "/");
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(css|tsx?)$/.test(entry.name) && read(full).includes("--state-correct"))
+        readers.push(full);
+    }
+  };
+  walk("src");
+  // Add a file here only when it shows a right answer.
+  assert.deepEqual(readers.sort(), [
+    "src/components/ui/AnswerRow.module.css",
+    "src/components/ui/Badge.module.css",
+    "src/styles/tokens.css",
+  ]);
 });
 
 test("tokens and materials are imported once, from the root layout", () => {

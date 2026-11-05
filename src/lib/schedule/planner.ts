@@ -39,6 +39,8 @@ export type Activity = {
   vocabularyDraft?: import("@/lib/schedule/vocabulary-draft").VocabularyDraft;
   /** Teaching contract; absent on activities planned before brief-v1. */
   brief?: import("./engine").ActivityBrief;
+  /** What answers this activity's format accepts (chunk 5.8); absent on older plans. */
+  formatContract?: import("./format-contract").FormatContract;
   checked?: boolean;
   checkedAt?: string;
   appLink?: string | null;
@@ -50,9 +52,9 @@ function legacyActivitySteps(skill: string, guidance: string, minutes: number) {
   const bySkill: Record<string, string[]> = {
     listening: [
       `Choisissez un extrait de ${Math.max(2, Math.floor(minutes / 5))} à ${Math.max(3, Math.floor(minutes / 3))} minutes lié à : « ${focus} »`,
-      "Écoutez une première fois sans pause et résumez l’idée principale en une phrase.",
-      "Réécoutez en notant trois informations et deux expressions utiles.",
-      "Comparez votre compréhension et gardez une expression à réutiliser.",
+      "Écoutez une première fois sans pause pour saisir l’idée principale.",
+      "Réécoutez en repérant trois informations et deux expressions utiles.",
+      "Vérifiez votre compréhension et gardez une expression à réutiliser.",
     ],
     vocabulary: [
       `Relevez cinq à huit mots ou expressions utiles à partir de : « ${focus} »`,
@@ -88,7 +90,7 @@ function legacyActivitySteps(skill: string, guidance: string, minutes: number) {
       `Choisissez un contenu francophone en lien avec : « ${focus} »`,
       "Profitez du contenu sans l’interrompre pour suivre le sujet.",
       "Revenez sur un passage et repérez une expression ou une référence culturelle.",
-      "Racontez en trois phrases ce que vous avez découvert.",
+      "Retenez une chose que vous avez découverte.",
     ],
   };
   return (

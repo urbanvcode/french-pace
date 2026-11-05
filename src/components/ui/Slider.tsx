@@ -1,0 +1,65 @@
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
+import s from "./Slider.module.css";
+
+/** The shared range control; the frost setting is its first user. */
+export default function Slider({
+  label,
+  value,
+  onChange,
+  onCommit,
+  min = 0,
+  max = 1,
+  step = 0.01,
+  startLabel,
+  endLabel,
+  valueLabel,
+  disabled,
+  className = "",
+}: {
+  label: string;
+  value: number;
+  onChange: (next: number) => void;
+  /** After the pointer lifts or a key is released: the place to save. */
+  onCommit?: (next: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  startLabel?: ReactNode;
+  endLabel?: ReactNode;
+  /** Read aloud and shown beside the label, for example "60 %". */
+  valueLabel?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const filled = ((value - min) / (max - min)) * 100;
+  return (
+    <label className={`${s.slider} ${className}`}>
+      <span className={s.head}>
+        <span className={s.label}>{label}</span>
+        {valueLabel && <span className={s.value}>{valueLabel}</span>}
+      </span>
+      <input
+        type="range"
+        className={s.input}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        aria-valuetext={valueLabel}
+        style={{ "--slider-filled": `${filled}%` } as CSSProperties}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+        onPointerUp={(event) => onCommit?.(Number(event.currentTarget.value))}
+        onKeyUp={(event) => onCommit?.(Number(event.currentTarget.value))}
+      />
+      {(startLabel || endLabel) && (
+        <span className={s.ends}>
+          <span>{startLabel}</span>
+          <span>{endLabel}</span>
+        </span>
+      )}
+    </label>
+  );
+}

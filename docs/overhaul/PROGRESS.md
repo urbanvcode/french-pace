@@ -32,11 +32,13 @@
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
 | 5 | 5.5 Call gateway | Done | Claude Opus; merged after the test fixes |
+| 5 | 5.7 Question-level repair | Done on branch, awaiting merge | Commit titled `5.7:`; fake providers only, plus the deadline pause while waiting for a turn; see the 5.7 section |
 | 9 | 9.1a Design system foundation | Done | Claude Opus; no screen changes |
 | 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
 | 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
 | 9 | 9.1a Design system foundation | Done | Commit titled `9.1a:`; no screen moved onto it; colours, icons and labels are placeholders until the 9.1b samples; see the 9.1a section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
+| 9 | 9.1b Components, frost, liquid glass and direction samples | Done | Claude Opus; commit titled `9.1b:`; user approved two review rounds; see the 9.1b section |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -952,3 +954,195 @@ Branch `claude/overhaul-browser-tests`, from `c2aa7114`. Tests only; no app code
 **Left unchanged, look like real bugs (screenshots in `E:\Generation\fp-work\browser-tests-shots\`):** `conversation-workspace:11` (footer signature intercepts the click, both themes); `on-demand-layout:7` at 390 px (Écoute step body is 715 px tall in a 689 px area); `writing-suggestions:14` (hovering an option adds an explanation row, the popup grows 51 px upward and the option moves from under an instant click).
 
 **Full suite, retries off:** run 1: 327 passed / 8 failed / 24 skipped (17.0 min); run 2: 328 / 7 / 24 (14.8 min). Three known failures in both runs. Run 1 also failed `lesson-wizard:103` (before the hydration fix), `schedule-overhaul:233`, `scheduled-activities:1641`, `spotlight:536`; run 2 failed `grammar-entry:50`, `scheduled-activities:614`. All of those pass alone and appear in one run only, so intermittent; cause unknown. `scheduled-activities:32` and `:747` passed in both runs. `npm test`: 1194 pass, 0 fail, 3 expected-failure todos. Typecheck: no errors.
+
+## Usage and errors report: Chunk 6.0 (2026-11-05)
+
+**In plain language.** `npm run report:usage -- --before <study dev.db>` prints and saves a per-feature report of AI use and errors. It imports the study app's saved requests, read only, as the "before", and reads this version's gateway call log for the "now". The "now" is empty until real runs happen. Version `1.7.12+17`. No screen was added.
+
+**What it shows, per feature:** requests, failed and error rate, error types, stopped, retried (and the earlier attempts kept by 5.6), no-known-end, wait and time (median and 90th percentile), hours, and a week-by-week count. It also lists "heavy use and many errors" features (at least 20 requests and 10% failing), calls by feature (seconds, failure kinds, replays, waits), the 798 unnamed calls by kind, the reviewer loop, and a check table against the audit. Output is `data/eval-reports/usage-report-<date>[-label].md` and `.json` (aggregates only; `data/` is not committed). The reproduced "before" is committed as `docs/overhaul/USAGE-BEFORE.md`.
+
+**Both row shapes.** Old rows: the error was deleted on retry and `deleted` hid how a row ended, so the end comes from what the row saved, and rows with no trace count as "no known end" (29). New rows: `attempts` gives retries and `clearedFrom` gives the status before clearing. Telemetry lines without a feature or profile are accepted.
+
+**Decisions.**
+- A command, not a screen. Longer history: telemetry is capped at 5 MB per file with one rotated copy, so each run's aggregates are saved as a dated report. That is where history lives.
+- Profile: telemetry already carries `profile` (always `default`). The jobs' `owner` field cannot be reused: it holds a parent job's ID, not a profile. `--profile <id>` filters; `--export-profile <file>` and `--delete-profile` act on the call log. Queue rows have no profile and count as default.
+- The study database keeps growing (1,876 rows now). `--until 2026-11-05T09:56:28.440Z` reproduces the audit's 1,822.
+- Percentiles use linear interpolation.
+
+**Comparison with audit sections 4 and 5, on the 1,822-row snapshot.** All of section 4's tables match exactly: every request and error count by feature, all 7 error types in all columns, reviewer rows and rejections, repair rounds (93, 72 reviewer-started), editorial rejection split 21/28/46, the 798 kinds, and the 185 Studio calls and 20,415 seconds. Differences:
+- **First looks 100 (84 rejected) and after repair 53 (41):** not reproduced. Editorial reviews say in their prompt which look they are (72 first, 58 rejected; 47 repaired, 37 rejected). Listening reviews don't, and I couldn't recover the audit's split, which would need 28 first and 6 repaired. So listening is not split.
+- **Hours:** total 21.4 matches. Studio and Lab 7.89 against 7.88, background 4.46 against 4.28, everything else 1.02 against 1.21. The row groups match, so the audit likely timed a few rows differently. Not resolved.
+- **Learner activities:** P90 on success 306s against 310s. The rest matches: P50 93 and 157, longest failure 522, about 6 calls per request. The longest failure is 522 only if rows with no end time are left out, as the audit said.
+- **Steps:** draft 97 calls and 4,643s and review 295 calls match. Repair shows 259 calls and 7,325s against 254 and 7,213. Replies that don't parse are guessed.
+- **Queue wait:** 1,317 rows against 1,303. Total 2,280s matches.
+
+**Tests.** `tests/usage-report.test.ts` (10 tests): error sorting, kinds, both row shapes, verdicts, saved-reply timing, percentiles and weeks, telemetry profile filter, export and delete, and a temporary database proving the read leaves it unchanged and that no learner text reaches the report. `npm test` twice: 1,233 passed, 0 failed, 3 todos both times (`tests/generation-runner.test.ts:160` passed). Typecheck 0 errors. `check:design` 0 violations. `next build` with `FRENCHPREP_BLOCK_AI=1` exited 0.
+
+**Not verified.** The "now" side has only been run against an empty log, so telemetry aggregation is tested on synthetic lines only. Whether a background run finally worked can't be recovered. No browser or app run was needed. The study app was only read.
+## Mission contract: Chunk 5.8 (2026-11-05, branch `claude/overhaul-5-8-mission`, version 1.7.12+17)
+
+**Cause, found in the code and in saved plans.** Two places gave a click-only activity the day's written task. (1) The AI planning batch (`generation.ts`) was handed `brief.mission` with its `task` (« Écrivez à l’agence… ») for every slot and was only told to write « one observable deliverable », so it wrote « Note de synthèse… », « Résumé… », « Rédigez cinq phrases » for listening, reading, grammar and vocabulary. (2) `briefFormatRules` (`thread-context.ts`) and the listening review (`MISSION : JSON.stringify(activity)`) showed the same `mission.task` to the generator and the reviewer of a listening quiz, so missionFit failed on work the format cannot accept. In the saved copy of the database, 254 of 313 AI-planned click activities (81%) with a deliverable and steps ask for something written (detector below).
+
+**What changed.** New `src/lib/schedule/format-contract.ts`: a contract per skill (`click` for listening, reading, grammar, vocabulary; `written` for writing; `workshop` for speaking: no recording, no AI scoring), stamped on every activity in `planSession` as `formatContract`. For click activities the stored mission's `task` becomes a click version (« Comprendre le document et répondre aux questions… »); the written task stays on the writing and speaking steps. `missionForPrompt` applies the same to older saved plans in every prompt that shows a mission (planning batch, brief rules, listening review). The batch prompt carries each slot's contract and a rule. `applyBatch` enforces it once, with no extra AI call: a title, guidance, steps or deliverable that asks a click activity for writing is replaced by the engine's own slot text or a per-skill default (`enforceContract`); the repaired fields are recorded in `formatContract.repaired`. `auditProgramme` refuses a planned click activity that has a contract and a written demand; plans without a contract (saved earlier) are not audited. The listening review prompt now says answers are clicked, so the absence of writing is not a missionFit defect. Two engine texts said « notez » (review step, simulation debrief) and were reworded.
+
+**Not touched (5.7's area).** `activityRepairPrompt` in `activity-generation.ts` still prints `JSON.stringify(activity)` as MISSION; saved plans cleaned by `missionForPrompt` are not passed through it, and new plans are clean at the source. When 5.7 is merged, wrap that call with `missionForPrompt` for old plans. Legacy fallback steps in `planner.ts` (`legacyActivitySteps`, listening « résumez… » etc.) are unchanged.
+
+**Tests.** `tests/mission-contract.test.ts` (7 tests) with `tests/fixtures/mission-contract.json` (16 saved AI-written click assignments and 6 that already fit, taken from the database copy; plan text only, no personal data): the planner's 95-day plan has no click activity with a written deliverable or step and no leaked written task; a saved batch with written deliverables applied through `applyBatch` leaves none and records the repairs; the audit refuses a broken planned activity and ignores older plans; the detector accepts click wording (« Choisir le résumé fidèle »); prompts give click slots no written task.
+
+**Live measure for the manager.** Prepare a plan of at least 34 listening days with the real provider (the audit's sample was 34 listening quality checks), then count rejections whose issue starts with `Contrôle qualité de l’écoute (missionFit` in the generation telemetry/attempt errors, as in AUDIT section 4. Target: from 25 of 34 to under 5 of 34. Also count `formatContract.repaired` on the planned activities: it shows how often the AI still wrote written work for a click slot.
+## Typing suggestion accuracy: Chunk W.1 (2026-11-05)
+
+Plain-language summary: the typing popup now follows the sentence's grammar instead of matching letters. Nothing uses AI; it is local rules and the local dictionary, as before. The popup's look and animation are untouched (that is W.2).
+
+**The user's example.** After « Salut Morris, Tu m'as demande » the popup showed « demandé », « demandée » and « demander au pharmacien » (the last one from the learner's saved phrase). Now it shows only « demandé ». Causes: (1) a saved or built-in phrase that starts at the typed word only lost 20 points when its first word did not fit, and kept a high base score; (2) the participle check after avoir ignored gender and number, so « demandée » was as good as « demandé ». « demandée » does not belong there: after avoir the participle agrees only with a direct object that comes before it, and « demander » takes « à quelqu'un », so « m' » never makes it agree. After être, with « je » or « tu », both genders are offered (the writer's gender is unknown), masculine first.
+
+**Measured first.** `tests/fixtures/writing-suggestion-accuracy.ts` holds 236 invented learner beginnings (TEF/TCF topics: emails, opinions, narratives, formal letters, with typos and missing accents). 200 were used while tuning (the first 163, then 37 written afterwards to find rules that only fitted the first set) and 36 were held back and never inspected; only their totals were read. Expected answers come from French grammar: `ok` (best answers), `also`, `bad` (clearly wrong), `strict`, `none` (nothing should be offered), plus saved vocabulary per case. `tests/fixtures/writing-suggestion-scoring.ts` scores them through the real pipeline; `scripts/dev/score-suggestions.mts [--fails|--held]` prints the table. Four error kinds, all weighted equally: 1 irrelevant expression, 2 wrong grammar form, 3 misread typing, 4 missed word.
+
+**Before and after** (same fixtures; before = the code at `d43168f6` with only the route's logic moved into a function; "first" = the right answer in first place, "top 5", "wrong" = cases that showed at least one clearly wrong suggestion, "nothing" = cases with no right answer shown):
+
+| Tuning (200) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 105 → 181 | 124 → 196 | 62 → 6 | 65 → 4 |
+| 1 irrelevant (37) | 16 → 33 | 20 → 37 | 23 → 3 | 10 → 0 |
+| 2 grammar (53) | 25 → 51 | 29 → 53 | 22 → 0 | 24 → 0 |
+| 3 typing (54) | 36 → 51 | 38 → 53 | 16 → 2 | 12 → 1 |
+| 4 missed (56) | 28 → 46 | 37 → 53 | 1 → 1 | 19 → 3 |
+
+| Held back (36) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 17 → 23 | 20 → 27 | 8 → 2 | 14 → 9 |
+| 1 irrelevant (9) | 6 → 7 | 7 → 9 | 4 → 1 | 1 → 0 |
+| 2 grammar (9) | 6 → 7 | 6 → 7 | 3 → 1 | 3 → 2 |
+| 3 typing (9) | 4 → 6 | 4 → 6 | 1 → 0 | 4 → 3 |
+| 4 missed (9) | 1 → 3 | 3 → 5 | 0 → 0 | 6 → 4 |
+
+The held-back gain is real but much smaller than the tuning gain (64 % first place against 90 %): the rules generalise only in part, and I read it as the honest figure. The held-back score was 23 of 36 after the first big pass, after the second round and at the end; I did not look at which sentences failed. One caveat: I wrote the common-word list (below) after writing the held-back sentences, from general vocabulary, not from them; it does contain words such as « retard » or « responsable » that appear there, so it may flatter that set slightly.
+
+**Causes found and fixed** (all in local rules):
+1. **Phrases matched letters only.** A phrase starting at the typed word now needs a real stub (3 letters or a whole earlier word), an opening word that fits the grammar (score at least 20 in a constrained context), and, if the typed word is a finished function word, a clause start. `src/lib/writing/suggestions.ts`.
+2. **Agreement was never checked after an auxiliary.** New `src/lib/writing/suggestion-grammar.ts`: subject (pronoun, determiner + noun, a few first names, coordination, relative « que »), auxiliary or copula, object pronoun before an avoir participle, indirect-object verbs, noun-then-adjective agreement, quantifiers (« beaucoup de »), pronouns after a preposition as objects.
+3. **Context read from 6 words and a few surface patterns.** The pipeline now reads the whole sentence (up to 14 words); infinitive governors are found by lemma (any form of vouloir, pouvoir, aimer, aller, venir…), « de » and « à » by verb lemma. The old regex missed « voudrais ». Subjunctive triggers and time words (hier, demain, si + imparfait) were extended.
+4. **Wrong person or number was only ranked low.** Verb forms for another person or number, and nouns of the wrong gender or number, are now dropped when the sentence fixes them.
+5. **Rare dictionary forms.** LEFFF has no frequency data and lists forms such as « mangeotté ». `src/lib/writing/suggestion-lexicon.ts` adds about 1,500 common headwords; when a common word fits, rare ones are dropped. Passé simple and bare imperatives lose points after a subject.
+6. **Candidate pool and typo recovery.** The pool was the first 800 words by a short list, so « gentillesse » and « malheureusement » were never reached. Now the whole dictionary is scanned for words one slip away when no common word starts with the typed letters. Numbers, determiners, pronouns and conjunctions were missing from the pool entirely (« trois », « plusieurs »); « oe » finds « œ ».
+7. **Lost accents.** « calme » and « calmé » were merged as one suggestion; the key is now accent-sensitive.
+8. **Finished words.** A finished, fitting word is left alone (« j'ai pris », « il », « de »).
+9. **Grouping hid forms of one word.** The family key was the first lemma, so only one form of a verb was shown and a noun could hide an adjective; it now follows the reading that fits and keeps agreeing forms apart.
+10. A collocation for « être d'accord » (« d'acc… » → « accord ») and a small bonus for a multi-word phrase that began earlier in the sentence were added.
+
+**Timing** (the suggestion pipeline behind the route, 227 sentences × 3 rounds = 681 warm calls, no saved vocabulary, this machine): before median 2.7 ms, p90 7.2, p95 8.7, p99 21.9; after median 2.2, p90 5.0, p95 6.3, p99 14.2. The first call after server start loads the dictionary index: about 0.9 s before and after. The route adds the saved-vocabulary read (cached 5 s) and JSON, which I did not measure through HTTP. A first version with a 2,500-word pool made the slowest 5 % twice as slow; the pool is now capped at 900 or 1,800, with rare forms limited.
+
+**Test-expectation changes (none weakened).** `tests/writing-suggestions.test.ts` and `tests/writing-continuations.test.ts` are unchanged and pass. No existing assertion was edited. The first full run failed four tests in `writing-continuations.test.ts` (« Nous pouvons transmett… »): those callers give no dictionary analysis of the earlier words, and my lemma-based modal detection needed one. A surface-form list of the same verbs now backs it up. `tests/writing-suggestion-accuracy.test.ts` is new: it checks the set's size and coverage, the user's example, agreement rules, finished words, object pronouns, typos, floors for every kind on both sets (first place at least 85 % overall and 75 % per kind on the tuning set; 55 % on the held-back set), and speed. The floors sit a little under the measured scores.
+
+**Still wrong or missing** (from the tuning set; the held-back failures were not inspected):
+- A noun that is also a verb form (« salutations distingué » shows « distinguent » first, « distinguées » second).
+- Real ambiguity between words that fit: « fati… » shows « fatigue » beside « fatigué »; « avan… » shows « avants » before « avantages »; « devnir » gives « devoir » before « devenir ».
+- A noun reading of a participle (« votre dem… » still lists « demandé » second, as LEFFF lists « demandé » as a noun).
+- Rare but correct words left out because the common list has none of them (« ingénierie », « réactivité »).
+- A typo in an earlier word is never corrected: only the word being typed is completed.
+- No choice by meaning: « Malheureus… » lists « malheureuse » before « malheureusement ».
+- Real learner sentences are longer and messier than these beginnings; the sets are invented.
+
+**The browser test at `tests/browser/writing-suggestions.spec.ts:14`** (left unchanged). I could not run it (no preview server). The pipeline returns both options it waits for, before and after this chunk: « son organisation pourrait être améliorée » after « Le festival était intéressant, mais », and « pourrions » after « si nous avions le temps, nous pour ». The popup's option names are `aria-label={item.text}`, so exact-name matching works, and the « Constructions » header is always drawn for the first item. The likely cause is timing: this is the first test to call the route, which loads the dictionary (about 0.9 s here) and, in a cold e2e build, compiles the route; its first `toBeVisible()` uses the 5 s default, while the next test gives the same first call 15 s. Unverified.
+
+**Files.** New: `suggestion-grammar.ts`, `suggestion-lexicon.ts`, `typo-match.ts`, `src/lib/server/writing-suggestion-pipeline.ts` (the route's logic, so tests and scripts can run it without HTTP), the fixtures and test above, `scripts/dev/` (score, timing and probe scripts). Changed: the route (now thin), `suggestions.ts`, `suggestion-context.ts`, `suggestion-selection.ts`, `suggestion-phrases.ts`, `french-morphology.ts`. Version 1.7.12+15.
+
+**Results on the final code (W.1).** `npm test` three separate times: each 1,207 tests, 1,204 passed, 0 failed, 3 known TODOs (`tests/generation-runner.test.ts:160` did not fail in these runs). `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: `npm run build` stopped at `prisma generate` (EPERM renaming the query-engine DLL, which another running session holds open in the shared `node_modules`), so I ran `next build` directly, with the already generated client: compiled and generated all pages, exit 0. Not verified: the browser suite (no preview server; `tests/browser/writing-suggestions.spec.ts` was not run), the popup on screen, the route through HTTP, and real learner typing.
+## Question-level repair: Chunk 5.7 (2026-11-05)
+
+**In plain language.** When one question is bad, the engine now replaces that question alone instead of asking for the whole set again. The other questions can't change, even if the model rewrites them in its reply. If a question is still bad after the usual two repairs, it is removed as long as the set stays at its minimum; otherwise the part fails. Only what changed is checked again. Separately, the 20-minute job deadline no longer runs while a job only waits for its turn at an AI call. Nothing in the app uses any of this yet: the questions recipe stays off the allowlist. Version `1.7.12+17`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**How repair works** (`engine/items.ts`, `engine/run.ts`, `recipes/questions.ts`)
+- A part opts in with `items` (read, write, minimum, fit). `questionsPart` is the only one so far.
+- A repair is item-level when every defect's `path` is an item's id and the ids are unique. Anything else goes through the old whole-set repair with its old prompt: a wrong count, a malformed reply, a duplicate id or a defect with no question id.
+- The part returns only the new items, and the engine merges them in place by id. A reply under a new id fills an open target. A reply using the id of a kept question is ignored. A target the reply left out stays as it was, with its defects.
+- An unusable reply to an item repair (bad JSON, cut off) keeps the good questions, and the next try is item-level too. Item repairs never split.
+- The budget is unchanged: low, then high. A soft repair never removes anything.
+
+**Dropping.** Past the budget, critical defects that all name items remove those items if the count stays at or above the minimum (`min` from the job, else the spec). This happens after a part's own checks and after audit rounds. The removal has its own saved row (`questions~r2~drop`), so a Retry replays it at no cost. The result lists it as a soft defect, `item_dropped`, quoting the original fault. Parts built from the list rerun, and then the audits read everything again; with none, the audits aren't rerun for a removal.
+
+**Re-checking only what changed.** Code checks run on the new items alone. A quick `fit` check (`checkChangedQuestionsFit`) then compares them with the set: a repeated stem, or one question's stem containing another's answer of 12 or more characters. It reports only on changed questions. An audit rerun gets `changed` (`{ questions: ["q2"] }`) and keeps its earlier findings on other items. If nothing changed, the audit isn't rerun. If a rerun part was remade whole, the audit reads everything, as before. **5.9 must read `changed` to get the saving**: an audit that ignores it still works, but rereads the whole set and pays for it.
+
+**Prompt sizes, measured** (old = the current whole-set repair prompt on the same set; fixture questions, shorter than real ones, which favours the old prompt):
+
+| Case | Old | New | Share |
+|---|---:|---:|---:|
+| Reading eval document, 7 questions, 1 bad | 12,538 | 4,059 | 32% |
+| Listening eval document, 8 questions, 1 bad | 13,349 | 4,437 | 33% |
+| 10,000-character reading document, 7 questions, 1 bad | 20,547 | 12,692 | **62%** |
+
+Both prompts carry the whole document, because a replacement must quote it. **So on long documents the new prompt is not under half. This is an accepted exception to the under-half target (manager's decision, 2026-11-05): the whole document stays.** Several bad questions also narrow the gap. The new prompt uses a short quality paragraph instead of the full guidance, and leaves out the mission. Whether replacements are as good as first-try questions hasn't been tried on a real model. First-try and whole-set prompts are unchanged, pinned by hashes taken before this chunk.
+
+**Deadline** (`runner/budget.ts`, `gateway.ts`, `worker.ts`). The gateway reports each call's phase through a new optional `onPhase` control; all waiting stays inside it, and the old path doesn't pass it. The budget stops only while at least one of the job's calls is in line and none holds a turn, so time in a real call always counts. The soft-repair reserve moves with it. The moved deadline is saved with the lease renewal, so a takeover keeps the credit, less up to one heartbeat. The 5.2a cap of two calls per position is untouched: receipts are still reserved after the turn, and a test checks one attempt after a long wait.
+
+**Waiting cap (added after the merge, manager's decision):** total time only waiting for a turn is capped at 30 minutes (`MAX_TURN_WAIT_MS`), across all of a job's runs. Past it the job fails with `turn_wait_limit` and a French message saying the service stayed busy and the work can be retried. Finished parts stay saved, and Retry starts the count again. Stop, pause and takeover still work during the wait.
+
+**Tests.** `tests/question-level-repair.test.ts` (17) and `tests/generation-turn-deadline.test.ts` (6), fake providers only. No existing test changed. Breaking the code on purpose made them fail: budget never stops (5 failed), budget stops during a call (1), deadline not saved (2), merge not limited to targets (1), kept ids accepted (1), no drop in `settle` (3), audit always full (1). Those runs came before two later test edits and weren't repeated. One of the 5 was the "another call holds a turn" test, which that break shouldn't affect. I read that as its two parts racing for the slot (not proven) and made the second part join the line only after the first holds it; the deadline file then passed 6 of 6 on 5 runs alone. The other edit added the audit-round drop test.
+
+**Results on the final code.** `npm test` three times, each 1,249 tests: 1,246 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed in all three and was not changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Any real model: whether Codex follows the short prompt, keeps ids or writes good replacements (the manager's live checks). A real long wait for a turn, or a real slot shared with grammar. The fit check's answer-leak rule on real questions, where it could wrongly reject one. Dropping's effect on real sets: nothing yet measures whether a set that lost questions still covers the mission. Browser: nothing visual changed.
+
+**Project manager's merges (2026-11-05, evening):** merged, testing after each: 5.6 (`11e6256b`), browser tests (`c902102e`), 6.0 (`c7ed4cca`), 5.8 (`5af743fe`), W.1 (`9bfcf920`), 5.7 (`38bb29fa`). Latest: 3 unit runs, each 1,276 tests, 1,273 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `check:design` 0 violations. The last build passed before the 5.7 merge and hasn't been rerun since. Version `1.7.12+20`. Full browser suite after browser tests merged: 327 passed, 6 failed, 2 flaky, 30 skipped; 2 of the 6 are outdated by 9.5 and sent to small fixes. It hasn't been rerun since 6.0, 5.8, W.1 and 5.7. Not verified: real AI quality of 5.7's repairs, or the live missionFit measure. Removed temporary folders for merged work under `E:\Generation\fp-work`, as the user agreed; branches stay until pushed. 32 of 97 chunks merged.
+
+## 5.7 and 5.8 follow-ups (2026-11-05, manager's decisions)
+
+- **Waiting cap:** see the 5.7 section. `waitedMs` is saved in `telemetryJson` with the lease renewal, so a restart keeps the total, less up to one heartbeat. Only stopped-clock time counts: a call waiting while another of its job's calls holds a turn doesn't, because the deadline is running then.
+- **Background jobs:** the cap applies to them too, so preparation that a busy learner keeps behind for 30 minutes fails and can be retried.
+- **Repair prompt on old plans:** `generateActivityJson` passes `missionForPrompt(activity)`, so an old plan's written task doesn't reach a repair. The call site is wrapped, as decided; direct callers of `activityRepairPrompt` (tests only) are unaffected.
+- **Old listening steps:** `legacyActivitySteps` no longer asks for a summary or notes in listening. Old `immersion` rows read back as listening but used their own steps, including "Racontez en trois phrases", so those changed too. Version `1.7.12+21`, one changelog bullet.
+- **Left as is, outside what was asked:** the same function still asks for writing on old reading ("Résumez le texte…"), vocabulary and grammar plans, and an old plan's `deliverable` and `steps` still reach the repair prompt inside the mission JSON. `missionForPrompt` only replaces the task.
+- **Checks on the follow-up code:** `npm test` twice, each 1,281 tests: 1,278 passed, 0 failed, 3 known TODOs. Typecheck 0 errors, `check:design` 0 violations. The build was not rerun. 4 deliberate breaks each failed the matching test. One first draft of the limit test had a timing fault (a waiter leaves the line up to 100 ms after the job fails), now fixed by waiting for it.
+## Components and direction: Chunk 9.1b (2026-11-05)
+
+In plain words: the shared parts of the new design now exist, the user chose the competence colours and the landing direction from samples, and real screens only start moving onto it in 9.1c. Version `1.7.12+21`.
+
+**The user's decisions.**
+- **Competences:** set A · Atelier, now the real values in `skill-appearance.ts`, `tokens.css` and the icon map.
+- **Green:** soft green stays as the one exception, for right answers only. A test lists every file allowed to read `--state-correct`.
+- **Landing:** A · Aujourd'hui, in Inter: one large panel in the competence's colour. Directions B (progress) and C (editorial) were removed; their screenshots are in `E:\Generation\fp-work\9.1b-shots\round2\`.
+- **Font:** Inter only on new screens, no serif. A test enforces it.
+- **Glass:** bending never sits over reading text, only over page edges, images and colour, and no large bending panels on real screens. A piece that can float over text passes `overReading`. Bending strength 26 px, frost default 0.6, clearest fill 20% light and 30% dark.
+- **No hardcoded visuals** (standing rule): use tokens, materials, shared components, `icons.ts`, `skill-appearance` and motion rules, or add the missing piece to the shared system.
+- **No text-only buttons:** `ControlButton` with `size="comfortable"` requires `icon`; leaving it out fails the typecheck. Filter pills and tabs stay text-first. 13 px labels on rebuilt screens; kept screens are decided in 9.1c.
+- **Lottie:** the user is designing new animations in a separate chat. Stock files stay until those land. Three unused drafts are in `E:\Generation\fp-work\9.1b-shots\lottie-drafts\`.
+
+**What exists now.**
+- **`src/components/ui/`:** `Toggle`, `Chip`, `Tabs`, `Slider`, `Surface`/`Card`, `Badge`, `SkillMark`, `AnswerRow`, `LiquidGlass`, `Dialog`/`Confirmation`, `Popover`/`MenuItem`, `Tooltip`, `Spinner`, `LoadingRow`, `Skeleton`, `GeneratingState`, and `animations.ts`, the one map of Lottie paths and reduced-motion stills.
+- **`src/styles/motion.css`:** one set of enter, exit, emphasis, step and reveal patterns on tokens, with a reduced-motion version.
+- **`tokens.css` additions:** dark competence tones, `--on-skill`, `--on-image`, a type scale, `--r-xl`, motion and shadow tokens.
+- **`/design/`:** `kit`, `motion`, `glass`, `glass/compare`, `frost`, `competences`, `question`, `results`, `landing`.
+- **`check:design`** now holds the new samples to its rules; only `/design/word-card` stays exempt. Old competence hex values stay counted until their copies are gone.
+
+**Live on existing screens now.** The competence colours; the 300 ms tooltip delay and one tooltip look; `--on-skill` on solid competence fills; the Lottie framing is unchanged.
+
+**The frost slider has no visible effect on real screens yet.** It saves, sets `--frost` on `<html>` and drives its Réglages preview and the `/design` samples, but no real screen uses the new materials until 9.1c.
+
+**For 9.1c.**
+- **Must fix: `.lesson-library-card` in dark mode** has `background: #fff` with pale text, contrast 1.1. It's an existing bug, not from this chunk.
+- Remove the 62 hand-copied old competence colours in 9 files (Planifier bars and `.skill-*` in `globals.css`, listening player, speaking home, speaking workshop, audio lab, series creator and others). Until then those screens show old colours.
+- Replace "Oral" and "Écrit" in `PlannerPrimitives` and `SmartTutor`. The Planifier bars pick their colour from that label's text, so change both together.
+- Add spacing and icon-size scales, which the user wants here, so kept screens move at once.
+- Move `useConfirmDialog` onto `Confirmation`.
+- Hide or remove `/design/*` from production builds before the switch.
+- Decide 11 px or 13 px labels on kept screens; about 11 of 202 `ControlButton` uses are plainly text-only and need an icon when they move.
+- Replace the 60 hand-made `app-tooltip-trigger` buttons with the shared tooltip.
+- Move `ContinueIcon` and the other new icons into the owned list in `icons.ts` once screens stop importing them directly.
+- Check `ScheduledActivities.tsx:823`, which re-skins `--green` with a competence colour that's now pale in dark mode. No seeded activity showed it.
+- Legacy dark rules in `globals.css` paint every button, input and heading inside a page, so new components carry `!important` overrides. Remove those as the rules go.
+- When new Lottie files land, change `animations.ts` and remove the stock-only framing it lists.
+
+**Measured.**
+- **Text on glass, worst pixel behind the text:** main text 5.6 or more, secondary 4.6 or more, pill labels 5.2 or more.
+- **Icons on bending glass:** 3.0 at the default frost. At the clearest setting they fall to 1.6 over a block of the opposite tone, without counting their halo; the user accepted this.
+- **Competence colours:** text on card 5.5 light and 5.8 dark, on its tint 4.54 and 4.55; closest two colours under red-green colour blindness 11.8 and 9.1. The old values were 3.5, 3.0 and 1.1.
+- **Frames:** on an RTX 5090 nothing above 29 ms. With software rendering, only the dialog drops frames (17 over 17 ms, worst 50 ms). Frame times come from the page's own loop, so they can miss compositor slowness.
+
+**Traps for later chunks.**
+- The CSS minifier writes `150ms` as `.15s` in custom properties. Read durations with `motionMs` in `src/lib/motion.ts`.
+- `skillColors` now holds `var()` strings. For a canvas or anything needing hex, use `skillTones`. Setting `--skill-x` to `skillColors.x` on an element is a self-reference and empties the colour.
+- New CSS module class names must not contain `-card`, `-item` and similar: blanket dark rules match them.
+
+**Not verified.** Safari and Firefox (not installed; the fallback is forced inside Chrome); restoring a real backup that holds a frost value; phone widths; weak hardware; set A on screens with no seeded data, such as scheduled activities and quiz results.
+
+**Evidence.** `E:\Generation\fp-work\9.1b-shots\` (round 1) and `round2\`, with `metrics.json`. Capture again with `FRENCHPREP_DESIGN_REVIEW_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-review.spec.ts`.

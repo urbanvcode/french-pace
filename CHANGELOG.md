@@ -2,11 +2,33 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.12+17 — 2026-11-05 · Development
+## 1.7.12+23 — 2026-11-05 · Development
 
 - Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).
 - The generations queue now reopens by itself after a reload only while work is running or has failed; when nothing is running it stays closed.
 - Gave the news broadcast's play button its own label « Relancer la lecture » once the journal has ended, so it is no longer confused with « Revoir le journal » on the end screen.
+- Raised the number of Codex AI calls that run at once from 4 to 6 (Gemini CLI stays at 2). The automatic backoff on stalls and limit errors is unchanged.
+
+## 1.7.12+22 — 2026-11-05 · Development
+
+- Old listening activities no longer tell you to summarise or take notes in their steps; they now ask you to listen, spot details and check your understanding.
+
+- Changed the competence colours across the app to one approved set, with a lighter tone of each colour in dark mode so labels and icons stay readable. A few screens with hand-copied colours keep the old ones until they move to the new design system.
+- Tooltips on buttons now wait 300 ms when you hover, and appear at once with the keyboard, so passing the pointer over a row no longer flashes labels.
+- Rounded tooltip corners slightly, as part of giving every tooltip one look.
+- Added a « Verre » slider with a live preview in Réglages › Apparence. It saves your choice, though most screens won't show it until they move to the new glass.
+- Kept the « Verre » setting when you change the theme or accent colour, and when you restore a backup.
+- Fixed unreadable white text on solid competence-coloured buttons and marks in dark mode.
+- The generation animation and the voice animation now stop on a still frame when « Réduire les animations » is on in Réglages, not only when the device asks for it.
+## 1.7.12+20 — 2026-11-05 · Development
+
+- Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
+- Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.
+- Listening, reading, grammar and vocabulary steps no longer show the day's written task (such as « Écrivez à l’agence… »); they show a click version of the mission instead, so a mission can't ask a click-only activity for a note or a summary.
+- Written deliverables, steps and guidance that the AI wrote for a click-only activity (note de synthèse, résumé, tableau, récit, « Rédigez cinq phrases »…) are replaced when the plan is prepared by a clear quiz-based result and steps.
+- The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
+- The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
+- Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
 
 ## 1.7.12+15 — 2026-11-05 · Development
 
@@ -30,6 +52,20 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Kept earlier errors when retrying a request in the generations bar, and what a request was before it was cleared.
 - Fixed more saves on Windows (listening audio, news audio and images, voice versions, Audio Lab anchors, saved keys) that could fail while a page was reading the same file.
 - Raised Codex's simultaneous AI calls from 2 to 4, with automatic backoff when a call stalls.
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Typing suggestions no longer offer a saved or built-in phrase just because its letters match: a phrase that starts at the word you are typing must now fit the sentence. After « Tu m'as demand… » only « demandé » appears, not « demander au pharmacien » or « demandée ».
+- After avoir the participle stays masculine singular (« demandé »); it agrees only when an object comes before it (« je les ai vus », « les lettres que j'ai écrites »). After être it agrees with the subject, including named people and noun phrases (« Elle est allée », « Ils sont allés », « Mes sœurs sont allées »), and « je » or « tu » get both genders.
+- A finished word that fits the sentence is left alone: no « prise » after « j'ai pris », no « île » after « il », no « pour commencer » after « désolé pour ».
+- Pronouns after a preposition are read as objects (« pour vous dem… », « de vous déran… »), so the suggestion is an infinitive, not a conjugated form.
+- Infinitives are recognised after many more verbs and phrases (voudrais, pourrais, il vient de, être en train de, content de) and subjunctives after more triggers (heureux que, il est important que, craignent que).
+- Verb tense follows the sentence: demain asks for the present or future, hier and « quand j'étais » for the imparfait, and « si + imparfait » for the conditionnel. Verb forms for the wrong person or number are dropped, not just ranked low.
+- Adjectives agree with the noun before them (« des plats traditionnels », « mes salutations distinguées »), and a noun is expected after « de nombreuses », « beaucoup de » or a determiner.
+- Typos and missing accents recover better: words one slip away are searched across the whole dictionary, and « soeur » or « coeur » are understood as « sœur » and « cœur ».
+- Rare dictionary forms (passé simple, obscure words) no longer fill the list when a common word fits, and 1,500 more everyday words are ranked as common.
+- Numbers, determiners, pronouns and conjunctions can now be completed (« trois », « plusieurs »).
+- « Être d'accord » now completes « accord » after « d'… ».
+- Suggestions are slightly faster: a typical request takes about 2 ms and the slowest few percent under 15 ms.
 
 ## 1.7.12+9 — 2026-11-05 · Development
 
