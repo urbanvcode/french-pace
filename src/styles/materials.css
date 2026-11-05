@@ -92,6 +92,14 @@ html[data-theme="dark"] {
   backdrop-filter: blur(6px) saturate(0.8);
 }
 
+/* The backdrop fades with the dialog. Global on purpose: a CSS module renames keyframes. */
+.material-dialog::backdrop {
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+.material-dialog[data-closing]::backdrop {
+  animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
+}
+
 /* Opt-out for glass that carries no text. */
 .material-frost.material-no-text {
   --material-fill-min: var(--material-clear-fill-min);

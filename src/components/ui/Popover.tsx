@@ -160,7 +160,7 @@ export default function Popover({
             )
               close(false);
           }}
-          className={`material-frost ${s.popover} ${kind === "menu" ? s.menu : ""} ${className}`}
+          className={`material-frost ${closing ? "motion-exit" : "motion-enter"} ${s.popover} ${kind === "menu" ? s.menu : ""} ${className}`}
         >
           {typeof children === "function"
             ? children(() => close())

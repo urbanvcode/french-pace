@@ -1,21 +1,11 @@
 .dock.dock {
-  --ink: #24252b;
-  --muted: #72747f;
-  --paper: #fafafd;
-  --line: rgba(100, 105, 125, 0.13);
   display: block;
   width: min(400px, calc(100vw - 28px));
   padding: 0;
   max-height: calc(100dvh - 120px);
   overflow: auto;
-  border: 1px solid var(--line);
   border-radius: 24px;
   color: var(--ink);
-  background: rgba(250, 250, 253, 0.93);
-  backdrop-filter: blur(28px) saturate(140%);
-  box-shadow:
-    0 16px 60px #181c3026,
-    inset 0 1px 0 #ffffffa6;
   animation: arrive 220ms ease-out;
   scrollbar-width: thin;
 }
@@ -109,12 +99,11 @@
   width: 28px;
   height: 28px;
   flex: 0 0 28px;
-  color: #6976fb;
-  overflow: hidden;
+  color: var(--aura-indigo);
 }
 .animation {
   position: absolute;
-  inset: -42px;
+  inset: 0;
   pointer-events: none;
 }
 .animation svg {
@@ -322,7 +311,6 @@
     width 380ms cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 380ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 250ms;
-  background: rgba(250, 250, 250, 0.94);
 }
 .reveal {
   display: grid;
@@ -344,25 +332,12 @@
   overflow: hidden;
 }
 .sparkles {
-  color: #7a7c80;
-  filter: none;
+  color: var(--ink-muted);
 }
 .sparkles[data-variant="queue"] {
   width: 30px;
   height: 30px;
   flex-basis: 30px;
-}
-.animation {
-  inset: -4px;
-}
-.sparkles[data-variant="queue"] .animation {
-  inset: -14px;
-}
-.sparkles[data-variant="task"] {
-  mask-image: radial-gradient(circle, black 35%, transparent 71%);
-}
-.sparkles[data-variant="task"] .animation {
-  mix-blend-mode: multiply;
 }
 .queue button:focus-visible,
 .queue a:focus-visible,
@@ -433,10 +408,6 @@
   opacity: 1;
   overflow: visible;
 }
-:global(html[data-theme="dark"]) .sparkles[data-variant="task"] .animation {
-  mix-blend-mode: screen;
-  filter: none;
-}
 @media (prefers-reduced-motion: reduce) {
   .dock.dock,
   .reveal,
@@ -473,9 +444,6 @@
   --muted: #afb0bb;
   --paper: #292a32;
   --line: rgba(255, 255, 255, 0.12);
-}
-.sparkles[data-variant="task"] .animation {
-  inset: -28px;
 }
 .errorDetail {
   margin-top: 4px;

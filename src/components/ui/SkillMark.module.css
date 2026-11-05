@@ -3,7 +3,7 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--mark-colour) 14%, var(--surface-card));
+  background: color-mix(in srgb, var(--mark-colour) var(--tint-share), var(--surface-card));
   color: var(--mark-colour);
 }
 .mark svg {

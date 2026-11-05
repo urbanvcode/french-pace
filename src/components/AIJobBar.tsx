@@ -243,7 +243,7 @@ export default function AIJobBar() {
           <div
             ref={panel}
             popover="manual"
-            className={`ai-job-bar ${queueStyles.dock}`}
+            className={`ai-job-bar material-frost ${queueStyles.dock}`}
           >
             <WordQueuePanel
               jobs={items}

@@ -26,6 +26,7 @@ export {
   X as CloseIcon,
   Check as CorrectIcon,
   Check as ConfirmIcon,
+  ShieldQuestion as AskIcon,
   X as WrongIcon,
   X as CancelIcon,
   Play as PlayIcon,
@@ -54,3 +55,6 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
+
+/** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
+export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

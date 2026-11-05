@@ -8,9 +8,9 @@
  */
 export const skillTones = {
   listening: { light: "#0e32a8", dark: "#719dff" },
-  speaking: { light: "#661263", dark: "#c58ebf" },
+  speaking: { light: "#9c2aa5", dark: "#d58fdb" },
   reading: { light: "#157191", dark: "#aaeefc" },
-  writing: { light: "#693607", dark: "#ffc26f" },
+  writing: { light: "#b4491c", dark: "#f2a47e" },
   grammar: { light: "#634ddc", dark: "#c9b5fa" },
   vocabulary: { light: "#bf1c5a", dark: "#fba5b3" },
 } as const;

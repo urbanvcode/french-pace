@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+25 — 2026-11-05 · Development
+
+- Switched the AI-generating, queue and voice animations to the new original set (merging orb, beads, speaking and listening waves), painted from the app's colours and repainted when you change theme or accent. The old stock animations are removed.
+- Below 40 px the generating mark now uses the beads animation instead of the merging orb, which turned into a blob at small sizes.
+- The « Verre » slider now changes the floating audio player and the generations panel: moving it from clear to frosted changes how much they blur the page behind.
+- Floating audio player and generations panel now follow the app's colours in light and dark, without their own hand-set colours.
+- Confirmation questions (delete, start again and similar) now use the shared confirmation with round cancel and confirm buttons.
+- Fixed dialogs, menus and tooltips never playing their opening and closing animation; with « Réduire les animations » on they now fade in 100 ms.
+- Expression orale is now orchid and Expression écrite terracotta, each with a lighter tone in dark mode; competence tints are slightly lighter so text on them stays readable.
+- Fixed the « Mes leçons » cards: in dark mode they were white with pale, unreadable text, and their « Ouvrir » link was barely visible.
+- Added spacing and icon-size scales for the design system.
+- The design sample pages (/design) now answer « page not found » in the production app.
+
 ## 1.7.12+24 — 2026-11-05 · Development
 
 - Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).

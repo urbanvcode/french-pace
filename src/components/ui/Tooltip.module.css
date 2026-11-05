@@ -18,5 +18,4 @@
   line-height: 1.45;
   text-align: center;
   pointer-events: none;
-  animation: motion-fade-in var(--motion-exit) var(--motion-ease-out) both;
 }

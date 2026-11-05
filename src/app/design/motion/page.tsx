@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import GenerationSparkles from "@/components/GenerationSparkles";
 import VoiceOrb from "@/components/VoiceOrb";
+import LottieMark from "@/components/ui/LottieMark";
 import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Dialog, { Confirmation } from "@/components/ui/Dialog";
@@ -426,7 +427,7 @@ function CreatingDialog({
 function AnimationsMoment() {
   return (
     <Surface data-moment="animations">
-      <h2 className={s.sectionTitle}>Animations actuelles, en attendant les nouvelles</h2>
+      <h2 className={s.sectionTitle}>Animations, tailles réelles</h2>
       <div className={s.lottieReal}>
         <span className={s.lottieRealItem}>
           <GenerationSparkles />
@@ -440,6 +441,16 @@ function AnimationsMoment() {
           <VoiceOrb />
           <span className={s.quiet}>Voix, taille réelle</span>
         </span>
+        <span className={s.lottieRealItem}>
+          <VoiceOrb mode="listening" />
+          <span className={s.quiet}>Écoute</span>
+        </span>
+        {(["correct", "results", "ready"] as const).map((name) => (
+          <span key={name} className={s.lottieRealItem}>
+            <LottieMark name={name} className={s.lottieMoment} />
+            <span className={s.quiet}>{name}</span>
+          </span>
+        ))}
       </div>
     </Surface>
   );

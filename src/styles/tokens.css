@@ -64,11 +64,13 @@
    * tone for dark mode. Keep in step with skillTones in src/lib/skill-appearance.ts
    * (tests/design-tokens.test.ts). The vocabulary page overrides --skill-reading inline. */
   --skill-listening: #0e32a8;
-  --skill-speaking: #661263;
+  --skill-speaking: #9c2aa5;
   --skill-reading: #157191;
-  --skill-writing: #693607;
+  --skill-writing: #b4491c;
   --skill-grammar: #634ddc;
   --skill-vocabulary: #bf1c5a;
+  /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
+  --tint-share: 10%;
   /* Text and icons on a solid competence fill. */
   --on-skill: #fff;
 
@@ -118,9 +120,19 @@
     0 2px 3px rgba(32, 32, 44, 0.016), 0 8px 24px rgba(32, 32, 44, 0.02);
 
   /* Icon */
+  /* Spacing: one 4 px step scale for gaps and padding on kept and rebuilt screens. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --icon-xs: 12px;
   --icon-sm: 14px;
   --icon-md: 16px;
   --icon-lg: 20px;
+  --icon-xl: 28px;
   --icon-stroke: 1.7;
 
   /* Motion */
@@ -190,9 +202,9 @@ html[data-theme="dark"] {
   --state-warn-ink: #f7c9a4;
 
   --skill-listening: #719dff;
-  --skill-speaking: #c58ebf;
+  --skill-speaking: #d58fdb;
   --skill-reading: #aaeefc;
-  --skill-writing: #ffc26f;
+  --skill-writing: #f2a47e;
   --skill-grammar: #c9b5fa;
   --skill-vocabulary: #fba5b3;
   --on-skill: #19191d;

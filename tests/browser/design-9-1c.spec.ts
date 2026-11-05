@@ -1,0 +1,166 @@
+import fs from "node:fs";
+import path from "node:path";
+import { test, expect, type Page } from "./fixtures";
+import { db } from "../../src/lib/db";
+import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
+import { addDays, localDate } from "../../src/lib/schedule/planner";
+
+/**
+ * Evidence for the 9.1c batches. Runs only when FRENCHPREP_DESIGN_CAPTURE_DIR is set and writes
+ * <dir>/<name>-<theme>.png plus <dir>/measures-<theme>.json (contrast of named pieces), outside
+ * the repository. Run it through the isolated runner, once per version of the code:
+ *   node scripts/run-isolated-tests.mjs browser tests/browser/design-9-1c.spec.ts
+ */
+const dir = process.env.FRENCHPREP_DESIGN_CAPTURE_DIR;
+
+const screens = [
+  ["dashboard", "/", ".home-dashboard"],
+  ["planifier", "/schedule", "main h1"],
+  ["lessons-library", "/lessons", "main h1"],
+  ["activities", "/flashcards", "main h1"],
+  ["speaking", "/speaking", "main h1"],
+] as const;
+
+const job = {
+  id: "shot-job",
+  label: "Création de l’activité",
+  status: "processing",
+  createdAt: "2026-11-05T09:59:00.000Z",
+};
+
+async function setAppearance(page: Page, theme: string) {
+  await page.addInitScript((theme) => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+  }, theme);
+}
+
+async function ready(page: Page, theme: string) {
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(1200);
+}
+
+const measures: Record<string, unknown> = {};
+const saveMeasures = (theme: string) =>
+  fs.writeFileSync(path.join(dir!, `measures-${theme}.json`), JSON.stringify(measures, null, 2));
+
+/** WCAG contrast of an element's text colour against the first opaque background above it. */
+async function contrast(page: Page, selector: string) {
+  return page.evaluate((selector) => {
+    const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    const fg = parse(getComputedStyle(el).color);
+    let bg: number[] = [255, 255, 255];
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const c = parse(getComputedStyle(node).backgroundColor);
+      if (c.length >= 3 && (c[3] ?? 1) > 0.9) {
+        bg = c;
+        break;
+      }
+    }
+    const a = lum(fg);
+    const b = lum(bg);
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+  }, selector);
+}
+
+test.describe("design 9.1c", () => {
+  test.skip(!dir, "Set FRENCHPREP_DESIGN_CAPTURE_DIR to capture");
+
+  test.beforeEach(async ({ page }) => {
+    expect(process.env.FRENCHPREP_BLOCK_AI).toBe("1");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-11-05T10:00:00"));
+    fs.mkdirSync(dir!, { recursive: true });
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test.describe(theme, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        await setAppearance(page, theme);
+        await page.route("**/api/ai/queue", (route) =>
+          route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
+        );
+      });
+
+      for (const [name, url, readySelector] of screens) {
+        test(`${name}`, async ({ page }) => {
+          await page.goto(url);
+          await expect(page.locator(readySelector).first()).toBeVisible();
+          await ready(page, theme);
+          if (name === "lessons-library")
+            measures["library card text"] = await contrast(page, ".lesson-library-card-content h3");
+          if (name === "planifier")
+            measures["planner number badge"] = await contrast(page, "[class*=ActivityBoard_number]");
+          saveMeasures(theme);
+          await page.screenshot({ path: path.join(dir!, `${name}-${theme}.png`), fullPage: true, animations: "disabled" });
+        });
+      }
+
+      test("planifier with a plan", async ({ page }) => {
+        const today = localDate();
+        await db.studySchedule.updateMany({ data: { active: false } });
+        const config = {
+          track: "exam" as const, examType: "tcf", currentLevel: "B1", targetLevel: "B2",
+          hoursPerDay: 1, startDate: addDays(today, -1), totalDays: 18,
+          selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+        };
+        const days = generateFullCurriculum(config);
+        await db.studySchedule.create({
+          data: {
+            title: "Plan de capture", track: "exam", examType: "tcf", currentLevel: "B1", targetLevel: "B2",
+            hoursPerDay: 1, startDate: config.startDate, endDate: addDays(today, 17), planMode: "pace",
+            profileJson: JSON.stringify({ ...config, version: 4 }), summaryJson: "{}", active: true,
+            days: { create: days.map((d) => ({ ...d, notesJson: JSON.stringify({ text: "" }) })) },
+          },
+        });
+        await page.goto("/schedule");
+        await expect(page.locator("[class*=number]").first()).toBeVisible();
+        await ready(page, theme);
+        measures["planner number badge"] = await contrast(page, "[class*=number]");
+        saveMeasures(theme);
+        await page.screenshot({ path: path.join(dir!, `planifier-plan-${theme}.png`), fullPage: true, animations: "disabled" });
+      });
+
+      test("queue panel, frost clearest and most frosted, phone", async ({ page }) => {
+        await page.route("**/api/ai/queue", (route) =>
+          route.fulfill({ json: { jobs: [job], words: [], settings: { paused: false, autoClose: false } } }),
+        );
+        await page.goto("/schedule");
+        const bar = page.locator(".ai-job-bar");
+        await expect(bar).toBeVisible();
+        await ready(page, theme);
+        for (const frost of [0, 1]) {
+          await page.evaluate((f) => document.documentElement.style.setProperty("--frost", String(f)), frost);
+          measures[`queue backdrop at frost ${frost}`] = await bar.evaluate((el) => getComputedStyle(el).backdropFilter);
+          await page.screenshot({ path: path.join(dir!, `queue-frost${frost}-${theme}.png`) });
+        }
+        saveMeasures(theme);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.evaluate(() => document.documentElement.style.removeProperty("--frost"));
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: path.join(dir!, `queue-phone-${theme}.png`) });
+      });
+
+      test("animations at real sizes", async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+        await page.goto("/design/motion");
+        const moment = page.locator('[data-moment="animations"]');
+        await expect(moment).toBeVisible();
+        await ready(page, theme);
+        await moment.screenshot({ path: path.join(dir!, `animations-${theme}.png`) });
+        // The same marks, scaled up by the screenshot so 28 px is readable.
+        const marks = page.locator('[data-moment="animations"] [class*=sparkles]').first();
+        if (await marks.count()) await marks.screenshot({ path: path.join(dir!, `fusion-28px-${theme}.png`) });
+      });
+    });
+  }
+});

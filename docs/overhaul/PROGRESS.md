@@ -1165,3 +1165,27 @@ Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing i
 **For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
 
 **Project manager's merge of the animations (2026-11-05, night):** `7b629a34`, approved by the user in their animation chat: seven original animations (Fusion, Perles, Onde speaking and listening, Éclosion, Éclat, Goutte) and the `--aura-*` palette. **Not wired:** stock files and screens are unchanged. Wiring must load them through `applyLottiePalette`, repaint on theme change, and then remove the stock files; `src/components/ui/animations.ts` only holds paths today. Not yet seen in the real app or at real sizes. 2 unit runs at 1,313 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+24`.
+
+## Screens onto the system, batch 1: foundations (Chunk 9.1c, 2026-11-05, branch `claude/overhaul-9-1c-screens`, version 1.7.12+25)
+
+In plain words: the seven original animations are live, the frost slider moves the floating surfaces, confirmations use the shared dialog, and shared dialog, menu and tooltip animations now really run. Approved by the user with the changes below.
+
+**What changed.**
+- **Animations.** `LottieMark` (`src/components/ui/LottieMark.tsx`) loads a file through `applyLottiePalette`, repaints on a `data-theme` or `data-accent` change, shows the still under reduced motion, and picks Fusion or Perles by its real width: `animationForSize` in `animations.ts`, Fusion from 40 px (the user's decision), Perles below. `GenerationSparkles` and `VoiceOrb` (new `mode="listening"`) wrap it. The four stock files and their stock-only CSS are gone. `correct`, `results` and `ready` are in the map and on `/design/motion`, but no real screen plays them yet.
+- **Frost.** The audio pill and the queue panel/`ai-job-bar` carry `material-frost`; their own paint and the matching `globals.css` rules are removed. Queue blur is 6 px at frost 0 and 40 px at frost 1. Other hand-written blurs (about 20 files) are untouched.
+- **Confirmations.** `useConfirmDialog` keeps its API and renders the shared `Confirmation`. `ConfirmDialog.module.css` is deleted. `AnchoredPopover` ignores `dialog[role=alertdialog]`.
+- **Keyframes bug (found by W.2).** CSS modules renamed `motion-enter` and friends, so shared Dialog, Popover and Tooltip never animated. They now use the global `.motion-enter`, `.motion-exit` and new `.motion-fade-in-quick`; the dialog backdrop fade lives in `materials.css`. New `tests/browser/motion-runs.spec.ts` checks `getAnimations()` contains `motion-enter` and that reduced motion is a 100 ms fade.
+- **Scales.** `--space-1` to `--space-7`, `--icon-xs`, `--icon-xl`, `--tint-share` in `tokens.css`; `iconSize` in `icons.ts` (test keeps them equal).
+- **`/design/*`** answers 404 when `NODE_ENV` is production (`src/app/design/layout.tsx`).
+- **Library cards in dark.** Duplicate `.lesson-library-card` rule with `#fff` fixed; text contrast 1.13 to 13.53. The "Ouvrir" label now uses `--ink` and `--line` (it used `--green-strong`, a dark surface colour in dark mode).
+- **New competence colours (user's choice).** Expression orale orchid light `#9c2aa5`, dark `#d58fdb`; Expression écrite terracotta light `#b4491c`, dark `#f2a47e`. Tints now use `--tint-share: 10%` (was 14% in two CSS files) because terracotta on a 14% tint was 4.40. Contrast, text on card / on tint / `--on-skill` fill: orchid light 6.39 / 5.46 / 6.39; terracotta light 5.37 / 4.66 / 5.37; orchid dark 6.37 / 5.34 / 7.33; terracotta dark 7.54 / 6.20 / 8.67. New test `competence text reads at 4.5:1 on the card and on its tint` covers all six in both themes.
+
+**Colour-blind separation, for the user to know.** Terracotta against crimson (Vocabulaire, unchanged): 11.4 normal, 7.1 red-green light, 7.2 and 6.3 dark. But **orchid is the closest pair under red-green colour blindness: 3.1 against Compréhension écrite and 3.9 against Compréhension orale in light** (5.0 against Compréhension orale in dark). The closest pair was 11.8 before. Icons and labels still tell them apart.
+
+**Fusion at small sizes.** At 28 px it read as one blob (the merging was lost), which is why the 40 px rule exists.
+
+**Test changes.** `confirmation-dialog.spec.ts` pinned `animationName` to `"none"` under reduced motion; the shared dialog fades 100 ms by design, so it asserts `animationDuration` is `0.1s`. `design-tokens.test.ts` no longer exempts `ConfirmDialog.module.css` from token rules.
+
+**Results.** `npm test` 1,319 tests, 1,316 pass, 0 fail, 3 TODOs. Typecheck 0 errors. `check:design` 0 violations; check-green 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: 81 passed, 29 skipped (capture-only specs) across the specs for the changed components. Ratchet, before then after: colour literals 4,772 to 4,643, `backdrop-filter` 85 to 75, raw buttons 948 to 947, direct icons 592 to 589, AI marks 114 to 112; inline colours 269 and skill hex 62 unchanged (batch 2).
+
+**Not verified.** Planifier "01" badge (measured 6.09 dark before and after, so the audit's 2.1 is some other element or state: look at the pale week bars in "La semaine en un regard" in dark); the audio pill by eye (needs live audio); weak hardware; the once-only animations in real screens. Evidence: `E:\Generation\fp-work\9.1c-shots\batch1\` (`before`, `after`, `after-changes`).

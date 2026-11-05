@@ -18,3 +18,15 @@ test("Lottie paths are named in one place only", () => {
   ])
     assert.equal(fs.readFileSync(file, "utf8").includes("/animations/"), false, file);
 });
+
+import { animationForSize, FUSION_MIN_SIZE } from "../src/components/ui/animations";
+
+test("the generating mark is Fusion from 40 px and Perles below", () => {
+  assert.equal(FUSION_MIN_SIZE, 40);
+  assert.equal(animationForSize("generating", 28), "queue");
+  assert.equal(animationForSize("generating", 39.9), "queue");
+  assert.equal(animationForSize("generating", 40), "generating");
+  assert.equal(animationForSize("generating", 96), "generating");
+  assert.equal(animationForSize("voice", 10), "voice");
+  assert.equal(animationForSize("queue", 10), "queue");
+});

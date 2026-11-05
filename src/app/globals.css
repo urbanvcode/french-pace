@@ -66,11 +66,7 @@ button:disabled {
   justify-content: space-between;
   gap: 18px;
   padding: 12px 14px;
-  border: 1px solid var(--green);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 40px #2e2e2e26;
-  backdrop-filter: blur(12px);
   transition:
     bottom 0.25s ease,
     right 0.25s ease,
@@ -5037,7 +5033,6 @@ html[data-theme="dark"] [role="dialog"] {
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme="dark"] .ai-job-bar,
 html[data-theme="dark"] .secret-input button {
   background: rgba(35, 35, 35, 0.97);
   color: var(--ink);
@@ -7381,8 +7376,6 @@ html[data-theme="dark"] .settings-language button.active {
   max-width: min(560px, calc(100vw - 32px));
   padding: 8px 14px 8px 12px;
   border-radius: 9999px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   animation: audioPillSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
@@ -32482,9 +32475,9 @@ html[data-theme="dark"]
 .lesson-library-card {
   position: relative;
   min-width: 0;
-  border: 1px solid #e7e7e7;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
   transition:
     transform 0.15s,
     border-color 0.15s,
@@ -32619,10 +32612,10 @@ html[data-theme="dark"]
   max-width: 100%;
   overflow: hidden;
   padding: 3px 7px;
-  border: 1px solid #eaeaea;
+  border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--green);
-  background: #f9f9f9;
+  background: var(--surface-soft);
   font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -32649,8 +32642,8 @@ html[data-theme="dark"]
   justify-content: space-between;
   margin-top: 11px;
   padding-top: 9px;
-  border-top: 1px solid #ececec;
-  color: var(--green-strong);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
   font-size: 10px;
   font-weight: 750;
 }
@@ -32898,7 +32891,7 @@ html[data-theme="dark"]
     align-self: flex-end;
     margin-top: 7px;
     padding-top: 7px;
-    border-top: 1px solid #ececec;
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -32992,7 +32985,7 @@ html[data-theme="dark"]
   margin: 0;
   padding: 0 0 0 15px;
   border: 0;
-  border-left: 1px solid #ececec;
+  border-left: 1px solid var(--line);
   white-space: nowrap;
 }
 .lesson-library-items.list .lesson-library-check {
@@ -33075,7 +33068,7 @@ html[data-theme="dark"]
     margin-top: 10px;
     padding: 7px 0 0;
     border: 0;
-    border-top: 1px solid #ececec;
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -33251,7 +33244,7 @@ html[data-theme="dark"]
   gap: 6px;
   margin: 0;
   padding: 6px 0 0;
-  border-top: 1px solid #ececec;
+  border-top: 1px solid var(--line);
   white-space: nowrap;
 }
 .lesson-library-items.list {
@@ -33359,7 +33352,7 @@ html[data-theme="dark"]
   margin: 0;
   padding: 0 0 0 12px;
   border: 0;
-  border-left: 1px solid #ececec;
+  border-left: 1px solid var(--line);
   white-space: nowrap;
 }
 .lesson-library-items.list .lesson-library-check {
@@ -33441,7 +33434,7 @@ html[data-theme="dark"]
     margin-top: 9px;
     padding: 7px 0 0;
     border: 0;
-    border-top: 1px solid #ececec;
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -33483,9 +33476,9 @@ html[data-theme="dark"]
   position: relative;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--green);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
   transition:
     border-color 0.16s ease,
     background 0.16s ease,
@@ -33498,7 +33491,7 @@ html[data-theme="dark"]
 .lesson-library-card.selected {
   border-color: var(--green);
   background: var(--soft);
-  box-shadow: inset 0 0 0 1px #616161;
+  box-shadow: inset 0 0 0 1px var(--ink-muted);
 }
 .lesson-library-leading {
   position: absolute;
@@ -33638,7 +33631,7 @@ html[data-theme="dark"]
   gap: 5px;
   margin: 0;
   padding: 5px 0 0;
-  border-top: 1px solid #ececec;
+  border-top: 1px solid var(--line);
   font-size: 9px;
   white-space: nowrap;
 }
@@ -33754,7 +33747,7 @@ html[data-theme="dark"]
   margin: 0;
   padding: 0 0 0 10px;
   border: 0;
-  border-left: 1px solid #ececec;
+  border-left: 1px solid var(--line);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -33813,7 +33806,7 @@ html[data-theme="dark"]
     margin-top: 8px;
     padding: 6px 0 0;
     border: 0;
-    border-top: 1px solid #ececec;
+    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 760px) {
@@ -36894,7 +36887,6 @@ html[data-theme="dark"] .flag {
   background: var(--soft);
   color: var(--ink);
 }
-html[data-theme="dark"] .ai-job-bar,
 html[data-theme="dark"] .smart-tutor .tutor-window {
   background: var(--paper);
   color: var(--ink);

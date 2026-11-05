@@ -167,7 +167,7 @@ test("--skill-* variables match skill-appearance.ts exactly", () => {
 });
 
 test("new shared components and samples take type and corners from tokens", () => {
-  const legacy = ["ChoiceCards", "ConfirmDialog", "VisualOptions"];
+  const legacy = ["ChoiceCards", "VisualOptions"];
   const files = [
     ...fs
       .readdirSync("src/components/ui")
@@ -350,5 +350,42 @@ test("check-design ratchet on the real tree: over baseline fails, --update only 
     assert.equal(run("--init").status, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("icon sizes in icons.ts equal the --icon-* tokens, and the spacing scale steps by 4", async () => {
+  const { iconSize } = await import("../src/components/ui/icons");
+  const css = read("src/styles/tokens.css");
+  for (const [name, px] of Object.entries(iconSize))
+    assert.match(css, new RegExp(`--icon-${name}: ${px}px;`), name);
+  assert.match(css, /--space-1:\s*4px;/);
+  assert.match(css, /--space-2:\s*8px;/);
+});
+
+test("competence text reads at 4.5:1 on the card and on its tint, in both themes", () => {
+  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const lum = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: number[], b: number[]) => {
+    const [high, low] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (high + 0.05) / (low + 0.05);
+  };
+  const tintShare = Number(root().get("--tint-share")!.replace("%", "")) / 100;
+  for (const [theme, card, key] of [
+    ["light", root().get("--surface-card")!, "colour"],
+    ["dark", dark().get("--surface-card")!, "colourDark"],
+  ] as const) {
+    const cardRgb = channels(card.length === 4 ? `#${[...card.slice(1)].map((c) => c + c).join("")}` : card);
+    for (const id of Object.keys(skills) as SkillId[]) {
+      const tone = channels(skills[id][key]);
+      const tint = tone.map((v, i) => v * tintShare + cardRgb[i] * (1 - tintShare));
+      assert.ok(ratio(tone, cardRgb) >= 4.5, `${id} on card, ${theme}`);
+      assert.ok(ratio(tone, tint) >= 4.5, `${id} on tint, ${theme}`);
+    }
   }
 });
