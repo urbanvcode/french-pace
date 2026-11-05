@@ -1249,3 +1249,11 @@ In plain words: every competence colour now comes from the shared set, and Plani
 **Left for batch 3.** Tutor header in dark (white on pale gradient); Planifier's pale week bars and the dark band behind its tabs; `ScheduledActivities.tsx:1616` "Suivante" uses `ArrowLeft` with an `arrowRight` class; the "Vocabulaire" badge showing the grammar icon in the scheduled studio (seeded data or a mapping bug). Other "Oral"/"Écrit" strings remain in `data-reset-catalog.ts:221` (pinned by `data-controls.spec`), `CompetencyExamPlayer` and `LessonCreator` (rebuild list).
 
 **Not verified.** The listening player and series creator by eye (no seeded state). Evidence: `E:\Generation\fp-work\9.1c-shots\batch2\`.
+
+**Project manager's merge and decisions (2026-11-05, late):** 9.1c batch 2 (`d99d84a1`): competence colours from one source, Planifier and tutor labels, the `ScheduledActivities` dark-mode fix, and the `motion-runs` hydration race. At `d99d84a1`: 1 unit run at 1,320 passed, 0 failed, 3 TODOs; typecheck, `check:design` and `check-green` clean; build exit 0; 57 browser tests passed (`planner`, `scheduled-activities`, `motion-runs`, `design-system`). The full browser suite hasn't been rerun since `5ad6fa13`. Version `1.7.12+28`. 35 of 97 chunks merged; batch 3 of 9.1c is running. 5.9's second run, on new sets: 39 of 42 caught (93%), 4 of 20 clean sets wrongly blocked (20%, a miss). The session believes the four are real faults missed in cleaning; nobody has checked that independently.
+
+**Queue limit checked.** `maxConcurrent` (default 3) caps Codex's own limit of 6 on both paths: `gateway.ts:116` for calls and `runner/worker.ts:371` for jobs, across all providers. The study app has it saved at 5, so Codex tops out there at 5. The user chose to leave both as they are.
+
+**Stage 6 builders (user, 2026-11-05):** Claude only, no Sol, because the Codex limit is low. 6.4 Sonnet high; 6.1, 6.2, 6.3, 6.5 Opus medium; 6.6 Opus, with high effort proposed and to be confirmed before it starts. Up to 4 at once for the first wave (9.1c, 6.1, 6.2, 6.4). All wait for 5.9.
+
+**One manager (user, 2026-11-05):** two manager chats were running by mistake. The newer one is now the only manager and the older one stood down after handing over.
