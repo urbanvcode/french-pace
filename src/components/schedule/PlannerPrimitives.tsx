@@ -3,38 +3,33 @@ import TooltipButton from "@/components/ui/TooltipButton";
 import dialogStyles from "./PlannerDialog.module.css";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useEffect, useRef } from "react";
-import {
-  Check,
-  Headphones,
-  Mic,
-  BookOpen,
-  PenLine,
-  SpellCheck,
-  Languages,
-  X,
-} from "lucide-react";
+import { Check, X, type LucideIcon } from "lucide-react";
 import { WEEKDAYS } from "@/lib/schedule/planner";
-import { skillColors } from "@/lib/skill-appearance";
+import {
+  skillColors,
+  skills as skillAppearance,
+  type SkillId,
+} from "@/lib/skill-appearance";
+import { skillIcons } from "@/components/ui/skill-icons";
 
+/**
+ * Planifier's view of the competences: the short labels, icons and colours all come from the
+ * shared set (skill-appearance.ts, skill-icons.ts), so a change there reaches the bars, chips and
+ * filters here. Short labels, because these spaces are tight; never "Oral" or "Écrit".
+ */
 export const skills: Record<
   string,
-  { label: string; icon: typeof Mic; color: string }
-> = {
-  listening: {
-    label: "Écoute",
-    icon: Headphones,
-    color: skillColors.listening,
-  },
-  speaking: { label: "Oral", icon: Mic, color: skillColors.speaking },
-  reading: { label: "Lecture", icon: BookOpen, color: skillColors.reading },
-  writing: { label: "Écrit", icon: PenLine, color: skillColors.writing },
-  grammar: { label: "Grammaire", icon: SpellCheck, color: skillColors.grammar },
-  vocabulary: {
-    label: "Vocabulaire",
-    icon: Languages,
-    color: skillColors.vocabulary,
-  },
-};
+  { label: string; icon: LucideIcon; color: string }
+> = Object.fromEntries(
+  (Object.keys(skillAppearance) as SkillId[]).map((id) => [
+    id,
+    {
+      label: skillAppearance[id].shortLabel,
+      icon: skillIcons[id],
+      color: skillColors[id],
+    },
+  ]),
+);
 export function WeekdayPicker({
   value,
   onChange,

@@ -11,10 +11,9 @@ import {
   Sparkles,
   X,
   ArrowRight,
-  BookOpen,
-  Headphones,
-  PenLine,
 } from "lucide-react";
+import { skills } from "@/lib/skill-appearance";
+import { skillIcons } from "@/components/ui/skill-icons";
 import { post } from "./ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import FormattedText from "./tutor/FormattedText";
@@ -210,7 +209,7 @@ export default function SmartTutor() {
                   );
                 }}
               >
-                <Headphones size={11} /> Oral
+                <skillIcons.listening size={11} /> {skills.listening.shortLabel}
               </button>
               <button
                 type="button"
@@ -224,7 +223,7 @@ export default function SmartTutor() {
                   );
                 }}
               >
-                <BookOpen size={11} /> Lecture
+                <skillIcons.reading size={11} /> {skills.reading.shortLabel}
               </button>
               <button
                 type="button"
@@ -238,7 +237,7 @@ export default function SmartTutor() {
                   );
                 }}
               >
-                <PenLine size={11} /> Écrit
+                <skillIcons.writing size={11} /> {skills.writing.shortLabel}
               </button>
             </div>
           </div>

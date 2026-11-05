@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+28 — 2026-11-05 · Development
+
+- Planifier's skill chips, filters and progress bars now say Écoute, Parole, Lecture, Écriture, Grammaire and Vocabulaire instead of « Oral » and « Écrit », which read as either skill.
+- The tutor's quick-create buttons now read Écoute, Lecture and Écriture, with the competence icons, instead of « Oral », « Lecture » and « Écrit ».
+- The listening player, listening answers, audio lab, grammar marks, series creation and series preview now use the approved competence colours instead of the old ones, and their solid buttons show readable text in dark mode.
+- The speaking home's three practice cards now use the speaking colour.
+- In a planned activity, buttons and the correct-answer mark that use the competence colour now stay readable in dark mode.
+
 ## 1.7.12+27 — 2026-11-05 · Development
 
 - Redesigned the typing-suggestion popup: calmer frosted surface, one clear group each for words, expressions and constructions with their own icon, and a small Tab key on the selected suggestion.
