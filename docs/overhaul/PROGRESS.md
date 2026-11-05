@@ -952,3 +952,18 @@ Branch `claude/overhaul-browser-tests`, from `c2aa7114`. Tests only; no app code
 **Left unchanged, look like real bugs (screenshots in `E:\Generation\fp-work\browser-tests-shots\`):** `conversation-workspace:11` (footer signature intercepts the click, both themes); `on-demand-layout:7` at 390 px (Écoute step body is 715 px tall in a 689 px area); `writing-suggestions:14` (hovering an option adds an explanation row, the popup grows 51 px upward and the option moves from under an instant click).
 
 **Full suite, retries off:** run 1: 327 passed / 8 failed / 24 skipped (17.0 min); run 2: 328 / 7 / 24 (14.8 min). Three known failures in both runs. Run 1 also failed `lesson-wizard:103` (before the hydration fix), `schedule-overhaul:233`, `scheduled-activities:1641`, `spotlight:536`; run 2 failed `grammar-entry:50`, `scheduled-activities:614`. All of those pass alone and appear in one run only, so intermittent; cause unknown. `scheduled-activities:32` and `:747` passed in both runs. `npm test`: 1194 pass, 0 fail, 3 expected-failure todos. Typecheck: no errors.
+## Original animations (2026-11-05)
+
+Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing is wired: the user asked for no wiring, so no screen changes.** `GenerationSparkles`, `VoiceOrb` and the old stock files are untouched.
+
+**Chosen by the user:** AI generating `ai-fusion`, queue `queue-perles`, voice speaking `speaking-onde`, voice listening `listening-onde`, right answer `correct-eclosion`, results `results-eclat`, ready `ready-goutte` (changed at the user's request to grow from nothing instead of dropping). All in `public/animations/`, written by `scripts/animations/`.
+
+**Colours.** Seven `--aura-*` tokens in `tokens.css`, painted at load time by `src/lib/lottie-palette.ts`. The JSON files hold token names and a neutral grey. **So these files must be loaded through `applyLottiePalette`**; loaded by plain `path` they show grey. Painting happens once, so wiring must repaint on a theme change. The overhaul branch's `src/components/ui/animations.ts` holds paths only and will need this.
+
+**Guard test changed, for review.** `tests/design-tokens.test.ts`: the app had 37 of its 40 allowed colours, and the palette adds 7. `--aura-*` is now outside that count, with its own exact limit of 7.
+
+**Results.** `npm test`: 1,249 tests, 1,246 passed, 0 failed, 3 known TODOs. Typecheck 0 errors. `check:design` 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Loops end where they start (test on keyframes, plus a pixel comparison for Fusion). No green pixels in the six non-green animations, sampled every 16 frames. Each one-shot rests from frame 60. Frame timing: median 16.7 ms, none over 33 ms with all running together, headless on this PC.
+
+**Not verified.** Any of these in the real app or at their real sizes on screen. A weak laptop. Motion was judged by the user in a standalone gallery; I reviewed sampled frames. The published gallery page itself was not opened by me.
+
+**For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.

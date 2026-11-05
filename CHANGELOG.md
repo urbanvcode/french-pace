@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Added seven original animations in one liquid-glass style, for AI generating, the queue, voice speaking, voice listening, a right answer, results and ready. They are not on any screen yet.
+- Added a shared animation colour palette to the design tokens, applied when an animation loads, so colours follow the theme.
+
 ## 1.7.12+15 — 2026-11-05 · Development
 
 - Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.

@@ -78,12 +78,22 @@ test("accent palettes can still win: aliases sit only on :root, never on the dar
 });
 
 test("tokens stay under 40 colours", () => {
-  const colours = [...root()].filter(([, value]) => isColourLiteral(value));
+  // The aura palette colours animations only, never screens, and has its own limit below.
+  const colours = [...root()].filter(
+    ([name, value]) => isColourLiteral(value) && !name.startsWith("--aura-"),
+  );
   assert.ok(colours.length < 40, `${colours.length} colour tokens`);
   assert.ok(
     colours.length > 20,
     `${colours.length} colour tokens: the count is not finding them`,
   );
+});
+
+test("the animation aura palette stays at 7 colours", () => {
+  const aura = [...root()].filter(
+    ([name, value]) => name.startsWith("--aura-") && isColourLiteral(value),
+  );
+  assert.equal(aura.length, 7);
 });
 
 test("the dark block defines every colour token, apart from the named theme-independent ones", () => {

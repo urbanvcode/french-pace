@@ -69,6 +69,16 @@
   --skill-grammar: #7973ca;
   --skill-vocabulary: #bd607f;
 
+  /* Aura: the one deliberate colour mix, for AI and voice animations only. Applied to Lottie at
+   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. */
+  --aura-sky: #6db3f8;
+  --aura-indigo: #6a6ff5;
+  --aura-violet: #a06cf0;
+  --aura-rose: #ef6fb0;
+  --aura-peach: #ffa37a;
+  --aura-glow: #fff;
+  --aura-depth: #3b2f96;
+
   /* Radius */
   --r-xs: 6px;
   --r-sm: 10px;
@@ -139,6 +149,14 @@ html[data-theme="dark"] {
   --state-warn: #f0a468;
   --state-warn-soft: #3e2a1c;
   --state-warn-ink: #f7c9a4;
+
+  --aura-sky: #7cc0ff;
+  --aura-indigo: #7c82ff;
+  --aura-violet: #b184ff;
+  --aura-rose: #ff82c0;
+  --aura-peach: #ffb08c;
+  --aura-glow: #fff;
+  --aura-depth: #2a2170;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
   --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
