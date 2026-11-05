@@ -10,39 +10,26 @@
   line-height: 1.45;
 }
 
-/* Placeholder form, until the 9.3 graphics set. */
-.form {
-  display: block;
-  width: 100%;
-  max-width: 340px;
-  height: auto;
-}
-.formSoft {
-  fill: var(--form-soft);
-}
-.formMid {
-  fill: var(--form-mid);
-}
-.formStrong {
-  fill: var(--form-strong);
-}
-
 .today {
   display: grid;
   gap: 20px;
   --hero-fill: var(--skill);
   --hero-ink: var(--surface-card);
-  --form-soft: color-mix(in srgb, var(--surface-card) 12%, transparent);
-  --form-mid: color-mix(in srgb, var(--surface-card) 34%, transparent);
-  --form-strong: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  --art-hero-ink: var(--surface-card);
+}
+/* The art stands on the hero: its ink and ground come from the hero's own colours. */
+.todayArt {
+  width: 100%;
+  max-width: 360px;
+  justify-self: center;
+  --art-ground: var(--hero-fill);
+  --art-ink: var(--art-hero-ink);
 }
 /* The dark-mode tone is pale, so the hero becomes a deep tint of it with light text. */
 :global(html[data-theme="dark"]) .today {
   --hero-fill: color-mix(in srgb, var(--skill) 24%, var(--surface-card));
   --hero-ink: var(--ink);
-  --form-soft: color-mix(in srgb, var(--skill) 14%, transparent);
-  --form-mid: color-mix(in srgb, var(--skill) 42%, transparent);
-  --form-strong: var(--skill);
+  --art-hero-ink: var(--skill);
 }
 .todayHero {
   display: grid;
@@ -142,5 +129,8 @@
   }
   .todayTitle {
     font-size: var(--type-4xl);
+  }
+  .todayArt {
+    max-width: 260px;
   }
 }
