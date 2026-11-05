@@ -4,7 +4,8 @@ import { db } from "../src/lib/db";
 import { compileGenerationRecipe, readGenerationResult, type DefectDraft, type GenerationRecipe, type RecipePart } from "../src/lib/generation/engine";
 import { acquireCall, releaseCall, resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
-import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
+import { publicError } from "../src/lib/generation/api/jobs";
+import { MAX_TURN_WAIT_MS, changeGenerationJob, enqueueGenerationJob, readTelemetry, waitLimitError } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 
 // Chunk 5.7, part 2: the job deadline stops counting while a job only waits for its turn.
@@ -166,6 +167,79 @@ test("a run taken over keeps the time it spent waiting", async (t) => {
   workerFor(t, recipe);
   await until("job end", async () => (await job(id)).status === "completed");
   assert.equal(calls.length, 1);
+});
+
+const FRENCH_BUSY = /resté occupé trop longtemps.*réessayer.*conservé/u;
+
+test("the wait limit is one named 30 minutes, and the app's error says what to do", () => {
+  assert.equal(MAX_TURN_WAIT_MS, 30 * 60_000);
+  const shown = publicError({ error: waitLimitError })!;
+  assert.equal(shown.code, "turn_wait_limit");
+  assert.match(shown.message, /resté occupé trop longtemps.*Réessayez.*conservé/u);
+});
+
+test("a job that waits past the limit fails clearly, keeps its work, and Retry starts the count again", async (t) => {
+  freeSlot();
+  let extra = () => {};
+  const { provider, calls } = fakeProvider((request) => {
+    // Once the first part has its reply, something else takes the slot and keeps it.
+    if (request.prompt === "first") {
+      acquireCall(PROVIDER);
+      extra = () => releaseCall(PROVIDER);
+    }
+    return request.prompt;
+  });
+  const recipe = recipeOf("turn-limit", [part("first"), part("second", { needs: ["first"] })], provider);
+  const id = await start(recipe, 60_000);
+  const worker = createGenerationWorker({
+    recipes: new Map([[recipe.name, compileGenerationRecipe(recipe)]]),
+    leaseMs: 5_000,
+    heartbeatMs: 80,
+    pollMs: 20,
+    turnWaitLimitMs: 500,
+  });
+  t.after(() => worker.close());
+  await until("job end", async () => (await job(id)).status === "failed");
+  const failed = readTelemetry((await job(id)).telemetryJson);
+  assert.equal(failed.error?.code, "turn_wait_limit");
+  assert.match(failed.error!.message, FRENCH_BUSY);
+  assert.deepEqual(calls.map((call) => call.prompt), ["first"], "the waiting call was never made");
+  const first = await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: id, key: "first" } } });
+  assert.equal(first.status, "completed", "finished work stays saved");
+  await until("left the line", () => inLine() === 0);
+
+  extra();
+  await changeGenerationJob("retry", id);
+  // The retried run may already have saved a few milliseconds of its own.
+  assert.ok((readTelemetry((await job(id)).telemetryJson).waitedMs ?? 0) < 500, "a Retry gets a fresh wait");
+  await until("retry end", async () => (await job(id)).status === "completed");
+  assert.deepEqual(calls.map((call) => call.prompt), ["first", "second"], "only the unfinished part was called");
+});
+
+test("the wait limit counts across runs, so restarting doesn't reset it", async (t) => {
+  const { provider, calls } = fakeProvider();
+  const recipe = recipeOf("turn-limit-takeover", [part("a")], provider);
+  const id = await start(recipe, 60_000);
+  const options = {
+    recipes: new Map([[recipe.name, compileGenerationRecipe(recipe)]]),
+    leaseMs: 5_000,
+    heartbeatMs: 80,
+    pollMs: 20,
+    turnWaitLimitMs: 1_500,
+  };
+  const first = createGenerationWorker(options);
+  t.after(() => first.close());
+  await until("in line", () => inLine() === 1);
+  await until("wait saved", async () => (readTelemetry((await job(id)).telemetryJson).waitedMs ?? 0) >= 1_000);
+  await first.close();
+  const waited = readTelemetry((await job(id)).telemetryJson).waitedMs!;
+  const restartedAt = Date.now();
+  const second = createGenerationWorker(options);
+  t.after(() => second.close());
+  await until("job end", async () => (await job(id)).status === "failed");
+  assert.equal(readTelemetry((await job(id)).telemetryJson).error?.code, "turn_wait_limit");
+  assert.ok(Date.now() - restartedAt < 1_500, `the second run didn't start the ${waited} ms over`);
+  assert.equal(calls.length, 0);
 });
 
 test("Stop still reaches a job in line, with nothing called", async (t) => {

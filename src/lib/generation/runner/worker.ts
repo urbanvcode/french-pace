@@ -6,6 +6,7 @@ import { jobBudget } from "./budget";
 import {
   HEARTBEAT_MS,
   LEASE_MS,
+  MAX_TURN_WAIT_MS,
   POLL_MS,
   RunnerInterrupt,
   claimNextJob,
@@ -21,6 +22,7 @@ import {
   settlePause,
   sharedQueueSettings,
   sweepJobs,
+  waitLimitError,
   type RunnerInterruptKind,
 } from "./jobs";
 
@@ -100,6 +102,7 @@ export function createGenerationWorker({
   pollMs = POLL_MS,
   renew = renewLease,
   providerCallWaitMs = PROVIDER_CALL_WAIT_MS,
+  turnWaitLimitMs = MAX_TURN_WAIT_MS,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
@@ -109,6 +112,8 @@ export function createGenerationWorker({
   renew?: typeof renewLease;
   /** Bounded takeover grace for a provider reservation. Test seam; production uses five seconds. */
   providerCallWaitMs?: number;
+  /** Test seam; production uses `MAX_TURN_WAIT_MS`. */
+  turnWaitLimitMs?: number;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -127,7 +132,12 @@ export function createGenerationWorker({
       return signal.reason as RunnerInterrupt;
     };
     jobControllers.set(job.id, controller);
-    const budget = jobBudget(job.deadlineAt);
+    const telemetry = readTelemetry(job.telemetryJson);
+    const budget = jobBudget(job.deadlineAt, {
+      waitedMs: telemetry.waitedMs ?? 0,
+      limitMs: turnWaitLimitMs,
+      onLimit: () => abort("wait-limit"),
+    });
     budget.beforeDeadline(0, () => abort("deadline"));
     // Renewals that stay unanswered or keep failing for a whole lease mean another worker
     // may now own the job, so this run stops. Finished parts are kept. This counts beats,
@@ -151,7 +161,11 @@ export function createGenerationWorker({
       renewing = true;
       const deadlineAt = budget.current();
       const moved = deadlineAt.getTime() !== savedDeadline;
-      renew(job.id, token, leaseMs, moved ? deadlineAt : undefined)
+      // Only this run writes the telemetry while it holds the lease, so this can't undo anything.
+      const waited = moved
+        ? { deadlineAt, telemetryJson: JSON.stringify({ ...telemetry, waitedMs: budget.waited() }) }
+        : undefined;
+      renew(job.id, token, leaseMs, waited)
         .then((owned) => {
           if (!owned) abort("lease-lost");
           else {
@@ -254,7 +268,6 @@ export function createGenerationWorker({
       return JSON.parse(outputJson) as T;
     };
 
-    const telemetry = readTelemetry(job.telemetryJson);
     const context: GenerationJobContext = {
       jobId: job.id,
       owner: job.owner,
@@ -306,6 +319,7 @@ export function createGenerationWorker({
       const interrupt = signal.aborted ? signal.reason : outcome;
       if (interrupt instanceof RunnerInterrupt) {
         if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
+        else if (interrupt.kind === "wait-limit") await failJob(job.id, token, waitLimitError);
         else if (interrupt.kind === "paused") await settlePause(job.id, token);
         else if (interrupt.kind === "held") await holdJob(job.id, token);
         // Letting go of a lost lease isn't a death, so a stall doesn't use up a restart. The

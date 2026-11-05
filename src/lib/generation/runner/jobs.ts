@@ -7,6 +7,8 @@ export const LEASE_MS = 30_000;
 export const HEARTBEAT_MS = 10_000;
 export const POLL_MS = 2_000;
 export const DEFAULT_JOB_DEADLINE_MS = 20 * 60_000;
+/** Waiting for a turn doesn't use the deadline. This caps it, in total over a job's runs. */
+export const MAX_TURN_WAIT_MS = 30 * 60_000;
 /** Runs may die this many times before the job fails instead of being taken over again. */
 export const MAX_JOB_RESTARTS = 3;
 /** A queued job whose recipe is still unregistered after this long is failed. */
@@ -25,6 +27,7 @@ export type RunnerInterruptKind =
   | "stopped"
   | "lease-lost"
   | "deadline"
+  | "wait-limit"
   | "shutdown";
 
 /** Control flow, not a failure. Recipe code that catches errors must rethrow these. */
@@ -40,6 +43,8 @@ export type JobTelemetry = {
   input?: unknown;
   budgetMs?: number;
   restarts?: number;
+  /** Time spent only waiting for a turn, counted against `MAX_TURN_WAIT_MS`. */
+  waitedMs?: number;
   error?: JobError;
   /** Nobody is waiting for this job, so learner calls go first. */
   background?: boolean;
@@ -109,7 +114,7 @@ export async function changeGenerationJob(
       // Time spent paused doesn't count against the deadline.
       data = { status: "queued", deadlineAt: fresh, ...clearedLease };
     else if (action === "retry" && ["failed", "stopped"].includes(row.status)) {
-      const { error: _error, restarts: _restarts, ...telemetry } = readTelemetry(row.telemetryJson);
+      const { error: _error, restarts: _restarts, waitedMs: _waitedMs, ...telemetry } = readTelemetry(row.telemetryJson);
       data = { status: "queued", deadlineAt: fresh, ...clearedLease, telemetryJson: JSON.stringify(telemetry) };
     }
     if (!data) continue;
@@ -228,6 +233,10 @@ export async function sweepJobs(recipes: string[]) {
 }
 
 export const deadlineError: JobError = { code: "deadline", message: "Délai de génération dépassé." };
+export const waitLimitError: JobError = {
+  code: "turn_wait_limit",
+  message: "Le service d’IA est resté occupé trop longtemps. Vous pouvez réessayer : le travail déjà fait est conservé.",
+};
 const tooManyRestartsError: JobError = {
   code: "too_many_restarts",
   message: "La génération s'est interrompue trop de fois.",
@@ -261,12 +270,17 @@ export const partDefects = (partKey: string, error: JobError) =>
 
 const held = (id: string, token: string) => ({ id, leaseToken: token, status: { in: ACTIVE } });
 
-/** False once the worker no longer owns the job: stopped, or taken over. `deadlineAt` saves
- * a deadline moved by time spent waiting for a turn, so a takeover keeps that time. */
-export async function renewLease(id: string, token: string, leaseMs: number, deadlineAt?: Date) {
+/** False once the worker no longer owns the job: stopped, or taken over. `waited` saves a
+ * deadline moved by time spent waiting for a turn, and that total, so a takeover keeps both. */
+export async function renewLease(
+  id: string,
+  token: string,
+  leaseMs: number,
+  waited?: { deadlineAt: Date; telemetryJson: string },
+) {
   const renewed = await db.generationJob.updateMany({
     where: held(id, token),
-    data: { leaseUntil: new Date(Date.now() + leaseMs), ...(deadlineAt ? { deadlineAt } : {}) },
+    data: { leaseUntil: new Date(Date.now() + leaseMs), ...waited },
   });
   return renewed.count > 0;
 }

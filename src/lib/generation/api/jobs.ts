@@ -30,6 +30,7 @@ export class JobApiError extends Error {
 const JOB_ERRORS: Record<string, string> = {
   deadline: "La génération a pris trop de temps. Réessayez : le travail déjà validé est conservé.",
   too_many_restarts: "La génération s’est interrompue trop de fois. Réessayez : le travail déjà validé est conservé.",
+  turn_wait_limit: "Le service d’IA est resté occupé trop longtemps. Réessayez : le travail déjà validé est conservé.",
   unknown_recipe: "Cette génération n’est plus disponible.",
 };
 const GENERIC_ERROR = "La génération n’a pas abouti. Réessayez : le travail déjà validé est conservé.";
