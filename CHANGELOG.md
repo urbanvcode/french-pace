@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
+
 ## 1.7.12+15 — 2026-11-05 · Development
 
 - Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.
