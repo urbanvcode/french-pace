@@ -1,0 +1,148 @@
+/* FrenchPrep motion (Chunk 9.1b). One set of patterns on the tokens in tokens.css.
+ *
+ * Rules:
+ *   - Enter with --motion-enter and --motion-ease-out; leave faster, with --motion-exit and
+ *     --motion-ease-in. A moment that deserves attention gets --motion-emphasis, and only once.
+ *   - Things rise a little and fade. Nothing bounces, spins for show or travels across the screen.
+ *   - Only opacity and transform are animated, so the browser can hand them to the GPU.
+ *   - Reduced motion (the system setting or Réglages) keeps a short fade and drops all movement.
+ *
+ * Use the classes on an element, or the --motion-* tokens in a component's own CSS.
+ */
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-shift)) scale(var(--motion-zoom));
+  }
+}
+
+@keyframes motion-exit {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-shift) / 2)) scale(var(--motion-zoom));
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Screen or step change: the new content arrives from the direction of travel. */
+@keyframes motion-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * 3));
+  }
+}
+
+@keyframes motion-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * -3));
+  }
+}
+
+/* A right answer settles: a small swell, then rest. */
+@keyframes motion-settle {
+  40% {
+    transform: scale(var(--motion-swell));
+  }
+}
+
+/* A wrong answer sways once, without alarm. */
+@keyframes motion-sway {
+  25% {
+    transform: translateX(calc(var(--motion-shift) * -0.5));
+  }
+  60% {
+    transform: translateX(calc(var(--motion-shift) * 0.32));
+  }
+  85% {
+    transform: translateX(calc(var(--motion-shift) * -0.12));
+  }
+}
+
+/* A mark, such as the check on a right answer, appears from its centre. */
+@keyframes motion-mark {
+  from {
+    opacity: 0;
+    transform: scale(var(--motion-mark-from));
+  }
+}
+
+/* A bar fills from its start. Set the final width on the element. */
+@keyframes motion-grow {
+  from {
+    transform: scaleX(var(--motion-grow-from));
+  }
+}
+
+@keyframes motion-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes motion-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.motion-enter {
+  animation: motion-enter var(--motion-enter) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+.motion-exit {
+  animation: motion-exit var(--motion-exit) var(--motion-ease-in) both;
+}
+.motion-fade-in {
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+.motion-step-forward {
+  animation: motion-step-forward var(--motion-emphasis) var(--motion-ease-out)
+    both;
+}
+.motion-step-back {
+  animation: motion-step-back var(--motion-emphasis) var(--motion-ease-out) both;
+}
+.motion-settle {
+  animation: motion-settle var(--motion-emphasis) var(--motion-ease-out);
+}
+.motion-sway {
+  animation: motion-sway var(--motion-emphasis) var(--motion-ease-out);
+}
+.motion-mark {
+  animation: motion-mark var(--motion-emphasis) var(--motion-ease-out) both;
+}
+.motion-grow {
+  transform-origin: left center;
+  animation: motion-grow var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+.motion-breathe {
+  animation: motion-breathe var(--motion-loop) ease-in-out infinite;
+}
+.motion-turn {
+  animation: motion-turn var(--motion-spin) linear infinite;
+}
+
+/* Nothing keeps moving under reduced motion. The words beside a spinner say what is happening. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-turn,
+  .motion-breathe {
+    animation: none;
+  }
+}
+html[data-reduced-motion="true"] .motion-turn,
+html[data-reduced-motion="true"] .motion-breathe {
+  animation: none;
+}

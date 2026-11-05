@@ -1,0 +1,35 @@
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--mark-colour) 14%, var(--surface-card));
+  color: var(--mark-colour);
+}
+.mark svg {
+  stroke-width: var(--icon-stroke);
+}
+.sm {
+  width: 24px;
+  height: 24px;
+}
+.sm svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.md {
+  width: 34px;
+  height: 34px;
+}
+.md svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+.lg {
+  width: 46px;
+  height: 46px;
+}
+.lg svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}

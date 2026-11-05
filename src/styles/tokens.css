@@ -54,26 +54,46 @@
   --state-warn-ink: #8f4510;
 
   /* Theme-independent: the same in light and dark, as they are today. */
+  --on-image: #fff;
   --danger: #b54b41;
   --orange: #e59046;
   --violet: #7067b7;
   --blue: #367ca8;
 
-  /* Competences. PLACEHOLDER: today's colours, final ones chosen from the 9.1b samples.
-   * Keep in step with skillColors in src/lib/skill-appearance.ts (tests/design-tokens.test.ts).
-   * Theme-independent for now. The vocabulary page overrides some of these inline. */
-  --skill-listening: #497bd0;
-  --skill-speaking: #ab64bb;
-  --skill-reading: #398676;
-  --skill-writing: #bc793c;
-  --skill-grammar: #7973ca;
-  --skill-vocabulary: #bd607f;
+  /* Competences: set A · Atelier, chosen by the user on 2026-11-05. One hue each, with a lighter
+   * tone for dark mode. Keep in step with skillTones in src/lib/skill-appearance.ts
+   * (tests/design-tokens.test.ts). The vocabulary page overrides --skill-reading inline. */
+  --skill-listening: #0e32a8;
+  --skill-speaking: #661263;
+  --skill-reading: #157191;
+  --skill-writing: #693607;
+  --skill-grammar: #634ddc;
+  --skill-vocabulary: #bf1c5a;
+  /* Text and icons on a solid competence fill. */
+  --on-skill: #fff;
+
+  /* Type scale. Rebuilt screens and shared components use these, not pixel values. */
+  --type-xxs: 11px;
+  --type-xs: 12px;
+  --type-sm: 13px;
+  --type-md: 14px;
+  --type-base: 15px;
+  --type-lg: 16px;
+  --type-xl: 18px;
+  --type-2xl: 22px;
+  --type-3xl: 26px;
+  --type-4xl: 34px;
+  --type-5xl: 44px;
+  --type-6xl: 56px;
+  --type-7xl: 84px;
+  --type-8xl: 104px;
 
   /* Radius */
   --r-xs: 6px;
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 20px;
+  --r-xl: 28px;
   --r-pill: 999px;
   --r-circle: 50%;
 
@@ -82,6 +102,10 @@
     0 1px 2px rgba(20, 20, 30, 0.04), 0 5px 18px rgba(20, 20, 30, 0.035);
   --shadow-2: 0 16px 45px rgba(20, 20, 30, 0.09);
   --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05);
+  --shadow-control: 0 3px 8px rgba(0, 0, 0, 0.03);
+  --shadow-tooltip: 0 5px 18px rgba(32, 32, 32, 0.15);
+  --shadow-capsule:
+    0 2px 3px rgba(32, 32, 44, 0.016), 0 8px 24px rgba(32, 32, 44, 0.02);
 
   /* Icon */
   --icon-sm: 14px;
@@ -94,6 +118,21 @@
   --motion-base: 160ms;
   --motion-slow: 280ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Patterns in src/styles/motion.css. Entering takes longer than leaving. */
+  --motion-enter: 240ms;
+  --motion-exit: 150ms;
+  --motion-emphasis: 420ms;
+  --motion-slow-reveal: 700ms;
+  --motion-stagger: 45ms;
+  --motion-loop: 1600ms;
+  --motion-spin: 900ms;
+  --motion-shift: 8px;
+  --motion-zoom: 0.98;
+  --motion-swell: 1.012;
+  --motion-mark-from: 0.7;
+  --motion-grow-from: 0;
 
   /* Old names. Aliases only; no bulk rename. */
   --bg: var(--surface-page);
@@ -140,15 +179,49 @@ html[data-theme="dark"] {
   --state-warn-soft: #3e2a1c;
   --state-warn-ink: #f7c9a4;
 
+  --skill-listening: #719dff;
+  --skill-speaking: #c58ebf;
+  --skill-reading: #aaeefc;
+  --skill-writing: #ffc26f;
+  --skill-grammar: #c9b5fa;
+  --skill-vocabulary: #fba5b3;
+  --on-skill: #19191d;
+
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
   --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
   --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
+/* Reduced motion, from the device or from Réglages: a short fade stays, all movement goes. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
     --motion-base: 0ms;
     --motion-slow: 0ms;
+    --motion-enter: 100ms;
+    --motion-exit: 60ms;
+    --motion-emphasis: 100ms;
+    --motion-slow-reveal: 100ms;
+    --motion-stagger: 0ms;
+    --motion-shift: 0px;
+    --motion-zoom: 1;
+    --motion-swell: 1;
+    --motion-mark-from: 1;
+    --motion-grow-from: 1;
   }
+}
+html[data-reduced-motion="true"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+  --motion-enter: 100ms;
+  --motion-exit: 60ms;
+  --motion-emphasis: 100ms;
+  --motion-slow-reveal: 100ms;
+  --motion-stagger: 0ms;
+  --motion-shift: 0px;
+  --motion-zoom: 1;
+  --motion-swell: 1;
+  --motion-mark-from: 1;
+  --motion-grow-from: 1;
 }

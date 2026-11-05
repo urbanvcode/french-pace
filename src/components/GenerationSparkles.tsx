@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
+import { animations } from "@/components/ui/animations";
 import s from "./WordQueuePanel.module.css";
+
+const motionReduced = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+  document.documentElement.dataset.reducedMotion === "true";
 
 export default function GenerationSparkles({
   variant = "task",
@@ -10,6 +15,7 @@ export default function GenerationSparkles({
   variant?: "queue" | "task";
   active?: boolean;
 }) {
+  const art = animations[variant === "queue" ? "queue" : "generating"];
   const host = useRef<HTMLSpanElement>(null);
   const animationRef = useRef<import("lottie-web").AnimationItem | undefined>(
     undefined,
@@ -22,8 +28,8 @@ export default function GenerationSparkles({
     let animation: import("lottie-web").AnimationItem | undefined;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      if (motion.matches || !activeRef.current)
-        animation?.goToAndStop(60, true);
+      if (motionReduced() || !activeRef.current)
+        animation?.goToAndStop(art.still, true);
       else animation?.play();
     };
     motion.addEventListener("change", sync);
@@ -35,10 +41,7 @@ export default function GenerationSparkles({
           renderer: "svg",
           loop: true,
           autoplay: false,
-          path:
-            variant === "queue"
-              ? "/animations/queue-loading.json"
-              : "/animations/generation-gradient.json",
+          path: art.path,
         });
         animationRef.current = animation;
         animation.addEventListener("DOMLoaded", () => {
@@ -56,15 +59,12 @@ export default function GenerationSparkles({
       animation?.destroy();
       animationRef.current = undefined;
     };
-  }, [variant]);
+  }, [art]);
   useEffect(() => {
-    if (
-      !active ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      animationRef.current?.goToAndStop(60, true);
+    if (!active || motionReduced())
+      animationRef.current?.goToAndStop(art.still, true);
     else animationRef.current?.play();
-  }, [active]);
+  }, [active, art]);
   return (
     <span className={s.sparkles} data-variant={variant} aria-hidden="true">
       <span ref={host} className={s.animation} />

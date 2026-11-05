@@ -62,7 +62,7 @@
 }
 .primary {
   background: var(--skill);
-  color: #fff;
+  color: var(--on-skill);
   border-color: var(--skill);
 }
 .secondary {

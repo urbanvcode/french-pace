@@ -3,6 +3,15 @@
  * `npm run check:design` reads this export list: importing one of these Lucide icons directly
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
+import {
+  ArrowLeft,
+  ArrowRight,
+  Minimize2,
+  PanelTop,
+  Pencil,
+  Save,
+} from "lucide-react";
+
 export {
   Plus as AddIcon,
   Trash2 as DeleteIcon,
@@ -12,10 +21,13 @@ export {
   Settings as SettingsIcon,
   History as HistoryIcon,
   Clock3 as DurationIcon,
+  Clock3 as LaterIcon,
   Copy as CopyIcon,
   X as CloseIcon,
   Check as CorrectIcon,
+  Check as ConfirmIcon,
   X as WrongIcon,
+  X as CancelIcon,
   Play as PlayIcon,
   Pause as PauseIcon,
   Square as StopIcon,
@@ -30,3 +42,15 @@ export {
   // Only for the "Tuteur IA" navigation entry; actions inside the tutor use AiIcon.
   BotMessageSquare as TutorNavIcon,
 } from "lucide-react";
+
+/*
+ * Also one per meaning, for the leading icon every labelled button now has. They're plain consts,
+ * not in the list above, on purpose: `check:design` treats that list as "may no longer be imported
+ * directly", and existing screens still import these. Move them up when 9.1c has moved the screens.
+ */
+export const ContinueIcon = ArrowRight;
+export const BackIcon = ArrowLeft;
+export const SaveIcon = Save;
+export const MinimizeIcon = Minimize2;
+export const EditIcon = Pencil;
+export const OpenIcon = PanelTop;

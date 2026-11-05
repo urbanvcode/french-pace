@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const named = { green: '#008000', lime: '#00ff00', limegreen: '#32cd32', darkgreen: '#006400', forestgreen: '#228b22', seagreen: '#2e8b57', mediumseagreen: '#3cb371', lightgreen: '#90ee90', palegreen: '#98fb98', springgreen: '#00ff7f', mediumspringgreen: '#00fa9a', yellowgreen: '#9acd32', olivedrab: '#6b8e23', olive: '#808000', darkolivegreen: '#556b2f', darkseagreen: '#8fbc8f', honeydew: '#f0fff0', mintcream: '#f5fffa', teal: '#008080' };
 Object.assign(named, { aquamarine: '#7fffd4', mediumaquamarine: '#66cdaa', turquoise: '#40e0d0', mediumturquoise: '#48d1cc', paleturquoise: '#afeeee', darkturquoise: '#00ced1', lightseagreen: '#20b2aa', darkcyan: '#008b8b', cyan: '#00ffff', aqua: '#00ffff', lightcyan: '#e0ffff' });
-const colorPattern = new RegExp(`#[\\da-f]{8}\\b|#[\\da-f]{6}\\b|#[\\da-f]{4}\\b|#[\\da-f]{3}\\b|var\\(--skill-reading\\)|skillColors\\.reading|\\b(?:rgba?|hsla?|hwb|oklch|lch|color)\\([^)]*\\)|\\b(?:${Object.keys(named).join('|')})\\b`, 'gi');
+const colorPattern = new RegExp(`#[\\da-f]{8}\\b|#[\\da-f]{6}\\b|#[\\da-f]{4}\\b|#[\\da-f]{3}\\b|\\b(?:rgba?|hsla?|hwb|oklch|lch|color)\\([^)]*\\)|\\b(?:${Object.keys(named).join('|')})\\b`, 'gi');
 
 export function greenHue(color) {
-  const value = (['var(--skill-reading)', 'skillColors.reading'].includes(color) ? '#398676' : named[color.toLowerCase()] || color).toLowerCase();
+  const value = (named[color.toLowerCase()] || color).toLowerCase();
   let hue, chroma = 1;
   if (value.startsWith('#') || value.startsWith('rgb') || value.startsWith('color(srgb ')) {
     let rgb;
@@ -40,13 +40,15 @@ export function greenHue(color) {
     }
   }
   hue = ((hue % 360) + 360) % 360;
-  // Yellow-green through teal. Reading #398676 is the sole skill exception.
+  // Yellow-green through teal. No competence colour may fall in this range.
   return chroma > 0 && hue >= 65 && hue <= 185;
 }
 
 // Each exception is tied to its semantic owner; never allow a green literal globally.
 const feedback = new Map([
   // The one source of the correct-answer state tokens (Chunk 9.1a); values reused from below.
+  // Soft green is the one exception to "no green", approved by the user on 2026-11-05: it means a
+  // right answer and nothing else. tests/design-tokens.test.ts limits who may read these tokens.
   ['src/styles/tokens.css|:root', ['#24815c', '#dcefe5', '#176547']],
   ['src/styles/tokens.css|html[data-theme="dark"]', ['#70cea5', '#214a39', '#b7efd0']],
   // Existing correct-answer tokens and icons, not a palette for new UI (Chunk 9.1).
@@ -92,15 +94,8 @@ export function allowed({ file, context, color }) {
   const teaching = { vert: '#39855d', noir: '#272b2a', gris: '#9aa3a1', turquoise: '#37a9a0', olive: '#708238', jade: '#00a86b', cyan: '#00ffff' };
   if (file === 'src/components/vocabulary/EssentialsHub.tsx' && context.startsWith('const colorValues: Record<string, string> = {') &&
     Object.entries(teaching).some(([word, hex]) => value === hex && context.includes(`${word}: "${hex}"`))) return 'teaching colour word';
-  if (file === 'src/lib/skill-appearance.ts' && /reading:/.test(context) && value === '#398676') return 'reading identity';
-  if (file === 'src/styles/tokens.css' && context === ':root' && value === '#398676') return 'reading identity';
+  // Old hand-copied reading teal, in two rules only, until 9.1c moves them to var(--skill-reading).
   if (file === 'src/app/globals.css' && ['.skill-reading', '.pl-skills > div:has(progress[aria-label*="Lecture"])'].includes(context) && value === '#398676') return 'reading identity';
-  if (value === 'skillcolors.reading' && (
-    (file === 'src/components/Navbar.tsx' && context === '"/reading": skillColors.reading,') ||
-    (file === 'src/components/settings/DataControls.tsx' && context === 'reading: { icon: BookOpen, color: skillColors.reading },') ||
-    (file === 'src/components/search/appearance.ts' && context === 'reading: { icon: BookOpen, color: skillColors.reading },') ||
-    (file === 'src/components/schedule/PlannerPrimitives.tsx' && context === 'reading: { label: "Lecture", icon: BookOpen, color: skillColors.reading },')
-  )) return 'reading identity';
   const key = `${file}|${context}`;
   if (feedback.get(key)?.includes(value)) return 'existing answer feedback';
   return false;
@@ -159,8 +154,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (process.argv.includes('--self-test')) {
     for (const color of ['#f7faf8', '#fbfcfb', '#121a16', '#0c1511', '#294b3c', '#1608', 'rgb(251 252 251)', 'rgba(1, 20, 8, 0.02)', 'hsl(145 1% 99%)', 'hsl(145 1% 2%)', 'hsl(.4turn 1% 2%)', 'hwb(140 98% 1%)', 'oklch(0.98 0.001 145)', 'lch(2 0.01 145)', 'color(srgb 0.1 0.2 0.15)', 'mintcream', 'mediumaquamarine']) assert.equal(greenHue(color), true, color);
     for (const color of ['#fff', '#121212', '#484850', '#bd607f', '#bc793c', 'hsl(140 0% 99%)']) assert.equal(greenHue(color), false, color);
-    assert.equal(allowed({ file: 'src/lib/skill-appearance.ts', context: 'reading: "#398676",', color: '#398676' }), 'reading identity');
-    assert.equal(allowed({ file: 'src/lib/skill-appearance.ts', context: 'return "#398676";', color: '#398676' }), false);
+    assert.equal(allowed({ file: 'src/lib/skill-appearance.ts', context: 'reading: "#398676",', color: '#398676' }), false);
+    assert.equal(allowed({ file: 'src/styles/tokens.css', context: ':root', color: '#398676' }), false);
+    assert.equal(greenHue('#157191'), false);
     assert.equal(allowed({ file: 'src/app/globals.css', context: '.practice-grammar-correction', color: '#dcefe5' }), 'existing answer feedback');
     assert.equal(allowed({ file: 'src/app/globals.css', context: '.hero', color: '#dcefe5' }), false);
     console.log('Green audit self-test: 27 hue/allowlist assertions passed.');
