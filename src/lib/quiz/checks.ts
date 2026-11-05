@@ -342,6 +342,41 @@ function audioTextOf(item: QuizItem) {
   return typeof stored === "string" ? stored : "";
 }
 
+/** Questions often share their wording and differ by the sentence shown or heard. */
+const stemOf = (item: QuizItem) => key(`${item.prompt.text} ${item.prompt.sourceText || ""} ${audioTextOf(item)}`);
+
+/** Shorter answers turn up in ordinary sentences without giving anything away. */
+const minLeakLength = 12;
+
+/**
+ * Quick check after some questions were replaced: do they still fit with the others?
+ * Same stem as another question, or one question's stem giving away another's answer.
+ * Reports only on `changed`, so a repair never reaches a question that didn't change.
+ */
+export function checkChangedQuestionsFit(list: unknown[], changed: string[]): QuizDefect[] {
+  const items = list.flatMap((raw) => {
+    const parsed = quizItemSchema.safeParse(raw);
+    return parsed.success ? [parsed.data] : [];
+  });
+  const answerOf = (item: QuizItem) =>
+    item.kind === "choice" ? key(item.options[item.correctIndex] ?? "") : "";
+  const gives = (from: QuizItem, to: QuizItem) => {
+    const answer = answerOf(to);
+    return answer.length >= minLeakLength && ` ${stemOf(from)} `.includes(` ${answer} `);
+  };
+  return items
+    .filter((item) => changed.includes(item.id))
+    .flatMap((item) => {
+      const others = items.filter((other) => other.id !== item.id);
+      const found: QuizDefect[] = [];
+      if (others.some((other) => stemOf(other) === stemOf(item)))
+        found.push({ code: "repeated_stem", questionId: item.id, message: "Énoncé répété : variez la compétence ou la situation." });
+      if (others.some((other) => gives(item, other) || gives(other, item)))
+        found.push({ code: "answer_leak", questionId: item.id, message: "L’énoncé d’une question révèle la réponse d’une autre." });
+      return found;
+    });
+}
+
 /** Checks a set of questions. `output` may be raw model text, raw JSON or QuizItems. */
 export async function checkQuizItems(output: unknown, options: QuizCheckOptions): Promise<QuizDefect[]> {
   const defects: QuizDefect[] = [];
@@ -354,8 +389,7 @@ export async function checkQuizItems(output: unknown, options: QuizCheckOptions)
       found.push(...(await authoringDefects(item, options)));
       if (ids.has(item.id)) found.push({ code: "duplicate_id", message: "Identifiant répété." });
       ids.add(item.id);
-      // Questions often share their wording and differ by the sentence shown or heard.
-      const stem = key(`${item.prompt.text} ${item.prompt.sourceText || ""} ${audioTextOf(item)}`);
+      const stem = stemOf(item);
       if (stems.has(stem))
         found.push({ code: "repeated_stem", message: "Énoncé répété : variez la compétence ou la situation." });
       stems.add(stem);

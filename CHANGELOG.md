@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.12+17 — 2026-11-05 · Development
+## 1.7.12+20 — 2026-11-05 · Development
 
 - Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
 - Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.

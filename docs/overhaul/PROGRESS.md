@@ -32,6 +32,7 @@
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
 | 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
 | 5 | 5.5 Call gateway | Done | Claude Opus; merged after the test fixes |
+| 5 | 5.7 Question-level repair | Done on branch, awaiting merge | Commit titled `5.7:`; fake providers only, plus the deadline pause while waiting for a turn; see the 5.7 section |
 | 9 | 9.1a Design system foundation | Done | Claude Opus; no screen changes |
 | 9 | 9.0 Visual audit | Done | Read-only; see the 9.0 section and PLAN.md section 7a |
 | 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
@@ -1046,3 +1047,37 @@ The held-back gain is real but much smaller than the tuning gain (64 % first pla
 **Files.** New: `suggestion-grammar.ts`, `suggestion-lexicon.ts`, `typo-match.ts`, `src/lib/server/writing-suggestion-pipeline.ts` (the route's logic, so tests and scripts can run it without HTTP), the fixtures and test above, `scripts/dev/` (score, timing and probe scripts). Changed: the route (now thin), `suggestions.ts`, `suggestion-context.ts`, `suggestion-selection.ts`, `suggestion-phrases.ts`, `french-morphology.ts`. Version 1.7.12+15.
 
 **Results on the final code (W.1).** `npm test` three separate times: each 1,207 tests, 1,204 passed, 0 failed, 3 known TODOs (`tests/generation-runner.test.ts:160` did not fail in these runs). `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: `npm run build` stopped at `prisma generate` (EPERM renaming the query-engine DLL, which another running session holds open in the shared `node_modules`), so I ran `next build` directly, with the already generated client: compiled and generated all pages, exit 0. Not verified: the browser suite (no preview server; `tests/browser/writing-suggestions.spec.ts` was not run), the popup on screen, the route through HTTP, and real learner typing.
+## Question-level repair: Chunk 5.7 (2026-11-05)
+
+**In plain language.** When one question is bad, the engine now replaces that question alone instead of asking for the whole set again. The other questions can't change, even if the model rewrites them in its reply. If a question is still bad after the usual two repairs, it is removed as long as the set stays at its minimum; otherwise the part fails. Only what changed is checked again. Separately, the 20-minute job deadline no longer runs while a job only waits for its turn at an AI call. Nothing in the app uses any of this yet: the questions recipe stays off the allowlist. Version `1.7.12+17`. No changelog entry, because nothing visible changed and the old path behaves as before.
+
+**How repair works** (`engine/items.ts`, `engine/run.ts`, `recipes/questions.ts`)
+- A part opts in with `items` (read, write, minimum, fit). `questionsPart` is the only one so far.
+- A repair is item-level when every defect's `path` is an item's id and the ids are unique. Anything else goes through the old whole-set repair with its old prompt: a wrong count, a malformed reply, a duplicate id or a defect with no question id.
+- The part returns only the new items, and the engine merges them in place by id. A reply under a new id fills an open target. A reply using the id of a kept question is ignored. A target the reply left out stays as it was, with its defects.
+- An unusable reply to an item repair (bad JSON, cut off) keeps the good questions, and the next try is item-level too. Item repairs never split.
+- The budget is unchanged: low, then high. A soft repair never removes anything.
+
+**Dropping.** Past the budget, critical defects that all name items remove those items if the count stays at or above the minimum (`min` from the job, else the spec). This happens after a part's own checks and after audit rounds. The removal has its own saved row (`questions~r2~drop`), so a Retry replays it at no cost. The result lists it as a soft defect, `item_dropped`, quoting the original fault. Parts built from the list rerun, and then the audits read everything again; with none, the audits aren't rerun for a removal.
+
+**Re-checking only what changed.** Code checks run on the new items alone. A quick `fit` check (`checkChangedQuestionsFit`) then compares them with the set: a repeated stem, or one question's stem containing another's answer of 12 or more characters. It reports only on changed questions. An audit rerun gets `changed` (`{ questions: ["q2"] }`) and keeps its earlier findings on other items. If nothing changed, the audit isn't rerun. If a rerun part was remade whole, the audit reads everything, as before. **5.9 must read `changed` to get the saving**: an audit that ignores it still works, but rereads the whole set and pays for it.
+
+**Prompt sizes, measured** (old = the current whole-set repair prompt on the same set; fixture questions, shorter than real ones, which favours the old prompt):
+
+| Case | Old | New | Share |
+|---|---:|---:|---:|
+| Reading eval document, 7 questions, 1 bad | 12,538 | 4,059 | 32% |
+| Listening eval document, 8 questions, 1 bad | 13,349 | 4,437 | 33% |
+| 10,000-character reading document, 7 questions, 1 bad | 20,547 | 12,692 | **62%** |
+
+Both prompts carry the whole document, because a replacement must quote it. **So on long documents the new prompt is not under half.** Several bad questions also narrow the gap. The new prompt uses a short quality paragraph instead of the full guidance, and leaves out the mission. Whether replacements are as good as first-try questions hasn't been tried on a real model. First-try and whole-set prompts are unchanged, pinned by hashes taken before this chunk.
+
+**Deadline** (`runner/budget.ts`, `gateway.ts`, `worker.ts`). The gateway reports each call's phase through a new optional `onPhase` control; all waiting stays inside it, and the old path doesn't pass it. The budget stops only while at least one of the job's calls is in line and none holds a turn, so time in a real call always counts. The soft-repair reserve moves with it. The moved deadline is saved with the lease renewal, so a takeover keeps the credit, less up to one heartbeat. The 5.2a cap of two calls per position is untouched: receipts are still reserved after the turn, and a test checks one attempt after a long wait.
+
+**Limit, on purpose:** waiting now has no upper bound. A job stuck behind a provider that never frees up stays `processing` until Stop, instead of failing at 20 minutes. Stop, pause and takeover still work during the wait.
+
+**Tests.** `tests/question-level-repair.test.ts` (17) and `tests/generation-turn-deadline.test.ts` (6), fake providers only. No existing test changed. Breaking the code on purpose made them fail: budget never stops (5 failed), budget stops during a call (1), deadline not saved (2), merge not limited to targets (1), kept ids accepted (1), no drop in `settle` (3), audit always full (1). Those runs came before two later test edits and weren't repeated. One of the 5 was the "another call holds a turn" test, which that break shouldn't affect. I read that as its two parts racing for the slot (not proven) and made the second part join the line only after the first holds it; the deadline file then passed 6 of 6 on 5 runs alone. The other edit added the audit-round drop test.
+
+**Results on the final code.** `npm test` three times, each 1,249 tests: 1,246 passed, 0 failed, 3 known TODOs. `tests/generation-runner.test.ts:160` passed in all three and was not changed. `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**Not verified.** Any real model: whether Codex follows the short prompt, keeps ids or writes good replacements (the manager's live checks). A real long wait for a turn, or a real slot shared with grammar. The fit check's answer-leak rule on real questions, where it could wrongly reject one. Dropping's effect on real sets: nothing yet measures whether a set that lost questions still covers the mission. Browser: nothing visual changed.

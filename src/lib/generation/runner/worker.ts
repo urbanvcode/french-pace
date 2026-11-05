@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
+import type { TurnPhase } from "@/lib/ai/gateway";
+import { jobBudget } from "./budget";
 import {
   HEARTBEAT_MS,
   LEASE_MS,
-  MAX_TIMER_MS,
   POLL_MS,
   RunnerInterrupt,
   claimNextJob,
@@ -45,7 +46,11 @@ export type GenerationJobContext = {
   provider: string;
   input: unknown;
   signal: AbortSignal;
-  deadlineAt: Date;
+  /** Runs `fire` when this much of the budget is left. Time waiting for a turn doesn't
+   * count, so this moves with the deadline. Returns a cancel. */
+  beforeDeadline(reserveMs: number, fire: () => void): () => void;
+  /** A fresh tracker for one call's turn, to pass to the gateway as `onPhase`. */
+  trackTurn(): (phase: TurnPhase) => void;
   /** Nobody is waiting for this job, so learner calls go first. */
   background: boolean;
   /** Throws if the job was stopped or paused, so it doesn't start another paid call. */
@@ -122,11 +127,8 @@ export function createGenerationWorker({
       return signal.reason as RunnerInterrupt;
     };
     jobControllers.set(job.id, controller);
-    const deadline = setTimeout(
-      () => abort("deadline"),
-      Math.min(MAX_TIMER_MS, Math.max(0, job.deadlineAt.getTime() - Date.now())),
-    );
-    deadline.unref?.();
+    const budget = jobBudget(job.deadlineAt);
+    budget.beforeDeadline(0, () => abort("deadline"));
     // Renewals that stay unanswered or keep failing for a whole lease mean another worker
     // may now own the job, so this run stops. Finished parts are kept. This counts beats,
     // not time since the last renewal, and a very late beat doesn't count: the loop wasn't
@@ -136,6 +138,7 @@ export function createGenerationWorker({
     let unconfirmedBeats = 0;
     let lastBeatAt = Date.now();
     let renewing = false;
+    let savedDeadline = job.deadlineAt.getTime();
     const heartbeat = setInterval(() => {
       const late = Date.now() - lastBeatAt > 2 * heartbeatMs;
       lastBeatAt = Date.now();
@@ -146,10 +149,15 @@ export function createGenerationWorker({
       }
       if (renewing) return;
       renewing = true;
-      renew(job.id, token, leaseMs)
+      const deadlineAt = budget.current();
+      const moved = deadlineAt.getTime() !== savedDeadline;
+      renew(job.id, token, leaseMs, moved ? deadlineAt : undefined)
         .then((owned) => {
           if (!owned) abort("lease-lost");
-          else unconfirmedBeats = 0;
+          else {
+            unconfirmedBeats = 0;
+            savedDeadline = deadlineAt.getTime();
+          }
         })
         // A failed write isn't proof of losing the job; the next beat tries again.
         .catch(report)
@@ -253,7 +261,8 @@ export function createGenerationWorker({
       provider: job.provider,
       input: telemetry.input,
       signal,
-      deadlineAt: job.deadlineAt,
+      beforeDeadline: budget.beforeDeadline,
+      trackTurn: budget.trackTurn,
       background: !!telemetry.background,
       checkControls: gate,
       failPart: (key, defects) =>
@@ -316,7 +325,7 @@ export function createGenerationWorker({
       // The lease runs out on its own and the job is picked up again.
       report(error);
     } finally {
-      clearTimeout(deadline);
+      budget.close();
       clearInterval(heartbeat);
       if (jobControllers.get(job.id) === controller) jobControllers.delete(job.id);
     }

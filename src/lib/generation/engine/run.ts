@@ -3,7 +3,7 @@ import { callAI } from "@/lib/ai/gateway";
 import type { CodexReasoning, GenerationProviderId } from "../config";
 import { ProviderIncompleteError, ProviderTruncatedError } from "../providers/errors";
 import type { CompletionRequest } from "../providers/types";
-import { MAX_TIMER_MS, RunnerInterrupt } from "../runner/jobs";
+import { RunnerInterrupt } from "../runner/jobs";
 import {
   PartFailedError,
   abortable,
@@ -12,9 +12,11 @@ import {
   type GenerationRecipeRun,
 } from "../runner/worker";
 import { PartDefectError, hasCritical, toDefects, type Defect } from "./defects";
+import { droppableItems, mergeItems, repairTargets, withoutItems } from "./items";
 import {
   ASSEMBLE_KEY,
   validateRecipe,
+  type ChangedItems,
   type GenerationRecipe,
   type PartRepair,
   type RecipePart,
@@ -33,25 +35,35 @@ type Saved = {
   truncated?: boolean;
   /** A soft repair that didn't work out. The output it would replace still ships. */
   discarded?: boolean;
+  /** An item-level repair: the items it really replaced. */
+  changed?: string[];
 };
-type Outcome = Saved & { rowKey: string };
+type Outcome = Saved & {
+  rowKey: string;
+  /** Notes on items removed so far. Worked out again on replay, so never saved in the row. */
+  dropped?: Defect[];
+};
 type Attempt = {
   repair?: PartRepair | null;
   reasoning?: CodexReasoning;
   /** This try is optional: anything going wrong discards it instead of failing the job. */
   softOnly?: boolean;
   depth?: number;
+  /** What an item-level repair starts from. Defects on items it doesn't replace stay. */
+  carry?: Pick<Outcome, "defects" | "dropped">;
+  /** An audit rerun: the items to re-check, and its findings on all the others. */
+  recheck?: { changed: ChangedItems; keep: Defect[] };
 };
+
+const unique = (defects: Defect[]) => [...new Map(defects.map((defect) => [JSON.stringify(defect), defect])).values()];
 
 async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>, job: GenerationJobContext) {
   const softStop = new AbortController();
   const soft = softStop.signal;
   const reserve = recipe.deadlineReserveMs ?? DEFAULT_DEADLINE_RESERVE_MS;
-  const softMs = job.deadlineAt.getTime() - reserve - Date.now();
-  const stopSoft = () => softStop.abort(new Error("Soft repairs stopped near the deadline."));
-  if (softMs <= 0) stopSoft();
-  const softTimer = setTimeout(stopSoft, Math.min(MAX_TIMER_MS, Math.max(0, softMs)));
-  softTimer.unref?.();
+  const cancelSoftStop = job.beforeDeadline(reserve, () =>
+    softStop.abort(new Error("Soft repairs stopped near the deadline.")),
+  );
 
   let provider = recipe.provider;
   const complete = async (node: RecipePart, request: CompletionRequest, reasoning: CodexReasoning | undefined, signal: AbortSignal) => {
@@ -65,11 +77,11 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     rowKey: string,
     input: unknown,
     deps: Record<string, unknown>,
-    { repair = null, reasoning, softOnly }: Attempt,
+    { repair = null, reasoning, softOnly, carry, recheck }: Attempt,
   ): Promise<Outcome> => {
     // The hash covers deps and the job input, not just the part's own input, so a Retry
     // after an upstream part was remade (or a changed job input) can't replay a stale row.
-    const hashed = { input, deps, jobInput: job.input, repair, reasoning };
+    const hashed = { input, deps, jobInput: job.input, repair, reasoning, changed: recheck?.changed };
     const saved = await job.part<Saved>(rowKey, hashed, async (signal, report, call) => {
       const discarded: Saved = { ok: false, value: null, defects: [], discarded: true };
       if (softOnly && soft.aborted) return discarded;
@@ -81,6 +93,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
           jobInput: job.input,
           signal: stop,
           repair,
+          ...(recheck ? { changed: recheck.changed } : {}),
           complete: (request) => {
             const { signal: _signal, onActivity: _activity, ...identity } = request;
             const providerId = recipe.provider?.id ?? job.provider;
@@ -105,7 +118,12 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
                   },
                   (work) =>
                     pass.turn(
-                      { signal: stop, background: job.background, beforeTry: () => job.checkControls() },
+                      {
+                        signal: stop,
+                        background: job.background,
+                        beforeTry: () => job.checkControls(),
+                        onPhase: job.trackTurn(),
+                      },
                       work,
                     ),
                 ),
@@ -116,11 +134,20 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         if (node.audit) {
           const found = toDefects(node.key, value as Defect[]);
           report(found);
-          return { ok: true, value: found, defects: [] };
+          return { ok: true, value: unique([...(recheck?.keep ?? []), ...found]), defects: [] };
         }
-        const defects = toDefects(node.key, node.check?.(value, deps) ?? []);
-        report(defects);
-        return { ok: true, value, defects };
+        const own = toDefects(node.key, node.check?.(value, deps) ?? []);
+        if (repair?.targets && node.items) {
+          const list = node.items.read(repair.previous) as unknown[];
+          const { merged, replaced } = mergeItems(list, node.items.read(value), repair.targets);
+          const fit = toDefects(node.key, (await node.items.fit?.(merged, replaced, deps, job.input)) ?? []);
+          const kept = (carry?.defects ?? []).filter((defect) => !replaced.includes(defect.path));
+          const defects = unique([...kept, ...own, ...fit]);
+          report(defects);
+          return { ok: true, value: node.items.write(repair.previous, merged), defects, changed: replaced };
+        }
+        report(own);
+        return { ok: true, value, defects: own };
       } catch (error) {
         if (signal.aborted || error instanceof RunnerInterrupt) throw error;
         if (softOnly) return discarded;
@@ -150,7 +177,63 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     // A soft repair given up only because the time reserve began isn't a finished result.
     // Mark its row failed so a Retry with a fresh budget can still make it.
     if (softOnly && saved.discarded && soft.aborted) await job.failPart(rowKey, []);
-    return { ...saved, rowKey };
+    return { ...saved, rowKey, ...(repair?.targets && carry?.dropped ? { dropped: carry.dropped } : {}) };
+  };
+
+  /** What to send back for these defects: only the items they name, if they all name one. */
+  const repairOf = (node: RecipePart, outcome: Outcome, defects = outcome.defects): PartRepair => {
+    const targets = outcome.ok ? repairTargets(node.items, outcome.value, defects) : null;
+    return { defects, previous: outcome.ok ? outcome.value : null, ...(targets ? { targets } : {}) };
+  };
+
+  /** An item-level try with an unusable reply changes nothing: the good items stay and the
+   * next try is item-level too, instead of regenerating the whole part from nothing. */
+  const holdPrevious = (attempt: Attempt, outcome: Outcome): Outcome =>
+    !outcome.ok && attempt.repair?.targets
+      ? {
+          rowKey: outcome.rowKey,
+          ok: true,
+          value: attempt.repair.previous,
+          defects: unique([...(attempt.carry?.defects ?? []), ...attempt.repair.defects]),
+          dropped: attempt.carry?.dropped,
+          changed: [],
+        }
+      : outcome;
+
+  /** Past the repair budget: removes the items with these critical defects if enough
+   * remain. Null means it can't, and the part fails. */
+  const dropItems = async (
+    node: RecipePart,
+    outcome: Outcome,
+    critical: Defect[],
+    deps: Record<string, unknown>,
+  ): Promise<Outcome | null> => {
+    const ids = outcome.ok ? droppableItems(node.items, outcome.value, critical, job.input) : null;
+    if (!ids || !node.items) return null;
+    const notes = toDefects(
+      node.key,
+      ids.map((id) => ({
+        code: "item_dropped",
+        severity: "soft" as const,
+        path: id,
+        message: `Élément retiré après réparation : ${critical.find((defect) => defect.path === id)!.message}`,
+      })),
+    );
+    const { read, write } = node.items;
+    const value = write(outcome.value, withoutItems(read(outcome.value) as unknown[], ids));
+    const saved = await tryOnce(
+      { key: node.key, run: async () => value, check: () => notes },
+      `${outcome.rowKey}~drop`,
+      { drop: ids, from: outcome.value },
+      deps,
+      {},
+    );
+    return {
+      ...saved,
+      defects: outcome.defects.filter((defect) => defect.severity !== "critical" && !ids.includes(defect.path)),
+      dropped: [...(outcome.dropped ?? []), ...notes],
+      changed: [],
+    };
   };
 
   const fail = async ({ rowKey, defects }: Pick<Outcome, "rowKey" | "defects">, partKey: string) => {
@@ -170,12 +253,13 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     const input = node.input ? node.input(deps) : deps;
     const once = async (rowKey: string, attempt: Attempt): Promise<Outcome> => {
       const outcome = await tryOnce(node, rowKey, input, deps, attempt);
-      if (!outcome.truncated || attempt.softOnly || !node.split || depth >= MAX_SPLIT_DEPTH) return outcome;
+      if (!outcome.truncated || attempt.softOnly || attempt.repair?.targets || !node.split || depth >= MAX_SPLIT_DEPTH)
+        return outcome;
       const slices = node.split(input);
       if (slices.length < 2) return outcome;
       const pieces = await Promise.all(
         slices.map((slice, index) =>
-          settle({ ...node, check: undefined, input: () => slice }, `${rowKey}/${index}`, deps, {
+          settle({ ...node, check: undefined, items: undefined, input: () => slice }, `${rowKey}/${index}`, deps, {
             repair: attempt.repair,
             reasoning: attempt.reasoning,
             depth: depth + 1,
@@ -190,7 +274,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       const outcome = await once(base, first);
       return !outcome.ok || hasCritical(outcome.defects) ? { ...outcome, discarded: true } : outcome;
     }
-    let current = await once(base, first);
+    let current = holdPrevious(first, await once(base, first));
     // An audit round's rerun already carries one repair at its own reasoning level, so
     // escalation continues above it instead of starting over: one escalation per part.
     const floor = first.repair ? REPAIR_REASONING.indexOf(first.reasoning as CodexReasoning) : -1;
@@ -200,20 +284,45 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       const critical = hasCritical(current.defects);
       // Soft defects get one repair, and none once the deadline is close.
       if (!critical && (index > 0 || soft.aborted)) break;
-      const next = await once(`${base}~r${index + 1}`, {
-        repair: { defects: current.defects, previous: current.ok ? current.value : null },
+      const attempt: Attempt = {
+        repair: repairOf(node, current),
         reasoning,
         softOnly: !critical,
-      });
+        carry: current,
+      };
+      const next = await once(`${base}~r${index + 1}`, attempt);
       if (!critical && (next.discarded || !next.ok || hasCritical(next.defects))) break;
-      current = next;
+      current = holdPrevious(attempt, next);
     }
-    if (hasCritical(current.defects)) throw await fail(current, node.key);
+    if (hasCritical(current.defects)) {
+      const critical = current.defects.filter((defect) => defect.severity === "critical");
+      const dropped = await dropItems(node, current, critical, deps);
+      if (dropped) return dropped;
+      throw await fail(current, node.key);
+    }
     return current;
   };
 
   const latest = new Map<string, Outcome>();
   let failure: unknown;
+  const depsOf = (node: RecipePart) =>
+    Object.fromEntries((node.needs ?? []).map((need) => [need, latest.get(need)!.value]));
+
+  /** An audit rerun looks only at what item-level repairs changed. Any rerun part that was
+   * remade whole means it has to look at everything. */
+  const recheckOf = (key: string, needs: string[], keys: Set<string>) => {
+    const changed: ChangedItems = {};
+    for (const need of needs) {
+      if (!keys.has(need)) continue;
+      const items = latest.get(need)!.changed;
+      if (!items) return undefined;
+      changed[need] = items;
+    }
+    const gone = (defect: Defect) =>
+      !!changed[defect.partKey]?.includes(defect.path) ||
+      !!latest.get(defect.partKey)?.dropped?.some((note) => note.path === defect.path);
+    return { changed, keep: (latest.get(key)!.value as Defect[]).filter((defect) => !gone(defect)) };
+  };
 
   /** Runs these parts in dependency order, in parallel where they can be. Once one fails
    * nothing new starts. True if a soft round was abandoned. */
@@ -231,9 +340,19 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       await Promise.all(needs.filter((need) => keys.has(need)).map(visit));
       if (failure) throw failure;
       if (discarded) return;
-      const deps = Object.fromEntries(needs.map((need) => [need, latest.get(need)!.value]));
+      const deps = depsOf(node);
+      const recheck = node.audit && suffix ? recheckOf(key, needs, keys) : undefined;
+      // Nothing changed for it to look at, so a paid re-check would learn nothing.
+      if (recheck && !Object.values(recheck.changed).flat().length) {
+        latest.set(key, { ...latest.get(key)!, value: recheck.keep });
+        return;
+      }
       try {
-        const outcome = await settle(node, `${key}${suffix}`, deps, { ...repairs.get(key), softOnly });
+        const outcome = await settle(node, `${key}${suffix}`, deps, {
+          ...repairs.get(key),
+          softOnly,
+          ...(recheck ? { recheck } : {}),
+        });
         if (outcome.discarded) discarded = true;
         else latest.set(key, outcome);
       } catch (error) {
@@ -285,11 +404,37 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         throw await fail({ rowKey: latest.get(reporter)!.rowKey, defects: critical }, stuck.partKey);
       }
       if (critical.length && round > REPAIR_REASONING.length) {
-        let error: unknown;
-        for (const key of new Set(critical.map((defect) => defect.partKey))) {
-          const mine = critical.filter((defect) => defect.partKey === key);
-          error ??= await fail({ rowKey: latest.get(key)!.rowKey, defects: mine }, key);
+        const blamed = [...new Set(critical.map((defect) => defect.partKey))];
+        const mineOf = (key: string) => critical.filter((defect) => defect.partKey === key);
+        const canDrop = blamed.every((key) =>
+          droppableItems(nodes.get(key)!.items, latest.get(key)!.value, mineOf(key), job.input),
+        );
+        if (canDrop) {
+          for (const key of blamed) {
+            const node = nodes.get(key)!;
+            const smaller = (await dropItems(node, latest.get(key)!, mineOf(key), depsOf(node)))!;
+            latest.set(key, smaller);
+            // What the audits said about removed items no longer applies.
+            for (const audit of audits) {
+              const report = latest.get(audit)!;
+              latest.set(audit, {
+                ...report,
+                value: (report.value as Defect[]).filter(
+                  (defect) => defect.partKey !== key || !smaller.dropped!.some((note) => note.path === defect.path),
+                ),
+              });
+            }
+          }
+          // Removing items gives the audits nothing new to read, but anything built from
+          // the part read the old list. Then the audits have to read that too.
+          const stale = rerunSet(blamed);
+          for (const key of blamed) stale.delete(key);
+          if ([...stale].some((key) => !audits.includes(key))) await runSet(stale, `~a${round}`, new Map());
+          continue;
         }
+        let error: unknown;
+        for (const key of blamed)
+          error ??= await fail({ rowKey: latest.get(key)!.rowKey, defects: mineOf(key) }, key);
         throw error;
       }
       if (!critical.length && (round > 1 || soft.aborted)) break;
@@ -304,8 +449,9 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         [...targets].map(([key, found]) => [
           key,
           {
-            repair: { defects: found, previous: latest.get(key)!.value },
+            repair: repairOf(nodes.get(key)!, latest.get(key)!, found),
             reasoning: REPAIR_REASONING[round - 1],
+            carry: latest.get(key)!,
           },
         ]),
       );
@@ -318,10 +464,10 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
       }
     }
 
-    const shipping = [
-      ...[...latest.values()].flatMap((outcome) => outcome.defects),
+    const shipping = unique([
+      ...[...latest.values()].flatMap((outcome) => [...outcome.defects, ...(outcome.dropped ?? [])]),
       ...auditDefects(),
-    ];
+    ]);
     const outputs = Object.fromEntries(
       [...latest].filter(([key]) => !audits.includes(key)).map(([key, outcome]) => [key, outcome.value]),
     );
@@ -341,7 +487,7 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     );
     if (!assembled.ok || hasCritical(assembled.defects)) throw await fail(assembled, ASSEMBLE_KEY);
   } finally {
-    clearTimeout(softTimer);
+    cancelSoftStop();
   }
 }
 
