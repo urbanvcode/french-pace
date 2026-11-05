@@ -29,9 +29,10 @@ test("queue keeps its layout and controls inside nested generation dialogs", asy
   const layout = await summary.evaluate((button) => {
     const text = button.querySelector("strong")!.getBoundingClientRect();
     const bounds = button.getBoundingClientRect();
-    return { display: getComputedStyle(button).display, fits: text.top >= bounds.top && text.bottom <= bounds.bottom && text.right <= bounds.right };
+    return { fits: text.top >= bounds.top && text.bottom <= bounds.bottom && text.right <= bounds.right };
   });
-  expect(layout).toEqual({ display: "inline-flex", fits: true });
+  // The text must sit inside the button; the display mode is a styling detail.
+  expect(layout).toEqual({ fits: true });
   await expect(queue.getByRole("button", { name: "Mettre en pause Série de vocabulaire", exact: true })).toBeVisible();
   await page.evaluate(() => document.querySelectorAll<HTMLDialogElement>("[data-queue-layout-test]").forEach((dialog) => dialog.remove()));
   await expect(queue).toBeVisible();

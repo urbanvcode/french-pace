@@ -1,4 +1,5 @@
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
+import { studentActivityCopy } from "../../src/lib/schedule/student-copy";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { addDays, localDate, type Activity } from "../../src/lib/schedule/planner";
@@ -191,7 +192,7 @@ async function manualProgramme(
   return result;
 }
 
-test("specific assignments open the matching creator and new skill progress starts empty", async ({
+test("specific assignments open the matching activity and new skill progress starts empty", async ({
   page,
 }) => {
   const original = await db.scheduleDay.findFirstOrThrow({
@@ -250,26 +251,21 @@ test("specific assignments open the matching creator and new skill progress star
       fullPage: true,
     });
 
-    // The day's production task opens the matching creator with the planned brief.
+    // The day's production task opens in Activités with the planned activity selected.
     const output = blocks.find((b) => b.brief?.dayRole === "output")!;
-    await page
-      .getByRole("button", { name: "Préparer cette activité" })
-      .first()
+    const outputCard = page.locator(`#task-${output.id}`);
+    await outputCard
+      .getByRole("button", { name: "Ouvrir l’activité", exact: true })
       .click();
-    await expect(
-      page.getByRole("heading", {
-        name:
-          output.skill === "speaking"
-            ? "Créer une épreuve orale"
-            : "Créer un exercice d’écriture",
-      }),
-    ).toBeVisible();
-    await page
-      .locator(".lesson-creator-footer")
-      .getByRole("button", { name: "Continuer" })
-      .click();
-    await expect(page.getByLabel("Consigne de votre programme")).toHaveValue(
-      preparePlannerLesson(output.lessonDraft!, output).instructions,
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/flashcards" &&
+        url.searchParams.get("tab") === "activities" &&
+        url.searchParams.get("activity") === output.id,
+    );
+    // The planned activity is the one shown, not a generic creator.
+    await expect(page.locator("main")).toContainText(
+      studentActivityCopy(output).heading,
     );
   } finally {
     await db.scheduleDay.update({
