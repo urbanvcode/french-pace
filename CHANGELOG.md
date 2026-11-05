@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.
+- Listening, reading, grammar and vocabulary steps no longer show the day's written task (such as « Écrivez à l’agence… »); they show a click version of the mission instead, so a mission can't ask a click-only activity for a note or a summary.
+- Written deliverables, steps and guidance that the AI wrote for a click-only activity (note de synthèse, résumé, tableau, récit, « Rédigez cinq phrases »…) are replaced when the plan is prepared by a clear quiz-based result and steps.
+- The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
+- The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
+- Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
+
 ## 1.7.12+15 — 2026-11-05 · Development
 
 - Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.

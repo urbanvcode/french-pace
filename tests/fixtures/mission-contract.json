@@ -1,0 +1,248 @@
+{
+ "saved": [
+  {
+   "skill": "grammar",
+   "title": "Grammaire structurée: Exprimer la cause et la conséquence",
+   "guidance": "Étudiez les nuances entre les connecteurs de cause objective et subjective. Pratiquez en reformulant des phrases simples tirées du texte de lecture pour les rendre formelles.",
+   "steps": [
+    "Consulter la fiche théorique du module d'apprentissage",
+    "Compléter la série de 15 exercices interactifs de grammaire",
+    "Rédiger 5 phrases illustrant des causes négatives précises"
+   ],
+   "deliverable": "Dix phrases complexes rédigées utilisant les connecteurs ciblés"
+  },
+  {
+   "skill": "grammar",
+   "title": "Application : conseiller selon une condition",
+   "guidance": "Pour le collègue qui hésite entre colocation et logement seul, complétez des conseils à trous avec les deux constructions étudiées. Réordonnez les propositions, puis créez deux conseils adaptés aux options décrites.",
+   "steps": [
+    "Complétez les conseils à trous sans modèle.",
+    "Réordonnez les propositions mélangées.",
+    "Créez un conseil pour chaque option."
+   ],
+   "deliverable": "Quatre phrases correctes reliant conditions et conséquences."
+  },
+  {
+   "skill": "grammar",
+   "title": "Rappel sans notes · Antériorité dans un projet futur",
+   "guidance": "Sans notes, complétez un échange où votre famille choisit un abonnement. Distinguez ce qui sera terminé avant la décision, corrigez une forme fautive et expliquez l’ordre de deux actions futures.",
+   "steps": [
+    "Complétez l’échange sans notes.",
+    "Corrigez la forme verbale fautive.",
+    "Expliquez l’ordre des deux actions."
+   ],
+   "deliverable": "Un échange complété et l’ordre des actions expliqué."
+  },
+  {
+   "skill": "grammar",
+   "title": "Employer le subjonctif passé dans l’information",
+   "guidance": "À partir des modalités entendues, complétez des phrases où une action doit être achevée avant une information aux habitants. Formez le subjonctif passé, puis rédigez deux phrases correctes pour le groupe de l’immeuble.",
+   "steps": [
+    "Complétez quatre phrases sans modèle.",
+    "Formez auxiliaire et participe passé.",
+    "Rédigez deux phrases pour les voisins."
+   ],
+   "deliverable": "Six phrases corrigées sur le service et ses modalités."
+  },
+  {
+   "skill": "listening",
+   "title": "Compréhension de l'oral: Le télétravail en France",
+   "guidance": "Écoutez l'émission de RFI consacrée aux nouvelles dynamiques du travail à distance. Notez les statistiques évoquées par les experts et les opinions divergentes exprimées.",
+   "steps": [
+    "Écouter le document sonore de RFI une première fois",
+    "Prendre des notes synthétiques lors de la deuxième écoute",
+    "Rédiger un résumé des points d'accord et de désaccord"
+   ],
+   "deliverable": "Résumé synthétique de l'enregistrement audio en 80 mots"
+  },
+  {
+   "skill": "listening",
+   "title": "Repérage · Reconstruire la chronologie : Comparaison",
+   "guidance": "Écoutez un dialogue sur deux sorties culturelles. Reconstruisez la chronologie des décisions et distinguez les obligations (budget) des recommandations (choix du lieu).",
+   "steps": [
+    "Écouter l'enregistrement.",
+    "Noter les étapes dans l'ordre.",
+    "Répondre aux questions de compréhension."
+   ],
+   "deliverable": "Résumé chronologique des options."
+  },
+  {
+   "skill": "listening",
+   "title": "Écoute : le témoignage d’une semaine sans réseaux",
+   "guidance": "Écoutez le témoignage d’une étudiante qui a passé une semaine sans réseaux sociaux. Repérez les moments où elle a eu du mal, ce qu’elle a constaté pendant l’expérience et les décisions qu’elle a prises ensuite.",
+   "steps": [
+    "Écoutez pour saisir la durée et le contexte.",
+    "Notez une difficulté et une observation concrète.",
+    "Repérez la décision prise et son motif."
+   ],
+   "deliverable": "Une fiche de trois éléments appuyés sur le témoignage."
+  },
+  {
+   "skill": "listening",
+   "title": "Écouter une opinion sur la rue piétonne",
+   "guidance": "Écoutez la prise de position à une voix sur la rue fermée aux voitures. Identifiez la proposition défendue, les raisons, l’exemple et une réserve éventuelle; notez précisément ce que l’intervenant affirme.",
+   "steps": [
+    "Écoutez pour saisir la position générale.",
+    "Notez raisons, exemple et réserve éventuelle.",
+    "Réécoutez pour vérifier les détails."
+   ],
+   "deliverable": "Une carte d’arguments fidèle à l’intervention entendue."
+  },
+  {
+   "skill": "reading",
+   "title": "Compréhension de l'écrit: L'essor de la voiture électrique",
+   "guidance": "Lisez l'article du Monde concernant la transition vers l'électromobilité. Analysez la structure logique du texte et repérez comment l'auteur présente à la fois les avantages économiques et les inconvénients.",
+   "steps": [
+    "Parcourir l'article du Monde pour identifier la structure globale",
+    "Extraire les arguments relatifs aux limites écologiques réelles",
+    "Rédiger une synthèse de la controverse soulevée par l'auteur"
+   ],
+   "deliverable": "Analyse des limites techniques sous forme de tableau comparatif"
+  },
+  {
+   "skill": "reading",
+   "title": "Correction · Distinguer faits et opinions : Comparaison",
+   "guidance": "Lisez des propositions de logement. Distinguez les faits des opinions en comparant les solutions individuelles et collectives proposées.",
+   "steps": [
+    "Identifier faits et opinions.",
+    "Comparer les deux types de solutions.",
+    "Noter les conclusions."
+   ],
+   "deliverable": "Analyse comparative du texte."
+  },
+  {
+   "skill": "reading",
+   "title": "Lecture · Comprendre les conditions de remboursement",
+   "guidance": "Lisez les conditions de retour d’une boutique en ligne après le refus de rembourser un article arrivé abîmé. Repérez le délai, les preuves demandées, la condition applicable et les exceptions éventuelles.",
+   "steps": [
+    "Repérez le délai et les étapes du retour.",
+    "Trouvez les preuves et conditions exigées.",
+    "Distinguez la règle générale de ses exceptions."
+   ],
+   "deliverable": "Un tableau des conditions, preuves et exceptions avec références au texte."
+  },
+  {
+   "skill": "reading",
+   "title": "Lecture : décoder le programme du festival",
+   "guidance": "Dans la transcription du dialogue, repérez les dates, horaires, lieux et tarifs des activités. Identifiez ce que les amis préfèrent, le jugement porté sur une activité et les détails pratiques qu’ils doivent encore vérifier.",
+   "steps": [
+    "Lisez le dialogue pour en saisir le but.",
+    "Relevez dates, lieux, horaires et tarifs.",
+    "Associez les avis aux activités concernées."
+   ],
+   "deliverable": "Un tableau des activités, modalités et avis relevés."
+  },
+  {
+   "skill": "vocabulary",
+   "title": "Découverte · Découvrir les expressions · Mobilité et environnement",
+   "guidance": "Identifiez le sens des termes dans un article sur les coûts de transport. Rédigez un court récit d'expérience pour votre association en intégrant ces termes pour expliquer les conditions de votre trajet.",
+   "steps": [
+    "Définir les termes par le contexte de l'article.",
+    "Associer chaque mot à une situation vécue.",
+    "Rédiger un paragraphe court incluant les trois mots."
+   ],
+   "deliverable": "Récit d'expérience associative utilisant le vocabulaire cible."
+  },
+  {
+   "skill": "vocabulary",
+   "title": "Vocabulaire · Nuancer les mots du récit de changement",
+   "guidance": "À partir du récit de réduction du sucre, reliez chaque mot à l’action ou à l’idée qu’il exprime. Distinguez améliorer la répartition alimentaire, traiter un problème de santé et une pratique répétée.",
+   "steps": [
+    "Associez chaque terme à sa définition dans le récit.",
+    "Choisissez le mot adapté à trois nouvelles phrases.",
+    "Reformulez une étape du récit avec un mot cible."
+   ],
+   "deliverable": "Trois phrases complétées et une étape reformulée avec précision."
+  },
+  {
+   "skill": "vocabulary",
+   "title": "Vocabulaire en contexte · Évaluer le meuble exposé",
+   "guidance": "Dans de nouvelles répliques entre cliente et commerçant, choisissez les termes précis pour décrire le désaccord, l’estimation et le document de coût. Reformulez deux répliques en gardant leur intention.",
+   "steps": [
+    "Classez les termes selon leur fonction dans l’échange.",
+    "Complétez trois répliques inédites.",
+    "Reformulez deux répliques sans perdre leur intention."
+   ],
+   "deliverable": "Trois répliques complétées et deux reformulations fidèles."
+  },
+  {
+   "skill": "vocabulary",
+   "title": "Rappel sans notes : retrouver les mots du jour",
+   "guidance": "Sans notes ni liste, complétez des phrases inédites sur le programme du festival avec les mots du jour. Écrivez vos réponses de mémoire, puis vérifiez leur sens et leur emploi après avoir tout tenté.",
+   "steps": [
+    "Complétez les phrases de mémoire.",
+    "Reliez chaque réponse à son sens.",
+    "Vérifiez et corrigez après l’essai."
+   ],
+   "deliverable": "Trois réponses retrouvées sans notes et leurs sens vérifiés."
+  }
+ ],
+ "clean": [
+  {
+   "skill": "reading",
+   "title": "Correction · Déduire le sens en contexte · Culture et loisirs",
+   "guidance": "Lisez le témoignage d'un membre d'association culturelle. Déduisez le sens des termes obscurs en vous appuyant sur le contexte du calendrier des étapes et des délais du festival.",
+   "steps": [
+    "Lire l'article sur l'organisation du festival.",
+    "Souligner les mots inconnus et analyser le contexte.",
+    "Inférer leur signification et corriger vos hypothèses."
+   ],
+   "deliverable": "Un glossaire contextuel validé avec définitions."
+  },
+  {
+   "skill": "reading",
+   "title": "Correction · Justifier les réponses par le texte · Culture et loisirs",
+   "guidance": "Lisez la brochure municipale sur le nouveau centre culturel. Justifiez vos réponses aux questions de compréhension en citant directement les paragraphes qui évoquent les objections et les solutions.",
+   "steps": [
+    "Lire l'extrait du prospectus municipal.",
+    "Relever les questions de compréhension posées.",
+    "Justifier chaque réponse par une citation exacte."
+   ],
+   "deliverable": "Un questionnaire de lecture avec citations."
+  },
+  {
+   "skill": "grammar",
+   "title": "Correction : réparer le subjonctif dans le récit",
+   "guidance": "Dans des phrases sur l’aide au voisin malade, repérez les formes fautives après les déclencheurs de sentiment, doute et jugement. Corrigez chaque forme irrégulière et expliquez le déclencheur concerné.",
+   "steps": [
+    "Repérez les formes verbales incorrectes.",
+    "Corrigez-les selon le déclencheur de la phrase.",
+    "Justifiez chaque correction en quelques mots."
+   ],
+   "deliverable": "Phrases corrigées avec le déclencheur indiqué pour chaque forme."
+  },
+  {
+   "skill": "grammar",
+   "title": "Appliquer le participe présent à la page du musée",
+   "guidance": "En vous appuyant sur les informations de la page de visites guidées, remplacez des relatives par un participe présent en -ant lorsque le sujet convient. Complétez les phrases puis vérifiez chaque forme et son nom support.",
+   "steps": [
+    "Repérez les relatives à transformer.",
+    "Formez le participe présent adapté.",
+    "Vérifiez la forme et le nom précisé."
+   ],
+   "deliverable": "Phrases transformées avec les formes et noms vérifiés."
+  },
+  {
+   "skill": "listening",
+   "title": "Correction · Comprendre une intention implicite · Culture et loisirs",
+   "guidance": "Écoutez l'échange entre deux voisins sur la fête de quartier. Détectez l'intention sous-jacente de l'organisateur concernant les étapes et les délais de mise en place de la scène.",
+   "steps": [
+    "Écouter le dialogue audio entre les deux voisins.",
+    "Identifier le sous-entendu sur les délais d'installation.",
+    "Corriger la grille d'analyse après vérification."
+   ],
+   "deliverable": "Une grille d'écoute corrigée avec justification."
+  },
+  {
+   "skill": "listening",
+   "title": "Épreuve TCF · Compréhension orale chronométrée",
+   "guidance": "Réalisez une épreuve complète de compréhension orale du TCF en 35 minutes, dans les conditions de l’examen : sans aide, dictionnaire ni interruption. Conservez vos réponses pour repérer ensuite les points difficiles.",
+   "steps": [
+    "Lancez le chronomètre pour 35 minutes.",
+    "Répondez sans aide ni interruption.",
+    "Conservez toutes vos réponses."
+   ],
+   "deliverable": "Une épreuve complète réalisée en 35 minutes et ses réponses conservées."
+  }
+ ]
+}

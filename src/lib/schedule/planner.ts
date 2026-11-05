@@ -39,6 +39,8 @@ export type Activity = {
   vocabularyDraft?: import("@/lib/schedule/vocabulary-draft").VocabularyDraft;
   /** Teaching contract; absent on activities planned before brief-v1. */
   brief?: import("./engine").ActivityBrief;
+  /** What answers this activity's format accepts (chunk 5.8); absent on older plans. */
+  formatContract?: import("./format-contract").FormatContract;
   checked?: boolean;
   checkedAt?: string;
   appLink?: string | null;
