@@ -188,6 +188,20 @@ export default function SpeakingActivityPlayer({
     [exercise, progress],
   );
   const audio = useSpeakingAudio({ script, partnerGender, learnerGender });
+  const missingLearnOptions = useMemo(() => {
+    const options = Array.from(
+      new Set(
+        exercise.turns.flatMap((turn) =>
+          turn.options.map((option) => option.french),
+        ),
+      ),
+    );
+    return audio.cached
+      ? options.filter(
+          (text) => !audio.cached!.extras?.some((extra) => extra.text === text),
+        )
+      : [];
+  }, [audio.cached, exercise.turns]);
   // The default voice plays everything unless ElevenLabs is chosen and a
   // generated version exists.
   const useCached = audio.useCached;
@@ -263,10 +277,9 @@ export default function SpeakingActivityPlayer({
     speaker?: string;
     playing: boolean;
   } | null>(null);
-  // ElevenLabs is only for the conversation itself: once a version exists and
-  // is chosen, partner lines and the learner's settled replies play it in
-  // every step. Reply options, key phrases, expressions and instructions
-  // always use the app voice.
+  // A chosen ElevenLabs version includes the conversation and the answer
+  // choices from Apprendre. Key phrases, expressions and instructions use
+  // the app voice; a newly chosen free-form reply can be recorded on request.
   // Chosen variants the generated version does not hold yet.
   const missingVoices = audio.cached
     ? script.filter(
@@ -310,6 +323,21 @@ export default function SpeakingActivityPlayer({
     play: async (key: string, text: string, speaker?: string) => {
       audio.stop();
       live.stop();
+      const preparedOption =
+        speaker === practiceSpeaker
+          ? audio.cached?.extras?.find(
+              (extra) => extra.speakerId === "you" && extra.text === text,
+            )
+          : undefined;
+      if (preparedOption) {
+        setClip({ key, speaker, playing: true });
+        try {
+          await audio.playExtra(preparedOption.url);
+        } finally {
+          setClip(null);
+        }
+        return;
+      }
       const index = script.findIndex(
         (line) =>
           line.text === text &&
@@ -623,7 +651,7 @@ export default function SpeakingActivityPlayer({
                   <ControlButton
                     variant="icon"
                     className={s.voiceOption}
-                    tooltip="Voix premium pour la conversation"
+                    tooltip="Voix premium pour la conversation et les choix"
                     aria-pressed={voice === "eleven"}
                     onClick={() => chooseVoice("eleven")}
                   >
@@ -646,6 +674,13 @@ export default function SpeakingActivityPlayer({
                 </ControlGroup>
               </div>
             </div>
+            {voice === "eleven" && missingLearnOptions.length > 0 && (
+              <div className={s.voiceGap} role="status">
+                Cette version ne contient pas encore {missingLearnOptions.length} choix
+                d’« Apprendre ». Générez-en une nouvelle dans Studio audio pour
+                les écouter avec la voix premium.
+              </div>
+            )}
             {voice === "eleven" && audio.cached && missingVoices.length > 0 && (
               <div className={s.voiceGap} role="status">
                 <span>
