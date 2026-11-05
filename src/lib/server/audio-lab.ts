@@ -69,12 +69,25 @@ const state = (globalLab.audioLabState ??= {
 });
 const admissions = new Map<string, Promise<LabRun>>();
 const key = (id: string, directory: string) => `${directory}:${id}`;
+/** Windows refuses to replace a file while anything has it open, such as a page poll
+ * reading this run. Those reads are short, so the save waits for them to finish. */
+async function replaceFile(temporary: string, file: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await rename(temporary, file);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (attempt >= 20 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 10));
+    }
+  }
+}
 async function atomic(file: string, content: string | Buffer) {
   await mkdir(path.dirname(file), { recursive: true });
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, content);
-    await rename(temporary, file);
+    await replaceFile(temporary, file);
   } finally {
     await unlink(temporary).catch(() => {});
   }
