@@ -83,7 +83,7 @@ export function PlannerDialog({
   }, []);
   return (
     <dialog
-      className={`pl-dialog ${dialogStyles.frame} ${wide ? dialogStyles.wide : ""} ${className}`}
+      className={`pl-dialog material-dialog ${dialogStyles.frame} ${wide ? dialogStyles.wide : ""} ${className}`}
       ref={ref}
       onCancel={(event) => {
         event.preventDefault();

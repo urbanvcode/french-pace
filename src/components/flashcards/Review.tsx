@@ -2,7 +2,12 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Eye, Keyboard, RotateCcw } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  Keyboard,
+} from "lucide-react";
+import { RestartIcon } from "@/components/ui/icons";
 import { post, ErrorMessage } from "../ui";
 export type ReviewCard = {
   id: string;

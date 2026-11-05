@@ -4,13 +4,11 @@ import TooltipButton from "@/components/ui/TooltipButton";
 import { useState, type CSSProperties } from "react";
 import {
   BookOpen,
-  Check,
   ChevronDown,
   Leaf,
-  RotateCcw,
   LayoutGrid,
-  Clock3,
 } from "lucide-react";
+import { CorrectIcon, DurationIcon, RestartIcon } from "@/components/ui/icons";
 import {
   formatDate,
   formatMinutes,
@@ -50,7 +48,7 @@ export default function ScheduleCatchUp({
         <div>
           <span className="pl-kicker">À VOTRE RYTHME</span>
           <h2>
-            <RotateCcw size={22} /> À rattraper
+            <RestartIcon size={22} /> À rattraper
           </h2>
           <p>
             Les activités des jours passés, à reprendre quand vous avez un
@@ -112,7 +110,7 @@ export default function ScheduleCatchUp({
               aria-pressed={shortOnly}
               onClick={() => setShortOnly(!shortOnly)}
             >
-              <Clock3 size={15} /> 30 min ou moins
+              <DurationIcon size={15} /> 30 min ou moins
             </button>
           </div>
           <p className={styles.count} role="status">
@@ -173,7 +171,7 @@ export default function ScheduleCatchUp({
                       tooltip="Valider après votre pratique"
                       onClick={() => onComplete(day.dateKey, activity)}
                     >
-                      <Check size={17} />
+                      <CorrectIcon size={17} />
                     </TooltipButton>
                   </div>
                   {open && (
@@ -203,7 +201,7 @@ export default function ScheduleCatchUp({
         </>
       ) : (
         <div className={styles.empty}>
-          <Check size={30} />
+          <CorrectIcon size={30} />
           <h3>Vous êtes à jour.</h3>
           <p>
             Aucune activité passée à rattraper. Les activités non validées

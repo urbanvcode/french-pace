@@ -2,20 +2,14 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Plus,
   Mic,
   MessagesSquare,
-  LoaderCircle,
   SpellCheck,
   Languages,
   BookOpenText,
   ListChecks,
   PenLine,
-  Clock3,
   CalendarDays,
-  ArrowRight,
-  ArrowLeft,
-  Sparkles,
   Headphones,
   MessageCircle,
   Newspaper,
@@ -25,6 +19,7 @@ import {
   Brain,
   Megaphone,
 } from "lucide-react";
+import { AddIcon, AiIcon, BackIcon, ContinueIcon, DurationIcon, LoadingIcon } from "@/components/ui/icons";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { ErrorMessage } from "@/components/ui";
@@ -150,7 +145,7 @@ export default function OnDemandActivity({
             setOpen(true);
           }}
         >
-          <Plus size={20} />
+          <AddIcon size={20} />
           {triggerLabel}
         </TooltipButton>
       )}
@@ -733,7 +728,7 @@ export default function OnDemandActivity({
                   <div className={s.parameters}>
                     <div role="group" aria-label="Niveau" className={s.group}>
                       <span className={s.sectionLabel}>
-                        <Sparkles size={14} />
+                        <AiIcon size={14} />
                         <b>Votre niveau</b>
                       </span>
                       <div className={s.levels}>
@@ -752,7 +747,7 @@ export default function OnDemandActivity({
                     </div>
                     <div role="group" aria-label="Durée" className={s.group}>
                       <span className={s.sectionLabel}>
-                        <Clock3 size={14} />
+                        <DurationIcon size={14} />
                         <b>Votre temps</b>
                       </span>
                       <div className={s.durations}>
@@ -790,7 +785,7 @@ export default function OnDemandActivity({
                     disabled={busy}
                     onClick={() => setStep(1)}
                   >
-                    <ArrowLeft size={16} />
+                    <BackIcon size={16} />
                     Retour
                   </button>
                 )}
@@ -801,7 +796,7 @@ export default function OnDemandActivity({
                     className={s.submit}
                     onClick={() => setStep(2)}
                   >
-                    <ArrowRight size={18} />
+                    <ContinueIcon size={18} />
                     Continuer
                   </button>
                 ) : (
@@ -812,9 +807,9 @@ export default function OnDemandActivity({
                     disabled={busy}
                   >
                     {busy ? (
-                      <LoaderCircle size={18} className="spin" />
+                      <LoadingIcon size={18} className="spin" />
                     ) : (
-                      <ArrowRight size={18} />
+                      <ContinueIcon size={18} />
                     )}
                     {busy ? "Création de l’activité…" : "Créer et commencer"}
                   </button>

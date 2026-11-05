@@ -79,8 +79,8 @@
   padding: 26px 20px 42px;
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 18% 20%, #cbd9f638, transparent 60%),
-    radial-gradient(ellipse at 84% 75%, #efd3bf45, transparent 55%),
+    radial-gradient(ellipse at 18% 20%, color-mix(in srgb, var(--aura-sky) 22%, transparent), transparent 60%),
+    radial-gradient(ellipse at 84% 75%, color-mix(in srgb, var(--aura-peach) 27%, transparent), transparent 55%),
     color-mix(in srgb, var(--ink) 2%, var(--paper));
   overflow: hidden;
   isolation: isolate;
@@ -104,13 +104,13 @@
 }
 .stage[data-scene="nature"] {
   background:
-    radial-gradient(ellipse at 85% 80%, #e5dacd60, transparent 60%),
+    radial-gradient(ellipse at 85% 80%, color-mix(in srgb, var(--aura-peach) 38%, transparent), transparent 60%),
     color-mix(in srgb, var(--listen) 5%, var(--paper));
 }
 .stage[data-scene="cafe"],
 .stage[data-scene="home"] {
   background:
-    radial-gradient(ellipse at 80% 75%, #efd3bf60, transparent 65%),
+    radial-gradient(ellipse at 80% 75%, color-mix(in srgb, var(--aura-peach) 38%, transparent), transparent 65%),
     color-mix(in srgb, var(--listen) 4%, var(--paper));
 }
 .orbitOne,
@@ -156,7 +156,7 @@
 .avatar {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 10px #26334d0c);
+  filter: drop-shadow(var(--shadow-control));
 }
 .smallAvatar {
   width: 36px;
@@ -263,7 +263,7 @@
   border-radius: 50%;
   background: var(--paper);
   color: var(--listen);
-  box-shadow: 0 12px 35px #637ea41c;
+  box-shadow: var(--shadow-2);
 }
 .soloSound span {
   position: absolute;
@@ -528,7 +528,7 @@
   background: color-mix(in srgb, var(--speaker) 9%, var(--paper));
 }
 .error {
-  color: var(--danger, #b42318);
+  color: var(--danger);
   font-size: 0.82rem;
   margin: 0;
 }

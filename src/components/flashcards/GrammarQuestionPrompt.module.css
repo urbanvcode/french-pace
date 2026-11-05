@@ -61,10 +61,10 @@
 .error {
   padding: 1px 3px;
   border-radius: 4px;
-  background: #c2798920;
+  background: color-mix(in srgb, var(--state-incorrect) 12%, transparent);
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: #bd7184;
+  text-decoration-color: var(--state-incorrect);
   text-underline-offset: 5px;
 }
 .blank {

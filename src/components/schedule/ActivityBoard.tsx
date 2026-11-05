@@ -8,17 +8,14 @@ import {
   usePlannerProgress,
 } from "@/lib/schedule/activity-progress";
 import {
-  Check,
   CheckCircle2,
-  Clock3,
   Info,
-  Play,
   RotateCw,
-  RotateCcw,
   Target,
   ListChecks,
   Flag,
 } from "lucide-react";
+import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { stageLabels } from "@/lib/schedule/engine";
 import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
@@ -161,7 +158,7 @@ export default function ActivityBoard({
                 <span>Reprendre</span>
               </>
             ) : (
-              <Play size={17} />
+              <PlayIcon size={17} />
             )}
           </TooltipButton>
         )}
@@ -178,7 +175,7 @@ export default function ActivityBoard({
             disabled={pending}
             onClick={() => onToggle(a)}
           >
-            {a.checked ? <RotateCcw size={17} /> : <Check size={18} />}
+            {a.checked ? <RestartIcon size={17} /> : <CorrectIcon size={18} />}
           </TooltipButton>
         )}
       </div>
@@ -195,7 +192,7 @@ export default function ActivityBoard({
             validées
           </span>
           <strong>
-            <Clock3 size={15} /> {formatMinutes(remaining)} restantes
+            <DurationIcon size={15} /> {formatMinutes(remaining)} restantes
           </strong>
         </div>
       )}
@@ -260,7 +257,7 @@ export default function ActivityBoard({
                           <Icon size={17} /> {skill.label}
                         </span>
                         <span>
-                          <Clock3 size={13} /> {formatMinutes(a.minutes)}
+                          <DurationIcon size={13} /> {formatMinutes(a.minutes)}
                         </span>
                       </div>
                       <button

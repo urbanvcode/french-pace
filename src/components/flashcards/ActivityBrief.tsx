@@ -1,6 +1,13 @@
 "use client";
 import { presentedActivityPlan } from "@/lib/schedule/speaking-task";
-import { Target, BookOpen, Plus, Lightbulb, ChevronDown, Eye, EyeOff } from "lucide-react";
+import {
+  Target,
+  BookOpen,
+  ChevronDown,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+import { AddIcon, HintIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { instructionsWithDocument } from "@/lib/schedule/student-copy";
@@ -134,14 +141,14 @@ export default function ActivityBrief({
                 }
                 onClick={onResource}
               >
-                {resource.exists ? <BookOpen size={18} /> : <Plus size={18} />}
+                {resource.exists ? <BookOpen size={18} /> : <AddIcon size={18} />}
               </TooltipButton>
             </div>
           ))}
           {!!hints?.length && (
             <details className={`${s.missionDetails} ${s.helpDetails}`}>
               <summary>
-                <Lightbulb size={15} /> Pistes pour vous aider
+                <HintIcon size={15} /> Pistes pour vous aider
                 <ChevronDown size={16} className={s.helpChevron} />
               </summary>
               <ul>
@@ -161,7 +168,7 @@ export default function ActivityBrief({
             aria-label="Afficher l’aide"
             onClick={onHelp}
           >
-            <Lightbulb size={18} />
+            <HintIcon size={18} />
           </TooltipButton>
         </div>
       )}

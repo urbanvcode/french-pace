@@ -9,20 +9,17 @@ import {
   BookOpenText,
   ArrowDownAZ,
   ChevronRight,
-  Clock3,
   Compass,
   CircleHelp,
   GitBranch,
   ListChecks,
   MessageSquareText,
   Minus,
-  Plus,
   Search,
-  Sparkles,
   UsersRound,
   WandSparkles,
-  X,
 } from "lucide-react";
+import { AddIcon, AiIcon, CloseIcon, DurationIcon } from "@/components/ui/icons";
 import type { LucideIcon } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -42,7 +39,7 @@ import type { AnalyzedTopic } from "@/app/api/grammar/analyze-topic/route";
 const LEVELS: CEFRLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const LEVEL_ORDER = new Map(LEVELS.map((level, index) => [level, index]));
 const CATEGORY_ICONS: Record<GrammarCategory, LucideIcon> = {
-  temps: Clock3,
+  temps: DurationIcon,
   modes: Compass,
   verbes: GitBranch,
   pronoms: UsersRound,
@@ -297,7 +294,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
       <div className="grammar-inline-lesson-options">
         <div className="grammar-focus-context">
           <button type="button" className="grammar-context-toggle" aria-expanded={showContext} onClick={() => setShowContext((visible) => !visible)}>
-            {showContext ? <Minus size={15} /> : <Plus size={15} />}
+            {showContext ? <Minus size={15} /> : <AddIcon size={15} />}
             <span>{showContext ? "Masquer la précision" : "Cibler une difficulté"}</span>
             {!showContext && <small>Facultatif</small>}
           </button>
@@ -308,15 +305,15 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
             <div className="grammar-existing-lesson-actions">
               <a className="grammar-existing-lesson-open" href={practiceHref(existingLesson.id)}>Ouvrir la leçon <ChevronRight size={14} /></a>
               <a className="grammar-existing-lesson-list" href={`/grammar?focus=${encodeURIComponent(existingLesson.id)}#grammar-lesson-${encodeURIComponent(existingLesson.id)}`}>Voir dans la liste</a>
-              <button type="button" className="grammar-existing-lesson-regenerate" disabled={busy || !ready} onClick={() => void regenerateSavedLesson(existingLesson)}><Sparkles size={14} />{busy ? "Régénération…" : "Régénérer"}</button>
+              <button type="button" className="grammar-existing-lesson-regenerate" disabled={busy || !ready} onClick={() => void regenerateSavedLesson(existingLesson)}><AiIcon size={14} />{busy ? "Régénération…" : "Régénérer"}</button>
             </div>
           </div> : null}
           {prompt && <ManualExchange prompt={prompt} response={response} setResponse={setResponse} />}
           <ErrorMessage message={error} />
           {!existingLesson && <button type="button" className="button grammar-generate-button" disabled={busy || !ready} onClick={() => void generateLesson()}>
-            <Sparkles size={16} />{busy ? "Préparation de la leçon…" : response ? "Valider et enregistrer" : provider === "manual" ? "Préparer la demande IA" : "Générer cette leçon"}
+            <AiIcon size={16} />{busy ? "Préparation de la leçon…" : response ? "Valider et enregistrer" : provider === "manual" ? "Préparer la demande IA" : "Générer cette leçon"}
           </button>}
-          {existingLesson && prompt && <button type="button" className="button grammar-generate-button" disabled={busy || response.trim().length < 2} onClick={() => void regenerateSavedLesson(existingLesson)}><Sparkles size={15} />{busy ? "Mise à jour…" : "Valider la nouvelle version"}</button>}
+          {existingLesson && prompt && <button type="button" className="button grammar-generate-button" disabled={busy || response.trim().length < 2} onClick={() => void regenerateSavedLesson(existingLesson)}><AiIcon size={15} />{busy ? "Mise à jour…" : "Valider la nouvelle version"}</button>}
           <p className="grammar-draft-footnote">{existingLesson ? "Votre leçon reste disponible dans vos leçons enregistrées." : "Vous pourrez la retrouver et la pratiquer depuis vos leçons enregistrées."}</p>
         </div>
       </div>
@@ -341,16 +338,16 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
             <Search size={19} aria-hidden="true" />
             <span className="sr-only">Rechercher ou proposer une notion</span>
             <input value={query} onChange={(e) => { setQuery(e.target.value); setSelectedTopicId(""); setSelectedCategory("all"); setSelectedLevel("all"); setPrompt(""); setResponse(""); setError(""); }} placeholder="Chercher ou décrire un sujet…" />
-            {query && <button type="button" className="grammar-search-clear" onClick={resetSelection} aria-label="Effacer le sujet"><X size={15} /></button>}
+            {query && <button type="button" className="grammar-search-clear" onClick={resetSelection} aria-label="Effacer le sujet"><CloseIcon size={15} /></button>}
           </label>
 
           {activeTopic ? renderTopicComposer(activeTopic) : query.trim().length >= 2 ? <div className="grammar-smart-prompt">
-            <span className="grammar-smart-prompt-icon"><Sparkles size={17} /></span>
+            <span className="grammar-smart-prompt-icon"><AiIcon size={17} /></span>
             <div><b>{isCustomTopic ? `Créer une leçon sur « ${query.trim()} »` : "Choisissez une notion correspondante"}</b><p>{isCustomTopic ? "L’IA clarifiera le sujet et lui attribuera un niveau adapté." : "Les notions correspondantes apparaissent dans la liste à droite."}</p></div>
             {isCustomTopic && <>
-              <button type="button" className="grammar-context-toggle" aria-expanded={showContext} onClick={() => setShowContext((visible) => !visible)}><Plus size={15} /><span>{showContext ? "Masquer la difficulté" : "Ajouter une difficulté"}</span><small>Facultatif</small></button>
+              <button type="button" className="grammar-context-toggle" aria-expanded={showContext} onClick={() => setShowContext((visible) => !visible)}><AddIcon size={15} /><span>{showContext ? "Masquer la difficulté" : "Ajouter une difficulté"}</span><small>Facultatif</small></button>
               {showContext && <label className="field grammar-context-field"><span>Qu’est-ce qui vous pose problème ?</span><textarea value={context} onChange={(e) => setContext(e.target.value)} placeholder="Ajoutez un exemple ou une confusion précise…" rows={3} /></label>}
-              <button type="button" className="button grammar-ai-cta" onClick={() => void triggerAiTopicAnalysis(query)}><Sparkles size={15} /> Cadrer avec l’IA</button>
+              <button type="button" className="button grammar-ai-cta" onClick={() => void triggerAiTopicAnalysis(query)}><AiIcon size={15} /> Cadrer avec l’IA</button>
             </>}
           </div> : <div className="grammar-compose-empty"><BookOpenText size={22} /><b>Aucun sujet sélectionné</b><p>Sélectionnez une notion à droite ou saisissez votre propre sujet ci-dessus.</p></div>}
         </aside>
@@ -405,7 +402,7 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
             <header className="grammar-ai-modal-header">
               <div className="grammar-ai-modal-title">
                 <span className="grammar-ai-icon">
-                  <Sparkles size={18} />
+                  <AiIcon size={18} />
                 </span>
                 <div>
                   <span className="eyebrow">ANALYSE PÉDAGOGIQUE IA</span>
@@ -418,13 +415,13 @@ export default function GrammarGenerator({ initialTopicId, initialQuery, initial
                 onClick={() => setAiModalOpen(false)}
                 aria-label="Fermer la modal"
               >
-                <X size={17} />
+                <CloseIcon size={17} />
               </button>
             </header>
 
             {aiAnalyzing ? (
               <div className="grammar-ai-modal-loading">
-                <Sparkles className="animate-spin" size={24} />
+                <AiIcon className="animate-spin" size={24} />
                 <p>L’IA analyse votre sujet, détermine le niveau CECR et cadre la leçon…</p>
               </div>
             ) : aiAnalysis ? (
