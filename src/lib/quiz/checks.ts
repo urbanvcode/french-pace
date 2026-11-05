@@ -8,6 +8,7 @@ import { key, validateQuizQuality } from "@/lib/quiz-quality";
 import { checkMainSpeaker, type ListeningExercise } from "@/lib/schedule/listening-content";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import type { Activity } from "@/lib/schedule/planner";
+import type { QuestionDocument } from "./question-prompt";
 import { fromActivityQuestion, toExerciseQuestion, type ActivityQuestion } from "./activity-adapter";
 import { quizItemSchema, type QuizItem } from "./schema";
 
@@ -375,6 +376,110 @@ export function checkChangedQuestionsFit(list: unknown[], changed: string[]): Qu
         found.push({ code: "answer_leak", questionId: item.id, message: "L’énoncé d’une question révèle la réponse d’une autre." });
       return found;
     });
+}
+
+export type ReviewHint = {
+  questionId: string;
+  code: "explanation_speaker" | "option_near_document" | "stem_near_answer";
+  message: string;
+};
+
+/** How much of a wrong option has to come word for word from one line to be worth a look. */
+const nearDocumentSimilarity = 0.5;
+const minOptionWords = 4;
+
+const stopWords = new Set(
+  "le la les un une des du de d l à au aux et ou mais que qui qu ne pas se s ce c il elle ils elles on en y dans par pour sur avec sans est sont a ont son sa ses leur leurs plus moins aussi car si cette ces cet je tu nous vous n m t très comme être avoir peut peuvent doit doivent".split(" "),
+);
+const contentWords = (text: string) =>
+  new Set(text.toLocaleLowerCase("fr").split(/[^\p{L}\p{N}]+/u).filter((word) => word && !stopWords.has(word)));
+
+/** How much of an answer's meaningful words a stem repeats. A phrase the stem quotes from the
+ * document, or a bare number, says nothing about whether it gives the answer away. */
+export function answerOverlap(answer: string, stem: string) {
+  const words = [...contentWords(answer)].filter((word) => !/^\p{N}+$/u.test(word));
+  const said = contentWords(stem.replace(/«[^»]*»|"[^"]*"/gu, " "));
+  return { share: words.length ? words.filter((word) => said.has(word)).length / words.length : 0, words: words.length };
+}
+
+/** So much of the answer is in the stem that it needs no second opinion. */
+export function stemGivesAnswer(answer: string, stem: string) {
+  const { share, words } = answerOverlap(answer, stem);
+  return (words >= 5 && share >= 0.6) || (words >= 8 && share >= 0.45);
+}
+
+/** Worth a look by the reviewer, who decides. */
+export function stemNearAnswer(answer: string, stem: string) {
+  const { share, words } = answerOverlap(answer, stem);
+  return (words >= 5 && share >= 0.5) || (words >= 6 && share >= 0.35);
+}
+
+/**
+ * Cheap code hints for the AI review, never a verdict: an explanation that credits someone
+ * other than the speaker of its evidence, a wrong option too close to a line of the
+ * document (a good trap, or a second defensible answer), and a stem repeating an answer.
+ * The review decides. `kept` are the questions a re-check doesn't read again.
+ */
+export function reviewHints(items: QuizItem[], document: QuestionDocument, kept: QuizItem[] = []): ReviewHint[] {
+  const hints: ReviewHint[] = [];
+  const answerOf = (item: QuizItem) => (item.kind === "choice" ? (item.options[item.correctIndex] ?? "") : "");
+  for (const stem of [...items, ...kept])
+    for (const answer of [...items, ...kept]) {
+      if (!items.includes(stem) && !items.includes(answer)) continue;
+      if (stemNearAnswer(answerOf(answer), stem.prompt.text))
+        hints.push({
+          questionId: answer.id,
+          code: "stem_near_answer",
+          message: `L’énoncé de ${stem.id} ressemble à la bonne réponse de ${answer.id} : ${JSON.stringify(answerOf(answer))}.`,
+        });
+    }
+  const lower = (value: string) => value.toLocaleLowerCase("fr");
+  const lines =
+    document.kind === "listening"
+      ? document.turns.map((turn) => turn.text)
+      : document.passages.flatMap((passage) => passage.text.split(/(?<=[.!?…])\s+|\n+/u));
+  for (const item of items) {
+    if (document.kind === "listening") {
+      const proof = item.rationale.evidence.find((entry) => entry.itemId === undefined);
+      const turn =
+        proof?.turnIndex ?? (proof?.quote ? lines.findIndex((line) => quoteInDocument(proof.quote!, line)) : -1);
+      const speaker = document.speakers.find((candidate) => candidate.id === document.turns[turn]?.speakerId);
+      const correct = item.kind === "choice" ? item.options[item.correctIndex] : undefined;
+      const explanation = lower(
+        [
+          item.rationale.whyCorrect,
+          ...item.rationale.perOption
+            .filter((entry) => correct !== undefined && normalizePracticeAnswer(entry.answer) === normalizePracticeAnswer(correct))
+            .map((entry) => entry.why),
+        ].join(" "),
+      );
+      const named = (name: string) => {
+        const at = explanation.indexOf(lower(name));
+        return at >= 0 && !/\p{L}/u.test(explanation[at - 1] ?? "") && !/\p{L}/u.test(explanation[at + name.length] ?? "");
+      };
+      if (speaker && !named(speaker.name)) {
+        const other = document.speakers.find((candidate) => candidate.id !== speaker.id && named(candidate.name));
+        if (other)
+          hints.push({
+            questionId: item.id,
+            code: "explanation_speaker",
+            message: `L’explication nomme ${other.name}, mais la preuve citée est dite par ${speaker.name} (réplique ${turn}).`,
+          });
+      }
+    }
+    if (item.kind !== "choice") continue;
+    item.options.forEach((option, index) => {
+      if (index === item.correctIndex || option.trim().split(/\s+/u).length < minOptionWords) return;
+      const line = lines.find((candidate) => listeningSimilarity(option, candidate) >= nearDocumentSimilarity);
+      if (line)
+        hints.push({
+          questionId: item.id,
+          code: "option_near_document",
+          message: `L’option fausse ${JSON.stringify(option)} reprend de près : ${JSON.stringify(line)}.`,
+        });
+    });
+  }
+  return hints;
 }
 
 /** Checks a set of questions. `output` may be raw model text, raw JSON or QuizItems. */
