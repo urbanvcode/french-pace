@@ -7,6 +7,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
+import { appPath } from "../runtime-paths";
 
 type TtsRequest = {
   scope?: "lab";
@@ -59,8 +60,7 @@ export function speechPythonExecutable(engine: string) {
   if (engine.startsWith("qwen-") || engine === "bark") {
     const configured = process.env.QWEN_TTS_PYTHON_PATH;
     if (configured && existsSync(configured)) return configured;
-    const isolated = path.join(
-      process.cwd(),
+    const isolated = appPath(
       "data",
       "venvs",
       "qwen3-tts",
@@ -124,8 +124,7 @@ function ensureWorker(engine: string, scope: "activity" | "lab" = "activity") {
     state.process.stdin.writable
   )
     return { worker: state.process, state };
-  const modelCache = path.join(
-    process.cwd(),
+  const modelCache = appPath(
     "data",
     "models",
     "qwen3-tts",
@@ -145,11 +144,11 @@ function ensureWorker(engine: string, scope: "activity" | "lab" = "activity") {
           ? {
               HF_HOME:
                 engine === "bark"
-                  ? path.join(process.cwd(), "data/models/bark/huggingface")
+                  ? appPath("data/models/bark/huggingface")
                   : modelCache,
               HUGGINGFACE_HUB_CACHE:
                 engine === "bark"
-                  ? path.join(process.cwd(), "data/models/bark/huggingface/hub")
+                  ? appPath("data/models/bark/huggingface/hub")
                   : path.join(modelCache, "hub"),
             }
           : {}),

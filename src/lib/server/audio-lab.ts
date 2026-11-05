@@ -45,7 +45,7 @@ import {
   labPhraseDirection,
   labSpeechUnits,
 } from "../audio-lab-phrasing";
-import { dataPath } from "@/lib/runtime-paths";
+import { appPath, dataPath } from "@/lib/runtime-paths";
 
 export const audioLabDirectory = dataPath("audio", "lab");
 const execute = promisify(execFile);
@@ -186,10 +186,10 @@ export async function labCapabilities(
           profile.voices.every(
             (v) =>
               existsSync(
-                path.join(process.cwd(), `data/models/piper/${v.id}.onnx`),
+                appPath(`data/models/piper/${v.id}.onnx`),
               ) &&
               existsSync(
-                path.join(process.cwd(), `data/models/piper/${v.id}.onnx.json`),
+                appPath(`data/models/piper/${v.id}.onnx.json`),
               ),
           );
       if (
@@ -212,7 +212,7 @@ export async function labCapabilities(
       if (
         markers[profile.id] &&
         !existsSync(
-          path.join(process.cwd(), "data/models", markers[profile.id]),
+          appPath("data/models", markers[profile.id]),
         )
       ) {
         available = false;
@@ -245,8 +245,7 @@ export async function labCapabilities(
 function referencePath(id: string) {
   if (!/^qwen-fr-[a-z]+$/.test(id))
     throw new Error("Référence audio inconnue.");
-  return path.join(
-    process.cwd(),
+  return appPath(
     "data/models/qwen3-tts/french-voices",
     `${id}.mp3`,
   );
