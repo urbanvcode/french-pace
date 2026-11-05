@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.12+23 — 2026-11-05 · Development
+## 1.7.12+24 — 2026-11-05 · Development
 
 - Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).
 - The generations queue now reopens by itself after a reload only while work is running or has failed; when nothing is running it stays closed.
@@ -29,6 +29,10 @@ Published changes, grouped around what they make possible. Expand the developmen
 - The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
 - The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
 - Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Added seven original animations in one liquid-glass style, for AI generating, the queue, voice speaking, voice listening, a right answer, results and ready. They are not on any screen yet.
+- Added a shared animation colour palette to the design tokens, applied when an animation loads, so colours follow the theme.
 
 ## 1.7.12+15 — 2026-11-05 · Development
 

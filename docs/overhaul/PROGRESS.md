@@ -1148,3 +1148,18 @@ In plain words: the shared parts of the new design now exist, the user chose the
 **Evidence.** `E:\Generation\fp-work\9.1b-shots\` (round 1) and `round2\`, with `metrics.json`. Capture again with `FRENCHPREP_DESIGN_REVIEW_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-review.spec.ts`.
 
 **Project manager's merges (2026-11-05, night):** 9.1b (`1f0d0109`) and small fixes with the Codex cap of 6 (`aa8de994`). Full browser suite after 9.1b, on the overhaul folder: 351 passed, 7 failed, 1 flaky, 59 skipped (the skips are capture specs that only run on request). After small fixes, the failing specs rerun: 21 passed, 2 failed, both in `writing-suggestions`. `:14` goes to W.2. `:290` is new: after "Une fête culturelle, au" no popup appears. It's probably W.1 being stricter and needs checking in W.2. `on-demand-layout:7` is still expected to fail. `spotlight:257` passes here; it only fails in folders without a Gemini key. Unit tests 1,290 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` 0 violations. The full suite hasn't been rerun since small fixes. The old queue's `maxConcurrent` setting defaults to 3 and limits the cap of 6 on the old path; to check. Version `1.7.12+23`. 33 of 97 chunks merged.
+## Original animations (2026-11-05)
+
+Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing is wired: the user asked for no wiring, so no screen changes.** `GenerationSparkles`, `VoiceOrb` and the old stock files are untouched.
+
+**Chosen by the user:** AI generating `ai-fusion`, queue `queue-perles`, voice speaking `speaking-onde`, voice listening `listening-onde`, right answer `correct-eclosion`, results `results-eclat`, ready `ready-goutte` (changed at the user's request to grow from nothing instead of dropping). All in `public/animations/`, written by `scripts/animations/`.
+
+**Colours.** Seven `--aura-*` tokens in `tokens.css`, painted at load time by `src/lib/lottie-palette.ts`. The JSON files hold token names and a neutral grey. **So these files must be loaded through `applyLottiePalette`**; loaded by plain `path` they show grey. Painting happens once, so wiring must repaint on a theme change. The overhaul branch's `src/components/ui/animations.ts` holds paths only and will need this.
+
+**Guard test changed, for review.** `tests/design-tokens.test.ts`: the app had 37 of its 40 allowed colours, and the palette adds 7. `--aura-*` is now outside that count, with its own exact limit of 7.
+
+**Results.** `npm test`: 1,249 tests, 1,246 passed, 0 failed, 3 known TODOs. Typecheck 0 errors. `check:design` 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` passed. Loops end where they start (test on keyframes, plus a pixel comparison for Fusion). No green pixels in the six non-green animations, sampled every 16 frames. Each one-shot rests from frame 60. Frame timing: median 16.7 ms, none over 33 ms with all running together, headless on this PC.
+
+**Not verified.** Any of these in the real app or at their real sizes on screen. A weak laptop. Motion was judged by the user in a standalone gallery; I reviewed sampled frames. The published gallery page itself was not opened by me.
+
+**For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
