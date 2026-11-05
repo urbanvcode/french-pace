@@ -129,7 +129,7 @@ test("a task with no document makes one model call and ships what the saved acti
   assert.equal("questions" in exercise, false);
   const [prompt] = fake.calls.map((call) => call.prompt);
   assert.match(prompt, /TCF Canada · Tâche 1/u);
-  assert.match(prompt, /EXACTEMENT AINSI : 60 à 120 mots \(écrite telle quelle dans une phrase, sans guillemets\)/u);
+  assert.match(prompt, /EXACTEMENT AINSI : 60 à 120 mots, dans une phrase complète qui commence par un verbe/u);
   assert.match(prompt, /aucun document à lire/u);
   assert.match(prompt, /un week-end/u);
   assert.equal(fake.calls[0].responseFormat?.type, "json-schema");
@@ -163,6 +163,19 @@ test("a note (one hint, jargon, a document a little off in length) is recorded a
   assert.equal(status, "completed");
   assert.deepEqual(fake.kinds, ["documents", "consigne"], "no repair call for notes");
   assert.deepEqual(result!.value.notes.map((note) => note.code).sort(), ["document_length", "document_length", "hints_few", "jargon"]);
+});
+
+test("a length the model leaves in French inside the English help text is put into English", async (t) => {
+  const fake = fakeProvider({
+    consigne: () =>
+      consigne({
+        instructions: "Vous écrivez à Léo pour raconter votre week-end. Rédigez 60 à 120 mots.",
+        instructionsEnglish: "You are writing to Léo about your weekend. Write 60 à 120 mots. Or 80 mots minimum.",
+      }),
+  });
+  const { result } = await runJob(t, fake.provider, task1);
+  assert.equal(result!.value.exercise.instructionsEnglish, "You are writing to Léo about your weekend. Write 60 to 120 words. Or 80 words minimum.");
+  assert.equal(result!.value.exercise.instructions, "Vous écrivez à Léo pour raconter votre week-end. Rédigez 60 à 120 mots.");
 });
 
 test("two documents come first, the consigne is written from the final ones, and titles are cleaned", async (t) => {
