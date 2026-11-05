@@ -1416,3 +1416,78 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 **Project manager's review of the missionFit fix (2026-11-06):** merged. The measured 20 of 38 is probably a lower bound: reviewer replies with defects written as objects were discarded and asked again, and one such reply in the probe was followed by a clean pass. That rests on one reply from the probe plus the pattern in the 5 Nov data. The fix keeps those verdicts, so a later measure on the old path may show more rejections on similar drafts, not fewer. The typed question theory is likely but not confirmed for the five original rejections. New failures seen on the old path, still open: long listening replies breaking their structure (`expectedAnswer`, `intent`, `evidence`), and style checks that ended two activities. 6.2 and 6.3 replace this path. Version `1.7.13+3`.
 
 **Stall backoff fixed by the manager (2026-11-06):** `reportCallDuration` compared every call with one median, so with mixed calls a normal 60 s draft among 12 s reviews counted as a stall. Each one took a call off the limit and held recovery for 2 minutes. In the clean-set build and the 6.5 gate, replaying calls through the old rule gave 14 to 15 false stalls, and calls waited up to 204 s (their durations were normal, 12 to 36 s). So the wait was ours, not Luna's, and it would have slowed the real app too. Durations are now kept per kind of call (feature, stage and part); new test `tests/call-limit-stall-kinds.test.ts`. Runs already started keep the old rule, so their times aren't clean. Not re-measured live yet. Version `1.7.13+4`.
+
+## Listening document: Chunk 6.2 (2026-11-06, branch `claude/overhaul-6-2-listening`, version 1.7.13+4)
+
+**In plain language.** The listening document now has a recipe on the new engine: find a source if one is needed, choose the cast and plan, then write the spoken words. It stops at the document, so 6.3 adds questions and audit. Nothing in the app uses it: `listening` stays on `legacy`, the recipe is off the allowlist and no worker registers it. No changelog entry, because nothing visible changed.
+
+**The result, stated first.** Document stage only; the plan's real gate waits for 6.3.
+
+| Target | Result | Verdict |
+|---|---|---|
+| Usable ≥98% | 24 of 26 (92%, 95% range about 75–99%). Both failures were the source fetch, not the model | **Not shown.** 26 documents can't show 98%. 6.3's gate is the real test |
+| Zero critical defects shipped | 0 in the documents that shipped, as far as code can see. No AI review or factual audit reads them yet | Not shown |
+| First content ≤45 s | Waits for the clean timing sample (below). The shared run's times don't count | **Open** |
+| Complete ≤2 min | Needs 6.3 | Open |
+| At most 4 calls per activity | 2.5 per job at this stage, range 1–4. Clean dialogue 2, sourced 3 | **At risk.** Questions and review add at least 2, so clean sourced jobs reach 5. Not lowered |
+| At most 2 repairs | 0.42 per job, never more than 1 | Met at this stage |
+
+Baseline for comparison, not like for like because it includes questions and review: listening custom A2 154 s, 3 calls; planned C1 331 s, 8 calls ([BASELINE.md](BASELINE.md)). Learner-started activities 6.0 calls per request, median 93 s when they succeed, 33% failing, and the listening review rejecting 88% ([USAGE-BEFORE.md](USAGE-BEFORE.md)).
+
+**Clean timing sample:** not run yet when this note was written; see the line added below if it has been.
+
+**What was built** (`src/lib/generation/recipes/listening.ts`, `listening-prompts.ts`)
+- **Parts:** `source` (no call unless a real source is needed), `plan`, `document`, each with its own saved row. The `document` part's output is what the questions stage reads, under the part key `questionsPart` already needs.
+- **Two short prompts instead of one long one**, in the old prompt's wording. Question rules are left out. `activityRepairPrompt` and the 6-round loop aren't used; they stay for the legacy path until 14.2.
+- **Kept and reused:** `spokenDialogueGuidance`, `spokenMonologueGuidance`, `checkSpokenDialogue`, `checkMainSpeaker`, `listeningSimilarity` (through `checkListeningExercise`), `listening-continuation` (guidance, cast check, channels), `listeningFactualSource`, the dialogue fallback for planned days, characters and channels. Voices are still assigned by the app afterwards; no voice code changed.
+- **Beats:** each line says its beat, and the code works out the plan's turn indexes, so they can't disagree. That removes a past defect. The model counted beats from 1 live, so the prompt now shows each beat's number and the code corrects a shift by one.
+- **Repairs return only the lines that change** (replace, delete, insert). Live they took 7.8–27.8 s, median 14.5 s; whole rewrites took 16–39 s. Lines not named can't change. A reply that can't be used starts the document over.
+- **Strict reply schemas** on all three document calls, as 5.9 found helps.
+- **Eval:** `node scripts/live-eval.mjs --listening` with `--only`, `--repeat`, `--jobs`, `--max-calls`. `--max-calls` is a real hard stop: past it no call leaves the provider wrapper and the job in progress fails. It also stops at the first usage-limit error.
+
+**Differences from the old path (listed, for 6.6 and the user's rule on listening)**
+1. `repeated_point` no longer starts a repair in this recipe (manager's decision, 2026-11-06). It is listed in the result's `remarks`. The rule is kept.
+2. An audio cue that can't be placed is removed and listed, not repaired.
+3. Plan-level rules (speakers, channels, returning characters) are checked before any line is written.
+4. New soft check `talks_about_itself` on one-voice documents, which the old path only had inside its factual audit. It has never fired live.
+5. Added prompt rules: a limit of about 3,500 characters (the old "1 à 4 minutes" stated in characters, guidance only), oral markers named as checked, a line per CEFR level, no comment on the document itself, broadcast voices keep announcement language, enough facts for 4–8 questions, and `instructions` doesn't announce the question format.
+6. **Not done at this stage, so documents ship without them until 6.3 decides:** the old AI review's `levelFit`, `deliveryFit`, `freshSituation` and `missionFit`, the factual audit, and `textFixes`. `validateQuizQuality`, `activityExerciseSignature` and the question-level rules belong with the questions.
+7. `missionForPrompt` is applied to the mission, so an old plan's written task doesn't reach the prompts. The old generation prompt prints the activity as it stands.
+8. The caller (6.6) has to gather `threadContext`, `recent`, `storyVersions`, `sameDay`, `availableScenes` and `preferredScenes`, save the returned `activity` and write the side records. The manual `response` path isn't covered.
+9. One log line in `listening-factual-source.ts` for a failed Wikipedia page, shared with the old path; nothing else in that file changed.
+
+**Live runs** (Luna only, throwaway database, no audio). Three small runs tuned the prompts, so they aren't evidence: 13 calls (1 over the budget, before the hard stop), 12, 12. Reports in `data/eval-reports/listening-*.json`, untracked.
+
+**Full run, shared Luna, 3 jobs at once, 13 cases × 2, before the last prompt rules and the `repeated_point` decision:** 65 calls, no usage-limit error, longest call 38.5 s.
+- **The 2 failures:** custom argument C1, both times « Le texte de référence est temporairement inaccessible ». The same page returned 200 straight after, and the case passed in small runs at one job at a time. A refusal under the burst is my guess, unproven; the new log line will show it.
+- **First drafts:** `spoken_dialogue` on 5 of 16 dialogue-type jobs, each fixed by one repair; `speaker_mismatch` on 1.
+- **`repeated_point`:** fired on 6 of 24 first drafts and once more after another repair. Repairs fixed 0 of 6. I read 5 or 6 of the 7 as false (« Tu sais à quelle heure passe le premier bus ? » / « le dernier bus après l’école passe à quelle heure ? »). Each cost a call and 8.5–19.4 s. Three repairs left a critical defect and were discarded. One real repeat appeared in small run 3's news document: « Deux rassemblements étaient annoncés près du lieu de la conférence. » / « Les deux rassemblements étaient annoncés, mais on ne sait pas s’ils ont eu lieu. » That kind now ships with a remark.
+- **Length:** 1 of 24 over 3,500 characters (3,712).
+- **Target words:** all present in the planned documents.
+
+**Findings still open** (my reading of 7 documents from the full run and all of the small runs; judgement, not checks)
+- **Level:** nothing checks it. The small runs' C1 meeting read closer to B2; the full run's custom C1 dialogue reads properly C1 (« on n’a pas confondu urgence et décision », « le prêt, lui, ne prend pas de vacances »).
+- **News, recap and comment:** small run 3 ended « Pour résumer, l’interdiction et l’annulation de la salle sont confirmées » and said « le document ne donne ni la date de l’audience ni la décision du juge ». The two news documents read from the full run didn't, but were still didactic (« C’est l’information donnée sur les conséquences », « Cela signifie que ce lien est envisagé ») with an odd sentence (« La série d’attaques est présumée »). Real feed facts have had no audit.
+- **Explainer:** the custom B2 explainer's speaker is an « océanographe » and it reads like a lesson (vives-eaux, étale, jusant), though the kept guidance asks for an ordinary person.
+- **Announcement:** the marker rule pushed markers into a loudspeaker voice (« En fait, il partira du quai six… Bon, l’heure ne change pas »), and that document was 328 characters. Two prompt rules added since; they have no live run yet.
+- **Logic slip nothing catches:** in small run 3's A2 dialogue, Karim says he needed the dish « hier » while Léa is only now returning it.
+- **Same speaker twice in a row:** 0–3 per dialogue despite the prompt rule. It sounds acceptable, so it is counted, not checked.
+
+**Found in the engine, not changed (frozen).** A `note` from a part's own `check` starts a repair (`engine/run.ts:283`, `if (!current.defects.length) break`, and only `critical` is told apart). Notes only work from audits. So this recipe carries its notes in the result. Other recipes should know.
+
+**For 6.3.** `questionsPart` parses `questionsInputSchema`, which requires `document` in the job input, so it can't run on this recipe's job as it stands. I left it because 6.1 shares the file. The document part's output has the fields `QuestionDocument` needs, and a test builds a questions prompt from it. `reviewPart` and the assemble step need adding next to `listeningDocumentParts`. The old prompt's question rules (chronology, classification, dictation, summary) aren't in the new prompts.
+
+**Tests.** `tests/listening-recipe.test.ts`, 29 tests, fake provider. Six deliberate breaks each made tests fail: no shift (1), edits ignored (2), `repeated_point` repairing again (2), no spoken check (1), no story check (1), a stop read as a missing source (1). No existing test changed.
+
+**Results on the final code.** `npm test` three times, each 1,386 tests: 1,383 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+
+**What flatters these numbers**
+- Prompts were tuned on the same 13 cases the full run used, and I wrote those cases. There are no held-back cases.
+- The `threadContext` in the eval is only the day's rules, with no earlier steps, so real planned days send longer prompts. `sameDay` is empty.
+- "Usable" here means the code's document checks passed. No AI reader or person checked most of them: I read 7 of 24 full-run documents.
+- The news cases depend on what the feeds held that day.
+- The 92% doesn't include the source fetch being retried, and a learner could retry; equally, 2 failures from one topic may understate or overstate that fault.
+
+**Not verified.** Any live run of `talks_about_itself`, the remark path, or the last two prompt rules (the sample is the first). Real audio or voices on these documents. Real scheduled days with a thread. Questions on these documents. Other providers. Browser: nothing visual changed.
+
+**6.2 merged by the manager (2026-11-06), still behind its flag:** to unblock 6.3, before its timing sample. The time targets stay unmeasured until then, and the usable target isn't shown (24 of 26). Stall fix `ee214774` checked: 2 unit runs at 1,378 passed, 0 failed, 3 TODOs; typecheck, `check:design`, `check-green` and build clean. Note for recipes: a note from a part's own `check` starts a repair (`engine/run.ts:283`); notes only work from audits. Version `1.7.13+5`.
