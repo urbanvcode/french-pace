@@ -952,3 +952,28 @@ Branch `claude/overhaul-browser-tests`, from `c2aa7114`. Tests only; no app code
 **Left unchanged, look like real bugs (screenshots in `E:\Generation\fp-work\browser-tests-shots\`):** `conversation-workspace:11` (footer signature intercepts the click, both themes); `on-demand-layout:7` at 390 px (Écoute step body is 715 px tall in a 689 px area); `writing-suggestions:14` (hovering an option adds an explanation row, the popup grows 51 px upward and the option moves from under an instant click).
 
 **Full suite, retries off:** run 1: 327 passed / 8 failed / 24 skipped (17.0 min); run 2: 328 / 7 / 24 (14.8 min). Three known failures in both runs. Run 1 also failed `lesson-wizard:103` (before the hydration fix), `schedule-overhaul:233`, `scheduled-activities:1641`, `spotlight:536`; run 2 failed `grammar-entry:50`, `scheduled-activities:614`. All of those pass alone and appear in one run only, so intermittent; cause unknown. `scheduled-activities:32` and `:747` passed in both runs. `npm test`: 1194 pass, 0 fail, 3 expected-failure todos. Typecheck: no errors.
+
+## Usage and errors report: Chunk 6.0 (2026-11-05)
+
+**In plain language.** `npm run report:usage -- --before <study dev.db>` prints and saves a per-feature report of AI use and errors. It imports the study app's saved requests, read only, as the "before", and reads this version's gateway call log for the "now". The "now" is empty until real runs happen. Version `1.7.12+17`. No screen was added.
+
+**What it shows, per feature:** requests, failed and error rate, error types, stopped, retried (and the earlier attempts kept by 5.6), no-known-end, wait and time (median and 90th percentile), hours, and a week-by-week count. It also lists "heavy use and many errors" features (at least 20 requests and 10% failing), calls by feature (seconds, failure kinds, replays, waits), the 798 unnamed calls by kind, the reviewer loop, and a check table against the audit. Output is `data/eval-reports/usage-report-<date>[-label].md` and `.json` (aggregates only; `data/` is not committed). The reproduced "before" is committed as `docs/overhaul/USAGE-BEFORE.md`.
+
+**Both row shapes.** Old rows: the error was deleted on retry and `deleted` hid how a row ended, so the end comes from what the row saved, and rows with no trace count as "no known end" (29). New rows: `attempts` gives retries and `clearedFrom` gives the status before clearing. Telemetry lines without a feature or profile are accepted.
+
+**Decisions.**
+- A command, not a screen. Longer history: telemetry is capped at 5 MB per file with one rotated copy, so each run's aggregates are saved as a dated report. That is where history lives.
+- Profile: telemetry already carries `profile` (always `default`). The jobs' `owner` field cannot be reused: it holds a parent job's ID, not a profile. `--profile <id>` filters; `--export-profile <file>` and `--delete-profile` act on the call log. Queue rows have no profile and count as default.
+- The study database keeps growing (1,876 rows now). `--until 2026-11-05T09:56:28.440Z` reproduces the audit's 1,822.
+- Percentiles use linear interpolation.
+
+**Comparison with audit sections 4 and 5, on the 1,822-row snapshot.** All of section 4's tables match exactly: every request and error count by feature, all 7 error types in all columns, reviewer rows and rejections, repair rounds (93, 72 reviewer-started), editorial rejection split 21/28/46, the 798 kinds, and the 185 Studio calls and 20,415 seconds. Differences:
+- **First looks 100 (84 rejected) and after repair 53 (41):** not reproduced. Editorial reviews say in their prompt which look they are (72 first, 58 rejected; 47 repaired, 37 rejected). Listening reviews don't, and I couldn't recover the audit's split, which would need 28 first and 6 repaired. So listening is not split.
+- **Hours:** total 21.4 matches. Studio and Lab 7.89 against 7.88, background 4.46 against 4.28, everything else 1.02 against 1.21. The row groups match, so the audit likely timed a few rows differently. Not resolved.
+- **Learner activities:** P90 on success 306s against 310s. The rest matches: P50 93 and 157, longest failure 522, about 6 calls per request. The longest failure is 522 only if rows with no end time are left out, as the audit said.
+- **Steps:** draft 97 calls and 4,643s and review 295 calls match. Repair shows 259 calls and 7,325s against 254 and 7,213. Replies that don't parse are guessed.
+- **Queue wait:** 1,317 rows against 1,303. Total 2,280s matches.
+
+**Tests.** `tests/usage-report.test.ts` (10 tests): error sorting, kinds, both row shapes, verdicts, saved-reply timing, percentiles and weeks, telemetry profile filter, export and delete, and a temporary database proving the read leaves it unchanged and that no learner text reaches the report. `npm test` twice: 1,233 passed, 0 failed, 3 todos both times (`tests/generation-runner.test.ts:160` passed). Typecheck 0 errors. `check:design` 0 violations. `next build` with `FRENCHPREP_BLOCK_AI=1` exited 0.
+
+**Not verified.** The "now" side has only been run against an empty log, so telemetry aggregation is tested on synthetic lines only. Whether a background run finally worked can't be recovered. No browser or app run was needed. The study app was only read.
