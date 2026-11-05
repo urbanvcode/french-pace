@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { SkillGraphic } from "@/components/competence/skill-graphics";
 import ControlButton from "@/components/ui/ControlButton";
 import { AiIcon, PlayIcon } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
@@ -12,36 +13,6 @@ const skillVar = (skill: LandingSkill) =>
   ({ "--skill": `var(--skill-${skill})` }) as CSSProperties;
 const order = (index: number) =>
   ({ "--motion-order": index }) as CSSProperties;
-
-/**
- * PLACEHOLDER for the 9.3 graphics set: a calm geometric form in the competence's colour. The
- * layout around it is what's being reviewed, not this drawing.
- */
-function PlaceholderForm({ skill }: { skill: LandingSkill }) {
-  const reading = skill === "reading";
-  return (
-    <svg
-      viewBox="0 0 320 320"
-      className={s.form}
-      data-placeholder="9.3"
-      aria-hidden="true"
-    >
-      <circle cx="160" cy="160" r="150" className={s.formSoft} />
-      {reading ? (
-        <>
-          <path d="M160 96 C128 76 88 76 60 88 V232 C88 220 128 220 160 240Z" className={s.formMid} />
-          <path d="M160 96 C192 76 232 76 260 88 V232 C232 220 192 220 160 240Z" className={s.formStrong} />
-        </>
-      ) : (
-        <>
-          <circle cx="160" cy="160" r="104" className={s.formMid} />
-          <circle cx="160" cy="160" r="66" className={s.formStrong} />
-          <circle cx="160" cy="160" r="28" className={s.formSoft} />
-        </>
-      )}
-    </svg>
-  );
-}
 
 /**
  * The landing direction the user chose on 2026-11-05: today's activity is the screen, as one large
@@ -79,7 +50,9 @@ export default function LandingToday({ skill }: { skill: LandingSkill }) {
             </ControlButton>
           </div>
         </div>
-        <PlaceholderForm skill={skill} />
+        <div className={s.todayArt}>
+          <SkillGraphic skill={skill} />
+        </div>
       </section>
 
       <section className={s.todayMore}>

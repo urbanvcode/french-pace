@@ -1,0 +1,66 @@
+.board {
+  display: grid;
+  gap: 48px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.group {
+  display: grid;
+  gap: 20px;
+}
+.heading {
+  color: var(--ink);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+}
+.stateCard {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+.stateText {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.stateTitle {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.stateNote {
+  max-width: 460px;
+  margin-bottom: 8px;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: end;
+}
+.size96 {
+  width: 96px;
+}
+.size120 {
+  width: 120px;
+}
+.size160 {
+  width: 160px;
+}
+.size200 {
+  width: 200px;
+}
+@media (max-width: 900px) {
+  .stateCard {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .stateArt {
+    width: 180px;
+  }
+}

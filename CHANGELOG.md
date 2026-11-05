@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+25 — 2026-11-05 · Development
+
+- Added the Papier graphics: original cut-paper scenes with one recurring sparrow for each of the six competences. They appear only on the design samples for now; real screens get them when they are rebuilt.
+- Added graphics for empty, success and error states, in the same style.
+- Added a shorter version of each graphic for small sizes, without fine detail.
+- The graphics take their colours from the competence and the theme, and stay still when animations are reduced.
+
 ## 1.7.12+24 — 2026-11-05 · Development
 
 - Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).

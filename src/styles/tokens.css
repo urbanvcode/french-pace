@@ -138,6 +138,7 @@
   --motion-stagger: 45ms;
   --motion-loop: 1600ms;
   --motion-spin: 900ms;
+  --motion-ambient: 9s;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;

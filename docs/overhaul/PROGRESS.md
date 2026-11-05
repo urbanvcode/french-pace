@@ -1165,3 +1165,22 @@ Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing i
 **For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
 
 **Project manager's merge of the animations (2026-11-05, night):** `7b629a34`, approved by the user in their animation chat: seven original animations (Fusion, Perles, Onde speaking and listening, Éclosion, Éclat, Goutte) and the `--aura-*` palette. **Not wired:** stock files and screens are unchanged. Wiring must load them through `applyLottiePalette`, repaint on theme change, and then remove the stock files; `src/components/ui/animations.ts` only holds paths today. Not yet seen in the real app or at real sizes. 2 unit runs at 1,313 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+24`.
+
+## Graphics set: Chunk 9.3 (2026-11-05)
+
+In plain words: competence landings and page states now have an original illustrated set, but only the design samples and landing A show it. Version `1.7.12+25`.
+
+**The user's decisions.** Direction A · Papier, chosen from three samples (B · Trait and C · Feuillets were removed; their screenshots are in `E:\Generationp-work\9.3-shots\`).
+
+**What exists now.**
+- **`src/components/competence/skill-graphics/`:** `SkillGraphic` (six scenes: radio on a balcony, café table, book and rooftops, letter and inkwell, school slate with an é, market crate with name tags) and `StateGraphic` (sparrow on a wire, on a rosette, under an umbrella). The same sparrow in all of them.
+- **Colour:** no colours in the art. Five tones are mixed from `currentColor` and the ground. A parent sets `--skill`, or `--art-ink` and `--art-ground` on a coloured panel, as landing A does. No gradients.
+- **Sizes:** pass `quiet` below about 140 px; it drops windows, text lines and similar detail. Checked at 96, 120 and 160 px.
+- **Motion:** layers rise once, then one small thing stays alive on the new `--motion-ambient` token (9 s). Only opacity and transform animate. Nothing moves under either reduced-motion switch.
+- **`/design/graphics`** shows the whole set; `/design/landing?skill=` takes all six competences. Capture with `FRENCHPREP_DESIGN_GRAPHICS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-graphics.spec.ts`.
+
+**For the rebuilds.** Real screens are not wired; each gets the art in its own rebuild. On a plain card the tones invert, so the book and letter are the competence colour rather than light paper, as the art has no colour of its own.
+
+**Trap for tests.** `tokens.css` names `html[data-theme="dark"]` in its opening comment, so search for the selector with its brace.
+
+**Not verified.** Safari and Firefox (the soft paper shadow uses CSS `filter` on SVG groups, and the art still works without it); weak hardware; real screens.
