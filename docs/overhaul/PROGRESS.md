@@ -1163,3 +1163,5 @@ Branch `claude/overhaul-animations`, designed with the user in chat. **Nothing i
 **Not verified.** Any of these in the real app or at their real sizes on screen. A weak laptop. Motion was judged by the user in a standalone gallery; I reviewed sampled frames. The published gallery page itself was not opened by me.
 
 **For the merge.** Version `1.7.12+17` will conflict with the overhaul's newer number, and `tokens.css` sits beside the 9.1b additions.
+
+**Project manager's merge of the animations (2026-11-05, night):** `7b629a34`, approved by the user in their animation chat: seven original animations (Fusion, Perles, Onde speaking and listening, Éclosion, Éclat, Goutte) and the `--aura-*` palette. **Not wired:** stock files and screens are unchanged. Wiring must load them through `applyLottiePalette`, repaint on theme change, and then remove the stock files; `src/components/ui/animations.ts` only holds paths today. Not yet seen in the real app or at real sizes. 2 unit runs at 1,313 passed, 0 failed, 3 TODOs; typecheck 0 errors; `check:design` and `check-green` 0 violations; build exit 0. Version `1.7.12+24`.
