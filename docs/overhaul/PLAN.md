@@ -158,10 +158,10 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 |---|---|---|
 | 1 | 1.3, then 2.1–2.5 | Real numbers; safer AI calls and clear errors on every generation |
 | 2 | 3.1, 3.2 | Old saved data can't block new work |
-| 3 | 4.1–4.4, 5.1–5.4 | The engine and quiz model that later steps need; little to see yet |
+| 3 | 4.1–4.4, 5.1, 5.2, 5.2a, 5.3, 5.4 | The engine and quiz model that later steps need; little to see yet |
 | 4 | 7.1–7.6 | Link lessons in one action, with questions first |
 | 5 | 9.1, 9.2, 9.5 | No green, no technical clutter. Needs nothing above, so it can move earlier or run in parallel |
-| 6 | 6.1–6.6 | Activities on the new generator: fewer errors, faster |
+| 6 | 6.0, 6.1–6.6 | A usage and errors report, then activities on the new generator: fewer errors, faster |
 | 7 | 9.3, 9.4, 10.1–10.5 | New quiz and results on the most-used screen |
 | 8 | 11.1–11.3 | Analyser mes réponses |
 | 9 | 8.2, 8.3 | Paid audio blocks aren't paid for twice; clearer audio errors |
@@ -290,6 +290,8 @@ Budget notes:
 - Add a fixture for each past defect: ambiguous answer, answer leak, missing key, weak distractor, repeated stem, malformed output. Require evidence and per-option rationale on new questions.
 - Done when: all fixtures produce the expected defect codes.
 
+**5.2a Double-call protection and `:160`** · M · Deep — added at the user's request on 2026-11-05. **Must finish before 5.3**, the first chunk with real recipes. Codex proved with fake providers that a part's AI call can run twice when a run loses its lease, and that the old call may still be running (`PROGRESS.md`, "Runner: :160 diagnosis at fad61e77"). Limit repeat paid calls as far as is really possible, and say plainly what can't be guaranteed. Settle `tests/generation-runner.test.ts:160`, which still fails on its own with an unknown cause; the user decides any change to the test.
+
 **5.3 Questions stage** · M · Deep
 - One question prompt source replacing duplicates in `activity-content.ts`, `grammar-sections.ts:124-139` and `listening-content.ts:477-480`. Click-only output. Questions always receive the final document. Answer positions are balanced once and saved (replacing `scheduled-activities.ts:561` rotation for new content).
 - Done when: live eval on one reading and one listening document has zero critical defects.
@@ -299,6 +301,13 @@ Budget notes:
 - Done when: grading tests cover each format, and correct gap answers survive correction.
 
 ### Stage 6: Recipes and cut-over
+
+**6.0 Usage and errors report** · M · Std — added at the user's request on 2026-11-05, so metrics can guide improvements. It runs before 6.1, so activities have a "before" to compare with; the study app's saved requests can supply that, read only.
+- Every AI call records which feature it came from. In the study app, 43% of saved requests (758 of 1,744) have no feature name.
+- Show per feature: requests, error rate, error types, retries, stopped requests and typical wait time, with a weekly trend. Features with heavy use and many errors must be easy to find.
+- No prompt or reply text in the report, and no technical clutter on learner screens.
+- Every metrics record carries a profile ID, set to one default profile for now, and can be filtered by profile for export or deletion. Check whether the jobs' existing owner field can be reused.
+- Settle at the start: a screen in the app or a command that produces a report, and where longer history lives, because `data/telemetry/generation-calls.jsonl` is capped at 5 MB.
 
 **6.1 Reading recipe** · M · Deep — one or two passages, translation, questions. Keeps depth ladder. Gate: must beat its baseline on `codex-cli`.
 
@@ -484,6 +493,10 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 **14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 
 **14.4 Switch, only when you say so** · S · Std — back up, merge into `main`, apply the additive schema, check your real data. Remove the worktree, removing any data links first. Consolidate `CHANGELOG.md` and prepare a release only if you ask.
+
+### Later: not scheduled
+
+**15.1 Student profiles and their data** · size not estimated · Deep — real student profiles, linking data to a profile, uploading it and removing it, plus per-student reports such as which features a student uses most and where they run into the most errors. Needs 6.0's profile ID. Data stays on the device unless the student chooses to upload it, removing a profile's data really deletes it, and uploads never include prompt or reply text. The app has no server to receive uploads today, so settle that, consent and deletion before building this.
 
 ## 9. Verification reference
 - **Unit and fixtures:** normal isolated suite. `npm run test:e2e -- <spec> -g <test>` for browser tests. No preview server unless you ask.
