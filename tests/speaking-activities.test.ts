@@ -239,7 +239,10 @@ test("activities saved before variants upgrade to one natural way and two traps"
       void sayIt;
       return {
         ...rest,
-        options: turn.options.map(({ french, english }) => ({ french, english })),
+        options: turn.options.map(({ french, english }) => ({
+          french,
+          english,
+        })),
         correctIndex: modelOptionIndex(turn),
         why: "Formulation polie et précise.",
       };
@@ -504,13 +507,35 @@ test("saves can add tries and reveals but never undo them", () => {
   );
 });
 
-test("speaking audio holds the model lines with ordered partner and learner voices", () => {
+test("speaking audio preserves dialogue order and records distinct learner answer choices", () => {
   const exercise = activityAudioExercise(tcfSpeakingExercise);
   const scenario = activityAudioScenario(tcfSpeakingExercise);
-  assert.equal(scenario.turns.length, 12);
+  const modelLines = speakingScript(tcfSpeakingExercise).map(
+    (line) => line.modelText,
+  );
+  const choices = [
+    ...new Set(
+      tcfSpeakingExercise.turns.flatMap((turn) =>
+        turn.options.map((option) => option.french.trim()),
+      ),
+    ),
+  ];
+  assert.equal(scenario.turns.length, modelLines.length + choices.length);
   assert.deepEqual(
-    scenario.turns.map((turn) => turn.text),
-    speakingScript(tcfSpeakingExercise).map((line) => line.modelText),
+    scenario.turns.slice(0, modelLines.length).map((turn) => turn.text),
+    modelLines,
+  );
+  assert.deepEqual(
+    scenario.turns
+      .slice(modelLines.length)
+      .map(({ speakerId, text }) => ({ speakerId, text })),
+    choices.map((text) => ({ speakerId: "you", text })),
+  );
+  assert.deepEqual(
+    activityAudioExercise(tcfSpeakingExercise, false).turns.map(
+      (turn) => turn.text,
+    ),
+    modelLines,
   );
   const cast = activityVoiceCast(
     exercise.speakers,
@@ -599,7 +624,9 @@ test("planned speaking generates, saves, resumes, finishes without AI and repeat
     throw new Error("Missing speaking exercise");
   const hidden = generated.attempt.exercise.turns[0];
   assert.ok(
-    hidden.options.every((option) => !("fits" in option) && !("note" in option)),
+    hidden.options.every(
+      (option) => !("fits" in option) && !("note" in option),
+    ),
   );
   assert.ok(!("keyPhrase" in hidden));
   assert.ok(!("sayIt" in hidden));
@@ -728,7 +755,8 @@ const sampleNotes = {
 };
 
 test("grammar and vocabulary notes must quote the activity", () => {
-  const source = "Pourriez-vous préciser les horaires ? Combien coûte cet atelier ? Les ingrédients… conditions d’inscription.";
+  const source =
+    "Pourriez-vous préciser les horaires ? Combien coûte cet atelier ? Les ingrédients… conditions d’inscription.";
   assert.equal(checkSpeakingNotes(sampleNotes, source).grammar.length, 2);
   assert.throws(
     () =>

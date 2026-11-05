@@ -10,7 +10,11 @@ import {
   unlink,
 } from "node:fs/promises";
 import path from "node:path";
-import { activityAudioExercise, type AudioExercise } from "../activity-audio-exercise";
+import {
+  activityAudioExercise,
+  speakingAudioOptions,
+  type AudioExercise,
+} from "../activity-audio-exercise";
 import { z } from "zod";
 import {
   performanceCueLimit,
@@ -189,6 +193,7 @@ export async function listActivityAudio(
   inputExercise: AudioExercise,
 ): Promise<ActivityAudioVersion[]> {
   const exercise = activityAudioExercise(inputExercise);
+  const legacyExercise = activityAudioExercise(inputExercise, false);
   const names = await readdir(directory(attemptId)).catch(() => [] as string[]);
   const versions = await Promise.all(
     names
@@ -198,7 +203,11 @@ export async function listActivityAudio(
           const version: Stored = JSON.parse(
             await readFile(path.join(directory(attemptId), name), "utf8"),
           );
-          if (version.exerciseHash !== identity(exercise)) return null;
+          if (
+            version.exerciseHash !== identity(exercise) &&
+            version.exerciseHash !== identity(legacyExercise)
+          )
+            return null;
           if (
             ["queued", "running"].includes(version.status) &&
             !jobs.active.has(version.id)
@@ -260,11 +269,17 @@ export async function quoteActivityAudio(
     remaining: number | undefined;
   const cast: Record<string, string> = {};
   if (choice.provider === "elevenlabs") {
-    scenario = await refineActivityAudioScenario(
-      scenario,
+    const optionCount = speakingAudioOptions(inputExercise).length;
+    const dialogueTurnCount = scenario.turns.length - optionCount;
+    const dialogue = await refineActivityAudioScenario(
+      { ...scenario, turns: scenario.turns.slice(0, dialogueTurnCount) },
       provider,
       refinementGenerator,
     );
+    scenario = {
+      ...dialogue,
+      turns: [...dialogue.turns, ...scenario.turns.slice(dialogueTurnCount)],
+    };
     const client = injectedClient || (await elevenClient()),
       account = await elevenAccount(client);
     remaining = account.remaining;
@@ -426,11 +441,18 @@ export async function startActivityAudio(
   id: string,
   injectedClient?: ElevenLabsClient,
 ) {
-  const exercise = activityAudioExercise(inputExercise);
+  const withOptions = activityAudioExercise(inputExercise);
+  const legacyExercise = activityAudioExercise(inputExercise, false);
   const version: Stored = JSON.parse(
     await readFile(file(attemptId, id), "utf8"),
   );
-  if (version.exerciseHash !== identity(exercise))
+  const exercise =
+    version.exerciseHash === identity(withOptions)
+      ? withOptions
+      : version.exerciseHash === identity(legacyExercise)
+        ? legacyExercise
+        : null;
+  if (!exercise)
     throw new Error("Le contenu a changé. Vérifiez une nouvelle estimation.");
   if (version.status !== "quoted") return version;
   // Reserve before awaiting disk writes: duplicate clicks join this exact version.
@@ -610,18 +632,56 @@ export async function startActivityAudio(
         }
         version.stage = "Enregistrement durable de l’audio et des repères";
         await save(version);
-        const audioId = digest([attemptId, id]),
-          audio = {
-            id: audioId,
-            url: `/api/scheduled-activities/audio/${audioId}`,
-            duration,
-            segments,
-            voices: version.choice.voices,
-            voiceNames: version.voiceNames,
-          };
+        const audioId = digest([attemptId, id]);
+        const optionLines =
+          version.exerciseHash === identity(withOptions)
+            ? speakingAudioOptions(inputExercise)
+            : [];
+        const optionStart = exercise.turns.length - optionLines.length;
+        const completePcm = Buffer.concat(chunks);
+        const extras: NonNullable<
+          NonNullable<ActivityAudioVersion["audio"]>["extras"]
+        > = [];
+        for (const segment of segments) {
+          if (segment.turnIndex < optionStart) continue;
+          const turn = exercise.turns[segment.turnIndex];
+          if (!turn) continue;
+          const start = Math.max(0, Math.round(segment.start * 24000) * 2);
+          const end = Math.min(
+            completePcm.length,
+            Math.round(segment.end * 24000) * 2,
+          );
+          const pcm = completePcm.subarray(start, end);
+          if (!pcm.length) continue;
+          const extraId = digest([
+            audioId,
+            "learn-option",
+            segment.turnIndex,
+            turn.text,
+          ]);
+          await atomic(
+            path.join(listeningAudioDir, `${extraId}.wav`),
+            listeningWav(pcm),
+          );
+          extras.push({
+            speakerId: "you",
+            text: turn.text,
+            url: `/api/scheduled-activities/audio/${extraId}`,
+            duration: pcm.length / 48000,
+          });
+        }
+        const audio = {
+          id: audioId,
+          url: `/api/scheduled-activities/audio/${audioId}`,
+          duration,
+          segments,
+          voices: version.choice.voices,
+          voiceNames: version.voiceNames,
+          ...(extras.length ? { extras } : {}),
+        };
         await atomic(
           path.join(listeningAudioDir, audioId + ".wav"),
-          listeningWav(Buffer.concat(chunks)),
+          listeningWav(completePcm),
         );
         await atomic(
           path.join(listeningAudioDir, audioId + ".json"),
@@ -659,9 +719,13 @@ export async function deleteActivityAudio(
   id: string,
 ) {
   const exercise = activityAudioExercise(inputExercise);
+  const legacyExercise = activityAudioExercise(inputExercise, false);
   const target = file(attemptId, id);
   const version: Stored = JSON.parse(await readFile(target, "utf8"));
-  if (version.exerciseHash !== identity(exercise))
+  if (
+    version.exerciseHash !== identity(exercise) &&
+    version.exerciseHash !== identity(legacyExercise)
+  )
     throw new Error("Version inconnue.");
   if (jobs.active.has(id))
     throw new Error(
@@ -674,6 +738,13 @@ export async function deleteActivityAudio(
       await unlink(
         path.join(listeningAudioDir, ownedAudioId + "." + extension),
       ).catch(() => {});
+    for (const extra of version.audio.extras || []) {
+      const extraId = extra.url.split("/").pop() || "";
+      if (/^[a-f0-9]{64}$/.test(extraId))
+        await unlink(
+          path.join(listeningAudioDir, `${extraId}.wav`),
+        ).catch(() => {});
+    }
   }
   for (let index = 0; index < version.inputs.length; index++)
     await unlink(

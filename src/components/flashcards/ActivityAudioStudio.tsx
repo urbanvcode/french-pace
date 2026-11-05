@@ -849,8 +849,8 @@ export default function ActivityAudioStudio({
                   </div>
                   <small>
                     {quote.provider === "elevenlabs"
-                      ? "ElevenLabs · facturation au lancement"
-                      : `Sans crédit ElevenLabs · ${quote.total} ${quote.total === 1 ? "passage" : "passages"}`}
+                      ? "ElevenLabs · conversation et choix d’« Apprendre » · facturation au lancement"
+                      : `Sans crédit ElevenLabs · ${quote.total} passages, choix d’« Apprendre » inclus`}
                   </small>
                   {quote.provider === "elevenlabs" && (
                     <div className={s.creditBalance}>

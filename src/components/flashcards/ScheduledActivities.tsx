@@ -1503,20 +1503,12 @@ export default function ScheduledActivities({
                               <span>RÉPONSE ATTENDUE</span>
                             </div>
                             {(question.responseType === "listening_gaps"
-                              ? (question.blanks || []).map((blank) => ({
-                                  id: blank.id,
-                                  expected: blank.expectedAnswer || "",
-                                  acceptedAnswers: blank.acceptedAnswers,
-                                }))
-                              : (question.gaps || []).map((gap) => ({
-                                  id: gap.id,
-                                  expected: gap.options[gap.correctIndex ?? 0] || "",
-                                  acceptedAnswers: [],
-                                }))
+                              ? question.blanks || []
+                              : question.gaps || []
                             ).map((gap, blankIndex) => {
                               const submitted = parseConversationAnswer(responses[question.id] || "").find((item) => item.id === gap.id)?.answer || "";
-                              const expected = gap.expected;
-                              const assessment = assessWrittenAnswer(submitted, expected, gap.acceptedAnswers);
+                              const expected = result.correction.split(" · ")[blankIndex]?.replace(/^\d+\.\s*/, "") || "";
+                              const assessment = assessWrittenAnswer(submitted, expected);
                               const isCorrect = assessment.verdict === "correct";
                               return (
                                 <div className={`${s.gapReviewRow} ${isCorrect ? s.gapReviewCorrect : s.gapReviewIncorrect}`} key={gap.id}>
