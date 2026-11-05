@@ -46,6 +46,9 @@ export function greenHue(color) {
 
 // Each exception is tied to its semantic owner; never allow a green literal globally.
 const feedback = new Map([
+  // The one source of the correct-answer state tokens (Chunk 9.1a); values reused from below.
+  ['src/styles/tokens.css|:root', ['#24815c', '#dcefe5', '#176547']],
+  ['src/styles/tokens.css|html[data-theme="dark"]', ['#70cea5', '#214a39', '#b7efd0']],
   // Existing correct-answer tokens and icons, not a palette for new UI (Chunk 9.1).
   ['src/components/PracticeRunner.module.css|.quiz[data-kind="grammar"]', ['#24815c']],
   ['src/components/PracticeRunner.module.css|:global(html[data-theme="dark"]) .quiz[data-kind="grammar"]', ['#70cea5']],
@@ -90,6 +93,7 @@ export function allowed({ file, context, color }) {
   if (file === 'src/components/vocabulary/EssentialsHub.tsx' && context.startsWith('const colorValues: Record<string, string> = {') &&
     Object.entries(teaching).some(([word, hex]) => value === hex && context.includes(`${word}: "${hex}"`))) return 'teaching colour word';
   if (file === 'src/lib/skill-appearance.ts' && /reading:/.test(context) && value === '#398676') return 'reading identity';
+  if (file === 'src/styles/tokens.css' && context === ':root' && value === '#398676') return 'reading identity';
   if (file === 'src/app/globals.css' && ['.skill-reading', '.pl-skills > div:has(progress[aria-label*="Lecture"])'].includes(context) && value === '#398676') return 'reading identity';
   if (value === 'skillcolors.reading' && (
     (file === 'src/components/Navbar.tsx' && context === '"/reading": skillColors.reading,') ||
@@ -108,6 +112,16 @@ function* files(dir) {
     if (entry.isDirectory()) yield* files(full);
     else if (/\.(css|[cm]?[jt]sx?|svg|json)$/.test(entry.name)) yield full;
   }
+}
+
+/** The selector (CSS) or source line (TS) that keys the allowlist; also used by check-design.mjs. */
+export function contextAt(file, source, scan, index) {
+  if (file.endsWith('.css')) {
+    const open = scan.lastIndexOf('{', index);
+    const start = Math.max(scan.lastIndexOf('}', open - 1), scan.lastIndexOf('{', open - 1)) + 1;
+    return scan.slice(start, open).trim().replace(/\s+/g, ' ');
+  }
+  return source.slice(source.lastIndexOf('\n', index) + 1, source.indexOf('\n', index) < 0 ? source.length : source.indexOf('\n', index)).trim();
 }
 
 export function inventory() {
@@ -132,14 +146,7 @@ export function inventory() {
       }
       if (!greenHue(color)) continue;
       const index = match.index;
-      let context;
-      if (file.endsWith('.css')) {
-        const open = scan.lastIndexOf('{', index);
-        const start = Math.max(scan.lastIndexOf('}', open - 1), scan.lastIndexOf('{', open - 1)) + 1;
-        context = scan.slice(start, open).trim().replace(/\s+/g, ' ');
-      } else {
-        context = source.slice(source.lastIndexOf('\n', index) + 1, source.indexOf('\n', index) < 0 ? source.length : source.indexOf('\n', index)).trim();
-      }
+      const context = contextAt(file, source, scan, index);
       const item = { file, line: source.slice(0, index).split('\n').length, index, color, context };
       item.allowed = allowed(item);
       found.push(item);

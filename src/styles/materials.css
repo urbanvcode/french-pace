@@ -1,0 +1,91 @@
+/* FrenchPrep materials (Chunk 9.1a). Defined here, applied to no screen yet.
+ *
+ *   .material-surface  level 0: opaque card, for anything with long text
+ *   .material-frost    level 1: blur and translucent fill, driven by --frost
+ *   .material-liquid   level 2: frost with a bright rim, for a few floating pieces only
+ *
+ * --frost runs from 0 (clearest) to 1 (most frosted). 9.1b adds the slider that sets it on
+ * <html>, and the real rim bending. The derived values live inside the classes, not on :root,
+ * so a --frost set on any ancestor takes effect.
+ *
+ * PLACEHOLDER: --frost and the two fill minimums below. The audit leaves the minimum open
+ * (70% in section 5.3, 55% in 7.5); the user decides from the 9.1b samples.
+ */
+:root {
+  --frost: 0.6;
+  /* Lowest fill that text may sit on. */
+  --material-text-fill-min: 70%;
+  /* Liquid carries only short labels and icons, so it may go clearer. */
+  --material-liquid-fill-min: 55%;
+  /* For glass with no text on it, such as scrims. */
+  --material-clear-fill-min: 30%;
+  --material-rim: rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="dark"] {
+  --material-rim: rgba(255, 255, 255, 0.1);
+}
+
+.material-surface {
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.material-frost,
+.material-liquid {
+  --material-amount: clamp(0, var(--frost), 1);
+  --material-fill: max(
+    var(--material-fill-min),
+    calc(45% + 50% * var(--material-amount))
+  );
+  background: color-mix(
+    in srgb,
+    var(--surface-card) var(--material-fill),
+    transparent
+  );
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  -webkit-backdrop-filter: blur(calc(6px + 34px * var(--material-amount)))
+    saturate(calc(1 + 0.6 * var(--material-amount)));
+  backdrop-filter: blur(calc(6px + 34px * var(--material-amount)))
+    saturate(calc(1 + 0.6 * var(--material-amount)));
+}
+
+.material-frost {
+  --material-fill-min: var(--material-text-fill-min);
+  box-shadow: var(--shadow-2);
+}
+
+/* Opt-out for glass that carries no text. */
+.material-frost.material-no-text {
+  --material-fill-min: var(--material-clear-fill-min);
+}
+
+.material-liquid {
+  --material-fill-min: var(--material-liquid-fill-min);
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--material-rim) 45%, transparent);
+}
+
+/* No blur available, or the learner asked for less transparency: solid, readable surfaces. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .material-frost,
+  .material-liquid {
+    background: var(--surface-card);
+    border-color: var(--line);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material-frost,
+  .material-liquid {
+    background: var(--surface-card);
+    border-color: var(--line);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
