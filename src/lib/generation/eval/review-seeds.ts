@@ -7,8 +7,9 @@ import type { QuestionsInput } from "../recipes/questions";
  * fixed by one seed per fault type. The sets themselves are saved in
  * `tests/fixtures/review-seeded`, so the same test can be run again.
  */
-/** `heldBack` was run once and then used for tuning too. `fresh` was written and read after that. */
-export type ReviewSplit = "tuning" | "heldBack" | "fresh";
+/** `heldBack` was run once and then used for tuning too. `fresh` was written and read after that.
+ * `clean60` is a later batch of clean sets only (no seeded faults), read in full before any review. */
+export type ReviewSplit = "tuning" | "heldBack" | "fresh" | "clean60";
 export type CleanSet = { id: string; split: ReviewSplit; input: QuestionsInput; items: QuizItem[] };
 export type SeededFault = {
   id: string;
@@ -59,7 +60,7 @@ export function seededShuffle<T>(list: readonly T[], seed: number) {
 /** Half of each document kind of the first batch goes to tuning, half is held back. Fixed by
  * `SPLIT_SEED`. The second batch is all `fresh`. */
 export function splitOf<T extends { id: string; input: QuestionsInput; split?: ReviewSplit }>(allSets: readonly T[]) {
-  const sets = allSets.filter((set) => set.split !== "fresh");
+  const sets = allSets.filter((set) => set.split !== "fresh" && set.split !== "clean60");
   const held = new Set<string>();
   for (const kind of ["reading", "listening"] as const) {
     const ofKind = sets.filter((set) => set.input.document.kind === kind).map((set) => set.id).sort();
@@ -67,7 +68,8 @@ export function splitOf<T extends { id: string; input: QuestionsInput; split?: R
     shuffled.slice(0, Math.floor(shuffled.length / 2)).forEach((id) => held.add(id));
   }
   const fresh = new Set(allSets.filter((set) => set.split === "fresh").map((set) => set.id));
-  return (id: string): ReviewSplit => (fresh.has(id) ? "fresh" : held.has(id) ? "heldBack" : "tuning");
+  const clean60 = new Set(allSets.filter((set) => set.split === "clean60").map((set) => set.id));
+  return (id: string): ReviewSplit => (clean60.has(id) ? "clean60" : fresh.has(id) ? "fresh" : held.has(id) ? "heldBack" : "tuning");
 }
 
 export type FaultPlan = Pick<SeededFault, "id" | "type" | "variant" | "split" | "setId" | "questionId" | "alsoCounts">;
