@@ -2,6 +2,21 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Typing suggestions no longer offer a saved or built-in phrase just because its letters match: a phrase that starts at the word you are typing must now fit the sentence. After « Tu m'as demand… » only « demandé » appears, not « demander au pharmacien » or « demandée ».
+- After avoir the participle stays masculine singular (« demandé »); it agrees only when an object comes before it (« je les ai vus », « les lettres que j'ai écrites »). After être it agrees with the subject, including named people and noun phrases (« Elle est allée », « Ils sont allés », « Mes sœurs sont allées »), and « je » or « tu » get both genders.
+- A finished word that fits the sentence is left alone: no « prise » after « j'ai pris », no « île » after « il », no « pour commencer » after « désolé pour ».
+- Pronouns after a preposition are read as objects (« pour vous dem… », « de vous déran… »), so the suggestion is an infinitive, not a conjugated form.
+- Infinitives are recognised after many more verbs and phrases (voudrais, pourrais, il vient de, être en train de, content de) and subjunctives after more triggers (heureux que, il est important que, craignent que).
+- Verb tense follows the sentence: demain asks for the present or future, hier and « quand j'étais » for the imparfait, and « si + imparfait » for the conditionnel. Verb forms for the wrong person or number are dropped, not just ranked low.
+- Adjectives agree with the noun before them (« des plats traditionnels », « mes salutations distinguées »), and a noun is expected after « de nombreuses », « beaucoup de » or a determiner.
+- Typos and missing accents recover better: words one slip away are searched across the whole dictionary, and « soeur » or « coeur » are understood as « sœur » and « cœur ».
+- Rare dictionary forms (passé simple, obscure words) no longer fill the list when a common word fits, and 1,500 more everyday words are ranked as common.
+- Numbers, determiners, pronouns and conjunctions can now be completed (« trois », « plusieurs »).
+- « Être d'accord » now completes « accord » after « d'… ».
+- Suggestions are slightly faster: a typical request takes about 2 ms and the slowest few percent under 15 ms.
+
 ## 1.7.12+9 — 2026-11-05 · Development
 
 - Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.
