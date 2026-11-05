@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+7 — 2026-11-05 · Development
+
+- Fixed the correction table of gap-filling dialogues: after correction it compared each gap with its first option, so correct answers could be shown as wrong. Each gap now carries its own answer key once corrected.
+
 ## 1.7.12+1 — 2026-11-05 · Development
 
 - Added staged generation jobs to the generations bar: each shows its current stage and step count, a plain failure sentence, and a Réessayer button that keeps finished stages. No provider or model is shown.

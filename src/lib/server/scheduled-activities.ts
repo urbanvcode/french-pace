@@ -92,7 +92,7 @@ import {
   assessListeningTask,
 } from "@/lib/listening-tasks";
 import { verifiedActivityFeedback } from "@/lib/learning-evidence";
-import { gradeInteractiveAnswer } from "@/lib/interactive-practice";
+import { assessInteractiveAnswer } from "@/lib/interactive-practice";
 import {
   briefFormatRules,
   documentOf,
@@ -373,21 +373,25 @@ async function learnedWordsFor(activity: Activity) {
 }
 
 function clickableVerdict(
-  question: Parameters<typeof gradeInteractiveAnswer>[0],
+  question: Parameters<typeof assessInteractiveAnswer>[0],
   response: string | undefined,
 ) {
   if (!response?.trim()) return false;
+  const type = question.responseType || "choice";
+  // Typed rows stay with the AI; every click format goes through one path.
+  if (!["choice", "tiles", "matching", "conversation"].includes(type)) return null;
+  if (type === "choice" && question.correctIndex === undefined) return null;
   try {
-    if (question.responseType === "choice" || !question.responseType)
-      return question.correctIndex === undefined
-        ? null
-        : response === question.options[question.correctIndex];
-    if (["tiles", "matching", "conversation"].includes(question.responseType))
-      return gradeInteractiveAnswer(question, undefined, response);
+    return (
+      assessInteractiveAnswer(
+        question,
+        type === "choice" ? question.options.indexOf(response) : undefined,
+        type === "choice" ? undefined : response,
+      ).verdict !== "incorrect"
+    );
   } catch {
     return false;
   }
-  return null;
 }
 
 function learnerErrors(row: { generatedJson: string; responseJson: string; feedbackJson: string }) {
@@ -573,6 +577,10 @@ export async function activityAttemptView(id: string) {
               ? { task: publicListeningTask(q.task, `${attempt.id}:${q.id}`) }
               : {}),
             ...("purpose" in q ? { purpose: q.purpose } : {}),
+            // Once corrected, each gap's answer key goes with the question: the
+            // correction table reads it, and without it every gap showed its first option.
+            ...(attempt.status === "completed" && "gaps" in q && q.gaps ? { gaps: q.gaps } : {}),
+            ...(attempt.status === "completed" && "blanks" in q && q.blanks ? { blanks: q.blanks } : {}),
           })),
         }
       : displayExercise;

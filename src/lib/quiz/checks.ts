@@ -241,12 +241,28 @@ function integrityDefects(item: QuizItem, mode: QuizCheckOptions["mode"]) {
   return found;
 }
 
+/** A quote counts when its words appear in the document in the same order, whole
+ * words only. Capitalisation and punctuation or spaces at its end are ignored,
+ * because models add a capital or a final full stop to an exact quote. */
+export function quoteInDocument(quote: string, document: string) {
+  const fold = (value: string) => value.toLocaleLowerCase("fr");
+  const wanted = fold(quote.trim().replace(/[\s.,;:!?…»"'’)\]]+$/u, ""));
+  if (!wanted) return false;
+  const text = fold(document);
+  for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
+    const before = text.slice(0, at).match(/[\p{L}\p{N}]$/u);
+    const after = text.slice(at + wanted.length).match(/^[\p{L}\p{N}]/u);
+    if (!before && !after) return true;
+  }
+  return false;
+}
+
 function evidenceDefects(item: QuizItem, document: string | undefined, mode: QuizCheckOptions["mode"]) {
   const found: { code: QuizDefectCode; message: string }[] = [];
   const { evidence } = item.rationale;
   if (document !== undefined)
     for (const entry of evidence)
-      if (entry.quote !== undefined && !document.includes(entry.quote))
+      if (entry.quote !== undefined && !quoteInDocument(entry.quote, document))
         found.push({
           code: "evidence_not_in_source",
           message: `La preuve doit citer exactement le document : ${JSON.stringify(entry.quote)}.`,

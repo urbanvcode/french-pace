@@ -30,6 +30,7 @@
 | 5 | 5.2a Bounded repeat calls | Done | Commit titled `5.2a:`; provider-call receipts and a cap of two `complete()` calls per call position in each saved try; see the Runner 5.2a section |
 | 5 | 5.2b Engine prep fixes | Done | Commit titled `5.2b:`; review findings F-A to F-D and the job input, fixture recipes only; see the 5.2b section |
 | 5 | 5.3 Questions stage | Done, live eval passed on two documents | Commit titled `5.3:`; see the 5.3 section |
+| 5 | 5.4 Single grading path | Done | Commit titled `5.4:`; see the 5.4 section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
 
 Chunks not listed haven't started. Add a row when you start one.
@@ -654,3 +655,23 @@ Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low,
 
 **Unit runs on the final code:** three full runs, each 1,161 tests (1,152 + 9 new): 1,158 passed, 0 failed, 3 known TODOs. An earlier set of three (before the assertion change) had that one failure each time; a set after it had the known audio-cache intermittent once (1 failure) and two clean runs. **Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+6`. No changelog entry: the recipe cannot be started from the app and legacy output is unchanged.
 
+**Project manager's rerun at `111c561c` (2026-11-05):** 3 full unit runs, each 1,161 tests with 3 known TODOs. Two had 1,158 passed and 0 failed. One had 1,157 passed and 1 failed: the new intermittent `tests/generation-engine-prep.test.ts:234` (F-C test: `repairAborted` was false, though the job still completed). A suspected but unproven cause is a slow machine using up the test's 1.5-second window, so the repair was skipped. Typecheck: the 4 known errors. The test was not changed; its fix is for the user to decide.
+
+**Project manager's read of the 5.3 eval (2026-11-05):** in run 2, the sixth listening question ("Pourquoi Hugo préfère-t-il le train à la voiture ?") has a wrong option that nearly matches what Hugo says; the 5.3 session had not read that output. Also confirmed: a run 1 explanation credits Camille with Hugo's line.
+
+**User decisions (2026-11-05):** generated question sets get a required AI review part once questions reach real flows (not built yet). The user now has Claude Max and allows a read-only session alongside one writer.
+
+## Single grading path: Chunk 5.4 (2026-11-05)
+
+**What changed, in plain language.**
+- **One grader for click answers.** When a scheduled activity is corrected, the app used to grade choices, tiles, matching and conversation gaps through its own small function. That function now calls `assessInteractiveAnswer`, the same grader the practice and revision screens use. Typed rows (`text`, `listening_gaps`) are still left to the AI, as before; their tolerant grading in `assessInteractiveAnswer` is unchanged. Nothing else was moved.
+- **Gap-answer bug, fixed at the data level.** After a gap-filling dialogue was corrected, the question sent to the page had its answer keys stripped. The correction table (`ScheduledActivities.tsx:1518-1523`) then fell back to the first option of every gap, so correct answers were shown as wrong, with a wrong "expected answer". The saved verdict and the correction text were right; only the table was wrong. Now a completed attempt's questions carry each gap's `correctIndex` (and the typed-blank answers for old listening-gap rows). Before correction nothing is revealed, and a test checks that. No UI file changed, and the correction table looks the same.
+- **Evidence quotes (5.2 check).** `evidence_not_in_source` now ignores capitals and punctuation or spaces at the end of the quote, and still needs the same words in the same order, as whole words. This also closes a gap: the old check accepted a quote that stopped in the middle of a word, and the new one rejects it. Other checks are unchanged.
+
+**Proof.** `tests/single-grading.test.ts` (4 tests). One test per click format (choice, tiles, matching, conversation, repeat), right and wrong, plus a missing answer; legacy typed rows keep their grading; quote check accepts a lower-case quote, a capital and final full stop, and an upper-case quote with "!", and refuses an invented word, a reordered quote, a partial word at either end, a dropped word and an empty quote. The gap test runs a real corrected attempt in an isolated database with a fake AI that wrongly says "incorrect": the app overrules it, and the corrected view must give gap answers 1, 3 and 4 (not each gap's first option). **On the old code that test failed**: the keys read "prends / pars / voyageons" instead of "prends / partir / voyagent". On the new code it passes.
+
+**Typecheck:** still the same 4 errors: `ScheduledActivities.tsx:1518`, `:1519`, `:1523` and `studio-examples.ts:44`. The three did **not** go away: the page's type for a public question still lacks those fields, although the data now has them. Fixing the type is a small follow-up. (A fifth error from my test file was fixed.)
+
+**Unit runs:** three full runs on the code before one type-annotation edit to the new test, each 1,165 tests (1,161 + 4 new): 1,162 passed, 0 failed, 3 known TODOs, each time. The new test file was rerun alone after that edit: 4 of 4 passed. **Version:** `1.7.12+7`. One changelog bullet for the gap fix.
+
+**Not verified.** No browser check of the correction table (no preview was started); listening `order` and `classify` tasks still use `assessListeningTask`, not `assessInteractiveAnswer`, as they are a different question type; the practice and revision routes already used `assessInteractiveAnswer` and were not touched; no real AI call; the evidence check was not run on a live eval.
