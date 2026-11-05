@@ -261,11 +261,12 @@ export const partDefects = (partKey: string, error: JobError) =>
 
 const held = (id: string, token: string) => ({ id, leaseToken: token, status: { in: ACTIVE } });
 
-/** False once the worker no longer owns the job: stopped, or taken over. */
-export async function renewLease(id: string, token: string, leaseMs: number) {
+/** False once the worker no longer owns the job: stopped, or taken over. `deadlineAt` saves
+ * a deadline moved by time spent waiting for a turn, so a takeover keeps that time. */
+export async function renewLease(id: string, token: string, leaseMs: number, deadlineAt?: Date) {
   const renewed = await db.generationJob.updateMany({
     where: held(id, token),
-    data: { leaseUntil: new Date(Date.now() + leaseMs) },
+    data: { leaseUntil: new Date(Date.now() + leaseMs), ...(deadlineAt ? { deadlineAt } : {}) },
   });
   return renewed.count > 0;
 }

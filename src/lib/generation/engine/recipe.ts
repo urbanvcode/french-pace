@@ -6,7 +6,13 @@ export type PartRepair = {
   defects: Defect[];
   /** The rejected output. Null if the reply was unusable. */
   previous: unknown;
+  /** Set when only these items are being replaced: `run` returns an output holding just
+   * them, and the engine merges it into `previous`, so nothing else can change. */
+  targets?: string[];
 };
+
+/** Item ids by part. See `PartRunContext.changed`. */
+export type ChangedItems = Record<string, string[]>;
 
 export type PartRunContext = {
   /** The part's own input, or a slice of it after a split. */
@@ -19,8 +25,28 @@ export type PartRunContext = {
   signal: AbortSignal;
   /** Null on a first try. */
   repair: PartRepair | null;
+  /** For an audit rerun after an item-level repair: the only items that changed. It needs
+   * to look at just these; what it found earlier on other items stays. Absent means all. */
+  changed?: ChangedItems;
   /** Calls the job's provider with this part's stage, reasoning and signal. */
   complete(request: CompletionRequest): Promise<CompletionResult>;
+};
+
+/**
+ * A part whose output is a list of items, each with a string `id`. A defect whose `path`
+ * is an item's id can then be repaired by replacing that item alone, and an item that
+ * can't be repaired can be removed if enough remain.
+ */
+export type PartItems = {
+  /** The list inside an output. */
+  read(output: unknown): unknown;
+  /** The same output with a different list. */
+  write(output: unknown, items: unknown[]): unknown;
+  /** The fewest items this part can ship with. */
+  minimum(jobInput: unknown): number;
+  /** Quick check that the changed items still fit with the rest. It reports only against
+   * ids in `changed`, so a repair never reaches an item that didn't change. */
+  fit?(items: unknown[], changed: string[], deps: Record<string, unknown>, jobInput: unknown): DefectDraft[] | Promise<DefectDraft[]>;
 };
 
 export type RecipePart = {
@@ -40,6 +66,8 @@ export type RecipePart = {
   /** Divides the input when a reply is cut off. Fewer than two slices means it can't. */
   split?(input: unknown): unknown[];
   merge?(outputs: unknown[]): unknown;
+  /** Makes repairs item-level. After an item-level repair `check` sees only the new items. */
+  items?: PartItems;
 };
 
 export type AssembleContext = {

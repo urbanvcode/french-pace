@@ -46,7 +46,12 @@ export type TurnControls = {
   /** Runs before each try for a turn, and may throw for stop. To hold for a pause it
    * calls `onHold` first, which gives up its place until the hold ends. */
   beforeTry?: (onHold: () => void) => Promise<void>;
+  /** Told when this call starts waiting, gets its turn and is finished. The engine's job
+   * budget stops counting while a job only waits; the waiting itself stays in here. */
+  onPhase?: (phase: TurnPhase) => void;
 };
+
+export type TurnPhase = "waiting" | "holding" | "done";
 
 export type AIPass = {
   readonly feature: AIFeature;
@@ -81,7 +86,7 @@ function nextWaiter() {
 
 async function takeTurn<R>(
   provider: string,
-  { signal, background, beforeTry }: TurnControls,
+  { signal, background, beforeTry, onPhase }: TurnControls,
   markStarted: () => void,
   work: (markStarted: () => void) => Promise<R>,
 ): Promise<R> {
@@ -95,6 +100,7 @@ async function takeTurn<R>(
     provider,
   };
   state.waiters.add(waiter);
+  onPhase?.("waiting");
   try {
     while (true) {
       // A paused operation is skipped so it releases its turn to other jobs. Only a real
@@ -114,9 +120,13 @@ async function takeTurn<R>(
       }
       await sleep(100);
     }
+  } catch (error) {
+    onPhase?.("done");
+    throw error;
   } finally {
     state.waiters.delete(waiter);
   }
+  onPhase?.("holding");
   let called = false;
   let released = false;
   const release = () => {
@@ -151,6 +161,7 @@ async function takeTurn<R>(
   } finally {
     signal?.removeEventListener("abort", release);
     release();
+    onPhase?.("done");
   }
 }
 
