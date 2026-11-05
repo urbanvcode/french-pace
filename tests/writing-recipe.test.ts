@@ -129,10 +129,40 @@ test("a task with no document makes one model call and ships what the saved acti
   assert.equal("questions" in exercise, false);
   const [prompt] = fake.calls.map((call) => call.prompt);
   assert.match(prompt, /TCF Canada · Tâche 1/u);
-  assert.match(prompt, /« 60 à 120 mots »/u);
+  assert.match(prompt, /EXACTEMENT AINSI : 60 à 120 mots \(écrite telle quelle dans une phrase, sans guillemets\)/u);
   assert.match(prompt, /aucun document à lire/u);
   assert.match(prompt, /un week-end/u);
   assert.equal(fake.calls[0].responseFormat?.type, "json-schema");
+});
+
+test("a length the model wraps in quotation marks is shipped without them, in French and English", async (t) => {
+  const fake = fakeProvider({
+    consigne: () =>
+      consigne({
+        instructions: "Vous écrivez à Léo pour raconter votre week-end. Rédigez « 60 à 120 mots ».",
+        instructionsEnglish: "You are writing to Léo about your weekend. Write “60 to 120 words”.",
+      }),
+  });
+  const { status, result } = await runJob(t, fake.provider, task1);
+  assert.equal(status, "completed");
+  assert.equal(result!.value.exercise.instructions, "Vous écrivez à Léo pour raconter votre week-end. Rédigez 60 à 120 mots.");
+  assert.equal(result!.value.exercise.instructionsEnglish, "You are writing to Léo about your weekend. Write 60 to 120 words.");
+  assert.equal(fake.calls.length, 1);
+});
+
+test("a note (one hint, jargon, a document a little off in length) is recorded and shipped without paying for a repair", async (t) => {
+  const fake = fakeProvider({
+    documents: () => ({ documents: [doc("alpha", 55), doc("bravo", 95)] }),
+    consigne: () =>
+      consigne({
+        instructions: "Présentez la concession des deux documents puis donnez votre avis en 120 à 180 mots.",
+        hints: ["Un seul conseil."],
+      }),
+  });
+  const { status, result } = await runJob(t, fake.provider, task3);
+  assert.equal(status, "completed");
+  assert.deepEqual(fake.kinds, ["documents", "consigne"], "no repair call for notes");
+  assert.deepEqual(result!.value.notes.map((note) => note.code).sort(), ["document_length", "document_length", "hints_few", "jargon"]);
 });
 
 test("two documents come first, the consigne is written from the final ones, and titles are cleaned", async (t) => {
