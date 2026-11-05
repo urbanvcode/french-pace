@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: the unreliable-tests investigation and weekend readiness, in separate folders; 5.5 call gateway awaits merging** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: 5.9 AI review and 9.1c batch 3, in separate folders; the live missionFit measure waits for 5.9's runs to end** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
