@@ -145,6 +145,11 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   const queue = page.getByRole("region", {
     name: "File des générations IA",
   });
+  // A reload starts with the queue collapsed; this test does not depend on whether it reopens.
+  const showQueue = async () => {
+    const show = queue.getByRole("button", { name: "Afficher la file" });
+    if (await show.isVisible()) await show.click();
+  };
   await queue.getByRole("button", { name: "Afficher la file" }).click();
   await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
   // The engine detail lives in the row's actions menu.
@@ -191,6 +196,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await page.reload();
   await expect(queue).toContainText("visite");
   await expect(queue).toContainText("juger");
+  await showQueue();
   await queue
     .getByRole("button", { name: "Actions de la file", exact: true })
     .click();
@@ -210,6 +216,8 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await autoClose.click();
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await page.reload();
+  await expect(queue).toBeVisible();
+  await showQueue();
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await autoClose.click();
   await queue.screenshot({

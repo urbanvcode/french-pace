@@ -108,17 +108,22 @@ test("planner oral and listening settings preserve their objective through gener
     r.fulfill({ json: { queued: 0 } }),
   );
   await page.goto("/schedule");
+  // Planned activities open in Activités ("Ouvrir l’activité"), not in a creator.
   await page
-    .getByRole("button", { name: /^Préparer (l’|cette )activité$/ })
+    .getByRole("button", { name: "Ouvrir l’activité", exact: true })
     .first()
     .click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/flashcards" &&
+      url.searchParams.get("tab") === "activities" &&
+      !!url.searchParams.get("activity"),
+  );
+  // The wizard itself still opens from a planned brief, as the planner sends it.
+  await page.goto("/schedule");
   await expect(
-    page.getByRole("dialog").getByLabel("Activité du planificateur"),
+    page.getByRole("button", { name: "Ouvrir l’activité", exact: true }).first(),
   ).toBeVisible();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Fermer", exact: true })
-    .click();
   const oral = preparePlannerLesson(
     {
       skill: "speaking",
@@ -134,13 +139,20 @@ test("planner oral and listening settings preserve their objective through gener
       focusItems: ["impact environnemental"],
     },
   );
-  await page.evaluate(
-    (detail) =>
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:create-lesson", { detail }),
-      ),
-    oral,
-  );
+  // In a full run the page can still be hydrating: send the event again until the wizard hears it.
+  await expect(async () => {
+    await page.evaluate(
+      (detail) =>
+        window.dispatchEvent(
+          new CustomEvent("frenchprep:create-lesson", { detail }),
+        ),
+      oral,
+    );
+    await expect(
+      page.getByRole("dialog").getByLabel("Activité du planificateur"),
+    ).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15000 });
+
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Activité du planificateur")).toContainText(
     "Projet smartphone",
