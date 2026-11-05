@@ -323,8 +323,8 @@ Chunks 5.5–5.9, V.1, V.2, Q.1 and Q.2 come from [AUDIT.md](AUDIT.md) section 1
 **5.5 Call gateway** · M · Deep — one function every AI call passes through, from `client.ts` and `engine/run.ts`. Takes feature, job, stage and profile. Holds the call limit, learner-first order, telemetry and typed errors. Feature is required, so "Génération IA" can't occur.
 - Done when: 100% of calls are named in telemetry, including a test engine job; a mocked limit error slows both paths; existing queue tests pass.
 
-**5.6 Bug batch** · S · Std — audit bugs 2, 3, 4, 5, 6, 7, 8 and 9 (section 9 of the audit). Needs 5.5.
-- Done when: each bug has a test, and retrying a background row makes zero AI calls.
+**5.6 Bug batch** · S · Std — audit bugs 2, 3, 4, 5, 6, 7, 8 and 9 (section 9 of the audit). Needs 5.5. Added by the user on 2026-11-05: the other Windows file saves that use Audio Lab's pattern, and the Codex cap going from 2 to 4 with backoff on stalls (to 6 only after a longer real-length test or a real generation at 4 shows no stalls; evidence in [LUNA-LIMIT.md](LUNA-LIMIT.md)), then one small real Luna call through the merged code.
+- Done when: each bug has a test, retrying a background row makes zero AI calls, and the Luna call is recorded in telemetry with its feature name.
 
 **5.7 Question-level repair** · M · Deep — replace a single question, drop it if enough remain, re-check only what changed. Needs 5.5.
 - Done when: a fixture repairs one bad question with no others changing, and the repair prompt is under half its current size.
