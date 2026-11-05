@@ -14,6 +14,27 @@ export function providerStatus() {
   return AUTOMATIC_PROVIDERS.map((id) => GENERATION_PROVIDERS[id].status());
 }
 
+/**
+ * A time limit that starts when the model call starts, not while the call waits for a
+ * turn under the call limit. A wait of any length can't use it up.
+ */
+export type TurnDeadline = {
+  readonly ms: number;
+  /** Null until the first call using it gets its turn. */
+  readonly signal: AbortSignal | null;
+  start(): AbortSignal;
+};
+export function turnDeadline(ms: number): TurnDeadline {
+  let signal: AbortSignal | null = null;
+  return {
+    ms,
+    get signal() {
+      return signal;
+    },
+    start: () => (signal ??= AbortSignal.timeout(ms)),
+  };
+}
+
 type GenerationOptions = {
   json?: boolean;
   image?: { mimeType: string; data: string };
@@ -22,7 +43,14 @@ type GenerationOptions = {
   task?: GenerationTask;
   signal?: AbortSignal;
 };
-export type GenerateOptions = GenerationOptions & { feature: AIFeature };
+export type GenerateOptions = GenerationOptions & {
+  feature: AIFeature;
+  /** Stops this one call this long after it gets its turn. */
+  timeoutMs?: number;
+  /** Limits that start when this call gets its turn. A shared one starts with the first
+   * call to use it and then stops every call using it. */
+  deadlines?: TurnDeadline[];
+};
 
 async function executeGeneration(
   provider: Provider,
@@ -62,14 +90,16 @@ export async function generate(
   prompt: string,
   options: GenerateOptions,
 ): Promise<string> {
-  const { signal, feature, ...request } = options ?? {};
+  const { signal, feature, timeoutMs, deadlines, ...request } = options ?? {};
   if (!feature) throw new AIFeatureRequiredError();
   if (provider === "manual") return executeGeneration(provider, prompt, request);
   assertAIAllowed();
   // The queue hashes these to find saved replies, so naming a call must not change them.
   // A call with no options used to mean `{ json: true }`.
   const storedOptions =
-    Object.keys(request).length || signal ? request : { json: true };
+    Object.keys(request).length || signal || timeoutMs || deadlines
+      ? request
+      : { json: true };
   return callAI(
     {
       feature,
@@ -94,12 +124,20 @@ export async function generate(
         (queueSignal) =>
           executeGeneration(provider, prompt, {
             ...request,
-            signal:
-              signal && queueSignal
-                ? AbortSignal.any([signal, queueSignal])
-                : queueSignal || signal,
+            // Created here, once the call has its turn.
+            signal: combineSignals([
+              signal,
+              queueSignal,
+              ...(deadlines ?? []).map((item) => item.start()),
+              timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
+            ]),
           }),
         pass,
       ),
   );
+}
+
+function combineSignals(signals: (AbortSignal | undefined)[]) {
+  const present = signals.filter((item): item is AbortSignal => !!item);
+  return present.length > 1 ? AbortSignal.any(present) : present[0];
 }

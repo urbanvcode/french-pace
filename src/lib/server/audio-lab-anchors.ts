@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { writeFileAtomic } from "./atomic-file";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { LabRun, LabVoice } from "../audio-lab";
 import { readListeningPcm } from "./listening-audio";
@@ -11,15 +11,8 @@ type Anchor = {
   sourceTurnIndex: number;
   text: string;
 };
-async function atomic(file: string, data: Buffer | string) {
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, data);
-    await rename(temporary, file);
-  } finally {
-    await unlink(temporary).catch(() => {});
-  }
-}
+const atomic = (file: string, data: Buffer | string) =>
+  writeFileAtomic(file, data, { makeDirectory: false });
 
 /** Copy a reference out of a saved lab sample so deleting that sample cannot recast it. */
 export async function prepareLabAnchors(

@@ -1,5 +1,5 @@
 import { readExercise } from "@/lib/schedule/read-exercise";
-import { queueSettings } from "@/lib/ai/request-queue";
+import { aiQueueStopAllCount, queueSettings } from "@/lib/ai/request-queue";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Provider } from "@/lib/ai/client";
@@ -85,6 +85,7 @@ export function prepareUpcomingActivities(
       const days = await db.scheduleDay.findMany({ where: { scheduleId } });
       const activities = days.flatMap(activitiesFor);
       const waiting = new Set(activityIds);
+      const stopCount = aiQueueStopAllCount();
       const active = new Map<string, Promise<void>>();
       const prepare = async (activityId: string) => {
         try {
@@ -102,6 +103,9 @@ export function prepareUpcomingActivities(
       };
       while (waiting.size || active.size) {
         const config = await queueSettings();
+        // « Stop all » stopped the rows being prepared; it must also stop the loop from
+        // starting the next activity.
+        if (aiQueueStopAllCount() !== stopCount) { report.skipped.push(...waiting); break; }
         if (config.paused) { report.skipped.push(...waiting); break; }
         for (const activityId of waiting) {
           if (active.size >= config.maxConcurrent) break;

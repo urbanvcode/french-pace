@@ -100,7 +100,7 @@ test("resolution order is default, then settings, then environment", () => {
     retries: 0,
     retryDelayMs: 5,
     fallbackModels: ["a", "b"],
-    maxParallelCalls: 2,
+    maxParallelCalls: 4,
     limitCooldownMs: 30_000,
   });
 });

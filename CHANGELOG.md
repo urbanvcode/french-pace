@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+15 — 2026-11-05 · Development
+
+- Fixed a vocabulary series failing again and again on a required plural such as « les charges » when the saved card is « la charge ».
+- Free conversation now uses the AI connection you chose and, if it fails, shows a clear error instead of an invented reply and score. With no connection chosen it asks you to pick one.
+- Fixed grammar activities reporting that the AI took too long when they had only been waiting their turn; the time limits now start when the AI call starts.
+- Retrying a background request in the generations bar no longer pays for a new AI answer nobody reads; it finishes from the saved answer or says it can't be retried alone.
+- « Tout arrêter » now also stops background preparation of upcoming activities from starting the next one.
+- Fixed the mini tutor running translations and example questions at medium reasoning instead of low.
+- An editorial review rejection that doesn't say how serious it is no longer blocks an activity as critical; only a stated critical defect does.
+- Kept earlier errors when retrying a request in the generations bar, and what a request was before it was cleared.
+- Fixed more saves on Windows (listening audio, news audio and images, voice versions, Audio Lab anchors, saved keys) that could fail while a page was reading the same file.
+- Raised Codex's simultaneous AI calls from 2 to 4, with automatic backoff when a call stalls.
+
 ## 1.7.12+9 — 2026-11-05 · Development
 
 - Fixed Audio Lab tests on Windows failing or starting a second identical run when a save landed while the page was reading that run's file; the save now waits for the read to finish.

@@ -33,6 +33,14 @@ export function validatedFormMatches<T extends MatchableWord>(
     );
   });
 }
+/** Regular singulars of a plural noun, for a card saved only as « la charge ». */
+function singularForms(plural: string) {
+  const forms = new Set<string>();
+  if (/(?:s|x)$/.test(plural)) forms.add(plural.slice(0, -1));
+  if (/aux$/.test(plural)) forms.add(plural.slice(0, -3) + "al");
+  if (/eaux$/.test(plural)) forms.add(plural.slice(0, -1));
+  return forms;
+}
 export function lexicalMatches<T extends MatchableWord>(
   query: string,
   words: T[],
@@ -41,6 +49,8 @@ export function lexicalMatches<T extends MatchableWord>(
   const raw = lexicalKey(query);
   const key = withoutArticle(raw);
   const nounHint = /^(?:le |la |les |un |une |des |l')/.test(raw);
+  // « les charges » is the plural of the saved card « la charge ».
+  const singulars = /^(?:les |des )/.test(raw) ? singularForms(key) : new Set<string>();
   const matches = words.filter((word) => {
     const pos = word.partOfSpeech;
     if (partOfSpeech && pos && pos !== partOfSpeech) return false;
@@ -55,7 +65,8 @@ export function lexicalMatches<T extends MatchableWord>(
     // Keep articles that belong to expressions, e.g. « tout à fait ».
     if (
       lexicalKey(word.french) === raw ||
-      ((pos === "nom" || !pos) && withoutArticle(word.french) === key)
+      ((pos === "nom" || !pos) && withoutArticle(word.french) === key) ||
+      (pos === "nom" && singulars.has(withoutArticle(word.french)))
     )
       return true;
     let details: any;

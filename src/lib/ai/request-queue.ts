@@ -32,6 +32,11 @@ type Meta = {
   model?: string;
   reasoning?: string;
   href?: string;
+  /** Earlier failed or stopped attempts, kept when a row is retried. */
+  attempts?: { at: string; status: string; error?: string; responseStatus?: number }[];
+  /** What the row was before « Effacer » hid it. */
+  clearedFrom?: string;
+  clearedAt?: string;
 };
 export type AIQueueJob = Meta & {
   contextResult?: WordContextResult;
@@ -52,6 +57,8 @@ type Scope = {
   seen?: Map<string, number>;
   /** Checkpoints this run saved itself, which are not earlier results to replay. */
   written?: Set<string>;
+  /** Only saved replies may be used: a call with none fails instead of reaching the provider. */
+  replayOnly?: boolean;
 };
 type Runtime = {
   token: string;
@@ -62,6 +69,8 @@ type Runtime = {
   handlers: Map<string, () => Promise<Response>>;
   enqueues: Map<string, Promise<string>>;
   initialized: boolean;
+  /** How many times « Stop all » has been used since the server started. */
+  stopAllCount: number;
 };
 const globalQueue = globalThis as typeof globalThis & {
   frenchprepAIQueue?: Runtime;
@@ -75,6 +84,7 @@ const runtime = (globalQueue.frenchprepAIQueue ??= {
   handlers: new Map(),
   enqueues: new Map(),
   initialized: false,
+  stopAllCount: 0,
 });
 // Development hot reload retains the worker and controllers across module revisions.
 runtime.enqueues ??= new Map();
@@ -85,10 +95,16 @@ runtime.scopes ??= new AsyncLocalStorage();
 runtime.owners ??= new AsyncLocalStorage();
 runtime.token ??= randomUUID();
 runtime.initialized ??= false;
+runtime.stopAllCount ??= 0;
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 const parse = <T>(value: string | null): T => JSON.parse(value || "{}");
 const terminal = ["completed", "failed", "stopped", "deleted"];
+/** A retried background row has no caller waiting for a new reply, so it never pays for one. */
+const noSavedReply = () =>
+  new Error(
+    "Cette requête n’a pas de réponse enregistrée et ne peut pas être relancée seule. Relancez l’opération qui l’a créée.",
+  );
 export const abortError = () =>
   Object.assign(new Error("Génération arrêtée."), { name: "AbortError" });
 export const withWordQueueOwner = <T>(id: string, fn: () => Promise<T>) =>
@@ -192,10 +208,13 @@ async function createRequest(seed: Seed, label: string, reference: string) {
   }
   return id;
 }
+/** Background loops compare this with the value they started at, to learn that « Stop all » was used. */
+export const aiQueueStopAllCount = () => runtime.stopAllCount;
 export async function changeAIQueue(
   action: "stop" | "pause" | "resume" | "delete" | "retry",
   id?: string,
 ) {
+  if (action === "stop" && !id) runtime.stopAllCount++;
   if (!id && action === "delete") await settings({ paused: false });
   if (!id && (action === "pause" || action === "resume"))
     await settings({ paused: action === "pause" });
@@ -229,11 +248,25 @@ export async function changeAIQueue(
     if (action === "retry") {
       // Reload the route on retry instead of retaining an obsolete development handler.
       runtime.handlers.delete(row.id);
+      // The usage and errors report reads this history, so a retry adds to it.
+      meta.attempts = [
+        ...(meta.attempts ?? []),
+        {
+          at: (row.completedAt ?? new Date()).toISOString(),
+          status: row.status,
+          ...(meta.error ? { error: meta.error } : {}),
+          ...(meta.responseStatus ? { responseStatus: meta.responseStatus } : {}),
+        },
+      ];
       delete meta.error; delete meta.response; delete meta.responseStatus;
+    }
+    if (action === "delete") {
+      meta.clearedFrom = row.status;
+      meta.clearedAt = new Date().toISOString();
     }
     await db.practiceSession.updateMany({
       where: { id: row.id, status: row.status },
-      data: { status, ...(status === "queued" ? { completedAt: null } : {}), ...(action === "retry" ? {metaJson: JSON.stringify(meta)} : {}) },
+      data: { status, ...(status === "queued" ? { completedAt: null } : {}), ...(action === "retry" || action === "delete" ? {metaJson: JSON.stringify(meta)} : {}) },
     });
     if (status === "stopped" || status === "deleted")
       runtime.controllers.get(row.id)?.abort();
@@ -385,6 +418,7 @@ export async function queuedGeneration<T extends string>(
   const written = (scope.written ??= new Set());
   const saved = await savedCheckpoint(scope.id, hash, occurrence, written);
   if (saved) return parse<{ output: T }>(saved.metaJson).output;
+  if (scope.replayOnly) throw noSavedReply();
   let hadTurn = false;
   try {
     return await pass.turn(
@@ -604,9 +638,12 @@ export async function runAIQueue(origin: string) {
       try {
         if (seed.method === "DIRECT") {
           const input = JSON.parse(seed.body);
+          // A row that has failed before is only ever finished from its saved reply.
+          const replayOnly = !!parse<Meta>(row.metaJson).attempts?.length;
+          if (replayOnly && typeof input.prompt !== "string") throw noSavedReply();
           const { generate } = await import("./client");
           const output = await runtime.scopes.run(
-            { id: row.id, cursor: 0, controller, background: true },
+            { id: row.id, cursor: 0, controller, background: true, replayOnly },
             () =>
               generate(input.provider, input.prompt, {
                 ...input.options,

@@ -1,5 +1,6 @@
+import { writeFileAtomic } from "./atomic-file";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -221,15 +222,8 @@ export async function synthesizeListeningTurn(
     await Promise.allSettled([unlink(file), unlink(normalized)]);
   }
 }
-async function atomicWrite(file: string, content: Buffer | string) {
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporary, content);
-    await rename(temporary, file);
-  } finally {
-    await unlink(temporary).catch(() => {});
-  }
-}
+const atomicWrite = (file: string, content: Buffer | string) =>
+  writeFileAtomic(file, content, { makeDirectory: false });
 
 type ListeningInput = Pick<ListeningExercise, "speakers" | "turns"> &
   Partial<Pick<ListeningExercise, "dialoguePlan">>;

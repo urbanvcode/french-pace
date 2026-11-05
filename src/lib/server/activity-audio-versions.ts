@@ -1,12 +1,10 @@
+import { writeFileAtomic } from "./atomic-file";
 import { allowedElevenVoice } from "../elevenlabs-voice-policy";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { createHash, randomUUID } from "node:crypto";
 import {
-  mkdir,
   readFile,
   readdir,
-  rename,
-  writeFile,
   unlink,
 } from "node:fs/promises";
 import path from "node:path";
@@ -66,12 +64,7 @@ const file = (attemptId: string, id: string) => {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Version inconnue.");
   return path.join(directory(attemptId), id + ".json");
 };
-async function atomic(target: string, data: string | Buffer) {
-  await mkdir(path.dirname(target), { recursive: true });
-  const temporary = target + "." + randomUUID() + ".tmp";
-  await writeFile(temporary, data);
-  await rename(temporary, target);
-}
+const atomic = writeFileAtomic;
 const save = (version: Stored) =>
   atomic(file(version.attemptId, version.id), JSON.stringify(version));
 const globalJobs = globalThis as typeof globalThis & {
