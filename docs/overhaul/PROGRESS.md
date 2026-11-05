@@ -1434,7 +1434,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 Baseline for comparison, not like for like because it includes questions and review: listening custom A2 154 s, 3 calls; planned C1 331 s, 8 calls ([BASELINE.md](BASELINE.md)). Learner-started activities 6.0 calls per request, median 93 s when they succeed, 33% failing, and the listening review rejecting 88% ([USAGE-BEFORE.md](USAGE-BEFORE.md)).
 
-**Clean timing sample:** not run yet when this note was written; see the line added below if it has been.
+**Timing sample (2026-11-06).** 7 cases, one job at a time, hard stop 24, 20 calls sent, no usage-limit error. **Small, and not fully clean:** four recipes' samples ran together, about 5 Luna calls at once in total, which `LUNA-LIMIT.md` puts at under about 10% per call. Merged with the overhaul branch's stall fix first. Queue wait was 0.0 s on every call, so all the time below is call time plus a few seconds of source fetching.
+
+| Case | First content | Call time | Calls by part (s) |
+|---|---:|---:|---|
+| custom dialogue A2 | 34.0 s | 33.9 s | plan 13.5, document 20.3 |
+| planned dialogue B1 | 37.3 s | 37.1 s | plan 14.7, document 22.4 |
+| planned news B1 | 36.7 s | 33.3 s | source 3.6, plan 13.2, document 16.5 |
+| custom argument C1 | 43.3 s | 39.6 s | source 3.9, plan 16.0, document 19.7 |
+| planned chronology B2 | **62.3 s** | 62.1 s | plan 13.9, document 30.5, repair 17.7 |
+| planned dialogue C1 | **63.7 s** | 63.6 s | plan 14.4, document 32.7, repair 16.4 |
+| custom announcement A2 | **failed** | 67.2 s | plan 13.8, document 19.2, repair 17.4, repair 16.9 |
+
+**First content ≤45 s: met by 4 of 6, median 43.3 s, missed by 38–42% on the 2 others, and 1 of 7 failed.** Those misses are beyond the 15% that would justify a rerun alone. Both needed a critical `spoken_dialogue` repair; without it they would still be at about 45–46 s, because long documents take over 30 s to write. Calls 2.86 per job, repairs 0.57, one job at 2.
+
+**The failure is a real conflict, partly mine.** My last prompt rule keeps broadcast voices free of oral markers, but the kept `checkSpokenDialogue` still wants 3 markers across the document, and it has few other lines to put them in. After two repairs the announcement had 1 marker, and the job failed: « Seulement 1 marque(s) de l’oral ». One sample, so the rate is unknown. The full run's two announcements passed before this rule, one with markers on the loudspeaker. Left for the manager's decision.
+
+First live firings of the remark path: 2 remarks, no repair, as intended. Both look false or weak (« Le ministère de l’Intérieur en annonce cinq cent soixante-quinze mille. » / « Le ministère avait d’abord annoncé six cent mille personnes… »). `talks_about_itself` still hasn't fired. The news ending had no recap, but stayed didactic (« il faut bien retenir à qui correspond chaque chiffre »), and its explanation of how the police and unions count hasn't been audited. The target word « gaspillage » was missing from the C1 document. No Wikipedia refusal occurred, so the status log has nothing yet.
 
 **What was built** (`src/lib/generation/recipes/listening.ts`, `listening-prompts.ts`)
 - **Parts:** `source` (no call unless a real source is needed), `plan`, `document`, each with its own saved row. The `document` part's output is what the questions stage reads, under the part key `questionsPart` already needs.
