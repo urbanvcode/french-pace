@@ -126,6 +126,8 @@ test.beforeAll(async () => {
       lastError: null,
     },
   });
+  // An earlier page visit on this test server may have fetched today's real headlines.
+  await db.newsStory.deleteMany({});
   const archive = await db.newsEdition.upsert({
     where: { dateKey: archived },
     create: { dateKey: archived },
