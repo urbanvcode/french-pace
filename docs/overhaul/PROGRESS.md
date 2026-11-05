@@ -1183,4 +1183,12 @@ In plain words: competence landings and page states now have an original illustr
 
 **Trap for tests.** `tokens.css` names `html[data-theme="dark"]` in its opening comment, so search for the selector with its brace.
 
+**The user approved the full set on 2026-11-05.** 9.1c changes speaking to orchid and writing to terracotta through the tokens. The art holds no colours, so it follows; it has not been captured with those colours.
+
+**Measured.** Tones read from the browser in each art's real place, across 6 heroes and 3 cards. Lowest sparrow on ground 5.52 light, 3.79 dark; on niche 4.27 and 3.14; on mid tone 2.47 and 2.07. Weakest neighbouring layers 1.19. No sideways scroll at 390 px. With all 36 graphics moving on one page, 8 s, headless on this PC: worst frame 8.5 ms, none over 33 ms, layout shift 0.
+
+**Checks (before commit).** `npm test` 1,320 tests: 1,317 passed, 0 failed, 3 known TODOs, with an empty "failing tests" heading printed and no test listed under it. Typecheck clean. `check:design` and `check-green` 0 violations. Build with `FRENCHPREP_BLOCK_AI=1` exit 0. Browser: `design-graphics` 12, `design-popups`, `design-system` and `design-foundation` 32, `design-review` 29, all passed; the test server logged `ECONNRESET` during the second group. The full browser suite was not run.
+
+**Evidence.** `E:\Generation\fp-work\9.3-shots\full\`. The recording was not watched, and only some motion strips were opened.
+
 **Not verified.** Safari and Firefox (the soft paper shadow uses CSS `filter` on SVG groups, and the art still works without it); weak hardware; real screens.
