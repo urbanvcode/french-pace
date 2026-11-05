@@ -192,6 +192,8 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 
 **Parallel rules (user, 2026-11-05):** at most 6 at once (3 Sonnet on high effort, 2 Opus, 1 Sol). Up to 3 may start without asking for planned work; above 3 needs the user's yes each time. Each parallel writer gets its own folder, install and database copy. The project manager merges finished branches into the overhaul branch one at a time, with tests after each. Merges of shared code wait for the unreliable-tests investigation. Sol builds first, where a chunk fits.
 
+**Going public (user, 2026-11-05):** future planning only, not part of 2.0, and nothing starts until the user says so. See [PUBLIC-FUTURE.md](PUBLIC-FUTURE.md), including GDPR and US privacy compliance.
+
 Budget notes:
 - Chunk 8.2 needs a small part of 8.1 first. Split it if that's cheaper than doing all of 8.1.
 - Routine `Std` chunks may run in another tool, such as Codex with Luna. Check them at the review gates.
