@@ -1307,10 +1307,14 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
       element.dispatchEvent(new Event("ended"));
     });
   await expect(broadcast).toHaveAttribute("data-ended", "true");
-  // The end screen's labelled button and the transport play button both restart the programme.
+  // The end screen keeps its labelled "Revoir le journal"; the transport button restarts
+  // the programme under its own accessible label.
   await expect(
     broadcast.getByRole("button", { name: "Revoir le journal", exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
+  await expect(
+    broadcast.getByRole("button", { name: "Relancer la lecture", exact: true }),
+  ).toHaveCount(1);
   const replay = broadcast
     .getByRole("button", { name: "Revoir le journal", exact: true })
     .filter({ hasText: "Revoir le journal" });

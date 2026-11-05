@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.12+17 — 2026-11-05 · Development
+
+- Fixed the page footer drawing over the « On parle de quoi ? » dialog in free conversation: the dialog was trapped inside the workspace's stacking layer, so it now opens above the whole page (the sidebar and tutor button dim behind it as well).
+- The generations queue now reopens by itself after a reload only while work is running or has failed; when nothing is running it stays closed.
+- Gave the news broadcast's play button its own label « Relancer la lecture » once the journal has ended, so it is no longer confused with « Revoir le journal » on the end screen.
+
 ## 1.7.12+15 — 2026-11-05 · Development
 
 - Replaced raw service errors (provider JSON, proxy pages, English text such as "did not reply within 120 s") with one French sentence per case: service busy, limit reached, request interrupted, empty reply, timeout, connection to check, and a general one.

@@ -30,6 +30,7 @@ export default function AIJobBar() {
   const panel = useRef<HTMLDivElement>(null);
   const polling = useRef(false);
   const knownCompleted = useRef<Set<string> | null>(null);
+  const firstSnapshot = useRef(true);
   const apply = useCallback((next: Snapshot) => {
     window.dispatchEvent(
       new CustomEvent("frenchprep:ai-queue-status", { detail: next.jobs }),
@@ -48,6 +49,18 @@ export default function AIJobBar() {
     )
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
     knownCompleted.current = completed;
+    // After a reload the queue reopens by itself only when work is running or has failed;
+    // when idle it stays closed, and work added later stays in the quiet activity pill.
+    if (firstSnapshot.current) {
+      firstSnapshot.current = false;
+      const needsAttention = (status: string) =>
+        ["queued", "processing", "pausing", "failed"].includes(status);
+      if (
+        next.words.some((job) => needsAttention(job.status)) ||
+        next.jobs.some((job) => !job.owner && needsAttention(job.status))
+      )
+        setExpanded(true);
+    }
     setData(next);
   }, []);
   const refresh = useCallback(async () => {

@@ -616,12 +616,10 @@ export default function NewsBroadcast({
               className={s.play}
               tooltip={
                 ended
-                  ? "Revoir le journal"
+                  ? "Relancer la lecture"
                   : programme.playing
                     ? "Mettre le journal en pause"
-                    : ended
-                      ? "Revoir le journal"
-                      : "Lire le journal"
+                    : "Lire le journal"
               }
               onClick={ended ? programme.restart : programme.toggle}
             >

@@ -3390,7 +3390,9 @@ export default function FreeFlowConversation({
         </aside>
       )}
 
-      {showNewConversationDialog && (
+      {showNewConversationDialog &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className={styles.dialogBackdrop}
           onMouseDown={(event) => {
@@ -3476,8 +3478,9 @@ export default function FreeFlowConversation({
               </button>
             </div>
           </section>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   ));
 }

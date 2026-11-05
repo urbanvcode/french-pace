@@ -145,10 +145,19 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   const queue = page.getByRole("region", {
     name: "File des générations IA",
   });
-  // A reload starts with the queue collapsed; this test does not depend on whether it reopens.
-  const showQueue = async () => {
-    const show = queue.getByRole("button", { name: "Afficher la file" });
-    if (await show.isVisible()) await show.click();
+  // After a reload the queue reopens by itself only while work is running or has failed;
+  // with nothing running it stays closed.
+  const running = () =>
+    jobs.some((job) => ["queued", "processing", "failed"].includes(job.status));
+  const expectQueueAfterReload = async () => {
+    const reopened = running();
+    await expect(queue.getByRole("button", { name: "Réduire la file" })).toHaveCount(
+      reopened ? 1 : 0,
+    );
+    await expect(queue.getByRole("button", { name: "Afficher la file" })).toHaveCount(
+      reopened ? 0 : 1,
+    );
+    if (!reopened) await queue.getByRole("button", { name: "Afficher la file" }).click();
   };
   await queue.getByRole("button", { name: "Afficher la file" }).click();
   await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
@@ -156,7 +165,8 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await queue
     .getByRole("button", { name: "Actions pour juge", exact: true })
     .click();
-  await expect(queue).toContainText("test-model");
+  // Provider and model names are no longer shown to the learner.
+  await expect(queue).not.toContainText("test-model");
   await queue
     .getByRole("button", { name: "Arrêter juge", exact: true })
     .click();
@@ -194,9 +204,10 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     queue.getByRole("link", { name: "Ouvrir juger" }),
   ).toHaveAttribute("href", /open=saved-judge/);
   await page.reload();
+  await expect(queue).toBeVisible();
+  await expectQueueAfterReload();
   await expect(queue).toContainText("visite");
   await expect(queue).toContainText("juger");
-  await showQueue();
   await queue
     .getByRole("button", { name: "Actions de la file", exact: true })
     .click();
@@ -217,7 +228,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(queue).toBeVisible();
-  await showQueue();
+  await expectQueueAfterReload();
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await autoClose.click();
   await queue.screenshot({
@@ -246,3 +257,36 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     .click();
   await expect(queue).toHaveCount(0);
 });
+
+for (const [state, status, reopens] of [
+  ["running work", "processing", true],
+  ["failed work", "failed", true],
+  ["nothing running", "completed", false],
+] as const) {
+  test(`word queue after reload: ${state} ${reopens ? "reopens it" : "leaves it closed"}`, async ({
+    page,
+  }) => {
+    await page.route("**/api/ai/queue", (route) =>
+      route.fulfill({
+        json: {
+          jobs: [],
+          words: [
+            {
+              id: "w1",
+              word: "juge",
+              status,
+              createdAt: new Date().toISOString(),
+              error: status === "failed" ? "Interrompu." : undefined,
+              saved: status === "completed" ? { id: "s1", french: "juger" } : undefined,
+            },
+          ],
+          settings: { paused: false, autoClose: false },
+        },
+      }),
+    );
+    await page.goto("/");
+    const queue = page.getByRole("region", { name: "File des générations IA" });
+    await expect(queue).toBeVisible();
+    await expect(queue).toHaveAttribute("data-expanded", String(reopens));
+  });
+}
