@@ -43,7 +43,7 @@ const [{ db }, engine, { enqueueGenerationJob }, { createGenerationWorker }, rec
     import("../src/lib/schedule/activity-content"),
   ]);
 
-type Call = { task: string; stage?: string | null; part?: string; reasoning: string | null; durationMs: number; outcome: string; promptChars: number; outputChars: number };
+type Call = { queueWaitMs: number; task: string; stage?: string | null; part?: string; reasoning: string | null; durationMs: number; outcome: string; promptChars: number; outputChars: number };
 let current: Call[] = [];
 let totalCalls = 0;
 onGenerationCall((call) => {
@@ -200,7 +200,17 @@ const complete = usable.flatMap((result) => (result.completeMs === null ? [] : [
 const first = usable.flatMap((result) => (result.firstContentMs === null ? [] : [result.firstContentMs]));
 const seconds = (ms: number | null) => (ms === null ? "n/a" : `${(ms / 1000).toFixed(1)}s`);
 const mean = (list: number[]) => (list.length ? list.reduce((sum, item) => sum + item, 0) / list.length : 0);
+const waitOf = (result: CellResult) => result.calls.reduce((sum, call) => sum + (call.queueWaitMs ?? 0), 0);
+const callMsOf = (result: CellResult) => result.calls.reduce((sum, call) => sum + call.durationMs, 0);
+const withoutWait = usable.flatMap((result) => (result.completeMs === null ? [] : [result.completeMs - waitOf(result)]));
 const summary = {
+  queueWait: {
+    totalMs: results.reduce((sum, result) => sum + waitOf(result), 0),
+    maxMsOneCell: Math.max(0, ...results.map(waitOf)),
+    callsThatWaited: results.flatMap((result) => result.calls).filter((call) => (call.queueWaitMs ?? 0) > 500).length,
+  },
+  callMsPerCell: { p50: percentile(results.map(callMsOf), 0.5), p90: percentile(results.map(callMsOf), 0.9), max: Math.max(0, ...results.map(callMsOf)) },
+  completeMinusQueueWaitMs: { p50: percentile(withoutWait, 0.5), p90: percentile(withoutWait, 0.9), max: withoutWait.length ? Math.max(...withoutWait) : null },
   path: legacy ? "legacy" : "recipe",
   cells: results.length,
   usable: usable.length,
