@@ -1,6 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Check, Compass, Leaf } from "lucide-react";
+import {
+  Compass,
+  Leaf,
+} from "lucide-react";
+import { CorrectIcon } from "@/components/ui/icons";
 import type { CSSProperties } from "react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -79,7 +83,7 @@ export default function ScheduleDayDetail({
             </>
           ) : day.completed ? (
             <>
-              <Check size={15} />
+              <CorrectIcon size={15} />
               Terminée
             </>
           ) : (
@@ -202,7 +206,7 @@ export default function ScheduleDayDetail({
                   style={
                     {
                       "--activity-color":
-                        skills[activity.skill]?.color || "#484850",
+                        skills[activity.skill]?.color || "var(--action-tone)",
                       flex: `0 0 ${(activity.minutes / Math.max(1, sessionMinutes)) * 100}%`,
                     } as React.CSSProperties
                   }
@@ -231,7 +235,7 @@ export default function ScheduleDayDetail({
               disabled={pending}
               onClick={onDay}
             >
-              <Check size={18} />
+              <CorrectIcon size={18} />
             </TooltipButton>
           </footer>
         </>

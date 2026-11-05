@@ -27,15 +27,12 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   BrainCircuit,
-  ArrowLeft,
-  Check,
   CircleHelp,
-  Clock3,
   ListChecks,
-  Sparkles,
   Table2,
   Target,
 } from "lucide-react";
+import { AiIcon, BackIcon, CorrectIcon, DurationIcon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -240,7 +237,7 @@ export default async function GrammarLesson({
         aria-label="Toutes les leçons"
         data-tooltip="Toutes les leçons"
       >
-        <ArrowLeft size={19} />
+        <BackIcon size={19} />
       </Link>
 
       <header className="grammar-v3-hero">
@@ -248,7 +245,7 @@ export default async function GrammarLesson({
           <span className="grammar-v3-level-pill">{unit.level}</span>
           <span className="grammar-v3-ai-pill">
             <span className="grammar-ai-icon">
-              <Sparkles size={13} />
+              <AiIcon size={13} />
             </span>
             Leçon générée par l’IA
           </span>
@@ -641,7 +638,7 @@ export default async function GrammarLesson({
                 <ul className="grammar-v3-tip-list">
                   {unit.memoryTips.map((tip, index) => (
                     <li key={index}>
-                      <Check size={15} />
+                      <CorrectIcon size={15} />
                       <GrammarReadableText text={tip} />
                     </li>
                   ))}
@@ -669,7 +666,7 @@ export default async function GrammarLesson({
         {legacyAttempts.length > 0 && (
           <section className="grammar-v3-card grammar-v3-legacy-history">
             <SectionHeading
-              icon={<Clock3 size={18} />}
+              icon={<DurationIcon size={18} />}
               eyebrow="HISTORIQUE ANTÉRIEUR"
               title="Essais du quiz précédent"
               lessonId={id}

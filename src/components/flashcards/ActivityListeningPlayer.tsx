@@ -10,29 +10,20 @@ import {
 import {
   Captions,
   CaptionsOff,
-  Check,
   Cpu,
   Gauge,
   Globe2,
   Headphones,
-  LoaderCircle,
   Mars,
   MessageCircle,
   NotebookPen,
-  Pause,
-  Play,
   Rabbit,
-  RotateCcw,
   Settings2,
-  SlidersHorizontal,
   SkipBack,
   SkipForward,
   Snail,
-  Sparkles,
   UserRound,
   Venus,
-  Volume2,
-  VolumeX,
   Coffee,
   Bus,
   Car,
@@ -62,6 +53,7 @@ import {
   FlagTriangleLeft,
   FlagTriangleRight,
 } from "lucide-react";
+import { AiIcon, CorrectIcon, ListenIcon, LoadingIcon, MuteIcon, OptionsIcon, PauseIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import { AUDIO_STATE_EVENT, stopFrenchAudio } from "@/lib/audioSettings";
 import {
   listeningVoices,
@@ -621,7 +613,7 @@ export default function ActivityListeningPlayer({
         <div className={s.tools}>
           {tools(
             activeAmbience ? "Couper le fond sonore" : "Activer le fond sonore",
-            activeAmbience ? <Volume2 size={20} /> : <VolumeX size={20} />,
+            activeAmbience ? <ListenIcon size={20} /> : <MuteIcon size={20} />,
             () =>
               save({
                 ...preferences,
@@ -635,7 +627,7 @@ export default function ActivityListeningPlayer({
           )}
           {tools(
             "Régler le volume du fond sonore",
-            <SlidersHorizontal size={20} />,
+            <OptionsIcon size={20} />,
             () => setBackgroundControlsOpen(!backgroundControlsOpen),
             {
               "aria-expanded": backgroundControlsOpen,
@@ -797,7 +789,7 @@ export default function ActivityListeningPlayer({
                 "Audio à préparer"
               ) : phase === "paused" ? null : (
                 <>
-                  <Check size={14} />
+                  <CorrectIcon size={14} />
                   Prêt pour l’écoute
                 </>
               )}
@@ -837,7 +829,7 @@ export default function ActivityListeningPlayer({
           <div className={s.transport}>
             {tools(
               "Recommencer l’écoute",
-              <RotateCcw size={20} />,
+              <RestartIcon size={20} />,
               () => void play(0),
               { disabled: !ready },
             )}
@@ -873,13 +865,13 @@ export default function ActivityListeningPlayer({
               }}
             >
               {phase === "preparing" ? (
-                <LoaderCircle className="spin" size={28} />
+                <LoadingIcon className="spin" size={28} />
               ) : playing ? (
-                <Pause size={28} fill="currentColor" />
+                <PauseIcon size={28} fill="currentColor" />
               ) : phase === "error" ? (
-                <RotateCcw size={28} />
+                <RestartIcon size={28} />
               ) : (
-                <Play size={28} fill="currentColor" />
+                <PlayIcon size={28} fill="currentColor" />
               )}
             </TooltipButton>
             {tools(
@@ -893,7 +885,7 @@ export default function ActivityListeningPlayer({
                 ? "Masquer la transcription"
                 : "Afficher la transcription",
               revealing ? (
-                <LoaderCircle className="spin" size={20} />
+                <LoadingIcon className="spin" size={20} />
               ) : revealed ? (
                 <CaptionsOff size={21} />
               ) : (
@@ -996,7 +988,7 @@ export default function ActivityListeningPlayer({
               id.startsWith("qwen-design-"),
             ) && (
               <span>
-                <Sparkles size={13} />
+                <AiIcon size={13} />
                 Voix françaises expressives locales
               </span>
             )}
@@ -1012,7 +1004,7 @@ export default function ActivityListeningPlayer({
               id.startsWith("qwen-custom-"),
             ) && (
               <span>
-                <Sparkles size={13} />
+                <AiIcon size={13} />
                 Voix expressives locales
               </span>
             )}
@@ -1031,7 +1023,7 @@ export default function ActivityListeningPlayer({
             </span>
             {ready && (
               <span>
-                <Check size={13} />
+                <CorrectIcon size={13} />
                 Audio en mémoire
               </span>
             )}
@@ -1120,7 +1112,7 @@ export default function ActivityListeningPlayer({
                           )}
                           {tools(
                             "Écouter ce passage",
-                            <Play size={14} />,
+                            <PlayIcon size={14} />,
                             () =>
                               void play(manifest?.segments[index]?.start || 0),
                             { disabled: !ready },
@@ -1227,7 +1219,7 @@ export default function ActivityListeningPlayer({
                         {
                           value: null,
                           label: `Auto · ${recommendedListeningSpeed(level)}×`,
-                          icon: Sparkles,
+                          icon: AiIcon,
                         },
                         { value: 0.75, label: "0.75×", icon: Snail },
                         { value: 0.85, label: "0.85×", icon: Snail },
@@ -1264,7 +1256,7 @@ export default function ActivityListeningPlayer({
                       <h3>Ambiance de la scène</h3>
                       {tools(
                         "Écouter le décor sonore",
-                        <Play size={20} />,
+                        <PlayIcon size={20} />,
                         previewScene,
                         {
                           style: { marginLeft: "auto" },
@@ -1292,7 +1284,7 @@ export default function ActivityListeningPlayer({
                         className={`${s.speedTile} ${!draft.ambience || !ambienceFiles[draft.scene || exercise.scene?.setting || "home"] ? s.selected : ""}`}
                         onClick={() => setDraft({ ...draft, ambience: false })}
                       >
-                        <VolumeX size={21} />
+                        <MuteIcon size={21} />
                         <span>Voix seules</span>
                       </TooltipButton>
                       <TooltipButton
@@ -1390,7 +1382,7 @@ export default function ActivityListeningPlayer({
                           {
                             level: 0.6,
                             label: "Fond équilibré",
-                            Icon: Volume2,
+                            Icon: ListenIcon,
                           },
                           { level: 1, label: "Fond immersif", Icon: Waves },
                         ] as const
@@ -1423,7 +1415,7 @@ export default function ActivityListeningPlayer({
                 <div className={s.settingsFooter}>
                   {tools(
                     "Rétablir les réglages recommandés",
-                    <RotateCcw size={20} />,
+                    <RestartIcon size={20} />,
                     () =>
                       setDraft({
                         ...draft,
@@ -1444,7 +1436,7 @@ export default function ActivityListeningPlayer({
                       setSettingsOpen(false);
                     }}
                   >
-                    <Check size={22} />
+                    <CorrectIcon size={22} />
                   </TooltipButton>
                 </div>
               </div>

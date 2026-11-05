@@ -6,32 +6,24 @@ import ScheduleActivityList from "./ScheduleActivityList";
 import TooltipButton from "@/components/ui/TooltipButton";
 
 import VisualSelect from "@/components/ui/VisualSelect";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   CalendarDays,
   List,
-  SlidersHorizontal,
   MoreHorizontal,
-  Check,
   Leaf,
   Target,
   Flame,
-  History,
-  Plus,
-  Trash2,
   CheckCircle2,
   ChevronRight as MenuArrow,
-  Play,
-  RefreshCw,
-  X,
   Hourglass,
   CalendarCheck2,
   Flag,
 } from "lucide-react";
+import { AddIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, HistoryIcon, OptionsIcon, PlayIcon, RefreshIcon } from "@/components/ui/icons";
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
@@ -184,7 +176,6 @@ export default function ScheduleView({
       benchmark = planned / 60;
     }
   const remaining = Math.max(0, benchmark * 60 - done);
-  const ringGradient = `pl-ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const journeyPercent = planned
     ? Math.min(100, Math.round((done / planned) * 100))
     : 0;
@@ -450,7 +441,7 @@ export default function ScheduleView({
                   setModal("adjust");
                 }}
               >
-                <SlidersHorizontal size={16} />
+                <OptionsIcon size={16} />
               </TooltipButton>
               <TooltipButton
                 className="pl-icon-button"
@@ -458,7 +449,7 @@ export default function ScheduleView({
                 aria-label="Historique"
                 onClick={() => setModal("history")}
               >
-                <History size={18} />
+                <HistoryIcon size={18} />
               </TooltipButton>
               <TooltipButton
                 className="pl-icon-button"
@@ -466,7 +457,7 @@ export default function ScheduleView({
                 aria-label="Nouveau programme"
                 onClick={() => setSetup(true)}
               >
-                <Plus size={18} />
+                <AddIcon size={18} />
               </TooltipButton>
               <TooltipButton
                 className="pl-icon-button"
@@ -475,7 +466,7 @@ export default function ScheduleView({
                 disabled={pending}
                 onClick={() => void remove(schedule.id, schedule.title)}
               >
-                <Trash2 size={18} />
+                <DeleteIcon size={18} />
               </TooltipButton>
             </div>
           </header>
@@ -504,20 +495,12 @@ export default function ScheduleView({
                 viewBox="0 0 64 64"
                 aria-hidden="true"
               >
-                <defs>
-                  <linearGradient id={ringGradient} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#d77e9a" />
-                    <stop offset="55%" stopColor="#8a7be0" />
-                    <stop offset="100%" stopColor="#5b8def" />
-                  </linearGradient>
-                </defs>
                 <circle cx="32" cy="32" r="27" pathLength={100} />
                 <circle
                   cx="32"
                   cy="32"
                   r="27"
                   pathLength={100}
-                  stroke={`url(#${ringGradient})`}
                   strokeDasharray={`${journeyPercent} 100`}
                 />
               </svg>
@@ -607,7 +590,7 @@ export default function ScheduleView({
                 aria-label={`À rattraper · ${missed.length}`}
                 onClick={() => selectView("catchup")}
               >
-                <History size={16} /> À rattraper{" "}
+                <HistoryIcon size={16} /> À rattraper{" "}
                 <span className="pl-catchup-badge">{missed.length}</span>
               </button>
             </div>
@@ -719,7 +702,7 @@ export default function ScheduleView({
                             <strong>{Number(d.dateKey.slice(-2))}</strong>
                             <small>
                               {d.completed ? (
-                                <Check size={14} />
+                                <CorrectIcon size={14} />
                               ) : d.isRestDay ? (
                                 <Leaf size={14} />
                               ) : (
@@ -826,7 +809,7 @@ export default function ScheduleView({
                             {dailySkills.map((key) => {
                               const skill = skills[key] || {
                                 label: "Pratique",
-                                color: "#484850",
+                                color: "var(--action-tone)",
                                 icon: CalendarDays,
                               };
                               const minutes = activities
@@ -976,7 +959,7 @@ export default function ScheduleView({
                       }}
                     >
                       Voir la prochaine séance
-                      <ArrowRight size={14} />
+                      <ContinueIcon size={14} />
                     </button>
                   )}
                 </section>
@@ -1017,7 +1000,7 @@ export default function ScheduleView({
                       disabled={pending}
                       onClick={() => void activate(s.id)}
                     >
-                      <Play size={15} fill="currentColor" /> Reprendre
+                      <PlayIcon size={15} fill="currentColor" /> Reprendre
                     </button>
                   )}
                   <ScheduleRegenerate
@@ -1038,7 +1021,7 @@ export default function ScheduleView({
                     aria-label={`Supprimer ${s.title}`}
                     onClick={() => void remove(s.id, s.title)}
                   >
-                    <X size={17} />
+                    <CloseIcon size={17} />
                   </TooltipButton>
                 </div>
               </article>

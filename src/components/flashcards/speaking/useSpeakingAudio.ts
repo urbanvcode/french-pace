@@ -292,6 +292,11 @@ export function useSpeakingAudio({
     return speak(index, sequence.current);
   }
 
+  async function playExtra(url: string) {
+    stop();
+    return playFile(url, sequence.current);
+  }
+
   /** Runs lines in order; after each of the learner's lines, leaves a
    * repetition pause. Resolves true when it reached the end. */
   async function run(
@@ -332,6 +337,7 @@ export function useSpeakingAudio({
     active,
     waiting,
     playOne,
+    playExtra,
     sayFree,
     run,
     stop,

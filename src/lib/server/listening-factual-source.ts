@@ -302,10 +302,12 @@ async function sourceText(
     const response = await fetchWikipedia(
       `https://fr.wikipedia.org/w/rest.php/v1/page/${encodeURIComponent(source.wikiKey)}/html`,
     ).catch(() => null);
-    if (!response?.ok)
+    if (!response?.ok) {
+      console.warn(`[listening-source] Wikipedia page unavailable: ${response?.status ?? "no response"}`);
       throw new Error(
         "Le texte de référence est temporairement inaccessible. Réessayez plus tard.",
       );
+    }
     return relevantWikipediaText(
       await response.text(),
       activity.listeningPresentation || "explainer",

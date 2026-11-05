@@ -10,32 +10,25 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarX2,
-  Check,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Filter,
   Layers,
   LayoutGrid,
   List,
-  Play,
-  RotateCcw,
   Search,
-  SlidersHorizontal,
   SpellCheck,
   Languages,
-  X,
   StepForward,
   GraduationCap,
   FileCheck2,
   BookOpenText,
-  Trash2,
-  Plus,
   Headphones,
   PenLine,
   Mic,
 } from "lucide-react";
+import { AddIcon, CloseIcon, CorrectIcon, DeleteIcon, DurationIcon, OptionsIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import { ErrorMessage } from "@/components/ui";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ActivityFilterSelect from "./ActivityFilterSelect";
@@ -281,7 +274,7 @@ export default function ActivityCollection({
           {task.resumeAttemptId ? (
             <StepForward size={18} />
           ) : (
-            <Play size={18} />
+            <PlayIcon size={18} />
           )}
         </TooltipButton>
         <TooltipButton
@@ -307,9 +300,9 @@ export default function ActivityCollection({
           }}
         >
           {task.activity.checked ? (
-            <RotateCcw size={17} />
+            <RestartIcon size={17} />
           ) : (
-            <Check size={18} />
+            <CorrectIcon size={18} />
           )}
         </TooltipButton>
         {task.custom && (
@@ -344,7 +337,7 @@ export default function ActivityCollection({
               }
             }}
           >
-            <Trash2 size={17} />
+            <DeleteIcon size={17} />
           </TooltipButton>
         )}
       </div>
@@ -445,7 +438,7 @@ export default function ActivityCollection({
                     setPage(1);
                   }}
                 >
-                  <X size={15} />
+                  <CloseIcon size={15} />
                 </TooltipButton>
               )}
             </label>
@@ -486,7 +479,7 @@ export default function ActivityCollection({
                 aria-expanded={advanced}
                 onClick={() => setAdvanced(!advanced)}
               >
-                <SlidersHorizontal size={19} />
+                <OptionsIcon size={19} />
               </TooltipButton>
               <TooltipButton
                 className={s.icon}
@@ -495,7 +488,7 @@ export default function ActivityCollection({
                 disabled={!hasFilters}
                 onClick={reset}
               >
-                <RotateCcw size={18} />
+                <RestartIcon size={18} />
               </TooltipButton>
               <div className={s.iconGroup} role="group" aria-label="Affichage">
                 <TooltipButton
@@ -587,7 +580,7 @@ export default function ActivityCollection({
                         value === "done"
                           ? CheckCheck
                           : value === "overdue"
-                            ? RotateCcw
+                            ? RestartIcon
                             : value === "today"
                               ? CalendarClock
                               : CalendarDays,
@@ -702,13 +695,13 @@ export default function ActivityCollection({
                             aria-label="Activité à la demande"
                             title="Activité à la demande"
                           >
-                            <Plus size={12} aria-hidden="true" />
+                            <AddIcon size={12} aria-hidden="true" />
                           </span>
                         )}
                         <span
                           className={`${s.status} ${state(t) === "done" ? s.done : ""}`}
                         >
-                          {state(t) === "done" && <Check size={12} />}
+                          {state(t) === "done" && <CorrectIcon size={12} />}
                           {statusLabels[state(t)]}
                         </span>
                       </div>
@@ -734,7 +727,7 @@ export default function ActivityCollection({
                           {formatDate(t.dateKey)}
                         </span>
                         <span>
-                          <Clock3 size={15} />
+                          <DurationIcon size={15} />
                           {formatMinutes(a.minutes)}
                         </span>
                       </div>
@@ -829,7 +822,7 @@ export default function ActivityCollection({
                                 : Languages,
                       StageIcon = a.learningStage
                         ? stageIcons[a.learningStage]
-                        : Play;
+                        : PlayIcon;
                     return (
                       <tr
                         key={`${t.scheduleId}:${a.id}`}
@@ -937,7 +930,7 @@ export default function ActivityCollection({
                 aria-label="Réinitialiser les filtres"
                 onClick={reset}
               >
-                <RotateCcw size={19} />
+                <RestartIcon size={19} />
               </TooltipButton>
             </div>
           )}

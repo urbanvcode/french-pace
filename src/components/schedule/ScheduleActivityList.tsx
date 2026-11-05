@@ -13,12 +13,10 @@ import {
   ArrowUp,
   ArrowUpDown,
   CalendarDays,
-  Check,
-  RotateCcw,
   Search,
-  X,
   Layers,
 } from "lucide-react";
+import { CloseIcon, CorrectIcon, RestartIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import VisualSelect from "@/components/ui/VisualSelect";
 import {
@@ -101,7 +99,7 @@ function FilterSelect(props: ComponentProps<typeof VisualSelect>) {
               >
                 <Icon size={18} />
                 {!isStage && <span>{option.label}</span>}
-                {selected && <Check size={12} />}
+                {selected && <CorrectIcon size={12} />}
               </TooltipButton>
             );
           })}
@@ -290,7 +288,7 @@ export default function ScheduleActivityList({
           aria-label="Réinitialiser les filtres"
           onClick={reset}
         >
-          <X size={17} />
+          <CloseIcon size={17} />
         </TooltipButton>
         <div className={s.facets}>
         <label>
@@ -484,9 +482,9 @@ export default function ScheduleActivityList({
                         onClick={() => onToggle(row.date, a)}
                       >
                         {a.checked ? (
-                          <RotateCcw size={16} />
+                          <RestartIcon size={16} />
                         ) : (
-                          <Check size={16} />
+                          <CorrectIcon size={16} />
                         )}
                       </TooltipButton>
                     </div>

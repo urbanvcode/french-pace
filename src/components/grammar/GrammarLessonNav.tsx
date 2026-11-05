@@ -9,9 +9,8 @@ import {
   ArrowLeftRight,
   BookOpen,
   AlertTriangle,
-  Lightbulb,
-  Sparkles,
 } from "lucide-react";
+import { AiIcon, HintIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import s from "./GrammarLessonStudio.module.css";
 
@@ -23,8 +22,8 @@ const sections = [
   { id: "comparaisons", label: "À ne pas confondre", Icon: ArrowLeftRight },
   { id: "exemples", label: "Exemples en contexte", Icon: BookOpen },
   { id: "erreurs", label: "Erreurs à éviter", Icon: AlertTriangle },
-  { id: "reperes", label: "Repères et mémorisation", Icon: Lightbulb },
-  { id: "exercices", label: "S’entraîner", Icon: Sparkles },
+  { id: "reperes", label: "Repères et mémorisation", Icon: HintIcon },
+  { id: "exercices", label: "S’entraîner", Icon: AiIcon },
 ];
 
 export default function GrammarLessonNav({

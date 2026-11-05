@@ -1,7 +1,13 @@
 "use client";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Check, Leaf, Target } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
+  Target,
+} from "lucide-react";
+import { CorrectIcon } from "@/components/ui/icons";
 import {
   dailyGoal,
   activitiesFor,
@@ -110,7 +116,7 @@ export default function ScheduleCalendar({
               )}
               <span className="pl-month-status">
                 {day?.completed ? (
-                  <Check size={13} />
+                  <CorrectIcon size={13} />
                 ) : day && !day.isRestDay && dailyGoal(day).met ? (
                   <Target size={13} />
                 ) : day?.isRestDay ? (

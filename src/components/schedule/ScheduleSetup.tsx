@@ -5,15 +5,11 @@ import VisualSelect from "@/components/ui/VisualSelect";
 import VisualOptions from "@/components/ui/VisualOptions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Sparkles,
   Target,
-  Clock3,
   CalendarDays,
   Layers,
 } from "lucide-react";
+import { AiIcon, BackIcon, ContinueIcon, CorrectIcon, DurationIcon } from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import {
@@ -255,7 +251,7 @@ export default function ScheduleSetup({
               onClick={() => go(i)}
             >
               <span className="pl-step-index">
-                {i < step ? <Check size={16} /> : `0${i + 1}`}
+                {i < step ? <CorrectIcon size={16} /> : `0${i + 1}`}
               </span>
               <span className="pl-step-copy">
                 <small className="pl-step-overline">ÉTAPE 0{i + 1}</small>
@@ -270,7 +266,7 @@ export default function ScheduleSetup({
                   }
                 </small>
               </span>
-              <ArrowRight className="pl-step-arrow" size={17} />
+              <ContinueIcon className="pl-step-arrow" size={17} />
             </button>
           ),
         )}
@@ -365,7 +361,7 @@ export default function ScheduleSetup({
                     ))}
                   </VisualSelect>
                 </label>
-                <ArrowRight size={22} />
+                <ContinueIcon size={22} />
                 <label className="pl-field">
                   Mon objectif
                   <VisualSelect
@@ -416,7 +412,7 @@ export default function ScheduleSetup({
                   aria-pressed={planMode === "pace"}
                   onClick={() => setPlanMode("pace")}
                 >
-                  <Clock3 size={22} />
+                  <DurationIcon size={22} />
                   <strong>Je choisis mon temps par jour</strong>
                   <span>Le programme estime ma date de fin.</span>
                 </button>
@@ -465,7 +461,7 @@ export default function ScheduleSetup({
           {step === 2 && preview && (
             <>
               <div className="pl-review-intro">
-                <Sparkles size={21} />
+                <AiIcon size={21} />
                 <div>
                   <h3>{route.title}</h3>
                   <p>{route.diagnostic}</p>
@@ -515,7 +511,7 @@ export default function ScheduleSetup({
             <span className="pl-kicker">VOTRE PARCOURS EN DIRECT</span>
             <div className="pl-route">
               <strong>{currentLevel}</strong>
-              <ArrowRight />
+              <ContinueIcon />
               <strong>{targetLevel}</strong>
             </div>
             <p>
@@ -599,7 +595,7 @@ export default function ScheduleSetup({
               }}
             >
               Adopter une date réaliste
-              <ArrowRight size={15} />
+              <ContinueIcon size={15} />
             </button>
           </div>
         )}
@@ -627,7 +623,7 @@ export default function ScheduleSetup({
                 disabled={busy}
                 onClick={() => go(step - 1)}
               >
-                <ArrowLeft size={16} />
+                <BackIcon size={16} />
                 Retour
               </button>
             )}
@@ -638,7 +634,7 @@ export default function ScheduleSetup({
                 onClick={() => go(step + 1)}
               >
                 Continuer
-                <ArrowRight size={16} />
+                <ContinueIcon size={16} />
               </button>
             ) : (
               <button
@@ -651,7 +647,7 @@ export default function ScheduleSetup({
                 }
                 onClick={create}
               >
-                <Sparkles size={16} />
+                <AiIcon size={16} />
                 {busy
                   ? "Création…"
                   : manualPrompt

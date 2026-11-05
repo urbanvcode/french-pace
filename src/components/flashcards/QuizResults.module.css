@@ -247,7 +247,7 @@
   color: var(--skill);
 }
 .review {
-  color: #b56845;
+  color: var(--state-incorrect-ink);
 }
 @keyframes enter {
   from {
