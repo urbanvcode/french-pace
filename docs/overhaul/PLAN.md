@@ -386,7 +386,9 @@ Added by the user on 2026-11-05: the mini tutor and the full tutor need a comple
 
 **T.2 Tutor design samples** — direction samples on the design system, for both forms, light and dark. Done when: the user approves one by screenshot.
 
-**T.3 Tutor build** — one tutor with two forms on the shared components, keeping the features chosen in T.1. May split after T.1. Done when: the user approves screenshots and the old tutor code and its `globals.css` rules are gone.
+**T.3 Tutor build** — one tutor with two forms on the shared components, keeping the features chosen in T.1. Split per [TUTOR-AUDIT.md](TUTOR-AUDIT.md) section 7: T.3a reply contract, context pack and conversation store (M, Deep); T.3b tutor kit and full page (M, Std); T.3c reply renderer (M, Deep); T.3d mini form and entry points (M, Std); T.3e starters, history polish and settings (S, Std); T.3f removal of old code and rules (S, Std); T.3g streaming, optional and unscheduled (M–L, Deep). Done when: the user approves screenshots and the old tutor code and its `globals.css` rules are gone.
+
+**Tutor decisions (user, 2026-11-06):** a better wait state first (progress line, elapsed time, cancel), with word-by-word replies left to T.3g. History in the app's database, shared by both forms. By default the tutor sees the current screen, today's plan, quiz mistakes, saved words and writing, and the learner sees what's attached and can remove it; check the effect on prompt length and reply time in T.3a. One tutor in two forms sharing one conversation. Audit questions 4, 5 and 7 to 12 are still open, for T.2.
 
 ### Word plumbing and one job list
 

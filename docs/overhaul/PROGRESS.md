@@ -1367,3 +1367,5 @@ In plain words: the sidebar, top bar, footer and dashboard are on the shared tok
 **Tutor (user, 2026-11-05):** complete redesign of the mini and full tutor as T.1 to T.3, after 6.1 to 6.6. Batch 3's tutor changes are a stopgap; batches 4 and 5 leave the tutor out.
 
 **Running:** 6.1 and 6.2 (Opus medium), 6.4 (Sonnet high), live missionFit measure (Sonnet high). Live runs on Luna go one at a time, with the manager's go. 9.1c batch 4 needs the user's approval.
+
+**T.1 tutor audit merged (2026-11-06):** `fe65b34a`, document only: [TUTOR-AUDIT.md](TUTOR-AUDIT.md). The manager spot-checked it against the code (the separate tutors, the 32,000 and 4,000 limits, the dead `full-tutor-draft` event, the leak-test exemption). It found one small difference: 25 lines with `<button` in `TutorChatView.tsx` against the audit's 30, probably counted differently. Its timings aren't measured for chat: 0 chat requests were recorded in 16 days. The user's decisions are in PLAN.md under "Tutor redesign". T.3 is now T.3a to T.3f, plus an optional T.3g, so 37 of 106 chunks are merged. Limit raised for that day's starts only, above 3 Sonnet, 2 Opus and 6 in total, by the user.
