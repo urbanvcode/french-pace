@@ -27,7 +27,11 @@ The unit is a **check**: one reviewer exchange that returned a readable verdict 
 - **Side B, the app's own message.** A rejection is thrown as `Contrôle qualité de l’écoute (<keys>) : <issues>`. Each rejecting check must appear in the repair prompt that follows it (the `DÉFAUT À CORRIGER` line), or, with no repair after it, in the activity's final error (failed) or as a soft remark the activity shipped with (finished; a critical `answerSupport` rejection cannot ship). Any rejection that matches nothing is flagged `unmatched`; any repair citing a rejection no check made is `extraB`.
 - **Cross-check.** The telemetry count of `activity-review` calls against the wrapper's review calls.
 
-Replicated, not shared: the reviewer's schema (`reviewSchema`, not exported from `listening-quality.ts`) and the route's plan setup. If those change, `tests/missionfit-measure.test.ts` and the dry run will not notice.
+Replicated, not shared: the route's plan setup. If it changes, `tests/missionfit-measure.test.ts` and the dry run will not notice. The reviewer's schema is the app's own (`reviewSchema`, exported from `listening-quality.ts`).
+
+**Result of the live run of 5 Nov and what followed:** see `docs/overhaul/PROGRESS.md`, "missionFit measure and three listening fixes". The count of 20 of 38 is a lower bound: unreadable reviewer replies (23 of 61) carried verdicts that were thrown away before the fix of 6 Nov.
+
+`--probe` (`scripts/missionfit-probe-run.mts`) is a one-off diagnostic, not part of the measure: one plan batch, up to 3 listening activities and 12 review calls, replies kept in a temp folder outside the repo (`FRENCHPREP_PROBE_DIR`) and printed nowhere.
 
 ## What the dry run proves (no AI)
 

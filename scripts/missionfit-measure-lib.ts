@@ -25,28 +25,9 @@ export const AUDIT_PREFIX = "AUDIT FACTUEL";
 export const REJECTION_PREFIX = "Contrôle qualité de l’écoute (";
 const CURRENT_ISSUE = "DÉFAUT À CORRIGER : ";
 
-/** The same shape as `reviewSchema` in src/lib/schedule/listening-quality.ts (not exported there). */
-const reviewSchema = z.object({
-  missionFit: z.boolean(),
-  answerSupport: z.boolean(),
-  levelFit: z.boolean(),
-  freshSituation: z.boolean(),
-  deliveryFit: z.boolean(),
-  issues: z
-    .array(
-      z
-        .string()
-        .min(3)
-        .transform((issue) => issue.slice(0, 500)),
-    )
-    .max(8),
-  textFixes: z
-    .array(
-      z.object({ from: z.string().min(2).max(300), to: z.string().max(300) }),
-    )
-    .max(6)
-    .default([]),
-});
+// The app's own schema, so a change to it cannot drift from what the script counts as readable.
+import { reviewSchema } from "../src/lib/schedule/listening-quality";
+export { reviewSchema };
 export type ParsedReview = z.infer<typeof reviewSchema>;
 
 export type CallKind = "review" | "audit" | "draft" | "repair";

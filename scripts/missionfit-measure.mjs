@@ -13,6 +13,8 @@ import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2).filter((x) => x !== "--");
 const dry = args.includes("--dry");
+// --probe: a small diagnostic run (scripts/missionfit-probe-run.mts) that keeps reply text in a temp folder.
+const probe = args.includes("--probe");
 if (!dry && process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   console.error(
     "This spends AI quota. Set FRENCHPREP_LIVE_EVAL=1 to run it, or pass --dry (no AI).",
@@ -54,12 +56,14 @@ const env = {
   FRENCHPREP_TEST_ROOT: root,
   FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll("\\", "/")}`,
   FRENCHPREP_EVAL_REPORT_DIR: path.resolve("data/eval-reports"),
+  // The probe keeps reply text here, outside the checkout and outside git; read it, then delete it.
+  ...(probe ? { FRENCHPREP_PROBE_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "frenchprep-probe-")) } : {}),
   // Dry runs can never reach a provider; live runs lift this in the child only.
   ...(dry ? { FRENCHPREP_BLOCK_AI: "1" } : {}),
 };
 const child = spawnSync(
   process.execPath,
-  ["--import", "tsx", "scripts/missionfit-measure-run.mts", ...args],
+  ["--import", "tsx", probe ? "scripts/missionfit-probe-run.mts" : "scripts/missionfit-measure-run.mts", ...args],
   { env, stdio: "inherit" },
 );
 // Clean up the throwaway copy (folder-cleanup rule); the report stays in data/eval-reports.

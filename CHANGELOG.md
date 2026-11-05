@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+2 — 2026-11-06 · Development
+
+- Fixed the listening and reading mission text that told the quiz to answer « en le citant », which no click quiz can do and which made the quality check reject listening activities. It now asks only to choose, put in order or sort the answers the document supports, and saved plans get the new text too.
+- A saved plan's old mission text (the day's written task, or the old « en le citant » wording) no longer reaches the model that writes a listening, reading, vocabulary or grammar activity; the drafting prompt now gets the same click version of the mission as the quality check.
+- Fixed the listening quality check throwing away a whole verdict when it wrote a defect as a structured note instead of a sentence: it was asked again and could answer with a clean pass, so a draft with real problems could be kept unrepaired. The remark is now kept as one sentence, and the check is told to write sentences.
+- The listening quality check no longer takes an ordering question (stored as typed_gap with an ordering task, no options) for a typed answer.
+- A listening draft with a typed answer (a typed_gap question with no ordering or sorting task) is now refused before the quality check, with the clickable ordering or a four-option question named as the fix, and the drafting prompt says so too.
+
 ## 1.7.13+1 — 2026-11-06 · Development
 
 - Merged the study app's 1.7.10 work (Répéter icon bar, exact audio line boundaries, recording chosen lines, speaking generation fix, listening continuation, « Apprendre » answer choices in prepared audio) into the overhaul. The new voice-choice notices and the audio quote say « voix premium » instead of naming the provider.

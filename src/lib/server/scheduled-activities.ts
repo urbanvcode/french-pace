@@ -62,6 +62,7 @@ import { validateQuizQuality } from "@/lib/quiz-quality";
 import { generateGrammarActivity } from "@/lib/schedule/grammar-activity-workflow";
 import { GRAMMAR_SECTION_SIZE, grammarSectionPlan, grammarSectionsOf } from "@/lib/schedule/grammar-sections";
 import { activityMaxRounds, generateActivityJson } from "@/lib/schedule/activity-generation";
+import { missionForPrompt } from "@/lib/schedule/format-contract";
 import { getFrenchInflections } from "@/lib/french-morphology";
 import {
   validateNewListeningExercise,
@@ -871,7 +872,8 @@ export async function generateActivityAttempt(
     }
   const prompt =
     activityGenerationPrompt(
-      JSON.parse(attempt.activityJson),
+      // A saved plan may still hold the day's written task or the old click text in its mission.
+      missionForPrompt<Activity>(JSON.parse(attempt.activityJson)),
       recentExercises.slice(0, 3).map(compactRecentExercise),
       input.requestId,
     ) +
