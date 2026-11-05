@@ -559,4 +559,4 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 - **Targets and sizes are estimates** until Stage 1 produces real numbers.
 
 ## 11. Out of scope
-Grammar Studio; rebuilding approved pages beyond the green sweep and quiz dialog; a full `globals.css` cleanup; logins and roles; multi-process workers.
+Grammar Studio, except that its calls go through the gateway (revisit with 6.0's data); rebuilding approved pages beyond the green sweep and quiz dialog; a full `globals.css` cleanup; logins and roles; multi-process workers.

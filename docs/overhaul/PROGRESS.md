@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: none selected; the user chooses the next one** (see PLAN.md; Stages 1 and 2 are finished)
+**Current chunk: 5.5 call gateway, the unreliable-tests investigation and weekend readiness, in separate folders** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
