@@ -685,3 +685,90 @@ Worst cases: this recipe has no audit, so a part has at most 3 tries (none, low,
 The user approved the plan change and all six other decisions; see PLAN.md section 7a. New chunks: 5.5–5.9, V.1, V.2, Q.1, Q.2. Activities now come before link lessons.
 
 **Switch target:** the user wants to aim for the real switch on 7–8 Nov 2026, with a rehearsal on a fresh copy first and the user's go on the day. `main` has uncommitted user work (1.7.10+19 and +20), which needs committing before a merge. Don't remove this folder until the trial ends.
+
+## Unreliable tests (2026-11-05)
+
+**In short:** the intermittent unit failures had two kinds of cause. Two were real races in the app, now fixed. The lease and deadline ones trace back to the test databases sitting on C:, where SQLite writes stall for up to seconds, so test databases now live on the project's drive. No lease, wait, retry count or existing assertion changed. A clean run isn't proof of a cure, and the lease tests never failed on their own in these runs, so their cause is shown by forced reproduction and by measuring the delays, not by a before/after failure rate.
+
+**Machine and load:** 16 cores, 3 NVMe drives. CPU averaged 15–34% during unit runs. Other sessions' Next servers, Codex and Node processes were running throughout (16–28 `node.exe`, 2–8 `codex.exe`); the counts per run are in the logs. C: holds `%TEMP%`; E: holds the project.
+
+### What was slow
+A separate process writing to its own SQLite file, with nothing else touching that file:
+
+| Probe, with no test suite running (150 s) | Typical write | 99% within | Worst |
+| --- | --- | --- | --- |
+| C:, default journal | 11.9 ms | 409 ms | 802 ms |
+| C:, WAL journal | 2.2 ms | 397 ms | 668 ms |
+| E:, default journal | 1.9 ms | 2.6 ms | 14.8 ms |
+| E:, WAL journal | 0.7 ms | 1.0 ms | 1.6 ms |
+
+The same probe on C: reached 3,538 ms while a suite ran. Two probes stalled at the same moments, and C:'s root and temp folder behaved alike. Stalls recur every 5–10 seconds, even with no test suite running. **Why C: stalls is unknown.** Windows Defender is on and overall write volume is modest (about 15 MB/s), but no culprit was identified, and switching journal mode doesn't help.
+
+Eight traced full suites on each drive, same probes (the trace was temporary and is not committed):
+
+| | Test databases on C: | Test databases on E: |
+| --- | --- | --- |
+| Statements over 1 s | 78 | 0 |
+| Slowest statement | 5,305 ms | 632 ms |
+| Lease renewals answered after 1 s or more, excluding two tests that force a stall | 6 (worst 3,214 ms) | 0 |
+
+On E:, the only renewals over 500 ms were `:266`'s own forced 2.3 s freeze. Of the 270 C: statements that took 300 ms or more, 223 overlapped a stall in the unrelated probe.
+
+### Unit results
+
+"Old code" is 28 complete full suites: 12 plain and 8 traced on C:, 8 traced on E:. One more old-code run hung and is counted separately. "Fixed" is 12 plain suites at `b2595f75` (1,164 passed, 0 failed, 3 known TODOs each, about 52–60 s).
+
+| Test | Old code | Fixed | Cause | Evidence |
+| --- | --- | --- | --- | --- |
+| "identical tests reuse saved audio…" | 6/28, plus the hang | 0/12 | **Real bug.** On Windows a save can't replace a file while it's being read. The run failed, so an identical request started a second run | Proven: stress run 7,939 of 8,838 saves failed with `EPERM`; forcing test failed 3/3 on old code, passes on new. Line 131 reproduced and read from the logs; the hang's line 128 is inferred from its saved files, because its log was empty |
+| "universal queue persists…" (`:371`, `2 !== 3`) | 4/28 | 0/12 | **Real bug.** A slow call took the result a parallel identical call of the same run had just saved, so one request was never made | Proven: forcing test failed 3/3 on old code, passes on new. Cost was a missing call and a shared answer, nothing lost |
+| `generation-runner:266` | 0/28 | 0/12 | **Slow write.** A real renewal unanswered for a whole lease stops the run, which then restarts | Same signature forced 3/3 with a 2.4 s write hold: aborted, 2 attempts, no death. The historical failure wasn't logged, so this is strong but not direct |
+| `generation-engine-prep:234` (F-C) | 0/28 | 0/12 | **Slow write.** The 1.5 s window ends before the repair starts, so it's skipped. The first report's suspicion was right | Same signature forced 3/3 with a 1.7 s write hold: job completed, `repairAborted` false |
+| "near the deadline a soft repair…" | 0/28 | 0/12 | Probably the same as F-C: same 1.5 s window | Reasoned from the code, not forced separately |
+| `generation-runner:480` | 0/28 | 0/12 | **Probably slow write, unproven.** A retried job has only a 1.5 s budget, counted from before its claim is written. A slow commit uses it up; the job fails and line 503 times out | Signature forced 3/3 by delaying that one answer 1.6 s. A real write hold didn't land in the window, and the original failure wasn't logged |
+| `generation-runner:160` | 0/28 | 0/12 | **Slow write,** as the 5.2a trace and the earlier lock experiment showed | One 1,063 ms renewal in `heartbeat` on C:; none over 500 ms on E: |
+
+The drive move isn't what cured the two races: both failed more on E: (audio 4/8, queue 2/8) because the faster suite hits their timing more often. That explanation is likely but not tested.
+
+### Fixed
+- **Audio Lab save (`audio-lab.ts`):** a save now waits for a short read instead of failing the run. Learner-visible.
+- **Queue checkpoints (`request-queue.ts`):** results this run saved itself no longer count as earlier results. Replays still reuse every saved call. The 5.5 branch has the same code, so expect a small merge there.
+- **Test databases (`run-isolated-tests.mjs`):** now in `frenchprep-test-runs` at the root of the project's drive, outside the checkout, like the app's database. `FRENCHPREP_TEST_TMP` overrides it.
+- **A failing audio test no longer hangs the suite:** it releases its gate on failure. Before, it blocked the suite for 30 minutes until stopped.
+- **Listening player:** it downloaded the same recording twice while preparing it. Now once. Learner-visible, playback only; listening generation is untouched.
+- **Browser isolation:** the fixture clears generation jobs, and the news spec removes fetched headlines.
+
+### `:160`: recommendation, not applied
+Leave it unchanged for now. It tests something real, and its usual trigger has gone with the move to E:. If it fails again on the new location, that's new information: log it, then use the controlled clock suggested in 5.2a. Don't relax its assertions.
+
+### Browser
+Full runs with `FRENCHPREP_BLOCK_AI=1`, retries off: **before 309 passed / 18 failed / 2 skipped (19.1 min); after 315 / 12 / 2 (16.5 min).** The failures were also rerun alone.
+
+| Test | Result | Cause | Evidence |
+| --- | --- | --- | --- |
+| listening-player:419 | Fixed | **Shared state:** a finished job's dock covered the Apply button | Reproduced by running `generation-job-progress` first; passes after |
+| easy-news:202 | Fixed | **Shared state and live network:** an earlier page visit fetched real franceinfo and RFI headlines, 19 articles instead of 13 | Rows seen in the run's database; reproduced by running `dashboard` and `data-controls` first; passes after |
+| listening-player:347, :579 | Fixed | **Real bug:** the double download above | Failed every run before, pass after |
+| scheduled-activities:32, :747 | 1 of 4 runs each | **Unknown.** They're new since the last comparison and sit near 5.4's area, but that isn't shown to be connected | Failed once in the first full run; passed alone, after `generation-job-progress`, and in the final run |
+| grammar-lab:69 | Passed both runs | Not reproduced, and its shared cause stays inferred | |
+| daily-french-studio:540 | Passed both runs | Not reproduced; its earlier flakiness is unexplained | |
+| word-options:4 | Fails every run | **Outdated test:** a newer button also matches its loose name | Passes with an exact name (temporary edit) |
+| lesson-wizard:103, planner:194 | Fail every run | **Outdated test:** planned activities now open with "Ouvrir l’activité", not a creator | Label is in the code; with the name changed they next fail waiting for the old creator dialog |
+| listening-player:309 | Fails every run | **Outdated test:** hairstyle now depends on the person, and it expects two women to match | Read from `ListeningAvatar.tsx` |
+| listening-player:1107 | Fails every run | **Outdated test, probably:** it expects "prête" during the audio stage, which the labels call "préparation des voix" | Read from `activity-preparation.ts`; intent not confirmed |
+| ai-generation-queue:3 | Fails every run | **Outdated test, probably:** expects `inline-flex`, gets `flex`; the text still fits | Assertion output |
+| word-add-feedback:3 | Fails every run | **Outdated test, probably:** after a reload the queue is closed, and that button only shows when it's open | Read from `AIJobBar`, `WordQueuePanel`; whether it should reopen is a product choice |
+| easy-news:1004 (now line 1006) | Fails every run | **Outdated test or a real duplicate:** two buttons share one name | Error text; not probed further |
+| writing-suggestions:14 | Fails every run | **Speed-dependent, possibly real:** hovering an option changes the popup, and an instant click misses | Passes with hover and a 300 ms wait (temporary edit); the layout-shift explanation is inferred. Needs a person's eye |
+| conversation-workspace:11, light and dark | Fails every run | **Possibly a real layout bug:** the page footer covers "Commencer l’échange" at 1500×1000 | Click log; not checked by eye. Visual, so not changed |
+| on-demand-layout:7 at 390 px | Fails every run | **Possibly real:** the Écoute step doesn't fit without scrolling on a phone | Assertion output; visual, so not changed |
+
+The 12 still failing all belong to the 15 that also fail on `main`, so they aren't overhaul regressions. `listening-player:419` and `scheduled-activities:32` and `:747` were the three new ones in the first run.
+
+**Also found, not changed:**
+- The test server fetches live news on some page visits. It's free and blocks no AI, but it's a network dependency.
+- `activity-audio-versions`, `audio-lab-anchors`, `listening-audio`, `listening-session-audio`, `local-api-keys`, `news-audio` and `news-images` use the same save pattern as Audio Lab. Only Audio Lab's failure is proven.
+- A hung test file blocks the whole suite with no time limit. The hang found here is fixed, but the runner has no general limit.
+- Test run folders are never deleted: about 114 MB for a full unit suite, on the project's drive. The runner has always kept them, but they used to sit in the system temp folder.
+
+**Typecheck:** the 4 known errors, none new. **Version:** `1.7.12+9`, with two changelog bullets. **Not verified:** why C: stalls; the original unlogged failures; other sessions' branches, which only get the drive move once merged; anything by eye. No real AI or paid audio call, preview server, push or merge.
