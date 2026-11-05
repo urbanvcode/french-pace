@@ -12,27 +12,19 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  SlidersHorizontal,
   ArrowRightLeft,
-  ArrowLeft,
-  ArrowRight,
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   LayoutGrid,
   ArrowUpDown,
   CheckCircle2,
   CircleHelp,
-  Clock3,
   ListChecks,
   PenLine,
-  Play,
   Search,
-  RotateCcw,
-  Sparkles,
-  Trash2,
   WandSparkles,
-  X,
 } from "lucide-react";
+import { AiIcon, BackIcon, CloseIcon, ContinueIcon, DeleteIcon, DurationIcon, OptionsIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import PracticeRunner from "@/components/PracticeRunner";
 import GrammarSectionAsk from "@/components/grammar/GrammarSectionAsk";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
@@ -420,7 +412,7 @@ export default function GrammarPracticeStudio({
         </div>
         {variantSourceId && (
           <p className="grammar-v3-variant-note">
-            <Sparkles size={13} /> La série précédente sert de référence ; les
+            <AiIcon size={13} /> La série précédente sert de référence ; les
             questions générées seront nouvelles.
             <TooltipButton
               type="button"
@@ -428,7 +420,7 @@ export default function GrammarPracticeStudio({
               aria-label="Retirer la référence"
               onClick={() => setVariantSourceId("")}
             >
-              <X size={16} />
+              <CloseIcon size={16} />
             </TooltipButton>
           </p>
         )}
@@ -472,7 +464,7 @@ export default function GrammarPracticeStudio({
           disabled={busy || !ready}
           onClick={() => void generateSet()}
         >
-          <Sparkles size={16} />
+          <AiIcon size={16} />
         </TooltipButton>
       </div>
 
@@ -502,7 +494,7 @@ export default function GrammarPracticeStudio({
               tooltip="Fermer la série"
               onClick={() => dialogRef.current?.close()}
             >
-              <X size={17} />
+              <CloseIcon size={17} />
             </TooltipButton>
           </div>
           <PracticeRunner
@@ -574,7 +566,7 @@ export default function GrammarPracticeStudio({
                 aria-controls={filtersId}
                 onClick={() => setFiltersOpen(!filtersOpen)}
               >
-                <SlidersHorizontal size={17} />
+                <OptionsIcon size={17} />
                 {historyFormat && <i aria-hidden="true" />}
               </TooltipButton>
               {(historySearch || historyFormat) && (
@@ -584,7 +576,7 @@ export default function GrammarPracticeStudio({
                   aria-label="Effacer les filtres"
                   data-tooltip="Effacer les filtres"
                 >
-                  <X size={16} />
+                  <CloseIcon size={16} />
                 </Link>
               )}
             </form>
@@ -700,7 +692,7 @@ export default function GrammarPracticeStudio({
                         )
                       }
                     >
-                      <Play size={16} />
+                      <PlayIcon size={16} />
                     </TooltipButton>
                   </div>
                 </div>
@@ -772,13 +764,13 @@ export default function GrammarPracticeStudio({
                         <span>/{item.latestAttempt.total}</span>
                       </b>
                       <small>
-                        <Clock3 size={12} /> {item.attemptCount}{" "}
+                        <DurationIcon size={12} /> {item.attemptCount}{" "}
                         {item.attemptCount === 1 ? "essai" : "essais"}
                       </small>
                     </>
                   ) : (
                     <small>
-                      <Clock3 size={12} />{" "}
+                      <DurationIcon size={12} />{" "}
                       {item.attemptCount
                         ? `${item.attemptCount} essai${item.attemptCount > 1 ? "s" : ""}`
                         : "À commencer"}
@@ -802,9 +794,9 @@ export default function GrammarPracticeStudio({
                     }}
                   >
                     {activeSetId === item.id ? (
-                      <X size={15} />
+                      <CloseIcon size={15} />
                     ) : (
-                      <Play size={14} />
+                      <PlayIcon size={14} />
                     )}
                   </TooltipButton>
                   <TooltipButton
@@ -823,7 +815,7 @@ export default function GrammarPracticeStudio({
                       setActiveSetId(item.id);
                     }}
                   >
-                    <RotateCcw size={14} />
+                    <RestartIcon size={14} />
                   </TooltipButton>
                   <TooltipButton
                     type="button"
@@ -846,7 +838,7 @@ export default function GrammarPracticeStudio({
                       setDeleteError("");
                     }}
                   >
-                    <Trash2 size={14} />
+                    <DeleteIcon size={14} />
                   </TooltipButton>
                 </div>
                 {confirmDeleteId === item.id && (
@@ -861,7 +853,7 @@ export default function GrammarPracticeStudio({
                       aria-label="Annuler"
                       onClick={() => setConfirmDeleteId(null)}
                     >
-                      <X size={16} />
+                      <CloseIcon size={16} />
                     </TooltipButton>
                     <TooltipButton
                       type="button"
@@ -871,7 +863,7 @@ export default function GrammarPracticeStudio({
                       disabled={deleteBusy}
                       onClick={() => void deleteSet(item)}
                     >
-                      <Trash2 size={16} />
+                      <DeleteIcon size={16} />
                     </TooltipButton>
                   </div>
                 )}
@@ -918,7 +910,7 @@ export default function GrammarPracticeStudio({
                   data-tooltip="Page précédente"
                   href={historyHref({ page: historyPage - 1 })}
                 >
-                  <ArrowLeft size={17} />
+                  <BackIcon size={17} />
                 </Link>
               )}
               {historyPage < historyPageCount && (
@@ -928,7 +920,7 @@ export default function GrammarPracticeStudio({
                   data-tooltip="Page suivante"
                   href={historyHref({ page: historyPage + 1 })}
                 >
-                  <ArrowRight size={17} />
+                  <ContinueIcon size={17} />
                 </Link>
               )}
             </div>

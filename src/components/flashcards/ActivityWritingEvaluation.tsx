@@ -3,14 +3,10 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 import {
-  ArrowRight,
-  Check,
-  Copy,
   Minus,
-  Pencil,
-  RotateCcw,
   Target,
 } from "lucide-react";
+import { ContinueIcon, CopyIcon, CorrectIcon, EditIcon, RestartIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import type { Evaluation } from "@/lib/writing/evaluation";
@@ -149,7 +145,7 @@ export default function ActivityWritingEvaluation({
                           contextText={sourceText}
                         />
                       </del>
-                      <ArrowRight size={15} aria-hidden="true" />
+                      <ContinueIcon size={15} aria-hidden="true" />
                       <strong>
                         <InteractiveText
                           text={correction.corrected}
@@ -188,10 +184,10 @@ export default function ActivityWritingEvaluation({
               {assessment.targets.map((target, index) => {
                 const Icon =
                   target.status === "met"
-                    ? Check
+                    ? CorrectIcon
                     : target.status === "partial"
                       ? Minus
-                      : RotateCcw;
+                      : RestartIcon;
                 const label =
                   target.status === "met"
                     ? "Réussi"
@@ -254,7 +250,7 @@ export default function ActivityWritingEvaluation({
               aria-label="Copier la formulation"
               onClick={() => void navigator.clipboard.writeText(result.rewrite)}
             >
-              <Copy size={17} />
+              <CopyIcon size={17} />
             </TooltipButton>
             {onUse && (
               <TooltipButton
@@ -263,7 +259,7 @@ export default function ActivityWritingEvaluation({
                 aria-label="Reprendre cette formulation dans le brouillon"
                 onClick={() => onUse(result.rewrite)}
               >
-                <Pencil size={17} />
+                <EditIcon size={17} />
               </TooltipButton>
             )}
           </div>

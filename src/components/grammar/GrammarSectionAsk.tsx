@@ -4,7 +4,11 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useState } from "react";
-import { MessageCircleQuestion, Send, Sparkles, X } from "lucide-react";
+import {
+  MessageCircleQuestion,
+  Send,
+} from "lucide-react";
+import { AiIcon, CloseIcon } from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
@@ -82,13 +86,13 @@ export default function GrammarSectionAsk({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? <X size={15} /> : <MessageCircleQuestion size={15} />}
+        {open ? <CloseIcon size={15} /> : <MessageCircleQuestion size={15} />}
       </TooltipButton>
       {open && (
         <div className="grammar-v3-ask-panel">
           <div className="grammar-v3-ask-panel-title">
             <span className="grammar-ai-icon">
-              <Sparkles size={13} />
+              <AiIcon size={13} />
             </span>
             <div>
               <b>Une question sur « {sectionTitle} » ?</b>

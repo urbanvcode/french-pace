@@ -150,7 +150,7 @@
   color: var(--control-color);
   background: var(--paper);
   border-color: color-mix(in srgb, var(--control-color) 35%, var(--line));
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.04);
+  box-shadow: var(--shadow-control);
 }
 .icon:focus-visible,
 .stageIcon:focus-visible,
@@ -331,7 +331,7 @@
     border-color 0.2s;
 }
 .activityCard:hover {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.06);
+  box-shadow: var(--shadow-control);
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--ink) 18%, var(--line));
 }
@@ -795,14 +795,15 @@
   padding: 12px 17px;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: #fff !important;
-  background: #29292e;
+  color: var(--on-action) !important;
+  /* !important: a legacy dark rule paints every page button with --paper. */
+  background: var(--action) !important;
   font-size: 11px;
   white-space: nowrap;
 }
 .createAction:hover {
-  background: #45454c;
-  color: #fff !important;
+  background: var(--action-hover) !important;
+  color: var(--on-action) !important;
 }
 .library {
   min-width: 0;
@@ -834,24 +835,28 @@
   opacity: 0.6;
 }
 .rangeOptions button[aria-pressed="true"] {
-  color: #fff;
-  background: #303035;
+  color: var(--on-action);
+  background: var(--action);
   box-shadow: none;
   border-color: transparent;
+}
+.rangeOptions button[aria-pressed="true"] b {
+  /* !important: a global rule colours every <b> with --ink, which vanishes on the selected fill. */
+  color: var(--on-action) !important;
 }
 .rangeOptions button:hover {
   background: var(--practice-tile);
 }
 .rangeOptions button[aria-pressed="true"]:hover {
-  background: #45454b;
-  color: #fff;
+  background: var(--action-hover);
+  color: var(--on-action);
 }
 :global(html[data-theme="dark"])
   .collection
   .rangeOptions
   button[aria-pressed="true"] {
-  background: #414149 !important;
-  color: #fff !important;
+  background: var(--action-hover) !important;
+  color: var(--on-action) !important;
 }
 .workspace {
   display: grid;
@@ -945,11 +950,11 @@
   padding: 21px;
   border-radius: 22px;
   background: var(--practice-tile);
-  box-shadow: 0 5px 20px #00000003;
+  box-shadow: var(--shadow-control);
 }
 .collection .activityCard:hover {
   background: var(--paper);
-  box-shadow: 0 12px 30px #00000008;
+  box-shadow: var(--shadow-control);
 }
 .cardTop {
   margin-bottom: 18px;
@@ -1029,13 +1034,13 @@
   border-radius: 50%;
 }
 .collection .rowActions .play {
-  background: #303035;
+  background: var(--action);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-action);
 }
 .collection .rowActions .play:hover {
-  background: #49494e;
-  color: #fff;
+  background: var(--action-hover);
+  color: var(--on-action);
 }
 .collection .tableScroll {
   border-radius: 20px;

@@ -1,29 +1,12 @@
 /* Activities and revision share a neutral workspace; skill colour lives on icons. */
 body:has(.practice-workspace) {
-  --bg: #f4f4f6;
-  --paper: #fff;
-  --ink: #26262a;
-  --muted: #7d7d87;
-  --line: #3c3c4614;
-  --green: #39393f;
-  --green-strong: #242428;
-  --soft: #ececf0;
-  --soft-strong: #e4e4ea;
+  /* Neutral whatever accent is chosen; everything else is the shared tokens. */
+  --green: var(--action-tone);
+  --green-strong: var(--action);
   background: var(--bg);
 }
-html[data-theme="dark"] body:has(.practice-workspace) {
-  --bg: #18181c;
-  --paper: #2a2a30;
-  --ink: #eeeef3;
-  --muted: #a4a4b0;
-  --line: #ffffff16;
-  --green: #c5c5d0;
-  --green-strong: #eeeef3;
-  --soft: #33333b;
-  --soft-strong: #41414a;
-}
 html body .practice-workspace {
-  --practice-tile: #ffffffa3;
+  --practice-tile: color-mix(in srgb, var(--surface-card) 64%, transparent);
   --accent: var(--green);
   --accent-soft: var(--soft);
   color: var(--ink);
@@ -34,9 +17,6 @@ html body .practice-workspace {
   min-width: 0;
   background: transparent !important;
 }
-html[data-theme="dark"] body .practice-workspace {
-  --practice-tile: #ffffff06;
-}
 html[data-theme="dark"] body main.main .practice-workspace,
 html[data-theme="dark"] body main.main .practice-workspace .revision-heading {
   background: transparent !important;
@@ -46,8 +26,8 @@ html[data-theme="dark"]
   main.main
   .practice-workspace
   button.revision-mode-option.selected {
-  background: #35353e !important;
-  color: #eeeef3 !important;
+  background: var(--surface-strong) !important;
+  color: var(--ink) !important;
 }
 html[data-theme="dark"]
   body
@@ -55,7 +35,7 @@ html[data-theme="dark"]
   .practice-workspace
   button.revision-mode-option.selected
   b {
-  color: #eeeef3 !important;
+  color: var(--ink) !important;
 }
 html[data-theme="dark"]
   body
@@ -71,7 +51,7 @@ html[data-theme="dark"]
   .practice-workspace
   .revision-tabs.practice-destinations
   > button.active {
-  background: #42424c !important;
+  background: var(--surface-strong) !important;
 }
 html body .practice-workspace .revision-heading {
   align-items: flex-end;
@@ -156,7 +136,7 @@ html body .practice-workspace .practice-destinations > button {
 html body .practice-workspace .practice-destinations > button.active {
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 4px 16px #00000006;
+  box-shadow: var(--shadow-control);
   border-color: var(--muted);
 }
 .practice-destinations b {
@@ -208,7 +188,7 @@ html
   > button.active {
   background: var(--paper) !important;
   color: var(--ink) !important;
-  box-shadow: 0 2px 6px #00000006;
+  box-shadow: var(--shadow-control);
 }
 html
   body
@@ -260,7 +240,7 @@ html
   button.active {
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 2px 6px #00000005;
+  box-shadow: var(--shadow-control);
 }
 html body .practice-workspace .revision-setup {
   padding: 0;
@@ -534,7 +514,7 @@ html body .practice-workspace .revision-choice-tabs button {
 html body .practice-workspace .revision-choice-tabs button.active {
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 5px #00000006;
+  box-shadow: var(--shadow-control);
 }
 html body .practice-workspace .revision-goal-options {
   gap: 6px;
@@ -610,15 +590,16 @@ html body .practice-workspace .revision-start-row {
 }
 html body .practice-workspace .revision-start-button {
   border-radius: 999px;
-  background: #2c2c31;
-  border-color: #2c2c31;
-  color: #fff !important;
+  /* !important: a legacy dark rule paints every disabled page button with --paper. */
+  background: var(--action) !important;
+  border-color: var(--action) !important;
+  color: var(--on-action) !important;
   padding: 13px 20px;
   font-size: 11px;
 }
 html body .practice-workspace .revision-start-button:hover {
-  background: #46464c;
-  color: #fff !important;
+  background: var(--action-hover) !important;
+  color: var(--on-action) !important;
 }
 html body .practice-workspace .revision-start-row p {
   font-size: 10px;
@@ -693,9 +674,9 @@ html body .practice-workspace .button {
   border-radius: 999px;
 }
 html body .practice-workspace .button.primary {
-  background: #2c2c31;
-  border-color: #2c2c31;
-  color: #fff !important;
+  background: var(--action) !important;
+  border-color: var(--action) !important;
+  color: var(--on-action) !important;
 }
 html body .practice-workspace :is(button, summary, a):focus-visible {
   outline: 2px solid var(--muted);

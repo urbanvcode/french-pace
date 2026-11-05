@@ -1,44 +1,23 @@
 /* Planifier workspace: calm, flat surfaces. Colour lives only in competency
    icons and data (skill-appearance via --skill-color / --activity-color). */
 .planner {
-  --ink: #1f2027;
-  --muted: #7b7e8a;
-  --paper: #fff;
-  --paper-solid: #fff;
-  --line: #e7e8ee;
-  --soft: #f3f4f7;
-  --soft-strong: #e9eaf0;
-  --green: #5b5fd6;
-  --green-strong: #4a4ec4;
-  --pl-accent: #5b5fd6;
+  /* Ink, muted, paper, line and soft are the shared tokens through their old aliases. The
+   * accent is the neutral action tone, as on every other screen. */
+  --paper-solid: var(--surface-card);
+  --green: var(--action-tone);
+  --green-strong: var(--action);
+  --pl-accent: var(--action-tone);
   --pl-radius: 24px;
-  --pl-shadow: 0 1px 2px rgb(23 25 40 / 0.04), 0 8px 24px rgb(23 25 40 / 0.04);
-  --pl-shadow-hover: 0 2px 6px rgb(23 25 40 / 0.05), 0 16px 36px rgb(23 25 40 / 0.07);
+  --pl-shadow: var(--shadow-1);
+  --pl-shadow-hover: var(--shadow-2);
   --pl-ease: cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 1320px;
   margin: 0 auto;
   padding: 10px 0 48px;
   color: var(--ink);
 }
-html[data-theme="dark"] .planner {
-  --ink: #eeeef4;
-  --muted: #9fa2b1;
-  --paper: #23242b;
-  --paper-solid: #23242b;
-  --line: #34363f;
-  --soft: #2b2d35;
-  --soft-strong: #353844;
-  --green: #a9adff;
-  --green-strong: #c0c3ff;
-  --pl-accent: #a9adff;
-  --pl-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-  --pl-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 36px rgb(0 0 0 / 0.25);
-}
 .main:has(.planner) {
-  background: #f6f6f8;
-}
-html[data-theme="dark"] .main:has(.planner) {
-  background: #18191e;
+  background: var(--surface-page);
 }
 
 /* ---------- Shared surfaces ---------- */
@@ -145,7 +124,7 @@ html body .planner .pl-page-header > div > p {
   background: var(--paper-solid);
   border: 3px solid var(--pl-accent);
   transform: translate(-50%, -50%);
-  box-shadow: 0 2px 6px rgb(23 25 40 / 0.15);
+  box-shadow: var(--shadow-control);
 }
 .planner .pl-journey small {
   grid-row: 2;
@@ -312,6 +291,7 @@ html body .planner .pl-metric-hero progress {
 .planner .pl-ring circle {
   stroke-width: 7;
 }
+.planner .pl-ring circle + circle,
 .planner .pl-goal-ring circle + circle {
   stroke: var(--pl-accent);
 }
@@ -348,7 +328,7 @@ html body .planner .pl-tabs > button {
 html body .planner .pl-tabs > button[aria-pressed="true"] {
   background: var(--paper-solid) !important;
   color: var(--ink) !important;
-  box-shadow: 0 1px 3px rgb(23 25 40 / 0.1) !important;
+  box-shadow: var(--shadow-control) !important;
 }
 html body .planner .pl-view-controls > .pl-icon-button,
 html body .planner .pl-catchup-tab {
@@ -415,7 +395,7 @@ html body .planner .pl-thread {
   border-radius: 13px;
   background: var(--paper-solid);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgb(23 25 40 / 0.06);
+  box-shadow: var(--shadow-control);
 }
 html body .planner .pl-thread strong {
   display: block;
@@ -722,13 +702,7 @@ html body .planner dialog[open] {
   background: var(--paper-solid) !important;
   color: var(--ink);
   box-shadow:
-    0 2px 6px rgb(23 25 40 / 0.06),
-    0 30px 80px rgb(23 25 40 / 0.16) !important;
-}
-html body .planner dialog::backdrop {
-  background: rgb(22 23 30 / 0.32);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+    var(--shadow-3) !important;
 }
 html body .planner dialog[open] > header {
   border-bottom-color: var(--line) !important;

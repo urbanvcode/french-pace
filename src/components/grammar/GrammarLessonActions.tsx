@@ -4,7 +4,7 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { AiIcon, DeleteIcon, LoadingIcon, RefreshIcon } from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
@@ -57,9 +57,9 @@ export default function GrammarLessonActions({ id, title }: { id: string; title:
   }
 
   return formatQuotedNodes(<div className="grammar-card-actions">
-    <button type="button" className="grammar-regenerate-action" disabled={regenerating || deleting} onClick={() => void regenerate()}><span className="grammar-ai-icon">{regenerating ? <LoaderCircle size={15} className="spin" /> : <Sparkles size={15} />}</span><span>{regenerating ? "Régénération…" : "Régénérer"}</span></button>
-    {!confirmDelete ? <button type="button" className="grammar-delete-action" disabled={regenerating || deleting} onClick={() => { setConfirmDelete(true); setError(""); }}><Trash2 size={15} /><span>Supprimer</span></button> : <span className="grammar-delete-confirm"><span>Supprimer « {title} » ?</span><button type="button" disabled={deleting} onClick={() => void removeLesson()}>{deleting ? "Suppression…" : "Confirmer"}</button><button type="button" disabled={deleting} onClick={() => setConfirmDelete(false)}>Annuler</button></span>}
-    {prompt && <div className="grammar-regenerate-panel"><div className="grammar-regenerate-panel-head"><RefreshCw size={15} /><span>Créer une version mise à jour</span></div><ManualExchange prompt={prompt} response={response} setResponse={setResponse} /><button type="button" className="button grammar-regenerate-submit" disabled={regenerating || response.trim().length < 2} onClick={() => void regenerate(response)}><Sparkles size={15} />{regenerating ? "Mise à jour…" : "Valider la nouvelle version"}</button></div>}
+    <button type="button" className="grammar-regenerate-action" disabled={regenerating || deleting} onClick={() => void regenerate()}><span className="grammar-ai-icon">{regenerating ? <LoadingIcon size={15} className="spin" /> : <AiIcon size={15} />}</span><span>{regenerating ? "Régénération…" : "Régénérer"}</span></button>
+    {!confirmDelete ? <button type="button" className="grammar-delete-action" disabled={regenerating || deleting} onClick={() => { setConfirmDelete(true); setError(""); }}><DeleteIcon size={15} /><span>Supprimer</span></button> : <span className="grammar-delete-confirm"><span>Supprimer « {title} » ?</span><button type="button" disabled={deleting} onClick={() => void removeLesson()}>{deleting ? "Suppression…" : "Confirmer"}</button><button type="button" disabled={deleting} onClick={() => setConfirmDelete(false)}>Annuler</button></span>}
+    {prompt && <div className="grammar-regenerate-panel"><div className="grammar-regenerate-panel-head"><RefreshIcon size={15} /><span>Créer une version mise à jour</span></div><ManualExchange prompt={prompt} response={response} setResponse={setResponse} /><button type="button" className="button grammar-regenerate-submit" disabled={regenerating || response.trim().length < 2} onClick={() => void regenerate(response)}><AiIcon size={15} />{regenerating ? "Mise à jour…" : "Valider la nouvelle version"}</button></div>}
     {error && <div className="grammar-card-action-error"><ErrorMessage message={error} /></div>}
   </div>);
 }

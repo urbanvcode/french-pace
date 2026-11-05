@@ -124,7 +124,7 @@
   padding: 6px;
   border-radius: 9px;
   color: var(--activity-color);
-  background: color-mix(in srgb, var(--activity-color) 13%, var(--paper-solid, #fff));
+  background: color-mix(in srgb, var(--activity-color) 13%, var(--paper-solid, var(--surface-card)));
 }
 .title {
   display: flex;
@@ -393,8 +393,8 @@
   color: var(--activity-color);
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--activity-color) 22%, #fff),
-    color-mix(in srgb, var(--activity-color) 7%, #fff)
+    color-mix(in srgb, var(--activity-color) 22%, var(--surface-card)),
+    color-mix(in srgb, var(--activity-color) 7%, var(--surface-card))
   );
 }
 .detail h3 svg {
