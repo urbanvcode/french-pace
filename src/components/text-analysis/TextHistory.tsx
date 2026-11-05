@@ -4,13 +4,10 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  History,
-  LoaderCircle,
   PencilLine,
   Search,
-  Trash2,
-  X,
 } from "lucide-react";
+import { CloseIcon, DeleteIcon, HistoryIcon, LoadingIcon, RefreshIcon } from "@/components/ui/icons";
 import type { TextHistoryItem, TextMode } from "@/lib/text-workspace";
 import s from "./TextAnalysisWorkspace.module.css";
 import ControlButton from "@/components/ui/ControlButton";
@@ -95,7 +92,7 @@ export default function TextHistory({
   return (
     <dialog
       ref={dialog}
-      className={s.historyDialog}
+      className={`material-dialog ${s.historyDialog}`}
       aria-label="Historique des textes"
       onCancel={(event) => {
         event.preventDefault();
@@ -118,7 +115,7 @@ export default function TextHistory({
         <div>
           <span className={s.kicker}>Votre bibliothèque</span>
           <h2>
-            <History size={21} /> Historique des textes
+            <HistoryIcon size={21} /> Historique des textes
           </h2>
           <p>Lectures et écrits, au même endroit.</p>
         </div>
@@ -129,7 +126,7 @@ export default function TextHistory({
           aria-label="Fermer l’historique"
           onClick={onClose}
         >
-          <X size={18} />
+          <CloseIcon size={18} />
         </ControlButton>
       </header>
       <label className={s.historySearch}>
@@ -155,7 +152,7 @@ export default function TextHistory({
               search.current?.focus();
             }}
           >
-            <X size={15} />
+            <CloseIcon size={15} />
           </ControlButton>
         )}
       </label>
@@ -184,17 +181,18 @@ export default function TextHistory({
           <div className={s.historyEmpty} role="alert">
             <p>{error}</p>
             <ControlButton onClick={() => setRetry(retry + 1)}>
+              <RefreshIcon size={15} />
               Réessayer
             </ControlButton>
           </div>
         ) : busy ? (
           <div className={s.historyEmpty} role="status">
-            <LoaderCircle size={22} className="spin" />
+            <LoadingIcon size={22} className="spin" />
             <p>Chargement de vos textes…</p>
           </div>
         ) : !items.length ? (
           <div className={s.historyEmpty}>
-            <History size={28} />
+            <HistoryIcon size={28} />
             <h3>{query ? "Aucun texte trouvé" : "Une page à la fois"}</h3>
             <p>
               {query
@@ -272,7 +270,7 @@ export default function TextHistory({
                     }
                   }}
                 >
-                  <Trash2 size={15} />
+                  <DeleteIcon size={15} />
                 </ControlButton>
               </div>
             );

@@ -2,6 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+6 — 2026-11-06 · Development
+
+- Daily French, Actualités (the edition, the reader, the daily summary and the broadcast) and Analyse de texte now take every colour, shadow and button from the app's shared design system instead of their own copies of the palette.
+- News rubriques and Daily French situations get their colours from a new family of eight shared category tones, with a lighter tone in dark mode, instead of colours typed into each screen.
+- The news broadcast keeps its always-dark studio look, now from seven shared stage colours that stay the same in both themes.
+- The news dialogs (summary, archives, add an article) and Analyse de texte's history dialog now use the app's shared dialog glass and backdrop; the broadcast keeps a darker veil.
+- The « À la une » badge on a news photo follows the theme: a dark pill in dark mode instead of a white one with dark text that read as 1.2 : 1.
+- Fixed the broadcast's play button in dark mode, which lost its white circle.
+- Retry, save, validate and « Aujourd'hui » buttons in the news reader, the news home, Analyse de texte and Daily French now have a leading icon like the other buttons.
+- Daily French and the news reader use the app's shared icons for add, delete, play, close, check and the like; the sparkle that stood for « Parler de ses projets » is now a rocket, because the sparkle means AI.
+- The two listening buttons in the news reader no longer carry the old hand-made tooltip class under the shared tooltip.
+
 ## 1.7.13+4 — 2026-11-06 · Development
 
 - Fixed AI work slowing itself down: a normal long draft running among quick checks was mistaken for a stalled connection, which cut how many AI calls could run at once.

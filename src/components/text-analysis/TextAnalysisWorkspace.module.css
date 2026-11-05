@@ -232,12 +232,12 @@
   min-width: 0;
 }
 .activeSentence > button {
-  background: var(--green);
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
 }
 .activeSentence > button:hover:not(:disabled) {
-  background: var(--green-strong);
-  color: #fff;
+  background: var(--action-hover);
+  color: var(--on-action);
 }
 .highlight {
   padding: 2px 0;
@@ -792,19 +792,19 @@
   background: transparent;
 }
 .combinedHighlight[data-categories~="vocabulary"] {
-  border-bottom-color: #3185ad;
+  border-bottom-color: var(--tone-sky);
 }
 .combinedHighlight[data-categories~="grammar"] {
   text-decoration: underline;
-  text-decoration-color: #8270c3;
+  text-decoration-color: var(--tone-violet);
   text-underline-offset: 5px;
 }
 .combinedHighlight[data-categories~="connectors"] {
-  text-decoration: underline dotted #bc7d32;
+  text-decoration: underline dotted var(--tone-sand);
   text-underline-offset: 8px;
 }
 .combinedHighlight[data-categories~="expressions"] {
-  border-top: 1px dotted #3185ad;
+  border-top: 1px dotted var(--tone-sky);
 }
 .overlapLessons h5 {
   display: flex;
@@ -821,37 +821,8 @@
   line-height: 1.7;
 }
 
-/* Text studio: a single document language for reading and writing. */
-:global(body):has(.workspace),
-.workspace,
-.anchoredPopover {
-  --bg: #f5f5f7;
-  --paper: #ffffff;
-  --ink: #242426;
-  --muted: #73737b;
-  --line: #e6e6eb;
-  --green: #424248;
-  --green-strong: #242426;
-  --soft: #f0f0f3;
-  --soft-strong: #e8e8ed;
-  --shadow-sm: 0 2px 8px #20202c04, 0 12px 36px #20202c04;
-  --shadow-md: 0 20px 65px #20202c12;
-}
-:global(html[data-theme="dark"] body):has(.workspace),
-:global(html[data-theme="dark"]) .workspace,
-:global(html[data-theme="dark"]) .anchoredPopover {
-  --bg: #19191c;
-  --paper: #242427;
-  --ink: #f2f2f4;
-  --muted: #a2a2ac;
-  --line: #ffffff16;
-  --green: #d2d2d9;
-  --green-strong: #f2f2f4;
-  --soft: #2d2d32;
-  --soft-strong: #38383e;
-  --shadow-sm: 0 2px 8px #00000008, 0 12px 36px #00000008;
-  --shadow-md: 0 20px 65px #00000040;
-}
+/* Text studio: a single document language for reading and writing. Colours, shadows and the
+ * old --bg/--paper/--green names all come from src/styles/tokens.css. */
 .workspace {
   max-width: 1440px;
   padding: 10px 4px 48px;
@@ -894,7 +865,7 @@
   border: 1px solid var(--line);
   border-radius: 24px;
   background: color-mix(in srgb, var(--paper) 55%, transparent);
-  box-shadow: inset 0 1px 0 #ffffff10;
+  box-shadow: var(--shadow-control);
 }
 .heroMark > span {
   height: 24px;
@@ -956,7 +927,7 @@
 }
 .language button[aria-pressed="true"] {
   background: var(--paper);
-  box-shadow: 0 1px 3px #0000000a;
+  box-shadow: var(--shadow-control);
   color: var(--ink);
 }
 .composeLayout {
@@ -1324,16 +1295,9 @@
   max-height: min(740px, calc(100dvh - 48px));
   margin: auto;
   padding: 28px;
-  border: 1px solid var(--line);
   border-radius: 24px;
-  background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 32px 100px #00000026;
   overflow: auto;
-}
-.historyDialog::backdrop {
-  background: #17171d45;
-  backdrop-filter: blur(8px);
 }
 .historyHeading {
   display: flex;
@@ -1537,7 +1501,7 @@
   button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--ink) 12%, var(--paper)) !important;
   color: var(--ink) !important;
-  box-shadow: 0 1px 3px #00000020;
+  box-shadow: var(--shadow-control);
 }
 :global(html[data-theme="dark"]) .workspace .filters .filter {
   background: transparent !important;
@@ -1772,8 +1736,8 @@
   white-space: nowrap;
 }
 .modeTabs button[aria-pressed="true"] {
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
   box-shadow: none;
 }
@@ -1815,8 +1779,8 @@
   font-size: 11px;
 }
 .filters .filter.chosen {
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
   box-shadow: none;
 }
@@ -1840,8 +1804,8 @@
   font-size: 11px;
 }
 .detailTabs button.activeTab {
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
   box-shadow: none;
   font-weight: 500;
@@ -1855,8 +1819,8 @@
   border: 1px solid var(--line);
 }
 .historyModes button[aria-pressed="true"] {
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
 }
 .historyFooter .icon {
@@ -1882,8 +1846,8 @@
   .historyModes
   button[aria-pressed="true"],
 :global(html[data-theme="dark"]) .workspace .filters .filter.chosen {
-  background: #414149 !important;
-  color: #fff !important;
+  background: var(--action) !important;
+  color: var(--on-action) !important;
   border-color: transparent !important;
 }
 @media (max-width: 600px) {

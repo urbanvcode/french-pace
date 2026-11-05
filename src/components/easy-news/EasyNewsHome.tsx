@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Archive,
   LayoutGrid,
   List,
@@ -16,22 +15,13 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Copy,
   ExternalLink,
   Headphones,
-  LoaderCircle,
   Newspaper,
-  Pause,
-  Play,
-  Plus,
-  RefreshCw,
   Search,
-  Sparkles,
-  Trash2,
   Video,
-  Volume2,
-  X,
 } from "lucide-react";
+import { AddIcon, AiIcon, CloseIcon, ContinueIcon, CopyIcon, DeleteIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon } from "@/components/ui/icons";
 import { EASY_NEWS_CATEGORIES } from "@/lib/easy-news-shared";
 import { post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -628,11 +618,11 @@ export default function EasyNewsHome({
                 onClick={() => toggleStoryAudio(story)}
               >
                 {playing ? (
-                  <Pause size={15} />
+                  <PauseIcon size={15} />
                 ) : listeningStoryId === story.id ? (
-                  <Play size={15} />
+                  <PlayIcon size={15} />
                 ) : (
-                  <Volume2 size={15} />
+                  <ListenIcon size={15} />
                 )}
               </ControlButton>
               <ControlButton
@@ -650,7 +640,7 @@ export default function EasyNewsHome({
               className={s.readLink}
               aria-label={`Étudier : ${story.title}`}
             >
-              Lire et comprendre <ArrowRight size={14} />
+              Lire et comprendre <ContinueIcon size={14} />
             </Link>
           </footer>
         </div>
@@ -717,7 +707,7 @@ export default function EasyNewsHome({
                   setEditionAction("add");
                 }}
               >
-                <Plus size={17} />
+                <AddIcon size={17} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -736,7 +726,7 @@ export default function EasyNewsHome({
                     await deleteEdition();
                 }}
               >
-                <Trash2 size={17} />
+                <DeleteIcon size={17} />
               </ControlButton>
             </>
           ) : (
@@ -748,7 +738,7 @@ export default function EasyNewsHome({
               disabled={refreshing}
               onClick={() => void refresh()}
             >
-              <RefreshCw
+              <RefreshIcon
                 size={17}
                 className={refreshing ? "spin" : undefined}
               />
@@ -784,7 +774,7 @@ export default function EasyNewsHome({
               tooltip="Effacer la recherche"
               onClick={() => setQuery("")}
             >
-              <X size={14} />
+              <CloseIcon size={14} />
             </ControlButton>
           )}
         </label>
@@ -863,7 +853,7 @@ export default function EasyNewsHome({
               lire ou à écouter, à votre rythme.
             </p>
             <ControlButton variant="primary" onClick={openDigest}>
-              <Sparkles size={15} />{" "}
+              <AiIcon size={15} />{" "}
               {isArchive ? "Résumé de l’édition" : "Résumé du jour"}
             </ControlButton>
             <span className={s.briefingFoot}>Français facile · A2–B1</span>
@@ -894,7 +884,7 @@ export default function EasyNewsHome({
           <div className={s.libraryActions}>
             {!feature && edition.stories.length > 0 && (
               <ControlButton onClick={openDigest}>
-                <Sparkles size={14} /> Résumé de l’édition
+                <AiIcon size={14} /> Résumé de l’édition
               </ControlButton>
             )}
             <ControlGroup aria-label="Affichage des actualités">
@@ -930,7 +920,7 @@ export default function EasyNewsHome({
             {libraryStories.length > limit && (
               <div className={s.loadMore}>
                 <ControlButton onClick={() => setLimit(limit + 9)}>
-                  Voir plus d’articles <Plus size={15} />
+                  Voir plus d’articles <AddIcon size={15} />
                   <span className={s.count}>
                     {libraryStories.length - limit}
                   </span>
@@ -976,7 +966,7 @@ export default function EasyNewsHome({
                 : isArchive
                   ? "Ajouter un article"
                   : "Réessayer"}
-              <ArrowRight size={14} />
+              <ContinueIcon size={14} />
             </ControlButton>
           </div>
         )}
@@ -1005,7 +995,7 @@ export default function EasyNewsHome({
                 data-autofocus
                 onClick={closeArchive}
               >
-                <X size={18} />
+                <CloseIcon size={18} />
               </ControlButton>
             </header>
             <div className={s.archiveBody}>
@@ -1083,6 +1073,7 @@ export default function EasyNewsHome({
                     variant="quiet"
                     onClick={() => navigateToEdition(todayDateKey)}
                   >
+                    <CalendarDays size={14} />
                     Aujourd’hui
                   </ControlButton>
                 </footer>
@@ -1107,7 +1098,7 @@ export default function EasyNewsHome({
                         {item.hasDigest ? "· Résumé disponible" : ""}
                       </small>
                     </span>
-                    <ArrowRight size={14} />
+                    <ContinueIcon size={14} />
                   </ControlButton>
                 ))}
                 {!archiveDates.length && (
@@ -1216,7 +1207,7 @@ export default function EasyNewsHome({
                     onClick={() => void loadDigest(undefined, true)}
                     disabled={digestStatus === "loading" || !providerReady}
                   >
-                    <RefreshCw
+                    <RefreshIcon
                       size={17}
                       className={digestStatus === "loading" ? "spin" : ""}
                     />
@@ -1229,7 +1220,7 @@ export default function EasyNewsHome({
                     onClick={closeDigest}
                     aria-label="Fermer le résumé du jour"
                   >
-                    <X size={19} />
+                    <CloseIcon size={19} />
                   </ControlButton>
                 </ControlGroup>
               </header>
@@ -1254,7 +1245,7 @@ export default function EasyNewsHome({
 
                 {digestStatus === "loading" && (
                   <div className="easy-news-digest-loading" role="status">
-                    <LoaderCircle size={22} className="spin" />
+                    <LoadingIcon size={22} className="spin" />
                     <div>
                       <b>Les nouvelles prennent forme…</b>
                       <p>Nous rassemblons les principaux événements du jour.</p>
@@ -1371,7 +1362,7 @@ export default function EasyNewsHome({
                           }
                         }}
                       >
-                        <Copy size={14} />
+                        <CopyIcon size={14} />
                         {digestCopied ? "Demande copiée" : "Copier la demande"}
                       </ControlButton>
                       <details>
@@ -1412,6 +1403,7 @@ export default function EasyNewsHome({
                           setDigestError("");
                         }}
                       >
+                        <RefreshIcon size={15} />
                         Réessayer
                       </ControlButton>
                     )}
@@ -1420,7 +1412,7 @@ export default function EasyNewsHome({
 
                 {digestStatus === "idle" && !providerReady && (
                   <div className="easy-news-digest-loading" role="status">
-                    <LoaderCircle size={22} className="spin" />
+                    <LoadingIcon size={22} className="spin" />
                     <div>
                       <b>Préparation…</b>
                       <p>Connexion au mode de génération habituel.</p>
@@ -1455,7 +1447,7 @@ export default function EasyNewsHome({
                 tooltip="Fermer l’ajout d’article"
                 onClick={closeAdd}
               >
-                <X size={17} />
+                <CloseIcon size={17} />
               </ControlButton>
             </header>
             <form
@@ -1485,9 +1477,9 @@ export default function EasyNewsHome({
                 disabled={editionActionBusy || !editionUrl.trim()}
               >
                 {editionActionBusy ? (
-                  <LoaderCircle size={15} className="spin" />
+                  <LoadingIcon size={15} className="spin" />
                 ) : (
-                  <Plus size={15} />
+                  <AddIcon size={15} />
                 )}
                 {editionActionBusy ? "Ajout en cours…" : "Ajouter l’article"}
               </ControlButton>

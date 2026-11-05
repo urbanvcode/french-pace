@@ -11,22 +11,23 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
+import { toneColour, type Tone } from "@/lib/tone-appearance";
 import s from "./EasyNews.module.css";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  International: "#7489ab",
-  Politique: "#9382a9",
-  Société: "#7c86a0",
-  Économie: "#a58a67",
-  Environnement: "#9a8b69",
-  "Sciences & technologie": "#728da5",
-  Culture: "#ad8196",
-  Sports: "#ad886e",
-  "Actualité générale": "#8c839f",
+const CATEGORY_TONES: Record<string, Tone> = {
+  International: "sky",
+  Politique: "violet",
+  Société: "slate",
+  Économie: "sand",
+  Environnement: "teal",
+  "Sciences & technologie": "indigo",
+  Culture: "orchid",
+  Sports: "clay",
+  "Actualité générale": "slate",
 };
 export function easyNewsCategoryStyle(category: string): CSSProperties {
   return {
-    "--news-category-ink": CATEGORY_COLORS[category] || "#8c839f",
+    "--news-category-ink": toneColour(CATEGORY_TONES[category] ?? "slate"),
   } as CSSProperties;
 }
 
