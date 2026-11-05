@@ -108,7 +108,7 @@ for (const theme of ["light", "dark"] as const) {
 
     expect(
       alphaOf((await material(page, "material-liquid", 0)).background),
-    ).toBeCloseTo(0.55, 2);
+    ).toBeCloseTo(theme === "dark" ? 0.68 : 0.55, 2);
     expect((await material(page, "material-liquid", 0.5)).shadow).toContain(
       "inset",
     );

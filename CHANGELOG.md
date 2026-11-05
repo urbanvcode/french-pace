@@ -2,10 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.12+21 — 2026-11-05 · Development
+## 1.7.12+22 — 2026-11-05 · Development
 
 - Old listening activities no longer tell you to summarise or take notes in their steps; they now ask you to listen, spot details and check your understanding.
 
+- Changed the competence colours across the app to one approved set, with a lighter tone of each colour in dark mode so labels and icons stay readable. A few screens with hand-copied colours keep the old ones until they move to the new design system.
+- Tooltips on buttons now wait 300 ms when you hover, and appear at once with the keyboard, so passing the pointer over a row no longer flashes labels.
+- Rounded tooltip corners slightly, as part of giving every tooltip one look.
+- Added a « Verre » slider with a live preview in Réglages › Apparence. It saves your choice, though most screens won't show it until they move to the new glass.
+- Kept the « Verre » setting when you change the theme or accent colour, and when you restore a backup.
+- Fixed unreadable white text on solid competence-coloured buttons and marks in dark mode.
+- The generation animation and the voice animation now stop on a still frame when « Réduire les animations » is on in Réglages, not only when the device asks for it.
 ## 1.7.12+20 — 2026-11-05 · Development
 
 - Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.

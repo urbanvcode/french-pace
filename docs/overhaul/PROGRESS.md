@@ -38,6 +38,7 @@
 | 5 | 5.5 Call gateway | Done | Claude Opus; commit titled `5.5:`; old path and engine share one call limit, learner-first order and named telemetry; see the 5.5 section |
 | 9 | 9.1a Design system foundation | Done | Commit titled `9.1a:`; no screen moved onto it; colours, icons and labels are placeholders until the 9.1b samples; see the 9.1a section |
 | 9 | 9.2 Green sweep | Done | Written by Codex; commit titled `9.2:`; user approved the screenshots; older dark-mode problems moved to the next fixes chunk |
+| 9 | 9.1b Components, frost, liquid glass and direction samples | Done | Claude Opus; commit titled `9.1b:`; user approved two review rounds; see the 9.1b section |
 
 Chunks not listed haven't started. Add a row when you start one.
 
@@ -1092,3 +1093,56 @@ Both prompts carry the whole document, because a replacement must quote it. **So
 - **Old listening steps:** `legacyActivitySteps` no longer asks for a summary or notes in listening. Old `immersion` rows read back as listening but used their own steps, including "Racontez en trois phrases", so those changed too. Version `1.7.12+21`, one changelog bullet.
 - **Left as is, outside what was asked:** the same function still asks for writing on old reading ("Résumez le texte…"), vocabulary and grammar plans, and an old plan's `deliverable` and `steps` still reach the repair prompt inside the mission JSON. `missionForPrompt` only replaces the task.
 - **Checks on the follow-up code:** `npm test` twice, each 1,281 tests: 1,278 passed, 0 failed, 3 known TODOs. Typecheck 0 errors, `check:design` 0 violations. The build was not rerun. 4 deliberate breaks each failed the matching test. One first draft of the limit test had a timing fault (a waiter leaves the line up to 100 ms after the job fails), now fixed by waiting for it.
+## Components and direction: Chunk 9.1b (2026-11-05)
+
+In plain words: the shared parts of the new design now exist, the user chose the competence colours and the landing direction from samples, and real screens only start moving onto it in 9.1c. Version `1.7.12+21`.
+
+**The user's decisions.**
+- **Competences:** set A · Atelier, now the real values in `skill-appearance.ts`, `tokens.css` and the icon map.
+- **Green:** soft green stays as the one exception, for right answers only. A test lists every file allowed to read `--state-correct`.
+- **Landing:** A · Aujourd'hui, in Inter: one large panel in the competence's colour. Directions B (progress) and C (editorial) were removed; their screenshots are in `E:\Generation\fp-work\9.1b-shots\round2\`.
+- **Font:** Inter only on new screens, no serif. A test enforces it.
+- **Glass:** bending never sits over reading text, only over page edges, images and colour, and no large bending panels on real screens. A piece that can float over text passes `overReading`. Bending strength 26 px, frost default 0.6, clearest fill 20% light and 30% dark.
+- **No hardcoded visuals** (standing rule): use tokens, materials, shared components, `icons.ts`, `skill-appearance` and motion rules, or add the missing piece to the shared system.
+- **No text-only buttons:** `ControlButton` with `size="comfortable"` requires `icon`; leaving it out fails the typecheck. Filter pills and tabs stay text-first. 13 px labels on rebuilt screens; kept screens are decided in 9.1c.
+- **Lottie:** the user is designing new animations in a separate chat. Stock files stay until those land. Three unused drafts are in `E:\Generation\fp-work\9.1b-shots\lottie-drafts\`.
+
+**What exists now.**
+- **`src/components/ui/`:** `Toggle`, `Chip`, `Tabs`, `Slider`, `Surface`/`Card`, `Badge`, `SkillMark`, `AnswerRow`, `LiquidGlass`, `Dialog`/`Confirmation`, `Popover`/`MenuItem`, `Tooltip`, `Spinner`, `LoadingRow`, `Skeleton`, `GeneratingState`, and `animations.ts`, the one map of Lottie paths and reduced-motion stills.
+- **`src/styles/motion.css`:** one set of enter, exit, emphasis, step and reveal patterns on tokens, with a reduced-motion version.
+- **`tokens.css` additions:** dark competence tones, `--on-skill`, `--on-image`, a type scale, `--r-xl`, motion and shadow tokens.
+- **`/design/`:** `kit`, `motion`, `glass`, `glass/compare`, `frost`, `competences`, `question`, `results`, `landing`.
+- **`check:design`** now holds the new samples to its rules; only `/design/word-card` stays exempt. Old competence hex values stay counted until their copies are gone.
+
+**Live on existing screens now.** The competence colours; the 300 ms tooltip delay and one tooltip look; `--on-skill` on solid competence fills; the Lottie framing is unchanged.
+
+**The frost slider has no visible effect on real screens yet.** It saves, sets `--frost` on `<html>` and drives its Réglages preview and the `/design` samples, but no real screen uses the new materials until 9.1c.
+
+**For 9.1c.**
+- **Must fix: `.lesson-library-card` in dark mode** has `background: #fff` with pale text, contrast 1.1. It's an existing bug, not from this chunk.
+- Remove the 62 hand-copied old competence colours in 9 files (Planifier bars and `.skill-*` in `globals.css`, listening player, speaking home, speaking workshop, audio lab, series creator and others). Until then those screens show old colours.
+- Replace "Oral" and "Écrit" in `PlannerPrimitives` and `SmartTutor`. The Planifier bars pick their colour from that label's text, so change both together.
+- Add spacing and icon-size scales, which the user wants here, so kept screens move at once.
+- Move `useConfirmDialog` onto `Confirmation`.
+- Hide or remove `/design/*` from production builds before the switch.
+- Decide 11 px or 13 px labels on kept screens; about 11 of 202 `ControlButton` uses are plainly text-only and need an icon when they move.
+- Replace the 60 hand-made `app-tooltip-trigger` buttons with the shared tooltip.
+- Move `ContinueIcon` and the other new icons into the owned list in `icons.ts` once screens stop importing them directly.
+- Check `ScheduledActivities.tsx:823`, which re-skins `--green` with a competence colour that's now pale in dark mode. No seeded activity showed it.
+- Legacy dark rules in `globals.css` paint every button, input and heading inside a page, so new components carry `!important` overrides. Remove those as the rules go.
+- When new Lottie files land, change `animations.ts` and remove the stock-only framing it lists.
+
+**Measured.**
+- **Text on glass, worst pixel behind the text:** main text 5.6 or more, secondary 4.6 or more, pill labels 5.2 or more.
+- **Icons on bending glass:** 3.0 at the default frost. At the clearest setting they fall to 1.6 over a block of the opposite tone, without counting their halo; the user accepted this.
+- **Competence colours:** text on card 5.5 light and 5.8 dark, on its tint 4.54 and 4.55; closest two colours under red-green colour blindness 11.8 and 9.1. The old values were 3.5, 3.0 and 1.1.
+- **Frames:** on an RTX 5090 nothing above 29 ms. With software rendering, only the dialog drops frames (17 over 17 ms, worst 50 ms). Frame times come from the page's own loop, so they can miss compositor slowness.
+
+**Traps for later chunks.**
+- The CSS minifier writes `150ms` as `.15s` in custom properties. Read durations with `motionMs` in `src/lib/motion.ts`.
+- `skillColors` now holds `var()` strings. For a canvas or anything needing hex, use `skillTones`. Setting `--skill-x` to `skillColors.x` on an element is a self-reference and empties the colour.
+- New CSS module class names must not contain `-card`, `-item` and similar: blanket dark rules match them.
+
+**Not verified.** Safari and Firefox (not installed; the fallback is forced inside Chrome); restoring a real backup that holds a frost value; phone widths; weak hardware; set A on screens with no seeded data, such as scheduled activities and quiz results.
+
+**Evidence.** `E:\Generation\fp-work\9.1b-shots\` (round 1) and `round2\`, with `metrics.json`. Capture again with `FRENCHPREP_DESIGN_REVIEW_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-review.spec.ts`.

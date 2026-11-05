@@ -2,7 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import type { AnimationItem } from "lottie-web";
+import { animations } from "@/components/ui/animations";
 import styles from "./GlobalAudioControl.module.css";
+
+const motionReduced = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+  document.documentElement.dataset.reducedMotion === "true";
 
 export default function VoiceOrb({ paused = false }: { paused?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
@@ -14,7 +19,8 @@ export default function VoiceOrb({ paused = false }: { paused?: boolean }) {
     let disposed = false;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      if (motion.matches || pausedRef.current) animation.current?.pause();
+      if (motionReduced()) animation.current?.goToAndStop(animations.voice.still, true);
+      else if (pausedRef.current) animation.current?.pause();
       else animation.current?.play();
     };
     motion.addEventListener("change", sync);
@@ -26,7 +32,7 @@ export default function VoiceOrb({ paused = false }: { paused?: boolean }) {
           renderer: "svg",
           loop: true,
           autoplay: false,
-          path: "/animations/voice-orb.json",
+          path: animations.voice.path,
           rendererSettings: { progressiveLoad: true },
         });
         animation.current.addEventListener("DOMLoaded", sync);
@@ -44,8 +50,8 @@ export default function VoiceOrb({ paused = false }: { paused?: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      animation.current?.pause();
+    if (motionReduced()) animation.current?.goToAndStop(animations.voice.still, true);
+    else if (paused) animation.current?.pause();
     else animation.current?.play();
   }, [paused]);
 

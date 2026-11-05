@@ -31,9 +31,11 @@ export const RULES = {
 const COLOUR_SOURCES = new Set(['src/styles/tokens.css', 'src/styles/materials.css', 'src/lib/skill-appearance.ts']);
 const SKILL_SOURCES = new Set(['src/styles/tokens.css', 'src/lib/skill-appearance.ts']);
 const ICON_SOURCES = new Set(['src/components/ui/icons.ts', 'src/components/ui/skill-icons.ts']);
-const BUTTON_IMPLEMENTATIONS = new Set(['src/components/ui/ControlButton.tsx', 'src/components/ui/TooltipButton.tsx']);
-// Dev-only previews, kept but not held to the rules (audit 6.5).
-const isExcluded = file => file.startsWith('src/app/design/');
+// Shared controls may hold a <button>; audit 7.6 names these as the alternatives to a raw one.
+const BUTTON_IMPLEMENTATIONS = new Set(['src/components/ui/ControlButton.tsx', 'src/components/ui/TooltipButton.tsx', 'src/components/ui/AnswerRow.tsx', 'src/components/ui/Chip.tsx', 'src/components/ui/Popover.tsx', 'src/components/ui/Tabs.tsx']);
+// The old word-card previews, kept but not held to the rules (audit 6.5). The 9.1b samples are held
+// to them: "never hardcode a visual" (the user, 2026-11-05) covers samples too.
+const isExcluded = file => file.startsWith('src/app/design/word-card/');
 
 // Every AI mark in audit 3.3. BotMessageSquare stays legal only through TutorNavIcon.
 const AI_MARKS = new Set(['Sparkles', 'Sparkle', 'WandSparkles', 'Wand2', 'Wand', 'Bot', 'BotMessageSquare', 'BrainCircuit', 'Brain', 'Cpu', 'Zap']);
@@ -65,9 +67,16 @@ export function readOwnedIcons(source) {
   return owned;
 }
 
+// Today's values were hand-copied into screens. These stay counted until 9.1c removes the copies.
+const RETIRED_SKILL_HEX = ['#497bd0', '#ab64bb', '#398676', '#bc793c', '#7973ca', '#bd607f'];
+
+export function readSkillTones(source) {
+  const block = source.match(/skillTones\s*=\s*\{([\s\S]*?)\}\s*as const/)?.[1] ?? '';
+  return [...block.matchAll(/(?:light|dark):\s*"(#[\da-f]+)"/gi)].map(m => m[1].toLowerCase());
+}
+
 export function readSkillHex(source) {
-  const block = source.match(/skillColors\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
-  return new Set([...block.matchAll(/(\w+):\s*"(#[\da-f]+)"/gi)].map(m => m[2].toLowerCase()));
+  return new Set([...readSkillTones(source), ...RETIRED_SKILL_HEX]);
 }
 
 /** Returns { rule: [line, ...] } for one file. Pure, so the self-test can feed it fixtures. */
@@ -263,7 +272,8 @@ function selfTest() {
 
   // Readers of the design system's own sources.
   assert.deepEqual([...readOwnedIcons('export { Plus as AddIcon, Trash2 as DeleteIcon } from "lucide-react";')], ['Plus', 'Trash2']); checks++;
-  assert.deepEqual([...readSkillHex('skillColors = { listening: "#497BD0", "daily-french": "#484850" }')], ['#497bd0']); checks++;
+  assert.deepEqual(readSkillTones('skillTones = { listening: { light: "#0E32A8", dark: "#719dff" } } as const; other = "#484850"'), ['#0e32a8', '#719dff']); checks++;
+  assert.ok(readSkillHex('').has('#398676')); checks++;
 
   // Ratchet: down passes, up fails, a new file starts at zero.
   const base = { 'raw-button': { 'a.tsx': 3 } };

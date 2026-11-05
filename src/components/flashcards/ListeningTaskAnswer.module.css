@@ -113,7 +113,7 @@
   width: 40px;
   height: 40px;
   background: var(--skill);
-  color: white;
+  color: var(--on-skill);
 }
 .classification {
   display: grid;

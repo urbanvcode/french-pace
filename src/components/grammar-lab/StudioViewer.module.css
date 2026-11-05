@@ -1381,7 +1381,7 @@
 }
 .next {
   background: var(--grammar);
-  color: #fff;
+  color: var(--on-skill);
   border: 1px solid transparent;
   box-shadow: 0 3px 10px color-mix(in srgb, var(--grammar) 14%, transparent);
 }
@@ -3426,7 +3426,7 @@
 .checkOptions button[data-state="correct"] .checkLetter {
   background: var(--grammar);
   border-color: var(--grammar);
-  color: #fff;
+  color: var(--on-skill);
 }
 .checkOptions button[data-state="wrong"] {
   border-color: color-mix(in srgb, #d9534f 55%, transparent);

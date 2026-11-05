@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { skillColors } from "../../src/lib/skill-appearance";
+import { skills } from "../../src/lib/skill-appearance";
 
 test("vocabulary uses the shared rose palette and card-based icon filters preserve combinations", async ({
   page,
@@ -10,7 +10,7 @@ test("vocabulary uses the shared rose palette and card-based icon filters preser
     await workspace.evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--vocab-accent").trim(),
     ),
-  ).toBe(skillColors.vocabulary);
+  ).toBe(skills.vocabulary.colour);
   await expect(
     page
       .getByRole("navigation", { name: "Espaces de vocabulaire" })

@@ -180,7 +180,7 @@ test("category icons use app tooltips and activities can be filtered by competen
       .locator("svg")
       .first()
       .evaluate((element) => getComputedStyle(element).color),
-  ).toBe("rgb(57, 134, 118)");
+  ).toBe("rgb(21, 113, 145)");
   await skills.getByRole("button", { name: "Écoute", exact: true }).click();
   await expect(palette(page).getByRole("option")).toHaveCount(1);
   await expect(

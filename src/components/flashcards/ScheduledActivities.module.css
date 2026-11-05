@@ -648,7 +648,7 @@
 }
 .primaryIcon {
   background: var(--skill);
-  color: white;
+  color: var(--on-skill);
   border-color: transparent;
   border-radius: 50%;
 }
@@ -900,7 +900,7 @@
 .quizNext,
 .quizSubmit {
   background: var(--skill) !important;
-  color: white !important;
+  color: var(--on-skill) !important;
   border-color: var(--skill) !important;
 }
 .arrowRight { transform: rotate(180deg); }

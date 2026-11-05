@@ -365,7 +365,7 @@ test("audio is fully prepared before play and one recording drives both speakers
   await expect(player.locator("select")).toHaveCount(0);
   await expect(page.locator(".lesson-quiz-progress > span")).toHaveCSS(
     "background-color",
-    "rgb(73, 123, 208)",
+    "rgb(14, 50, 168)",
   );
   await expect(player).toContainText("Au café");
   await expect(player.getByText(listeningExercise.turns[0].text)).toHaveCount(

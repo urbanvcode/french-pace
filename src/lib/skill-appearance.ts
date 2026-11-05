@@ -1,18 +1,28 @@
 /**
- * The one source of competence identity. Data only, so server code can import it; the icons are
- * in src/components/ui/skill-icons.ts. The --skill-* variables in src/styles/tokens.css mirror
- * these colours, and tests/design-tokens.test.ts fails if they drift.
+ * The one source of competence identity: set A · Atelier, chosen by the user on 2026-11-05. Data
+ * only, so server code can import it; the icons are in src/components/ui/skill-icons.ts. The
+ * --skill-* variables in src/styles/tokens.css mirror these tones, and
+ * tests/design-tokens.test.ts fails if they drift.
  *
- * PLACEHOLDER: colours, labels and short labels are today's values, not final. The user chooses
- * the final ones from the 9.1b samples.
+ * Each competence has one hue, with a lighter tone of it for dark mode.
  */
+export const skillTones = {
+  listening: { light: "#0e32a8", dark: "#719dff" },
+  speaking: { light: "#661263", dark: "#c58ebf" },
+  reading: { light: "#157191", dark: "#aaeefc" },
+  writing: { light: "#693607", dark: "#ffc26f" },
+  grammar: { light: "#634ddc", dark: "#c9b5fa" },
+  vocabulary: { light: "#bf1c5a", dark: "#fba5b3" },
+} as const;
+
+/** For CSS values. These follow the theme, so don't parse them as hex; use skillTones for that. */
 export const skillColors = {
-  listening: "#497bd0",
-  speaking: "#ab64bb",
-  reading: "#398676",
-  writing: "#bc793c",
-  grammar: "#7973ca",
-  vocabulary: "#bd607f",
+  listening: "var(--skill-listening)",
+  speaking: "var(--skill-speaking)",
+  reading: "var(--skill-reading)",
+  writing: "var(--skill-writing)",
+  grammar: "var(--skill-grammar)",
+  vocabulary: "var(--skill-vocabulary)",
   "daily-french": "#484850",
 } as const;
 
@@ -23,9 +33,12 @@ export type SkillAppearance = {
   id: SkillId;
   /** Navigation and headings. */
   label: string;
-  /** Tight spaces only. Today's Planifier labels; "Oral" and "Écrit" are under review. */
+  /** Tight spaces only. Never "Oral" or "Écrit", which read as either skill. */
   shortLabel: string;
+  /** The tone for light mode. */
   colour: string;
+  /** The tone for dark mode. */
+  colourDark: string;
 };
 
 const skill = (
@@ -36,14 +49,15 @@ const skill = (
   id,
   label,
   shortLabel,
-  colour: skillColors[id],
+  colour: skillTones[id].light,
+  colourDark: skillTones[id].dark,
 });
 
 export const skills: Record<SkillId, SkillAppearance> = {
   listening: skill("listening", "Compréhension orale", "Écoute"),
-  speaking: skill("speaking", "Expression orale", "Oral"),
+  speaking: skill("speaking", "Expression orale", "Parole"),
   reading: skill("reading", "Compréhension écrite", "Lecture"),
-  writing: skill("writing", "Expression écrite", "Écrit"),
+  writing: skill("writing", "Expression écrite", "Écriture"),
   grammar: skill("grammar", "Grammaire", "Grammaire"),
   vocabulary: skill("vocabulary", "Vocabulaire", "Vocabulaire"),
 };
