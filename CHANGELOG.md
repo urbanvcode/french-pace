@@ -5,6 +5,12 @@ Published changes, grouped around what they make possible. Expand the developmen
 ## 1.7.12+17 — 2026-11-05 · Development
 
 - Added `npm run report:usage`, a command-line report of AI use and errors per feature: requests, failures by type, retries, stopped requests, waits and time, with a weekly trend and the features that are both heavily used and often failing. It imports the study app's saved requests as the "before" (read only, with unnamed requests identified from their prompts) and reads this version's call log for the "now". It holds no prompt or reply text and shows nothing on a learner screen.
+- Every planned activity now carries a format contract: listening, reading, grammar and vocabulary only take clicked answers, the writing workshop takes a written message and the speaking workshop takes no recording and no AI scoring.
+- Listening, reading, grammar and vocabulary steps no longer show the day's written task (such as « Écrivez à l’agence… »); they show a click version of the mission instead, so a mission can't ask a click-only activity for a note or a summary.
+- Written deliverables, steps and guidance that the AI wrote for a click-only activity (note de synthèse, résumé, tableau, récit, « Rédigez cinq phrases »…) are replaced when the plan is prepared by a clear quiz-based result and steps.
+- The plan check refuses a planned click-only activity that asks for writing; plans saved before this change are left as they were.
+- The listening quality check is told the answers are clicked, so the missing written work is no longer judged as a mission defect.
+- Replaced « notez » in the review and simulation-debrief steps with wording that matches clicked answers.
 
 ## 1.7.12+15 — 2026-11-05 · Development
 

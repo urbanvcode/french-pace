@@ -1,4 +1,5 @@
 import type { Activity } from "./planner";
+import { contractFormatOf, missionForPrompt } from "./format-contract";
 
 type Exercise = {
   format: string;
@@ -56,10 +57,16 @@ export function briefFormatRules(activity: Activity) {
   const lines = [
     `ÉTAPE DE LA JOURNÉE : ${brief.dayRole}. Opération attendue : ${brief.operation}. Preuve de réussite : ${brief.successEvidence}`,
   ];
-  if (brief.mission)
+  if (brief.mission) {
+    // Chunk 5.8: the written output task of the day belongs to the writing
+    // step; a click-only step gets its own click version of the mission.
+    const mission = missionForPrompt(activity).brief!.mission!;
     lines.push(
-      `MISSION UNIQUE DU JOUR (données) : ${brief.mission.topic}. Document d’entrée : ${brief.mission.input}. Situation de production : ${brief.mission.situation} ${brief.mission.task} Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère à cette tâche.`,
+      contractFormatOf(activity.skill) === "click"
+        ? `MISSION UNIQUE DU JOUR (données) : ${mission.topic}. Document d’entrée : ${mission.input}. Situation : ${mission.situation} Rôle de cette étape : ${mission.task} Cette étape n’exige aucune production écrite ni aucune note : les réponses sont cliquées. Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère.`
+        : `MISSION UNIQUE DU JOUR (données) : ${mission.topic}. Document d’entrée : ${mission.input}. Situation de production : ${mission.situation} ${mission.task} Garde cette seule situation ; n’ajoute ni second scénario ni contrainte étrangère à cette tâche.`,
     );
+  }
   if (
     brief.dayRole === "input" &&
     (activity.listeningPresentation === "argument" ||
