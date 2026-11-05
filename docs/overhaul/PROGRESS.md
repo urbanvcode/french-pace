@@ -988,3 +988,61 @@ Branch `claude/overhaul-browser-tests`, from `c2aa7114`. Tests only; no app code
 **Tests.** `tests/mission-contract.test.ts` (7 tests) with `tests/fixtures/mission-contract.json` (16 saved AI-written click assignments and 6 that already fit, taken from the database copy; plan text only, no personal data): the planner's 95-day plan has no click activity with a written deliverable or step and no leaked written task; a saved batch with written deliverables applied through `applyBatch` leaves none and records the repairs; the audit refuses a broken planned activity and ignores older plans; the detector accepts click wording (« Choisir le résumé fidèle »); prompts give click slots no written task.
 
 **Live measure for the manager.** Prepare a plan of at least 34 listening days with the real provider (the audit's sample was 34 listening quality checks), then count rejections whose issue starts with `Contrôle qualité de l’écoute (missionFit` in the generation telemetry/attempt errors, as in AUDIT section 4. Target: from 25 of 34 to under 5 of 34. Also count `formatContract.repaired` on the planned activities: it shows how often the AI still wrote written work for a click slot.
+## Typing suggestion accuracy: Chunk W.1 (2026-11-05)
+
+Plain-language summary: the typing popup now follows the sentence's grammar instead of matching letters. Nothing uses AI; it is local rules and the local dictionary, as before. The popup's look and animation are untouched (that is W.2).
+
+**The user's example.** After « Salut Morris, Tu m'as demande » the popup showed « demandé », « demandée » and « demander au pharmacien » (the last one from the learner's saved phrase). Now it shows only « demandé ». Causes: (1) a saved or built-in phrase that starts at the typed word only lost 20 points when its first word did not fit, and kept a high base score; (2) the participle check after avoir ignored gender and number, so « demandée » was as good as « demandé ». « demandée » does not belong there: after avoir the participle agrees only with a direct object that comes before it, and « demander » takes « à quelqu'un », so « m' » never makes it agree. After être, with « je » or « tu », both genders are offered (the writer's gender is unknown), masculine first.
+
+**Measured first.** `tests/fixtures/writing-suggestion-accuracy.ts` holds 236 invented learner beginnings (TEF/TCF topics: emails, opinions, narratives, formal letters, with typos and missing accents). 200 were used while tuning (the first 163, then 37 written afterwards to find rules that only fitted the first set) and 36 were held back and never inspected; only their totals were read. Expected answers come from French grammar: `ok` (best answers), `also`, `bad` (clearly wrong), `strict`, `none` (nothing should be offered), plus saved vocabulary per case. `tests/fixtures/writing-suggestion-scoring.ts` scores them through the real pipeline; `scripts/dev/score-suggestions.mts [--fails|--held]` prints the table. Four error kinds, all weighted equally: 1 irrelevant expression, 2 wrong grammar form, 3 misread typing, 4 missed word.
+
+**Before and after** (same fixtures; before = the code at `d43168f6` with only the route's logic moved into a function; "first" = the right answer in first place, "top 5", "wrong" = cases that showed at least one clearly wrong suggestion, "nothing" = cases with no right answer shown):
+
+| Tuning (200) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 105 → 181 | 124 → 196 | 62 → 6 | 65 → 4 |
+| 1 irrelevant (37) | 16 → 33 | 20 → 37 | 23 → 3 | 10 → 0 |
+| 2 grammar (53) | 25 → 51 | 29 → 53 | 22 → 0 | 24 → 0 |
+| 3 typing (54) | 36 → 51 | 38 → 53 | 16 → 2 | 12 → 1 |
+| 4 missed (56) | 28 → 46 | 37 → 53 | 1 → 1 | 19 → 3 |
+
+| Held back (36) | first | top 5 | wrong | nothing |
+|---|---|---|---|---|
+| all | 17 → 23 | 20 → 27 | 8 → 2 | 14 → 9 |
+| 1 irrelevant (9) | 6 → 7 | 7 → 9 | 4 → 1 | 1 → 0 |
+| 2 grammar (9) | 6 → 7 | 6 → 7 | 3 → 1 | 3 → 2 |
+| 3 typing (9) | 4 → 6 | 4 → 6 | 1 → 0 | 4 → 3 |
+| 4 missed (9) | 1 → 3 | 3 → 5 | 0 → 0 | 6 → 4 |
+
+The held-back gain is real but much smaller than the tuning gain (64 % first place against 90 %): the rules generalise only in part, and I read it as the honest figure. The held-back score was 23 of 36 after the first big pass, after the second round and at the end; I did not look at which sentences failed. One caveat: I wrote the common-word list (below) after writing the held-back sentences, from general vocabulary, not from them; it does contain words such as « retard » or « responsable » that appear there, so it may flatter that set slightly.
+
+**Causes found and fixed** (all in local rules):
+1. **Phrases matched letters only.** A phrase starting at the typed word now needs a real stub (3 letters or a whole earlier word), an opening word that fits the grammar (score at least 20 in a constrained context), and, if the typed word is a finished function word, a clause start. `src/lib/writing/suggestions.ts`.
+2. **Agreement was never checked after an auxiliary.** New `src/lib/writing/suggestion-grammar.ts`: subject (pronoun, determiner + noun, a few first names, coordination, relative « que »), auxiliary or copula, object pronoun before an avoir participle, indirect-object verbs, noun-then-adjective agreement, quantifiers (« beaucoup de »), pronouns after a preposition as objects.
+3. **Context read from 6 words and a few surface patterns.** The pipeline now reads the whole sentence (up to 14 words); infinitive governors are found by lemma (any form of vouloir, pouvoir, aimer, aller, venir…), « de » and « à » by verb lemma. The old regex missed « voudrais ». Subjunctive triggers and time words (hier, demain, si + imparfait) were extended.
+4. **Wrong person or number was only ranked low.** Verb forms for another person or number, and nouns of the wrong gender or number, are now dropped when the sentence fixes them.
+5. **Rare dictionary forms.** LEFFF has no frequency data and lists forms such as « mangeotté ». `src/lib/writing/suggestion-lexicon.ts` adds about 1,500 common headwords; when a common word fits, rare ones are dropped. Passé simple and bare imperatives lose points after a subject.
+6. **Candidate pool and typo recovery.** The pool was the first 800 words by a short list, so « gentillesse » and « malheureusement » were never reached. Now the whole dictionary is scanned for words one slip away when no common word starts with the typed letters. Numbers, determiners, pronouns and conjunctions were missing from the pool entirely (« trois », « plusieurs »); « oe » finds « œ ».
+7. **Lost accents.** « calme » and « calmé » were merged as one suggestion; the key is now accent-sensitive.
+8. **Finished words.** A finished, fitting word is left alone (« j'ai pris », « il », « de »).
+9. **Grouping hid forms of one word.** The family key was the first lemma, so only one form of a verb was shown and a noun could hide an adjective; it now follows the reading that fits and keeps agreeing forms apart.
+10. A collocation for « être d'accord » (« d'acc… » → « accord ») and a small bonus for a multi-word phrase that began earlier in the sentence were added.
+
+**Timing** (the suggestion pipeline behind the route, 227 sentences × 3 rounds = 681 warm calls, no saved vocabulary, this machine): before median 2.7 ms, p90 7.2, p95 8.7, p99 21.9; after median 2.2, p90 5.0, p95 6.3, p99 14.2. The first call after server start loads the dictionary index: about 0.9 s before and after. The route adds the saved-vocabulary read (cached 5 s) and JSON, which I did not measure through HTTP. A first version with a 2,500-word pool made the slowest 5 % twice as slow; the pool is now capped at 900 or 1,800, with rare forms limited.
+
+**Test-expectation changes (none weakened).** `tests/writing-suggestions.test.ts` and `tests/writing-continuations.test.ts` are unchanged and pass. No existing assertion was edited. The first full run failed four tests in `writing-continuations.test.ts` (« Nous pouvons transmett… »): those callers give no dictionary analysis of the earlier words, and my lemma-based modal detection needed one. A surface-form list of the same verbs now backs it up. `tests/writing-suggestion-accuracy.test.ts` is new: it checks the set's size and coverage, the user's example, agreement rules, finished words, object pronouns, typos, floors for every kind on both sets (first place at least 85 % overall and 75 % per kind on the tuning set; 55 % on the held-back set), and speed. The floors sit a little under the measured scores.
+
+**Still wrong or missing** (from the tuning set; the held-back failures were not inspected):
+- A noun that is also a verb form (« salutations distingué » shows « distinguent » first, « distinguées » second).
+- Real ambiguity between words that fit: « fati… » shows « fatigue » beside « fatigué »; « avan… » shows « avants » before « avantages »; « devnir » gives « devoir » before « devenir ».
+- A noun reading of a participle (« votre dem… » still lists « demandé » second, as LEFFF lists « demandé » as a noun).
+- Rare but correct words left out because the common list has none of them (« ingénierie », « réactivité »).
+- A typo in an earlier word is never corrected: only the word being typed is completed.
+- No choice by meaning: « Malheureus… » lists « malheureuse » before « malheureusement ».
+- Real learner sentences are longer and messier than these beginnings; the sets are invented.
+
+**The browser test at `tests/browser/writing-suggestions.spec.ts:14`** (left unchanged). I could not run it (no preview server). The pipeline returns both options it waits for, before and after this chunk: « son organisation pourrait être améliorée » after « Le festival était intéressant, mais », and « pourrions » after « si nous avions le temps, nous pour ». The popup's option names are `aria-label={item.text}`, so exact-name matching works, and the « Constructions » header is always drawn for the first item. The likely cause is timing: this is the first test to call the route, which loads the dictionary (about 0.9 s here) and, in a cold e2e build, compiles the route; its first `toBeVisible()` uses the 5 s default, while the next test gives the same first call 15 s. Unverified.
+
+**Files.** New: `suggestion-grammar.ts`, `suggestion-lexicon.ts`, `typo-match.ts`, `src/lib/server/writing-suggestion-pipeline.ts` (the route's logic, so tests and scripts can run it without HTTP), the fixtures and test above, `scripts/dev/` (score, timing and probe scripts). Changed: the route (now thin), `suggestions.ts`, `suggestion-context.ts`, `suggestion-selection.ts`, `suggestion-phrases.ts`, `french-morphology.ts`. Version 1.7.12+15.
+
+**Results on the final code (W.1).** `npm test` three separate times: each 1,207 tests, 1,204 passed, 0 failed, 3 known TODOs (`tests/generation-runner.test.ts:160` did not fail in these runs). `npm run typecheck`: 0 errors. `npm run check:design`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: `npm run build` stopped at `prisma generate` (EPERM renaming the query-engine DLL, which another running session holds open in the shared `node_modules`), so I ran `next build` directly, with the already generated client: compiled and generated all pages, exit 0. Not verified: the browser suite (no preview server; `tests/browser/writing-suggestions.spec.ts` was not run), the popup on screen, the route through HTTP, and real learner typing.

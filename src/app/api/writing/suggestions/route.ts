@@ -1,27 +1,8 @@
-import { activityWordBoost } from "@/lib/writing/activity-context";
-import {
-  defaultSuggestionTypes,
-  suggestionType,
-} from "@/lib/writing/suggestion-types";
-import {
-  paragraphContinuations,
-  paragraphRelevance,
-} from "@/lib/writing/paragraph-suggestions";
-import { selectWritingSuggestions } from "@/lib/writing/suggestion-selection";
-import { personalWritingContinuations } from "@/lib/server/writing-continuations";
+import { defaultSuggestionTypes } from "@/lib/writing/suggestion-types";
+import { computeWritingSuggestions } from "@/lib/server/writing-suggestion-pipeline";
 import { z } from "zod";
 import { personalWritingVocabulary } from "@/lib/server/writing-vocabulary";
 import { failure, jsonBody } from "@/lib/http";
-import {
-  analyzeFrenchForm,
-  frenchWritingCandidates,
-} from "@/lib/french-morphology";
-import {
-  suggestionKey,
-  nearWritingPrefix,
-  currentWritingPrefix,
-  rankWritingSuggestions,
-} from "@/lib/writing/suggestions";
 export async function POST(request: Request) {
   try {
     const { before, after, learned, refreshVocabulary, activity, types } = z
@@ -54,77 +35,9 @@ export async function POST(request: Request) {
         { suggestions: [] },
         { headers: { "Cache-Control": "no-store" } },
       );
-    const prefix = currentWritingPrefix(before);
-    const tokens =
-      (
-        before
-          .slice(0, before.length - prefix.length)
-          .split(/[.!?;\n]/)
-          .pop() || ""
-      )
-        .match(/[\p{L}\p{M}-]+/gu)
-        ?.slice(-6) || [];
-    const [exactWords, saved, contextWords] = await Promise.all([
-      frenchWritingCandidates(prefix),
-      personalWritingVocabulary(refreshVocabulary),
-      Promise.all(
-        tokens.map(async (text) => ({
-          text,
-          analyses: (await analyzeFrenchForm(text)).map((analysis) => ({
-            part: analysis.partOfSpeech,
-            features: analysis.features,
-            lemma: analysis.lemma,
-          })),
-        })),
-      ),
-    ]);
-    const words =
-      exactWords.length || prefix.length < 4
-        ? exactWords
-        : (await frenchWritingCandidates(prefix.slice(0, 2)))
-            .filter((word) => nearWritingPrefix(prefix, word.form))
-            .map((word) => ({ ...word, approximate: true }));
-    const ranked = rankWritingSuggestions(
-      before,
-      after,
-      words,
-      saved,
-      learned,
-      contextWords,
-      120,
-      activity,
-    );
-    const continuations = await personalWritingContinuations(
-      before,
-      after,
-      saved,
-      words,
-      contextWords,
-      activity,
-    );
-    for (const item of continuations)
-      item.score += Math.max(
-        -15,
-        Math.min(
-          15,
-          Object.hasOwn(learned, suggestionKey(item.text))
-            ? learned[suggestionKey(item.text)]
-            : 0,
-        ),
-      );
-    const candidates = [
-      ...ranked,
-      ...continuations,
-      ...paragraphContinuations(before, after),
-    ];
-    for (const item of candidates)
-      item.score +=
-        activityWordBoost(item.text, activity) +
-        paragraphRelevance(before, item);
-    const suggestions = selectWritingSuggestions(
-      candidates.filter(
-        (item) => types[suggestionType(item)] && item.score >= 35,
-      ),
+    const suggestions = await computeWritingSuggestions(
+      { before, after, learned, activity, types },
+      await personalWritingVocabulary(refreshVocabulary),
     );
     return Response.json(
       {
