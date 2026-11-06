@@ -197,6 +197,48 @@ test("an exam marked completed without its result refuses", async () => {
   assertNoContent(body);
 });
 
+test("an unfinished attempt that already holds a correction or a result still refuses", async () => {
+  const row = await attemptRow({
+    format: "reading",
+    status: "in_progress",
+    exercise: readingExercise([choice("q1")]),
+    responses: { q1: "Deuxième réponse" },
+    feedback: feedbackFor([{ questionId: "q1", verdict: "correct", correction: "x", explanation: "y", alternatives: [] }]),
+  });
+  const activity = await call("activity", row.id);
+  assert.equal(activity.status, 409);
+  assertNoContent(activity.body);
+  const reading = await db.practiceSession.create({
+    data: {
+      kind: "reading_exam_attempt",
+      status: "in_progress",
+      questionsJson: "{}",
+      metaJson: JSON.stringify({ result: { score: 1, total: 1 } }),
+    },
+  });
+  const exam = await call("reading_exam", reading.id);
+  assert.equal(exam.status, 409);
+  assertNoContent(exam.body);
+});
+
+test("a quiz row merely mentioned in an exam's data doesn't open as that exam", async () => {
+  const reference = `lesson-${randomUUID()}`;
+  const quiz = await db.quizAttempt.create({ data: { lessonId: reference, answersJson: "{}", score: 0, total: 2 } });
+  await db.practiceSession.create({
+    data: { kind: "reading_exam_set", reference, status: "completed", questionsJson: JSON.stringify([readingUnit]), metaJson: "{}" },
+  });
+  await db.practiceSession.create({
+    data: {
+      kind: "reading_exam_attempt",
+      reference,
+      status: "completed",
+      questionsJson: "{}",
+      metaJson: JSON.stringify({ quizAttemptId: "another", note: quiz.id, result: { score: 0, total: 2 } }),
+    },
+  });
+  assert.equal((await call("quiz", quiz.id)).body.code, "no_questions");
+});
+
 test("unknown attempts, other kinds of session and bad requests don't open", async () => {
   assert.equal((await call("activity", "nothing")).status, 404);
   const queue = await db.practiceSession.create({
@@ -587,7 +629,7 @@ test("gap text: each gap's options, your pick and the right one; a gap left out 
     question: "Complétez.",
     options: [],
     correctIndex: 0,
-    explanation: "x",
+    explanation: "g1 — calculais : le texte le demande. g2 — serais. Le mot g12 reste.",
     explanationEnglish: "x",
     responseType: "conversation",
     practiceFormat: "conversation_gaps",
@@ -606,7 +648,7 @@ test("gap text: each gap's options, your pick and the right one; a gap left out 
     format: "interactive",
     exercise: interactiveExercise([q]),
     responses: { g: JSON.stringify([{ id: "g1", answer: "calcules" }]) },
-    feedback: feedbackFor([{ questionId: "g", verdict: "incorrect", correction: "x", explanation: "y", alternatives: [] }]),
+    feedback: feedbackFor([{ questionId: "g", verdict: "incorrect", correction: "x", explanation: "Pour g1, relisez. Pour g2, rien.", alternatives: [] }]),
   });
   const first = question(await opened("activity", row.id), "g");
   const body = bodyOf(first, "gaps");
@@ -617,6 +659,9 @@ test("gap text: each gap's options, your pick and the right one; a gap left out 
   assert.equal(body.gaps[1].correct, "serais");
   assert.equal(body.passage[0].speaker, "Inès");
   assert.deepEqual(body.passage[0].parts[1], { gapId: "g1" });
+  // The learner knows gaps by number, not by their internal names.
+  assert.equal(first.explanation, "la lacune 1 — calculais : le texte le demande. la lacune 2 — serais. Le mot g12 reste.");
+  assert.equal(first.comment, "Pour la lacune 1, relisez. Pour la lacune 2, rien.");
 });
 
 // Older shapes

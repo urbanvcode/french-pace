@@ -139,7 +139,7 @@ function gapsBody(item: QuizItemOf<"gapText">, raw: RawAnswer) {
     const yours = clean(answers.find((answer) => answer.id === gap.id)?.answer);
     return {
       id: gap.id,
-      label: `Trou ${index + 1}`,
+      label: `Lacune ${index + 1}`,
       yours,
       correct: gap.options[gap.correctIndex] ?? null,
       options: gap.options.map((option, optionIndex) => ({
@@ -183,13 +183,13 @@ function blanksBody(item: QuizItemOf<"legacyTyped">, raw: RawAnswer) {
     const accepted = [blank.expectedAnswer, ...(blank.acceptedAnswers || [])].filter((value): value is string => !!value);
     return {
       id: blank.id,
-      label: `Trou ${index + 1}`,
+      label: `Lacune ${index + 1}`,
       yours,
       correct: clean(blank.expectedAnswer),
       right: yours && accepted.length ? accepted.some((value) => same(value, yours)) : null,
     };
   });
-  const body: AnalysisBody = { kind: "pairs", labelTitle: "Trou", rows };
+  const body: AnalysisBody = { kind: "pairs", labelTitle: "Lacunes", rows };
   return { body, recorded: rows.some((row) => row.yours) };
 }
 
@@ -321,6 +321,22 @@ export function locateEvidence(item: QuizItem, documents: AnalysisDocument[]): A
   });
 }
 
+/** Saved wording may name a gap by its internal id; the learner knows it by its number. */
+function namedGaps(item: QuizItem) {
+  const ids =
+    item.kind === "gapText"
+      ? item.gaps.map((gap) => gap.id)
+      : item.kind === "legacyTyped" && Array.isArray(item.source.fields.blanks)
+        ? (item.source.fields.blanks as { id: string }[]).map((blank) => blank.id)
+        : [];
+  return (text: string | null) =>
+    ids.reduce(
+      (current, id, index) =>
+        current?.replace(new RegExp(`(?<![\\p{L}\\p{N}])${id}(?![\\p{L}\\p{N}])`, "gu"), `la lacune ${index + 1}`) ?? null,
+      text,
+    );
+}
+
 /**
  * One question's analysis. `graded` is the verdict from the app's own grader, null for what only the
  * correction judged (old typed answers). The verdict shown follows the grader; the correction's
@@ -340,6 +356,7 @@ export function analyseItem(input: {
   const verdict: AnalysisVerdict = recorded && !raw.revealed ? judged : "not_recorded";
   const sourceText = clean(item.prompt.sourceText);
   const errorSpan = clean(item.prompt.errorSpan);
+  const words = namedGaps(item);
   return {
     id: item.id,
     number,
@@ -350,8 +367,8 @@ export function analyseItem(input: {
     section: clean(item.prompt.section),
     verdict,
     body,
-    explanation: clean(item.rationale.whyCorrect),
-    comment: !stored?.verdict || stored.verdict === verdict ? clean(stored?.explanation) : null,
+    explanation: words(clean(item.rationale.whyCorrect)),
+    comment: words(!stored?.verdict || stored.verdict === verdict ? clean(stored?.explanation) : null),
     evidence: locateEvidence(item, documents),
     documentIds: documents.map((document) => document.id),
   };
