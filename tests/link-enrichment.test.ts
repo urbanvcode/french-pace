@@ -178,6 +178,10 @@ test("a translation that copies the French, is empty or is far too short or long
   assert.equal(translationFault(source, "Ok.")!.code, "translation_length");
   assert.equal(translationFault(source, "x".repeat(400))!.code, "translation_length");
   assert.equal(translationFault(source, "The mayor announces a public review to decide whether the experiment will be extended."), null);
+  // A date line has the same figures in both languages; that is not a copy (a real gate lesson was lost to this).
+  const dated = "Publié le : 05/11/2026 - 20:09Modifié le : 05/11/2026 - 21:44";
+  assert.equal(translationFault(dated, "Published: 05/11/2026 - 20:09 Modified: 05/11/2026 - 21:44"), null);
+  assert.equal(translationFault(dated, dated)!.code, "translation_copied");
   // A name or a short phrase may stay as it is.
   assert.equal(translationFault("Paris.", "Paris."), null);
 });

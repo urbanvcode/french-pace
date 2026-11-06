@@ -44,6 +44,10 @@ const TUNE = ["f00", "f07", "f14", "f21", "f28", "a42", "a46", "a63"];
 const SENTENCE_ROWS = ["f05", "f10", "f19", "f25", "f33", "a45", "a53", "a55"];
 const rest = all.filter((source) => !TUNE.includes(source.id) && !SENTENCE_ROWS.includes(source.id));
 const GATE = rest.filter((_, index) => index % 2 === 0).map((source) => source.id);
+// `gate2`: after the first gate showed a fault (a date line counted as copied French) and the code was
+// fixed, the pages the first gate left unused, on the fixed code. Every fifth becomes a sentence-row lesson.
+const SPARE = rest.filter((_, index) => index % 2 === 1).map((source) => source.id);
+const SPARE_SENTENCES = SPARE.filter((_, index) => index % 5 === 0);
 
 type Lesson = { id: string; source: Source; rows: string[]; rowStyle: "paragraphs" | "sentences" };
 const sentencesOf = (text: string) =>
@@ -54,10 +58,12 @@ const sentencesOf = (text: string) =>
     .filter((sentence) => sentence.length > 1);
 const paragraphsOf = (text: string) => text.split(/\n\s*\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
 const lessons: Lesson[] = [];
-const wanted = set === "tune" ? TUNE : set === "gate" ? GATE : [];
+const wanted = set === "tune" ? TUNE : set === "gate" ? GATE : set === "gate2" ? SPARE.filter((id) => !SPARE_SENTENCES.includes(id)) : [];
 for (const source of all.filter((item) => wanted.includes(item.id))) lessons.push({ id: source.id, source, rows: paragraphsOf(source.text), rowStyle: "paragraphs" });
 if (set === "gate")
   for (const source of all.filter((item) => SENTENCE_ROWS.includes(item.id))) lessons.push({ id: `${source.id}s`, source, rows: sentencesOf(source.text), rowStyle: "sentences" });
+if (set === "gate2")
+  for (const source of all.filter((item) => SPARE_SENTENCES.includes(item.id))) lessons.push({ id: `${source.id}s`, source, rows: sentencesOf(source.text), rowStyle: "sentences" });
 // Tuning also looks at one sentence-row lesson, taken from a tuning page.
 if (set === "tune") {
   const source = all.find((item) => item.id === "f00")!;

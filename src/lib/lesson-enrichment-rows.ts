@@ -85,7 +85,8 @@ export function batchesOf<T>(items: readonly T[], size: (item: T) => number, max
 
 export type TranslationDefect = { code: string; message: string };
 
-const tokens = (value: string) => foldFrench(value).match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Words only: dates and figures read the same in both languages, so they say nothing about a copy. */
+const tokens = (value: string) => foldFrench(value).match(/\p{L}+/gu) ?? [];
 
 /**
  * What is wrong with one translation of one sentence, or null. These are the faults a model makes
