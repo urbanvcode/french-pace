@@ -92,6 +92,10 @@
   font-size: 11px;
   color: var(--muted);
 }
+.summary > svg.alertIcon,
+.failedText {
+  color: var(--state-incorrect-ink);
+}
 .sparkles {
   position: relative;
   display: inline-grid;
