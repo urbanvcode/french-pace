@@ -2667,7 +2667,7 @@ Wording rules: no provider name and no status code on learner screens; the setti
 | Reading exam finished | 1 | 1 | |
 | Listening or writing exams finished | 4 | 1 | 3 writing exams hold no choices |
 | Old quiz rows | 3 | 1, as its exam | 2 old rows with no questions anywhere (`no_questions`) |
-| Not finished or failed, all kinds | 56 | 0 | Refused as intended, 11 of them as writing |
+| Not finished or failed, all kinds | 52 | 0 | Refused as intended, 11 of them as writing |
 
 | Questions in opened attempts | Total | Choice recorded | Evidence quotes found / stored |
 |---|---|---|---|
@@ -2681,7 +2681,7 @@ Wording rules: no provider name and no status code on learner screens; the setti
 | Reading exam | 39 | 39 | 39 / 39 |
 | Listening exam | 39 | 1 (the learner answered one) | 38 / 39 |
 
-The old quiz row that opens is the same 39 questions as the reading exam, so it isn't counted again. On all 402 activity answers, the app's own grader and the saved verdict agree. 81 of 82 reading activity questions and all exercise questions store no evidence, and the page says so. Per-option reasons exist only in exams: no activity question stores `feedbackRules`.
+The old quiz row that opens is the same 39 questions as the reading exam, so it isn't counted again. On the 401 activity answers with a recorded choice, the verdict shown and the saved verdict agree. All 82 finished reading activity questions and all exercise questions store no evidence, and the page says so. Per-option reasons exist only in exams: no activity question stores `feedbackRules`.
 
 **Decisions.**
 - **Verdict:** the app's grader where it has one, else the correction's saved verdict.
@@ -2695,18 +2695,18 @@ The old quiz row that opens is the same 39 questions as the reading exam, so it 
 
 **What exists.** `GET /api/answer-analysis?source=&id=`, with `src/lib/server/answer-analysis.ts` (the five stored shapes and the correction gate), `src/lib/quiz/answer-analysis.ts` (the views' data, no database), `src/lib/text-ranges.ts` (highlight ranges moved out of `ActivityWritingEvaluation.tsx`, plus quote finding). The page is `/analyser?source=&id=` on `src/components/answer-analysis/`. Added: 3 icons in `icons.ts`, and the new stylesheet on the soft-green readers list in `tests/design-tokens.test.ts`, as it shows right answers.
 
-**Tests.** `tests/answer-analysis.test.ts` (34) and `tests/browser/answer-analysis.spec.ts` (18 plus a capture run). Deliberate breaks: 46 one-line breaks (30 unit, 15 browser, 1 re-proved): first pass 42 of 45 caught. The 3 missed (status ignored when a correction is present, on activities and reading exams; a quiz row only mentioned in an exam's data) showed real test gaps; tests were added and all 3 are now caught.
+**Tests.** `tests/answer-analysis.test.ts` (34) and `tests/browser/answer-analysis.spec.ts` (18 plus a capture run). Deliberate breaks: 45 one-line breaks (30 unit, 15 browser): first pass 42 of 45 caught. The 3 missed (status ignored when a correction is present, on activities and reading exams; a quiz row only mentioned in an exam's data) showed real test gaps; tests were added and those 3 are now caught; the other 42 weren't rerun after that.
 
 **Results.** `npm test` twice: 1,886 tests, 1,885 passed, 0 failed, 1 TODO. Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser spec 19 of 19 with retries off.
 
 **Evidence.** `E:\Generation\fp-work\11.1-shots\`: 68 viewport shots after settling, 17 views at 1440 and 390 px, light and dark. Names starting `made-up` use invented data, as do `locked`. The measuring script and logs are in `E:\Generation\fp-work\11.1-data\`, not committed.
 
 **Not verified or left out.**
-- **Classification on real data:** no finished attempt has one, so it's tested on made-up data only. Same for a typed `otherAnswer` and for per-option reasons in activities.
+- **Classification on real data:** no finished attempt has one, so it's tested on made-up data only. Same for per-option reasons in activities. How many real answers match no option wasn't counted.
 - **Lesson quizzes with their own questions, vocabulary and revision sessions:** no real rows; tests only. Firefox, Safari and a real screen reader not tried. Full browser suite not run, only the new spec.
 - **The turn jump** moves to the turn in the transcript; it doesn't play the audio from there.
 - **Reading exam charts** aren't shown in the source panel; no stored unit has one.
 - **Other stores** (Grammar Lab, Daily French, Actualités faciles) aren't read: outside the PLAN's list.
 - **Stored wording stays as saved:** one old comment still says `g4`, a gap that doesn't exist in its question; old rows cite terms in straight single quotes, which aren't styled as cited terms. One listening exam quote spans two turns, so it shows as not found.
 - **Gaps partly answered:** a gap text with one gap kept counts as recorded; its missing gaps each say "Non enregistré".
-- **For 11.3:** add the links. `check:design` reports one count below baseline, not from this chunk's new files; baseline not updated.
+- **For 11.3:** add the links. `check:design` reports one count below baseline; which file wasn't checked, and the baseline wasn't updated.
