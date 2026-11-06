@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import {
   extractPublisherImageUrl,
   extractPublisherVideoUrl,
+  withTimeout,
 } from "@/lib/ingestion/article";
 const hosts = ["rfi.my", "rfi.fr", "www.rfi.fr", "francaisfacile.rfi.fr"];
 export function checkRfiUrl(value: string) {
@@ -27,12 +28,12 @@ export function normalizeRfiArticleUrl(value: string) {
   return url;
 }
 
-export async function fetchRfi(url: string) {
+export async function fetchRfi(url: string, options: { signal?: AbortSignal } = {}) {
   let current = normalizeRfiArticleUrl(url);
   for (let i = 0; i < 6; i++) {
     const r = await fetch(current, {
       redirect: "manual",
-      signal: AbortSignal.timeout(20000),
+      signal: withTimeout(20000, options.signal),
       headers: { "User-Agent": "FrenchPrep/1.0 (personal language study)" },
     });
     if (r.status >= 300 && r.status < 400) {

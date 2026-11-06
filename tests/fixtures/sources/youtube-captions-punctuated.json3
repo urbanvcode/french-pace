@@ -1,0 +1,5 @@
+{"wireMagic":"pb3","events":[
+{"tStartMs":0,"dDurationMs":3000,"segs":[{"utf8":"Bonjour à tous. Aujourd'hui, nous visitons le Vieux-Port."}]},
+{"tStartMs":3000,"dDurationMs":2500,"segs":[{"utf8":"Il fait beau !"}]},
+{"tStartMs":5500,"dDurationMs":3500,"segs":[{"utf8":"Voulez-vous venir avec nous ? On part à dix heures."}]}
+]}

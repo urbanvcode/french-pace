@@ -1,25 +1,15 @@
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { cefr } from "@/lib/schemas";
-import { fetchRfi } from "@/lib/ingestion/rfi";
-import { fetchYoutube } from "@/lib/ingestion/youtube";
 import { saveAudio } from "@/lib/ingestion/audio-uploader";
-import { fetchArticle } from "@/lib/ingestion/article";
+import { createLessonFromSource } from "@/lib/ingestion/lesson-from-source";
+import { resolveSource, type SourceInput } from "@/lib/ingestion/sources";
+import { resolveSourceInJob } from "@/lib/ingestion/source-job";
+import { engineFor } from "@/lib/generation/flags";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 export async function POST(req: Request) {
   try {
-    let data: {
-      title: string;
-      rawText: string;
-      sourceType: string;
-      audioUrl?: string;
-      sourceUrl?: string;
-      durationSeconds?: number;
-      timingSource?: string;
-      segments?: { text: string; startTimeMs: number; endTimeMs: number }[];
-      warning?: string;
-    };
+    let input: SourceInput;
     let level = "B1";
     let primarySkill: "listening" | "reading" | "writing" = "reading";
     let exam: "tcf" | "tef" | "general" | undefined;
@@ -41,14 +31,14 @@ export async function POST(req: Request) {
         .enum(["tcf", "tef", "general"])
         .optional()
         .parse(form.get("exam") || undefined);
-      data = {
+      input = {
+        kind: "upload",
         title: z
           .string()
           .min(1)
           .max(300)
           .parse(form.get("title") || file.name),
-        rawText,
-        sourceType: "upload",
+        text: rawText,
         audioUrl: await saveAudio(file),
       };
     } else {
@@ -66,75 +56,21 @@ export async function POST(req: Request) {
       level = b.level;
       primarySkill = b.skill;
       exam = b.exam;
-      data =
-        b.type === "rfi"
-          ? await fetchRfi(b.url || "")
-          : b.type === "youtube"
-            ? await fetchYoutube(b.url || "")
-            : b.type === "website"
-              ? await fetchArticle(b.url || "")
-              : {
-                  title: b.title || "French text",
-                  rawText: b.rawText.trim(),
-                  sourceType: "text",
-                };
-      if (!data.rawText.trim())
-        throw new Error("Paste a French text to continue.");
+      input =
+        b.type === "text"
+          ? { kind: "text", title: b.title, text: b.rawText }
+          : { kind: b.type === "website" ? "article" : b.type, url: b.url || "" };
     }
-    if (data.rawText.length > 60000)
-      throw new Error("Use a shorter lesson (up to 60,000 characters).");
-    const { segments, warning, ...lessonData } = data;
-    const lesson = await db.lesson.create({
-      data: {
-        title: lessonData.title,
-        rawText: lessonData.rawText,
-        sourceType: lessonData.sourceType,
-        sourceUrl: lessonData.sourceUrl,
-        audioUrl: lessonData.audioUrl,
-        durationSeconds: lessonData.durationSeconds,
-        timingSource: lessonData.timingSource,
-        cefrLevel: level,
-        primarySkill,
-        ...(exam && primarySkill !== "writing"
-          ? {
-              tagsJson: JSON.stringify([
-                exam === "general"
-                  ? "Français général"
-                  : `${exam.toUpperCase()} Canada`,
-                primarySkill === "listening"
-                  ? "Compréhension orale"
-                  : "Compréhension écrite",
-              ]),
-            }
-          : {}),
-        sentences: segments?.length
-          ? {
-              create: segments.map((s, i) => ({
-                orderIndex: i,
-                frenchText: s.text,
-                englishText: "",
-                startTimeMs: s.startTimeMs,
-                endTimeMs: s.endTimeMs,
-              })),
-            }
-          : lessonData.rawText.trim()
-            ? {
-                create: lessonData.rawText
-                  .split(/\n\s*\n+/)
-                  .map((text) => text.trim())
-                  .filter(Boolean)
-                  .map((text, i) => ({
-                    orderIndex: i,
-                    frenchText: text,
-                    englishText: "",
-                    startTimeMs: null,
-                    endTimeMs: null,
-                  })),
-              }
-            : undefined,
-      },
+    // Links are fetched in a job (yt-dlp included) once the link-lesson recipe is on v2.
+    const source =
+      engineFor("link-lesson") === "v2" && input.kind !== "text" && input.kind !== "upload"
+        ? await resolveSourceInJob(input)
+        : await resolveSource(input);
+    const lesson = await createLessonFromSource(source, { level, skill: primarySkill, exam });
+    return Response.json({
+      id: lesson.id,
+      warning: source.warnings.length ? source.warnings.join(" ") : undefined,
     });
-    return Response.json({ id: lesson.id, warning });
   } catch (e) {
     return failure(e);
   }

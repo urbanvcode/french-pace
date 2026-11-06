@@ -4,8 +4,28 @@ import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { audioDir, transcribeAudio } from "./audio-uploader";
+import { mergeCaptionSegments } from "./sources/segments";
 import { dataPath } from "@/lib/runtime-paths";
 const exec = promisify(execFile);
+
+/** Runs yt-dlp with these arguments. The default spawns the real program. */
+export type YtDlpRunner = (
+  args: string[],
+  options: { signal?: AbortSignal },
+) => Promise<{ stdout: string }>;
+const realYtDlp: YtDlpRunner = (args, { signal }) =>
+  exec(process.env.YT_DLP_PATH || "yt-dlp", args, {
+    timeout: 180000,
+    maxBuffer: 8 * 1024 * 1024,
+    windowsHide: true,
+    signal,
+  });
+const override = globalThis as typeof globalThis & { frenchprepYtDlp?: YtDlpRunner };
+/** Test seam: replaces yt-dlp with a recorded one. Pass null to go back to the real program. */
+export function useYtDlpRunner(runner: YtDlpRunner | null) {
+  if (runner) override.frenchprepYtDlp = runner;
+  else delete override.frenchprepYtDlp;
+}
 export function youtubeId(value: string) {
   const u = new URL(value);
   if (u.protocol !== "https:" || u.username || u.password || u.port)
@@ -23,17 +43,40 @@ export function youtubeId(value: string) {
     throw new Error("Enter a valid YouTube video link.");
   return id;
 }
-export async function fetchYoutube(value: string) {
+/** The cues of a json3 caption file as timed text. One cue is often a few words. */
+export function parseCaptionEvents(events: unknown) {
+  type Event = { tStartMs?: number; dDurationMs?: number; segs?: { utf8?: string }[] };
+  const cues = ((Array.isArray(events) ? events : []) as Event[])
+    .filter((e) => e.segs?.length)
+    .map((e) => {
+      const startTimeMs = Number(e.tStartMs) || 0;
+      return {
+        text: (e.segs ?? [])
+          .map((s) => s.utf8 ?? "")
+          .join("")
+          .replace(/\n/g, " ")
+          .trim(),
+        startTimeMs,
+        endTimeMs: startTimeMs + (Number(e.dDurationMs) || 0),
+      };
+    })
+    .filter((s) => s.text);
+  // A cue with no duration lasts until the next one begins.
+  for (let i = 0; i < cues.length; i++)
+    if (cues[i].endTimeMs <= cues[i].startTimeMs && i + 1 < cues.length)
+      cues[i].endTimeMs = Math.max(cues[i].startTimeMs, cues[i + 1].startTimeMs);
+  return cues;
+}
+export async function fetchYoutube(value: string, options: { signal?: AbortSignal } = {}) {
   const id = youtubeId(value),
     url = `https://www.youtube.com/watch?v=${id}`;
   const name = randomUUID();
   await mkdir(audioDir, { recursive: true });
   const dir = dataPath("temp", name);
   await mkdir(dir, { recursive: true });
-  const bin = process.env.YT_DLP_PATH || "yt-dlp";
+  const runner = override.frenchprepYtDlp ?? realYtDlp;
   const run = (args: string[]) =>
-    exec(
-      bin,
+    runner(
       [
         "--ignore-config",
         "--no-playlist",
@@ -43,60 +86,29 @@ export async function fetchYoutube(value: string) {
         "--",
         url,
       ],
-      { timeout: 180000, maxBuffer: 8 * 1024 * 1024, windowsHide: true },
+      { signal: options.signal },
     );
   try {
     const { stdout } = await run(["--dump-single-json", "--skip-download"]);
     const meta = JSON.parse(stdout);
     if (meta.duration > 1800)
       throw new Error("Please choose a video shorter than 30 minutes.");
-    await run([
-      "--skip-download",
-      "--write-subs",
-      "--write-auto-subs",
-      "--sub-langs",
-      "fr.*,fr",
-      "--sub-format",
-      "json3",
-      "-o",
-      path.join(dir, "captions"),
-    ]);
-    const sub = (await readdir(dir)).find((x) => x.endsWith(".json3"));
-    let rawText = "";
-    let segments: { text: string; startTimeMs: number; endTimeMs: number }[] =
-      [];
-    if (sub) {
-      const data = JSON.parse(await readFile(path.join(dir, sub), "utf8"));
-      segments = (data.events || [])
-        .filter((e: { segs?: unknown[] }) => e.segs?.length)
-        .map(
-          (e: {
-            tStartMs: number;
-            dDurationMs: number;
-            segs: { utf8: string }[];
-          }) => ({
-            text: e.segs
-              .map((s) => s.utf8)
-              .join("")
-              .replace(/\n/g, " ")
-              .trim(),
-            startTimeMs: e.tStartMs,
-            endTimeMs: e.tStartMs + e.dDurationMs,
-          }),
-        )
-        .filter((s: { text: string }) => s.text);
-      for (let i = 0; i < segments.length - 1; i++)
-        segments[i].endTimeMs = Math.min(
-          segments[i].endTimeMs,
-          segments[i + 1].startTimeMs,
-        );
-      segments = segments.filter((s) => s.endTimeMs > s.startTimeMs);
-      rawText = segments.map((s) => s.text).join(" ");
-    }
-    let audioUrl: string | undefined;
-    let warning: string | undefined;
-    try {
-      await run([
+    // Captions and audio don't depend on each other, so they download together. The audio
+    // is optional: if it fails the lesson still works from the captions.
+    const downloadCaptions = () =>
+      run([
+        "--skip-download",
+        "--write-subs",
+        "--write-auto-subs",
+        "--sub-langs",
+        "fr.*,fr",
+        "--sub-format",
+        "json3",
+        "-o",
+        path.join(dir, "captions"),
+      ]);
+    const downloadAudio = () =>
+      run([
         "-f",
         "bestaudio",
         "--max-filesize",
@@ -109,11 +121,27 @@ export async function fetchYoutube(value: string) {
         "-o",
         path.join(audioDir, `${name}.%(ext)s`),
       ]);
-      audioUrl = `/api/audio/${name}.mp3`;
-    } catch {
+    const [captionsDone, audioDone] = await Promise.allSettled([
+      downloadCaptions(),
+      downloadAudio(),
+    ]);
+    if (options.signal?.aborted) throw options.signal.reason;
+    if (captionsDone.status === "rejected") throw captionsDone.reason;
+    const sub = (await readdir(dir)).find((x) => x.endsWith(".json3"));
+    let rawText = "";
+    let segments: { text: string; startTimeMs: number; endTimeMs: number }[] =
+      [];
+    if (sub) {
+      const data = JSON.parse(await readFile(path.join(dir, sub), "utf8"));
+      segments = mergeCaptionSegments(parseCaptionEvents(data.events));
+      rawText = segments.map((s) => s.text).join(" ");
+    }
+    let audioUrl: string | undefined;
+    let warning: string | undefined;
+    if (audioDone.status === "fulfilled") audioUrl = `/api/audio/${name}.mp3`;
+    else
       warning =
         "Audio download was unavailable. Use the source video alongside the transcript, or upload an audio file.";
-    }
     let timingSource = segments.length ? "captions" : "none";
     if (!rawText && audioUrl) {
       const t = await transcribeAudio(audioUrl);
@@ -137,6 +165,8 @@ export async function fetchYoutube(value: string) {
       warning,
     };
   } catch (e) {
+    // A failed import leaves no audio file behind: the lesson that would use it isn't made.
+    await rm(path.join(audioDir, `${name}.mp3`), { force: true });
     if (e instanceof Error && "code" in e && e.code === "ENOENT")
       throw new Error(
         "YouTube import needs yt-dlp and FFmpeg. See Settings for setup, or paste a transcript.",

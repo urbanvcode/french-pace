@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## Unreleased, chunk 7.1 (version set at merge) — 2026-11-06 · Development
+
+- A YouTube lesson's captions now join into whole sentences, each with its start and end time, instead of one row per caption fragment of a few words.
+- A caption file or transcript longer than the lesson limit now gives a shorter lesson, cut after the last whole sentence that fits, with a warning, instead of refusing the import.
+- A YouTube import downloads the captions and the audio at the same time instead of one after the other.
+- A YouTube import that fails no longer leaves its audio file behind.
+
 ## 1.7.13+7 — 2026-11-06 · Development
 
 - Daily French, Actualités (the edition, the reader, the daily summary and the broadcast) and Analyse de texte now take every colour, shadow and button from the app's shared design system instead of their own copies of the palette.
