@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+30 — 2026-11-06 · Development
+
+- Audio studio and speaking workshop moved onto the shared design system: frosted panels, shared motion, tokens for every colour, icon tooltips; « Nouvelle version » now waits for the voice account so a quote can no longer vanish.
+
 ## 1.7.13+26 — 2026-11-06 · Development
 
 - Link lessons (behind the link-lesson flag): questions now come first, from the source itself, with each answer's proof in a real sentence; a very short source says it's too short for questions instead of failing, and a saved choice can no longer skip them silently. The question depth choices in the lesson creator are now proper buttons with a visible selection, instead of plain text running together.
