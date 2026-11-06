@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+16 — 2026-11-07 · Development
+
+- Samples for the queue, sound popup and tutor entry on a review page, with one shared way to stay usable above popups.
+
 ## 1.7.14+15 — 2026-11-07 · Development
 
 - Activités now run reading, listening and practice questions on the new quiz, with the shared results; everything is click and choose, with no dragging.
