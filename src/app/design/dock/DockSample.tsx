@@ -45,6 +45,7 @@ function PageBehind({ dock }: { dock: Dock }) {
           {paragraph}
         </p>
       ))}
+      <div className={s.pageBarPlace}>
       <div className={`${s.pageBar} material-frost`} data-page-actions>
         <span className={s.pageBarNote}>Question 3 sur 8</span>
         <ControlButton size="row" icon={<CancelIcon size={icon} />} data-page-cancel>
@@ -58,6 +59,7 @@ function PageBehind({ dock }: { dock: Dock }) {
         >
           Continuer
         </ControlButton>
+      </div>
       </div>
     </article>
   );

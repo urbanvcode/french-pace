@@ -132,7 +132,9 @@ export function sceneState(scene: Scene) {
         : null) as "jobs" | "sound" | null,
     tab: (scene === "history" ? "history" : scene === "settings" ? "settings" : "now") as Tab,
     openRows: scene === "details" ? [running.id, failed.id] : [],
-    popup: scene === "popup",
+    // Only after the page has loaded, as a modal can't be drawn on the server.
+    popup: false,
+    popupOnLoad: scene === "popup",
     mini: scene === "mini",
     notice: scene === "notice",
   };

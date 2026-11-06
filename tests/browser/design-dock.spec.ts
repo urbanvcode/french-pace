@@ -275,6 +275,20 @@ test("shelf: when the menu is hidden it folds into a capsule, and all three stay
     expect(await reachable(page, selector), selector).toBe(true);
 });
 
+test("shelf: at 1440 by 900 the whole menu still shows above it, with and without sound", async ({ page }) => {
+  for (const scene of ["one", "audio"]) {
+    await open(page, "shelf", scene);
+    const seen = await page.evaluate(() => {
+      const link = [...document.querySelectorAll(".sidebar-modern nav a")].at(-1)!.getBoundingClientRect();
+      const shelf = document.querySelector("[data-bar=wide]")!.getBoundingClientRect();
+      const foot = document.querySelector(".sidebar-bottom")!.getBoundingClientRect();
+      return { link: link.bottom, foot: foot.top, shelf: shelf.top, footBottom: foot.bottom };
+    });
+    expect(seen.link, scene).toBeLessThanOrEqual(seen.foot);
+    expect(seen.footBottom, scene).toBeLessThanOrEqual(seen.shelf);
+  }
+});
+
 test("the sample page answers 404 only in production and has a picker for review", async ({ page }) => {
   await prepare(page);
   await page.goto("/design/dock");
@@ -299,6 +313,16 @@ test("shots", async ({ page }) => {
           await open(page, direction, scene, theme);
           await settle(page, theme);
           await page.screenshot({ path: path.join(dir!, `${name}.png`) });
+          // The frames don't all fit in a phone's viewport, so a second shot from further down.
+          if (scene === "moments" && size.width < 500) {
+            await page.locator("[data-moments] section").nth(2).scrollIntoViewIfNeeded();
+            await page.evaluate(() => {
+              const row = document.querySelectorAll("[data-moments] section")[2];
+              window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - 70);
+            });
+            await page.waitForTimeout(200);
+            await page.screenshot({ path: path.join(dir!, `${name.replace("moments", "moments2")}.png`) });
+          }
         }
     }
 });

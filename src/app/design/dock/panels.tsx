@@ -57,6 +57,12 @@ export function useDock(scene: Scene) {
   const [notice, setNotice] = useState(first.notice);
 
   useEffect(() => {
+    if (first.popupOnLoad) setPopup(true);
+    // Once, for the scene this sample opened on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!notice) return;
     // What the tab title setting does: the sample shows it for as long as the notice stands.
     const before = document.title;
@@ -512,7 +518,7 @@ export function JobsPanel({ dock, split = false }: { dock: Dock; split?: boolean
   );
 }
 
-export function SeekBar({ dock }: { dock: Dock }) {
+export function SeekBar({ dock, times = true }: { dock: Dock; times?: boolean }) {
   return (
     <div className={s.seek}>
       <Slider
@@ -525,10 +531,12 @@ export function SeekBar({ dock }: { dock: Dock }) {
         step={1}
         onChange={dock.setPosition}
       />
-      <span className={s.seekTimes}>
-        <span data-seek-now>{clock(dock.position)}</span>
-        <span>{clock(sound.duration)}</span>
-      </span>
+      {times && (
+        <span className={s.seekTimes}>
+          <span data-seek-now>{clock(dock.position)}</span>
+          <span>{clock(sound.duration)}</span>
+        </span>
+      )}
     </div>
   );
 }

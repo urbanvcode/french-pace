@@ -27,11 +27,14 @@ export type JobPiece = {
   fresh?: boolean;
   count?: number;
   expanded?: boolean;
+  /** A panel is open: no words beside the rail, as they would sit on it. */
+  quiet?: boolean;
   onToggle?: () => void;
 };
 export type SoundPiece = {
   playing: boolean;
   expanded?: boolean;
+  quiet?: boolean;
   onToggle?: () => void;
   onPlayPause?: () => void;
 };
@@ -156,6 +159,7 @@ function RailTutor({ hover, open, onOpen }: TutorPiece) {
       )}
       <ControlButton
         variant="icon"
+        size="row"
         emphasis
         tooltip={open ? "Fermer le tuteur" : tutorName}
         aria-pressed={open ?? false}
@@ -168,11 +172,11 @@ function RailTutor({ hover, open, onOpen }: TutorPiece) {
   );
 }
 
-function RailJob({ state, progress, label, fresh, count, expanded, onToggle }: JobPiece) {
+function RailJob({ state, progress, label, fresh, count, expanded, quiet, onToggle }: JobPiece) {
   const idle = !label;
   return (
     <span className={s.railItem}>
-      {!idle && !expanded && (
+      {!idle && !quiet && (
         <SurfaceButton
           className={`${s.railTag} ${fresh ? "motion-unfold" : ""}`}
           onClick={onToggle}
@@ -195,10 +199,10 @@ function RailJob({ state, progress, label, fresh, count, expanded, onToggle }: J
   );
 }
 
-function RailSound({ playing, expanded, onToggle, onPlayPause }: SoundPiece) {
+function RailSound({ playing, expanded, quiet, onToggle, onPlayPause }: SoundPiece) {
   return (
     <span className={s.railItem}>
-      {!expanded && (
+      {!quiet && (
         <span className={`${s.railPlayer} material-frost`}>
           <ControlButton
             variant="icon"
@@ -237,9 +241,9 @@ function Rail({ dock }: { dock: Dock }) {
       {dock.notice && <DoneNotice dock={dock} />}
       {dock.panel === "jobs" && <JobsPanel dock={dock} />}
       {dock.panel === "sound" && <SoundPanel dock={dock} />}
-      <ControlGroup aria-label="Toujours à portée" className={`${s.rail} motion-enter`} data-bar>
+      <div className={`${s.railStack} motion-enter`} data-bar>
         <span className={s.railItem}>
-          {invite && !dock.mini && (
+          {invite && !dock.mini && !dock.panel && !dock.notice && (
             <SurfaceButton
               className={`${s.railTag} ${s.railInvite} motion-unfold`}
               onClick={() => dock.setMini(true)}
@@ -251,21 +255,25 @@ function Rail({ dock }: { dock: Dock }) {
           )}
           <RailTutor open={dock.mini} onOpen={() => dock.setMini(!dock.mini)} />
         </span>
-        <RailJob
-          {...jobs}
-          count={jobs.count}
-          expanded={dock.panel === "jobs"}
-          onToggle={() => dock.toggle("jobs")}
-        />
-        {dock.audio && (
-          <RailSound
-            playing={dock.playing}
-            expanded={dock.panel === "sound"}
-            onToggle={() => dock.toggle("sound")}
-            onPlayPause={() => dock.setPlaying(!dock.playing)}
+        <ControlGroup aria-label="Travaux et lecture" className={s.rail}>
+          <RailJob
+            {...jobs}
+            count={jobs.count}
+            expanded={dock.panel === "jobs"}
+            quiet={!!dock.panel || dock.mini || dock.notice}
+            onToggle={() => dock.toggle("jobs")}
           />
-        )}
-      </ControlGroup>
+          {dock.audio && (
+            <RailSound
+              playing={dock.playing}
+              expanded={dock.panel === "sound"}
+              quiet={!!dock.panel || dock.mini}
+              onToggle={() => dock.toggle("sound")}
+              onPlayPause={() => dock.setPlaying(!dock.playing)}
+            />
+          )}
+        </ControlGroup>
+      </div>
     </div>
   );
 }
@@ -343,7 +351,7 @@ function ShelfSound({
           {playing ? <PauseIcon size={icon} /> : <PlayIcon size={icon} />}
         </ControlButton>
       </div>
-      {dock && <SeekBar dock={dock} />}
+      {dock && <SeekBar dock={dock} times={false} />}
     </div>
   );
 }

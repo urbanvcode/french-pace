@@ -9,7 +9,7 @@
 
 /* The room each direction asks of a modal, of the page and of the menu. */
 :global(html):has(.root) {
-  --dock-page-left: 248px;
+  --dock-page-left: 296px;
   --dock-page-right: 0px;
   --dock-mini-w: 380px;
   --dock-gap: var(--space-2);
@@ -35,12 +35,45 @@
   --floating-clear-left: var(--dock-page-left);
   --floating-clear-right: var(--space-7);
 }
-/* The menu gives the shelf its foot, and still scrolls above it. */
+:global(html):has(.root[data-direction="shelf"]) {
+  --floating-clear-left: var(--dock-page-left);
+}
+/* The menu gives the shelf its foot: the links scroll above it, and its own foot gets smaller. */
 :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) {
-  padding-bottom: 150px;
+  overflow: hidden;
+  padding-bottom: 126px;
 }
 :global(html):has(.root[data-direction="shelf"][data-audio]) :global(.sidebar-modern) {
-  padding-bottom: 250px;
+  padding-bottom: 198px;
+}
+/* With the sound card too, the tiles give up a little height so the whole menu still shows. */
+:global(html):has(.root[data-direction="shelf"][data-audio]) :global(.nav-learning-links) :global(.nav-link) {
+  min-height: 64px;
+  padding-block: var(--space-2);
+}
+/* Its own foot becomes one line. */
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-bottom) {
+  display: flex !important;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-theme-control) {
+  flex: 1;
+  padding: 0 var(--space-1);
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-bottom) > :global(.nav-link) > svg:last-child {
+  display: none;
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) > :global(nav) {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-header) {
+  margin-bottom: var(--space-2);
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.local-indicator) {
+  display: none;
 }
 
 .root {
@@ -72,7 +105,7 @@
   position: relative;
   max-width: 680px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5) 0;
+  padding: var(--space-5) var(--space-5) calc(var(--dock-bar-h) + var(--dock-capsule-h) + var(--space-5));
 }
 .pageHead {
   display: flex;
@@ -99,14 +132,24 @@
   font-size: var(--type-lg);
   line-height: 1.65;
 }
-.pageBar {
-  position: sticky;
+/* Fixed, the worst case: a page's main action always at the bottom edge. */
+.pageBarPlace {
+  position: fixed;
+  right: var(--dock-page-right);
   bottom: var(--space-2);
+  left: var(--dock-page-left);
   z-index: 5;
   display: flex;
+  justify-content: center;
+  padding: 0 var(--space-3);
+  pointer-events: none;
+}
+.pageBar {
+  display: flex;
+  flex: 0 1 632px;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-6);
+  pointer-events: auto;
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border-radius: var(--r-pill);
 }
@@ -114,6 +157,7 @@
   flex: 1;
   color: var(--ink-muted);
   font-size: var(--type-sm);
+  white-space: nowrap;
 }
 
 /* ---- The mini window's stand-in ---- */
@@ -577,16 +621,23 @@
   flex-direction: row;
   align-items: center;
   gap: var(--space-3);
-  --dock-panel-max: 86dvh;
+  /* Centred on the screen, so this keeps it off the page's action bar. */
+  --dock-panel-max: calc(100dvh - 2 * (var(--dock-bar-h) + var(--space-3)));
 }
 .railDock .notice {
   position: absolute;
+  top: calc(50% + 72px);
   right: calc(100% + var(--space-3));
-  bottom: var(--space-5);
+}
+.railStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: auto;
 }
 .rail {
   flex-direction: column;
-  pointer-events: auto;
 }
 .railItem {
   position: relative;
@@ -633,6 +684,14 @@
   font-weight: 600;
   pointer-events: none;
 }
+/* No room for words at the edge of a narrower page. */
+@media (max-width: 1279px) {
+  .rail .railTag,
+  .railStack .railTag,
+  .rail .railPlayer {
+    display: none;
+  }
+}
 .railPlayer {
   position: absolute;
   top: 50%;
@@ -653,20 +712,20 @@
 .shelfDock {
   position: absolute;
   inset: 0;
-  --dock-panel-max: calc(100dvh - var(--space-6));
+  --dock-panel-max: calc(100dvh - var(--dock-bar-h) - var(--space-6));
 }
 .shelf {
   position: absolute;
-  bottom: var(--space-3);
-  left: var(--space-3);
+  bottom: var(--space-5);
+  left: var(--space-5);
   display: grid;
   gap: var(--space-2);
-  width: 224px;
+  width: 248px;
   pointer-events: auto;
 }
 .shelfPanels {
   position: absolute;
-  bottom: var(--space-3);
+  bottom: calc(var(--dock-bar-h) + var(--space-1));
   left: calc(var(--dock-page-left) + var(--space-3));
   display: grid;
   justify-items: start;
@@ -757,19 +816,19 @@
 /* ---- Frozen moments ---- */
 .moments {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   max-width: 1080px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-5);
+  padding: 0 var(--space-5) var(--space-5);
 }
 .momentRow {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 .momentTitle {
   margin: 0;
   color: var(--ink);
-  font-size: var(--type-xl);
+  font-size: var(--type-lg);
   font-weight: 600;
 }
 .momentNote {
@@ -781,23 +840,26 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 .frame {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: 0;
 }
 .frozen {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 96px;
+  height: 78px;
   overflow: hidden;
   padding: var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-card);
+}
+.frozen > * {
+  zoom: 0.86;
 }
 .frozen :global(*) {
   animation-play-state: paused !important;
@@ -845,7 +907,9 @@
 
 /* ---- Phone: each direction's own answer ---- */
 @media (max-width: 780px) {
-  :global(html):has(.root) {
+  :global(html):has(.root),
+  :global(html):has(.root[data-mini]),
+  :global(html):has(.root[data-folded]) {
     --dock-page-left: 0px;
     --dock-page-right: 0px;
     --dock-mini-h: 68dvh;
@@ -854,7 +918,7 @@
     margin-right: 0;
   }
   .page {
-    padding: var(--space-3) var(--space-4) 0;
+    padding: var(--space-3) var(--space-4) calc(var(--dock-bar-h) + var(--dock-capsule-h) + var(--space-4));
   }
   .pageTitle {
     font-size: var(--type-3xl);
@@ -892,16 +956,17 @@
     gap: var(--space-5);
   }
   .frozen {
-    height: 92px;
+    height: 72px;
     padding: var(--space-1);
   }
-  .frozen [data-keep-wide] {
-    max-width: 100px;
+  .frozen > * {
+    zoom: 0.62;
   }
-  .frozen .shelfField,
-  .frozen .shelfRow,
-  .frozen .shelfSound {
-    width: 164px;
+  .frozen .segClip {
+    max-width: 96px;
+  }
+  .frozen [data-keep-wide] {
+    display: inline !important;
   }
 
   /* A: the capsule fills the width. Only the words that fit stay; the marks carry the rest. */
@@ -943,15 +1008,16 @@
     left: 0;
     flex-direction: column-reverse;
     gap: var(--space-2);
-    --dock-panel-max: calc(100dvh - 72px);
+    --dock-panel-max: calc(100dvh - 60px - var(--dock-bar-h) - var(--space-3));
   }
+  .railStack,
   .rail {
     flex-direction: row;
   }
   .railDock .notice {
     position: static;
   }
-  .rail .railTag,
+  .railStack .railTag,
   .rail .railPlayer {
     display: none;
   }
@@ -959,6 +1025,7 @@
   /* C: a strip along the bottom that the page and any popup stop above. */
   :global(html):has(.root[data-direction="shelf"]) {
     --floating-clear-bottom: var(--dock-strip-h);
+    --floating-clear-left: 0px;
   }
   :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) {
     padding-bottom: 18px;
@@ -966,7 +1033,7 @@
   :global(.main):has(.root[data-direction="shelf"]) {
     padding-bottom: var(--dock-strip-h);
   }
-  .root[data-direction="shelf"] .pageBar {
+  .root[data-direction="shelf"] .pageBarPlace {
     bottom: calc(var(--dock-strip-h) + var(--space-2));
   }
   .root[data-direction="shelf"] .mini {
@@ -1017,10 +1084,10 @@
   .shelfPanels,
   .shelfDock[data-folded] .shelfPanels {
     right: var(--space-2);
-    bottom: calc(var(--dock-strip-h) + var(--space-2));
+    bottom: calc(var(--dock-strip-h) + var(--dock-bar-h));
     left: var(--space-2);
   }
   .shelfDock {
-    --dock-panel-max: calc(100dvh - var(--dock-strip-h) - var(--space-5));
+    --dock-panel-max: calc(100dvh - var(--dock-strip-h) - var(--dock-bar-h) - var(--space-5));
   }
 }
