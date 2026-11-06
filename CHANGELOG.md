@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+22 — 2026-11-07 · Development
+
+- The reading size cards now show each size growing in step, with room around them.
+
 ## 1.7.14+21 — 2026-11-07 · Development
 
 - The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive.
