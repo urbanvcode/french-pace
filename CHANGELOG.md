@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+2 — 2026-11-07 · Development
+
+- Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, errors that keep your question, and history search.
+
 ## 1.7.14+1 — 2026-11-07 · Development
 
 - Quiz generators: Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson can now run on the shared question pipeline, behind a switch that is off, so nothing changes yet.
