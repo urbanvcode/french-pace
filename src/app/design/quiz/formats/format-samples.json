@@ -1,0 +1,883 @@
+[
+  {
+    "key": "order-4",
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "D’abord, fixer le plafond de 20 euros par personne ; ensuite, comparer la galerie et le théâtre ; puis, prendre en compte la recommandation de maman sur le confort de papa ; enfin, choisir et réserver la pièce de 16 heures.",
+    "id": "chronologie_decisions",
+    "question": "Remettez les étapes de la décision dans l’ordre où elles sont récapitulées.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La récapitulation donne quatre repères temporels : « D’abord » pour le plafond, « ensuite » pour la comparaison, « puis » pour la recommandation et « enfin » pour le choix de la pièce.",
+    "explanationEnglish": "The recap gives four time markers: “first” for the spending limit, “next” for comparing the options, “then” for considering the recommendation, and “finally” for choosing the play.",
+    "evidence": "D’abord, on a fixé le plafond de 20 euros par personne. Ensuite, on a comparé la galerie et le théâtre. Puis on a pris en compte la recommandation de maman pour le confort de papa. Enfin, on a choisi de réserver la pièce de 16 heures, qui reste dans le budget.",
+    "evidenceTurnIndex": 11,
+    "purpose": "comprehension",
+    "task": {
+      "kind": "chronology",
+      "items": [
+        {
+          "id": "plafond",
+          "text": "Fixer le plafond de 20 euros par personne.",
+          "evidence": "Oui. Papa nous a demandé de ne pas dépasser 20 euros par personne. C’est la limite à respecter, même si on trouve une activité plus chère qui nous plaît.",
+          "evidenceTurnIndex": 2
+        },
+        {
+          "id": "comparaison",
+          "text": "Comparer la galerie et le théâtre.",
+          "evidence": "Ensuite, on a regardé deux possibilités : la galerie et le théâtre. Qu’est-ce que tu as noté pour la galerie ?",
+          "evidenceTurnIndex": 3
+        },
+        {
+          "id": "recommandation",
+          "text": "Prendre en compte la recommandation de maman sur le confort de leur père.",
+          "evidence": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+          "evidenceTurnIndex": 7
+        },
+        {
+          "id": "choix",
+          "text": "Choisir de réserver la pièce de 16 heures.",
+          "evidence": "Oui, réservons celle de 16 heures. On aura le temps de rentrer tranquillement après.",
+          "evidenceTurnIndex": 10
+        }
+      ],
+      "correctOrder": [
+        "plafond",
+        "comparaison",
+        "recommandation",
+        "choix"
+      ]
+    }
+  },
+  {
+    "key": "order-longest",
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "Après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; en 1956, la conférence de Dartmouth établit la discipline ; en 1973, des subventions sont stoppées ; sept ans plus tard, les financements reviennent ; à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+    "id": "chronologie",
+    "question": "Remettez les cinq étapes de l’histoire dans l’ordre où Nora les récapitule.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Nora récapitule cinq étapes : l’essor après l’apparition des ordinateurs programmables, l’établissement de la discipline à Dartmouth, l’arrêt des subventions, le retour des financements, puis leur nouveau retrait.",
+    "explanationEnglish": "Nora recaps five stages: growth after programmable computers appeared, the establishment of the field at Dartmouth, the funding stop, the return of funding, and its later withdrawal.",
+    "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+    "evidenceTurnIndex": 6,
+    "purpose": "comprehension",
+    "listeningObjective": "chronology",
+    "task": {
+      "kind": "chronology",
+      "items": [
+        {
+          "id": "ordinateurs",
+          "text": "Après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA.",
+          "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+          "evidenceTurnIndex": 6
+        },
+        {
+          "id": "dartmouth",
+          "text": "La conférence de Dartmouth établit l’IA comme discipline.",
+          "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+          "evidenceTurnIndex": 6
+        },
+        {
+          "id": "arret",
+          "text": "Des subventions à la recherche sont stoppées.",
+          "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+          "evidenceTurnIndex": 6
+        },
+        {
+          "id": "retour",
+          "text": "Les financements reviennent.",
+          "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+          "evidenceTurnIndex": 6
+        },
+        {
+          "id": "retrait",
+          "text": "Les décideurs retirent à nouveau leurs fonds.",
+          "evidence": "Pour reprendre les étapes dans l’ordre : d’abord, après la Seconde Guerre mondiale, les ordinateurs programmables accompagnent l’essor de l’IA ; ensuite, en 1956, la conférence de Dartmouth établit la discipline ; puis, en 1973, des subventions sont stoppées ; après cela, sept ans plus tard, les financements reviennent ; enfin, à la fin des années 1980, les décideurs retirent à nouveau leurs fonds.",
+          "evidenceTurnIndex": 6
+        }
+      ],
+      "correctOrder": [
+        "ordinateurs",
+        "dartmouth",
+        "arret",
+        "retour",
+        "retrait"
+      ]
+    }
+  },
+  {
+    "key": "classify-2",
+    "practiceFormat": "typed_gap",
+    "responseType": "text",
+    "expectedAnswer": "Le plafond de 20 euros par personne : obligation. Choisir le théâtre pour le confort de papa : recommandation.",
+    "id": "obligation_recommandation",
+    "question": "Classez chaque élément selon ce que Léa et Yanis en disent : obligation ou recommandation.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le plafond est explicitement appelé une « obligation » et une « limite à respecter ». Le choix du théâtre vient de l’avis de leur mère et n’est pas imposé.",
+    "explanationEnglish": "The spending limit is explicitly called an obligation and a limit to respect. Choosing the theatre comes from their mother’s advice and is not imposed.",
+    "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+    "evidenceTurnIndex": 8,
+    "purpose": "comprehension",
+    "task": {
+      "kind": "classification",
+      "items": [
+        {
+          "id": "budget",
+          "text": "Ne pas dépasser 20 euros par personne.",
+          "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+          "evidenceTurnIndex": 8
+        },
+        {
+          "id": "lieu",
+          "text": "Choisir le théâtre parce que papa pourra rester assis.",
+          "evidence": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+          "evidenceTurnIndex": 7
+        }
+      ],
+      "categories": [
+        {
+          "id": "obligation",
+          "label": "Obligation"
+        },
+        {
+          "id": "recommendation",
+          "label": "Recommandation"
+        }
+      ],
+      "correctCategories": {
+        "budget": "obligation",
+        "lieu": "recommendation"
+      }
+    }
+  },
+  {
+    "key": "match-3",
+    "practiceFormat": "matching",
+    "responseType": "matching",
+    "pairs": [
+      {
+        "left": "Léa et Hugo (sortir) avant la fermeture de l’immeuble",
+        "right": "étaient sortis"
+      },
+      {
+        "left": "Sofia (déballer) ses cartons avant le dîner",
+        "right": "avait déballé"
+      },
+      {
+        "left": "Les livreurs (arriver) avant les locataires",
+        "right": "étaient arrivés"
+      }
+    ],
+    "id": "formes-demenagement",
+    "question": "Associez chaque sujet et son verbe à la forme qui convient dans le récit du déménagement.",
+    "questionEnglish": "Match each subject and verb with the form that fits the moving story.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Sortir et arriver se conjuguent ici avec être : le participe passé s’accorde avec le sujet, d’où sortis et arrivés. Déballer se conjugue avec avoir ; son complément direct suit le verbe, donc déballé reste invariable.",
+    "explanationEnglish": ""
+  },
+  {
+    "key": "match-5",
+    "practiceFormat": "matching",
+    "responseType": "matching",
+    "pairs": [
+      {
+        "left": "Partager un véhicule avec d'autres personnes pour effectuer un trajet.",
+        "right": "le covoiturage"
+      },
+      {
+        "left": "Transformer des déchets pour fabriquer de nouveaux objets.",
+        "right": "recycler"
+      },
+      {
+        "left": "Protéger la nature et les ressources contre les dégradations.",
+        "right": "préserver"
+      },
+      {
+        "left": "Rendre une quantité ou une dépense moins importante.",
+        "right": "réduire"
+      },
+      {
+        "left": "Qui est conçu pour durer longtemps et respecter l'environnement.",
+        "right": "durable"
+      }
+    ],
+    "id": "q1-matching-env",
+    "question": "Associez chaque description de la liste de gauche au terme qui lui correspond.",
+    "questionEnglish": "Match each description on the left list with the corresponding term.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Chaque mot clé correspond à une action ou un concept écologique précis : le covoiturage pour le transport partagé, recycler pour la transformation des déchets, préserver pour la protection de la nature, réduire pour la baisse d'une quantité, et durable pour ce qui respecte l'environnement sur le long terme.",
+    "explanationEnglish": ""
+  },
+  {
+    "key": "match-fr-en",
+    "practiceFormat": "matching",
+    "matchLeftLanguage": "fr",
+    "matchRightLanguage": "en",
+    "responseType": "matching",
+    "pairs": [
+      {
+        "left": "Il travaille, mais il est fatigué.",
+        "right": "He is working, but he is tired."
+      },
+      {
+        "left": "Quoiqu'il soit tard, nous finissons.",
+        "right": "Although it is late, we are finishing."
+      },
+      {
+        "left": "C'est cher ; pourtant, je l'achète.",
+        "right": "It's expensive; however, I am buying it."
+      }
+    ],
+    "id": "q6",
+    "questionType": "contextual_use",
+    "question": "Associez la phrase française avec sa traduction anglaise équivalente.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Les connecteurs expriment des nuances différentes : 'mais' pour l'opposition simple, 'bien que/quoique' pour la concession (subjonctif), et 'pourtant' pour la contradiction inattendue.",
+    "explanationEnglish": "Connectors express different nuances: 'mais' for simple contrast, 'bien que/quoique' for concession (subjunctive), and 'pourtant' for unexpected contradiction."
+  },
+  {
+    "key": "gap-conversation-named",
+    "instruction": "Choisissez une forme pour chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+      {
+        "speaker": "A",
+        "french": "Je pourrais accepter une hausse si les charges {{g1}} encore cet hiver.",
+        "english": "I could accept an increase if the building charges rise again this winter."
+      },
+      {
+        "speaker": "B",
+        "french": "De mon côté, si je paie trente-cinq euros de plus, je {{g2}} l’achat de mon bureau.",
+        "english": "On my end, if I pay thirty-five euros more, I will put off buying my desk."
+      },
+      {
+        "speaker": "A",
+        "french": "Si j’{{g3}} plus de temps cette semaine, je passerais moi-même pour voir le volet.",
+        "english": "If I had more time this week, I would come by myself to look at the shutter."
+      },
+      {
+        "speaker": "B",
+        "french": "Et si le réparateur ne {{g4}} pas venir avant décembre, on pourrait reparler du montant ?",
+        "english": "And if the repair person cannot come before December, could we discuss the amount again?"
+      },
+      {
+        "speaker": "A",
+        "french": "Oui, je vous confirmerai le montant et la date par écrit après mon appel.",
+        "english": "Yes, I will confirm the amount and date in writing after my call."
+      },
+      {
+        "speaker": "B",
+        "french": "Merci. J’attendrai votre message avant de prévoir cette hausse dans mon budget.",
+        "english": "Thank you. I’ll wait for your message before planning for this increase in my budget."
+      }
+    ],
+    "speakerNames": {
+      "A": "Sophie",
+      "B": "Inès"
+    },
+    "textLayout": "conversation",
+    "gaps": [
+      {
+        "id": "g1",
+        "options": [
+          "augmentent",
+          "augmenteraient",
+          "augmenteront",
+          "augmentaient"
+        ],
+        "correctIndex": 0
+      },
+      {
+        "id": "g2",
+        "options": [
+          "reporterais",
+          "reporterai",
+          "reportais",
+          "reporter"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g3",
+        "options": [
+          "avais",
+          "aurais",
+          "ai",
+          "aurai"
+        ],
+        "correctIndex": 0
+      },
+      {
+        "id": "g4",
+        "options": [
+          "pouvait",
+          "pourrait",
+          "peut",
+          "pourra"
+        ],
+        "correctIndex": 2
+      }
+    ],
+    "responseType": "conversation",
+    "id": "s2-q1",
+    "questionType": "dialogue_completion",
+    "question": "Complétez les quatre phrases du dialogue avec la forme qui convient.",
+    "section": "Le dialogue",
+    "questionEnglish": "Complete the four sentences in the dialogue with the appropriate form.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Lacune 1 — augmentent : Le présent après « si » convient avec « pourrais » pour une hausse possible.\nLacune 2 — reporterai : Le présent « paie » après « si » s’accorde avec le futur « reporterai » pour cette conséquence.\nLacune 3 — avais : L’imparfait après « si » correspond au conditionnel « passerais » dans la situation imaginée.\nLacune 4 — peut : Le présent « peut » exprime correctement la possibilité concrète après « si ».",
+    "explanationEnglish": "The rise in charges is presented as a concrete possibility: the present after “si” fits with “pourrais” in the result. For the future expense, the present after “si” pairs with the future “reporterai.” The imagined situation pairs the imperfect with “passerais.” Finally, “ne peut pas venir” presents a real possibility that motivates the request to discuss the amount again."
+  },
+  {
+    "key": "gap-conversation-plain",
+    "instruction": "Choisissez une forme pour chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+      {
+        "speaker": "A",
+        "french": "J’hésite encore. Le studio me plaît, mais le loyer est plus élevé et les charges ne sont pas comprises.",
+        "english": "I’m still undecided. I like the studio, but the rent is higher and utilities aren’t included."
+      },
+      {
+        "speaker": "B",
+        "french": "Si tu {{g1}} les dépenses avant de décider, tu prévoiras plus facilement ton budget.",
+        "english": "If you {{g1}} the expenses before deciding, you’ll work out your budget more easily."
+      },
+      {
+        "speaker": "A",
+        "french": "Oui. La colocation coûte 540 euros, charges comprises, et elle est meublée.",
+        "english": "Yes. The shared flat costs 540 euros, utilities included, and it’s furnished."
+      },
+      {
+        "speaker": "B",
+        "french": "Si tu {{g3}} davantage de calme, le studio te conviendrait mieux, mais il faudra acheter des meubles.",
+        "english": "If you {{g3}} more quiet, the studio {{g4}} suit you better, but you’ll need to buy furniture."
+      },
+      {
+        "speaker": "A",
+        "french": "C’est vrai. Si mon dossier est complet lundi, je pourrai prendre les clés du studio le 15.",
+        "english": "That’s true. If my application is complete on Monday, I’ll be able to pick up the studio keys on the 15th."
+      },
+      {
+        "speaker": "B",
+        "french": "Alors compare le coût total et choisis selon ce qui compte le plus pour toi.",
+        "english": "Then compare the total cost and choose according to what matters most to you."
+      }
+    ],
+    "gaps": [
+      {
+        "id": "g1",
+        "options": [
+          "calculais",
+          "calculeras",
+          "calculerais",
+          "as calculé"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g3",
+        "options": [
+          "cherches",
+          "chercherais",
+          "cherchais",
+          "as cherché"
+        ],
+        "correctIndex": 2
+      }
+    ],
+    "responseType": "conversation",
+    "id": "s4-q1",
+    "questionType": "dialogue_completion",
+    "question": "Complétez le dialogue en choisissant une forme pour chaque trou.",
+    "section": "Le dialogue",
+    "questionEnglish": "Complete the dialogue by choosing a form for each gap.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "g1 — calculeras : Le présent après « si » présente ici une condition encore possible.\ng3 — cherchais : L’imparfait introduit l’hypothèse imaginée dans la situation décrite.",
+    "explanationEnglish": "The context and the construction of each clause determine the forms: a condition that is still possible combines with the future here; an imagined hypothesis combines with the conditional in the result. After “si,” the imperfect is used in this hypothesis."
+  },
+  {
+    "key": "gap-message",
+    "instruction": "Choisissez la forme qui convient à chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+      {
+        "speaker": "A",
+        "french": "Bonjour Inès,",
+        "english": "Hello Inès,"
+      },
+      {
+        "speaker": "A",
+        "french": "Pour le loyer, il faut que vous me {{g1}} le montant prévu dès avril. Je souhaite aussi que vous {{g2}} la durée du nouvel échéancier.",
+        "english": "About the rent, you need to confirm the amount planned from April. I’d also like you to specify how long the new payment schedule will last."
+      },
+      {
+        "speaker": "A",
+        "french": "De mon côté, il faut que nous {{g3}} une date pour refaire le point, car je ne peux pas m’engager au-delà de juillet sans connaître mes horaires.",
+        "english": "As for me, we need to set a date to review things, because I can’t commit beyond July without knowing my schedule."
+      },
+      {
+        "speaker": "A",
+        "french": "Enfin, je veux que l’agence {{g4}} par écrit si la visite de l’artisan est bien prévue cette semaine. Il faut aussi qu’il {{g5}} passer dans le créneau où je serai chez moi.",
+        "english": "Lastly, I want the agency to confirm in writing whether the tradesperson’s visit is planned for this week. He also needs to be able to come during the time slot when I’ll be home."
+      },
+      {
+        "speaker": "A",
+        "french": "Merci pour votre réponse. Bien cordialement, Claire",
+        "english": "Thank you for your reply. Kind regards, Claire"
+      }
+    ],
+    "speakerNames": {
+      "A": "Claire",
+      "B": "Inès"
+    },
+    "textLayout": "message",
+    "gaps": [
+      {
+        "id": "g1",
+        "options": [
+          "confirmez",
+          "confirmiez",
+          "confirmeriez",
+          "avez confirmé"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g2",
+        "options": [
+          "précisez",
+          "préciseriez",
+          "avez précisé",
+          "précisiez"
+        ],
+        "correctIndex": 3
+      },
+      {
+        "id": "g3",
+        "options": [
+          "fixerions",
+          "fixons",
+          "fixions",
+          "avons fixé"
+        ],
+        "correctIndex": 2
+      },
+      {
+        "id": "g4",
+        "options": [
+          "répond",
+          "réponde",
+          "répondrait",
+          "a répondu"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g5",
+        "options": [
+          "peut",
+          "pourrait",
+          "puisse",
+          "a pu"
+        ],
+        "correctIndex": 2
+      }
+    ],
+    "responseType": "conversation",
+    "id": "s2-q1",
+    "questionType": "phrase_completion",
+    "question": "Complétez le message de Claire à Inès.",
+    "section": "Le message",
+    "questionEnglish": "Complete Claire’s message to Inès.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Lacune 1 — confirmiez : « Confirmiez » est au subjonctif présent, requis après « il faut que ».\nLacune 2 — précisiez : « Précisiez » est au subjonctif présent, requis après « je souhaite que ».\nLacune 3 — fixions : « Fixions » est au subjonctif présent, requis après « il faut que ».\nLacune 4 — réponde : « Réponde » est au subjonctif présent, requis après « je veux que ».\nLacune 5 — puisse : « Puisse » est au subjonctif présent, requis après « il faut que ».",
+    "explanationEnglish": "The expressions “il faut que,” “je souhaite que,” and “je veux que” call for the present subjunctive here. The other choices are in the indicative, conditional, or passé composé and do not fit these requests."
+  },
+  {
+    "key": "gap-text-title",
+    "instruction": "Choisissez une forme pour chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+      {
+        "speaker": "A",
+        "french": "Mina est adhérente à la Mutuelle des Rives et souhaite participer au programme gratuit. Hier soir, elle {{g1}} le formulaire depuis son espace adhérent avant de fermer sa session.",
+        "english": "Mina is a member of Mutuelle des Rives and wants to take part in the free program. Yesterday evening, she … the form from her member account before closing her session."
+      },
+      {
+        "speaker": "A",
+        "french": "Le conseiller {{g2}} ensuite pour proposer un rendez-vous avec une infirmière. Comme Mina était encore au travail, elle n’a pas pu répondre.",
+        "english": "The adviser … afterward to suggest an appointment with a nurse. Since Mina was still at work, she could not answer."
+      },
+      {
+        "speaker": "A",
+        "french": "Le lendemain, Mina {{g3}} à l’agence pour demander si ses frais de déplacement seraient remboursés. Pendant qu’elle attendait, elle {{g4}} sur le coût éventuel des soins.",
+        "english": "The next day, Mina … at the branch to ask whether her travel expenses would be reimbursed. While she was waiting, she … about the possible cost of the care."
+      },
+      {
+        "speaker": "A",
+        "french": "L’entretien était prévu à dix heures et a duré trente minutes. Mina {{g5}} à l’heure, malgré une matinée chargée.",
+        "english": "The appointment was scheduled for ten o’clock and lasted thirty minutes. Mina … on time, despite a busy morning."
+      }
+    ],
+    "textLayout": "text",
+    "textTitle": "Une inscription à organiser",
+    "gaps": [
+      {
+        "id": "g1",
+        "options": [
+          "avait envoyé",
+          "a envoyé",
+          "envoyait",
+          "est envoyée"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g2",
+        "options": [
+          "a téléphoné",
+          "est téléphoné",
+          "téléphonait",
+          "avait téléphoné"
+        ],
+        "correctIndex": 0
+      },
+      {
+        "id": "g3",
+        "options": [
+          "a arrivée",
+          "est arrivée",
+          "arrivait",
+          "était arrivée"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g4",
+        "options": [
+          "a renseignée",
+          "s’est renseignée",
+          "se renseignait",
+          "était renseignée"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g5",
+        "options": [
+          "a venue",
+          "était venue",
+          "est venue",
+          "venait"
+        ],
+        "correctIndex": 2
+      }
+    ],
+    "responseType": "conversation",
+    "id": "s2-q1",
+    "questionType": "phrase_completion",
+    "question": "Complétez le récit en choisissant la forme qui convient dans chaque phrase.",
+    "section": "Le récit à compléter",
+    "questionEnglish": "Complete the story by choosing the form that fits each sentence.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Lacune 1 — a envoyé : « A envoyé » présente l’envoi achevé hier soir au passé composé.\nLacune 2 — a téléphoné : « A téléphoné » forme le passé composé de téléphoner avec avoir.\nLacune 3 — est arrivée : « Est arrivée » forme le passé composé d’arriver avec être et accorde le participe avec Mina.\nLacune 4 — s’est renseignée : « S’est renseignée » est la forme pronominale au passé composé; le participe s’accorde avec Mina.\nLacune 5 — est venue : « Est venue » forme le passé composé de venir avec être et accorde le participe avec Mina.",
+    "explanationEnglish": "The time cues and constructions determine the forms: the sending was completed yesterday evening, the adviser called, Mina arrived and asked for information, then she came on time. In the passé composé, arriver and venir take être; the pronominal verb se renseigner also takes être. The other choices change the tense, auxiliary, or construction."
+  },
+  {
+    "key": "gap-text-6",
+    "instruction": "Choisissez une forme pour chaque trou.",
+    "sourceText": "",
+    "practiceFormat": "conversation_gaps",
+    "turns": [
+      {
+        "speaker": "A",
+        "french": "Bonjour Nadia,",
+        "english": "Hi Nadia,"
+      },
+      {
+        "speaker": "A",
+        "french": "Au début, je {{g1}} au marché à pied pour acheter des fruits. Après le déjeuner, je {{g2}} de la salle de pause pour faire un tour dehors.",
+        "english": "At first, I walked to the market to buy fruit. After lunch, I left the break room to take a walk outside."
+      },
+      {
+        "speaker": "A",
+        "french": "Un jour, j’{{g3}} compte que je choisissais souvent un dessert par automatisme. Alors, je {{g4}} à préparer une collation la veille.",
+        "english": "One day, I realized that I often chose dessert out of habit. So I started preparing a snack the night before."
+      },
+      {
+        "speaker": "A",
+        "french": "Après quelques semaines, je {{g5}} plus attentive à la quantité de sucre, sans renoncer complètement aux desserts. À bientôt,\nClaire",
+        "english": "After a few weeks, I became more attentive to how much sugar I was having, without giving up desserts completely. See you soon,\nClaire"
+      },
+      {
+        "speaker": "A",
+        "french": "Merci pour ton récit ! Et quand tu es rentrée du marché, qu’est-ce que tu as fait des fruits ?",
+        "english": "Thanks for telling me about it! And when you got back from the market, what did you do with the fruit?"
+      },
+      {
+        "speaker": "A",
+        "french": "Je {{g6}} les fruits dans le réfrigérateur pour les garder frais.",
+        "english": "I put the fruit in the refrigerator to keep it fresh."
+      }
+    ],
+    "speakerNames": {
+      "A": "Claire",
+      "B": "Nadia"
+    },
+    "textLayout": "message",
+    "gaps": [
+      {
+        "id": "g1",
+        "options": [
+          "suis arrivée",
+          "ai arrivée",
+          "suis arrivé",
+          "ai arrivé"
+        ],
+        "correctIndex": 0
+      },
+      {
+        "id": "g2",
+        "options": [
+          "ai sortie",
+          "suis sortie",
+          "suis sorti",
+          "ai sorti"
+        ],
+        "correctIndex": 1
+      },
+      {
+        "id": "g3",
+        "options": [
+          "ai rendu",
+          "suis rendue",
+          "me suis rendu",
+          "me suis rendue"
+        ],
+        "correctIndex": 2
+      },
+      {
+        "id": "g4",
+        "options": [
+          "suis mise",
+          "ai mise",
+          "me suis mise",
+          "m’ai mise"
+        ],
+        "correctIndex": 2
+      },
+      {
+        "id": "g5",
+        "options": [
+          "suis devenue",
+          "ai devenue",
+          "suis devenu",
+          "me suis devenue"
+        ],
+        "correctIndex": 0
+      },
+      {
+        "id": "g6",
+        "options": [
+          "suis rangée",
+          "ai rangé",
+          "suis rangé",
+          "ai rangée"
+        ],
+        "correctIndex": 1
+      }
+    ],
+    "responseType": "conversation",
+    "id": "s4-q1",
+    "questionType": "phrase_completion",
+    "question": "Complétez le message de Claire et Nadia avec la forme qui convient dans chaque phrase.",
+    "section": "Le message",
+    "questionEnglish": "Complete Claire and Nadia’s message with the form that fits each sentence.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Lacune 1 — suis arrivée : Aller au marché décrit un déplacement et prend être ; arrivée s’accorde avec Claire.\nLacune 2 — suis sortie : Sortir de la salle prend être ; sortie s’accorde avec Claire.\nLacune 3 — me suis rendu : Me suis rendu compte est la construction correcte ; rendu ne s’accorde pas avec Claire dans cette expression.\nLacune 4 — me suis mise : Se mettre à se construit avec me suis ; mise s’accorde au féminin avec Claire.\nLacune 5 — suis devenue : Devenir prend être et le participe s’accorde au féminin avec Claire.\nLacune 6 — ai rangé : La forme est correcte : le complément les fruits suit le verbe, donc rangé reste invariable.",
+    "explanationEnglish": "Going to the market and leaving the room describe movement: they take être, with feminine agreement. Se rendre compte and se mettre à are pronominal and take être; rendu remains unchanged in se rendre compte. Devenir takes être and agrees with Claire. Ranger les fruits is transitive and takes avoir; here the object follows the verb, so rangé does not agree."
+  },
+  {
+    "key": "build-plain",
+    "practiceFormat": "sentence_builder",
+    "responseType": "tiles",
+    "tokens": [
+      "Le",
+      "mois.",
+      "loyer",
+      "chaque",
+      "se",
+      "paie"
+    ],
+    "expectedAnswer": "Le loyer se paie chaque mois.",
+    "id": "logement-builder-5",
+    "question": "Remettez les mots dans l’ordre pour formuler une information générale sur la fréquence de paiement du loyer.",
+    "questionEnglish": "Put the words in order to state how often rent is paid.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Le loyer est payé régulièrement pour occuper le logement. Dans cette phrase, le sujet est suivi du verbe se paie, puis de l’indication de fréquence chaque mois.",
+    "explanationEnglish": ""
+  },
+  {
+    "key": "build-listen",
+    "practiceFormat": "listen_build",
+    "responseType": "tiles",
+    "tokens": [
+      "propriétaire",
+      "meublé.",
+      "le",
+      "demande",
+      "louer",
+      "de",
+      "Le",
+      "studio"
+    ],
+    "expectedAnswer": "Le propriétaire demande de louer le studio meublé.",
+    "audioText": "Le propriétaire demande de louer le studio meublé.",
+    "id": "q8-listen-louer",
+    "question": "Écoutez la phrase, puis réorganisez les étiquettes pour la reconstituer exactement.",
+    "questionEnglish": "Listen to the sentence, then rearrange the tiles to reconstruct it exactly.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La phrase entendue est : « Le propriétaire demande de louer le studio meublé. »",
+    "explanationEnglish": ""
+  },
+  {
+    "key": "build-longest",
+    "practiceFormat": "sentence_builder",
+    "responseType": "tiles",
+    "tokens": [
+      "1er",
+      "le",
+      "Le",
+      "déjà",
+      "a",
+      "juin",
+      "avions",
+      "nous",
+      "commencé",
+      ";",
+      "bail",
+      "emménagé."
+    ],
+    "expectedAnswer": "Le bail a commencé le 1er juin ; nous avions déjà emménagé.",
+    "id": "ordonner-bail-emmenagement",
+    "question": "Le bail a commencé le 1er juin et l’emménagement a eu lieu la veille. Formez une phrase en commençant par Le bail a commencé le 1er juin.",
+    "questionEnglish": "The lease began on June 1, and the move took place the day before. Build a sentence beginning with The lease began on June 1.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La phrase commence par le début du bail, qui sert de repère passé. Avions déjà emménagé présente le déménagement comme antérieur à ce repère.",
+    "explanationEnglish": ""
+  },
+  {
+    "key": "build-punctuation",
+    "practiceFormat": "sentence_builder",
+    "responseType": "tiles",
+    "tokens": [
+      "elle",
+      ",",
+      "soit",
+      "qu'elle",
+      "étudie",
+      ".",
+      "Bien",
+      "fatiguée"
+    ],
+    "expectedAnswer": "Bien qu'elle soit fatiguée, elle étudie.",
+    "id": "q8",
+    "questionType": "phrase_completion",
+    "question": "Construisez la phrase : 'Bien qu'elle soit fatiguée, elle étudie.'",
+    "questionEnglish": "Build the sentence: 'Although she is tired, she studies.'",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La structure respecte la règle de concession avec 'bien que' suivi du subjonctif du verbe 'être' (soit), suivie de la proposition principale.",
+    "explanationEnglish": "The structure follows the concession rule with 'bien que' followed by the subjunctive of the verb 'être' (soit), followed by the main clause."
+  },
+  {
+    "key": "repeat",
+    "practiceFormat": "listen_repeat",
+    "responseType": "repeat",
+    "audioText": "Je veux que tu sortes maintenant.",
+    "id": "q4",
+    "questionType": "contextual_use",
+    "question": "Écoutez la phrase et répétez-la à haute voix : 'Je veux que tu sortes maintenant.'",
+    "questionEnglish": "Listen to the sentence and repeat it aloud: 'I want you to go out now.'",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "La répétition permet d'intégrer la terminaison -es pour le sujet 'tu' au subjonctif.",
+    "explanationEnglish": "Repetition helps internalize the -es ending for the 'tu' subject in the subjunctive."
+  },
+  {
+    "key": "legacy-repair",
+    "practiceFormat": "repair",
+    "responseType": "text",
+    "expectedAnswer": "Il faut que tu fasses attention.",
+    "id": "q6",
+    "questionType": "sentence_correction",
+    "question": "Corrigez l'erreur dans la phrase suivante : Il faut que tu fais attention.",
+    "correctedSentence": "Il faut que tu fasses attention.",
+    "errorSpan": "fais",
+    "questionEnglish": "Correct the error in the following sentence: Il faut que tu fais attention.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Après 'il faut que', on doit utiliser le subjonctif présent, pas l'indicatif.",
+    "explanationEnglish": "After 'il faut que', the present subjunctive must be used, not the indicative."
+  },
+  {
+    "key": "legacy-gaps",
+    "practiceFormat": "listening_gaps",
+    "sentenceTemplate": "Il faut que nous {{b1}} ce projet et que vous {{b2}} l'examen.",
+    "blanks": [
+      {
+        "id": "b1",
+        "expectedAnswer": "finissions"
+      },
+      {
+        "id": "b2",
+        "expectedAnswer": "réussissiez"
+      }
+    ],
+    "responseType": "listening_gaps",
+    "audioText": "Il faut que nous finissions ce projet et que vous réussissiez l'examen.",
+    "id": "q3",
+    "questionType": "contextual_use",
+    "question": "Écoutez la phrase et remplissez les trous.",
+    "questionEnglish": "Listen to the sentence and fill in the blanks.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "Les verbes 'finir' et 'réussir' au subjonctif suivent les terminaisons en -issions et -issiez.",
+    "explanationEnglish": "The verbs 'finir' and 'réussir' in the subjunctive follow the endings -issions and -issiez."
+  },
+  {
+    "key": "legacy-text",
+    "responseType": "text",
+    "expectedAnswer": "grâce à",
+    "acceptedAnswers": [
+      "grâce à"
+    ],
+    "id": "q1",
+    "questionType": "phrase_completion",
+    "question": "Complétez avec le connecteur approprié : Nous avons réussi notre projet ___ votre soutien constant.",
+    "questionEnglish": "Complete with the appropriate connector: We succeeded in our project ___ your constant support.",
+    "options": [],
+    "correctIndex": 0,
+    "explanation": "On utilise 'grâce à' pour une cause positive (réussite).",
+    "explanationEnglish": "Use 'grâce à' for a positive cause (success)."
+  }
+]

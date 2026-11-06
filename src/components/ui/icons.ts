@@ -4,6 +4,7 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -15,12 +16,14 @@ import {
   Flag,
   Languages,
   LayoutGrid,
+  Link2,
   MessageSquareText,
   Minimize2,
   PanelTop,
   Pencil,
   Save,
   SpellCheck,
+  Unlink,
 } from "lucide-react";
 
 export {
@@ -72,6 +75,11 @@ export const QuestionsIcon = LayoutGrid;
 export const PartialIcon = CircleDot;
 /* Showing a translation. */
 export const TranslateIcon = Languages;
+/* The click-and-choose question formats: move a step, put a clue with its word, take them apart. */
+export const MoveUpIcon = ArrowUp;
+export const MoveDownIcon = ArrowDown;
+export const LinkIcon = Link2;
+export const UnlinkIcon = Unlink;
 /* Analyser mes réponses: a choice that wasn't kept, going to a place in the source, and back. */
 export const NotRecordedIcon = CircleDashed;
 export const JumpIcon = CornerDownRight;
