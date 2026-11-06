@@ -146,10 +146,15 @@ for (const direction of directions) {
       await expect(page.locator("[data-panel=sound] [data-seek-now]")).toHaveText("1:22");
       await page.locator("[data-open-popup]").click();
       await expect(page.locator("dialog:modal [data-floating-layer]")).toHaveCount(1);
-      // The tick is its state: a remount would put it back at the start position.
+      // A panel makes way for the popup's own buttons, and comes back with what it held.
+      await expect(page.locator("[data-panel=sound]")).toHaveCount(0);
+      expect(await covered(page)).toEqual([]);
+      await page.locator("[data-sound-entry]:visible").click();
       await expect(page.locator("[data-panel=sound] [data-seek-now]")).toHaveText("1:22");
+      await page.locator("[data-panel=sound]").getByRole("button", { name: "Réduire" }).click();
       await page.locator("[data-popup-cancel]").click();
-      await expect(page.locator("body > [data-floating-layer] [data-panel=sound]")).toHaveCount(1);
+      await expect(page.locator("body > [data-floating-layer]")).toHaveCount(1);
+      await page.locator("[data-sound-entry]:visible").click();
       await expect(page.locator("[data-panel=sound] [data-seek-now]")).toHaveText("1:22");
     });
 
@@ -207,7 +212,7 @@ for (const direction of directions) {
       await expect(settings.getByRole("tab", { name: "Masquée" })).toBeVisible();
       await expect(settings.getByRole("tab", { name: "7 jours" })).toBeVisible();
       await expect(settings.getByRole("switch", { name: /Refermer/ })).toBeChecked();
-      await settings.getByRole("switch", { name: /Refermer/ }).click({ force: true });
+      await settings.getByText("Refermer quand tout est terminé").click();
       await expect(settings.getByRole("switch", { name: /Refermer/ })).not.toBeChecked();
       await expect(settings.getByRole("switch", { name: /notification/ })).toBeVisible();
       await expect(settings.getByRole("switch", { name: /titre/ })).toBeVisible();
@@ -262,12 +267,21 @@ for (const direction of directions) {
           );
           expect(unnamed, scene).toEqual([]);
           expect(await lowContrast(page), `${scene} ${theme}`).toEqual([]);
-          await expectControlRowsMatch(page, 1);
+          await expectControlRowsMatch(page, scene === "audio" ? 1 : 0);
         }
       }
     });
   });
 }
+
+test("rail: on a phone the tutor's disc and the capsule beside it share one height", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "rail", "audio");
+  const heights = await page.locator("[data-bar] > *").evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().height),
+  );
+  expect(new Set(heights).size).toBe(1);
+});
 
 test("shelf: when the menu is hidden it folds into a capsule, and all three stay", async ({ page }) => {
   await open(page, "shelf", "hidden");

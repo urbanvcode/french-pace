@@ -66,8 +66,14 @@ export function useDock(scene: Scene) {
     if (!notice) return;
     // What the tab title setting does: the sample shows it for as long as the notice stands.
     const before = document.title;
-    document.title = "✓ Prêt · FrenchPrep";
+    // Again shortly after: the app's own page title can arrive after this effect.
+    const show = () => {
+      document.title = "✓ Prêt · FrenchPrep";
+    };
+    show();
+    const timer = setInterval(show, 300);
     return () => {
+      clearInterval(timer);
       document.title = before;
     };
   }, [notice]);
@@ -90,7 +96,11 @@ export function useDock(scene: Scene) {
     setPosition,
     setSpeed,
     setKaraoke,
-    setPopup,
+    // A panel can't stay on top of a popup's own buttons. What was in it is kept for reopening.
+    setPopup: (open: boolean) => {
+      if (open) setPanel(null);
+      setPopup(open);
+    },
     setMini,
     setNotice,
     setPlaying,
