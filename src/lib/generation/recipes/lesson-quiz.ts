@@ -37,10 +37,11 @@ const questions: RecipePart = {
   ...stage,
   async run(context) {
     const document = context.deps.document as QuestionDocument;
+    const { complete } = context;
     return stage.run({
       ...context,
       complete: async (request) => {
-        const result = await context.complete(request);
+        const result = await complete(request);
         return { ...result, text: tidyReply(result.text, documentText(document)) };
       },
     });

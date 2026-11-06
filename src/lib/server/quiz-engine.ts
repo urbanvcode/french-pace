@@ -68,6 +68,17 @@ async function runJob<T>(recipe: string, provider: string, input: unknown): Prom
   const jobId = await enqueueGenerationJob({ owner: OWNER, recipe, provider, input, deadlineMs: JOB_DEADLINE_MS });
   const stop = aiQueueSignal();
   const stopAllAtStart = aiQueueStopAllCount();
+  // Stop reaches the job the moment the queue aborts this request, not at the next poll below.
+  const stopNow = () => void changeGenerationJob("stop", jobId).catch(() => undefined);
+  stop?.addEventListener("abort", stopNow, { once: true });
+  try {
+    return await followJob<T>(jobId, stop, stopAllAtStart);
+  } finally {
+    stop?.removeEventListener("abort", stopNow);
+  }
+}
+
+async function followJob<T>(jobId: string, stop: AbortSignal | undefined, stopAllAtStart: number): Promise<T> {
   let pausedByRow = false;
   for (;;) {
     if (stop?.aborted || aiQueueStopAllCount() !== stopAllAtStart) await changeGenerationJob("stop", jobId);

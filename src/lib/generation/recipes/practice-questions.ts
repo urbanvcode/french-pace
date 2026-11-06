@@ -206,7 +206,8 @@ function tidy(list: unknown[], input: Input) {
     item.v = quizItemVersion;
     item.kind ??= "choice";
     if (typeof item.id !== "string" || !item.id) item.id = `q${at + 1}`;
-    if (input.targets.length === 1 && !item.target) item.target = input.targets[0].id;
+    // One reference means the app already knows what a question rests on: never ask the model for it.
+    if (input.targets.length === 1) item.target = input.targets[0].id;
     return item;
   });
 }

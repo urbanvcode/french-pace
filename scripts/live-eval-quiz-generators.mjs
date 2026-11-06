@@ -42,7 +42,7 @@ const env = {
   NODE_ENV: 'test',
   FRENCHPREP_TEST_MODE: '1',
   FRENCHPREP_TEST_ROOT: root,
-  FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\', '/')}`,
+  FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`,
   FRENCHPREP_EVAL_REPORT_DIR: path.resolve('data/eval-reports'),
 };
 const child = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/live-eval-quiz-generators.mts', ...args], { env, stdio: 'inherit' });

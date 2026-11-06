@@ -36,13 +36,13 @@ const flagOn = () => (process.env[FLAG] = "v2");
 const flagOff = () => delete process.env[FLAG];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function waitFor(label: string, check: () => Promise<unknown> | unknown, ms = 20_000) {
+async function waitFor(label: string | (() => string), check: () => Promise<unknown> | unknown, ms = 20_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     if (await check()) return;
     await sleep(20);
   }
-  throw new Error(`Timed out waiting for ${label}`);
+  throw new Error(`Timed out waiting for ${typeof label === "function" ? label() : label}`);
 }
 
 afterEach(() => {
@@ -372,6 +372,14 @@ test("a word quiz is one question, checked, read once and returned with its refe
   assert.equal(wordQuizFrom(result.items[0]).options.length, 4);
 });
 
+test("a single-reference job sets the target itself: a model that names the word instead costs no repair", async (t) => {
+  const fake = fakeProvider({ questions: () => practiceReply(1, ["emménager"], () => ({})) });
+  const id = await runJob(t, withProvider(practiceRecipe, fake.provider), wordQuizInput());
+  const result = await practiceShipped(id);
+  assert.equal(result.targetOf.q1, "word");
+  assert.equal(fake.calls(), 2, "one write and one review, no repair for the target");
+});
+
 test("practice questions are click-only: a typed or sorting kind is sent back, and nothing typed ships", async (t) => {
   for (const kind of ["legacyTyped", "build", "match"]) {
     const fake = fakeProvider({
@@ -698,8 +706,12 @@ test("Stop on the queue row stops the job, saves no session, and says it was sto
   assert.notEqual(response.status, 200);
   assert.equal(await sessions(), 0);
   const job = await db.generationJob.findFirstOrThrow({ where: { owner: "quiz-generators", recipe: LESSON_QUIZ_RECIPE }, orderBy: { createdAt: "desc" } });
+  // Stopped before the held call is let go, so a late finish can't be what ends the job.
+  let last = "";
+  await waitFor(() => `job stopped (last status: ${last})`, async () => (last = (await db.generationJob.findUniqueOrThrow({ where: { id: job.id } })).status) === "stopped");
   gate.release();
-  await waitFor("job stopped", async () => (await db.generationJob.findUniqueOrThrow({ where: { id: job.id } })).status === "stopped");
+  await sleep(300);
+  assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id: job.id } })).status, "stopped", "releasing the held call doesn't finish a stopped job");
 });
 
 test("pause on the queue row holds the job with no further call, and resume finishes it", async () => {
