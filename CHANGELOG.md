@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+46 — 2026-11-06 · Development
+
+- Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing.
+- When a block may already have been paid for, the retry asks first.
+
 ## 1.7.13+45 — 2026-11-06 · Development
 
 - YouTube lessons: videos whose automatic captions have almost no punctuation now get proper sentences before the lesson is built (one extra AI step), so rows, translations and quoted proofs follow real sentences.
