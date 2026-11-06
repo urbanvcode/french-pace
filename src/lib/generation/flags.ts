@@ -10,6 +10,7 @@ export const generationRecipes = [
   "answer-analysis",
   "exam-comprehension",
   "exam-expression",
+  "word-card",
 ] as const;
 export type GenerationRecipe = (typeof generationRecipes)[number];
 
@@ -26,6 +27,7 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   "answer-analysis": "legacy",
   "exam-comprehension": "legacy",
   "exam-expression": "legacy",
+  "word-card": "legacy",
 };
 
 /** FRENCHPREP_ENGINE_LINK_LESSON=v2 tries one recipe without changing the default. */

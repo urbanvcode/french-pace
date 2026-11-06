@@ -40,8 +40,13 @@ export async function findFamilyEntry(french: string, category: string) {
   }
   return compatible;
 }
-export function validateCore(input: unknown) {
-  const details = wordDetailsSchema.parse(input);
+/** The content rules a card must meet, each named by the field that breaks it, so a repair
+ * can resend only that field. Returns the card with self-references removed. */
+export function coreIssues(details: WordDetails) {
+  const issues: {
+    field: "synonyms" | "antonyms" | "wordFamilyRelations";
+    message: string;
+  }[] = [];
   for (const name of ["synonyms", "antonyms"] as const) {
     const seen = new Set<string>();
     const ownKey = normalizeWord(details.french);
@@ -58,7 +63,11 @@ export function validateCore(input: unknown) {
       if (hasSelfRelation)
         details[`${name}Note`] =
           `Aucun ${name === "synonyms" ? "synonyme" : "antonyme"} distinct n’a été retenu pour ce sens.`;
-      else throw new Error(`Expliquez pourquoi la section ${name} est vide.`);
+      else
+        issues.push({
+          field: name,
+          message: `Expliquez pourquoi la section ${name} est vide.`,
+        });
     }
   }
   if (
@@ -68,20 +77,31 @@ export function validateCore(input: unknown) {
       ),
     )
   )
-    throw new Error(
-      "Un terme ne peut pas être à la fois synonyme et antonyme dans ce sens.",
-    );
+    issues.push({
+      field: "synonyms",
+      message:
+        "Un terme ne peut pas être à la fois synonyme et antonyme dans ce sens.",
+    });
   const derivatives = details.wordFamilyRelations.filter(
     (item) =>
       !["forme_feminine", "forme_masculine"].includes(item.relationType) &&
       normalizeWord(item.form) !== normalizeWord(details.french),
   );
   if (derivatives.some((item) => !item.partOfSpeech))
-    throw new Error("Précisez la catégorie de chaque dérivé.");
+    issues.push({
+      field: "wordFamilyRelations",
+      message: "Précisez la catégorie de chaque dérivé.",
+    });
   if (!derivatives.length && !details.familyNote.trim())
-    throw new Error(
-      "Expliquez pourquoi il n’y a pas de famille dérivée utile.",
-    );
+    issues.push({
+      field: "wordFamilyRelations",
+      message: "Expliquez pourquoi il n’y a pas de famille dérivée utile.",
+    });
+  return { details, issues };
+}
+export function validateCore(input: unknown) {
+  const { details, issues } = coreIssues(wordDetailsSchema.parse(input));
+  if (issues.length) throw new Error(issues[0].message);
   return details;
 }
 export function validateComplete(input: unknown) {

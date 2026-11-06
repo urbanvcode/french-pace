@@ -40,7 +40,7 @@ import {
   analyzeFrenchForm,
   frenchFormLabel,
 } from "@/lib/french-morphology";
-import { addVocabularyThemeTags } from "@/lib/vocabulary-themes";
+import { addLearningContext, withLookupForm } from "@/lib/vocabulary-card-context";
 import { vocabularySearchKey } from "@/lib/vocabulary-search";
 import { VOCABULARY_HEADWORD_INSTRUCTION } from "@/lib/vocabulary-headword";
 import { withoutArticle } from "@/lib/lexical-match";
@@ -168,25 +168,6 @@ async function correctKnownLevel<
   });
   return { ...word, cefrLevel: level, detailsJson };
 }
-function addLearningContext<
-  T extends { tags: string[]; examples: { french: string; english: string }[] },
->(
-  details: T,
-  contextSentence?: string,
-  contextSentenceEnglish?: string,
-  tags: string[] = [],
-) {
-  const examples = details.examples;
-  return addVocabularyThemeTags(
-    {
-      ...details,
-      tags: Array.from(new Set([...details.tags, ...tags].filter(Boolean))),
-      examples,
-    },
-    [contextSentence || "", contextSentenceEnglish || ""],
-  );
-}
-
 function bestContextualMatch<
   T extends {
     french: string;
@@ -239,19 +220,6 @@ function bestContextualMatch<
   return scored[0].score >= 2 && scored[0].score > scored[1].score
     ? scored[0].word
     : null;
-}
-function withLookupForm<T extends { french: string }>(
-  details: T,
-  form: string,
-) {
-  if (normalizeWord(details.french) === normalizeWord(form)) return details;
-  const current = (details as T & { lookupForms?: unknown }).lookupForms;
-  const lookupForms = Array.isArray(current)
-    ? current.filter((item): item is string => typeof item === "string")
-    : [];
-  if (lookupForms.some((item) => normalizeWord(item) === normalizeWord(form)))
-    return details;
-  return { ...details, lookupForms: [...lookupForms, form.trim()] };
 }
 async function rememberSavedLookupForm<
   T extends { id: string; french: string; detailsJson: string | null },
