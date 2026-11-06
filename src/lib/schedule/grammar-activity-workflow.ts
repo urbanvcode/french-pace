@@ -99,7 +99,7 @@ export function errorSpanFor(sourceText: string, options: string[]) {
     .sort((a, b) => b.score - a.score);
   return scored[0] && scored[0].score >= 4 ? scored[0].word : "";
 }
-const SUPPORTED_FORMATS = new Set(["choice", "typed_gap", "repair", "transform", "translation", "dialogue", "sentence_builder", "listen_build", "matching", "conversation_gaps"]);
+const SUPPORTED_FORMATS = new Set(["choice", "sentence_builder", "listen_build", "matching", "conversation_gaps"]);
 /** Editors mislabel or omit what the part already fixes: the dialogue
  * with its format name ("conversation_gaps") or without its responseType,
  * a multiple choice without responseType or with an invented format

@@ -426,9 +426,9 @@ test("mixed Studio quizzes request a balanced grammar-only selection while prese
     await import("../src/lib/grammar-lab/studio-quiz-formats");
   for (const count of [4, 6, 8, 10]) {
     const formats = studioQuizAuthoringFormats("mixed", count).split(",");
-    assert.equal(formats.length, Math.min(count, 6));
+    assert.equal(formats.length, 3);
     assert.ok(formats.includes("choice"));
-    assert.ok(formats.includes("typed_gap"));
+    for (const typed of ["typed_gap", "repair", "transform"]) assert.equal(formats.includes(typed), false);
     assert.equal(formats.includes("conversation_gaps"), false);
     assert.equal(formats.includes("listening_gaps"), false);
   }

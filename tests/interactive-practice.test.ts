@@ -47,7 +47,8 @@ test("multiple formats toggle safely and constrain generated questions", () => {
       { practiceFormat: "translation", questionLanguage: "en", responseType: "text", options: [] },
       "matching,translation",
     ),
-    true,
+    // A generated typed question is refused, even when asked for by an old saved choice.
+    false,
   );
   assert.equal(
     matchesRequestedFormat(
@@ -57,7 +58,7 @@ test("multiple formats toggle safely and constrain generated questions", () => {
     false,
   );
   assert.match(
-    interactivePrompt("matching,translation"),
+    interactivePrompt("matching,sentence_builder"),
     /Utilise exclusivement cette liste/,
   );
 });

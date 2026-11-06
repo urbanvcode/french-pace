@@ -18,7 +18,20 @@ import {
 import { fromActivityQuestion, type ActivityQuestion } from "../src/lib/quiz/activity-adapter";
 import { analyseItem } from "../src/lib/quiz/answer-analysis";
 import { activityResultsFrom, gradeOfItem, stableMatchRights } from "../src/lib/schedule/activity-results";
+import {
+  clickPracticeFormats,
+  interactivePrompt,
+  matchesRequestedFormat,
+  practiceFormats,
+  typedPracticeFormats,
+  type InteractiveQuestion,
+} from "../src/lib/interactive-practice";
+import { grammarExercisePrompt } from "../src/lib/generated-content";
+import { studioQuizAuthoringFormats } from "../src/lib/grammar-lab/studio-quiz-formats";
+import { validateActivityExercise } from "../src/lib/schedule/activity-content";
+import { readExercise } from "../src/lib/schedule/read-exercise";
 import vocabularyFive from "./fixtures/vocabulary-five-formats.json";
+import real from "./fixtures/real-activity-exercises.json";
 
 const choice: PublicActivityQuestion = { id: "c", question: "Quand ?", responseType: "choice", options: ["Le matin.", "Le soir."] };
 const order: PublicActivityQuestion = {
@@ -281,4 +294,67 @@ test("real vocabulary shapes all open", () => {
     assert.notEqual(shaped.kind, "legacyTyped", question.id);
     assert.equal(shaped.prompt.text, question.question);
   }
+});
+
+test("generation offers click formats only, and an old saved choice can't bring a typed one back", () => {
+  for (const typed of typedPracticeFormats) assert.equal((practiceFormats as readonly string[]).includes(typed), false, typed);
+  assert.equal(clickPracticeFormats("typed_gap"), "mixed");
+  assert.equal(clickPracticeFormats("fill_blank,matching,correction"), "matching");
+  assert.equal(clickPracticeFormats("choice,matching"), "choice,matching");
+  assert.equal(clickPracticeFormats("mixed"), "mixed");
+  assert.equal(clickPracticeFormats("translation,dialogue,listening_gaps,transformation"), "mixed");
+  for (const format of ["mixed", "typed_gap", "matching,translation"]) {
+    const prompt = interactivePrompt(format);
+    assert.doesNotMatch(prompt, /responseType=text;|responseType=text,|responseType=listening_gaps[;,]|réponse tapée|Pour listening_gaps|Pour repair|Pour typed_gap|Pour translation/u, format);
+    assert.match(prompt, /RÉPONSES PAR CLIC UNIQUEMENT|FORMATS SÉLECTIONNÉS/u, format);
+  }
+  assert.deepEqual(studioQuizAuthoringFormats("mixed", 6).split(","), ["choice", "sentence_builder", "matching"]);
+});
+
+test("a generated typed question is refused in every format's check", () => {
+  const typed = (responseType: string, practiceFormat: string) => ({ responseType, practiceFormat, options: [], question: "Écrivez.", expectedAnswer: "x" }) as unknown as InteractiveQuestion;
+  for (const format of ["mixed", "typed_gap", "translation", "choice,typed_gap"]) {
+    assert.equal(matchesRequestedFormat(typed("text", "typed_gap"), format), false, format);
+    assert.equal(matchesRequestedFormat(typed("listening_gaps", "listening_gaps"), format), false, format);
+  }
+  assert.equal(matchesRequestedFormat({ responseType: "choice", options: ["a", "b"] } as unknown as InteractiveQuestion, "mixed"), true);
+});
+
+test("the lesson's quiz prompt asks for nothing to type", () => {
+  const prompt = grammarExercisePrompt({
+    lesson: { titleFrench: "Le subjonctif", level: "B1", summaryFrench: "", objectiveFrench: "", ruleFrench: "", formula: "", formationSteps: [], examples: [], commonMistakes: [], pitfalls: [], conjugationTables: [] },
+    format: "mixed",
+    count: 4,
+  } as never);
+  assert.match(prompt, /RÉPONSES PAR CLIC UNIQUEMENT/u);
+  assert.doesNotMatch(prompt, /Pour typed_gap|Pour repair|transformation et dialogue|lacunes et correction|demande la phrase complète corrigée/u);
+});
+
+test("a new activity can't hold a question that can only be read", () => {
+  const reading = real.readingTyped.exercise;
+  assert.throws(() => validateActivityExercise(reading), /aucune réponse à saisir/u);
+  const clicks = real.reading.exercise;
+  assert.equal(validateActivityExercise(clicks).format, "reading");
+
+  const practice = real.interactive.exercise as unknown as { questions: Record<string, unknown>[] };
+  assert.equal(validateActivityExercise(practice).format, "interactive");
+  for (const practiceFormat of ["typed_gap", "repair", "transform", "translation", "dialogue"]) {
+    const questions = [{ ...practice.questions[1], id: "ecrite", practiceFormat, responseType: "text", options: [], expectedAnswer: "Une réponse." }, ...practice.questions.slice(1)];
+    assert.throws(() => validateActivityExercise({ ...practice, questions }), /Réponses par clic uniquement/u, practiceFormat);
+  }
+});
+
+test("a sorting task stays allowed: it is clicked, and only stored as typed_gap", () => {
+  const listening = real.listening.exercise as unknown as { questions: { task?: unknown; responseType?: string; practiceFormat?: string }[] };
+  const sorted = listening.questions.filter((question) => question.task);
+  assert.ok(sorted.length);
+  for (const question of sorted) assert.equal(question.practiceFormat, "typed_gap");
+  const withoutTyped = { ...listening, questions: listening.questions.filter((question) => question.task || question.responseType === "choice") };
+  assert.equal(validateActivityExercise(withoutTyped).format, "listening");
+  assert.throws(() => validateActivityExercise(listening), /Réponses par clic uniquement/u);
+});
+
+test("old stored typed questions still open", () => {
+  for (const exercise of [real.readingTyped.exercise, real.listening.exercise])
+    assert.equal(readExercise({ generatedJson: JSON.stringify(exercise) }).status, "readable");
 });

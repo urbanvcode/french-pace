@@ -18,6 +18,7 @@ import {
 } from "@/lib/interactive-practice";
 
 const choice = z.object({ french: z.string(), english: z.string() });
+const typedExerciseTypes: string[] = ["typed", "dialogue", "repair", "sentence", "listen", "translation", "transform", "listening_gaps"];
 const exercise = z.object({
   type: z.enum([
     "blank",
@@ -85,7 +86,8 @@ const request = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("generate"),
     provider: z.enum(providers),
-    type: exercise.shape.type,
+    // Only click formats are made here. An old typed exercise can still be read and corrected below.
+    type: exercise.shape.type.refine((type) => !typedExerciseTypes.includes(type), "Ce format demandait une réponse à saisir : choisissez un format par clic."),
     source: z.enum(["saved", "due", "theme", "expression", "set"]),
     reference: z.string().optional(),
     expressionCategory: z.string().max(40).optional(),
@@ -199,7 +201,6 @@ async function queuedPOST(req: Request) {
         "listen_repeat",
         "matching",
         "conversation_gaps",
-        "listening_gaps",
       ].includes(body.type)
         ? prompt + "\n" + interactivePrompt(body.type, body.focus)
         : prompt;
