@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+39 — 2026-11-06 · Development
+
+- Quiz sample: a wrong built sentence now shows your words plainly, in the order you placed them, next to the expected sentence.
+
 ## 1.7.13+38 — 2026-11-06 · Development
 
 - Analyser mes réponses, behind its option and not yet on any screen: an AI analysis of each question, saved so reopening it is instant and free.
