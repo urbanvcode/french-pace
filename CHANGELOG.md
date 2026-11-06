@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## Unreleased — 2026-11-06 · Development (9.1c batch 5, round 2)
+## 1.7.13+11 — 2026-11-06 · Development
 
 - Search (the palette and the « Rechercher partout » entry), the audio pill, the generation queue and job bar, the word card, the learning help panels and the Expression orale home now take their colours, shadows and glass from the app's shared design system.
 - The search palette, the saved-explanation dialog and the word card use the app's shared glass and backdrop instead of their own blur; the help panels in the « Épuré » reading style use the shared glass too.
