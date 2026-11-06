@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+13 — 2026-11-07 · Development
+
+- The premium voice now shows what it costs in plain words and asks before spending anything, on activities, lessons and a speaking line you choose to hear.
+- It never opens preselected, and Réglages sets which voice is offered first, with credits and how a version is prepared.
+- When a recording stops, resuming says what it would cost and warns if a block could be paid twice.
+- Answer choices in speaking step 1 are voiced by the premium voice.
+- The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice.
+
 ## 1.7.14+12 — 2026-11-07 · Development
 
 - Tutor: the new tutor is now live on this branch, at /tutor and docked beside every page with the lesson still readable, sharing one conversation.
