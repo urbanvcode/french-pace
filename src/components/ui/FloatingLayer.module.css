@@ -12,7 +12,6 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-family: inherit;
   text-align: left;
   pointer-events: none;
 }
