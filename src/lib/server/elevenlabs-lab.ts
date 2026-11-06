@@ -10,6 +10,7 @@ import {
   type ElevenLabQuote,
 } from "../audio-lab-elevenlabs";
 import type { LabRun, LabScenario, LabVoice } from "../audio-lab";
+import { PREMIUM_RECOMMENDED_VOICE_IDS } from "../audio/config";
 
 import {
   ElevenAudioError,
@@ -72,7 +73,7 @@ async function readAccount(
     nextPageToken = result.nextPageToken;
   }
   // Read-only recommendations verified in the connected voice catalogue. No library writes.
-  for (const id of ["ucMmKRQbfDEYyb2IIGax", "jfEwztGDkpbpy89xeku6"]) {
+  for (const id of PREMIUM_RECOMMENDED_VOICE_IDS) {
     if (!voices.some((voice) => voice.voiceId === id)) {
       try {
         voices.push(await client.voices.get(id));
@@ -192,10 +193,12 @@ export async function quoteEleven(
     } satisfies ElevenLabQuote,
   };
 }
+export type ElevenReply =
+  ElevenLabs.AudioWithTimestampsAndVoiceSegmentsResponseModel;
 export function decodeElevenAudio(
   scenario: LabScenario,
-  config: ElevenLabConfig,
-  data: ElevenLabs.AudioWithTimestampsAndVoiceSegmentsResponseModel,
+  config: Pick<ElevenLabConfig, "voices">,
+  data: ElevenReply,
 ) {
   const pcm = Buffer.from(data.audioBase64, "base64");
   if (pcm.length < 2400 || pcm.length % 2 || pcm.length > 48000 * 600)

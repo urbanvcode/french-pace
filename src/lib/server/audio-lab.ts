@@ -36,7 +36,7 @@ import {
   elevenClient,
   decodeElevenAudio,
 } from "./elevenlabs-lab";
-import { callEleven } from "./elevenlabs-errors";
+import { elevenLabsProvider } from "../audio/elevenlabs-provider";
 import type { ElevenLabConfig } from "../audio-lab-elevenlabs";
 import {
   labPace,
@@ -384,53 +384,41 @@ async function admitLabRun(
             device: "ElevenLabs · en ligne",
           };
           await save(run, directory);
-          const result = await callEleven(
-            () =>
-              client.textToDialogue
-                .convertWithTimestamps({
-                  modelId: eleven.config.modelId,
-                  languageCode: "fr",
-                  outputFormat: "pcm_24000",
-                  inputs: checked.quote.inputs,
-                  settings: {
-                    stability: eleven.config.stability,
-                    similarity: 0.8,
-                  },
-                })
-                .withRawResponse(),
-            { surface: "settings" },
-          );
-          // Persist the paid response before local validation/assembly. Never repeat the cloud call automatically.
-          await atomic(
-            path.join(directory, "receipts", `${run.id}.json`),
-            JSON.stringify(result.data),
-          );
-          run.elevenlabs.requestId =
-            result.rawResponse.headers.get("request-id") || undefined;
-          const cost = result.rawResponse.headers.get("character-cost");
-          if (cost !== null && Number.isFinite(Number(cost)))
-            run.elevenlabs.chargedCredits = Number(cost);
-          try {
-            const balance = await client.user.subscription.get();
-            run.elevenlabs.balanceAfter = Math.max(
-              0,
-              balance.characterLimit - balance.characterCount,
-            );
-          } catch {
-            /* A balance refresh cannot invalidate paid audio. */
-          }
-          run.progress = {
-            completed: 1,
-            total: 1,
-            stage: "Audio reçu · vérification des repères",
-            device: "ElevenLabs · en ligne",
-          };
-          await save(run, directory);
-          const decoded = decodeElevenAudio(
+          const lab = run.elevenlabs;
+          const decoded = await elevenLabsProvider(client).synthesizeBlock({
+            purpose: "settings-trial",
+            surface: "settings",
+            inputs: checked.quote.inputs,
             scenario,
-            eleven.config,
-            result.data,
-          );
+            voices: eleven.config.voices,
+            stability: eleven.config.stability,
+            // Persist the paid response before local validation/assembly. Never repeat the cloud call automatically.
+            onPaidReply: async (paid) => {
+              await atomic(
+                path.join(directory, "receipts", `${run.id}.json`),
+                JSON.stringify(paid.reply),
+              );
+              lab.requestId = paid.requestId || undefined;
+              if (paid.chargedCredits !== undefined)
+                lab.chargedCredits = paid.chargedCredits;
+              try {
+                const balance = await client.user.subscription.get();
+                lab.balanceAfter = Math.max(
+                  0,
+                  balance.characterLimit - balance.characterCount,
+                );
+              } catch {
+                /* A balance refresh cannot invalidate paid audio. */
+              }
+              run.progress = {
+                completed: 1,
+                total: 1,
+                stage: "Audio reçu · vérification des repères",
+                device: "ElevenLabs · en ligne",
+              };
+              await save(run, directory);
+            },
+          });
           await atomic(
             path.join(directory, "audio", `${run.id}.wav`),
             listeningWav(decoded.pcm),

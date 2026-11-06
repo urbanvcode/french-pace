@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { ListeningAudio } from "./listening-audio";
+import { AUDIO_PROVIDER_IDS } from "./audio/config";
 export const activityAudioChoice = z.object({
-  provider: z.enum(["elevenlabs", "local-natural", "local-design", "standard"]),
+  provider: z.enum(AUDIO_PROVIDER_IDS),
   voices: z.record(z.string().max(40), z.string().max(100)).default({}),
   maxCredits: z.number().int().min(1).max(20000).default(1000),
 });
