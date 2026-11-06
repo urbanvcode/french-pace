@@ -4410,3 +4410,47 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 **Not verified.** A real AI correction: the route takes a manual reply here, so a model's real wording was never on this screen. Real sound. A browser on the learner's own database: the browser used real stored exercises in a test database, and the real rows went through the code without a browser. A screen reader. Firefox and Safari. Activity flags stayed on `legacy`, so the new engine's exercises were only seen as stored shapes.
 
 **Draft changelog, for the manager.** "Activities: reading, listening and practice questions now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read, and no longer stop a correction. Match cards stay in the same order each time an activity opens."
+## Direction samples for the queue, sound and tutor entry: Chunk U.1 (2026-11-07, branch `claude/overhaul-u1-samples`, cut from `db26cecd`, version left alone, review gate: nothing merged)
+
+**In plain language.** `/design/dock` shows three really different ways to place the queue, the sound popup and « Demander au tuteur » together, for the user to pick from by shots. No live screen changed, and no flag moved. The page has fixed sample French, and no job, sound or AI call runs behind it. A production build answers 404.
+
+**The three directions.**
+- **A · L'îlot:** all three are one capsule, low in the middle of the page, above its action bar. Each part opens a panel above the capsule.
+- **B · Le rail:** a round tutor disc and a small capsule on the right edge, away from anything at the bottom. On a phone it lies down in the empty top strip. Panels open beside it.
+- **C · L'étagère:** all three live at the foot of the menu, so at 1440 px nothing floats over the page. The tutor entry looks like a field, with the page it can see. Panels open beside the menu, and the queue's shows the list and the details side by side. On a phone it becomes a strip along the bottom that the page stops above. If the learner hides the menu, it folds into a capsule in that corner.
+
+**My pick: C, with B's top strip on the phone.** C is the only one that covers nothing on a computer, without pages having to make room. It works beside the docked mini and a popup without moving, and it has the most designed entry. Its cost is real: the menu's foot shrinks to one line, and with sound playing the tiles get shorter so the whole menu still shows at 900 px high. On a phone C adds a permanent 64 px strip, whereas B uses room that is already empty. That mix isn't drawn as one page: its parts are in the C and B shots.
+
+**Above popups: one shared way, `src/components/ui/FloatingLayer.tsx`.** It sits in the browser's top layer, so nothing can cover or grey it. A modal makes everything outside it inert, so while one is open the layer's one element moves inside it. React keeps portalling into that same element, so nothing remounts, unlike `AIJobBar`'s workaround, which portals into a new host each time. The spec shows what's inside keeps its state across the move. What floats sets `--floating-clear-*`, and a modal with `.floating-clear` (in `materials.css`) stays clear of it.
+
+**A decision to look at.** A panel closes when a popup opens, as it could otherwise sit on the popup's buttons: the first version of A did, and the spec caught it. If the learner then opens a panel on top of a popup, it can cover the popup's buttons until they close it. I left that, as it's their own click and they need to reach the sound.
+
+**Two animation looks, both kept, on the user's word.** Partway through, the user pointed out that the app already has animations, then said they might prefer mine and to keep both. So `&marks=drawn|lottie`, and a picker row, switch every mark:
+- **`drawn`, the default:** a ring showing the steps, a neutral check, four slow bars, in `motion.css`.
+- **`lottie`:** the user's Perles (running), Goutte (finished, once) and Onde (voice), through `LottieMark`.
+- **What the shots show:** at the 28 px these places allow, Onde and Goutte read as a small coloured dot, and Onde's frames look almost the same. They were made for larger sizes: the live orb is 56 px. Fusion isn't used, as the user's rule keeps it to 40 px and up. Perles holds up.
+
+**Added to the shared system.** `FloatingLayer`; `ActivityMarks` (`JobMark`, `SoundLevels`, `MarkLook`); `.floating-clear`; `Slider`'s `compact`; `LottieMark`'s `frame`, to hold one frame in a sample; `motion-unfold` and `motion-level` with `--motion-level`, with loops stopped under reduced motion; icons for seek, speed, karaoke, run next and notice. Existing screens don't use any of these, and the existing props behave as before.
+
+**Queue settings are shown in the queue's own panel,** with a way to Réglages: show always, during a job or hidden; clean up after 1 h, 1 day, 7 days or never; close by itself; notice; tab title. Failures stay until removed.
+
+**Plan.** `PLAN.md` now has U.1 and proposed chunks U.2 to U.8, with size and tier, and the reorder answer: yes, one small nullable `queueRank`, read only when claiming, so the cap, leases and takeover are untouched. « Lancer ensuite » means next in its own pool, as engine jobs, AI requests and word rows have separate slots.
+
+**Found for U.7.** Browser speech can't seek or change speed once started, and long text plays as several clips, so seek has to span them.
+
+**Tests.** `tests/browser/design-dock.spec.ts`: 58 passed. Each direction: no sideways scroll and nothing covered at both widths in every moment, a popup leaving all three clickable and its own buttons free, the layer moving with state kept, tooltips inside a popup, seek, speed, run next, retry, details, settings, notice and tab title, the entry's one chat icon, reduced motion, row heights, names and contrast in both themes, both looks. `covered` measures the page's Annuler and Continuer, the stand-in composer and the popup's buttons, against the bar, panels and notice. It doesn't cover the rail's small word tags.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. `npm test` once: 2,379 tests, 2,378 passed, 0 failed, 1 known TODO. An earlier run failed on a `font-family` in `FloatingLayer.module.css`, now removed; after that one-line CSS fix the 12 popup tests reran and passed. I didn't run the full browser suite or a production build.
+
+**Evidence.** `E:\Generation\fp-work\u1-shots\`: 202 viewport shots, `direction-moment-width-theme.png`, with `lottie-` in front for the other look. Frozen motion is under `moments`, with `moments2` for the rest on a phone. **How they were read:** about 20 at full size, across all three directions, and the others on contact sheets, where small faults could be missed. Light 390 and dark 1440 of the final set weren't all reread after the last small fixes.
+
+**Not verified.**
+- Real jobs, real sound or any real screen's popups: the only popup is one shared `Dialog`.
+- The mini window: this is a stand-in, as T.3d is building the real one.
+- Heights under 900 px: C's menu scrolls there, and no shot shows it.
+- Widths between 780 and 1440 px: the rail's tags hide below 1280 px, but nothing was checked at those sizes.
+- The cost of animations left running for hours.
+- Recording and voice analysis, and `waiting_input`'s manual reply: U.2 and U.4 must keep them, but they aren't drawn here.
+- A screen reader, Firefox and Safari.
+
+**Draft changelog, for the manager.** None for this chunk, as nothing changes for a learner.

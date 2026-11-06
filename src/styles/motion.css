@@ -91,6 +91,25 @@
   }
 }
 
+/* A label opens out from what it belongs to, such as « Prêt » beside a finished job. */
+@keyframes motion-unfold {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * -1));
+  }
+}
+
+/* One sound level. Set --motion-phase on each bar so they never move together. */
+@keyframes motion-level {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 @keyframes motion-turn {
   to {
     transform: rotate(360deg);
@@ -137,15 +156,24 @@
 .motion-turn {
   animation: motion-turn var(--motion-spin) linear infinite;
 }
+.motion-unfold {
+  animation: motion-unfold var(--motion-enter) var(--motion-ease-out) both;
+}
+.motion-level {
+  animation: motion-level var(--motion-level) ease-in-out infinite;
+  animation-delay: var(--motion-phase, 0ms);
+}
 
 /* Nothing keeps moving under reduced motion. The words beside a spinner say what is happening. */
 @media (prefers-reduced-motion: reduce) {
   .motion-turn,
-  .motion-breathe {
+  .motion-breathe,
+  .motion-level {
     animation: none;
   }
 }
 html[data-reduced-motion="true"] .motion-turn,
-html[data-reduced-motion="true"] .motion-breathe {
+html[data-reduced-motion="true"] .motion-breathe,
+html[data-reduced-motion="true"] .motion-level {
   animation: none;
 }

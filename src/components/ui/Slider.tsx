@@ -16,6 +16,7 @@ export default function Slider({
   endLabel,
   valueLabel,
   disabled,
+  compact = false,
   className = "",
 }: {
   label: string;
@@ -31,11 +32,13 @@ export default function Slider({
   /** Read aloud and shown beside the label, for example "60 %". */
   valueLabel?: string;
   disabled?: boolean;
+  /** A thin track and small thumb with the label kept for screen readers only, as on a seek bar. */
+  compact?: boolean;
   className?: string;
 }) {
   const filled = ((value - min) / (max - min)) * 100;
   return (
-    <label className={`${s.slider} ${className}`}>
+    <label className={`${s.slider} ${compact ? s.compact : ""} ${className}`}>
       <span className={s.head}>
         <span className={s.label}>{label}</span>
         {valueLabel && <span className={s.value}>{valueLabel}</span>}
