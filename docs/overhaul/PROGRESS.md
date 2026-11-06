@@ -1954,7 +1954,9 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 - `/api/analyze`: only branches when the flag is `v2`; a unit test pins legacy as all-or-nothing, including its changing sentence IDs.
 - `/api/transcript`: now also refuses a `partial` lesson, because replacing the transcript removes the sentences its parts are written on.
 
-**Held back, not committed, until the user has seen them.** The screen changes: `src/app/study/[id]/page.tsx`, `StudyDesk.tsx`, `reading`, `listening` and `lessons` pages, and `tests/browser/lesson-parts.spec.ts`. They're in the working tree of `fp-work\browser-tests` and in `fp-work\7-2-data\visible.patch` (the spec isn't in the patch). All results above ran with them in place. Shots: `fp-work\7-2-data\shots\before` and `after`, three screens in light and dark. "Before" is the old screens with a partial lesson.
+**Screens approved.** The user saw the before and after shots and approved them as shown; committed at `933b0b22`. Shots: `fp-work\7-2-data\shots\before` and `after`, three screens in light and dark. "Before" is the old screens with a partial lesson.
+
+**After approval, on `435d4229` with a clean tree.** `npm test` once: 1,598 tests, 1,595 passed, 0 failed, 3 known TODOs, exit 0. Typecheck exit 0. The same 9 browser specs: 42 passed, 0 failed, 0 flaky, with the retry setting left on. `check:design`, `check-green` and the build were not rerun on this commit; they last passed with the same code in the working tree. **Two saves at the same moment:** 4 new unit tests (22 in the file), 3 runs, all passing, 4 of 4 deliberate breaks caught. Inside one process Prisma may queue these saves, so that alone proves little. So two separate processes also raced on one database file, on a copy, 25 lessons per scenario, the same analysis twice and one with a bad connector: nothing threw, 0 of 50 lessons wrong, every part done with one set of rows, sentence IDs the same. No fake provider was needed: the `response` field stands in for one, and the route test uses it.
 
 **What flatters these numbers**
 - Six lessons is a small sample, and only one was analysed on the old path, the seeded `sample-city`. Saved exams have no sentences or word lists on the study desk, so for them the comparison covers the exam player.
@@ -1963,7 +1965,7 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 - Rows on the new path are the sample analysis and made-up rows, no real model output.
 - The recording tool sends the word-save click straight to the button, because the stopped job's bar covers it (see below).
 
-**Not verified.** Real AI on the v2 path; two saves of one lesson at the same moment; the commit without the held screen files on its own (they only add imports of it); `v2` through the lesson creator's screen (routes and study page only); the full browser suite (only the specs above).
+**Not verified.** Real AI on the v2 path; two processes racing on a lesson with no sentence rows (in-process only, and the app saves from one process); proof that the two processes' writes interleaved rather than took turns (the mixed `ready` and `partial` results show they overlapped in time); `v2` through the lesson creator's screen (routes and study page only); the full browser suite (only the specs above).
 
 **Known gaps, left for later chunks.** No way for the learner to finish a `partial` lesson yet: per-part "Réessayer" is 7.6, and only the flag can produce such a lesson until then. Saving a part that's already done directly replaces its rows, and question IDs change as on the old path, so 7.6's retry should only offer parts that aren't done. `LessonCard.tsx` is imported nowhere, so it wasn't updated.
 
