@@ -15,6 +15,16 @@ const SENTENCE_BREAK = /(?<=[.!?…]["»”’)\]]*)\s+(?=[\p{Lu}«"“¿¡\d])/
 const squash = (text: string) => text.replace(/\s+/gu, " ").trim();
 const endsSentence = (text: string) => TERMINATOR.test(text) && !ABBREVIATION.test(text);
 
+/** Text cut after each sentence end that is followed by a capital, a quote or a digit; an abbreviation doesn't end one. */
+export function splitAtSentenceEnds(text: string): string[] {
+  const joined: string[] = [];
+  for (const part of text.split(SENTENCE_BREAK)) {
+    if (joined.length && !endsSentence(joined[joined.length - 1])) joined[joined.length - 1] += ` ${part}`;
+    else joined.push(part);
+  }
+  return joined;
+}
+
 /**
  * Caption cues are fragments, often a few words long and with no punctuation. A lesson needs
  * sentences, so this joins fragments until a sentence ends, or until the sentence is long, or
@@ -49,12 +59,7 @@ export function mergeCaptionSegments(
     const start = segment.startTimeMs;
     const end = Math.max(segment.endTimeMs, start);
     // Split inside the cue, then glue back where the "sentence" was only an abbreviation.
-    const parts = text.split(SENTENCE_BREAK);
-    const joined: string[] = [];
-    for (const part of parts) {
-      if (joined.length && !endsSentence(joined[joined.length - 1])) joined[joined.length - 1] += ` ${part}`;
-      else joined.push(part);
-    }
+    const joined = splitAtSentenceEnds(text);
     const length = joined.reduce((sum, part) => sum + part.length, 0) || 1;
     let done = 0;
     for (const part of joined) {
