@@ -12,7 +12,7 @@ const DOCUMENT = "Le marché ouvre à huit heures le samedi. Les commerçants ar
 const QUOTE = "Le marché ouvre à huit heures le samedi";
 const KEY = "Le marché ouvre à huit heures chaque samedi matin."; // 50
 const WRONG = ["Le marché ferme à huit heures le samedi.", "Le marché ouvre à neuf heures le lundi.", "Le marché est fermé tous les samedis."]; // 40, 39, 37
-const SHORT = "Il ouvre à huit heures le samedi."; // 33
+const SHORT = "Le marché ouvre le samedi à huit."; // 33
 const SPARE = "Les commerçants ouvrent seulement pendant les mois les plus chauds."; // 67
 
 type Extras = { keyShort?: unknown; spare?: unknown } | null;
@@ -92,7 +92,7 @@ test("a key written shortest moves up through a shorter spare", () => {
 });
 
 /** A question whose wordings can reach all four ranks. */
-const FLEX_SHORT = "Il ouvre à huit heures, chaque samedi."; // 38: above one wrong option, below two
+const FLEX_SHORT = "Le marché ouvre à huit heures, samedi."; // 38: above one wrong option, below two
 const flexible = (id: string) => item(id, { keyShort: FLEX_SHORT, spare: { answer: SPARE, why: "Le document ne parle jamais de l’été." } });
 
 test("a set spreads the key over the ranks, whichever way the model leaned", () => {
@@ -356,4 +356,39 @@ test("the 95% range matches a known value and survives no data", () => {
   assert.deepEqual(wilsonRange(76, 132), { low: 49, high: 66 });
   assert.deepEqual(wilsonRange(20, 20), { low: 84, high: 100 });
   assert.deepEqual(wilsonRange(0, 0), { low: 0, high: 100 });
+});
+
+// ---- 6.5c: a short key that loses the opening the wrong options share --------------------------
+
+test("a short key can't lose the opening every option shares, so it never stands alone", () => {
+  const because = {
+    options: ["Parce que les résultats permettront de choisir un lieu.", "Parce que le maire a déjà choisi.", "Parce que les habitants refusent tout.", "Parce que la salle est trop petite."],
+  };
+  const record = (keyShort: string, change: { options: string[] }) => {
+    const raw = item("q1", { keyShort }, change);
+    const perOption = change.options.map((answer) => ({ answer, why: "Le texte le dit ou dit autre chose." }));
+    return fitted({ ...raw, rationale: { ...raw.rationale, perOption } }).record;
+  };
+  assert.deepEqual(record("Les résultats permettront de choisir.", because).refused, ["short_loses_opening"]);
+  // Keeping the opening is fine, and so is a new opening where the options never agreed.
+  assert.deepEqual(record("Parce que les résultats guideront.", because).refused, []);
+  const mixed = { options: ["Les résultats permettront de choisir un lieu.", "Le maire a déjà choisi.", "Parce que les habitants refusent.", "Parce que la salle est petite."] };
+  assert.deepEqual(record("Ils permettront de choisir un lieu.", mixed).refused, []);
+  // By case or accent the opening is the same.
+  const lower = { options: ["Pour éviter un long trajet en voiture.", "POUR payer moins cher.", "Pour voir ses amis.", "Pour gagner du temps."] };
+  assert.deepEqual(record("pour éviter un long trajet.", lower).refused, []);
+});
+
+test("the eval counts a key alone in its opening, and only that", () => {
+  const alone = keyLengthCounts([{ options: ["Les résultats aident.", "Parce que a.", "Parce que b.", "Parce que c."], correctIndex: 0 }]);
+  assert.equal(alone.keyAloneInOpening, 1);
+  assert.equal(keyLengthCounts([{ options: ["Parce que x.", "Parce que a.", "Parce que b.", "Parce que c."], correctIndex: 0 }]).keyAloneInOpening, 0);
+  assert.equal(keyLengthCounts([{ options: ["Le x.", "Parce que a.", "Le b.", "Parce que c."], correctIndex: 0 }]).keyAloneInOpening, 0);
+});
+
+test("the record says what a spare replaced, for the with-and-without comparison", () => {
+  const spared = fitOptionLengths([item("q1"), item("q2"), item("q3"), item("q4")], { seed: "seed", document: DOCUMENT }).fit.find((entry) => entry.droppedOption);
+  assert.ok(spared, "at least one spare shipped");
+  assert.equal(spared.spareShipped, SPARE);
+  assert.equal(spared.droppedWhy, "Le texte dit autre chose sur ce point.");
 });

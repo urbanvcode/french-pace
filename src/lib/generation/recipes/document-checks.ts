@@ -1,3 +1,4 @@
+import { analyzeFrenchForm } from "@/lib/french-morphology";
 import { listeningChannel, type ListeningChannel } from "@/lib/listening-scene";
 import type { Activity } from "@/lib/schedule/planner";
 import type { DefectDraft } from "../engine/defects";
@@ -8,6 +9,51 @@ import type { DefectDraft } from "../engine/defects";
  * at or over their call and time targets, so a rule blocks only when nothing else would do.
  * Vocabulary level and writing's French aren't here: no word list checks them reliably.
  */
+
+// ---------- the day's words ----------
+
+const TERM_LITTLE_WORDS = new Set(["un", "une", "le", "la", "les", "des", "du", "de", "l", "d", "se", "s"]);
+const wordsIn = (text: string) => text.normalize("NFC").toLocaleLowerCase("fr").replace(/[’‘]/gu, "'").match(/\p{L}[\p{L}-]*/gu) ?? [];
+
+/**
+ * The day's words the document never says (6.5c, user: code only, no call). An input day's document
+ * must use each of them "sous cette forme exacte (… un verbe pouvant être conjugué ; pas un dérivé)"
+ * (`briefFormatRules`), so the lexicon decides: a form counts if it is the word or an inflection of
+ * it, and `protection` doesn't count for `protéger`. A word the lexicon doesn't know counts only as
+ * written. A remark, never a repair: 6.6 saw words forced where they don't fit, and a repair pays for
+ * that in calls. Other days' documents aren't asked to use them, so they aren't checked.
+ */
+export async function missingDayWords(document: { turns: { text: string }[] }, activity: Pick<Activity, "brief">) {
+  const brief = activity.brief;
+  if (brief?.dayRole !== "input" || !brief.targets?.words?.length) return [];
+  const heard = new Set(document.turns.flatMap((turn) => wordsIn(turn.text)));
+  const lemmas = new Map<string, Set<string>>();
+  const lemmasOf = async (word: string) => {
+    const known = lemmas.get(word);
+    if (known) return known;
+    const found = new Set((await analyzeFrenchForm(word)).map((analysis) => analysis.lemma.toLocaleLowerCase("fr")));
+    lemmas.set(word, found);
+    return found;
+  };
+  const heardLemmas = new Set<string>();
+  for (const word of heard) for (const lemma of await lemmasOf(word)) heardLemmas.add(lemma);
+  const missing: string[] = [];
+  for (const term of brief.targets.words) {
+    const own = wordsIn(term).filter((word) => !TERM_LITTLE_WORDS.has(word));
+    let found = own.length > 0;
+    for (const word of own) {
+      if (heard.has(word) || heardLemmas.has(word)) continue;
+      if (![...(await lemmasOf(word))].some((lemma) => heardLemmas.has(lemma))) found = false;
+    }
+    if (!found) missing.push(term);
+  }
+  return missing;
+}
+
+export async function dayWordDefects(document: { turns: { text: string }[] }, activity: Pick<Activity, "brief">): Promise<DefectDraft[]> {
+  const missing = await missingDayWords(document, activity);
+  return missing.length ? [{ code: "day_word_missing", severity: "note", message: `Mots du jour absents du document : ${missing.join(", ")}.` }] : [];
+}
 
 // ---------- length ----------
 

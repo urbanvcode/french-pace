@@ -27,6 +27,7 @@ import { listeningDocumentPrompt, listeningPlanPrompt } from "../src/lib/generat
 import { situationPrompt, speakingPlanOf, turnDefects, type SpeakingSituation, type TurnDraft } from "../src/lib/generation/recipes/speaking";
 import { tidyVersion } from "../src/lib/generation/recipes/listening-questions";
 import { questionRepairPrompt, questionsPrompt, questionWordingRule } from "../src/lib/quiz/question-prompt";
+import { dayWordDefects, missingDayWords } from "../src/lib/generation/recipes/document-checks";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { checkSpokenDialogue, flatEmotionIssues } from "../src/lib/schedule/listening-content";
@@ -574,4 +575,34 @@ test("listening: a misnumbered or missing version is set by code and kept only a
 test("listening: tidyVersion leaves evidence quotes alone, unlike reading", () => {
   const reply = JSON.stringify([{ v: 2, kind: "choice", rationale: { evidence: [{ quote: "Elle choisit souvent", turnIndex: 0 }] } }]);
   assert.equal(JSON.parse(tidyVersion(reply))[0].rationale.evidence[0].quote, "Elle choisit souvent");
+});
+
+// ---- 6.5c: the day's words -----------------------------------------------------------------------
+
+const onDay = (words: string[], dayRole = "input") => ({ brief: { dayRole, targets: { words } } }) as unknown as Pick<Activity, "brief">;
+const saying = (...lines: string[]) => ({ turns: lines.map((text) => ({ text })) });
+
+test("the day's words are found by the lexicon: inflections count, derived words don't", async () => {
+  const missing = (words: string[], ...lines: string[]) => missingDayWords(saying(...lines), onDay(words));
+  assert.deepEqual(await missing(["protéger"], "Il faut que je protège mes données."), []);
+  assert.deepEqual(await missing(["protéger"], "La protection des données."), ["protéger"], "a derived word isn't the word: the brief says so");
+  assert.deepEqual(await missing(["les émissions", "un trajet"], "Une émission, et trois trajets."), []);
+  assert.deepEqual(await missing(["se reposer"], "Vous vous êtes bien reposés ?"), []);
+  assert.deepEqual(await missing(["l'entraide"], "Grâce à l’entraide du quartier."), []);
+  assert.deepEqual(await missing(["un état des lieux"], "On fait l’état des lieux demain."), []);
+  assert.deepEqual(await missing(["une piste cyclable"], "La piste est fermée."), ["une piste cyclable"], "every word of a term");
+  assert.deepEqual(await missing(["aller"], "Nous irons demain."), [], "an irregular form");
+  assert.deepEqual(await missing(["durable", "fiable"], "Un sac DURABLE."), ["fiable"], "by capital or not");
+  assert.deepEqual(await missing(["covoiturer"], "On va covoiturer."), [], "a word the lexicon doesn't know counts as written");
+});
+
+test("only an input day's document is asked to use the words", async () => {
+  assert.deepEqual(await missingDayWords(saying("Rien."), onDay(["fiable"], "output")), []);
+  assert.deepEqual(await missingDayWords(saying("Rien."), {} as Pick<Activity, "brief">), []);
+  assert.deepEqual(await missingDayWords(saying("Rien."), onDay([])), []);
+  const [defect] = await dayWordDefects(saying("Rien."), onDay(["fiable", "rien"]));
+  assert.equal(defect.severity, "note");
+  assert.equal(defect.code, "day_word_missing");
+  assert.match(defect.message, /fiable/u);
+  assert.deepEqual(await dayWordDefects(saying("Rien de fiable."), onDay(["fiable"])), []);
 });

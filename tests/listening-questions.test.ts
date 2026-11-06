@@ -32,9 +32,13 @@ import {
   wantsChronology,
   wantsClassification,
   wantsSummary,
+  carrySortingEvidence,
+  sortingShapeDefects,
 } from "../src/lib/generation/recipes/listening-questions";
 import { fromActivityQuestion } from "../src/lib/quiz/activity-adapter";
-import { needsSecondLook, readReviewReply, reviewPrompt } from "../src/lib/quiz/review";
+import { needsSecondLook, readReviewReply, reviewPrompt, reviewReplySchema, reviewReplySchemaFor, secondLookPrompt } from "../src/lib/quiz/review";
+import { questionRepairPrompt } from "../src/lib/quiz/question-prompt";
+import { tidyReply } from "../src/lib/generation/recipes/reading";
 import { quizItemSchema, type QuizItem } from "../src/lib/quiz/schema";
 import { reviewListeningExercise } from "../src/lib/schedule/listening-quality";
 import type { ListeningExercise } from "../src/lib/schedule/listening-content";
@@ -478,7 +482,7 @@ test("a sorting question's solved entry can't become a block with no second opin
   // And with no finding at all, a written answer number alone blocks nothing.
   const item = quizItemSchema.parse(orderQuestion());
   const quiet = readReviewReply({ reply: JSON.stringify({ solved: [{ id: item.id, answer: 2, quote: "x" }], findings: [] }), document: reviewDocument, items: [item] });
-  assert.deepEqual(quiet.findings, []);
+  assert.deepEqual(quiet.findings.filter((finding) => finding.severity === "blocking"), []);
 });
 
 test("only wrong_key on sorting skips the quote check: choice and every other code stay demoted", () => {
@@ -797,4 +801,203 @@ test("the old reviewer's prompt, used only to measure, tells it a sorting task i
   );
   assert.match(prompt, /est cliquée même si son practiceFormat vaut typed_gap/u);
   assert.equal(item.kind, "order");
+});
+
+// ---- 6.5c: the listening fix round -------------------------------------------------------------
+
+const solving = (raw: object, solution: object) => {
+  const item = quizItemSchema.parse(raw);
+  return {
+    item,
+    verdict: readReviewReply({ reply: JSON.stringify({ solved: [{ id: item.id, answer: null, quote: "x", ...solution }], findings: [] }), document: reviewDocument, items: [item] }),
+  };
+};
+
+test("the first reader of a sorting question never sees its key; the second reader does", () => {
+  const item = quizItemSchema.parse(orderQuestion());
+  const classed = quizItemSchema.parse(classifyQuestion());
+  const prompt = reviewPrompt({ document: reviewDocument, items: [item, classed], allowedKinds: ["choice", "order", "classify"] });
+  assert.doesNotMatch(prompt, /correctOrder|correctCategories/u);
+  assert.match(prompt, /q5 corrigé : non montré/u);
+  // The proofs come in the key's order when written, so they mustn't here.
+  const quotes = JSON.parse(prompt.match(/preuve citée : (\[.*\])/u)![1]) as string[];
+  assert.deepEqual(quotes, [...quotes].sort((a, b) => a.localeCompare(b, "fr")));
+  const finding = { id: item.id, code: "wrong_key" as const, severity: "blocking" as const, quote: "x", reason: "Faux." };
+  const second = secondLookPrompt({ document: reviewDocument, items: [item], findings: [finding] });
+  assert.match(second, /correctOrder/u);
+  assert.match(second, /résolue sans voir le corrigé/u);
+});
+
+test("a set with no sorting question reads exactly as before, with the same reply schema", () => {
+  const item = quizItemSchema.parse(choices()[0]);
+  const prompt = reviewPrompt({ document: reviewDocument, items: [item], allowedKinds: ["choice"] });
+  assert.doesNotMatch(prompt, /question de tri|non montré|order, les id/u);
+  assert.equal(reviewReplySchemaFor([item]), reviewReplySchema);
+  assert.doesNotMatch(secondLookPrompt({ document: reviewDocument, items: [item], findings: [{ id: item.id, code: "second_answer", severity: "blocking", quote: "x", reason: "y" }] }), /résolue sans voir/u);
+  const sorting = reviewReplySchemaFor([quizItemSchema.parse(orderQuestion())]);
+  assert.match(JSON.stringify(sorting), /"order"/u);
+  assert.ok(isStrictSchema(sorting), "Codex must accept it");
+});
+
+test("a blind solution differing from the key blocks, and only through the second reader", () => {
+  const swapped = solving(orderQuestion(), { order: ["a", "c", "b"] });
+  assert.equal(swapped.verdict.findings[0].code, "wrong_key");
+  assert.equal(swapped.verdict.findings[0].severity, "blocking");
+  assert.match(swapped.verdict.findings[0].reason, /le corrigé dit/u);
+  assert.equal(swapped.verdict.solved[0].matchesKey, null);
+  assert.equal(needsSecondLook(swapped.verdict.findings[0], swapped.verdict, [swapped.item]), true);
+  assert.deepEqual(solving(orderQuestion(), { order: ["a", "b", "c"] }).verdict.findings, []);
+  // Classified by id or by label; one item moved is enough.
+  const moved = solving(classifyQuestion(), { categories: [{ item: "a", category: "x" }, { item: "b", category: "y" }, { item: "c", category: "y" }] });
+  assert.equal(moved.verdict.findings[0].code, "wrong_key");
+  assert.deepEqual(solving(classifyQuestion(), { categories: [{ item: "a", category: "X" }, { item: "b", category: "x" }, { item: "c", category: "Y" }] }).verdict.findings, []);
+});
+
+test("a blind solution that isn't one blocks nothing and is noted, never read as agreeing", () => {
+  for (const solution of [{}, { order: null }, { order: ["a", "b"] }, { order: ["a", "a", "b"] }, { order: ["a", "b", "z"] }]) {
+    const { verdict } = solving(orderQuestion(), solution);
+    assert.equal(verdict.findings[0].severity, "note", JSON.stringify(solution));
+    assert.match(verdict.findings[0].reason, /non résolu/u);
+  }
+  assert.equal(solving(classifyQuestion(), { categories: [{ item: "a", category: "x" }] }).verdict.findings[0].severity, "note");
+  assert.equal(solving(classifyQuestion(), { categories: [{ item: "a", category: "z" }, { item: "b", category: "x" }, { item: "c", category: "y" }] }).verdict.findings[0].severity, "note");
+});
+
+const solvedWith = (order: string[]) => (request: CompletionRequest) => {
+  const ids = [...request.prompt.matchAll(/^(q\d+) \(/gmu)].map((match) => match[1]);
+  return JSON.stringify({ solved: ids.map((id) => ({ id, answer: id === "q5" ? null : 0, quote: "x", order: id === "q5" ? order : null, categories: null })), findings: [] });
+};
+
+test("a clean sorting set costs no call for the blind solve: still 4", async (t) => {
+  const planned: Activity = { ...activity, listeningType: "chronology" };
+  const { provider, requests } = fakeProvider({ questions: () => JSON.stringify([...choices(), orderQuestion()]), review: solvedWith(["a", "b", "c"]) });
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(requests.length, 4);
+});
+
+test("a wrong sorting key found blind goes to the second reader, and its repair replaces that question alone", async (t) => {
+  const planned: Activity = { ...activity, listeningType: "chronology" };
+  const wrong = orderQuestion({ correctOrder: ["a", "c", "b"] });
+  const { provider, counts } = fakeProvider({
+    questions: (_request, call) => JSON.stringify(call === 1 ? [...choices(), wrong] : [orderQuestion()]),
+    review: solvedWith(["a", "b", "c"]),
+  });
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.question_review_second_look, 1);
+  assert.equal(counts.questions, 2);
+  const shipped = (await resultOf(id)).exercise.questions.find((question) => question.task?.kind === "chronology")!;
+  assert.deepEqual((shipped.task as { correctOrder: string[] }).correctOrder, ["a", "b", "c"]);
+});
+
+const twoItems = () =>
+  orderQuestion({
+    items: orderQuestion().items.slice(0, 2),
+    correctOrder: ["a", "b"],
+    rationale: { ...orderQuestion().rationale, evidence: orderQuestion().rationale.evidence.slice(0, 2) },
+  });
+
+test("an ordering of 2 is repaired alone, and no longer fails the whole job at assembly (6.5a)", async (t) => {
+  const planned: Activity = { ...activity, listeningType: "chronology" };
+  assert.equal(sortingShapeDefects([twoItems()])[0].code, "sorting_shape");
+  assert.equal(sortingShapeDefects([twoItems()])[0].questionId, "q5");
+  assert.deepEqual(sortingShapeDefects([orderQuestion(), ...choices()]), []);
+  const { provider, counts, requests } = fakeProvider({
+    questions: (_request, call) => JSON.stringify(call === 1 ? [...choices(), twoItems()] : [orderQuestion()]),
+  });
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 2);
+  assert.match(requests.filter((request) => request.responseFormat?.type === "json")[1].prompt, /Tu remplaces UNIQUEMENT/u);
+  assert.equal((await resultOf(id)).exercise.questions.find((question) => question.task)!.task!.items.length, 3);
+});
+
+test("an ordering of 2 that repairs can't fix is dropped, and the job ships with the gap named", async (t) => {
+  const planned: Activity = { ...activity, listeningType: "chronology" };
+  const { provider } = fakeProvider({ questions: (_request, call) => JSON.stringify(call === 1 ? [...choices(), twoItems()] : [twoItems()]) });
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  const { exercise, missionGaps } = await resultOf(id);
+  assert.equal(exercise.questions.length, 4);
+  assert.ok(missionGaps.length > 0);
+});
+
+test("shapes the player refuses are found per question: sizes, unused categories, a broken key", () => {
+  const eight = Array.from({ length: 8 }, (_, at) => ({ id: `i${at}`, text: `Élément ${at}` }));
+  assert.match(sortingShapeDefects([orderQuestion({ items: eight, correctOrder: eight.map((entry) => entry.id) })])[0].message, /de 3 à 7/u);
+  assert.match(sortingShapeDefects([orderQuestion({ correctOrder: ["a", "b", "b"] })])[0].message, /une seule fois/u);
+  assert.match(sortingShapeDefects([{ ...classifyQuestion(), correctCategories: { a: "x", b: "x", c: "x" } }])[0].message, /au moins un élément/u);
+  assert.match(sortingShapeDefects([{ ...classifyQuestion(), correctCategories: { a: "x", b: "z", c: "y" } }])[0].message, /catégorie existante/u);
+  assert.deepEqual(sortingShapeDefects([classifyQuestion()]), []);
+});
+
+test("a repair of a sorting question that drops its proofs keeps them, with no further repair (6.5a)", async (t) => {
+  const planned: Activity = { ...activity, listeningType: "chronology" };
+  const faulted = (request: CompletionRequest) => {
+    const ids = [...request.prompt.matchAll(/^(q\d+) \(/gmu)].map((match) => match[1]);
+    return JSON.stringify({
+      solved: ids.map((id) => ({ id, answer: id === "q5" ? null : 0, quote: "x", order: id === "q5" ? ["a", "b", "c"] : null, categories: null })),
+      findings: ids.includes("q5") && !request.prompt.includes("DÉJÀ RELUES") ? [{ id: "q5", code: "bad_explanation", severity: "blocking", quote: "Les répliques suivent cet ordre.", reason: "Faux." }] : [],
+    });
+  };
+  const noProofs = orderQuestion({ rationale: { whyCorrect: "Théo compte, Inès propose, Théo achète.", perOption: [], evidence: [{ quote: "j’ai compté la collecte ce matin", turnIndex: 0 }] } });
+  const { provider, counts } = fakeProvider({ review: faulted, questions: (_request, call) => JSON.stringify(call === 1 ? [...choices(), orderQuestion()] : [noProofs]) });
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 2, "one repair, none for the proofs");
+  const shipped = (await resultOf(id)).exercise.questions.find((question) => question.task)!.task! as unknown as { items: { evidence: string }[] };
+  assert.deepEqual(shipped.items.map((entry) => entry.evidence), ["j’ai compté la collecte ce matin", "Un bon pour un restaurant", "je m’en occupe demain matin"]);
+});
+
+test("carried proofs: only for an item with the same words, and what the repair wrote stands", () => {
+  const before = [orderQuestion()];
+  const changedWords = orderQuestion({ items: [{ id: "a", text: "Autre chose." }, orderQuestion().items[1], orderQuestion().items[2]], rationale: { whyCorrect: "x", perOption: [], evidence: [{ itemId: "b", quote: "neuve", turnIndex: 3 }] } });
+  const carried = JSON.parse(carrySortingEvidence(JSON.stringify([changedWords]), before))[0];
+  const proofs = carried.rationale.evidence as { itemId: string; quote: string }[];
+  assert.equal(proofs.find((entry) => entry.itemId === "a"), undefined, "new words need their own proof");
+  assert.equal(proofs.find((entry) => entry.itemId === "b")!.quote, "neuve");
+  assert.equal(proofs.find((entry) => entry.itemId === "c")!.quote, "je m’en occupe demain matin");
+  // A choice, a reply that can't be read, or no earlier try: left alone.
+  assert.equal(carrySortingEvidence("pas du json", before), "pas du json");
+  assert.deepEqual(JSON.parse(carrySortingEvidence(JSON.stringify([choices()[0]]), before)), [choices()[0]]);
+  assert.equal(carrySortingEvidence(JSON.stringify([changedWords]), null), JSON.stringify([changedWords]));
+});
+
+test("the repair prompt repeats the sorting format only when a sorting question is rejected", () => {
+  const document = { kind: "listening" as const, title: "t", speakers: [{ id: "s", name: "S" }], turns: [{ speakerId: "s", text: "Bonjour." }] };
+  const spec = { min: 4, max: 8, allowedKinds: ["choice", "order", "classify"] as const };
+  const sorting = questionRepairPrompt({ document, level: "B1", spec, rejected: [{ item: orderQuestion(), defects: [] }], keptStems: [] });
+  assert.match(sorting, /Garde une entrée d’evidence par élément/u);
+  assert.match(sorting, /3 à 7 éléments/u);
+  assert.doesNotMatch(questionRepairPrompt({ document, level: "B1", spec, rejected: [{ item: choices()[0], defects: [] }], keptStems: [] }), /Garde une entrée d’evidence/u);
+});
+
+test("{\"v\":\"q4\"} in place of an id costs no repair, in listening and in reading", async (t) => {
+  const slipped = choices().map((item) => {
+    if (item.id !== "q4") return item;
+    const { id: _id, ...rest } = item;
+    return { ...rest, v: "q4" };
+  });
+  const { provider, counts } = fakeProvider({ questions: () => JSON.stringify(slipped) });
+  const id = await runJob(t, recipeWith(provider), input());
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 1);
+  assert.deepEqual((await resultOf(id)).exercise.questions.map((question) => question.id).sort(), ["q1", "q2", "q3", "q4"]);
+  const read = JSON.parse(tidyReply(JSON.stringify([{ v: "q4", kind: "choice" }, { v: "q5", id: "q9", kind: "choice" }]), "texte"));
+  assert.equal(read[0].id, "q4");
+  assert.equal(read[0].v, 1);
+  assert.equal(read[0].versionFrom, "q4");
+  assert.equal(read[1].id, "q9", "a real id stays");
+});
+
+test("the day's words: a missing one is a remark, at no call and no repair", async (t) => {
+  const planned: Activity = { ...activity, brief: { version: "brief-v1", dayRole: "input", theme: "t", targets: { words: ["la collecte", "compter", "une piste cyclable"] }, operation: "recognise", sourceActivityIds: [], successEvidence: "x", threadId: "t", mission: { task: "x" } } as unknown as Activity["brief"] };
+  const { provider, requests } = fakeProvider();
+  const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(requests.length, 4);
+  const remark = (await resultOf(id)).remarks.find((entry) => entry.code === "day_word_missing");
+  assert.match(remark!.message, /une piste cyclable/u);
+  assert.doesNotMatch(remark!.message, /collecte|compter/u);
 });

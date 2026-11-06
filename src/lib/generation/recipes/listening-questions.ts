@@ -4,7 +4,8 @@ import { checkListeningExercise } from "@/lib/quiz/checks";
 import { toExerciseQuestion } from "@/lib/quiz/activity-adapter";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import type { QuestionDocument, QuestionKind } from "@/lib/quiz/question-prompt";
-import { quizItemSchema, quizItemVersion, type QuizItem } from "@/lib/quiz/schema";
+import { settleReplyVersion } from "@/lib/quiz/reply-version";
+import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { listeningGroundingGuidance } from "@/lib/schedule/listening-grounding";
 import { listeningExerciseSchema, listeningTypes, type ListeningExercise } from "@/lib/schedule/listening-content";
 import type { Activity } from "@/lib/schedule/planner";
@@ -229,12 +230,69 @@ export function tidyVersion(reply: string) {
   // A repair of one question may come back as the question alone.
   const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
   if (!list) return reply;
-  for (const item of list as ({ v?: unknown; versionFrom?: unknown } | null)[]) {
-    if (!item || typeof item !== "object" || item.v === quizItemVersion) continue;
-    item.versionFrom = item.v ?? "missing";
-    item.v = quizItemVersion;
+  for (const item of list as ({ v?: unknown; id?: unknown; versionFrom?: unknown } | null)[]) if (item && typeof item === "object") settleReplyVersion(item);
+  return JSON.stringify(parsed);
+}
+
+type SortingDraft = { id?: unknown; kind?: unknown; items?: { id?: unknown; text?: unknown }[]; rationale?: { evidence?: EvidenceEntry[] } };
+
+/**
+ * A repair of a sorting question's explanation twice dropped the proof of each item, and the job
+ * failed on the missing proof (6.5a). An item that comes back with the same words keeps the proof
+ * it had: nothing about it changed, so nothing needs writing again.
+ */
+export function carrySortingEvidence(reply: string, previous: unknown) {
+  let parsed: unknown;
+  try {
+    parsed = parseGeneratedJson(reply);
+  } catch {
+    return reply;
+  }
+  const record = parsed as { questions?: unknown; kind?: unknown } | null;
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
+  if (!list || !Array.isArray(previous)) return reply;
+  for (const raw of list as (SortingDraft | null)[]) {
+    if (raw?.kind !== "order" && raw?.kind !== "classify") continue;
+    const before = (previous as SortingDraft[]).find((item) => item?.id === raw.id);
+    if (!before?.rationale?.evidence || !Array.isArray(raw.items)) continue;
+    raw.rationale = { ...(raw.rationale ?? {}), evidence: Array.isArray(raw.rationale?.evidence) ? raw.rationale.evidence : [] };
+    const evidence = raw.rationale.evidence!;
+    for (const item of raw.items) {
+      if (evidence.some((entry) => entry?.itemId === item?.id && typeof entry?.quote === "string" && entry.quote)) continue;
+      if (before.items?.find((old) => old?.id === item?.id)?.text !== item?.text) continue;
+      const proof = before.rationale.evidence.find((entry) => entry?.itemId === item?.id);
+      if (proof) evidence.push(proof);
+    }
   }
   return JSON.stringify(parsed);
+}
+
+/**
+ * What assembly would refuse in a sorting question, found while the question can still be repaired
+ * alone. An ordering of 2 passed the shared schema, was refused only at assembly, and failed a whole
+ * job (6.5a). Sizes and category use are the player's own schema; the proof has its own check.
+ */
+export function sortingShapeDefects(items: unknown) {
+  if (!Array.isArray(items)) return [];
+  return (items as unknown[]).flatMap((raw) => {
+    const parsed = quizItemSchema.safeParse(raw);
+    if (!parsed.success || (parsed.data.kind !== "order" && parsed.data.kind !== "classify")) return [];
+    const item = parsed.data;
+    const rules: string[] = [];
+    if (item.kind === "order" && (item.items.length < 3 || item.items.length > 7)) rules.push(`une remise en ordre a de 3 à 7 éléments, il y en a ${item.items.length}`);
+    if (item.kind === "classify") {
+      if (item.items.length > 8) rules.push(`un classement a au plus 8 éléments, il y en a ${item.items.length}`);
+      if (item.categories.length > 4) rules.push(`un classement a au plus 4 catégories, il y en a ${item.categories.length}`);
+      const ids = item.categories.map((category) => category.id);
+      if (item.items.some((entry) => !ids.includes(item.correctCategories[entry.id]))) rules.push("chaque élément doit aller dans une catégorie existante");
+      if (ids.some((id) => !Object.values(item.correctCategories).includes(id))) rules.push("chaque catégorie doit recevoir au moins un élément");
+    }
+    if (item.kind === "order") {
+      const ids = item.items.map((entry) => entry.id);
+      if (item.correctOrder.length !== ids.length || new Set(item.correctOrder).size !== ids.length || item.correctOrder.some((id) => !ids.includes(id))) rules.push("correctOrder doit reprendre chaque élément une seule fois");
+    }
+    return rules.length ? [{ code: "sorting_shape", questionId: item.id, message: `Tri impossible à afficher : ${rules.join(" ; ")}.` }] : [];
+  });
 }
 
 export const listeningQuestionsPart = (): RecipePart => ({
@@ -271,14 +329,16 @@ export const listeningQuestionsPart = (): RecipePart => ({
       },
       complete: async (request) => {
         const result = await complete({ ...request, prompt: request.prompt + listeningQuestionRules(activity, !targeted) });
-        return { ...result, text: linkEvidence(tidyVersion(result.text), document) };
+        const tidied = tidyVersion(result.text);
+        const carried = targeted ? carrySortingEvidence(tidied, (repair?.previous as { items?: unknown } | null | undefined)?.items) : tidied;
+        return { ...result, text: linkEvidence(carried, document) };
       },
     })) as QuestionsOutput;
     // On a repair of single questions the list holds only those, so set rules wait for `fit`.
     const extra = await setDefects(output.items, document, activity);
     return {
       ...output,
-      found: [...output.found, ...orderDefects(output.items), ...extra.filter((defect) => (targeted ? defect.code !== "mission_not_covered" : true))],
+      found: [...output.found, ...orderDefects(output.items), ...sortingShapeDefects(output.items), ...extra.filter((defect) => (targeted ? defect.code !== "mission_not_covered" : true))],
     } satisfies QuestionsOutput;
   },
   items: {
