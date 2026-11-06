@@ -1906,3 +1906,24 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 **Manager's decisions, for the record.** Review: `wrong_key` on `order` and `classify` skips the quote check, always through the second reader; 2 of 16 seeded sorting faults blocked before, 12 of 16 after (tuning data, 75%, target 90% still missed).
 
 **Still open for the user.** Document AI review for reading, writing, speaking and listening, with the promised side-by-side read of old and new generation; at-most-4-calls (strict limit can't be met once a question is repaired, sourced listening takes 8–9); whether `missionFit` stays the measure (23 of 42 against under 6.18) and whether 6.6 moves listening at all given its misses; softer audit; target-word check; a blind solve for sorting; seeding the audit; 5.6% time miss on reading; who moves `/api/vocabulary/search` onto the word card recipe, and whether quizzes there get the review; tutor T.2 questions and builder; Saturday's go or no-go.
+
+## Manager's note, 6 Nov 2026 afternoon: old and new generation, and the user's decisions
+
+**Side-by-side read.** One reader, a small sample: 8 old sets (3 listening, 2 reading, 2 writing, 1 speaking, from the study app's database, read-only) against 7 new (2 listening, 2 reading, 2 writing, 1 speaking, from the saved gate reports), plus two writing cells run on both paths. The new sets had no real learner thread behind them, so tying to the day's work can't be compared yet; that waits for 6.6.
+
+- **French:** no grammar errors seen on either side.
+- **Old review:** sets that went through up to 4 rounds aren't visibly better as documents. Some are padded to serve a question (« La page ne précise pas quels documents préparer »).
+- **Writing:** near identical, in 1 call against 2. Small slips in both, such as « Une journée de télétravail au bureau » in the new set.
+- **What the new sets get wrong, with counts from the 32 planned listening jobs in the gate report:** B1 length runs 146 to 734 words. 3 of 15 `dialogue` jobs have one voice, and one of those has a mission about an exchange. Stems are as long at B1 as at B2 (16.4 and 15.9 words). The old reviewer's `levelFit` fired on 8 of those 32; of the 6 notes my filter matched, most were about length and density, not vocabulary. `deliveryFit` fired on 25, and the 9 I read were mostly scene and mode contradictions and emotion labels. In speaking, one TCF task 1 examiner turned into the shop assistant (« nos heures d'ouverture », « le tarif est »), 1 of the 3 task 1 cells.
+
+**User's decisions.**
+- Document AI review: code checks only, no AI call (6.5b in PLAN). Vocabulary level and writing's French stay unchecked; the manager re-reads after 6.6.
+- At most 4 calls: the target stays. `spoken_dialogue`'s emotion clause becomes a remark; repaired and sourced jobs keep being reported as misses.
+- Listening: `missionFit` stays the measure. 6.6 wires all four, listening's flag stays on `legacy` until 6.5c passes.
+- 6.5c includes the target-word check, seeding the audit, and a blind solve for sorting. The softer audit is not chosen.
+- Reading's time: re-timed after 6.5a against 100 s.
+- `/api/vocabulary/search` moves in V.2, and the 5.9 review reads word card quizzes.
+- Tutor T.2's questions and builder come back when 6.6 is merged.
+- Clean-up of folders, test runs and finished chats comes after the switch decision, with the exact list for a final yes.
+
+**Running.** Cut-off check on `caffea79` in `fp-work\5.7-repair`, chosen by the manager as proposed; results in `fp-work\manager-logs\cutoff-caffea79`. 6.5a in `fp-work\5.8-mission`.
