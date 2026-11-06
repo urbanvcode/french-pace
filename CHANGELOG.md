@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+40 — 2026-11-06 · Development
+
+- Create a lesson: reading, writing and speaking exercises can now be made on the new generator, one switch for each. Every switch is off, so nothing changes yet.
+
 ## 1.7.13+39 — 2026-11-06 · Development
 
 - Quiz sample: a wrong built sentence now shows your words plainly, in the order you placed them, next to the expected sentence.
