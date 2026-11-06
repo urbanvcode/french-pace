@@ -3567,3 +3567,56 @@ All three usable, no proof missing. The punctuated video made no extra call in a
 **Decisions for the user.**
 1. The step adds 21 to 37 s before the parts start on unpunctuated videos; the clean run will show the real figure for the 3-minute question.
 2. `/api/ingest` on `legacy` and a retried stopped lesson don't punctuate: fine until the flag moves?
+
+## Resumable blocks: Chunk 8.2 (2026-11-06, `claude/overhaul-8-2-resumable`, cut from 51168e43, then merged with `claude/competences-overhaul` at 1.7.13+43, version left alone)
+
+**What it does.** A paid audio job now keeps each block as soon as it's made. A retry starts at the first missing block and asks the provider for nothing it already has. All of this was tested with a fake provider only: no real paid call, no key.
+
+**How a block is kept.** Files are in `blocks/<versionId>/`, beside the version's JSON, under `data/audio/listening/versions/`. In order: `N.sending.json` before the paid send, `N.paid.json` and the reply when it arrives, then `N.pcm` and `N.block.json`, which commits the block. Sound is saved before the sound effect, so the effect is applied once, when the final file is put together. The finished recording is byte-identical to an uninterrupted run.
+
+**What a crash costs, plainly.**
+- **Crash after the reply reached the disk:** nothing is paid again, and its charge is counted once.
+- **Crash after the provider replied and before the save (tested with a real process exit):** the earlier blocks and the sent marker are kept. That reply is lost, because it never reached the disk. The block is paid again once, and only after an explicit yes. This cost can't be avoided from our side: the provider has charged and we never received the sound.
+- **Restart mid-job:** the job shows as interrupted, with a warning that credit may have been used on the block in progress. A retry resumes.
+- **Block paid for that fails its check:** kept, and paid again only after an explicit yes.
+- **Every block saved, final file missing:** finishes with no request at all, free or paid.
+
+**The yes.** `startActivityAudio` throws `ActivityAudioPayAgainRequired` unless it gets `{ payAgain: true }`. A known refusal retries freely, because nothing was spent. Quiet repeats stay as the user set them: only 503, "system busy", and a connection that never left the machine.
+
+**Other cases tested.**
+- A changed script is refused. Changed voices or settings never reuse old blocks: the key covers provider, settings, scenario, text, first turn and voices.
+- Two retries at once pay once, in one process and across two (`lock.json`). Dead or old locks are reclaimed.
+- Stop: the reply in flight is kept, nothing more is sent, and a retry can't overlap it.
+- Old in-progress versions without saved blocks stay readable. Their kept replies are used instead of paying, and their charge counts as already counted.
+- A retry only prices what's missing and respects the learner's cap.
+- Block files are removed only after the final file is written and checked, and only by name, so anything else in the folder stays.
+
+**No migration.** Audio versions are JSON files, not database rows, and the version JSON has no new fields. 8.1's golden file still matches byte for byte.
+
+**For 8.4.** `audioBlockStore({ directory, replyFile? })` in `src/lib/audio/block-store.ts` knows nothing about its owner: it takes a folder. The owner builds the key with `audioBlockKey(...)`, and should include `engine.blockSettings()`. Providers that can rebuild a block from a saved reply implement `blockFromReply`. `replyFile` exists only because activities keep their old receipt name, which the golden file hashes, so lessons can leave it out. `clear(count)` removes only the store's own names. `planVersionBlocks` and the job loop in `activity-audio-versions.ts` are still activity-shaped.
+
+**For 8.5.**
+- The versions route has a new `resume-state` action returning `{ received, payAgain, total }`, and `generate` takes `payAgain: true`.
+- `ActivityAudioStudio.tsx` is unchanged and has no retry button on failed rows, so resuming can only be reached through the route today. That's the learner flow's job.
+- There is no per-recording Stop, only "Stop all".
+- Messages from `decodeElevenAudio` still name the provider.
+- Failed versions keep their sound and raw replies on disk until deleted.
+
+**Limits, stated.**
+- `writeFileAtomic` has no fsync: safe against a process crash, not against power loss.
+- Two processes taking over the same stale lock in the same instant have a tiny race.
+- The settings behind replies saved by the old app version can't be verified. They are trusted because they belong to that version's frozen inputs.
+- News audio (`news-audio.ts`) doesn't resume yet. The store is usable for it.
+
+**Tests.** `tests/audio-resumable-blocks.test.ts`: 20 tests, including the route and a real process crash. Deliberate breaks: 44 one-line changes.
+- 42 caught. Three survived at first and got new assertions, and a fourth led to a new test.
+- 1 hangs the test instead of failing it (no in-process reservation). It can never pass, and it is what hung the first break run. The runner now kills the whole process tree on a timeout and keeps a copy of the good file.
+- 1 dropped: it saved the same bytes as the good code, and "block saved after effect" covers that fault.
+- 19 of the breaks ran before the merge. The merge changed no audio code.
+- **No break covers this:** the second read of the version after taking the lock, which guards a narrow race between processes.
+
+`npm test` three times on the merged code: 2,171 passed, 0 failed, 1 todo. The first two runs came before a one-line typing fix in the test file, the third after it. `FRENCHPREP_BLOCK_AI=1 npm run build` passes after that fix (it failed on that typing error first). Typecheck clean, `check:design` 0, `check-green` 0. No flaky test seen. Nothing visible changed, so no visual gate.
+
+**Not verified against the live service.** That a 503 and "system busy" are really not charged (the same assumption as 8.3). That a saved real reply decodes the same as a fresh one. The `character-cost` header on real retries.
+
+**Draft changelog, for the manager.** "Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing. When a block may already have been paid for, the retry asks first."
