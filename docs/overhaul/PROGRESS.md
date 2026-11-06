@@ -4071,14 +4071,14 @@ In plain words: the mini tutor now docks to the edge with the page moved aside, 
 
 **Deliberate breaks: 36 one-line changes, all caught,** each with a time limit and a good copy of the file kept and restored. One more was dropped from the list: it made the dock's closing effect unconditional, and that effect only runs when its condition changes, so nothing differs. Some breaks ran before the quiz test passed, so I reran those two after it did.
 
-**Results.** Typecheck clean, `check:design` 0, `check-green` 0. `npm test` twice: 2,293 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0 with the switch off, and exit 0 with it on. Browser specs for the tutor, every sender, the selection toolbar, the word menu, learning help and the job bar: with the switch off 54 passed and with it on 70 passed, after one selector fix in a renamed spec, which I then reran alone rather than running the set again.
+**Results, on the merged code with the switch on.** Typecheck clean, `check:design` 0, `check-green` 0. `npm test` twice: 2,383 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0. Browser: the tutor, parts, every sender, selection toolbar, word menu, learning help and job bar specs: 83 passed, 9 skipped (the old-tutor and capture cases), with the shots. With `FRENCHPREP_TUTOR_V2=0`: `tutor-dock.spec.ts` 3 passed. **The deliberate breaks ran before T.3c and Q.2 were merged in**, with the new tutor on; I reran the spec afterwards, not the breaks.
 
 **Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. Replies in the shots are mocked short text answers, drawn by T.3c's renderer. In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
 
 **Not verified.**
 - Anything with a real reply in the mini form. The live check of the route was in T.3b.
-- The switch on in a production build, beyond one `next build` with it on.
-- The whole browser suite with the switch on: I ran the tutor, selection and word-menu specs.
+- **The whole browser suite with the new tutor live.** It changes every page's floating button, so other specs could be affected. I ran the specs above, and the capture specs now hide the launcher. One old contrast test of the old mini (`design-9-1c`, "tutor panel open") now skips.
+- The live route with Q.2's queue: the real-Luna check of cancel in T.3b ran before Q.2. Cancel's unit tests pass on the merged code with a fake model.
 - A screen reader, Firefox and Safari. Keyboard: Escape and focus are tested; a full tab walk isn't.
 - The old quiz button's own path: still unreachable, so it was only typechecked.
 - `screen` context on every page: tested on a lesson and on the lessons list. A page with no `h1` attaches nothing.
