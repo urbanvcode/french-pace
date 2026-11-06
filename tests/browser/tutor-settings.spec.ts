@@ -394,6 +394,8 @@ test.describe("screenshots", () => {
         await shot(`reset-${tag}`);
         for (const textSize of ["default", "large", "largest"]) {
           await go(PAGE, theme, textSize, conversation.id);
+          await expect(page.locator("[data-tutor-page] [data-ready]")).toBeVisible();
+          await expect(page.getByText("il faut le subjonctif : j’aie")).toBeVisible();
           await shot(`size-${textSize}-tutor-${tag}`);
         }
       }
@@ -406,13 +408,24 @@ test.describe("screenshots", () => {
       ["writing", "/writing"],
       ["reading", "/reading"],
     ]) {
-      await go(url, "light", "largest", null);
-      await shot(`spot-${name}-1440-light`);
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.waitForTimeout(300);
-      await shot(`spot-${name}-390-light`);
-      await page.setViewportSize({ width: 1440, height: 900 });
+      for (const textSize of ["default", "largest"]) {
+        await go(url, "light", textSize, null);
+        await shot(`spot-${name}-${textSize}-1440-light`);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(300);
+        await shot(`spot-${name}-${textSize}-390-light`);
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
     }
+    await go("/vocabulary", "light", "largest", null);
+    await page.getByRole("button", { name: "Demander au tuteur", exact: true }).click();
+    await expect(page.locator("[data-tutor-dock] [data-ready]")).toBeVisible();
+    await shot("size-largest-mini-1440-light");
+    await go(PAGE, "light", "default", null);
+    await page.getByRole("button", { name: "Historique" }).click();
+    await page.locator("[data-history-row]").first().hover();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(dir!, "history-hover-1440-light.png"), animations: "disabled" });
     await go("/settings?tab=learning", "light", "largest", null);
     await page.getByRole("radio", { name: /Encore plus grand/u }).scrollIntoViewIfNeeded();
     await shot("settings-size-1440-light");

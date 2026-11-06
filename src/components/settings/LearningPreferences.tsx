@@ -170,6 +170,7 @@ export default function LearningPreferences() {
         </div>
         <LearningChoices
           size
+          columns={3}
           label={en ? "Text size" : "Taille du texte"}
           value={prefs.textSize}
           onChange={(value) => update("textSize", value as LearningPreferencesValue["textSize"])}
