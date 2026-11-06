@@ -110,7 +110,6 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
     assert.equal((await first).status, 200);
     assert.equal(calls, 1, "resume must not regenerate the provider response");
     await q.setQueueAutoClose(true);
-    await db.$disconnect();
     assert.equal((await q.queueSettings()).autoClose, true);
     assert.ok(
       (await q.listAIQueueJobs()).some(
@@ -162,7 +161,6 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       },
       "Reprise",
     );
-    await db.$disconnect();
     // A real server, because the queue calls its own routes over HTTP, not `fetch`.
     const routeServer = createServer(async (incoming, outgoing) => {
       let body = "";

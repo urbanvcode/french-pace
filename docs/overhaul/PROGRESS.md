@@ -4454,3 +4454,34 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 - A screen reader, Firefox and Safari.
 
 **Draft changelog, for the manager.** None for this chunk, as nothing changes for a learner.
+## A paused word's request (2026-11-07, branch `claude/overhaul-word-pause`, version left for the manager)
+
+**Verdict: a real race, not timing. A paused word's route code and paid calls did not run, but its job could end failed.** It reached any AI request, not only a word's.
+
+**The cause.** A job was visible to the worker before it was ready. `createRequest` made the row `queued`, then read the word's status and paused it, and `withAIQueue` set the route's handler only after that. A worker woken in that gap, by the bar's poll or another job ending, claimed a job with no handler and reached for the route over HTTP.
+- **A paused word:** the failure seen, `'failed' !== 'paused'`, came from that HTTP call being refused. Had the call connected, the check inside the route would have held the request while the word stayed paused. So no paid call ran either way, but the word's job could fail where it should wait.
+- **Any request:** it ran through HTTP and not its handler. That normally works, but the word queue calls its route at the made-up address `http://localhost`, which also replaced the saved address. So a word added at that moment could fail with a refused connection, for no visible reason.
+
+**Reproduced first.** The forcing tests wake the worker the moment the row exists. On the old code they gave the same `'failed' !== 'paused'`, `ECONNREFUSED` on an ordinary request, and 400 where a stopped word expects 409.
+
+**The fix.**
+- A job now starts in its final state: paused or stopped, as its owner calls for, read before the row exists.
+- Its handler is in place before the row exists, so a worker can't claim one without it.
+- A request's own address no longer replaces the saved one. The app's routes set it through `runAIQueue`, and a request sets it only when none is saved.
+
+**What remains by design.**
+- A word paused in the moment between reading its status and creating the job gets a `queued` job. The check inside the route still holds its code and calls, and if the job has no handler left it fails or holds as above. That moment is now a single read, and I didn't force it.
+- A retried job has no caller, so it still reaches its route over HTTP.
+
+**A second failure, from the test itself.** One of the 2 full runs here failed `ai-request-queue` with « Engine is not yet connected ». That test calls `db.$disconnect()` twice in mid-run, while the worker can be checking in the background.
+- A query racing a disconnect gives that exact error: 2 times in 300 rounds of a small script on a throwaway database.
+- The test run alone didn't fail in 25 tries, so it only shows under load. That run left no stack, so linking it to the disconnects rests on the matching error.
+- The worker's background checks date from Q.1, so this isn't from the fix.
+- The app itself never disconnects: `src` has no `$disconnect`.
+- I removed the two mid-run disconnects. They proved nothing, since those reads go to the database either way. The last one, which lets the test delete its database, stays.
+
+**Tests.** 4 new forcing tests in `ai-job-list`. Deliberate breaks: 5 of 5 caught (each state, the handler's order, joining a job, the address).
+
+**Results.** Typecheck 0 errors, `check:design` 0, `check-green` 0. `npm test` twice: 2,442 tests, 2,441 passed, 0 failed, 1 known TODO, both runs. Build on its own: exit 0. `job-list-controls` and `word-add-feedback` browser specs: 13 passed, before the last test-only edit.
+
+**Not verified.** A real word added in a running app at that moment: the gap was only forced in tests. How often it happened in real use is unknown.

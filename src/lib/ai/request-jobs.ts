@@ -116,12 +116,22 @@ const providerOf = (seed: RequestSeed) => {
   }
 };
 
+export const newRequestJobId = () => `job-${randomUUID()}`;
+
 export async function createRequestJob(
   seed: RequestSeed,
   label: string,
-  options: { reference?: string; direct?: boolean; background?: boolean },
+  options: {
+    reference?: string;
+    direct?: boolean;
+    background?: boolean;
+    /** Chosen ahead, so whatever the job needs can be in place before a worker can see it. */
+    id?: string;
+    /** A worker may claim a queued job the moment it exists, so one that must not run starts as this. */
+    status?: "paused" | "stopped";
+  },
 ) {
-  const id = `job-${randomUUID()}`;
+  const id = options.id ?? newRequestJobId();
   const provider = providerOf(seed);
   const telemetry: RequestTelemetry = {
     input: seed,
@@ -137,7 +147,7 @@ export async function createRequestJob(
       owner: seed.owner ?? OWNERLESS,
       recipe: options.direct ? DIRECT_RECIPE : REQUEST_RECIPE,
       provider: provider ?? "none",
-      status: options.direct ? "processing" : "queued",
+      status: options.direct ? "processing" : (options.status ?? "queued"),
       deadlineAt: new Date(Date.now() + REQUEST_BUDGET_MS),
       telemetryJson: JSON.stringify(telemetry),
       parts: { create: { key: REQUEST_PART, inputHash: "", status: options.direct ? "running" : "pending" } },
