@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+26 — 2026-11-06 · Development
+
+- Link lessons (behind the link-lesson flag): questions now come first, from the source itself, with each answer's proof in a real sentence; a very short source says it's too short for questions instead of failing, and a saved choice can no longer skip them silently. The question depth choices in the lesson creator are now proper buttons with a visible selection, instead of plain text running together.
+
 ## 1.7.13+22 — 2026-11-06 · Development
 
 - Les erreurs de la voix premium disent maintenant si réessayer peut aider : trop de demandes (patientez), crédit épuisé (inutile de relancer), clé à vérifier dans Réglages, demande refusée, ou service surchargé (nouvel essai automatique discret, seulement dans ce cas) ; quand un crédit a peut-être déjà été utilisé, rien n'est renvoyé et la note vous invite à vérifier votre solde.
