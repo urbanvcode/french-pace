@@ -54,6 +54,13 @@ async function openLesson(page: Page, theme = "light") {
   await prepare(page, theme);
   await page.goto(`/study/${lessonId}?mode=reading`);
   await expect(page.getByRole("heading", { name: sampleTitle, level: 1 }).first()).toBeVisible();
+  await hydrated(page);
+}
+
+/** The page is drawn before it listens, so a click or an event straight after a load can be lost. */
+async function hydrated(page: Page) {
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(400);
 }
 
 const ready = (page: Page) => expect(page.locator('[data-tutor-surface][data-ready]')).toBeVisible();
@@ -139,6 +146,7 @@ test.describe("with the new tutor on", () => {
     await openLesson(page);
     await launcher(page).click();
     await ready(page);
+    await page.waitForTimeout(400);
     const panel = (await dock(page).boundingBox())!;
     expect(panel.x + panel.width).toBe(1440);
     expect(panel.y).toBe(0);
@@ -147,6 +155,9 @@ test.describe("with the new tutor on", () => {
     expect(main.x + main.width).toBeLessThanOrEqual(panel.x + 1);
     const heading = (await page.getByRole("heading", { name: sampleTitle, level: 1 }).first().boundingBox())!;
     expect(heading.x + heading.width).toBeLessThanOrEqual(panel.x);
+    const reading = (await page.locator(".transcript").first().boundingBox())!;
+    expect(reading.width, "the lesson's text is still a column to read").toBeGreaterThan(420);
+    expect(reading.x + reading.width).toBeLessThanOrEqual(panel.x);
     await expect(launcher(page)).toHaveCount(0);
     await expectControlRowsMatch(page);
     await dock(page).getByRole("button", { name: "Fermer" }).click();
@@ -199,6 +210,7 @@ test.describe("with the new tutor on", () => {
     await ready(page);
     const more = chips(page).getByRole("button", { name: /^Voir tout ce que le tuteur voit/ });
     await expect(more).toBeVisible();
+    await expect(more).toBeInViewport({ ratio: 1 });
     await more.click();
     await expect(page.getByRole("dialog", { name: "Ce que le tuteur voit aussi" })).toContainText(/mots? enregistrés?/);
     await db.vocabularyItem.deleteMany({ where: { english: "t3d-test" } });
@@ -352,11 +364,14 @@ test.describe("with the new tutor on", () => {
     const wrong = (["A", "B", "C", "D"] as const).find((letter) => letter !== quiz.correctOption)!;
     // One question at a time; every question gets the same letter.
     const finish = page.getByRole("button", { name: "Terminer et corriger" });
-    for (let step = 0; step < sampleAnalysis.quizQuestions.length; step++) {
-      await page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: new RegExp(`^${wrong} `) }).click();
+    for (let step = 0; step < 30; step++) {
+      const option = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: new RegExp(`^${wrong} `) });
+      // Its letter: a word in the answer's text has a click of its own.
+      await option.locator("> span").first().click();
       if (await finish.isVisible()) break;
       await page.getByRole("button", { name: "Suivante" }).click();
     }
+    await expect(finish).toBeEnabled({ timeout: 5000 });
     await finish.click();
     await page.getByRole("button", { name: /Pourquoi mon choix/ }).first().click();
     await page.getByRole("button", { name: "Poser une question au Tuteur IA" }).first().click();
@@ -459,6 +474,7 @@ test.describe("with the new tutor on", () => {
             await page.evaluate(() => localStorage.removeItem("frenchprep:tutor-active-v2"));
             await page.reload();
             await expect(launcher(page)).toBeVisible();
+            await hydrated(page);
           };
           await lesson();
           await shot("lesson-closed", width, theme);
@@ -513,9 +529,7 @@ test.describe("with the switch off: the old tutor is still the live one", () => 
 
   test("a sender reaches the old mini, with its context as text", async ({ page }) => {
     await openLesson(page);
-    await page.waitForLoadState("networkidle").catch(() => {});
     await expect(page.locator(".smart-tutor")).toBeAttached();
-    await page.waitForTimeout(500);
     await page.evaluate(() =>
       window.dispatchEvent(
         new CustomEvent("frenchprep:open-tutor", {

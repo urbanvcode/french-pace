@@ -545,6 +545,22 @@
 }
 .panel .attached {
   flex-wrap: nowrap;
+  overflow: visible;
+}
+/* The first chip gives way, so the count beside it always shows. */
+.panel .attached > * {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.panel .attached > .moreAttached,
+.panel .attached > .toolButton {
+  flex-shrink: 0;
+}
+/* The lesson's text stays a column to read, with its tools under it rather than beside it. */
+@media (max-width: 1500px) {
+  :global(body):has(.panel) :global(.study-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 .panelHistory {
   flex: 1;
