@@ -7,7 +7,7 @@ import { z } from "zod";
 export const runtime = "nodejs";
 export async function GET() {
   try {
-    return Response.json(await elevenAccount(), {
+    return Response.json(await elevenAccount(undefined, "settings"), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

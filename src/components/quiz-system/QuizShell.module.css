@@ -1,0 +1,166 @@
+/* The quiz shell: tokens only. The question's own look belongs to its renderer. */
+.shell {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* The one count and progress display */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.count {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+.countRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.countText {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.skillName {
+  color: var(--ink);
+  font-weight: 500;
+}
+.meter {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--action);
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.tools {
+  flex-shrink: 0;
+}
+
+/* Saving: quiet, in the same neutral as the count */
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.45em;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+[data-quiz-save="failed"] .save,
+[data-quiz-save="conflict"] .save {
+  color: var(--state-warn-ink);
+  font-weight: 500;
+}
+
+/* Plain words when something went wrong, on a neutral surface */
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.messageIcon {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+.messageText {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Focus lands here so a screen reader reads on; these aren't controls, so no ring */
+.focusTarget:focus {
+  outline: none;
+}
+.question {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.note {
+  flex: 1 1 120px;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+
+/* All the questions, in the tool popup */
+.questionsPanel {
+  max-width: min(320px, calc(100vw - var(--space-5)));
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: var(--space-2);
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  width: 272px;
+  max-width: 100%;
+  padding: var(--space-1);
+}
+.gridButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  transition: background var(--motion-base);
+}
+.gridButton:hover {
+  background: var(--surface-soft);
+}
+.gridButton[data-done] {
+  background: var(--surface-soft);
+}
+.gridButton[data-current] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.gridFlag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 640px) {
+  .keyHint {
+    display: none;
+  }
+}

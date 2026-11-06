@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { checkChangedQuestionsFit, checkQuizItems } from "@/lib/quiz/checks";
+import { fitOptionLengths, type LengthFit } from "@/lib/quiz/option-length";
 import { balanceAnswerPositions, answerPositionCounts } from "@/lib/quiz/positions";
 import {
   defaultQuestionSpec,
@@ -59,7 +60,7 @@ const specOf = (input: QuestionsInput): QuestionSpec => ({
 });
 
 /** What the questions part saves: the raw questions and the defects its checks found. */
-type QuestionsTry = { items: unknown; found: { code: string; questionId?: string; message: string }[] };
+type QuestionsTry = { items: unknown; found: { code: string; questionId?: string; message: string }[]; lengthFit: LengthFit[] };
 
 /** Rules the unified checks leave to the recipe: how many (for a whole set), and click-only. */
 function recipeDefects(items: unknown, spec: QuestionSpec, wholeSet = true) {
@@ -81,6 +82,9 @@ function recipeDefects(items: unknown, spec: QuestionSpec, wholeSet = true) {
   }
   return found;
 }
+
+/** The final document: the same document gives the same choices on replay. */
+const seedOf = (document: QuestionDocument) => `${document.title}\n${documentText(document)}`;
 
 const parseReply = (text: string) => {
   try {
@@ -148,12 +152,17 @@ export const questionsPart = (): RecipePart => ({
           { code: "malformed_output", severity: "critical", message: "La réponse doit être une liste de questions." },
         ]);
       const kept = list.map((item) => (item as { id: string }).id).filter((id) => !repair.targets!.includes(id));
-      const items = alignItems(replies, repair.targets, kept);
+      const aligned = alignItems(replies, repair.targets, kept);
+      const { items, fit: lengthFit } = fitOptionLengths(aligned, {
+        seed: `${seedOf(document)}\n${repair.targets.join(" ")}`,
+        document: documentText(document),
+        kept: list.filter((item) => !repair.targets!.includes((item as { id: string }).id)),
+      });
       const found = [
         ...recipeDefects(items, spec, false),
         ...(await checkQuizItems(items, { mode: "new", document: documentText(document) })),
       ];
-      return { items, found } satisfies QuestionsTry;
+      return { items, found, lengthFit } satisfies QuestionsTry;
     }
     const prompt = questionsPrompt({
       document,
@@ -173,12 +182,13 @@ export const questionsPart = (): RecipePart => ({
     });
     const { text } = await complete({ prompt, responseFormat: { type: "json" } });
     const parsed = parseReply(text);
-    const items = Array.isArray(parsed) ? parsed : (parsed as { questions?: unknown } | null)?.questions ?? parsed;
+    const reply = Array.isArray(parsed) ? parsed : (parsed as { questions?: unknown } | null)?.questions ?? parsed;
+    const { items, fit: lengthFit } = fitOptionLengths(reply, { seed: seedOf(document), document: documentText(document) });
     const found = [
       ...recipeDefects(items, spec),
       ...(await checkQuizItems(items, { mode: "new", document: documentText(document) })),
     ];
-    return { items, found } satisfies QuestionsTry;
+    return { items, found, lengthFit } satisfies QuestionsTry;
   },
   // Every coded defect is critical: nothing is shipped with a known fault.
   check: (output) =>

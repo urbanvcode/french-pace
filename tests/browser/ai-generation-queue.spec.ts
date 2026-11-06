@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures";
 import type { Locator } from "@playwright/test";
 
-// With work running or failed, a reload reopens the queue by itself; otherwise it stays closed.
+// The queue never opens by itself: a load starts collapsed, or as the learner left it.
 async function openQueue(queue: Locator) {
   const toggle = queue.getByRole("button", { name: /^(Afficher|Réduire) la file$/ });
   await expect(toggle).toBeVisible();
@@ -137,9 +137,10 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
     .getByRole("button", { name: "Tout mettre en pause", exact: true })
     .click();
   await page.reload();
-  await queue
-    .getByRole("button", { name: "Afficher la file", exact: true })
-    .click();
+  // The learner left the queue open, so after the reload it is still open (their choice is kept).
+  await expect(
+    queue.getByRole("button", { name: "Réduire la file", exact: true }),
+  ).toBeVisible();
   await expect(queue).toContainText("File en pause");
   await queue
     .getByRole("button", { name: "Actions de la file", exact: true })
@@ -153,7 +154,9 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await openQueue(queue);
+  await expect(
+    queue.getByRole("button", { name: "Réduire la file", exact: true }),
+  ).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   jobs.forEach((job) => (job.status = "completed"));
   await expect(queue).toHaveCount(0);
@@ -231,8 +234,7 @@ test("activity pill stays compact, groups history and reveals details on mobile"
   );
   await page.goto("/vocabulary?mode=dictionary");
   const queue = page.getByRole("region", { name: "File des générations IA" });
-  // Running and failed work reopens the queue after a load; collapse it to check the pill.
-  await queue.getByRole("button", { name: "Réduire la file", exact: true }).click();
+  // Running and failed work no longer reopens the queue after a load: it starts as the pill.
   await expect(
     queue.getByRole("button", { name: "Afficher la file", exact: true }),
   ).toHaveAttribute("aria-expanded", "false");

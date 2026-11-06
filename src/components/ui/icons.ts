@@ -8,6 +8,9 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  CircleDot,
+  Flag,
+  LayoutGrid,
   MessageSquareText,
   Minimize2,
   PanelTop,
@@ -59,6 +62,10 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
+/* The quiz shell: mark a question to come back to, see all questions, a partly right answer. */
+export const FlagIcon = Flag;
+export const QuestionsIcon = LayoutGrid;
+export const PartialIcon = CircleDot;
 /* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */
 export const WordIcon = BookOpen;
 export const ExpressionIcon = MessageSquareText;

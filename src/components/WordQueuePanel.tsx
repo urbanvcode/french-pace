@@ -177,9 +177,9 @@ export default function WordQueuePanel({
       ["queued", "paused", "pausing", "waiting_input"].includes(job.status),
     ) ||
     jobs.find((job) => job.status === "failed");
-  const interrupted = jobs.filter((job) =>
-    ["failed", "stopped"].includes(job.status),
-  ).length;
+  const failed = jobs.filter((job) => job.status === "failed").length;
+  // Stopped by the learner: not an error, but still waiting to be resumed.
+  const interrupted = jobs.filter((job) => job.status === "stopped").length;
   const groups = [
     { title: "En cours", statuses: ["processing", "pausing"] },
     { title: "En attente", statuses: ["queued"] },
@@ -213,6 +213,9 @@ export default function WordQueuePanel({
       ref={region}
       className={s.queue}
       data-expanded={expanded}
+      data-queue-state={
+        failed ? "failed" : pending ? "running" : interrupted ? "stopped" : "idle"
+      }
       aria-label="File des générations IA"
     >
       <header className={s.header}>
@@ -226,7 +229,9 @@ export default function WordQueuePanel({
             onExpand();
           }}
         >
-          {pending && !settings.paused ? (
+          {failed ? (
+            <CircleAlert size={22} className={s.alertIcon} />
+          ) : pending && !settings.paused ? (
             <GenerationSparkles variant="queue" />
           ) : interrupted ? (
             <CircleAlert size={22} />
@@ -242,13 +247,25 @@ export default function WordQueuePanel({
                 : featured?.title || "Générations terminées"}
             </strong>
             <small aria-live="polite">
-              {settings.paused
-                ? "File en pause"
-                : pending
-                  ? `${pending} en cours ou en attente`
-                  : interrupted
-                    ? `${interrupted} à reprendre`
-                    : `${ready} ${ready === 1 ? "prête" : "prêtes"}`}
+              {settings.paused || pending || failed ? (
+                <>
+                  {settings.paused
+                    ? "File en pause"
+                    : pending > 0 && `${pending} en cours ou en attente`}
+                  {(settings.paused || pending > 0) && failed > 0 && " · "}
+                  {failed > 0 && (
+                    <span className={s.failedText}>
+                      {failed === 1
+                        ? "1 n’a pas abouti"
+                        : `${failed} n’ont pas abouti`}
+                    </span>
+                  )}
+                </>
+              ) : interrupted ? (
+                `${interrupted} à reprendre`
+              ) : (
+                `${ready} ${ready === 1 ? "prête" : "prêtes"}`
+              )}
             </small>
           </span>
           {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}

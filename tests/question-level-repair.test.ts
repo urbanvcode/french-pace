@@ -16,7 +16,7 @@ import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { documentPart, questionsPart, questionsRecipe, type QuestionsInput, type QuestionsResult } from "../src/lib/generation/recipes/questions";
 import { checkChangedQuestionsFit } from "../src/lib/quiz/checks";
-import { documentText, questionRepairPrompt, questionsPrompt } from "../src/lib/quiz/question-prompt";
+import { documentText, lengthOptionsRule, questionRepairPrompt, questionsPrompt } from "../src/lib/quiz/question-prompt";
 import type { QuizItem } from "../src/lib/quiz/schema";
 
 // Chunk 5.7: repair one question, drop it if enough remain, re-check only what changed.
@@ -180,7 +180,12 @@ test("the first-try and whole-set prompts are byte for byte what they were", () 
   const sha = (text: string) => createHash("sha256").update(text).digest("hex");
   const repair = { defects: [{ code: "c", questionId: "q2", message: "m" }], previous: [{ id: "q2" }] };
   const spec = { min: 4, max: 8, allowedKinds: ["choice", "order", "classify"] as const };
-  const prompt = (input: QuestionsInput, extra: object = {}) => questionsPrompt({ document: input.document, level: "B1", ...extra });
+  // 6.5a added one rule on purpose. Everything else stays pinned: take it out and the hashes still match.
+  const prompt = (input: QuestionsInput, extra: object = {}) => {
+    const text = questionsPrompt({ document: input.document, level: "B1", ...extra });
+    assert.ok(text.includes(`${lengthOptionsRule}\n`));
+    return text.replace(`${lengthOptionsRule}\n`, "");
+  };
   // Hashes taken from the code before this chunk.
   assert.equal(sha(prompt(evalReadingInput, { mission: evalReadingInput.mission })), "c451768363be52e99c3d4db01287f4dd6cc550b98cc69b5e0c7b44070fd0d3bc");
   assert.equal(sha(prompt(evalListeningInput, { mission: evalListeningInput.mission })), "697c5f27a51f0b9da0027dea636ed7993f5a40a0824916768e7e86d1951491af");

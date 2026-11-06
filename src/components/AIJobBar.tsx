@@ -14,6 +14,22 @@ type Snapshot = {
   words: WordAddJob[];
   settings: { paused: boolean; autoClose: boolean };
 };
+/** The learner's own choice to open the bar, kept for the browser session (survives a reload). */
+const OPEN_KEY = "frenchprep:job-bar-open";
+function readOpenChoice(): boolean {
+  try {
+    return sessionStorage.getItem(OPEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+function storeOpenChoice(value: boolean) {
+  try {
+    sessionStorage.setItem(OPEN_KEY, String(value));
+  } catch {
+    /* storage unavailable: the choice just lasts until the next reload */
+  }
+}
 export default function AIJobBar() {
   const [data, setData] = useState<Snapshot>({
     jobs: [],
@@ -25,7 +41,13 @@ export default function AIJobBar() {
   );
   // Staged generations (the job API). Only what the learner may see: no provider or model.
   const [staged, setStaged] = useState<JobView[]>([]);
-  const [expanded, setExpanded] = useState(false);
+  // Always collapsed after a reload unless the learner themselves left it open. Running or
+  // failed work shows in the pill (see WordQueuePanel); it never opens over the page by itself.
+  const [expanded, setExpandedState] = useState(false);
+  const setExpanded = useCallback((value: boolean) => {
+    setExpandedState(value);
+    storeOpenChoice(value);
+  }, []);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const polling = useRef(false);
@@ -49,17 +71,10 @@ export default function AIJobBar() {
     )
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
     knownCompleted.current = completed;
-    // After a reload the queue reopens by itself only when work is running or has failed;
-    // when idle it stays closed, and work added later stays in the quiet activity pill.
     if (firstSnapshot.current) {
       firstSnapshot.current = false;
-      const needsAttention = (status: string) =>
-        ["queued", "processing", "pausing", "failed"].includes(status);
-      if (
-        next.words.some((job) => needsAttention(job.status)) ||
-        next.jobs.some((job) => !job.owner && needsAttention(job.status))
-      )
-        setExpanded(true);
+      // Restored here, not on mount, so the bar never flashes open before its content exists.
+      if (readOpenChoice()) setExpandedState(true);
     }
     setData(next);
   }, []);
@@ -179,8 +194,9 @@ export default function AIJobBar() {
       items.every((job) => job.status === "completed")
     );
   useEffect(() => {
-    if (!visible) setExpanded(false);
-  }, [visible]);
+    // Nothing left to show: close it, so later work appears as the quiet pill.
+    if (!visible && !firstSnapshot.current) setExpanded(false);
+  }, [visible, setExpanded]);
   useEffect(() => {
     // Modal dialogs make the rest of the document inert. Portal into the active
     // modal, then use a manual popover to sit above its backdrop and clipping.

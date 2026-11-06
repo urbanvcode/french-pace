@@ -19,6 +19,7 @@ import {
   startNewsAudio,
   waitForNewsAudioJobs,
 } from "../src/lib/server/news-audio";
+import { elevenTimers } from "../src/lib/server/elevenlabs-errors";
 
 const dateKey = "2997-11-01";
 const digest = {
@@ -57,6 +58,8 @@ function fakeClient(
     noRate?: boolean;
     remaining?: number;
     status?: number;
+    /** Paid request numbers `at` to `at + times - 1` fail with `status`; the rest succeed. */
+    flaky?: { at: number; times: number; status: number };
     badTiming?: boolean;
     aligned?: boolean;
   } = {},
@@ -72,13 +75,20 @@ function fakeClient(
         paid++;
         const body = JSON.parse(String(init?.body));
         payloads.push(body);
-        if (options.status)
+        const failing =
+          options.status ??
+          (options.flaky &&
+          paid >= options.flaky.at &&
+          paid < options.flaky.at + options.flaky.times
+            ? options.flaky.status
+            : undefined);
+        if (failing)
           return new Response(
             JSON.stringify({
               detail: { message: "private upstream error sk_fake_test_news" },
             }),
             {
-              status: options.status,
+              status: failing,
               headers: { "Content-Type": "application/json" },
             },
           );
@@ -453,4 +463,63 @@ test("long news scripts keep every passage across paid blocks and decoder failur
     where: { dateKey },
     data: { contentText: JSON.stringify(digest) },
   });
+});
+
+test("a service failure in block 2 of a long news recording is retried quietly and block 1 is never requested again", async () => {
+  const real = { ...elevenTimers },
+    waited: number[] = [];
+  elevenTimers.sleep = async (ms) => {
+    waited.push(ms);
+  };
+  elevenTimers.jitter = () => 0;
+  try {
+    const longScript = Array.from(
+      { length: 14 },
+      (_, i) => `${sourceScript}\n\nÉdition numéro ${i + 1}.`,
+    ).join("\n\n");
+    const fake = fakeClient({ flaky: { at: 2, times: 2, status: 503 } });
+    const quote = await quoteNewsAudio(
+      {
+        dateKey,
+        sourceScript,
+        script: longScript,
+        settings: { ...settings, maxCredits: 20000 },
+      },
+      fake.client,
+    );
+    await startNewsAudio(dateKey, quote.id, fake.client);
+    await waitForNewsAudioJobs();
+    const saved = (await listNewsAudio(dateKey)).find(
+      (item) => item.id === quote.id,
+    )!;
+    assert.equal(saved.status, "ready", saved.error);
+    assert.deepEqual(waited, [1500, 4000]);
+    const sent = fake.payloads.map((body) => JSON.stringify(body));
+    const successes = sent.slice(0, 1).concat(sent.slice(3));
+    assert.equal(
+      new Set(successes).size,
+      successes.length,
+      "no block that succeeded was sent twice",
+    );
+    assert.equal(sent[1], sent[2], "only the failed block was repeated");
+    assert.equal(sent[1], sent[3]);
+    // A rate limit on the same recording says wait and is requested once.
+    waited.length = 0;
+    const limited = fakeClient({ status: 429 });
+    const next = await quoteNewsAudio(
+      { dateKey, sourceScript, script: sourceScript, settings },
+      limited.client,
+    );
+    await startNewsAudio(dateKey, next.id, limited.client);
+    await waitForNewsAudioJobs();
+    const failed = (await listNewsAudio(dateKey)).find(
+      (item) => item.id === next.id,
+    )!;
+    assert.equal(failed.status, "failed");
+    assert.match(failed.error!, /Patientez/);
+    assert.equal(limited.paid, 1);
+    assert.deepEqual(waited, []);
+  } finally {
+    Object.assign(elevenTimers, real);
+  }
 });

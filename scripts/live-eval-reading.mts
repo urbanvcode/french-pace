@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
+import { keyLengthCounts } from "../src/lib/generation/eval/key-length";
 
 if (process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   console.error("Run this through scripts/live-eval.mjs with FRENCHPREP_LIVE_EVAL=1.");
@@ -37,7 +38,7 @@ const worker = createGenerationWorker({
   pollMs: 200,
 });
 
-const chosen = (set === "fresh" ? cells.readingFreshCells : set === "held" ? cells.readingHeldCells : cells.readingTuningCells).filter((cell) => !only || cell.id === only);
+const chosen = (set === "fresh" ? cells.readingFreshCells : set === "held" ? cells.readingHeldCells : cells.readingTuningCells).filter((cell) => !only || only.split(",").includes(cell.id));
 const done = new Map<string, Exercise>();
 /** A chain's versions, oldest first, each with the first two questions marked wrong. */
 function versionsOf(id: string | undefined): { exercise: Exercise; verdicts: Record<string, string> }[] {
@@ -126,6 +127,10 @@ for (const cell of chosen) {
         item.versionFrom === undefined ? [] : [{ row: row.key, id: item.id, from: item.versionFrom }],
       ),
     );
+  // What the length fit did on every try, later tries last; the last record of an id is what shipped.
+  const lengthFit = rows
+    .filter((row) => /^questions/u.test(row.key) && row.outputJson)
+    .flatMap((row) => ((JSON.parse(row.outputJson!)?.value?.lengthFit ?? []) as { id: string }[]).map((entry) => ({ row: row.key, ...entry })));
   const result = await readGenerationResult(id);
   const value = result?.value as { exercise: Exercise; reviewed: boolean; positions: number[] } | undefined;
   const criticalDefects: string[] = [];
@@ -154,6 +159,7 @@ for (const cell of chosen) {
     dropped: tries.filter((t) => /~drop$/u.test(t.key)).length,
     snapped,
     versionsFixed,
+    lengthFit,
     questionCount: exercise?.questions.length ?? 0,
     questionsWithEnglish: exercise?.questions.filter((question) => question.questionEnglish).length ?? 0,
     positions: value?.positions,
@@ -203,6 +209,8 @@ const summary = {
   queueWaitMs: ran.reduce((sum, row) => sum + row.generationCalls.reduce((total, call) => total + (call.queueWaitMs ?? 0), 0), 0),
   questions: choices.length,
   keysLongest: choices.filter((question) => question.options[question.correctIndex].length > Math.max(...question.options.filter((_, index) => index !== question.correctIndex).map((option) => option.length))).length,
+  // Reading has only four-option questions, so no question is left out of this count.
+  keyLength: keyLengthCounts(choices),
   totalCalls: calls.length,
 };
 console.log(JSON.stringify(summary, null, 2));

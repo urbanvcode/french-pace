@@ -2,6 +2,26 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+22 — 2026-11-06 · Development
+
+- Les erreurs de la voix premium disent maintenant si réessayer peut aider : trop de demandes (patientez), crédit épuisé (inutile de relancer), clé à vérifier dans Réglages, demande refusée, ou service surchargé (nouvel essai automatique discret, seulement dans ce cas) ; quand un crédit a peut-être déjà été utilisé, rien n'est renvoyé et la note vous invite à vérifier votre solde.
+
+## 1.7.13+21 — 2026-11-06 · Development
+
+- The app no longer shows an error page when browser storage is blocked; the tutor falls back to its default level.
+
+## 1.7.13+20 — 2026-11-06 · Development
+
+- The generations bar no longer reopens over the page after a reload; it stays a small pill that says « N en cours ou en attente » or, in red, « N n’a pas abouti », and remembers if you open or collapse it.
+
+## 1.7.13+19 — 2026-11-06 · Development
+
+- Une leçon créée depuis un lien peut s'ouvrir en partie prête : ce qui est terminé reste disponible, et une note en français indique ce qui manque (derrière l'option link-lesson).
+
+## 1.7.13+17 — 2026-11-06 · Development
+
+- Audio transcription: when your connection can't listen to audio, or the transcription fails, you now get a clear French note instead of a generic error, and a lesson that already has its text keeps it (without timing).
+
 ## 1.7.13+16 — 2026-11-06 · Development
 
 - A YouTube lesson's captions now join into whole sentences, each with its start and end time, instead of one row per caption fragment of a few words.

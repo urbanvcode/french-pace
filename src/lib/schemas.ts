@@ -158,6 +158,8 @@ export function normalizeAnalysisInput(input: unknown) {
   return value;
 }
 
+export const TRANSLATION_MISSING = "Translation not available.";
+
 export function alignAnalysisToSource(
   input: unknown,
   sourceSegments: Array<{ frenchText: string; startTimeMs?: number | null; endTimeMs?: number | null }>,
@@ -179,7 +181,7 @@ export function alignAnalysisToSource(
     }
     return {
       frenchText: source.frenchText,
-      englishText: english.join(" ") || "Translation not available.",
+      englishText: english.join(" ") || TRANSLATION_MISSING,
       startTimeMs: source.startTimeMs ?? null,
       endTimeMs: source.endTimeMs ?? null,
     };
@@ -208,6 +210,20 @@ export function alignQuizEvidence(input: unknown, rawText: string) {
   });
   return value;
 }
+export function checkQuizQuestions(questions: Analysis["quizQuestions"], rawText: string) {
+  const normalize = (s: string) =>
+    s.normalize("NFC").replace(/\s+/g, " ").trim();
+  const source = normalize(rawText);
+  for (const q of questions) {
+    if (!source.includes(normalize(q.evidence)))
+      throw new Error("Quiz evidence must be an exact quote from the source.");
+    if (new Set([q.optionA, q.optionB, q.optionC, q.optionD]).size !== 4)
+      throw new Error("Quiz options must be distinct.");
+    for (const key of ["A", "B", "C", "D"] as const)
+      if (key !== q.correctOption && !q.distractorNotes[key].trim())
+        throw new Error("Each distractor needs an explanation.");
+  }
+}
 export function validateAnalysis(input: unknown, rawText: string) {
   const a = analysisSchema.parse(normalizeAnalysisInput(input));
   const normalize = (s: string) =>
@@ -217,15 +233,7 @@ export function validateAnalysis(input: unknown, rawText: string) {
     throw new Error(
       "Transcript sentences must reproduce the entire source text in order, without rewriting it.",
     );
-  for (const q of a.quizQuestions) {
-    if (!source.includes(normalize(q.evidence)))
-      throw new Error("Quiz evidence must be an exact quote from the source.");
-    if (new Set([q.optionA, q.optionB, q.optionC, q.optionD]).size !== 4)
-      throw new Error("Quiz options must be distinct.");
-    for (const key of ["A", "B", "C", "D"] as const)
-      if (key !== q.correctOption && !q.distractorNotes[key].trim())
-        throw new Error("Each distractor needs an explanation.");
-  }
+  checkQuizQuestions(a.quizQuestions, rawText);
   let end = 0;
   for (const s of a.sentences)
     if (s.startTimeMs !== null && s.endTimeMs !== null) {

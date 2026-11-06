@@ -1,0 +1,261 @@
+/*
+ * The competence landing. It paints with --skill, so any competence can wear it. Hero colours follow
+ * the chosen direction (landing A, 9.1b); the figures and ways in follow the speaking home.
+ */
+.landing {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--ink);
+  --hero-fill: var(--skill);
+  --hero-ink: var(--surface-card);
+  --art-hero-ink: var(--surface-card);
+}
+/* The dark-mode tone is pale, so the hero becomes a deep tint of it with light text. */
+:global(html[data-theme="dark"]) .landing {
+  --hero-fill: color-mix(in srgb, var(--skill) 24%, var(--surface-card));
+  --hero-ink: var(--ink);
+  --art-hero-ink: var(--skill);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: var(--space-6);
+  align-items: center;
+  padding: 52px 56px;
+  border-radius: var(--r-xl);
+  background: var(--hero-fill);
+  color: var(--hero-ink);
+}
+.heroText {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-md);
+  font-weight: 500;
+}
+.title {
+  color: inherit;
+  font-size: var(--type-6xl);
+  font-weight: 600;
+  letter-spacing: -1.8px;
+  line-height: 1.06;
+}
+.description {
+  max-width: 560px;
+  margin: 0;
+  font-size: var(--type-xl);
+  line-height: 1.5;
+}
+.meta {
+  font-size: var(--type-md);
+  opacity: 0.86;
+}
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.art {
+  width: 100%;
+  max-width: 360px;
+  justify-self: center;
+  --art-ground: var(--hero-fill);
+  --art-ink: var(--art-hero-ink);
+}
+/* On the coloured hero, light actions read better than the usual charcoal. */
+.hero .heroPrimary,
+.hero .heroPrimary:hover:not(:disabled) {
+  background: var(--surface-card);
+  color: var(--skill);
+}
+.hero .heroSecondary,
+.hero .heroSecondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--surface-card) 50%, transparent);
+  background: transparent;
+  color: var(--hero-ink);
+}
+.hero .heroSecondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-card) 14%, transparent);
+}
+/* Legacy dark rules paint every button; keep the hero's own look. */
+:global(html[data-theme="dark"]) .hero .heroPrimary,
+:global(html[data-theme="dark"]) .hero .heroPrimary:hover:not(:disabled) {
+  background: var(--skill) !important;
+  color: var(--on-skill) !important;
+}
+:global(html[data-theme="dark"]) .hero .heroSecondary,
+:global(html[data-theme="dark"]) .hero .heroSecondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent) !important;
+  background: transparent !important;
+  color: var(--hero-ink) !important;
+}
+:global(html[data-theme="dark"]) .hero .heroSecondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, transparent) !important;
+}
+
+/* Figures */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.stat {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+}
+.stat dt {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.stat dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ways in */
+.modesBlock {
+  display: grid;
+  gap: var(--space-4);
+}
+.modesTitle {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.mode {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    transform var(--motion-base) var(--motion-ease);
+}
+.mode:hover {
+  border-color: color-mix(in srgb, var(--skill) 40%, var(--line));
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  transform: translateY(calc(var(--motion-shift) * -0.25));
+}
+/* Inset, so a scrolling parent can't clip the ring. */
+.mode:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.modeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.modeIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill) var(--tint-share), var(--surface-card));
+  color: var(--skill);
+}
+.modeIcon svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  stroke-width: var(--icon-stroke);
+}
+.tag {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.modeBody {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.modeName {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.modeText {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.55;
+}
+.modeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.modeFoot svg {
+  color: var(--skill);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.mode:hover .modeFoot svg {
+  transform: translateX(calc(var(--motion-shift) * 0.375));
+}
+/* Legacy dark rules paint every button inside a page. */
+:global(html[data-theme="dark"]) .mode {
+  background: var(--surface-card) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .mode:hover {
+  border-color: color-mix(in srgb, var(--skill) 45%, var(--line)) !important;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 32px 24px;
+  }
+  .title {
+    font-size: var(--type-4xl);
+    letter-spacing: -1px;
+  }
+  .art {
+    max-width: 260px;
+  }
+}

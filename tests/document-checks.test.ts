@@ -25,6 +25,8 @@ import {
 } from "../src/lib/generation/recipes/listening";
 import { listeningDocumentPrompt, listeningPlanPrompt } from "../src/lib/generation/recipes/listening-prompts";
 import { situationPrompt, speakingPlanOf, turnDefects, type SpeakingSituation, type TurnDraft } from "../src/lib/generation/recipes/speaking";
+import { tidyVersion } from "../src/lib/generation/recipes/listening-questions";
+import { questionRepairPrompt, questionsPrompt, questionWordingRule } from "../src/lib/quiz/question-prompt";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { checkSpokenDialogue, flatEmotionIssues } from "../src/lib/schedule/listening-content";
@@ -544,4 +546,32 @@ test("the TCF task 1 prompt removes the cause, and other tasks keep their wordin
   const other = situationPrompt(enquiry, speakingPlanOf(enquiry), null);
   assert.doesNotMatch(other, /ne joue aucun personnage/u);
   assert.match(other, /informations que l’élève doit obtenir/u);
+});
+
+// ---------- the plainer-question rule and the schema version ----------
+
+test("each level has its own wording rule, in both question prompts, and it covers the extras", () => {
+  const document = { kind: "reading" as const, title: "Un texte", passages: [{ title: "T", text: "Un court texte." }] };
+  assert.match(questionWordingRule("A2"), /environ 10 mots/u);
+  assert.match(questionWordingRule("B1"), /environ 12 mots/u);
+  assert.match(questionWordingRule("B2"), /environ 16 mots/u);
+  assert.equal(questionWordingRule("C1"), "");
+  assert.match(questionWordingRule("B1"), /keyShort et spare/u);
+  assert.match(questionWordingRule("A2"), /reformulation/u);
+  assert.ok(questionsPrompt({ document, level: "B1" }).includes(questionWordingRule("B1")));
+  assert.ok(questionRepairPrompt({ document, level: "A2", rejected: [], keptStems: [] }).includes(questionWordingRule("A2")));
+  assert.notEqual(questionWordingRule("A2"), questionWordingRule("B2"));
+});
+
+test("listening: a misnumbered or missing version is set by code and kept only as a trace", () => {
+  const tidied = JSON.parse(tidyVersion(JSON.stringify([{ v: 2, kind: "choice" }, { kind: "choice" }, { v: 1, kind: "choice" }])));
+  assert.deepEqual(tidied.map((item: { v: number }) => item.v), [1, 1, 1]);
+  assert.deepEqual(tidied.map((item: { versionFrom?: unknown }) => item.versionFrom), [2, "missing", undefined]);
+  assert.equal(JSON.parse(tidyVersion(JSON.stringify({ v: 3, kind: "choice" }))).v, 1, "a repair of one question");
+  assert.equal(tidyVersion("{pas du json"), "{pas du json");
+});
+
+test("listening: tidyVersion leaves evidence quotes alone, unlike reading", () => {
+  const reply = JSON.stringify([{ v: 2, kind: "choice", rationale: { evidence: [{ quote: "Elle choisit souvent", turnIndex: 0 }] } }]);
+  assert.equal(JSON.parse(tidyVersion(reply))[0].rationale.evidence[0].quote, "Elle choisit souvent");
 });

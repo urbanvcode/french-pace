@@ -12,8 +12,8 @@ Rehearsal done on 5 Nov 2026 (results in "What the rehearsal showed"). Re-run it
 
 | # | Step | Who | Time |
 |---|---|---|---|
-| 0 | Commit your uncommitted work on `main` (versions 1.7.10+19 and +20 and the small vocabulary fixes). Do **not** commit `next-env.d.ts`, `.tmp-ui`, `.claude/launch.json` or the loose `.tmp-*` files. | You | 5 min |
-| 1 | Pick the cut-off: which commit of the overhaul branch goes in (see "Before the day"). | You, with Claude | 5 min |
+| 0 | Nothing to commit: `main` is at `f9e89410`, with only untracked items (`.claude`, `.tmp-grammar-recovery.ts`, `.tmp-ui`, `exports`), checked 6 Nov. If you commit to `main` before the day, tell Claude: the conflict check has to be repeated. | You | 0 min |
+| 1 | Cut-off: **`caffea79`** (`1.7.13+15`), the commit before 7.1. Chosen 6 Nov; see "Before the day". | Done | 0 min |
 | 2 | Fresh rehearsal on a copy of the database as it is *now*. | Claude | 15 min |
 | 3 | Close the study app (Stop FrenchPrep) and say **go**. | You | 1 min |
 | 4 | Backup: database, audio, and a tag on `main` marking where you were. | Claude | 5 min |
@@ -28,16 +28,18 @@ Total for you: about 30 minutes of attention. Claude's steps run mostly unattend
 
 ## 2. Before the day (Friday or Saturday morning)
 
-1. **Commit your work on `main`** (step 0). This is the only thing Claude cannot do for you: the study folder is yours.
-2. **Choose a cut-off.** Two other pieces were still being written on 5 Nov: the call gateway (5.5) and the unreliable-tests investigation. Switch on the last commit where the full `npm test` has passed three times in a row, not on a half-finished piece. Anything later waits for the next, normal merge.
-3. **Re-run the conflict check** (section 3) if you have changed `main` since 5 Nov.
+1. **`main` has nothing uncommitted** (step 0). The study folder is yours, so any new commit there is yours too.
+2. **Cut-off: `caffea79`.** It leaves out 7.1, which changes the live lesson import, because no real YouTube link has been tried. Results on this commit, 6 Nov: full `npm test` three times, each 1,549 passed, 0 failed, 3 TODO; typecheck, `check:design`, `check-green` and the blocked-AI build all clean. Anything later waits for the next, normal merge. Run these steps from this file on the overhaul branch: the copy that arrives in `main` at the cut-off is older.
+3. **Re-run the conflict check** (section 3) if you have changed `main` since `f9e89410`.
 4. **Check the free disk space**: the backup needs about 1 GB.
 
 ## 3. Conflicts with `main`
 
 **Current state (6 Nov 2026):** the user chose to bring `main` into the overhaul branch before the day, so the switch has nothing left to resolve. `main` at `f9e89410` was merged in through a checked rehearsal (`b22209d0`). There were five conflicts: version lines in `package.json` and `package-lock.json`, `CHANGELOG.md`, and wording only in `ActivityAudioStudio.tsx` and `SpeakingActivityPlayer.tsx`, keeping all of `main`'s behaviour. **If `main` changes, repeat this step in a throwaway folder, with tests, before the day.** Check with `git merge-tree --write-tree --name-only main claude/competences-overhaul`.
 
-**Older check, kept for the record:**
+**Checked again 6 Nov on the cut-off:** `main` is still `f9e89410` and an ancestor of `caffea79`; `git merge-tree --write-tree --name-only main caffea79` reports no conflict, and its tree equals `caffea79`'s (`a3ccdfac`).
+
+**Older check, obsolete since `main` was committed and merged in; kept for the record:**
 
 Checked on 5 Nov 2026 with a read-only comparison: your uncommitted changes (`git diff HEAD` of the study folder, saved as a patch) were test-applied to this branch with `git apply --check`. Nothing in the study folder was touched.
 
@@ -69,19 +71,21 @@ All commands run from `E:\Generation\french-prep` unless they say otherwise. Cla
 3. Claude: take the database backup with SQLite's own backup routine, the live file opened read-only, into a new dated folder outside any repository:
 
    ```bash
-   python -I scripts/switch/switch-tools.py backup prisma/dev.db "$LOCALAPPDATA/Temp/frenchprep-switch-2026-11-07"
+   python -I E:/Generation/french-prep-competences/scripts/switch/switch-tools.py backup prisma/dev.db "E:/Generation/fp-work/switch-backup-2026-11-07"
    ```
+
+   The tools aren't in the study folder until the merge in 4.3, so until then they run from the overhaul folder, with the study folder as the working directory. Use the date of the day.
 
    It stops if a journal or write-ahead file is next to the live database, checks `integrity_check`, records every table's row count in `counts-before.json`, and confirms the backup matches the live file. **If it stops or reports anything but `ok`, there is no switch.**
 4. Claude: copy `data/audio`, `data/exams`, `data/speaking-notes` and `data/cache` into the same folder (about 630 MB, one to two minutes). The merge never touches `data/` (it is not tracked by git), so this is a belt-and-braces copy.
-5. Claude: run the audio reference check on the live data: `python -I scripts/switch/switch-tools.py audio prisma/dev.db data`. It lists every exam audio file the database points at and whether it exists.
+5. Claude: run the audio reference check on the live data: `python -I E:/Generation/french-prep-competences/scripts/switch/switch-tools.py audio prisma/dev.db data`. It lists every exam audio file the database points at and whether it exists.
 
 ### 4.2 Test the way back first, on a copy
 
 Before changing anything real, Claude proves the backup can be restored:
 
 ```bash
-python -I scripts/switch/switch-tools.py restore-test <backup folder>/backup.db <backup folder>/counts-before.json <backup folder>/restore-scratch.db
+python -I E:/Generation/french-prep-competences/scripts/switch/switch-tools.py restore-test <backup folder>/backup.db <backup folder>/counts-before.json <backup folder>/restore-scratch.db
 ```
 
 It restores into a scratch file and compares every row of every table with the backup. Expected: `counts and rows identical to backup: True`. A restore that hasn't been proven is not a way back.
@@ -89,10 +93,10 @@ It restores into a scratch file and compares every row of every table with the b
 ### 4.3 Merge
 
 ```bash
-git merge --no-ff claude/competences-overhaul -m "switch: merge the competences overhaul"
+git merge --no-ff caffea79 -m "switch: merge the competences overhaul at the cut-off"
 ```
 
-No conflicts are expected (section 3). If any appears, stop: it means `main` changed, so go back to the rehearsal. Set the next version in both `package.json` and `package-lock.json` if needed, and commit. Check that `git status` shows only what you expect.
+Merge the cut-off commit, **not** the branch name: the branch tip has 7.1 and later work. No conflicts are expected (section 3). If any appears, stop: it means `main` changed, so go back to the rehearsal. Set the next version in both `package.json` and `package-lock.json` if needed, and commit. Check that `git status` shows only what you expect.
 
 ### 4.4 Schema and client
 
@@ -103,7 +107,7 @@ npx prisma generate
 npx prisma db push
 ```
 
-Prisma prints what it will change and refuses data loss on its own; if it ever asks to reset or drop anything, **stop**, that is a no-go. `package.json` gains no dependencies, so no `npm install` is needed. If `npm ci` is wanted for hygiene, do it only after the checks.
+`prisma/schema.prisma` hard-codes `file:./dev.db` and doesn't read `DATABASE_URL`, so `db push` always hits the `dev.db` beside the schema it is given. On the day that is the study folder's database, which is the point, so run it only from the study folder. A rehearsal on a copy needs a schema copy with another url, plus `--skip-generate`. Prisma prints what it will change and refuses data loss on its own; if it ever asks to reset or drop anything, **stop**, that is a no-go. `package.json` gains no dependencies, so no `npm install` is needed. If `npm ci` is wanted for hygiene, do it only after the checks.
 
 ### 4.5 Checks on the real data
 
@@ -111,7 +115,7 @@ Prisma prints what it will change and refuses data loss on its own; if it ever a
 python -I scripts/switch/switch-tools.py compare <backup folder>/counts-before.json prisma/dev.db
 ```
 
-Then, read-only against the real database, no AI: the same readers the app uses (`scripts/switch/read-check.mts`; copy the database first for the one step that writes a throwaway job row, or run it on the restore scratch file instead), the full `npm test` (three clean runs), and `npx tsc --noEmit` (0 errors).
+Then, no AI: the same readers the app uses, on a copy or the restore scratch file because one step writes a throwaway job row (`npx tsx scripts/switch/read-check.mts`, with `FRENCHPREP_TEST_MODE=1`, `FRENCHPREP_TEST_ROOT` and `FRENCHPREP_TEST_DATABASE_URL` pointing at that copy); the full `npm test` (three clean runs); `npx tsc --noEmit` (0 errors); `npm run check:design`; the green check; and `FRENCHPREP_BLOCK_AI=1 npm run build`. The browser suite is **not** run in the study folder, because it rewrites tracked screenshots and `next-env.d.ts` there. It ran on `caffea79` on 6 Nov (section 9) and the merged tree is identical, so check that with `git rev-parse <merge commit>^{tree}` against `a3ccdfac`, using the merge commit itself and not a later version commit. If the tree differs, stop and rerun the suite in a throwaway folder under `fp-work`.
 
 ### 4.6 You start the app and look
 
@@ -149,6 +153,8 @@ The restore routine (the restore-test command) has been run on a copy on 5 Nov: 
 | Readers | every saved activity attempt readable except the failed ones that never had content (6 on 5 Nov); all lessons and practice sessions parse |
 | Unit tests | three full runs, all passing |
 | Type check | 0 errors |
+| Design, green check, build | all clean |
+| Browser suite | on `caffea79`, no failure beyond on-demand at 390 px, any flaky test named; merged tree equals `a3ccdfac` |
 | Audio | every referenced exam audio file exists; file counts in `data/` are the same as before |
 | Your walk | all nine points work, no error page, your data visible |
 
@@ -168,7 +174,7 @@ The restore routine (the restore-test command) has been run on a copy on 5 Nov: 
 
 ## 8. What still runs the old way that weekend
 
-Everything that creates content still uses the existing paths. All nine generation recipes are on `legacy` and the new engine isn't connected to any screen (`src/lib/generation/flags.ts`):
+Everything that creates content still uses the existing paths. All ten generation recipes (`flags.ts`, now including `word-card`) are on `legacy` and the new engine isn't connected to any screen (`src/lib/generation/flags.ts`):
 
 | Still old | Notes |
 |---|---|
@@ -184,10 +190,27 @@ What **is** new on that weekend, and so what your trial exercises:
 - Saved activities open through a tolerant reader; unreadable ones offer "Recréer".
 - The generations bar shows staged jobs; AI connection choice is saved on the server.
 - The green clean-up: neutral light and dark surfaces, flashcards, Essentials.
+- The new look on the kept screens (9.1c, the rounds you approved): sidebar, dashboard, Activités, Planifier, grammar lessons, Daily French, Actualités, Analyse de texte, Search, audio pill, job bar, word card, help panels, speaking home. The audio studio and speaking player wait until after Saturday.
+- Some technical wording still shows, on purpose, until those screens are rebuilt: `AIJobBar`'s model line, "Erreur serveur" in free conversation and recorder screens, Chatterbox and RTX wording, raw source codes on listening and reading landings, "Gemini API" in exam players, "fournisseur IA" in writing help. The full list is under "Leaks left" in PROGRESS.md (9.5).
 - The corrected gap-filling dialogue table.
+- The job bar reopens by itself after a reload when work is running or a job has failed, which `main` doesn't do. Open, it covers the first word-save button in a lesson at 1280 and 1440 px until you collapse it with « Réduire la file », and the collapse isn't remembered across reloads. Collapsed, it's a pill that only overlaps those buttons as you scroll past. Measured 6 Nov (`fp-work\rehearsal-6-nov\screens-jobbar`); not a no-go, because one click clears it.
 - Quiet additions: two empty job tables, and a `data/generation-settings.json` file that may appear.
 
-## 9. What the rehearsal showed (5 Nov 2026)
+## 9. What the rehearsals showed
+
+### Fresh rehearsal on the cut-off (6 Nov 2026, `caffea79`, in `E:\Generation\fp-work\rehearsal-6-nov`)
+
+Backup: integrity `ok`, 43 tables, 7,841 rows, matches the live file; restore test identical. Schema on the copy: 43 to 45 tables, no data-loss prompt, no table with fewer rows. Readers: 6 lessons; 113 of 119 attempts readable, and the same 6 failed-with-no-content; 4,861 of 4,861 practice sessions; 923 words. Old-style insert gets `schemaVersion = 0`. Restore over the migrated copy matched. Exam audio 39 of 39. Files: `data/audio` 1,721, `exams` 147, `speaking-notes` 2, `cache` 4. Growth since 5 Nov is your own study. 22 of 22 screen shots with real data and no error page (`/progress` redirects to the dashboard, so two of them show the same page).
+
+Browser suite: run 1 with retries, 362 passed, 1 failed, 1 flaky. Run 2 without retries, 363 passed, 1 failed. The failure is on-demand at 390 px, expected. The flaky test is new: `scheduled-activities:1641` (matching drag and drop), which passes 20 of 20 alone, cause unknown. The four earlier flaky tests didn't fail in either run, so their cause is still unknown too.
+
+Known flaky unit test, also in the cut-off: `word-card-recipe.test.ts:347`, "family: each missing card gets its own call at the same time" (1 !== 2). It didn't fail in the cut-off's three runs, but it failed twice on later code while six sessions were running, and it measures overlap with a fixed delay. If it's the only failure in a run on the day, name it, rerun and count three clean runs in a row; the target stays three clean runs. Word card generation stays on `legacy` at the cut-off, so a learner doesn't reach this recipe.
+
+A second one, seen once on later code with many sessions running: `generation-api.test.ts:109`, "a failure shows a fixed sentence, then Retry keeps finished stages and completes", timed out waiting for the job to complete. The rerun of the full suite and 8 of 8 runs of that file alone passed; cause unknown. Treat it the same way on the day.
+
+Not run: the real merge, schema push, walk and before-and-after file counts, real AI, a real YouTube link, the `data/` folder copy.
+
+### First rehearsal (5 Nov 2026)
 
 A backup of your live `prisma/dev.db` taken with SQLite's backup routine, source read-only, into a temp folder outside any repository: integrity `ok`, 43 tables, 7,647 rows, identical to the live file at the moment of the backup (the app was running and idle; there was no journal or write-ahead file). The schema was applied to the copy only.
 

@@ -11,27 +11,27 @@ import {
 } from "../audio-lab-elevenlabs";
 import type { LabRun, LabScenario, LabVoice } from "../audio-lab";
 
+import {
+  ElevenAudioError,
+  callEleven,
+  elevenMessage,
+  toElevenAudioError,
+  type ElevenSurface,
+} from "./elevenlabs-errors";
+
 export async function elevenClient() {
   const apiKey = await localApiKey("ELEVENLABS_API_KEY");
-  if (!apiKey) throw new Error("Connectez ElevenLabs dans l’atelier audio.");
+  if (!apiKey)
+    throw new ElevenAudioError("auth", elevenMessage("auth", "learner"));
   return new ElevenLabsClient({ apiKey, maxRetries: 0, timeoutInSeconds: 180 });
 }
 // Never forward SDK request/response objects or raw provider errors to the browser.
-export function elevenError(error: unknown) {
-  const status = (error as { statusCode?: number })?.statusCode;
-  if (status === 401)
-    return new Error("Clé ElevenLabs refusée. Vérifiez la clé enregistrée.");
-  if (status === 403)
-    return new Error(
-      "Accès ElevenLabs refusé. Vérifiez Text to Speech, Voices (Read), Models et User.",
-    );
-  if (status === 429)
-    return new Error(
-      "ElevenLabs a limité la demande ou les crédits sont insuffisants. Aucun nouvel essai automatique.",
-    );
-  return new Error(
-    "ElevenLabs n’a pas terminé la demande. Consultez votre historique avant de relancer : aucun nouvel essai payant automatique.",
-  );
+// The five kinds, their French wording and the backoff live in elevenlabs-errors.ts.
+export function elevenError(
+  error: unknown,
+  surface: ElevenSurface = "learner",
+) {
+  return toElevenAudioError(error, surface);
 }
 function modelRate(model: ElevenLabs.Model) {
   const rate = model.modelRates?.characterCostMultiplier;
@@ -45,54 +45,62 @@ function modelRate(model: ElevenLabs.Model) {
 }
 export async function elevenAccount(
   client?: ElevenLabsClient,
+  surface: ElevenSurface = "learner",
 ): Promise<ElevenLabAccount> {
   if (!client && !(await localApiKey("ELEVENLABS_API_KEY")))
     return { configured: false };
-  try {
-    client ??= await elevenClient();
-    const [subscription, models] = await Promise.all([
-      client.user.subscription.get(),
-      client.models.list(),
-    ]);
-    const voices: ElevenLabs.Voice[] = [];
-    let nextPageToken: string | undefined;
-    for (let page = 0; page < 10; page++) {
-      const result = await client.voices.search({
-        pageSize: 100,
-        nextPageToken,
-      });
-      voices.push(...result.voices);
-      if (!result.hasMore || !result.nextPageToken) break;
-      nextPageToken = result.nextPageToken;
-    }
-    // Read-only recommendations verified in the connected voice catalogue. No library writes.
-    for (const id of ["ucMmKRQbfDEYyb2IIGax", "jfEwztGDkpbpy89xeku6"]) {
-      if (!voices.some((voice) => voice.voiceId === id)) {
-        try {
-          voices.push(await client.voices.get(id));
-        } catch {
-          /* Not accessible to this account. */
-        }
+  const reader = client ?? (await elevenClient());
+  // Free reads: any transient failure may be repeated, so nothing is charged twice.
+  return callEleven(() => readAccount(reader), { surface, free: true });
+}
+async function readAccount(
+  client: ElevenLabsClient,
+): Promise<ElevenLabAccount> {
+  const [subscription, models] = await Promise.all([
+    client.user.subscription.get(),
+    client.models.list(),
+  ]);
+  const voices: ElevenLabs.Voice[] = [];
+  let nextPageToken: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const result = await client.voices.search({
+      pageSize: 100,
+      nextPageToken,
+    });
+    voices.push(...result.voices);
+    if (!result.hasMore || !result.nextPageToken) break;
+    nextPageToken = result.nextPageToken;
+  }
+  // Read-only recommendations verified in the connected voice catalogue. No library writes.
+  for (const id of ["ucMmKRQbfDEYyb2IIGax", "jfEwztGDkpbpy89xeku6"]) {
+    if (!voices.some((voice) => voice.voiceId === id)) {
+      try {
+        voices.push(await client.voices.get(id));
+      } catch {
+        /* Not accessible to this account. */
       }
     }
-    return {
-      configured: true,
-      remaining: Math.max(
-        0,
-        subscription.characterLimit - subscription.characterCount,
-      ),
-      models: models
-        .filter(
-          (model) =>
-            model.canDoTextToSpeech &&
-            model.languages?.some((language) => language.languageId === "fr"),
-        )
-        .map((model) => ({
-          id: model.modelId,
-          name: model.name || model.modelId,
-          rate: modelRate(model),
-        })),
-      voices: voices.filter((voice) => allowedElevenVoice({ name: voice.name || "" })).map((voice) => ({
+  }
+  return {
+    configured: true,
+    remaining: Math.max(
+      0,
+      subscription.characterLimit - subscription.characterCount,
+    ),
+    models: models
+      .filter(
+        (model) =>
+          model.canDoTextToSpeech &&
+          model.languages?.some((language) => language.languageId === "fr"),
+      )
+      .map((model) => ({
+        id: model.modelId,
+        name: model.name || model.modelId,
+        rate: modelRate(model),
+      })),
+    voices: voices
+      .filter((voice) => allowedElevenVoice({ name: voice.name || "" }))
+      .map((voice) => ({
         id: voice.voiceId,
         name: voice.name || voice.voiceId,
         gender: voice.labels?.gender || "",
@@ -103,10 +111,7 @@ export async function elevenAccount(
             (item) => item.language === "fr" && item.previewUrl,
           )?.previewUrl || voice.previewUrl,
       })),
-    };
-  } catch (error) {
-    throw elevenError(error);
-  }
+  };
 }
 export async function quoteEleven(
   scenario: LabScenario,
@@ -116,7 +121,7 @@ export async function quoteEleven(
 ) {
   const config = elevenLabConfigSchema.parse(input);
   const dialogue = elevenDialogue(scenario, config);
-  const account = accountSnapshot ?? (await elevenAccount(client));
+  const account = accountSnapshot ?? (await elevenAccount(client, "settings"));
   if (!account.configured)
     throw new Error("Connectez ElevenLabs avant cet essai.");
   const model = account.models?.find((model) => model.id === config.modelId);
@@ -153,7 +158,10 @@ export async function quoteEleven(
     }
     if (!voice)
       throw new Error(`Voix de ${speaker.name} inaccessible sur ce compte.`);
-    if (!allowedElevenVoice(voice)) throw new Error("La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.");
+    if (!allowedElevenVoice(voice))
+      throw new Error(
+        "La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.",
+      );
     if (voice.language !== "fr")
       throw new Error(`Choisissez une voix française pour ${speaker.name}.`);
     if (voice.gender && voice.gender !== speaker.gender)
