@@ -97,7 +97,12 @@ export default function AttachedControl({
           label="Ce que le tuteur voit aussi"
           align="start"
           trigger={(props) => (
-            <TooltipButton {...props} tooltip="Voir tout ce que le tuteur voit" className={s.moreAttached}>
+            <TooltipButton
+              {...props}
+              tooltip="Voir tout ce que le tuteur voit"
+              aria-label={`Voir tout ce que le tuteur voit, ${rest.length} de plus`}
+              className={s.moreAttached}
+            >
               +{rest.length}
             </TooltipButton>
           )}
