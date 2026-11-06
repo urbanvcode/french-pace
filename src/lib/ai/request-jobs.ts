@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { savedWordContextResult, type WordContextResult } from "@/lib/word-context-result";
+import { displayedQueueLabel } from "./features";
 import { retryDbWrite } from "../generation/runner/db-retry";
 import { changeGenerationJob, readTelemetry, type JobTelemetry } from "../generation/runner/jobs";
 
@@ -61,6 +63,49 @@ export const requestTelemetry = (row: { telemetryJson: string }) =>
   readTelemetry(row.telemetryJson) as RequestTelemetry;
 export const requestSeed = (row: { telemetryJson: string }) =>
   requestTelemetry(row).input ?? { path: "", method: "DIRECT", body: "{}", contentType: "application/json" };
+
+/** One line of the list: a job, or a row from before Q.1. */
+export type AIQueueJob = {
+  id: string;
+  label: string;
+  status: string;
+  createdAt: string;
+  owner?: string;
+  provider?: string;
+  startedAt?: number;
+  responseStatus?: number;
+  error?: string;
+  model?: string;
+  reasoning?: string;
+  href?: string;
+  attempts?: RequestAttempt[];
+  contextResult?: WordContextResult;
+  /** A row from before Q.1. It can be read and cleared, but nothing can run it again. */
+  archived?: boolean;
+};
+/** Only what the app reads, not the request's text or its reply. */
+export function requestJobView(row: { id: string; status: string; createdAt: Date; telemetryJson: string }): AIQueueJob {
+  const telemetry = requestTelemetry(row);
+  const seed = requestSeed(row);
+  const contextResult = row.status === "completed" ? savedWordContextResult(seed.path, seed.body, telemetry.response) : undefined;
+  return {
+    label: displayedQueueLabel(telemetry.label),
+    provider: telemetry.provider,
+    model: telemetry.model,
+    reasoning: telemetry.reasoning,
+    startedAt: telemetry.startedAt,
+    responseStatus: telemetry.responseStatus,
+    attempts: telemetry.attempts,
+    error: telemetry.error?.message,
+    // Context explanations open in place, not on the vocabulary page.
+    href: seed.path === "/api/vocabulary/context" ? undefined : telemetry.href,
+    contextResult,
+    id: row.id,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    owner: seed.owner,
+  };
+}
 
 const providerOf = (seed: RequestSeed) => {
   try {

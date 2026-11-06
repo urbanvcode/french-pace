@@ -18,6 +18,8 @@ export type JobListItem = {
   contextResult?: WordContextResult;
   prompt?: string;
   createdAt?: string;
+  /** A row from before Q.1, which can only be read and cleared. */
+  archived?: boolean;
 };
 
 /** What `/api/ai/queue` answers: every kind of job in the app, from one request. */
@@ -60,6 +62,7 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       error: job.error,
       href: job.href,
       contextResult: job.contextResult,
+      ...(job.archived ? { archived: true } : {}),
     });
   }
   for (const job of staged) {
