@@ -1,6 +1,7 @@
 // Chunk 6.6's checks on a throwaway copy of a database backup. It never opens the app's own database.
 //
 //   node scripts/activity-cutover.mjs read <label>   how every saved attempt reads, written to <label>.json
+//   node scripts/activity-cutover.mjs reopen <label> what a live run saved, used as a learner would
 //   FRENCHPREP_LIVE_EVAL=1 node scripts/activity-cutover.mjs live ...   real calls, see the run file
 //
 // FRENCHPREP_CUTOVER_BASE names the backup (default: fp-work/6.6-db/base.db). Each run works on its
@@ -13,7 +14,7 @@ const [mode, ...args] = process.argv.slice(2).filter((x) => x !== "--");
 const home = process.env.FRENCHPREP_CUTOVER_HOME || "E:/Generation/fp-work/6.6-db";
 const base = process.env.FRENCHPREP_CUTOVER_BASE || path.join(home, "base.db");
 if (!fs.existsSync(base)) throw new Error(`No backup at ${base}.`);
-if (!["read", "live"].includes(mode)) throw new Error("Use read or live.");
+if (!["read", "reopen", "live"].includes(mode)) throw new Error("Use read, reopen or live.");
 const live = mode === "live";
 if (live && process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   console.error("This spends AI quota. Set FRENCHPREP_LIVE_EVAL=1 to run it.");

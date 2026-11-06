@@ -1,6 +1,7 @@
 // Started by scripts/activity-cutover.mjs, which prepares the throwaway copy. See its header.
 //
 //   read <label>     how every saved attempt reads, and what the old path would prompt
+//   reopen <label>   what a live run saved, reopened, answered and corrected, with no AI
 //   live             real planned activities on the engine, with the day's real thread:
 //     --label x  --skills a,b  --dates d,e  --first N  --jobs N (at most 3)  --max-calls N
 //     --old-check    the old listening reviewer reads what shipped, as a measure only
@@ -89,6 +90,69 @@ async function readAll(label: string) {
   const counts: Record<string, number> = {};
   for (const attempt of attempts) counts[attempt.reads] = (counts[attempt.reads] ?? 0) + 1;
   console.log(`${attempts.length} attempts: ${JSON.stringify(counts)}; ${Object.keys(prompts).length} prompts; written to ${file}`);
+}
+
+// ---------- reopen: what a live run saved, used as a learner would, with no AI ----------
+
+/** Run on a copy of a live run's database (FRENCHPREP_CUTOVER_BASE), on the legacy flags. */
+async function reopen(label: string) {
+  const { modelOptionIndex, emptySpeakingProgress } = await import("../src/lib/schedule/speaking-content");
+  const jobs = await db.generationJob.findMany({ where: { owner: { startsWith: "activity-attempt:" }, status: "completed" } });
+  const results: Record<string, unknown>[] = [];
+  for (const job of jobs) {
+    const id = job.owner.slice("activity-attempt:".length);
+    const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } });
+    const exercise = JSON.parse(row.generatedJson);
+    const opened = await activities.activityAttemptView(id);
+    const outcome: Record<string, unknown> = { format: row.format, opened: opened.status, unreadable: opened.unreadable, side: row.writingPromptId ? "WritingPrompt" : row.practiceSessionId ? "PracticeSession" : null };
+    try {
+      if (row.format === "writing") {
+        outcome.prompt = !!opened.writingPrompt;
+        outcome.promptType = opened.writingPrompt?.promptType;
+      } else if (row.format === "speaking") {
+        const progress = emptySpeakingProgress(exercise);
+        progress.turns = exercise.turns.map((turn: Parameters<typeof modelOptionIndex>[0], at: number) => ({ ...progress.turns[at], tried: [modelOptionIndex(turn)], tilesChecked: true }));
+        await activities.saveActivityResponses(id, progress, 0);
+        const again = await activities.activityAttemptView(id);
+        outcome.progressKept = again.speakingProgress?.turns.every((turn) => turn.tilesChecked);
+        const done = await activities.evaluateActivityAttempt(id, "manual");
+        outcome.finished = done.attempt.status;
+        outcome.score = done.attempt.feedback?.score;
+      } else {
+        const responses = Object.fromEntries(
+          exercise.questions.map((q: { id: string; task?: { kind: string; correctOrder?: string[]; correctCategories?: Record<string, string> }; options: string[]; correctIndex: number }) => [
+            q.id,
+            q.task
+              ? JSON.stringify(q.task.kind === "chronology" ? { order: q.task.correctOrder } : { categories: q.task.correctCategories })
+              : q.options[q.correctIndex],
+          ]),
+        );
+        await activities.saveActivityResponses(id, responses, 0);
+        const again = await activities.activityAttemptView(id);
+        outcome.answersKept = JSON.stringify(again.responses) === JSON.stringify(responses);
+        const done = await activities.evaluateActivityAttempt(id, "codex-cli", undefined, async () =>
+          JSON.stringify({
+            summary: "Bilan complet de la séance.",
+            nextStep: "Continuer la pratique demain.",
+            // The reply a correct set gets. The listening path refuses any other verdict.
+            answers: exercise.questions.map((q: { id: string; options?: string[]; correctIndex?: number }) => ({ questionId: q.id, verdict: "correct", correction: q.options?.[q.correctIndex ?? 0] ?? "x", explanation: "Explication suffisante pour cette réponse.", alternatives: [] })),
+          }),
+        );
+        outcome.finished = done.attempt.status;
+        const answers = done.attempt.feedback?.answers as { verdict: string }[] | undefined;
+        outcome.rightAnswersCounted = answers?.filter((answer) => answer.verdict === "correct").length;
+        outcome.questions = exercise.questions.length;
+      }
+      const copy = await activities.repeatActivityAttempt({ sourceId: id, requestId: crypto.randomUUID() });
+      outcome.doneAgain = (await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: copy.attempt.id } })).generatedJson === row.generatedJson;
+    } catch (error) {
+      outcome.error = (error as Error).message;
+    }
+    results.push(outcome);
+  }
+  const file = path.join(home, `${label}.json`);
+  writeFileSync(file, JSON.stringify(results, null, 1));
+  console.log(JSON.stringify(results));
 }
 
 // ---------- live: real planned activities on the engine ----------
@@ -341,6 +405,7 @@ async function live() {
 }
 
 if (mode === "read") await readAll(args[0] || "read");
+else if (mode === "reopen") await reopen(args[0] || "reopen");
 else if (mode === "live") await live();
 else throw new Error(`Unknown mode ${mode}.`);
 await db.$disconnect();
