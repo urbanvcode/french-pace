@@ -45,7 +45,10 @@ import {
   EasyNewsCategoryIcon,
 } from "@/components/easy-news/EasyNewsCategory";
 
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, {
+  ControlGroup,
+  ControlLink,
+} from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import NewsDialog from "./NewsDialog";
 import NewsAudioStudio from "./NewsAudioStudio";
@@ -635,13 +638,15 @@ export default function EasyNewsHome({
                 <ExternalLink size={15} />
               </ControlButton>
             </ControlGroup>
-            <Link
+            <ControlLink
               href={`/easy-news/${story.id}`}
-              className={s.readLink}
+              variant="primary"
+              size="row"
+              icon={<ContinueIcon size={14} />}
               aria-label={`Étudier : ${story.title}`}
             >
-              Lire et comprendre <ContinueIcon size={14} />
-            </Link>
+              Lire et comprendre
+            </ControlLink>
           </footer>
         </div>
       </article>
@@ -678,17 +683,20 @@ export default function EasyNewsHome({
         <div className={s.editionNav}>
           <ControlButton
             variant={isArchive ? "secondary" : "primary"}
+            size="row"
+            icon={<Newspaper size={15} />}
             onClick={() => navigateToEdition(todayDateKey)}
           >
-            <Newspaper size={15} /> Aujourd’hui
+            Aujourd’hui
           </ControlButton>
           <ControlButton
+            size="row"
+            icon={<Archive size={15} />}
             onClick={() => setCalendarOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={calendarOpen}
           >
-            <Archive size={15} /> Archives{" "}
-            <span className={s.count}>{archiveDates.length}</span>
+            Archives <span className={s.count}>{archiveDates.length}</span>
           </ControlButton>
           {isArchive && (
             <span className={s.archiveLabel}>
@@ -883,8 +891,12 @@ export default function EasyNewsHome({
           </div>
           <div className={s.libraryActions}>
             {!feature && edition.stories.length > 0 && (
-              <ControlButton onClick={openDigest}>
-                <AiIcon size={14} /> Résumé de l’édition
+              <ControlButton
+                size="row"
+                icon={<AiIcon size={14} />}
+                onClick={openDigest}
+              >
+                Résumé de l’édition
               </ControlButton>
             )}
             <ControlGroup aria-label="Affichage des actualités">

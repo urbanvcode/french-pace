@@ -860,20 +860,24 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               >
                 <ControlButton
                   type="button"
+                  size="row"
+                  icon={<AiIcon size={14} />}
                   aria-pressed={readerMode === "easy"}
                   className={readerMode === "easy" ? "active" : ""}
                   onClick={() => selectReaderMode("easy")}
                 >
-                  <AiIcon size={14} /> Français facile
+                  Français facile
                 </ControlButton>
                 <ControlButton
                   type="button"
+                  size="row"
+                  icon={<FileText size={14} />}
                   aria-pressed={readerMode === "source"}
                   disabled={loadingSource && !sourceReady}
                   className={readerMode === "source" ? "active" : ""}
                   onClick={() => selectReaderMode("source")}
                 >
-                  <FileText size={14} /> Original
+                  Original
                 </ControlButton>
               </div>
             </div>
