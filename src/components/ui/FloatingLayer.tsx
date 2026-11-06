@@ -46,10 +46,19 @@ function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
   return null;
 }
 
-/** Moves the popup only when a piece is on its controls, and only as far as it takes. */
-function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement) {
-  dropClear(dialog);
-  let clear = NO_CLEAR;
+function currentClear(dialog: HTMLDialogElement): Clear {
+  if (!("floatingClear" in dialog.dataset)) return NO_CLEAR;
+  const read = (side: string) => parseFloat(dialog.style.getPropertyValue(`--floating-clear-${side}`)) || 0;
+  return { top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left") };
+}
+
+/**
+ * Moves the popup only when a piece is on its controls, and only as far as it takes. `again` starts
+ * over, so a popup comes back once a panel closes; a scroll doesn't, as that would move its content.
+ */
+function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement, again: boolean) {
+  if (again) dropClear(dialog);
+  let clear = currentClear(dialog);
   for (let pass = 0; pass < 4; pass++) {
     const piece = pieceOnControl(dialog, host);
     if (!piece) return;
@@ -91,15 +100,18 @@ function startLayer() {
   let stack: HTMLDialogElement[] = [];
   let frame = 0;
   let moved: HTMLDialogElement | null = null;
+  let again = true;
 
   const keepClear = () => {
     frame = 0;
     const top = stack.at(-1) ?? null;
     if (moved && moved !== top) dropClear(moved);
     moved = top;
-    if (top) keepPopupClear(top, element);
+    if (top) keepPopupClear(top, element, again);
+    again = false;
   };
-  const soon = () => {
+  const soon = (fresh = true) => {
+    again ||= fresh;
     if (!frame) frame = requestAnimationFrame(keepClear);
   };
   const place = (changes: MutationRecord[] = []) => {
@@ -122,14 +134,18 @@ function startLayer() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["open", "class", "style", "hidden"],
+    attributeFilter: ["open", "hidden"],
   });
-  // A popup also moves when something changes size, the window does, or it scrolls.
+  // A popup also moves when a click opens something, a panel finishes growing or the window changes.
   const resized = () => {
     if (stack.length) soon();
   };
+  const scrolled = () => {
+    if (stack.length) soon(false);
+  };
   window.addEventListener("resize", resized);
-  document.addEventListener("scroll", resized, true);
+  document.addEventListener("click", resized, true);
+  document.addEventListener("scroll", scrolled, true);
   document.addEventListener("transitionend", resized, true);
   document.addEventListener("animationend", resized, true);
 
@@ -139,7 +155,8 @@ function startLayer() {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("resize", resized);
-      document.removeEventListener("scroll", resized, true);
+      document.removeEventListener("click", resized, true);
+      document.removeEventListener("scroll", scrolled, true);
       document.removeEventListener("transitionend", resized, true);
       document.removeEventListener("animationend", resized, true);
       if (moved) dropClear(moved);

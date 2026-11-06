@@ -613,6 +613,15 @@
     border: 0;
     box-shadow: none;
   }
+  /* Above a popup it can't be the whole screen: it takes the lower part, and the popup moves up. */
+  :global(dialog:modal) .panel {
+    top: auto;
+    width: 100%;
+    height: 55dvh;
+    border-top: 1px solid var(--line);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    box-shadow: var(--shadow-3);
+  }
   .launcher {
     right: 12px;
     bottom: 12px;
