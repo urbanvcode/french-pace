@@ -4,6 +4,7 @@ import { GENERATION_PROVIDERS } from "@/lib/generation/providers";
 import { attachedLabels, targetsFrom } from "@/lib/tutor/context";
 import { classifyTutorFailure, tutorErrorResponse, TutorError } from "@/lib/tutor/errors";
 import { buildTutorPrompt, FORM_LIMITS } from "@/lib/tutor/prompt";
+import { checkReplyQuizzes } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
 import { tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
 import { readTutorSnapshot } from "./tutor-snapshot";
@@ -17,19 +18,25 @@ export function acceptsImages(provider: Provider) {
   return provider !== "manual" && GENERATION_PROVIDERS[provider].capabilities().image;
 }
 
-type ModelCall = (prompt: string, input: TutorTurnInput) => Promise<string>;
+/** A quiz's reread doesn't hold a reply for long: past this it counts as a failed check. */
+export const QUIZ_CHECK_CALL = { feature: "tutor-quiz-check", json: true, task: "assessment", timeoutMs: 60_000 } as const;
+
+/** `check` is the one reread of a quiz: a separate job, with no picture and a reader's settings. */
+type ModelCall = (prompt: string, input: TutorTurnInput, purpose?: "reply" | "check") => Promise<string>;
 
 /** Through the gateway, under the two names the tutor already has. */
 const gatewayCall =
   (signal?: AbortSignal): ModelCall =>
-  (prompt, input) =>
-    generate(input.provider, prompt, {
-      feature: input.form === "mini" ? "mini-tutor" : "tutor",
-      json: true,
-      task: "tutor",
-      signal,
-      image: input.image ? { mimeType: input.image.mimeType, data: input.image.base64 } : undefined,
-    });
+  (prompt, input, purpose = "reply") =>
+    purpose === "check"
+      ? generate(input.provider, prompt, { ...QUIZ_CHECK_CALL, signal })
+      : generate(input.provider, prompt, {
+          feature: input.form === "mini" ? "mini-tutor" : "tutor",
+          json: true,
+          task: "tutor",
+          signal,
+          image: input.image ? { mimeType: input.image.mimeType, data: input.image.base64 } : undefined,
+        });
 
 /**
  * One turn: read what it needs, ask, and save the question and the reply together. Nothing is saved
@@ -59,12 +66,15 @@ export async function runTutorTurn(input: TutorTurnInput, call: ModelCall, stop?
     targets,
     hasImage: !!input.image,
   });
-  const { parts, stats } = await askForReply(prompt, (text) => call(text, input), {
+  const { parts: asked, stats } = await askForReply(prompt, (text) => call(text, input), {
     maxParts: FORM_LIMITS[input.form].maxParts,
     learnerText: input.text,
     targets: Object.fromEntries(targets.map((target) => [target.ref, target.href])),
   });
   // Cancelled while the reply was arriving: the learner took the question back.
+  if (stop?.aborted) throw new TutorError("stopped");
+  const { parts, stats: quizCheck } = await checkReplyQuizzes(asked, (text) => call(text, input, "check"), input.level);
+  // Cancelled during the check: the same, so nothing is saved.
   if (stop?.aborted) throw new TutorError("stopped");
   const turn = await saveTurn({
     conversationId: input.conversationId,
@@ -84,6 +94,13 @@ export async function runTutorTurn(input: TutorTurnInput, call: ModelCall, stop?
       droppedParts: stats.dropped.length,
       plainFallback: stats.plainFallback,
       ms: stats.ms,
+      quizCheck: quizCheck && {
+        quizzes: quizCheck.quizzes,
+        kept: quizCheck.kept,
+        dropped: quizCheck.dropped,
+        failed: quizCheck.failed,
+        ms: quizCheck.ms,
+      },
     },
   };
 }

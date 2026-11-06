@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { HistoryIcon, AddIcon, iconSize } from "@/components/ui/icons";
-import { replyToText, type TutorAction } from "@/lib/tutor/parts";
+import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
+import { replyToText } from "@/lib/tutor/parts";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import AttachedControl, { useAttachedContext } from "./AttachedControl";
 import Composer from "./Composer";
@@ -18,16 +19,6 @@ import s from "./TutorPage.module.css";
 /**
  * Only the two actions that need nothing new are wired here. T.3c owns the buttons and adds the rest.
  */
-async function runAction(action: TutorAction, conversationId: string | null) {
-  if (action.type === "open-lesson" && action.href) window.location.assign(action.href);
-  if (action.type === "save-note")
-    await fetch("/api/tutor/notes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: action.text, conversationId: conversationId ?? undefined }),
-    });
-}
-
 /** The tutor as a full page, in direction A · Le fil: one conversation column. */
 export default function TutorPage() {
   const { provider, ready, error: providerError } = useAIProvider();
@@ -108,7 +99,7 @@ export default function TutorPage() {
           <MessageList
             messages={chat.messages}
             pending={chat.pending}
-            onAction={(action) => runAction(action, chat.conversationId)}
+            onAction={(action) => runTutorAction(action, { conversationId: chat.conversationId ?? undefined, level: level as TutorActionContext["level"] })}
             copyText={(message) => replyToText(message.parts)}
           />
         )}

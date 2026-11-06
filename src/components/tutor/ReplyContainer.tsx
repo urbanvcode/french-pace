@@ -5,9 +5,8 @@ import ControlButton from "@/components/ui/ControlButton";
 import { CopyIcon, CorrectIcon, ListenIcon, StopIcon, iconSize } from "@/components/ui/icons";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { extractFrenchForSpeech } from "@/lib/tutorMessageParser";
-import type { TutorAction } from "@/lib/tutor/parts";
 import type { StoredMessage } from "@/lib/tutor/request";
-import { ReplyParts } from "./parts/ReplyParts";
+import { ReplyParts, type OnTutorAction } from "./parts/ReplyParts";
 import s from "./TutorPage.module.css";
 
 /** One tutor reply: its parts, which T.3c draws, and listening and copying beneath them. */
@@ -17,7 +16,7 @@ export default function ReplyContainer({
   copyText,
 }: {
   message: StoredMessage;
-  onAction: (action: TutorAction) => void | Promise<void>;
+  onAction: OnTutorAction;
   copyText: string;
 }) {
   const [copied, setCopied] = useState(false);

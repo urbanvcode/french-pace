@@ -1,0 +1,254 @@
+/* A tutor reply, part by part, in direction A: text on the page, with cards where they earn it. */
+.parts {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+.warnIcon {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+
+/* A legacy dark rule paints paragraphs in a page: muted text stays muted. */
+:global(html[data-theme="dark"]) .quiet,
+:global(html[data-theme="dark"]) .quizAsk {
+  color: var(--ink-muted) !important;
+}
+
+/* Reply text */
+.prose {
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  font-size: var(--tutor-text, var(--type-base));
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.prose p {
+  margin: 0;
+}
+.proseHeading {
+  font-weight: 600;
+}
+
+/* A short correction: one line, no card. */
+.correction {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--tutor-text, var(--type-base));
+  line-height: 1.55;
+}
+.correctionIcon {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--state-incorrect);
+}
+.wrong {
+  color: var(--ink-muted);
+  text-decoration-color: var(--state-incorrect);
+}
+.right {
+  font-weight: 600;
+}
+.correctionArrow {
+  display: inline;
+  margin: 0 5px;
+  color: var(--ink-muted);
+  vertical-align: -1px;
+}
+.correctionWhy {
+  margin-left: 10px;
+  color: var(--ink-muted);
+}
+
+/* A part of a reply */
+.part {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.partHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.partMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--part-tone) var(--tint-share), var(--surface-card));
+  color: var(--part-tone);
+}
+.partLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+.partTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.partTitle {
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.partText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.55;
+}
+.wordRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.word {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.exampleText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.ruleLines {
+  display: grid;
+  margin: 0;
+}
+.ruleLine {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.ruleLine:last-child {
+  padding-bottom: 0;
+}
+.ruleLine dt {
+  color: var(--ink);
+}
+.ruleLine dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.quizAsk {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.quizQuestion {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.quizRows {
+  display: grid;
+  gap: 8px;
+}
+.quizWhy {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* Buttons the learner presses */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.actionSlot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.action {
+  max-width: 100%;
+}
+/* A result is something to read, so it stays clear though the button is spent. */
+.actionDone.actionDone:disabled {
+  opacity: 1;
+  color: var(--ink-muted);
+  cursor: default;
+}
+:global(html[data-theme="dark"]) .actionDone.actionDone:disabled {
+  opacity: 1 !important;
+  color: var(--ink-muted) !important;
+}
+.actionNote {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+.actionNoteText {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.actionNoteText svg {
+  align-self: center;
+}
+.savedWord {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.toolButton.toolButton {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton:hover:not(:disabled) {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+}

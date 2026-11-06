@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ArrowRight, BookPlus, Loader2 } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import { iconSize, LoadingIcon, SavedWordIcon } from "@/components/ui/icons";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
 import { useRouter } from "next/navigation";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -26,6 +28,7 @@ export default function WordCollectionAction({
   keepOpen = false,
   pending = false,
   retryJobId,
+  control = false,
 }: {
   word: string;
   context: string;
@@ -39,6 +42,8 @@ export default function WordCollectionAction({
   keepOpen?: boolean;
   pending?: boolean;
   retryJobId?: string;
+  /** On a rebuilt screen: the shared labelled control instead of the word menu's row. */
+  control?: boolean;
 }) {
   const { provider, ready } = useAIProvider();
   const router = useRouter();
@@ -122,6 +127,17 @@ export default function WordCollectionAction({
   }
   return (
     <>
+      {control ? (
+        <ControlButton
+          size="comfortable"
+          icon={busy || pending ? <LoadingIcon size={iconSize.md} className="spin" /> : <SavedWordIcon size={iconSize.md} />}
+          disabled={!ready || disabled || busy || pending}
+          data-word-save
+          onClick={() => void add()}
+        >
+          {pending || busy ? "Préparation de la fiche…" : retryJobId ? "Réessayer" : existing ? "Compléter la fiche" : "Enregistrer le mot"}
+        </ControlButton>
+      ) : (
       <button
         type="button"
         className="word-collection-action"
@@ -165,6 +181,7 @@ export default function WordCollectionAction({
           </span>
         )}
       </button>
+      )}
       {!onBusyChange && busy && (
         <span className="word-collection-feedback" role="status">
           Préparation du sens, des exemples et de la grammaire…

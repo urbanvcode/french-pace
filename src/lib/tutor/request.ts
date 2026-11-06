@@ -1,3 +1,4 @@
+import type { QuizCheckStats } from "./quiz-check";
 import { z } from "zod";
 import { contextPackSchema, SNAPSHOT_KEYS, type TutorAttachment } from "./context";
 import type { TutorErrorBody } from "./errors";
@@ -47,7 +48,15 @@ export type TutorTurnReply = {
   tutor: StoredMessage;
   /** True when this turn had already been saved and no model call was made. */
   replayed: boolean;
-  stats: { promptChars: number; calls: number; droppedParts: number; plainFallback: boolean; ms: number } | null;
+  stats: {
+    promptChars: number;
+    calls: number;
+    droppedParts: number;
+    plainFallback: boolean;
+    ms: number;
+    /** Null when the reply held no quiz, so nothing extra was asked. */
+    quizCheck: Omit<QuizCheckStats, "problems"> | null;
+  } | null;
 };
 
 export type TutorTurnResponse = TutorTurnReply | TutorErrorBody;
