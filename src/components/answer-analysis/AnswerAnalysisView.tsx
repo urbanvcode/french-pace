@@ -6,13 +6,12 @@ import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
 import {
-  AnalyseIcon,
+  AiIcon,
   BackIcon,
   CorrectIcon,
   LoadingIcon,
   NotRecordedIcon,
   PartialIcon,
-  RefreshIcon,
   SaveIcon,
   StopIcon,
   WarningIcon,
@@ -184,7 +183,7 @@ function QuestionCard({
                 data-analyse-question={question.id}
                 onClick={() => onAnalyse([question.id])}
               >
-                <AnalyseIcon size={iconSize.md} />
+                <AiIcon size={iconSize.md} />
               </ControlButton>
             )}
           </span>
@@ -326,13 +325,7 @@ function AttemptBar({ ai }: { ai: ReturnType<typeof useAttemptAnalysis> }) {
             variant="primary"
             size="row"
             disabled={!ready}
-            icon={
-              left.length === failures ? (
-                <RefreshIcon size={iconSize.md} aria-hidden="true" />
-              ) : (
-                <AnalyseIcon size={iconSize.md} aria-hidden="true" />
-              )
-            }
+            icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
             onClick={() => analyse()}
             data-analysis-start
           >
