@@ -61,6 +61,10 @@ export function quizKeyIntent(
     if (within(target, OWN_ARROWS)) return null;
     return { kind: "move", by: event.key === "ArrowLeft" ? -1 : 1 };
   }
-  if (event.key === "Enter") return within(target, OWN_ENTER) ? null : { kind: "primary" };
+  // On the answer already chosen, Enter has nothing left to choose: it goes on, as the hint says.
+  if (event.key === "Enter")
+    return within(target, OWN_ENTER) && !within(target, "[role=radio][aria-checked='true']")
+      ? null
+      : { kind: "primary" };
   return null;
 }

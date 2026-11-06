@@ -1,5 +1,13 @@
 import { assessInteractiveAnswer, type InteractiveQuestion } from "@/lib/interactive-practice";
-import { QuizConflictError, type QuizAdapter, type QuizMode, type QuizSnapshot, type QuizVerdict } from "@/components/quiz-system";
+import {
+  QuizConflictError,
+  type ChoiceGrade,
+  type ChoiceQuestionData,
+  type QuizAdapter,
+  type QuizMode,
+  type QuizSnapshot,
+} from "@/components/quiz-system";
+import realSamples from "./choice-samples.json";
 
 /**
  * Sample only: stands in for a real screen's server routes, so the shell can be seen and tested
@@ -7,14 +15,16 @@ import { QuizConflictError, type QuizAdapter, type QuizMode, type QuizSnapshot, 
  * the shell and the renderer only get the public questions. Grading goes through
  * `assessInteractiveAnswer`, the app's single grading path.
  */
-export type SampleQuestion = { id: string; text: string; options: string[] };
-export type SampleGrade = { verdict: QuizVerdict; why: string };
+export type SampleQuestion = ChoiceQuestionData;
+export type SampleGrade = ChoiceGrade;
 export type SampleResult = { score: number; total: number };
 export type SampleAnswer = number;
 export type SampleFault = "save" | "conflict" | "grade" | "finish" | "load";
 export type SampleAdapter = QuizAdapter<SampleQuestion, SampleAnswer, SampleGrade, SampleResult>;
 
-const bank: (SampleQuestion & { correctIndex: number; why: string })[] = [
+type SampleEntry = SampleQuestion & { correctIndex: number; why: string; whyEnglish?: string };
+
+const plainBank: { id: string; text: string; options: string[]; correctIndex: number; why: string; hint?: string }[] = [
   {
     id: "q1",
     text: "Que peut-on dire du rôle des bibliothécaires depuis cette expérience ?",
@@ -26,6 +36,7 @@ const bank: (SampleQuestion & { correctIndex: number; why: string })[] = [
     ],
     correctIndex: 1,
     why: "Le texte dit qu’ils consacrent leurs journées aux ateliers et aux visites : leur travail a changé.",
+    hint: "Cherchez ce qu’ils font de leurs journées, pas où ils travaillent.",
   },
   {
     id: "q2",
@@ -57,34 +68,105 @@ const bank: (SampleQuestion & { correctIndex: number; why: string })[] = [
   },
 ];
 
-const questionFor = (index: number) => {
-  const base = bank[index % bank.length];
-  return { ...base, id: index < bank.length ? base.id : `${base.id}-${index}` };
+const bank: SampleEntry[] = plainBank.map(({ text, hint, ...rest }) => ({
+  ...rest,
+  prompt: { text },
+  ...(hint ? { hint } : {}),
+}));
+
+type RealSample = {
+  key: string;
+  question: string;
+  questionEnglish?: string;
+  instruction?: string;
+  sourceText?: string;
+  errorSpan?: string;
+  section?: string;
+  options: string[];
+  optionsEnglish?: string[];
+  audioText?: string;
+  correctIndex: number;
+  explanation: string;
+  explanationEnglish?: string;
 };
 
-const assess = (entry: (typeof bank)[number], answer: number | undefined): SampleGrade => ({
-  verdict:
+/** Real stored questions, copied unchanged, one per shape. `key` names the shape. */
+const realBank: (SampleEntry & { key: string })[] = (realSamples as RealSample[]).map((row) => ({
+  id: row.key,
+  key: row.key,
+  prompt: {
+    text: row.question,
+    ...(row.questionEnglish ? { textEnglish: row.questionEnglish } : {}),
+    ...(row.instruction ? { instruction: row.instruction } : {}),
+    ...(row.sourceText ? { sourceText: row.sourceText } : {}),
+    ...(row.errorSpan ? { errorSpan: row.errorSpan } : {}),
+    ...(row.section ? { section: row.section } : {}),
+  },
+  options: row.options,
+  ...(row.optionsEnglish?.length ? { optionsEnglish: row.optionsEnglish } : {}),
+  ...(row.audioText ? { audioText: row.audioText } : {}),
+  correctIndex: row.correctIndex,
+  why: row.explanation,
+  ...(row.explanationEnglish ? { whyEnglish: row.explanationEnglish } : {}),
+}));
+
+export const sampleSets = ["plain", "real"] as const;
+export type SampleSet = (typeof sampleSets)[number];
+
+const entriesFor = (set: SampleSet, count: number, only: string[]): SampleEntry[] => {
+  if (set === "real")
+    return only.length ? only.flatMap((key) => realBank.filter((entry) => entry.key === key)) : realBank;
+  return Array.from({ length: count }, (_, index) => {
+    const base = bank[index % bank.length];
+    return { ...base, id: index < bank.length ? base.id : `${base.id}-${index}` };
+  });
+};
+
+const assess = (entry: SampleEntry, answer: number | undefined, withKey: boolean): SampleGrade => {
+  const verdict =
     answer === undefined
       ? "incorrect"
       : assessInteractiveAnswer(
           { responseType: "choice", correctIndex: entry.correctIndex, options: entry.options } as unknown as InteractiveQuestion,
           answer,
-        ).verdict,
-  why: entry.why,
-});
+        ).verdict;
+  const open = withKey || verdict === "correct";
+  return {
+    verdict,
+    // A learner who may try again doesn't get the answer with a wrong try.
+    ...(open ? { correctIndex: entry.correctIndex, why: entry.why } : {}),
+    ...(open && entry.whyEnglish ? { whyEnglish: entry.whyEnglish } : {}),
+  };
+};
 
-const storageKey = (mode: QuizMode) => `frenchprep:quiz-sample:${mode}`;
+const storageKey = (mode: QuizMode, set: SampleSet = "plain") =>
+  `frenchprep:quiz-sample:${mode}${set === "plain" ? "" : `:${set}`}`;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type SampleCalls = { load: number; save: QuizSnapshot<number, SampleGrade>[]; grade: string[]; finish: number };
 
 export function createSampleAdapter(
   mode: QuizMode,
-  options: { count: number; delay: number; faults: Set<SampleFault>; calls: SampleCalls },
+  options: {
+    count: number;
+    delay: number;
+    faults: Set<SampleFault>;
+    calls: SampleCalls;
+    set?: SampleSet;
+    only?: string[];
+    retryable?: boolean;
+  },
 ): SampleAdapter {
-  const { count, delay, faults, calls } = options;
-  const entries = Array.from({ length: count }, (_, index) => questionFor(index));
-  const publicQuestions = entries.map(({ id, text, options: choices }) => ({ id, text, options: choices }));
+  const { count, delay, faults, calls, set = "plain", only = [], retryable = false } = options;
+  const entries = entriesFor(set, count, only);
+  // What a server would send: the question, with no key and no explanation.
+  const publicQuestions: SampleQuestion[] = entries.map((entry) => {
+    const question: Partial<SampleEntry> = { ...entry };
+    delete question.correctIndex;
+    delete question.why;
+    delete question.whyEnglish;
+    return question as SampleQuestion;
+  });
   const entry = (id: string) => entries.find((item) => item.id === id)!;
 
   return {
@@ -99,12 +181,12 @@ export function createSampleAdapter(
           if (index === 1) answers[item.id] = (item.correctIndex + 1) % item.options.length;
           else if (index !== 3) answers[item.id] = item.correctIndex;
         });
-        const grades = Object.fromEntries(entries.map((item) => [item.id, assess(item, answers[item.id])]));
+        const grades = Object.fromEntries(entries.map((item) => [item.id, assess(item, answers[item.id], true)]));
         return { questions: publicQuestions, saved: { answers, grades } };
       }
       let saved = null;
       try {
-        saved = JSON.parse(localStorage.getItem(storageKey(mode)) || "null");
+        saved = JSON.parse(localStorage.getItem(storageKey(mode, set)) || "null");
       } catch {}
       return { questions: publicQuestions, saved };
     },
@@ -113,20 +195,20 @@ export function createSampleAdapter(
       await wait(delay);
       if (faults.has("conflict")) throw new QuizConflictError();
       if (faults.has("save")) throw new Error("sample save fault");
-      localStorage.setItem(storageKey(mode), JSON.stringify(snapshot));
+      localStorage.setItem(storageKey(mode, set), JSON.stringify(snapshot));
     },
     async grade({ questionId, answer }) {
       calls.grade.push(questionId);
       await wait(delay);
       if (faults.has("grade")) throw new Error("sample grade fault");
-      return assess(entry(questionId), answer);
+      return assess(entry(questionId), answer, !retryable);
     },
     async finish(snapshot) {
       calls.finish += 1;
       await wait(delay);
       if (faults.has("finish")) throw new Error("sample finish fault");
-      const grades = Object.fromEntries(entries.map((item) => [item.id, assess(item, snapshot.answers[item.id])]));
-      localStorage.removeItem(storageKey(mode));
+      const grades = Object.fromEntries(entries.map((item) => [item.id, assess(item, snapshot.answers[item.id], true)]));
+      localStorage.removeItem(storageKey(mode, set));
       return {
         grades,
         result: {
@@ -138,4 +220,4 @@ export function createSampleAdapter(
   };
 }
 
-export const clearSample = (mode: QuizMode) => localStorage.removeItem(storageKey(mode));
+export const clearSample = (mode: QuizMode, set: SampleSet = "plain") => localStorage.removeItem(storageKey(mode, set));

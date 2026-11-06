@@ -7,12 +7,14 @@ export default function GrammarInteractiveText({
   contextText,
   className = "",
   clickToOpen = true,
+  wordTabStops = true,
   highlights = [],
 }: {
   text: string;
   contextText?: string;
   className?: string;
   clickToOpen?: boolean;
+  wordTabStops?: boolean;
   highlights?: string[];
 }) {
   // Literal separators must stay text nodes so inline emphasis cannot swallow spaces.
@@ -23,6 +25,7 @@ export default function GrammarInteractiveText({
       contextText={contextText}
       className={className}
       clickToOpen={clickToOpen}
+      wordTabStops={wordTabStops}
       highlightPhrases={highlights}
     />
   );
