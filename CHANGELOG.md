@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+4 — 2026-11-07 · Development
+
+- Job bar: only the new tutor's own turn is hidden from the bar; other jobs stay visible and clear of Cancel and the writing area.
+
 ## 1.7.14+3 — 2026-11-07 · Development
 
 - Quiz results: in match, order and classify questions, your answer now sits beside the right one on a computer, so long questions take less room.
