@@ -5,8 +5,8 @@ import {
   ChevronRight,
   Languages,
   MessageSquareText,
-  Sparkles,
 } from "lucide-react";
+import { AiIcon } from "@/components/ui/icons";
 import LearningHelpPanel from "@/components/learning/LearningHelpPanel";
 import s from "./WordContextHelp.module.css";
 
@@ -32,7 +32,7 @@ export default function WordContextHelp({
         ? MessageSquareText
         : action === "examples"
           ? BookOpen
-          : Sparkles;
+          : AiIcon;
   const label =
     action === "translate"
       ? "Traduire"

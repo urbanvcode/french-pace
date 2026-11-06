@@ -10,13 +10,17 @@ import { useWordCardAura } from "@/lib/word-card-aura";
    it pushes puffs aside and drags them along its path, stirring the field. */
 const colours = () => {
   const tone = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  // The sixth puff is the aura violet, read from the token so the canvas follows the theme.
+  const violet = getComputedStyle(document.documentElement)
+    .getPropertyValue("--aura-violet")
+    .trim();
   return [
     skillTones.listening[tone],
     skillTones.speaking[tone],
     skillTones.listening[tone],
     skillTones.grammar[tone],
     skillTones.grammar[tone],
-    "#a8a0d7",
+    violet,
   ];
 };
 const PUFFS_PER_COLOR = 3;

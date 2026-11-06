@@ -1412,6 +1412,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Left out (rule or scope).** `ListeningAvatar.tsx` (30 hardcoded SVG fills for the presenters, also used by listening activities), the Navbar's `--nav-color` and Spotlight's `--category-color` inline hexes, raw `<button>`s that are cards or rows (3 in `DailyFrenchHome`, the EN/FR toggle, the history row), text-only filter and option pills, the hover state of an active broadcast chapter (the « 01 » numeral is lavender on white, 1.7 : 1; it was already so), and everything named for later rounds. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5a/` (`before`, `before-m`, `after`, `after-b`).
 
+## Screens onto the system, batch 5 round 2: Search, audio pill, job bar and queue, word card, help panels, speaking home (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, no version set: the manager sets it on merge)
+
+**What moved.** `Spotlight.module.css` and `appearance.ts` (search), `GlobalAudioControl` (audio pill), `WordQueuePanel` and its css (the job bar's contents; the dock was already `material-frost`), `WordCardRefresh.css`, `WordCard.tsx`, `WordCardAura.tsx` (word card), `LearningHelp.module.css`, `LearningHelpPanel.tsx`, `WordContextResultDialog` (help panels), `SpeakingHome.module.css` and `speaking/page.tsx`. Local palettes and dark copies, literal greys, shadows and 7 `backdrop-filter`s went to tokens; the search palette, saved-explanation dialog and word card use `material-dialog` / `material-frost`; 3 stylesheets lost their own backdrops. Ratchet: colour literals 3,949 to 3,816, backdrop 46 to 39, raw buttons 946 to 911, direct icons 445 to 417, AI marks 93 to 85, inline colours 269 to 266.
+
+**Tooltips.** 24 `app-tooltip-trigger` buttons in `WordCard.tsx` became `TooltipButton`, 7 non-button triggers (status and difficulty labels, translation summaries, nuance, a link) are wrapped in `Tooltip`, the pill's 5 buttons and 6 queue buttons use `TooltipButton`. No test read `data-tooltip`.
+
+**Pinned test changed:** `word-card-refresh.spec.ts` expected the translation colour `rgb(119, 122, 132)`, the card's old own muted grey; the card now reads the shared token, so it expects `rgb(115, 115, 125)` (#73737d). No other test changed. I also added `tests/browser/design-9-1c-b5b.spec.ts` (capture only) and `capture-helpers.ts` is shared with round 1.
+
+**Looks that changed.** Word card accent neutral (it was teal on a light page and took the page's pink on the vocabulary page once the card's own palette was removed, so I pinned it neutral). Word card and search palette are shared frost (content area a touch whiter in light). Speaking home accent is `--skill-speaking`, stronger than the old muted orchid. Queue error icon and text are `--state-incorrect-ink`. Tag chips use the category tones.
+
+**Found, not fixed (outside round 2).**
+- Dark mode, the « Explorer un mot » preview dialog (`DictionaryLookup`, vocabulary): the primary « Ajouter à ma collection » is a pale pink fill with white text, 1.41 : 1, and the related-word links read 1.2 : 1. Same before and after.
+- `spotlight.spec.ts` « grammar, series and activity suggestions » fails on the merged base without my changes: the generation request carries `provider: "gemini-cli"` where the test expects `"gemini"`.
+- Vocabulary page paints `--skill-reading: #484850` inline on its root.
+
+**Left out.** Audio studio and speaking player (until after Saturday), `DictionaryLookup`, `WordOptionsMenu` and `SelectionTutorActions` (they still use the old `--glass-*` tokens, 12 uses), the search result rows, trigger and footer (raw buttons: option rows, a pill, a footer link), the queue's header and row buttons (raw buttons that are the panel's own list), 32 raw buttons in `WordCard.tsx` that are tabs, cards and rows, and `var(--serif)` in the card title. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5b/` (`before`, `after`).
+
 ## missionFit measure and three listening fixes (2026-11-06, branch `claude/overhaul-missionfit-measure`, version 1.7.13+2)
 
 **The result, stated first.** The live measure after 5.8 **missed its target**: missionFit rejected **20 of 38 checks** (limit under 5.59 at that size; the audit had 25 of 34). The target stays open and is measured again on the new listening recipe at the 6.3 gate. Report: `data/eval-reports/missionfit-measure-2026-11-05T17-55-25-983Z.json` (git-ignored). 22 activities, 16 finished, 6 failed on content (no provider error), 141 listening calls plus 16 plan calls, 89 minutes. Both counting sides agreed except one activity (an earlier acceptable draft shipped after the 4-minute deadline). Times after about 00:45 IST are not clean (Luna was shared).
@@ -1444,14 +1461,34 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 |---|---|---|
 | Usable ≥98% | 24 of 26 (92%, 95% range about 75–99%). Both failures were the source fetch, not the model | **Not shown.** 26 documents can't show 98%. 6.3's gate is the real test |
 | Zero critical defects shipped | 0 in the documents that shipped, as far as code can see. No AI review or factual audit reads them yet | Not shown |
-| First content ≤45 s | Waits for the clean timing sample (below). The shared run's times don't count | **Open** |
+| First content ≤45 s | 4 of 6 in the timing sample, median 43.3 s; 62–64 s on the 2 that needed a repair (below) | **Missed for repaired long documents.** Not rerun: 6.3's gate measures the same on the full path |
 | Complete ≤2 min | Needs 6.3 | Open |
 | At most 4 calls per activity | 2.5 per job at this stage, range 1–4. Clean dialogue 2, sourced 3 | **At risk.** Questions and review add at least 2, so clean sourced jobs reach 5. Not lowered |
 | At most 2 repairs | 0.42 per job, never more than 1 | Met at this stage |
 
 Baseline for comparison, not like for like because it includes questions and review: listening custom A2 154 s, 3 calls; planned C1 331 s, 8 calls ([BASELINE.md](BASELINE.md)). Learner-started activities 6.0 calls per request, median 93 s when they succeed, 33% failing, and the listening review rejecting 88% ([USAGE-BEFORE.md](USAGE-BEFORE.md)).
 
-**Clean timing sample:** not run yet when this note was written; see the line added below if it has been.
+**Timing sample (2026-11-06).** 7 cases, one job at a time, hard stop 24, 20 calls sent, no usage-limit error. **Small, and not fully clean:** four recipes' samples ran together, about 5 Luna calls at once in total, which `LUNA-LIMIT.md` puts at under about 10% per call. Merged with the overhaul branch's stall fix first. Queue wait was 0.0 s on every call, so all the time below is call time plus a few seconds of source fetching.
+
+| Case | First content | Call time | Calls by part (s) |
+|---|---:|---:|---|
+| custom dialogue A2 | 34.0 s | 33.9 s | plan 13.5, document 20.3 |
+| planned dialogue B1 | 37.3 s | 37.1 s | plan 14.7, document 22.4 |
+| planned news B1 | 36.7 s | 33.3 s | source 3.6, plan 13.2, document 16.5 |
+| custom argument C1 | 43.3 s | 39.6 s | source 3.9, plan 16.0, document 19.7 |
+| planned chronology B2 | **62.3 s** | 62.1 s | plan 13.9, document 30.5, repair 17.7 |
+| planned dialogue C1 | **63.7 s** | 63.6 s | plan 14.4, document 32.7, repair 16.4 |
+| custom announcement A2 | **failed** | 67.2 s | plan 13.8, document 19.2, repair 17.4, repair 16.9 |
+
+**First content ≤45 s: met by 4 of 6, median 43.3 s, missed by 38–42% on the 2 others, and 1 of 7 failed.** Those misses are beyond the 15% that would justify a rerun alone. Both needed a critical `spoken_dialogue` repair; without it they would still be at about 45–46 s, because long documents take over 30 s to write. Calls 2.86 per job, repairs 0.57, one job at 2.
+
+**The failure is a real conflict, partly mine.** My last prompt rule keeps broadcast voices free of oral markers, but the kept `checkSpokenDialogue` still wants 3 markers across the document, and it has few other lines to put them in. After two repairs the announcement had 1 marker, and the job failed: « Seulement 1 marque(s) de l’oral ». One sample, so the rate is unknown. The full run's two announcements passed before this rule, one with markers on the loudspeaker.
+
+**Resolved (manager's decision, 2026-11-06):** in this recipe the kept check reads only people speaking live, leaving out loudspeaker and voicemail voices; `checkSpokenDialogue` itself is unchanged. One live person alone isn't checked, because the function already skips a single speaker. Then 4 live announcement runs, one at a time: **4 of 4 completed, 2 calls each, no repairs**, 22.9–43.2 s (not a timing sample). The loudspeaker read as an announcement in all three I read. Open: in one, the loudspeaker answers a traveller (« Oui, c’est bien ça »), which nothing catches now that no `deliveryFit` review runs; one is short at 539 characters; `repeated_point` remarks fired on 3 of 4, and an announcement that restates its message can be a real repeat, so those aren't all false.
+
+**Plan at `low` compared on the 2 long cases, 4 calls: not faster, so `medium` stays.** Plan call 14.9 and 14.6 s at `low`, against 14.4 and 13.9 s at `medium` in the timing sample. Both ran clean with no repair and finished at 46.3 and 45.5 s. So a long document with no repair sits right at the target, and writing it (about 31 s) is where the time goes. One sample each.
+
+First live firings of the remark path: 2 remarks, no repair, as intended. Both look false or weak (« Le ministère de l’Intérieur en annonce cinq cent soixante-quinze mille. » / « Le ministère avait d’abord annoncé six cent mille personnes… »). `talks_about_itself` still hasn't fired. The news ending had no recap, but stayed didactic (« il faut bien retenir à qui correspond chaque chiffre »), and its explanation of how the police and unions count hasn't been audited. The target word « gaspillage » was missing from the C1 document. No Wikipedia refusal occurred, so the status log has nothing yet.
 
 **What was built** (`src/lib/generation/recipes/listening.ts`, `listening-prompts.ts`)
 - **Parts:** `source` (no call unless a real source is needed), `plan`, `document`, each with its own saved row. The `document` part's output is what the questions stage reads, under the part key `questionsPart` already needs.
@@ -1471,7 +1508,8 @@ Baseline for comparison, not like for like because it includes questions and rev
 6. **Not done at this stage, so documents ship without them until 6.3 decides:** the old AI review's `levelFit`, `deliveryFit`, `freshSituation` and `missionFit`, the factual audit, and `textFixes`. `validateQuizQuality`, `activityExerciseSignature` and the question-level rules belong with the questions.
 7. `missionForPrompt` is applied to the mission, so an old plan's written task doesn't reach the prompts. The old generation prompt prints the activity as it stands.
 8. The caller (6.6) has to gather `threadContext`, `recent`, `storyVersions`, `sameDay`, `availableScenes` and `preferredScenes`, save the returned `activity` and write the side records. The manual `response` path isn't covered.
-9. One log line in `listening-factual-source.ts` for a failed Wikipedia page, shared with the old path; nothing else in that file changed.
+9. The spoken-style check reads only people speaking live, so an announcement's loudspeaker voice isn't held to it (above). One live person alone isn't checked.
+10. One log line in `listening-factual-source.ts` for a failed Wikipedia page, shared with the old path; nothing else in that file changed.
 
 **Live runs** (Luna only, throwaway database, no audio). Three small runs tuned the prompts, so they aren't evidence: 13 calls (1 over the budget, before the hard stop), 12, 12. Reports in `data/eval-reports/listening-*.json`, untracked.
 
@@ -1486,7 +1524,7 @@ Baseline for comparison, not like for like because it includes questions and rev
 - **Level:** nothing checks it. The small runs' C1 meeting read closer to B2; the full run's custom C1 dialogue reads properly C1 (« on n’a pas confondu urgence et décision », « le prêt, lui, ne prend pas de vacances »).
 - **News, recap and comment:** small run 3 ended « Pour résumer, l’interdiction et l’annulation de la salle sont confirmées » and said « le document ne donne ni la date de l’audience ni la décision du juge ». The two news documents read from the full run didn't, but were still didactic (« C’est l’information donnée sur les conséquences », « Cela signifie que ce lien est envisagé ») with an odd sentence (« La série d’attaques est présumée »). Real feed facts have had no audit.
 - **Explainer:** the custom B2 explainer's speaker is an « océanographe » and it reads like a lesson (vives-eaux, étale, jusant), though the kept guidance asks for an ordinary person.
-- **Announcement:** the marker rule pushed markers into a loudspeaker voice (« En fait, il partira du quai six… Bon, l’heure ne change pas »), and that document was 328 characters. Two prompt rules added since; they have no live run yet.
+- **Announcement:** the marker rule pushed markers into a loudspeaker voice (« En fait, il partira du quai six… Bon, l’heure ne change pas »), and that document was 328 characters. Since fixed and checked live; see the timing section.
 - **Logic slip nothing catches:** in small run 3's A2 dialogue, Karim says he needed the dish « hier » while Léa is only now returning it.
 - **Same speaker twice in a row:** 0–3 per dialogue despite the prompt rule. It sounds acceptable, so it is counted, not checked.
 
@@ -1494,9 +1532,9 @@ Baseline for comparison, not like for like because it includes questions and rev
 
 **For 6.3.** `questionsPart` parses `questionsInputSchema`, which requires `document` in the job input, so it can't run on this recipe's job as it stands. I left it because 6.1 shares the file. The document part's output has the fields `QuestionDocument` needs, and a test builds a questions prompt from it. `reviewPart` and the assemble step need adding next to `listeningDocumentParts`. The old prompt's question rules (chronology, classification, dictation, summary) aren't in the new prompts.
 
-**Tests.** `tests/listening-recipe.test.ts`, 29 tests, fake provider. Six deliberate breaks each made tests fail: no shift (1), edits ignored (2), `repeated_point` repairing again (2), no spoken check (1), no story check (1), a stop read as a missing source (1). No existing test changed.
+**Tests.** `tests/listening-recipe.test.ts`, 30 tests, fake provider. Six deliberate breaks each made tests fail: no shift (1), edits ignored (2), `repeated_point` repairing again (2), no spoken check (1), no story check (1), a stop read as a missing source (1). No existing test changed.
 
-**Results on the final code.** `npm test` three times, each 1,386 tests: 1,383 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+**Results on the final code, `5fbf543b` merged with the overhaul branch at `95266d25` (merge commit `40bea899`, version left to the manager).** `npm test` twice, each 1,429 tests: 1,426 passed, 0 failed, 3 known TODOs, exit 0 both times. `npm run typecheck`: exit 0. `check:design`: exit 0, 0 violations. `check-green`: exit 0, 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. No live run was made for these checks. **The first-content miss still stands: 62–64 s against 45 s on repaired long documents.**
 
 **What flatters these numbers**
 - Prompts were tuned on the same 13 cases the full run used, and I wrote those cases. There are no held-back cases.
@@ -1505,11 +1543,64 @@ Baseline for comparison, not like for like because it includes questions and rev
 - The news cases depend on what the feeds held that day.
 - The 92% doesn't include the source fetch being retried, and a learner could retry; equally, 2 failures from one topic may understate or overstate that fault.
 
-**Not verified.** Any live run of `talks_about_itself`, the remark path, or the last two prompt rules (the sample is the first). Real audio or voices on these documents. Real scheduled days with a thread. Questions on these documents. Other providers. Browser: nothing visual changed.
+**Not verified.** Any live firing of `talks_about_itself`. A Wikipedia refusal with the new status log, so the retry stays a follow-up. Real audio or voices on these documents. Real scheduled days with a thread. Questions on these documents. Other providers. Browser: nothing visual changed.
 
 **6.2 merged by the manager (2026-11-06), still behind its flag:** to unblock 6.3, before its timing sample. The time targets stay unmeasured until then, and the usable target isn't shown (24 of 26). Stall fix `ee214774` checked: 2 unit runs at 1,378 passed, 0 failed, 3 TODOs; typecheck, `check:design`, `check-green` and build clean. Note for recipes: a note from a part's own `check` starts a repair (`engine/run.ts:283`); notes only work from audits. Version `1.7.13+5`.
 
 **5.9 clean-set test, 2026-11-06: passed, by the user's decision.** Single run on frozen code, 67 new sets read in full: 5 wrongly blocked (7.5%; 95% range 2.5% to 16.6%, so the range doesn't by itself show under 10%). The session's later judgement, which doesn't change the number: 4 of the 5 were real faults it had missed, 1 arguable, and 3 of the 5 are leaks between questions, which single-question reading misses. Catch rate wasn't rerun: 39 of 42 (93%; range 81% to 99%). **Curating needed hand edits in 35 of 67 Luna sets:** 2 wrong keys, 3 partly wrong keys, 5 second defensible options, about 9 "pourquoi" without a stated reason, about 7 stems with a false premise or giving the key away, and about 11 documents with errors. So first drafts have real faults about half the time, on one session's reading. The freeze on review code ends. Open: ordering questions aren't solved by the review (6.3 is measuring it), wrong dismissals by the second reader (6.1's cases), and the longest-answer fault. Evidence: `E:\Generation\fp-work\5.9-clean60\data\eval-reports\review-first-look-clean60-2026-11-05T20-44-57-600Z.json`.
+
+## Speaking recipe: Chunk 6.5 (2026-11-06, branch `claude/overhaul-6-5-speaking`, version 1.7.13+6)
+
+**In plain language.** Speaking now has a recipe on the new engine: the scene first, then the moments, with the notes written alongside them. It stays a workshop with no recording and no AI judging of speech. Nothing uses it yet: `speaking` stays on `legacy` and it isn't on the API allowlist, so no screen or real flow changes. No changelog entry, because nothing visible changed.
+
+**Results, stated plainly.** Timing met on 6 of 6 cells; TEF A took 88 s against 90 s, so there is no margin for a review call. Gate: 24 of 24 by code, 20 of 24 by my reading (83%, a miss on the 90% bar).
+
+**Built** (`recipes/speaking.ts`, `eval/speaking-cells.ts`, `scripts/live-eval-speaking.*`, `tests/speaking-recipe.test.ts`):
+- `task` (no call, catalogue fixes mode and moment count), `situation` (scene and plan), `turns` (one item per moment, with follow-ups) and `notes` (phrase bank and checklist, from the scene and plan, beside `turns`). The user confirmed notes beside turns, which departs from the plan's strict order. It saves about 10 s, since notes takes 9-11 s. Phrase-bank overlap with the real lines fell, 127 of 185 (69%) in the gate against 18 of 23 (78%) in the first pilot under the strict order; the samples aren't comparable, and the bank's shape is good (no scene-bound entries by my measure).
+- `validateSpeakingExercise` stays the rule, run per moment and on the whole. The four stages are unchanged and checked on every result. The 6-round loop and `activityRepairPrompt` aren't reachable from the recipe; the legacy path keeps them until 14.2.
+- **Built by code, not asked for:** the three ways are named (natural, variant, trap), so "two fit, one doesn't" can't be broken. Tiles come from the key phrase. The trap's position is chosen once in assemble. A key phrase that isn't a true extract becomes the longest run of 3 or more words the line really has, and loses its translation (no screen reads it). This is the baseline's failure: the model re-conjugated a verb and repeated it through both repairs, failing a job in pilot 2. A bad follow-up is left out and never pays for a rewrite. A delivery tip quoting other words is removed.
+- **Item repair (5.7):** a bad moment goes back alone, with the exchange so far as lines. A moment that can't be fixed drops from a monologue if enough remain, but **fails an exchange**, since the next line answers the one removed.
+- **Moments:** TEF A has exactly 10, with a code check for a real question in all but the last, so its "about ten questions" holds (9, 12, 9 in the gate; 11, 11 in the sample). The others have 6-7, as none states a count; the schema allows 6-10.
+
+**5.9's question review: not used (decided by me, for the user to review before 6.6).** It doesn't fit as it is: its closed list counts "dire" as a forbidden format, and it assumes one key per question, checked against a document, while a moment has two right answers and no source. `quiz/review.ts` is frozen, and adapting it wouldn't be covered by the clean-set test. It would also cost more: one more call on every set and about 3 more on flagged sets, so the average would exceed 4 calls and TEF A, already at 88 s, would miss 90 s. **The cost of not having it is real:** every fault below reached the learner's text with all code checks passing.
+
+**The gate** (`codex-cli`, gpt-6-luna, 24 cells, 3 at once on shared Luna, so its times don't count):
+
+| Measure | Target | Gate | Baseline |
+|---|---:|---:|---:|
+| Usable by code checks | ≥98% | 24 of 24 | speaking's one cell failed; 7 of 8 overall |
+| Zero critical defects | 0 | 0 | |
+| Usable with quality faults as failures (my read) | ≥90% | **20 of 24, 83%: missed** | not measured |
+| Calls per activity | ≤4 on average | 3.08, most 4 | 6.0 per learner request; speaking's cell 6 |
+| Repairs per activity | ≤2 | 0.08, most 1 | speaking's cell 5 |
+
+74 calls, none failed, no limit errors. **The 83% describes the code at the gate.** Moment names, placeholders, forced words and "fictif" were changed after it. The 24 cells can't give a rate: 20 of 24 has a range of about 63-95%, and it rests on one reader's judgement.
+
+**Time, from a sample of 6 cells** (one at a time, about 5 Luna calls at once across four recipes' samples, so close to clean but not alone; queue waits 10-49 ms):
+
+| Measure | Target | Sample |
+|---|---:|---:|
+| First content | ≤40 s | P50 12.3 s, most 14.3 s |
+| Complete | ≤90 s | P50 57.3 s, most 88.2 s (TEF A C1) |
+
+Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking cell took 451.7 s and failed.
+
+**What flatters these numbers.**
+- The sample has 0 repairs in 6 cells. A repair takes about 10 s, so a TEF A with one repair would run about 98 s. TEF A's margin is 2 s, on 2 cells.
+- First content is the scene, not the exercise. The moments come at 54-88 s.
+- "Usable" means code checks only; they can't see French, facts or roles.
+- The pilots came first, and I changed prompts after each read of the same few cells. The gate's cells overlap those, so the prompts have some fit to them.
+- One provider only. The plan's ≥90% on `gemini-cli` and ≥98% on API providers weren't run.
+
+**Faults by my read:** per cell in the group's shared notes file `6.5-speaking-gate-faults.md` (outside the repo). The 4 cells that would mislead or break the exercise: a wrong date in a model line (tef/sectionB/planned/B1: "Le logement est à réserver séparément, avant le 20 mai"), moment names one off (tef/sectionA/planned/A2 and new-version/B1), and "[votre nom]" in a line in a task that lost its genre (general/presentation/custom/B1). Also 4 cells with facts wrong, 7 with role or exchange faults, 6 with French errors or awkward lines, about 7 with learner lines assuming a gender. In the sample, separately: a partner who never gives information, follow-ups answered as the wrong person, and a booking that contradicts itself. **Nothing here checks facts, French or gender.**
+
+**Engine note, by reading `settle` in `engine/run.ts` (not run):** a `note` from a part's own `check` starts a paid soft repair, because only the audit loop filters notes. So this recipe reports remarks in its result instead. Frozen file, not changed.
+
+**Proposals, not built (in the report to the manager):** gender as one profile setting; what a speaking review would have to catch.
+
+**Not verified:** any real screen or flow (none uses this), 6.6's wiring, `speakingInputOf` on a real saved plan, the time target with Luna truly alone, a second reader, other providers.
+
+**Checks, on the code merged with the overhaul branch at `37425d05`:** `npm test` twice, each 1,455 tests: 1,452 passed, 0 failed, 3 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations) and the build with `FRENCHPREP_BLOCK_AI=1` all exit 0. No live run on this merged code: the gate and the sample ran before this merge.
 
 ## Writing recipe: Chunk 6.4 (2026-11-05, branch `claude/overhaul-6-4-writing`, version 1.7.12+32)
 

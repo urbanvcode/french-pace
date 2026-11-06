@@ -22,7 +22,7 @@ export default function WordContextResultDialog({
   return createPortal(
     <dialog
       ref={dialog}
-      className={s.dialog}
+      className={`material-dialog ${s.dialog}`}
       aria-labelledby="saved-context-title"
       onCancel={(event) => {
         event.preventDefault();

@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+11 — 2026-11-06 · Development
+
+- Search (the palette and the « Rechercher partout » entry), the audio pill, the generation queue and job bar, the word card, the learning help panels and the Expression orale home now take their colours, shadows and glass from the app's shared design system.
+- The search palette, the saved-explanation dialog and the word card use the app's shared glass and backdrop instead of their own blur; the help panels in the « Épuré » reading style use the shared glass too.
+- Search results take their category colours from the shared category tones; the news and list results are no longer typed-in hexes.
+- The word card keeps a neutral accent wherever it opens: it no longer picks up the colour of the page it sits on, and its tag chips use the shared category tones.
+- The queue panel's error text, hover and focus colours use the shared tokens, and its dark-mode copy of the palette is gone.
+- The audio pill's buttons and the word card's 24 icon buttons use the shared tooltip, and 7 more word-card tooltips (status, difficulty, translation helps, nuance, « Réviser ce mot ») do too; the old hand-made tooltip class is gone from the word card and the pill.
+- The word card's favourite star and sentence-score stars take their colours from tokens; the smoke behind its header reads the theme's violet instead of a typed-in one.
+- The Expression orale home uses the speaking competence colour (a stronger orchid than before) for its accent, mode icons and headline dot.
+- Search, the audio pill, the queue, the word card and the help panels use the shared icons for add, close, check, play, pause, stop, listen, record, restart, delete and the AI mark.
+- Fixed the Daily French « message audio » test reading the attempt id before the page had added it to the address (it failed about a third of the time).
+
 ## 1.7.13+7 — 2026-11-06 · Development
 
 - Daily French, Actualités (the edition, the reader, the daily summary and the broadcast) and Analyse de texte now take every colour, shadow and button from the app's shared design system instead of their own copies of the palette.

@@ -57,7 +57,7 @@
 .queue button:focus-visible,
 .queue a:focus-visible,
 .queue summary:focus-visible {
-  outline: 2px solid #3478f6;
+  outline: 2px solid var(--ink-muted);
   outline-offset: 2px;
 }
 .queue .summary {
@@ -76,7 +76,7 @@
 }
 .summary > svg {
   flex-shrink: 0;
-  color: #747b94;
+  color: var(--ink-faint);
 }
 .summary strong {
   display: block;
@@ -168,7 +168,7 @@
   place-items: center;
   width: 28px;
   flex: 0 0 28px;
-  color: #82899c;
+  color: var(--ink-faint);
 }
 .copy {
   flex: 1;
@@ -192,7 +192,7 @@
   border-radius: 3px;
 }
 .copy .resultTitle:hover {
-  color: #3478f6;
+  color: var(--ink);
   background: transparent;
 }
 .actions {
@@ -231,14 +231,10 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.queue .selected {
-  color: #3478f6;
-  background: #3478f615;
-}
 .queue .stop,
 .failed,
 .error {
-  color: #bd4b49;
+  color: var(--state-incorrect-ink);
 }
 .error {
   font-size: 11px;
@@ -253,18 +249,6 @@
   border-top: 1px solid var(--line);
   max-height: 40dvh;
   overflow: auto;
-}
-:global(html[data-theme="dark"]) .dock.dock {
-  --ink: #f5f5f7;
-  --muted: #afb0bb;
-  --paper: #292a32;
-  --line: rgba(255, 255, 255, 0.12);
-  color: var(--ink);
-  background: rgba(35, 36, 42, 0.94);
-  border-color: var(--line);
-  box-shadow:
-    0 16px 60px #0005,
-    inset 0 1px 0 #ffffff0d;
 }
 @keyframes arrive {
   from {
@@ -342,7 +326,7 @@
 .queue button:focus-visible,
 .queue a:focus-visible,
 .queue summary:focus-visible {
-  outline-color: #85878d;
+  outline-color: var(--ink-faint);
   outline-width: 1.5px;
   outline-offset: 1px;
 }
@@ -362,7 +346,7 @@
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 8px 24px #181c3012;
+  box-shadow: var(--shadow-2);
 }
 .menu {
   margin: 0 12px 12px auto;
@@ -426,10 +410,6 @@
   color: var(--ink);
   background: var(--paper);
   font-family: inherit;
-  --ink: #24252b;
-  --muted: #72747f;
-  --paper: #fafafa;
-  --line: rgba(100, 105, 125, 0.13);
 }
 .menu[popover]:not(:popover-open),
 .rowMenu[popover]:not(:popover-open) {
@@ -438,19 +418,12 @@
 .groups:has(.rowMenu) {
   padding-bottom: 10px;
 }
-:global(html[data-theme="dark"]) .menu[popover],
-:global(html[data-theme="dark"]) .rowMenu[popover] {
-  --ink: #f5f5f7;
-  --muted: #afb0bb;
-  --paper: #292a32;
-  --line: rgba(255, 255, 255, 0.12);
-}
 .errorDetail {
   margin-top: 4px;
-  color: var(--muted, #777986);
+  color: var(--muted);
 }
 .errorDetail summary {
-  color: #8a8c99;
+  color: var(--ink-faint);
   cursor: pointer;
   width: fit-content;
   text-decoration: underline;
