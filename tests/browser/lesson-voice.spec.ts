@@ -136,6 +136,17 @@ test("a lesson with no media can be given a free voice, and then plays it, timed
   expect(errors).toEqual([]);
 });
 
+test("a lesson with no media opens on its newest voice, with nothing to choose", async ({ page }) => {
+  const id = await lesson();
+  await answer(page, () => ({ versions: [readyVoice()], blocker: null }));
+  await open(page, id);
+  await expect(page.locator("audio")).toHaveAttribute(
+    "src",
+    `/api/scheduled-activities/audio/${AUDIO_ID}`,
+  );
+  await expect(panel(page)).toHaveCount(0);
+});
+
 test("a lesson with real audio keeps it, and a voice is an alternative the learner chooses", async ({ page }) => {
   const id = await lesson({ audioUrl: "/uploads/audio/real-lesson.mp3" });
   await answer(page, () => ({ versions: [readyVoice()], blocker: null }));

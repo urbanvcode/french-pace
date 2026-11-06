@@ -18,7 +18,9 @@ import { labProfiles } from "../src/lib/audio-lab";
 import {
   ActivityAudioPayAgainRequired,
   listActivityAudio,
+  listAudioVersions,
   quoteActivityAudio,
+  quoteAudioVersion,
   startActivityAudio,
   startAudioVersion,
   waitForActivityAudioJobs,
@@ -503,6 +505,39 @@ test("an activity's recording is still saved under its old names with its old fi
   assert.ok(existsSync(path.join(listeningAudioDir, `${ready.audio.id}.wav`)));
 });
 
+test("option clips are cut only from the script that has them, not from an older one without", async () => {
+  const option = { speakerId: "narrator", text: "Une façon de le dire." };
+  const plain = lessonAudioExercise({
+    title: "T",
+    sentences: [{ frenchText: "Une phrase." }, { frenchText: "Une autre." }],
+  });
+  const withOption = {
+    ...plain,
+    turns: [...plain.turns, { ...plain.turns[0], text: option.text }],
+  };
+  const source: AudioVersionSource = {
+    owner: { kind: "attempt", id: `options-${randomUUID()}` },
+    scripts: [withOption, plain],
+    options: [option],
+    purpose: "activity-conversation",
+  };
+  const made = async (script: typeof plain) => {
+    const { version } = await quoteAudioVersion(source, script, {
+      provider: "standard",
+      voices: {},
+      maxCredits: 1000,
+    });
+    await startAudioVersion(source, version.id);
+    await waitForActivityAudioJobs();
+    return (await listAudioVersions(source)).find((item) => item.id === version.id)!;
+  };
+  assert.deepEqual(
+    (await made(withOption)).audio!.extras?.map((extra) => extra.text),
+    [option.text],
+  );
+  assert.equal((await made(plain)).audio!.extras, undefined);
+});
+
 test("a version saved by the earlier app, with no lesson field, is read as the attempt's", async () => {
   const attemptId = `earlier-${randomUUID()}`;
   const fake = fakeVoice();
@@ -638,6 +673,7 @@ test("route: says why a lesson can't have a voice yet, and refuses another origi
       { Origin: "https://evil.example", Host: "localhost" },
     );
     assert.ok(foreign.status >= 400);
+    assert.match((await foreign.json()).error, /Origine/);
     assert.ok((await post(id, { action: "generate", id: "../../etc" })).status >= 400);
     assert.ok((await post(id, { action: "nope", id: randomUUID() })).status >= 400);
     assert.equal(existsSync(lessonFolder(id)), false, "nothing was saved");
