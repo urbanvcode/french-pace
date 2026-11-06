@@ -44,6 +44,48 @@ export function youtubeId(value: string) {
     throw new Error("Enter a valid YouTube video link.");
   return id;
 }
+/** Sound cues and music notes that captions carry ("[Musique]", "[Applaudissements]", "♪") are not speech. */
+export function stripCaptionNoise(text: string) {
+  return text
+    .replace(/\[[^\]\n]{1,40}\]/gu, " ")
+    .replace(/[♪♫♬]+/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+type CaptionMeta = { language?: unknown; subtitles?: unknown; automatic_captions?: unknown };
+/**
+ * The one French caption track to download, from the video's metadata: a person's captions first
+ * (`fr`, or a regional `fr-CA`), then YouTube's own recognition of the French speech (`fr-orig`).
+ * Plain `fr` among the automatic captions is a machine translation unless the video is in French,
+ * so it counts only when the video's language says French (or says nothing). Asking for every
+ * `fr*` track also asks for the translated ones, and YouTube answers those with 429, which made
+ * a good download fail. `null` means the video has no French captions; `undefined` that the
+ * metadata doesn't say (the request then stays open to `fr` and `fr-orig`).
+ */
+export function pickCaptionTrack(meta: CaptionMeta): string[] | null | undefined {
+  const keys = (value: unknown) => (value && typeof value === "object" ? Object.keys(value) : null);
+  const human = keys(meta.subtitles);
+  const auto = keys(meta.automatic_captions);
+  if (!human && !auto) return undefined;
+  const regional = /^fr-[A-Za-z]{2}$/u;
+  const person = human?.find((key) => key === "fr") ?? human?.find((key) => regional.test(key));
+  if (person) return [person];
+  if (auto?.includes("fr-orig")) return ["fr-orig"];
+  const language = typeof meta.language === "string" ? meta.language.toLowerCase() : "";
+  if (auto?.includes("fr") && (!language || language.startsWith("fr"))) return ["fr"];
+  return null;
+}
+/** The caption file to read: the track asked for, in the order asked, else whatever French file there is. */
+export function chooseCaptionFile(files: string[], tracks: string[]) {
+  const json = files.filter((file) => file.endsWith(".json3")).sort();
+  for (const track of tracks) {
+    const file = json.find((name) => name.endsWith(`.${track}.json3`));
+    if (file) return file;
+  }
+  return json[0];
+}
+
 /** The cues of a json3 caption file as timed text. One cue is often a few words. */
 export function parseCaptionEvents(events: unknown) {
   type Event = { tStartMs?: number; dDurationMs?: number; segs?: { utf8?: string }[] };
@@ -52,11 +94,12 @@ export function parseCaptionEvents(events: unknown) {
     .map((e) => {
       const startTimeMs = Number(e.tStartMs) || 0;
       return {
-        text: (e.segs ?? [])
-          .map((s) => s.utf8 ?? "")
-          .join("")
-          .replace(/\n/g, " ")
-          .trim(),
+        text: stripCaptionNoise(
+          (e.segs ?? [])
+            .map((s) => s.utf8 ?? "")
+            .join("")
+            .replace(/\n/g, " "),
+        ),
         startTimeMs,
         endTimeMs: startTimeMs + (Number(e.dDurationMs) || 0),
       };
@@ -93,21 +136,25 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
     const { stdout } = await run(["--dump-single-json", "--skip-download"]);
     const meta = JSON.parse(stdout);
     if (meta.duration > 1800)
-      throw new Error("Please choose a video shorter than 30 minutes.");
+      throw new Error("Cette vidéo dure plus de 30 minutes. Choisissez une vidéo plus courte, ou collez le texte de la leçon.");
     // Captions and audio don't depend on each other, so they download together. The audio
     // is optional: if it fails the lesson still works from the captions.
+    // Only the one track wanted is asked for (see pickCaptionTrack); none when the video has no French captions.
+    const track = pickCaptionTrack(meta);
     const downloadCaptions = () =>
-      run([
-        "--skip-download",
-        "--write-subs",
-        "--write-auto-subs",
-        "--sub-langs",
-        "fr.*,fr",
-        "--sub-format",
-        "json3",
-        "-o",
-        path.join(dir, "captions"),
-      ]);
+      track === null
+        ? Promise.resolve({ stdout: "" })
+        : run([
+            "--skip-download",
+            "--write-subs",
+            "--write-auto-subs",
+            "--sub-langs",
+            (track ?? ["fr", "fr-orig"]).join(","),
+            "--sub-format",
+            "json3",
+            "-o",
+            path.join(dir, "captions"),
+          ]);
     const downloadAudio = () =>
       run([
         "-f",
@@ -127,8 +174,9 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
       downloadAudio(),
     ]);
     if (options.signal?.aborted) throw options.signal.reason;
-    if (captionsDone.status === "rejected") throw captionsDone.reason;
-    const sub = (await readdir(dir)).find((x) => x.endsWith(".json3"));
+    // A caption file that arrived is enough: a failure on one more track must not lose it.
+    const sub = chooseCaptionFile(await readdir(dir), track ?? ["fr", "fr-orig"]);
+    if (captionsDone.status === "rejected" && !sub) throw captionsDone.reason;
     let rawText = "";
     let segments: { text: string; startTimeMs: number; endTimeMs: number }[] =
       [];

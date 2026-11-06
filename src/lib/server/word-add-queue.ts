@@ -4,6 +4,7 @@ import { normalizeWord } from "@/lib/vocabulary";
 import {
   withWordQueueOwner,
   changeOwnerAIJobs,
+  endedOwnedAIRequests,
   queueSettings,
 } from "@/lib/ai/request-queue";
 import {
@@ -66,20 +67,12 @@ export async function listWordAddJobs() {
     where: { kind, status: "processing" },
   });
   if (active.some((row) => !wordTasks.has(row.id))) {
-    const children = await db.practiceSession.findMany({
-      where: {
-        kind: "ai_request_queue",
-        status: { in: ["completed", "failed", "stopped"] },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const children = await endedOwnedAIRequests(active.map((row) => row.id));
     for (const row of active) {
       if (wordTasks.has(row.id)) continue;
-      const child = children.find(
-        (item) => JSON.parse(item.questionsJson).owner === row.id,
-      );
+      const child = children.find((item) => item.owner === row.id);
       if (!child) continue;
-      const response = JSON.parse(child.metaJson || "{}");
+      const response = child;
       let result: { word?: { id: string; french: string }; prompt?: string } =
         {};
       try {

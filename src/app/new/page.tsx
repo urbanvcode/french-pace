@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { LoadingRow } from "@/components/ui/Progress";
 import OpenLessonCreator from "@/components/lesson-creator/OpenLessonCreator";
 
 export default function NewLesson() {
-  return <Suspense fallback={<div className="empty"><h2>Ouverture du créateur de leçon…</h2></div>}><OpenLessonCreator /></Suspense>;
+  return <Suspense fallback={<LoadingRow>Ouverture du créateur de leçon…</LoadingRow>}><OpenLessonCreator /></Suspense>;
 }

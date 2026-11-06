@@ -5,10 +5,14 @@ import { generate, providers } from "@/lib/ai/client";
 import { parseJson, cefr } from "@/lib/schemas";
 import {
   generatedWritingSchema,
-  writingBounds,
   writingGenerationPrompt,
 } from "@/lib/generated-content";
 import { failure, jsonBody } from "@/lib/http";
+import { randomUUID } from "node:crypto";
+import { writingFromRecipe, writingInputFromRequest } from "@/lib/lesson-creator-adapters";
+import type { WritingResult } from "@/lib/generation/recipes/writing";
+import { lessonCreatorEngineOn, runLessonJob } from "@/lib/server/lesson-creator-engine";
+import { saveGeneratedWriting } from "@/lib/server/lesson-creator-save";
 
 async function queuedPOST(req: Request) {
   try {
@@ -35,6 +39,21 @@ async function queuedPOST(req: Request) {
     const source = b.lessonId
       ? await db.lesson.findUniqueOrThrow({ where: { id: b.lessonId } })
       : null;
+    // The recipes (6.7), when this skill's flag is on. A pasted reply keeps the path below.
+    if (lessonCreatorEngineOn("writing", b.provider, b.response)) {
+      const { result } = await runLessonJob<WritingResult>({
+        skill: "writing",
+        provider: b.provider,
+        input: writingInputFromRequest(b, source ? { title: source.title, text: source.rawText } : null, randomUUID()),
+      });
+      const saved = await saveGeneratedWriting({
+        exam: b.exam,
+        task: b.task,
+        lessonId: source?.id,
+        result: writingFromRecipe(result, { level: b.level, theme: b.theme }),
+      });
+      return Response.json({ id: saved.id });
+    }
     const prompt =
       writingGenerationPrompt({
         ...b,
@@ -51,23 +70,7 @@ async function queuedPOST(req: Request) {
           (await generate(b.provider, prompt, { feature: "lesson-creator-writing", task: "writing-assistance" })),
       ),
     );
-    const bounds = writingBounds(b.exam, b.task);
-    const saved = await db.writingPrompt.create({
-      data: {
-        lessonId: source?.id,
-        promptType: b.task,
-        title: result.titleFrench,
-        instructions: result.instructionsFrench,
-        englishInstructions: result.instructionsEnglish,
-        examType: b.exam,
-        minWords: bounds.min,
-        maxWords: bounds.max,
-        suggestedWords: bounds.suggested,
-        targetCefr: result.level,
-        tagsJson: JSON.stringify(result.tags),
-        generated: true,
-      },
-    });
+    const saved = await saveGeneratedWriting({ exam: b.exam, task: b.task, lessonId: source?.id, result });
     return Response.json({ id: saved.id });
   } catch (e) {
     return failure(e);
