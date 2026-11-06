@@ -38,6 +38,15 @@ for (const file of files) {
   }
 }
 
+// --only a,b --repeat N: the same sets read N times, to see how far one reading can be trusted.
+const onlyIds = arg("--only")?.split(",");
+const repeats = Number(arg("--repeat") ?? 1);
+if (onlyIds)
+  for (const [key, entry] of [...entries]) {
+    entries.delete(key);
+    if (onlyIds.some((id) => key.endsWith(id))) for (let at = 0; at < repeats; at++) entries.set(`${key}#${at}`, entry);
+  }
+
 const provider = providers.GENERATION_PROVIDERS["codex-cli"];
 let sent = 0;
 let stopReason = "";

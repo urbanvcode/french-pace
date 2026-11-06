@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { POST as dailyPOST } from "../src/app/api/vocabulary/daily/route";
@@ -139,10 +139,20 @@ const coreFor = (over: (word: string) => Card = () => ({})): Reply => (request) 
 };
 
 type T = { after(fn: () => Promise<void>): void };
-function startWorker(t: T, provider: GenerationProvider, recipes = wordJobRecipes({ provider })) {
-  const worker = createGenerationWorker({ recipes, leaseMs: 5_000, heartbeatMs: 80, pollMs: 20 });
-  t.after(() => worker.close());
-  return worker;
+/** One worker for the file, as in the app. The recipes here have fixed names, so a worker per test
+ * could claim the next test's job while closing. Each test only swaps the fake behind it. */
+let current: GenerationProvider | null = null;
+const swappable: GenerationProvider = {
+  id: "codex-cli",
+  capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
+  status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
+  complete: (request) => current!.complete(request),
+};
+let worker: ReturnType<typeof createGenerationWorker> | null = null;
+after(() => worker?.close());
+function startWorker(_t: T, provider: GenerationProvider) {
+  current = provider;
+  worker ??= createGenerationWorker({ recipes: wordJobRecipes({ provider: swappable }), leaseMs: 5_000, heartbeatMs: 80, pollMs: 20 });
 }
 const ended = (id: string) =>
   waitFor("job end", async () => ["completed", "failed", "stopped"].includes((await db.generationJob.findUniqueOrThrow({ where: { id } })).status));
@@ -755,8 +765,8 @@ test("the old path's prompt schema still asks for a quiz, never null", () => {
 test("a stem giving context is only a note on a word quiz: no repair, no second reading", async (t) => {
   const stem = fresh("contexte");
   const fake = fakeProvider({
-    core: () => card(stem),
-    review: (request) => ({ ...passingReview(request), findings: [{ id: "q1", code: "answer_leak", severity: "blocking", quote: `Que veut dire ${stem} ?`, reason: "L’énoncé paraphrase la réponse." }] }),
+    core: () => card(stem, "nom", { exercise: { question: "Une chose rangée dans la cuisine, comment la nomme-t-on ?", options: ["une chose rangée dans la cuisine", "deux", "trois", "quatre"], correctIndex: 0, explanation: "Parce que." } }),
+    review: (request) => ({ ...passingReview(request), findings: [{ id: "q1", code: "answer_leak", severity: "blocking", quote: "Une chose rangée dans la cuisine, comment la nomme-t-on ?", reason: "L’énoncé paraphrase la réponse." }] }),
   });
   const { status, value } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
   assert.equal(status, "completed");
