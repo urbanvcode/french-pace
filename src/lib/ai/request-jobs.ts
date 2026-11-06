@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { retryDbWrite } from "../generation/runner/db-retry";
 import { changeGenerationJob, readTelemetry, type JobTelemetry } from "../generation/runner/jobs";
 
 /**
@@ -18,6 +19,8 @@ export const REQUEST_PART = "request";
 const OWNERLESS = "ai-request";
 /** The old queue had no deadline. A day is far past any real request, and frees a slot a hung one holds. */
 export const REQUEST_BUDGET_MS = 24 * 60 * 60_000;
+/** Long enough for a stopped call to end and save its reply. */
+export const EARLIER_RUN_WAIT_MS = 5_000;
 
 export type RequestSeed = {
   path: string;
@@ -109,20 +112,40 @@ export async function activeRequestJob(reference: string) {
 
 /** Heartbeats write the telemetry only for time spent waiting for a turn, which these jobs
  * don't report, so nothing overwrites this. */
-export async function patchRequestJob(id: string, patch: Partial<RequestMeta>) {
-  await db.$transaction(
-    async (tx) => {
-      // Takes SQLite's write lock before reading and merging the JSON.
-      const locked = await tx.generationJob.updateMany({ where: { id }, data: { updatedAt: new Date() } });
-      if (!locked.count) return;
-      const row = await tx.generationJob.findUniqueOrThrow({ where: { id } });
-      await tx.generationJob.update({
-        where: { id },
-        data: { telemetryJson: JSON.stringify({ ...readTelemetry(row.telemetryJson), ...patch }) },
-      });
-    },
-    { maxWait: 15_000, timeout: 30_000 },
+export function patchRequestJob(id: string, patch: Partial<RequestMeta>, leaseToken?: string) {
+  return retryDbWrite(() =>
+    db.$transaction(
+      async (tx) => {
+        // Takes SQLite's write lock before reading and merging the JSON. With a token, this
+        // is also the fence: a run that lost the job writes nothing.
+        const locked = await tx.generationJob.updateMany({
+          where: { id, ...(leaseToken ? { leaseToken } : {}) },
+          data: { updatedAt: new Date() },
+        });
+        if (!locked.count) return false;
+        const row = await tx.generationJob.findUniqueOrThrow({ where: { id } });
+        await tx.generationJob.update({
+          where: { id },
+          data: { telemetryJson: JSON.stringify({ ...readTelemetry(row.telemetryJson), ...patch }) },
+        });
+        return true;
+      },
+      { maxWait: 15_000, timeout: 30_000 },
+    ),
   );
+}
+
+/** The last check before a paid call: this run still holds the job, and in one write, so
+ * nothing can take it between the check and the answer. A job with no worker has no token. */
+export async function mayStartRequestCall(id: string, leaseToken?: string) {
+  const { count } = await retryDbWrite(() =>
+    db.generationJob.updateMany({
+      // "paused": a parallel call of this run set it, and this one is already past its check.
+      where: { id, status: { in: ["processing", "pausing", "paused"] }, ...(leaseToken ? { leaseToken } : {}) },
+      data: { updatedAt: new Date() },
+    }),
+  );
+  return count > 0;
 }
 
 /** Ends a job that ran in its caller's stack. A Stop that got there first stays. */
@@ -130,7 +153,8 @@ export async function settleDirectJob(
   id: string,
   outcome: { status: "completed"; patch: Partial<RequestMeta> } | { status: "failed"; message: string; patch?: Partial<RequestMeta> },
 ) {
-  await db.$transaction(
+  // No worker or lease stands behind this job, so nothing else would ever end it.
+  await retryDbWrite(() => db.$transaction(
     async (tx) => {
       const row = await tx.generationJob.findUnique({ where: { id } });
       if (!row) return;
@@ -146,7 +170,7 @@ export async function settleDirectJob(
         await tx.generationPart.updateMany({ where: { jobId: id, key: REQUEST_PART }, data: { status: outcome.status } });
     },
     { maxWait: 15_000, timeout: 30_000 },
-  );
+  ));
 }
 
 /** A provider can't survive a server restart. Replies stay saved for an explicit retry. */
@@ -171,7 +195,7 @@ export async function requestCheckpoints(id: string) {
 /** No check on the job's state: the reply was paid for, so it is kept even if the job was stopped. */
 export async function saveRequestCheckpoint(jobId: string, checkpoint: Omit<RequestCheckpoint, "at">) {
   const where = { jobId_key: { jobId, key: REQUEST_PART } };
-  await db.$transaction(
+  await retryDbWrite(() => db.$transaction(
     async (tx) => {
       const locked = await tx.generationPart.updateMany({ where: { jobId, key: REQUEST_PART }, data: { updatedAt: new Date() } });
       if (!locked.count) return;
@@ -182,7 +206,7 @@ export async function saveRequestCheckpoint(jobId: string, checkpoint: Omit<Requ
       await tx.generationPart.update({ where, data: { timingsJson: JSON.stringify(timings) } });
     },
     { maxWait: 15_000, timeout: 30_000 },
-  );
+  ));
 }
 
 /** Whether retrying would only replay the block the checks already rejected. */

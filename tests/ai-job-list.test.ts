@@ -1,4 +1,4 @@
-import test, { afterEach } from "node:test";
+import base, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
@@ -34,7 +34,17 @@ import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { jobListItems, type JobSnapshot } from "../src/lib/job-list";
 import type { AIQueueJob } from "../src/lib/ai/request-queue";
 
+/** A fault here used to leave a test waiting for good. Each now fails with its name. */
+const test = (name: string, run: () => Promise<void> | void) => base(name, { timeout: 30_000 }, run);
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Fails with what was being waited for, where a stuck promise would otherwise give no reason. */
+function within<T>(what: string, work: Promise<T>, ms = 15_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Still waiting after ${ms} ms: ${what}`)), ms);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
 async function until(what: string, check: () => unknown | Promise<unknown>, ms = 15_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -172,9 +182,9 @@ test("Stop aborts the call, answers the caller, frees the slot and keeps the sta
   const next = waiting(post());
   await until("the next one to wait", async () => (await statusOf("Suivant")) === "queued");
   await changeAIQueue("stop", (await job("Arrêtable"))!.id);
-  assert.equal((await pending).status, 409);
+  assert.equal((await within("the stopped route's answer", pending)).status, 409);
   await until("the abort", () => aborted);
-  assert.equal((await next).status, 200, "the freed slot goes to the next job at once");
+  assert.equal((await within("the next job, once a slot is free", next)).status, 200, "the freed slot goes to the next job at once");
   await sleep(100);
   assert.equal(await statusOf("Arrêtable"), "stopped", "a late end doesn't change it");
 });
@@ -191,7 +201,7 @@ test("Stop reaches a job with no route, whose caller sees it fail", async () => 
   );
   await until("the call", () => began);
   await changeAIQueue("stop", (await job("Sans route"))!.id);
-  await assert.rejects(running, /arrêtée/u);
+  await within("Stop to reach a job with no route", assert.rejects(running, /arrêtée/u));
   assert.equal(await statusOf("Sans route"), "stopped", "the failure doesn't overwrite Stop");
 });
 
@@ -234,8 +244,8 @@ test("Stop all stops every kind of request job and counts for background loops",
   // Attached now: it rejects while the route's answer is awaited below.
   const directEnded = assert.rejects(direct);
   await changeAIQueue("stop");
-  assert.equal((await pending).status, 409);
-  await directEnded;
+  assert.equal((await within("Stop all to reach the route job", pending)).status, 409);
+  await within("Stop all to reach the job with no route", directEnded);
   assert.deepEqual((await listAIQueueJobs()).map((item) => item.status), ["stopped", "stopped"]);
 });
 
@@ -567,10 +577,10 @@ for (const limit of [1, 2]) {
     assert.equal(running, limit);
     assert.equal(peak, limit, "no more than the limit");
     // The next job starts a moment after one ends, so the count decides, not an empty list.
-    while (ended < routes.length) {
+    await until("every job to get a slot and end", async () => {
       gates.splice(0).forEach((open) => open());
-      await sleep(30);
-    }
+      return ended === routes.length;
+    });
     await Promise.all(routes);
     assert.equal(peak, limit);
     assert.equal((await queueSettings()).maxConcurrent, limit);

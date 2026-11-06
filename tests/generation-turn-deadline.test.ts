@@ -154,10 +154,11 @@ test("the wait uses none of the time left for soft repairs", async (t) => {
 test("a run taken over keeps the time it spent waiting", async (t) => {
   const { provider, calls } = fakeProvider();
   const recipe = recipeOf("turn-takeover", [part("a")], provider);
-  const id = await start(recipe, 1_000);
+  const id = await start(recipe, 3_000);
   const first = workerFor(t, recipe);
   await until("in line", () => inLine() === 1);
-  await sleep(1_500);
+  // Past the budget, with seconds to spare for the writes that follow on a busy machine.
+  await sleep(3_500);
   await first.close();
   const released = await job(id);
   assert.equal(released.status, "processing");
