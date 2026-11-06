@@ -401,7 +401,7 @@ export default function WordQueuePanel({
                               <PauseIcon size={15} />
                             )}
                           </TooltipButton>
-                        ) : ["failed", "stopped"].includes(job.status) ? (
+                        ) : ["failed", "stopped"].includes(job.status) && !job.archived ? (
                           <TooltipButton
                             type="button"
                             disabled={!!busy}

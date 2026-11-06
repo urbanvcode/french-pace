@@ -3984,3 +3984,58 @@ Of the 5 wrong blocks, one had a point (my explanation called « des » a partit
 - **`tests/test-database-wait.test.ts` « a write that has to wait several seconds… » threw `database is locked` from its own timer.** Cause, reproduced: the helper that holds the write lock is a plain `DatabaseSync` client with no wait. In SQLite's default journal mode its `COMMIT` needs every reader out of the file at that instant (the app's workers poll it), and with no wait it fails at once. A scratch copy with a second process holding a read for 2.5 s around the commit failed the same way, `database is locked`, after 6.5 s. **Fix:** the holder opens with `timeout: 30_000`, and the timer records a failed commit instead of throwing, which the test asserts on after the write. The same scratch copy then passes (8.2 s). A real fault still fails: with `?socket_timeout=30` removed from `src/lib/db.ts` the test fails at 5.5 s (« Socket timeout »), checked and restored.
 - **Follow branch of `generateOnEngine`.** When a job was already active, the request set the attempt to `generating` with a new lease by id alone. If the job had saved the exercise between the read of `latest` and that write, the saved attempt went back to `generating`; worse than the 15-minute lease, the job (still on the queue or finishing) then saw `generating` and ran, a second paid call that replaced the saved exercise. Forced by `a request that follows a running job after it saved leaves the saved attempt alone`: a saved attempt, a queued job, a request holding the old reading. Before: the saved exercise was replaced by a second generation. After: nothing touched, no call, the job fails at once as « n'attend plus de génération ».
 - **Fix, `src/lib/server/activity-engine.ts`.** The transaction that took the lease for a new job (`claim`, `143f4523`'s sibling commit `9ee3f261`) is now one helper, `hold(free, data)`: write the lease, read the attempt in the same transaction, undo the write and return false if its exercise is readable. `claim` and the follow branch both use it; the follow branch returns when it was already saved.
+
+## Old queue removed: Chunk Q.2 (2026-11-07, branch `claude/overhaul-q2-old-queue`, cut from `dc6f20ee`, version left for the manager)
+
+**In plain language.** Nothing runs the old queue's rows any more. They still show in the job bar and the usage report still reads them, but they can only be read or cleared. The dead CLI code is gone from `local-cli.ts`. No route was edited, and there is no schema change or migration.
+
+**Line counts.**
+
+| File | Before | After |
+|---|---|---|
+| `request-queue.ts` | 1,066 | 177 |
+| `request-jobs.ts` | 309 | 354 |
+| `request-calls.ts` (new) | | 253 |
+| `request-worker.ts` (new) | | 209 |
+| `request-scope.ts` (new) | | 79 |
+| `request-settings.ts` (new) | | 37 |
+| `old-queue-rows.ts` (new) | | 89 |
+| Queue total | 1,375 | 1,198 |
+| `local-cli.ts` | 366 | 201 |
+
+So the under-200 target comes mostly from moving code: 177 lines of the queue were deleted outright, and the rest now lives in files with one job each, as the Q.1 notes proposed. All of `request-queue.ts`'s old exports still come from it, so no importer changed.
+
+**Removed.** `runOldRows`, `finish`, `fail`, `discardRejectedBlock`, and the old-row half of `jobState`, `settlePause`, `savedCheckpoint`, `saveCheckpoint`, `saveCallDetails`, `reportAIQueueStage` and `changeAIQueue`. Nothing writes or deletes `ai_queue_checkpoint` rows now. In `local-cli.ts`: `generateWithCli` and `extractCliResponse`. The two Codex spike scripts used the second one, so they now use a small `scripts/codex-answer.ts`, which reads output with the app's own `readCodexEvents`.
+
+**Old rows, what changes for the learner. The manager or user may want to look at these.**
+- **No Retry.** The bar hides it on old rows through a new `archived` field, the one line changed in `WordQueuePanel.tsx`. Its look is otherwise untouched. Stop, pause, resume and retry on an old row do nothing. « Retirer » still hides one and keeps what it was.
+- **A row caught mid-way reads as failed.** An old row left queued, processing, pausing or paused can never go on, so the list shows it as failed with « Cette ancienne requête ne s’est pas terminée. Relancez l’opération qui l’a créée. » The row itself isn't rewritten. Before, the app would have run a queued one and failed a processing one at start-up.
+- **A word waiting on such a row now fails too,** instead of waiting for good.
+- **An old row's saved replies can't be reused any more.** Rerunning that work means starting it again, and pays again.
+
+**Kept as it was.** `withAIQueue`'s signature, `abortError`, `aiQueueRowHeld`, `aiQueueSignal`, `aiQueueStopSignal`, `aiQueueStopAllCount`, `mayStartRequestCall`, `earlierCallAnswered`, `trackCallOut`, the route's 5 s wait, retried final writes and the settings row. The bodies moved without change, apart from dropping their old-row branches.
+
+**Tests.** 21 new, in `ai-job-list` and `job-safety`. Moved from old rows onto jobs: `ai-queue-checkpoint-race`, the hash and unnamed-call tests in `ai-gateway`, and the replay in `ai-request-queue`. Dropped because the same case already runs on jobs in `ai-job-list`: the old-row retry tests in `bug-batch-5-6` and `ai-request-queue`, and the timeout test in `generation-config`, which `generation-cli-providers` covers. `local-cli` and `generation-policy` now use the real CLI providers. The browser spec checks that an old row offers no Retry.
+
+**Deliberate breaks: 61 run, 60 caught, 1 changes no result.** Each changed one thing and ran its targeted tests, with a 200 s limit and the file restored afterwards. None hung.
+- 19 unit breaks got through at first. They were gaps in tests of behaviour that moved here, not new faults: the last check before a call, the call's own 5 s wait, fenced call details and replies, the route gate and token, block marking, a pause holding code after a call, the stop signal, settings merging, nested routes, a paused word, the Stop all count, concurrent joining, the size limit, context results and parallel status. All but one now have a test, and each is caught.
+- **The one not caught** removes `if (!saved) throw new RunnerInterrupt("lease-lost")`. The runner's part write is fenced by the lease as well, so the job ends the same way. I left the line in.
+- The browser break, showing Retry on an old row, was caught.
+
+**Results.**
+- `npm run typecheck`: 0 errors. `check:design`: 0 violations. It also reports 1 count below its baseline, which I didn't lock in. `check-green`: 0 violations.
+- `npm test` twice on the code as committed: 2,232 tests, 2,231 passed, 0 failed, 1 known TODO, both runs.
+- `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0.
+- Job-list browser specs (`job-list-controls`, `generation-job-progress`): 11 passed.
+- Full browser suite: 655 passed, 2 failed, 189 skipped, with no source change after it, only unit tests.
+  - **`on-demand-layout.spec.ts:7`:** the known failure.
+  - **`spotlight.spec.ts:542`:** not from this chunk. Run alone it also fails on the base `dc6f20ee` and on the overhaul branch's tip `c26c5634`, the same way: the search dialog's box never appears after Control+K on `/settings?tab=experimental`. Someone should look at it.
+  - **Skipped:** I didn't look into the 189 or compare them with the base.
+
+**Not verified.**
+- A real provider or any paid call: all fake or blocked.
+- The two Codex spike scripts: they make real calls, so they only typecheck, and `codexAnswer` has its own test.
+- A copy of the real database with its old rows: rows here are built by the tests.
+- A real `next dev` reload with a job running. A hot-reload object from before the split is only simulated by `ai-request-queue`.
+
+**Left.** `scripts/replay-studio-drafts.ts` still reads old checkpoints directly, and they're still there. `isRequestJob` stays, to tell old rows from jobs in `changeAIQueue`. The stale `/api/generation/jobs` mock in `design-9-1c-b5b.spec.ts` is another chunk's.
