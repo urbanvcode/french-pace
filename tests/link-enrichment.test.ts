@@ -9,6 +9,7 @@ import { ProviderTruncatedError } from "../src/lib/generation/providers/errors";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
   TRANSLATION_BATCH,
+  WINDOW,
   connectorsReplySchema,
   linkConnectorsRecipe,
   linkEnrichmentRecipes,
@@ -195,7 +196,7 @@ test("a long lesson goes in batches at the same time, each by number, and every 
   const fake = fakeProvider({ translations: (_request, _call, asked) => english(asked) });
   const { status, result } = await runJob<TranslationsResult>(t, linkTranslationsRecipe, fake.provider, { title: "Bilan", level: "B1", sentences: sentencesOf(count) });
   assert.equal(status, "completed");
-  assert.deepEqual(fake.ofKind("translations").map((call) => call.asked.length).sort((a, b) => b - a), [40, 40, 5]);
+  assert.deepEqual(fake.ofKind("translations").map((call) => call.asked.length).sort((a, b) => b - a), [TRANSLATION_BATCH.sentences, TRANSLATION_BATCH.sentences, 5]);
   assert.equal(result!.rows.length, count);
   assert.deepEqual(result!.rows.map((row) => row.sentenceId), sentencesOf(count).map((s) => s.id));
   assert.equal(result!.rows[44].englishText, enOf(french(45)));
@@ -230,7 +231,7 @@ test("a batch that fails is asked again alone, and the other batches aren't touc
   assert.equal(status, "completed");
   const calls = fake.ofKind("translations");
   assert.equal(calls.length, 3);
-  assert.equal(calls[2].asked.length, 40, "the repair asks only the failed batch");
+  assert.equal(calls[2].asked.length, TRANSLATION_BATCH.sentences, "the repair asks only the failed batch");
   const failed = new Set(calls[2].asked.map((row) => row.french));
   assert.equal(calls[0].asked.some((row) => failed.has(row.french)) && calls[1].asked.some((row) => failed.has(row.french)), false);
   assert.equal(result!.rows.length, count);
@@ -394,7 +395,7 @@ test("vocabulary keeps only rows the source holds, takes the context from the so
 });
 
 test("a long text goes in windows at the same time, and a word two windows pick is listed once", async (t) => {
-  const long = Array.from({ length: 100 }, (_, i) => ({ id: `l${i + 1}`, text: i % 2 ? "Les commerçants craignaient pourtant le bruit." : "Le maire annonce un bilan public sur la fréquentation." }));
+  const long = Array.from({ length: WINDOW.sentences + 10 }, (_, i) => ({ id: `l${i + 1}`, text: i % 2 ? "Les commerçants craignaient pourtant le bruit." : "Le maire annonce un bilan public sur la fréquentation." }));
   // Each window has all three words in it, and each picks all three.
   const pick = (asked: Asked, french: string, form: string, english: string) => ({ ...goodWord, french, form, english, sentence: asked.findIndex((row) => row.french.includes(form)) + 1 });
   const fake = fakeProvider({
