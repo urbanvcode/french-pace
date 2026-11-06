@@ -10,6 +10,7 @@ import {
   BookOpen,
   CircleDot,
   Flag,
+  Languages,
   LayoutGrid,
   MessageSquareText,
   Minimize2,
@@ -66,6 +67,8 @@ export const OpenIcon = PanelTop;
 export const FlagIcon = Flag;
 export const QuestionsIcon = LayoutGrid;
 export const PartialIcon = CircleDot;
+/* Showing a translation. */
+export const TranslateIcon = Languages;
 /* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */
 export const WordIcon = BookOpen;
 export const ExpressionIcon = MessageSquareText;

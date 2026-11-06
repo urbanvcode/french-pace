@@ -2,14 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { QuizShell, type QuizMode } from "@/components/quiz-system";
-import AnswerRow, { type AnswerState } from "@/components/ui/AnswerRow";
-import Badge from "@/components/ui/Badge";
+import {
+  ChoiceFeedback,
+  ChoiceQuestion,
+  choiceKeyAnswer,
+  QuizShell,
+  type ChoiceAnswer,
+  type ChoiceQuestionData,
+  type QuizMode,
+} from "@/components/quiz-system";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
-import { CorrectIcon, HintIcon, OpenIcon, PartialIcon, RestartIcon, WrongIcon } from "@/components/ui/icons";
+import { OpenIcon, RestartIcon } from "@/components/ui/icons";
 import Toggle from "@/components/ui/Toggle";
-import { clearSample, createSampleAdapter, type SampleCalls, type SampleFault, type SampleGrade } from "./sample-adapter";
+import { clearSample, createSampleAdapter, type SampleCalls, type SampleFault, type SampleGrade, type SampleSet } from "./sample-adapter";
 import s from "./quiz.module.css";
 
 const modes: { id: QuizMode; label: string }[] = [
@@ -19,31 +25,31 @@ const modes: { id: QuizMode; label: string }[] = [
   { id: "review", label: "Relecture" },
 ];
 
-const verdicts = {
-  correct: { tone: "correct", icon: <CorrectIcon />, word: "Juste" },
-  partial: { tone: "partial", icon: <PartialIcon />, word: "En partie juste" },
-  incorrect: { tone: "incorrect", icon: <WrongIcon />, word: "Faux" },
-} as const;
-
 declare global {
   interface Window {
     __quizSample?: { calls: SampleCalls; faults: Set<SampleFault> };
   }
 }
 
-/** A plain renderer for the shell's sample. The real one comes with Chunk 10.2. */
+/** The shell's sample, with the real choice renderer. Results stay a stand-in until Chunk 10.4. */
 export default function QuizSample({
   mode,
   count,
   delay,
   initialFaults,
   retryable,
+  set,
+  only,
+  english,
 }: {
   mode: QuizMode;
   count: number;
   delay: number;
   initialFaults: SampleFault[];
   retryable: boolean;
+  set: SampleSet;
+  only: string;
+  english: boolean;
 }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -54,11 +60,21 @@ export default function QuizSample({
     window.__quizSample = { calls: calls.current, faults: faults.current };
   }, []);
   const adapter = useMemo(
-    () => createSampleAdapter(mode, { count, delay, faults: faults.current, calls: calls.current }),
-    [mode, count, delay],
+    () =>
+      createSampleAdapter(mode, {
+        count,
+        delay,
+        faults: faults.current,
+        calls: calls.current,
+        set,
+        only: only ? only.split(",") : [],
+        retryable,
+      }),
+    [mode, count, delay, set, only, retryable],
   );
+  const assist = mode !== "exam";
   const restart = () => {
-    clearSample(mode);
+    clearSample(mode, set);
     setAttempt((value) => value + 1);
   };
 
@@ -67,7 +83,7 @@ export default function QuizSample({
       <div className={s.controls}>
         <ChipRow label="Mode du quiz">
           {modes.map((item) => (
-            <Chip key={item.id} selected={item.id === mode} onClick={() => router.push(`/design/quiz?mode=${item.id}`)}>
+            <Chip key={item.id} selected={item.id === mode} onClick={() => router.push(`/design/quiz?mode=${item.id}${set === "real" ? "&set=real" : ""}`)}>
               {item.label}
             </Chip>
           ))}
@@ -92,54 +108,16 @@ export default function QuizSample({
         </div>
       </div>
 
-      <QuizShell<{ id: string; text: string; options: string[] }, number, SampleGrade, { score: number; total: number }>
-        key={`${mode}-${attempt}`}
+      <QuizShell<ChoiceQuestionData, ChoiceAnswer, SampleGrade, { score: number; total: number }>
+        key={`${mode}-${attempt}-${set}-${only}`}
         mode={mode}
         adapter={adapter}
         retryable={retryable}
         label="Exemple de quiz"
         skill="reading"
-        tools={
-          <ControlButton variant="icon" tooltip="Indice">
-            <HintIcon size={16} />
-          </ControlButton>
-        }
-        keyAnswer={(question, number) => (number <= question.options.length ? number - 1 : undefined)}
-        renderQuestion={({ question, answer, setAnswer, locked, revealed, grade }) => (
-          <div className={s.question}>
-            <h2 className={s.questionText}>{question.text}</h2>
-            <div className={s.options} role="radiogroup" aria-label="Réponses">
-              {question.options.map((option, index) => {
-                const picked = answer === index;
-                let rowState: AnswerState = picked ? "picked" : "idle";
-                if (revealed && picked) rowState = grade?.verdict === "correct" ? "right" : "wrong";
-                return (
-                  <AnswerRow
-                    key={option}
-                    number={index + 1}
-                    state={rowState}
-                    settle={rowState === "right"}
-                    aria-disabled={locked || undefined}
-                    onClick={() => setAnswer(index)}
-                  >
-                    {option}
-                  </AnswerRow>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        renderFeedback={({ grade }) => {
-          const verdict = verdicts[grade.verdict];
-          return (
-            <div className={s.feedback}>
-              <Badge tone={verdict.tone} icon={verdict.icon}>
-                {verdict.word}
-              </Badge>
-              <span>{grade.why}</span>
-            </div>
-          );
-        }}
+        keyAnswer={choiceKeyAnswer}
+        renderQuestion={(context) => <ChoiceQuestion {...context} assist={assist} englishAtStart={english} />}
+        renderFeedback={({ grade, answer }) => <ChoiceFeedback grade={grade} answer={answer} assist={assist} />}
         renderResults={({ result, startReview }) => (
           <div className={s.results}>
             <h2 className={s.questionText}>

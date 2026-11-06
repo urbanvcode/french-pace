@@ -540,6 +540,7 @@ test("Enter presses a focused button, not the quiz's main action", () => {
   assert.equal(press("Enter", element("BUTTON")), null);
   assert.equal(press("Enter", element("A", ["a[href]"])), null);
   assert.equal(press("Enter", element("DIV", ["[role=radio]"])), null);
+  assert.deepEqual(press("Enter", element("DIV", ["[role=radio]", "[role=radio][aria-checked='true']"])), { kind: "primary" });
   assert.deepEqual(press("1", element("BUTTON")), { kind: "pick", number: 1 }, "numbers still pick from a button");
 });
 
@@ -578,7 +579,8 @@ test("the shell can't grade: no grader, answer key or expected answer anywhere i
   for (const file of own) {
     const source = read(file);
     assert.doesNotMatch(source, /(assess|grade)(Interactive|Written|Exam)|interactive-practice|listening-tasks/, file);
-    assert.doesNotMatch(source, /correctIndex|expectedAnswer|acceptedAnswers/, file);
+    // The choice renderer's types name the key a grade may carry; tests/choice-renderer.test.ts holds its rules.
+    if (!file.endsWith("/choice.ts")) assert.doesNotMatch(source, /correctIndex|expectedAnswer|acceptedAnswers/, file);
   }
 });
 
@@ -600,6 +602,6 @@ test("the shell's files follow the design rules", () => {
 test("the sample keeps its keys out of what the shell receives, and grades on the single path", () => {
   const sample = read("src/app/design/quiz/sample-adapter.ts");
   assert.match(sample, /assessInteractiveAnswer/);
-  assert.match(sample, /publicQuestions = entries\.map\(\(\{ id, text, options: choices \}\)/);
+  assert.match(sample, /delete question\.correctIndex;/);
   assert.doesNotMatch(read("src/app/design/quiz/QuizSample.tsx"), /correctIndex/);
 });

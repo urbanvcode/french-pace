@@ -1,0 +1,226 @@
+/* The choice question: flat, neutral, tokens only. Colour stays with the rows and their marks. */
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.section {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.situation {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.situationLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.situationText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.stem {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.heading[data-long] {
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.instruction {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.sentenceBlock {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.speaker {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.emphasis {
+  font-style: normal;
+  font-weight: 600;
+}
+.blank {
+  display: inline-block;
+  width: 4ch;
+  height: 1em;
+  margin: 0 0.15em;
+  border-bottom: 2px solid var(--ink-muted);
+  vertical-align: baseline;
+}
+.error {
+  padding: 1px 3px;
+  border-radius: var(--r-xs);
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--state-incorrect);
+  text-underline-offset: 4px;
+}
+.english {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+/* Rows and their help share one grid, so a row grows with its text and its buttons stay centred on it. */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+.radioGroup {
+  display: contents;
+}
+.rows [role="radio"] {
+  grid-column: 1;
+}
+.rows .withOne {
+  padding-right: 50px;
+}
+.rows .withTwo {
+  padding-right: 87px;
+}
+.stemRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stemRow .stem {
+  flex: 1;
+}
+/*
+ * Quiet until wanted: the same round icon buttons, in a muted ink that strengthens on hover or focus.
+ * The repeated class outranks the shared bare group, which paints its icons in full ink.
+ */
+.tools.tools.tools :global(button) {
+  color: var(--ink-muted);
+}
+.tools.tools.tools :global(button):hover:not(:disabled),
+.tools.tools.tools :global(button):focus-visible,
+.tools.tools.tools :global(button)[aria-pressed="true"] {
+  color: var(--ink);
+}
+/* The same in dark mode, where the bare group's full ink is marked important. */
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button) {
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button):focus-visible,
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button)[aria-pressed="true"] {
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button):focus-visible,
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button)[aria-pressed="true"] {
+  background: var(--soft) !important;
+}
+.rowTools {
+  grid-column: 1;
+  align-self: center;
+  justify-self: end;
+  margin-right: var(--space-2);
+}
+@media (max-width: 560px) {
+  /* Two stacked buttons take one narrow column, so long French keeps its width. */
+  .rowTools {
+    flex-direction: column;
+    margin-block: var(--space-1);
+  }
+  .rows .withTwo {
+    padding-right: 50px;
+  }
+}
+.optionLine {
+  display: block;
+}
+.optionEnglish {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+.schedule {
+  display: grid;
+  gap: 2px;
+}
+.scheduleRow {
+  display: grid;
+  grid-template-columns: 7ch minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.scheduleDay {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  text-transform: capitalize;
+}
+
+.soundError {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.hint {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* The correction */
+.feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.feedbackHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+.feedbackLine {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}

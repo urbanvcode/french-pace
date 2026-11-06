@@ -6,16 +6,26 @@ const modes: QuizMode[] = ["practice-immediate", "practice-batch", "exam", "revi
 const knownFaults: SampleFault[] = ["save", "conflict", "grade", "finish", "load"];
 
 /**
- * The 10.1 quiz shell on a plain sample renderer. `?mode=` picks the mode; for tests and review,
- * `&n=` sets the question count, `&delay=` slows the fake server (ms), `&fail=save,grade` starts
- * with those faults on, and `&retry=1` offers another try.
+ * The quiz shell with the choice renderer. `?mode=` picks the mode; for tests and review, `&n=` sets
+ * the question count, `&delay=` slows the fake server (ms), `&fail=save,grade` starts with those
+ * faults on, and `&retry=1` offers another try. `&set=real` uses real stored questions, `&only=a,b`
+ * picks shapes by name from `choice-samples.json`, and `&english=1` opens with translations on.
  */
 export default async function QuizPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; n?: string; delay?: string; fail?: string; retry?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    n?: string;
+    delay?: string;
+    fail?: string;
+    retry?: string;
+    set?: string;
+    only?: string;
+    english?: string;
+  }>;
 }) {
-  const { mode, n, delay, fail, retry } = await searchParams;
+  const { mode, n, delay, fail, retry, set, only, english } = await searchParams;
   return (
     <QuizSample
       mode={modes.includes(mode as QuizMode) ? (mode as QuizMode) : "practice-immediate"}
@@ -23,6 +33,9 @@ export default async function QuizPage({
       delay={Math.max(Number(delay) || 0, 0)}
       initialFaults={knownFaults.filter((fault) => fail?.split(",").includes(fault))}
       retryable={retry === "1"}
+      set={set === "real" ? "real" : "plain"}
+      only={only ?? ""}
+      english={english === "1"}
     />
   );
 }

@@ -1,0 +1,360 @@
+[
+  {
+    "key": "long-stem",
+    "question": "Un nouvel arrivant compare deux façons de rejoindre le parc : prendre sa voiture sur un trajet de dix minutes ou marcher vingt-cinq minutes. Il souhaite limiter la pollution liée à ses déplacements. Quelle conclusion est la plus prudente ?",
+    "questionEnglish": "A newcomer compares two ways to reach the park: a ten-minute drive or a twenty-five-minute walk. They want to limit pollution from their trips. Which conclusion is most prudent?",
+    "options": [
+      "Le trajet à pied réduit forcément toutes les émissions du quartier.",
+      "Le trajet en voiture est préférable puisque sa durée est plus courte.",
+      "Le trajet à pied évite les émissions directes d’une voiture pour ce déplacement.",
+      "Les deux trajets produisent les mêmes émissions parce qu’ils mènent au même parc."
+    ],
+    "correctIndex": 2,
+    "explanation": "Marcher évite les émissions directes d’une voiture pour ce déplacement précis. La première généralise à toutes les émissions du quartier, la deuxième confond rapidité et impact environnemental, et la quatrième affirme sans raison que les deux modes ont le même impact."
+  },
+  {
+    "key": "long-option",
+    "question": "Quelles solutions Inès propose-t-elle successivement pour négocier la hausse ?",
+    "options": [
+      "Passer à vingt euros en janvier puis en reparler au printemps; elle pourrait aussi accepter vingt-cinq euros si le volet est réparé avant décembre, et rediscuter si la réparation tarde.",
+      "Accepter les trente-cinq euros dès janvier, à condition que le réparateur vienne au printemps.",
+      "Reporter toute hausse jusqu’à l’hiver prochain, puis demander au voisin de payer la réparation.",
+      "Garder le montant annoncé et demander seulement que Sophie confirme les charges par écrit."
+    ],
+    "correctIndex": 0,
+    "explanation": "C’est une question de repérage des solutions proposées. Inès suggère d’abord vingt euros en janvier puis une nouvelle discussion au printemps. Elle propose ensuite vingt-cinq euros si le volet est réparé avant décembre et demande à reparler du montant si le réparateur ne peut pas venir à temps.",
+    "explanationEnglish": "This question asks you to identify the solutions proposed. Inès first suggests twenty euros in January and discussing it again in spring. She then proposes twenty-five euros if the shutter is repaired before December and asks to revisit the amount if the repair person cannot come in time."
+  },
+  {
+    "key": "short-options",
+    "question": "Quel est le pluriel du mot 'colis' ?",
+    "options": [
+      "des colises",
+      "des colis",
+      "des colix",
+      "des colies"
+    ],
+    "correctIndex": 1,
+    "explanation": "Le mot 'colis' se termine par un 's' et est invariable ; il s'écrit donc de la même manière au singulier et au pluriel."
+  },
+  {
+    "key": "situation-sentence",
+    "question": "Le collègue voudrait pouvoir signer le bail le lendemain, mais le propriétaire n’a pas encore confirmé la réservation.",
+    "questionEnglish": "The colleague would like to be able to sign the lease the next day, but the landlord has not yet confirmed the booking.",
+    "instruction": "Choisissez la forme qui complète la phrase.",
+    "sourceText": "Si le propriétaire confirmait la réservation, le collègue ___ le bail dès le lendemain.",
+    "section": "Choisir la forme",
+    "options": [
+      "signerait",
+      "signe",
+      "signera",
+      "signait"
+    ],
+    "correctIndex": 0,
+    "explanation": "1. « Signerait » exprime ce que le collègue ferait si la réservation était confirmée.\n2. « Signe » ferait de la confirmation une condition présentée comme réelle.\n3. « Signera » annoncerait une conséquence future d’une condition réelle, alors que la phrase imagine cette condition.\n4. « Signait » ne marque pas la conséquence envisagée dans cette situation hypothétique ponctuelle.",
+    "explanationEnglish": "1. “Signerait” expresses what the colleague would do if the booking were confirmed.\n2. “Signe” would make the confirmation a condition presented as real.\n3. “Signera” would announce a future result of a real condition, whereas the sentence imagines that condition.\n4. “Signait” does not express the considered result in this one-time hypothetical situation."
+  },
+  {
+    "key": "situation-task-sentence",
+    "question": "Les meubles ont été déplacés une fois, à huit heures précises. Choisissez la forme qui présente ce déplacement comme l’action achevée du récit.",
+    "questionEnglish": "The furniture was moved once, at exactly eight o’clock. Choose the form that presents this move as the completed action in the account.",
+    "instruction": "Complétez la phrase.",
+    "sourceText": "À huit heures, nous ___ les meubles dans le camion.",
+    "section": "Choisir la forme",
+    "options": [
+      "transportions",
+      "avions transporté",
+      "avons transporté",
+      "transporterons"
+    ],
+    "correctIndex": 2,
+    "explanation": "1. L’imparfait décrirait un déplacement en cours, alors que le déplacement est présenté comme achevé.\n2. Le plus-que-parfait placerait le déplacement avant huit heures, ce que la phrase ne dit pas.\n3. Correct : le passé composé présente le déplacement achevé à huit heures.\n4. Le futur placerait le déplacement après le moment indiqué, au lieu de le présenter comme achevé à ce moment.",
+    "explanationEnglish": "1. The imperfect would describe a move in progress, whereas the move is presented as completed.\n2. The pluperfect would place the move before eight o’clock, which the sentence does not say.\n3. Correct: the passé composé presents the move as completed at eight o’clock.\n4. The future would place the move after the stated time instead of presenting it as completed at that point."
+  },
+  {
+    "key": "ask-sentence",
+    "question": "Quelle forme complète la phrase ?",
+    "questionEnglish": "Which form completes the sentence?",
+    "instruction": "Complétez la phrase.",
+    "sourceText": "Pour éviter la déshydratation, il faut que chacun ___ régulièrement pendant la randonnée.",
+    "section": "Choisir la forme",
+    "options": [
+      "boive",
+      "buvait",
+      "boira",
+      "boit"
+    ],
+    "correctIndex": 0,
+    "explanation": "1. « Boive » est au subjonctif présent, la forme attendue après « il faut que ».\n2. « Buvait » est à l’imparfait de l’indicatif ; il ne convient pas après ce déclencheur.\n3. « Boira » est au futur de l’indicatif ; il ne convient pas après ce déclencheur.\n4. « Boit » est au présent de l’indicatif ; après « il faut que », la nécessité appelle ici le subjonctif.",
+    "explanationEnglish": "1. “Boive” is present subjunctive, the form expected after “il faut que.”\n2. “Buvait” is imperfect indicative; it does not fit after this trigger.\n3. “Boira” is future indicative; it does not fit after this trigger.\n4. “Boit” is present indicative; after “il faut que,” necessity calls for the subjunctive here."
+  },
+  {
+    "key": "ask-dialogue",
+    "question": "Que répond Mina à l’agence ?",
+    "questionEnglish": "What does Mina reply to the agency?",
+    "instruction": "Choisissez la réponse qui convient.",
+    "sourceText": "L’agence : Avez-vous déjà eu un rendez-vous avec l’infirmière ?",
+    "section": "Le message",
+    "options": [
+      "Oui, j’ai eus un rendez-vous mardi dernier.",
+      "Oui, j’ai eu un rendez-vous mardi dernier.",
+      "Oui, je suis eue un rendez-vous mardi dernier.",
+      "Oui, j’avais un rendez-vous mardi dernier."
+    ],
+    "correctIndex": 1,
+    "explanation": "1. Le participe passé eu reste invariable dans cette construction avec avoir sans complément direct placé avant.\n2. Avoir se conjugue avec avoir au passé composé ; cette réponse confirme le rendez-vous achevé.\n3. Avoir ne se conjugue pas avec être ici.\n4. J’avais décrit un état ou une situation passée, mais ne confirme pas aussi clairement le rendez-vous tenu.",
+    "explanationEnglish": "1. The past participle eu remains unchanged in this construction with avoir and no preceding direct object.\n2. Avoir takes avoir in the passé composé; this reply confirms the completed appointment.\n3. Avoir does not take être here.\n4. J’avais describes a past state or situation, but does not confirm as clearly that the appointment took place."
+  },
+  {
+    "key": "situation-only",
+    "question": "Le médecin demande à Nora de ne pas travailler pendant quelques jours pour récupérer. Comment appelle-t-on cette période ?",
+    "options": [
+      "Un arrêt de travail",
+      "Une consultation",
+      "Une prescription de repos",
+      "Une pause déjeuner"
+    ],
+    "correctIndex": 0,
+    "explanation": "Un arrêt de travail est une période d’absence professionnelle pour raison médicale, prescrite par un professionnel de santé."
+  },
+  {
+    "key": "two-sentence-situation",
+    "question": "Un nouvel arrivant compare deux façons de rejoindre le parc : prendre sa voiture sur un trajet de dix minutes ou marcher vingt-cinq minutes. Il souhaite limiter la pollution liée à ses déplacements. Quelle conclusion est la plus prudente ?",
+    "questionEnglish": "A newcomer compares two ways to reach the park: a ten-minute drive or a twenty-five-minute walk. They want to limit pollution from their trips. Which conclusion is most prudent?",
+    "options": [
+      "Le trajet à pied réduit forcément toutes les émissions du quartier.",
+      "Le trajet en voiture est préférable puisque sa durée est plus courte.",
+      "Le trajet à pied évite les émissions directes d’une voiture pour ce déplacement.",
+      "Les deux trajets produisent les mêmes émissions parce qu’ils mènent au même parc."
+    ],
+    "correctIndex": 2,
+    "explanation": "Marcher évite les émissions directes d’une voiture pour ce déplacement précis. La première généralise à toutes les émissions du quartier, la deuxième confond rapidité et impact environnemental, et la quatrième affirme sans raison que les deux modes ont le même impact."
+  },
+  {
+    "key": "framing-laquelle",
+    "question": "Trois phrases sont correctes. Laquelle contient une erreur d’auxiliaire ou d’accord ?",
+    "questionEnglish": "Three sentences are correct. Which one contains an auxiliary or agreement error?",
+    "instruction": "Choisissez la phrase fautive.",
+    "section": "Repérer et corriger",
+    "options": [
+      "Les frais de dossier ont dépassé le montant annoncé.",
+      "La propriétaire a confirmé le montant du dépôt par courriel.",
+      "Nous sommes comparé les tarifs avant de réserver le camion.",
+      "Pendant les visites, le budget mensuel restait notre limite."
+    ],
+    "correctIndex": 2,
+    "explanation": "1. « Ont dépassé » est correctement formé au passé composé avec avoir.\n2. « A confirmé » est correctement formé au passé composé avec l’auxiliaire avoir.\n3. « Comparer » se conjugue ici avec avoir : la forme attendue est « avons comparé ».\n4. « Restait » à l’imparfait décrit correctement une situation en cours pendant les visites.",
+    "explanationEnglish": "1. “Ont dépassé” is correctly formed in the passé composé with avoir.\n2. “A confirmé” is correctly formed in the passé composé with the auxiliary avoir.\n3. “Comparer” takes avoir here: the required form is “avons comparé.”\n4. “Restait” in the imperfect correctly describes a situation ongoing during the visits."
+  },
+  {
+    "key": "colon-laquelle",
+    "question": "Une seule phrase décrit une chronologie incompatible avec le récit : la facture arrive après que nous avons terminé d’attendre son montant. Laquelle ?",
+    "questionEnglish": "Only one sentence describes a timeline that conflicts with the story: the bill arrives after we have finished waiting for its amount. Which one?",
+    "instruction": "Choisissez la phrase fautive.",
+    "section": "Repérer et corriger",
+    "options": [
+      "Nous attendions le montant de la facture depuis une semaine quand elle est enfin arrivée.",
+      "Le loyer augmentait depuis deux mois quand la propriétaire nous a prévenus.",
+      "Nous avons payé le dépôt avec l’argent que nous avions économisé.",
+      "Je comparais les frais de transport quand le prix du camion a changé."
+    ],
+    "correctIndex": 1,
+    "explanation": "1. L’attente est en cours jusqu’à l’arrivée de la facture, ce que marque l’imparfait.\n2. Cette phrase inverse l’ordre imposé : l’avertissement arrive après le début de la hausse, alors que le contexte dit qu’elle doit arriver après l’avertissement.\n3. Les économies sont antérieures au paiement, comme l’indique le plus-que-parfait.\n4. La comparaison est en cours au moment où le prix change, relation correctement exprimée.",
+    "explanationEnglish": "1. The wait is ongoing until the bill arrives, as shown by the imperfect.\n2. This sentence reverses the required order: the warning comes after the increase began, whereas the context says the increase must come after the warning.\n3. The savings precede the payment, as indicated by the pluperfect.\n4. The comparison is underway when the price changes, a relation expressed correctly."
+  },
+  {
+    "key": "plain",
+    "question": "Qui est un consultant ?",
+    "options": [
+      "Une personne qui conseille grâce à son expertise",
+      "Une personne qui achète des produits pour une entreprise",
+      "Une personne qui dirige toujours une administration",
+      "Une personne qui répare uniquement des ordinateurs"
+    ],
+    "correctIndex": 0,
+    "explanation": "Un consultant apporte des conseils ou des recommandations dans un domaine où il possède une expertise."
+  },
+  {
+    "key": "old-straight-quotes",
+    "question": "Complétez la phrase : 'Puis-je ______ ton stylo pour signer ce document ?'",
+    "options": [
+      "prêter",
+      "emprunter",
+      "perdre",
+      "vendre"
+    ],
+    "correctIndex": 1,
+    "explanation": "On utilise 'emprunter' car le sujet demande à recevoir l'objet temporairement. 'Prêter' signifierait que c'est le sujet qui donne le stylo."
+  },
+  {
+    "key": "old-dashes",
+    "question": "Choisissez la forme correcte : '--- aiment le chocolat sont gourmands.'",
+    "options": [
+      "Ce",
+      "Celle",
+      "Ceux",
+      "Celui"
+    ],
+    "correctIndex": 2,
+    "explanation": "La phrase nécessite un pronom pluriel masculin pour s'accorder avec 'sont gourmands'."
+  },
+  {
+    "key": "old-quote-question",
+    "question": "Quel synonyme convient le mieux pour remplacer 'constatons' dans : 'Nous constatons une erreur dans le rapport' ?",
+    "options": [
+      "Observons",
+      "Contestons",
+      "Ignorons",
+      "Imaginons"
+    ],
+    "correctIndex": 0,
+    "explanation": "Le verbe 'constater' signifie remarquer ou observer un fait. 'Contester' signifie au contraire remettre en cause."
+  },
+  {
+    "key": "guillemet-gap",
+    "question": "Complétez la phrase avec le mot qui convient : « Pour assister au concert samedi, pensez à ______ votre place. »",
+    "questionEnglish": "Complete the sentence with the appropriate word: “To attend the concert on Saturday, remember to ______ your place.”",
+    "options": [
+      "un billet",
+      "découvrir",
+      "réserver",
+      "un quartier"
+    ],
+    "correctIndex": 2,
+    "explanation": "« Réserver une place » signifie la retenir à l’avance. Le verbe convient donc à la structure et au sens de la phrase."
+  },
+  {
+    "key": "guillemet-inline",
+    "question": "Quelle phrase défend clairement l’installation de fontaines à eau ? Elle doit inclure « réduire » et « durable ».",
+    "questionEnglish": "Which sentence clearly defends installing water fountains? It must include “réduire” and “durable.”",
+    "options": [
+      "Installer des fontaines est durable parce que nous pouvons réduire l’achat de bouteilles jetables.",
+      "Nous réduisons les fontaines pour acheter davantage de bouteilles.",
+      "Une mesure durable économise les déchets en augmentant les achats.",
+      "Réduire signifie installer moins de fontaines et dépenser davantage."
+    ],
+    "correctIndex": 0,
+    "explanation": "Une défense claire relie l’installation des fontaines à la réduction des bouteilles et présente cette mesure comme durable."
+  },
+  {
+    "key": "guillemet-option",
+    "question": "Quelle expression du Texte B permet de comprendre l'opposition des commerçants ?",
+    "questionEnglish": "Which expression from Text B helps understand the shopkeepers' opposition?",
+    "options": [
+      "« un projet ambitieux »",
+      "« une concertation urgente »",
+      "« la fréquentation des clients »",
+      "« sacrifier notre accès client »"
+    ],
+    "correctIndex": 3,
+    "explanation": "L'expression 'sacrifier notre accès client' résume le conflit entre les objectifs écologiques et la survie économique des boutiques."
+  },
+  {
+    "key": "reported-speech",
+    "question": "Mina raconte : « J’avais prévu de repeindre la cuisine. » Quelle interprétation est justifiée par la forme et le sens de la phrase ?",
+    "questionEnglish": "Mina says: “J’avais prévu de repeindre la cuisine.” Which interpretation is supported by the form and meaning of the sentence?",
+    "options": [
+      "Elle avait déjà repeint la cuisine.",
+      "Elle avait conçu ce projet, sans que sa réalisation soit précisée.",
+      "Elle avait promis à quelqu’un de repeindre la cuisine.",
+      "Elle était en train de repeindre la cuisine."
+    ],
+    "correctIndex": 1,
+    "explanation": "1. Cette option affirme que la cuisine a été repeinte, ce que le projet ne permet pas de conclure.\n2. Cette option exprime le projet antérieur que « j’avais prévu » indique, sans préciser sa réalisation.\n3. Cette option ajoute une promesse, qui n’est pas exprimée par la phrase.\n4. Cette option décrit une action en cours, que la phrase ne présente pas.",
+    "explanationEnglish": "1. This option says the kitchen was repainted, which cannot be concluded from the plan.\n2. This option expresses the prior plan conveyed by “j’avais prévu,” without specifying whether it was carried out.\n3. This option adds a promise that the sentence does not express.\n4. This option describes an action in progress, which the sentence does not present."
+  },
+  {
+    "key": "notice-and-situation",
+    "question": "Une affiche annonce : « Billets disponibles en ligne ; réservation conseillée pour les ateliers. » Votre voisine souhaite assister à un concert, pas à un atelier. Quelle conclusion est justifiée ?",
+    "questionEnglish": "A poster says, “Tickets available online; booking recommended for workshops.” Your neighbor wants to attend a concert, not a workshop. Which conclusion is supported?",
+    "options": [
+      "Elle doit réserver une place d’atelier pour acheter un billet de concert.",
+      "Elle peut découvrir le concert uniquement si elle réserve un atelier en ligne.",
+      "Elle peut acheter un billet en ligne; la réservation conseillée concerne les ateliers.",
+      "Elle doit découvrir les ateliers avant de réserver un billet de concert."
+    ],
+    "correctIndex": 2,
+    "explanation": "L’affiche indique que les billets sont disponibles en ligne et réserve la recommandation de réservation aux ateliers. La première et la deuxième confondent concert et atelier; la quatrième ajoute une condition absente de l’affiche."
+  },
+  {
+    "key": "error-span",
+    "question": "Le relevé montre une hausse achevée du coût du déménagement, puis le budget a été recalculé. Corrigez uniquement le temps du verbe.",
+    "questionEnglish": "The statement shows a completed increase in moving costs, and then the budget was recalculated. Correct only the verb tense.",
+    "instruction": "Remplacez la forme fautive.",
+    "sourceText": "Les frais de stationnement augmentaient de vingt euros, puis nous avons revu le budget.",
+    "errorSpan": "augmentaient",
+    "section": "Repérer et corriger",
+    "options": [
+      "augmentaient",
+      "avaient augmenté",
+      "augmenteront",
+      "ont augmenté"
+    ],
+    "correctIndex": 3,
+    "explanation": "1. L’imparfait présente la hausse comme en cours, contrairement à l’événement achevé demandé.\n2. Le plus-que-parfait exige un autre repère passé auquel la hausse serait antérieure.\n3. Le futur situe la hausse après le recalcul passé.\n4. Le passé composé présente la hausse comme achevée avant le recalcul.",
+    "explanationEnglish": "1. The imperfect presents the increase as ongoing, contrary to the requested completed event.\n2. The pluperfect requires another past reference point that the increase precedes.\n3. The future places the increase after the past recalculation.\n4. The passé composé presents the increase as completed before the recalculation."
+  },
+  {
+    "key": "listen-choose",
+    "question": "À l’agence, une participante raconte l’arrivée qui a marqué le début de son rendez-vous. Quelle phrase entendez-vous ?",
+    "questionEnglish": "At the agency, a participant describes arriving, which marked the beginning of her appointment. Which sentence do you hear?",
+    "instruction": "Écoutez et choisissez la phrase entendue.",
+    "section": "Écouter et distinguer",
+    "options": [
+      "J’ai arrivée à l’agence pour mon rendez-vous.",
+      "Je suis arrivé à l’agence pour mon rendez-vous.",
+      "J’étais arrivée à l’agence pour mon rendez-vous.",
+      "Je suis arrivée à l’agence pour mon rendez-vous."
+    ],
+    "audioText": "Je suis arrivée à l’agence pour mon rendez-vous.",
+    "correctIndex": 3,
+    "explanation": "1. Incorrect : « arriver » ne prend pas avoir dans cette construction du passé composé ; le participe « arrivée » ne convient donc pas après cet auxiliaire.\n2. Incorrect : avec une locutrice, le participe passé doit s’accorder au féminin : « arrivée ».\n3. Incorrect : le plus-que-parfait présente l’arrivée comme antérieure à un autre repère passé, alors que la situation rapporte l’arrivée achevée qui marque le début du rendez-vous.\n4. Correct : « arriver » forme le passé composé avec être, et « arrivée » s’accorde avec la locutrice.",
+    "explanationEnglish": "1. Incorrect: « arriver » does not take avoir in this passé composé construction; the participle « arrivée » therefore does not fit after this auxiliary.\n2. Incorrect: with a female speaker, the past participle must agree in the feminine: « arrivée ».\n3. Incorrect: the pluperfect presents the arrival as preceding another past reference point, whereas the situation reports the completed arrival that marks the beginning of the appointment.\n4. Correct: « arriver » forms the passé composé with être, and « arrivée » agrees with the speaker."
+  },
+  {
+    "key": "english-question",
+    "question": "D'après les textes, pourquoi est-il difficile d'estimer précisément le coût total pour un nouvel arrivant ?",
+    "questionEnglish": "According to the texts, why is it difficult to estimate the total cost for a newcomer?",
+    "options": [
+      "Parce que le prix des bornes change chaque semaine.",
+      "À cause de l'imprévisibilité des frais de génie civil liés à la configuration des lieux.",
+      "Parce que les syndics refusent de communiquer les devis.",
+      "Parce que le 'droit à la prise' est une taxe qui varie selon les villes."
+    ],
+    "correctIndex": 1,
+    "explanation": "Le texte B indique que les frais de génie civil sont 'imprévisibles' et dépendent de la 'complexité du sol' et de la distance par rapport au compteur."
+  },
+  {
+    "key": "english-options",
+    "question": "Choisissez la forme correcte : Je ne peux pas sortir ___ il pleut très fort.",
+    "questionEnglish": "Choose the correct form: I cannot go out ___ it is raining very hard.",
+    "options": [
+      "à cause de",
+      "parce qu'",
+      "grâce à",
+      "donc"
+    ],
+    "optionsEnglish": [
+      "because of",
+      "because",
+      "thanks to",
+      "therefore"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Parce qu'' est suivi d'une proposition avec un verbe conjugué (il pleut).",
+    "explanationEnglish": "'Parce qu'' is followed by a clause with a conjugated verb (il pleut)."
+  },
+  {
+    "key": "semicolon-option",
+    "question": "Quel classement associe correctement les trois mots à leur nature ?",
+    "questionEnglish": "Which classification correctly matches the three words with their part of speech?",
+    "options": [
+      "« un billet » : verbe ; « réserver » : nom ; « découvrir » : adjectif",
+      "« un billet » : adjectif ; « réserver » : verbe ; « découvrir » : nom",
+      "« un billet » : nom ; « réserver » : verbe ; « découvrir » : verbe",
+      "« un billet » : nom ; « réserver » : adjectif ; « découvrir » : verbe"
+    ],
+    "correctIndex": 2,
+    "explanation": "« Un billet » est un nom. « Réserver » et « découvrir » sont des verbes à l’infinitif."
+  }
+]

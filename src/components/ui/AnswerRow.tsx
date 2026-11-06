@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { CorrectIcon, WrongIcon } from "./icons";
 import s from "./AnswerRow.module.css";
 
@@ -15,33 +15,47 @@ export default function AnswerRow({
   number,
   state = "idle",
   settle = false,
+  checked,
+  moving = true,
   note,
   className = "",
   children,
+  ref,
   ...props
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & {
   number: number;
   state?: AnswerState;
   settle?: boolean;
+  /** Whether this is the learner's answer. Leave it out to read it from `state` and `settle`. */
+  checked?: boolean;
+  /** Play the wrong and right movements. Off when rereading an answer that was marked earlier. */
+  moving?: boolean;
   /** Shown at the end of the row once checked, for example "Votre réponse". */
   note?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 }) {
-  const motion =
-    state === "wrong" ? "motion-sway" : state === "right" && settle ? "motion-settle" : "";
+  const motion = !moving
+    ? ""
+    : state === "wrong"
+      ? "motion-sway"
+      : state === "right" && settle
+        ? "motion-settle"
+        : "";
   return (
     <button
       {...props}
+      ref={ref}
       type="button"
       role="radio"
-      aria-checked={state === "picked" || state === "wrong" || settle}
+      aria-checked={checked ?? (state === "picked" || state === "wrong" || settle)}
       data-state={state}
       className={`${s.row} ${motion} ${className}`}
     >
       <span className={s.key}>
         {state === "right" ? (
-          <CorrectIcon size={14} className="motion-mark" />
+          <CorrectIcon size={14} className={moving ? "motion-mark" : undefined} />
         ) : state === "wrong" ? (
-          <WrongIcon size={14} className="motion-mark" />
+          <WrongIcon size={14} className={moving ? "motion-mark" : undefined} />
         ) : (
           number
         )}

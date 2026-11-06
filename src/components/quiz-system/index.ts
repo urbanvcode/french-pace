@@ -13,3 +13,6 @@ export type {
   QuizSnapshot,
   QuizVerdict,
 } from "./quiz-session";
+export { default as ChoiceQuestion, ChoiceFeedback } from "./ChoiceQuestion";
+export { choiceKeyAnswer, choiceRowState, speakable, toChoiceQuestion } from "./choice";
+export type { ChoiceAnswer, ChoiceGrade, ChoiceQuestionData } from "./choice";

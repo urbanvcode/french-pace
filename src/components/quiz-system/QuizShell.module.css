@@ -3,6 +3,9 @@
   display: grid;
   gap: var(--space-5);
   min-width: 0;
+  /* A question's slide can't widen a phone's page. Shadows and focus rings keep their room. */
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-3);
 }
 
 /* The one count and progress display */

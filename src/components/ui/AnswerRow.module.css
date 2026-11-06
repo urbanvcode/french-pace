@@ -44,12 +44,27 @@
 }
 .text {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .note {
   display: inline-flex;
   flex-shrink: 0;
   font-size: var(--type-xs);
   font-weight: 500;
+}
+/* On a phone the note gets its own line, so long French keeps the row's width. */
+@media (max-width: 560px) {
+  .row {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .text {
+    flex-basis: calc(100% - 40px);
+  }
+  .note {
+    margin-left: 40px;
+  }
 }
 .row[data-state="picked"] {
   border-color: var(--action);
