@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { transcribeAudio, cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
+import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
+import { transcribeAudio } from "@/lib/ingestion/transcriber";
 import { failure, jsonBody } from "@/lib/http";
 export async function POST(req: Request) {
   try {
