@@ -26,6 +26,7 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Retry, save, validate and « Aujourd'hui » buttons in the news reader, the news home, Analyse de texte and Daily French now have a leading icon like the other buttons.
 - Daily French and the news reader use the app's shared icons for add, delete, play, close, check and the like; the sparkle that stood for « Parler de ses projets » is now a rocket, because the sparkle means AI.
 - The two listening buttons in the news reader no longer carry the old hand-made tooltip class under the shared tooltip.
+- Fixed saving a word in a lesson within the first moments after the page opens: the card was saved but its full details were never requested, because the save used the AI connection as it was before the page had read it. It now waits for the connection first.
 
 ## 1.7.13+4 — 2026-11-06 · Development
 

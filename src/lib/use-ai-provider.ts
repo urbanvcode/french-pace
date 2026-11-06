@@ -70,6 +70,17 @@ function refresh(initialize = false) {
   return pending;
 }
 
+/**
+ * The connection as it is once any read or change in flight has finished. A handler that
+ * runs before the first read ends (a Save right after the page opens) must use this, not the
+ * `ready` it captured when it was created, or it skips the AI step for good.
+ */
+export async function readyAIProvider() {
+  if (!state.ready) await refresh(true);
+  await changes;
+  return state;
+}
+
 export function useAIProvider() {
   // Always start from the constant server state so hydration matches the server
   // render even when another component already published a ready provider.
