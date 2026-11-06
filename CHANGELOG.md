@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+41 — 2026-11-06 · Development
+
+- Tutor samples: three directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit.
+
 ## 1.7.13+40 — 2026-11-06 · Development
 
 - Create a lesson: reading, writing and speaking exercises can now be made on the new generator, one switch for each. Every switch is off, so nothing changes yet.
