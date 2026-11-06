@@ -14,6 +14,7 @@ import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import { alignItems } from "../engine/items";
 import type { GenerationRecipe, PartRepair, RecipePart } from "../engine/recipe";
+import { examinerOutOfRole } from "./document-checks";
 
 /**
  * The speaking recipe (6.5): situation → turns → notes. It stays a workshop: the learner
@@ -86,6 +87,8 @@ export type SpeakingPlanSpec = {
   words: string[];
 };
 
+/** TCF task 1: the partner is an examiner who only asks, whatever the topic. */
+const isDirectedInterview = (spec: { exam: string; id: string }) => spec.exam === "tcf" && spec.id === "task1";
 const asksTenQuestions = (spec: { exam: string; id: string }) => spec.exam === "tef" && spec.id === "sectionA";
 
 export function speakingPlanOf(input: SpeakingInput): SpeakingPlanSpec {
@@ -172,7 +175,7 @@ function contextLines(input: SpeakingInput, spec: SpeakingPlanSpec) {
 
 const partnerRules = (spec: SpeakingPlanSpec) => {
   if (spec.mode === "monologue") return "Les moments forment un plan ordonné que l’élève dira seul : ouverture, idées reliées, exemple, nuance, conclusion. Il n’y a pas de partenaire.";
-  if (spec.exam === "tcf" && spec.id === "task1") return "Le partenaire est l’examinateur : il pose les questions et l’élève y répond.";
+  if (spec.exam === "tcf" && spec.id === "task1") return "Le partenaire est l’examinateur, et il le reste du début à la fin : il pose des questions personnelles et l’élève y répond. Il ne travaille pas dans le lieu dont on parle et ne joue aucun personnage de la scène (pas d’employé, de vendeur ni de responsable) : il ne dit ni « bienvenue », ni « nos horaires », et ne donne ni horaire, ni prix, ni règle. Le sujet sert seulement de thème à ses questions. L’élève ne cherche aucun renseignement auprès de lui : il parle de lui, de ses habitudes, de ses expériences et de ses projets, et le dernier moment reste une réponse.";
   if (spec.exam === "tef" && spec.id === "sectionB") return "Le partenaire est un ami : il soulève des objections concrètes et l’élève y répond pour le convaincre.";
   if (spec.exam === "general") return "Le partenaire répond à l’élève dans ce lieu précis ; l’élève formule son besoin, demande une précision et conclut poliment.";
   return "L’élève pose les questions et le partenaire y répond, avec des détails qui permettent de relancer.";
@@ -244,7 +247,8 @@ export function situationPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, re
     "role : qui est l’élève dans la scène, en une phrase. goal : ce qu’il doit obtenir ou réussir, en une phrase.",
     spec.mode === "interaction" && "partner : {name, gender (female ou male), role}, la personne en face de l’élève. Son genre reste le même partout dans la scène et la consigne.",
     partnerRules(spec),
-    spec.mode === "interaction" && "La scène laisse ouvertes les informations que l’élève doit obtenir : elle ne contient pas déjà toutes les réponses aux questions du plan.",
+    spec.mode === "interaction" && !isDirectedInterview(spec) && "La scène laisse ouvertes les informations que l’élève doit obtenir : elle ne contient pas déjà toutes les réponses aux questions du plan.",
+    isDirectedInterview(spec) && "situation pose le thème de l’entretien avec l’examinateur ; role dit que l’élève est le candidat ; goal parle de répondre, jamais d’obtenir des renseignements ; chaque moment du plan est une réponse (« Parler de ses habitudes »), jamais une demande.",
     `plan : ${spec.moments.min === spec.moments.max ? `exactement ${spec.moments.min}` : `de ${spec.moments.min} à ${spec.moments.max}`} moments dans l’ordre de l’échange, chacun nommé en 2 à 6 mots français (« Demander les horaires »), tous différents.`,
     "Retourne uniquement l’objet JSON demandé.",
   );
@@ -287,9 +291,14 @@ const situationPart = (reasoning?: CodexReasoning): RecipePart => ({
         critical("malformed_output", `La scène n’a pas la forme attendue : ${parsed.error.issues.slice(0, 4).map((issue) => `${issue.path.join(".")} (${issue.message})`).join(" ; ")}.`),
       ]);
     const { partner, plan, ...rest } = parsed.data;
+    // The role is fixed by the format, so no call is needed to keep it free of the scene's jobs.
+    const seated =
+      partner && isDirectedInterview(spec)
+        ? { ...partner, role: partner.gender === "female" ? "Examinatrice qui conduit l’entretien" : "Examinateur qui conduit l’entretien" }
+        : partner;
     const situation: SpeakingSituation = {
       ...rest,
-      ...(spec.mode === "interaction" && partner ? { partner } : {}),
+      ...(spec.mode === "interaction" && seated ? { partner: seated } : {}),
       plan: plan.map((intent, at) => ({ id: `t${at + 1}`, intent })),
     };
     return { situation, found: situationDefects(situation, spec, input) } satisfies SituationTry;
@@ -544,6 +553,10 @@ export function turnDefects(turn: TurnDraft, spec: SpeakingPlanSpec, situation: 
   const found: DefectDraft[] = [];
   const add = (code: string, message: string) => found.push(critical(code, message, turn.id));
   const saved = savedTurn(turn, intentOf(turn, situation.plan), 2);
+  if (isDirectedInterview(spec) && turn.partnerFrench) {
+    const slip = examinerOutOfRole(turn.partnerFrench);
+    if (slip) add("partner_role", `L’examinateur sort de son rôle : « ${slip} ». Il ne travaille pas dans ce lieu et ne donne ni horaire ni prix : il pose seulement une question personnelle.`);
+  }
   if ([turn.natural.french, turn.variant.french, turn.trap.french, turn.partnerFrench ?? ""].some((line) => /\[[^\]]*\]/u.test(line)))
     add("placeholder", "Une réplique contient un crochet à remplir : écris une vraie réplique, à dire telle quelle.");
   const shape = speakingTurnSchema.safeParse(saved);

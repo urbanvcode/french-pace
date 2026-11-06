@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
-import { learnerQuestions, phraseBankOverlap, phraseBankShape, speakingCells } from "../src/lib/generation/eval/speaking-cells";
+import { learnerQuestions, phraseBankOverlap, phraseBankShape, speakingCells, speakingInterviewCells } from "../src/lib/generation/eval/speaking-cells";
 import { percentile } from "../src/lib/generation/eval/report";
 
 const args = process.argv.slice(2);
@@ -17,7 +17,7 @@ const only = text("--only", "");
 const reasoningFlag = text("--reasoning", "");
 
 // Comma-separated: a cell runs if its id contains any of them.
-const all = speakingCells().filter((cell) => !only || only.split(",").some((piece) => cell.id.includes(piece)));
+const all = (flag("--interview-fresh") ? speakingInterviewCells() : speakingCells()).filter((cell) => !only || only.split(",").some((piece) => cell.id.includes(piece)));
 const cells = all.length <= maxCells ? all : Array.from({ length: maxCells }, (_, at) => all[Math.floor((at * all.length) / maxCells)]);
 if (flag("--dry-run")) {
   console.log(`${all.length} cells; ${cells.length} selected:`);

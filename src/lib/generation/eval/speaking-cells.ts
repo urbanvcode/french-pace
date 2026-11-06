@@ -66,6 +66,18 @@ export function phraseBankShape(exercise: {
 export const learnerQuestions = (exercise: { turns: { options: { french: string; fits?: boolean }[] }[] }) =>
   exercise.turns.reduce((sum, turn) => sum + ((turn.options.find((option) => option.fits)?.french ?? "").match(/\?/gu)?.length ?? 0), 0);
 
+/** Chunk 6.5b: TCF task 1 on new topics, mostly the kind of topic that turned an examiner into staff. */
+export function speakingInterviewCells(): SpeakingCell[] {
+  const task = { exam: "tcf" as const, task: "task1" };
+  return [
+    { id: "f/interview/custom/A2", mode: "custom", input: { ...task, level: "A2", topic: "Une piscine municipale et ses tarifs", variant: "fresh-0" } },
+    { id: "f/interview/custom/B1", mode: "custom", input: { ...task, level: "B1", topic: "Louer un appartement pour les vacances", variant: "fresh-1" } },
+    { id: "f/interview/custom/B2", mode: "custom", input: { ...task, level: "B2", topic: "Un abonnement à une salle d’escalade", variant: "fresh-2" } },
+    { id: "f/interview/custom/C1", mode: "custom", input: { ...task, level: "C1", topic: "Choisir une école de langues", variant: "fresh-3" } },
+    { id: "f/interview/custom/B1b", mode: "custom", input: { ...task, level: "B1", topic: "Le marché du dimanche", variant: "fresh-4" } },
+  ];
+}
+
 export type SpeakingCell = { id: string; mode: "custom" | "planned" | "new-version"; input: SpeakingInput };
 
 export function speakingCells(): SpeakingCell[] {

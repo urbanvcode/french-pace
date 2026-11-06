@@ -426,10 +426,28 @@ const ORAL_MARKERS =
  * Deterministic checks for planned dialogues: prompting alone drifts back to
  * an interview where one person only asks and the other narrates.
  */
-export function checkSpokenDialogue(exercise: {
+type SpokenDocument = {
   speakers: { id: string }[];
   turns: { speakerId: string; text: string; emotion?: string }[];
-}) {
+};
+
+/** Speakers who keep one emotion on nearly every line. */
+export function flatEmotionIssues(exercise: SpokenDocument) {
+  if (exercise.speakers.length < 2) return [];
+  return exercise.speakers.flatMap((speaker) => {
+    const turns = exercise.turns.filter((t) => t.speakerId === speaker.id);
+    if (turns.length < 4) return [];
+    const emotions = new Map<string, number>();
+    for (const t of turns) emotions.set(t.emotion || "neutral", (emotions.get(t.emotion || "neutral") || 0) + 1);
+    const [top, count] = [...emotions].sort((a, b) => b[1] - a[1])[0];
+    return count / turns.length >= 0.85
+      ? [`${speaker.id} garde l’émotion « ${top} » sur ${count}/${turns.length} répliques : faites évoluer son état avec les faits (surprise, amusement, soulagement, agacement…).`]
+      : [];
+  });
+}
+
+/** `emotionClause: false` leaves that clause out, for a caller who reports it as a remark instead. */
+export function checkSpokenDialogue(exercise: SpokenDocument, { emotionClause = true } = {}) {
   if (exercise.speakers.length < 2) return;
   const issues: string[] = [];
   for (const speaker of exercise.speakers) {
@@ -440,14 +458,8 @@ export function checkSpokenDialogue(exercise: {
       issues.push(
         `${speaker.id} ne fait presque que poser des questions (${questions}/${turns.length}) : donnez-lui des informations, un avis ou une expérience à partager, et des réactions sans question.`,
       );
-    const emotions = new Map<string, number>();
-    for (const t of turns) emotions.set(t.emotion || "neutral", (emotions.get(t.emotion || "neutral") || 0) + 1);
-    const [top, count] = [...emotions].sort((a, b) => b[1] - a[1])[0];
-    if (count / turns.length >= 0.85)
-      issues.push(
-        `${speaker.id} garde l’émotion « ${top} » sur ${count}/${turns.length} répliques : faites évoluer son état avec les faits (surprise, amusement, soulagement, agacement…).`,
-      );
   }
+  if (emotionClause) issues.push(...flatEmotionIssues(exercise));
   const markers = exercise.turns
     .map((t) => t.text.match(ORAL_MARKERS)?.length || 0)
     .reduce((n, v) => n + v, 0);

@@ -6,6 +6,7 @@ import { checkListeningExercise, type QuizDefectCode } from "@/lib/quiz/checks";
 import { quoteFound } from "@/lib/quiz/review";
 import {
   checkSpokenDialogue,
+  flatEmotionIssues,
   listeningExerciseSchema,
   listeningTypes,
   repeatedPoints,
@@ -19,6 +20,7 @@ import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import type { GenerationRecipe, PartRunContext, RecipePart } from "../engine/recipe";
 import { RunnerInterrupt } from "../runner/jobs";
+import { listeningLengthDefects, missionVoices, settleDelivery, voicesAgainstMission } from "./document-checks";
 import { FACTUAL_DEFECT, auditFacts } from "./listening-factual";
 import { assembleListeningExercise, listeningQuestionParts, type AssembledQuestions } from "./listening-questions";
 import {
@@ -434,6 +436,7 @@ export function checkListeningPlan(plan: ListeningPlan, activity: Activity, stor
     );
   if (/dialogue|conversation/i.test(`${activity.guidance || ""} ${activity.objective || ""}`) && ids.length < 2)
     add("speaker_mismatch", "Cette mission demande un dialogue avec au moins deux interlocuteurs.");
+  else defects.push(...voicesAgainstMission(ids.length, activity));
   const asExercise = {
     speakers: plan.speakers,
     turns: plan.speakers.map((speaker) => ({ speakerId: speaker.id, text: "" })),
@@ -481,8 +484,15 @@ export async function checkListeningDocument(
     .map((defect) => ({ code: defect.code, severity: "critical", message: defect.message }));
   const presentation = activity.listeningPresentation || "dialogue";
   defects.push(...ruleDefect("conversation_channels", () => checkConversationChannels(exercise, presentation)));
-  if (presentation === "dialogue")
-    defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(peopleSpeakingLive(document))));
+  if (presentation === "dialogue") {
+    const live = peopleSpeakingLive(document);
+    // The emotion clause is a remark here (user, 2026-11-06), so it costs no repair. The old path
+    // keeps it as a rule. Marks of speech and a person who only asks questions still block.
+    defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(live, { emotionClause: false })));
+    const flat = flatEmotionIssues(live);
+    if (flat.length) defects.push({ code: "flat_emotion", severity: "note", message: flat.join(" ; ") });
+  }
+  defects.push(...listeningLengthDefects(document));
   // A remark only, not a repair (manager's decision, 2026-11-06): on real replies no repair
   // fixed it, most firings looked false, and three repairs left the draft worse.
   const repeats = repeatedPoints(document.turns);
@@ -629,6 +639,9 @@ export const listeningDocumentPart = (reasoning: ListeningReasoning = {}, { fact
       if (error instanceof z.ZodError) throw shapeDefect("document_shape", error);
       throw error;
     }
+    // Before the checks, because the spoken-style check reads the channels.
+    const settled = settleDelivery(built.document, sourcePart.activity.listeningPresentation || "dialogue");
+    built = { ...built, document: settled.document };
     const found = await checkListeningDocument(built.document, sourcePart.activity, context.recent);
     const toRepair = found.filter((defect) => defect.severity !== "note");
     // Only real facts need it, and only on a draft that isn't about to change anyway. A draft
@@ -649,12 +662,17 @@ export const listeningDocumentPart = (reasoning: ListeningReasoning = {}, { fact
       factual = { ran: true, hints: audit.hints, notes: audit.notes };
       toRepair.push(...carried.map(({ code, severity, message, path }) => ({ code, severity, message, path })), ...audit.defects);
     }
-    const remarks = found
-      .filter((defect) => defect.severity === "note")
-      .map(({ code, message }) => ({ code, message }));
+    const remarks = [
+      ...found.filter((defect) => defect.severity === "note").map(({ code, message }) => ({ code, message })),
+      ...settled.remarks,
+      ...(missionVoices(sourcePart.activity).conflict
+        ? [{ code: "voices_unclear", message: "La mission dit à la fois un échange et une seule voix : le nombre de voix n’a pas été contrôlé." }]
+        : []),
+    ];
     // Not reported as defects: the engine repairs anything a part's own check reports, even
     // a note, and these need no repair. They reach the result so they stay visible.
     const adjustments = [
+      ...settled.adjustments,
       ...built.unusedBeats.map((purpose) => `Un temps du plan n’a aucune réplique : ${purpose}`),
       ...(built.cuesRemoved ? [`${built.cuesRemoved} indication(s) audio impossible(s) à placer, retirée(s).`] : []),
       ...((deps.plan as { cleaned?: string[] }).cleaned?.length

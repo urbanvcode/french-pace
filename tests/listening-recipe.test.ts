@@ -383,7 +383,8 @@ test("other plan rules: requested type, custom mission, goals, voices, a dialogu
   const third = { ...plan.speakers[0], id: "zoe", name: "Zoé" };
   assert.ok(codes({ ...plan, speakers: [...plan.speakers, third] }, { ...activity, listeningPresentation: "news" }).includes("speaker_mismatch"));
   const alone = { ...plan, speakers: plan.speakers.slice(0, 1), plan: { ...plan.plan, speakerGoals: plan.plan.speakerGoals.slice(0, 1) } };
-  assert.deepEqual(codes(alone), []);
+  assert.deepEqual(codes(alone, { ...activity, objective: "Comprendre un document et repérer la décision prise." }), []);
+  assert.deepEqual(codes(alone), ["voices_mission"], "6.5b: this activity's objective says « une discussion »");
   assert.deepEqual(codes(alone, { ...activity, objective: "Comprendre une conversation." }), ["speaker_mismatch"]);
 });
 
@@ -514,8 +515,10 @@ test("a repeated point starts no repair and is listed with the result as a remar
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.deepEqual(requests.map(schemaName), ["listening_plan", "listening_document"]);
   const { remarks, document } = await resultOf(id);
-  assert.deepEqual(remarks.map((remark) => remark.code), ["repeated_point"]);
-  assert.ok(remarks[0].message.includes(sentenceTwice));
+  // The short fixture and its objective also bring 6.5b's two remarks, at no cost in calls.
+  const repeated = remarks.filter((remark) => !["listening_length", "voices_unclear"].includes(remark.code));
+  assert.deepEqual(repeated.map((remark) => remark.code), ["repeated_point"]);
+  assert.ok(repeated[0].message.includes(sentenceTwice));
   assert.ok(!("remarks" in document));
 });
 
@@ -525,7 +528,7 @@ test("a one-voice document that talks about itself gets one repair; a conversati
   const document = (text: string) =>
     ({ kind: "listening", speakers: onePlan.speakers, dialoguePlan: { ...onePlan.plan, beats: [{ purpose: "Les faits du jour", turnIndexes: [0, 1] }] }, scene: onePlan.scene, turns: [turn(facts), turn(text)] }) as unknown as ListeningDocument;
   const news: Activity = { ...activity, listeningPresentation: "news" };
-  const codes = async (text: string, on: Activity) => (await checkListeningDocument(document(text), on, [])).map((defect) => `${defect.code}:${defect.severity}`);
+  const codes = async (text: string, on: Activity) => (await checkListeningDocument(document(text), on, [])).filter((defect) => defect.code !== "listening_length").map((defect) => `${defect.code}:${defect.severity}`);
   assert.deepEqual(await codes("Pour résumer, la date reste à confirmer selon la mairie.", news), ["talks_about_itself:soft"]);
   assert.deepEqual(await codes("Pour l’instant, le document ne donne pas la date de l’audience.", news), ["talks_about_itself:soft"]);
   assert.deepEqual(await codes("Le bassin extérieur reste fermé jusqu’au printemps selon la mairie.", news), []);
@@ -564,7 +567,7 @@ test("through a job: the 3,500-character rule is in the first prompt only as gui
   assert.ok(spoken > 3500, `the fixture must pass the limit (${spoken})`);
   const { provider, requests } = fakeProvider(byStage({ document: () => JSON.stringify({ turns: long }) }));
   const id = await runJob(t, recipeWith(provider), input());
-  assert.match(requests[1].prompt, /Quatre minutes font environ 3 500 caractères : ne dépasse pas cette longueur/u);
+  assert.match(requests[1].prompt, /Quatre minutes font environ 3 500 caractères, soit environ 600 mots : ne dépasse pas cette longueur/u);
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.equal((await resultOf(id)).document.turns.length, 5);
 });
@@ -587,7 +590,7 @@ test("the spoken-style check reads only people speaking live", async () => {
         beats: [{ purpose: "Les faits du jour", turnIndexes: turns.map((_, index) => index) }],
       },
     }) as unknown as ListeningDocument;
-  const codes = async (value: ListeningDocument) => (await checkListeningDocument(value, activity, [])).map((defect) => defect.code);
+  const codes = async (value: ListeningDocument) => (await checkListeningDocument(value, activity, [])).filter((defect) => defect.code !== "listening_length").map((defect) => defect.code);
 
   // A broadcast voice and one traveller: no marker needed, none wanted on the loudspeaker.
   const oneLive = document([voice, lea], [flatLine("voix", announcement), flatLine("lea", "Quai six, je vais suivre les panneaux tout de suite alors.")]);

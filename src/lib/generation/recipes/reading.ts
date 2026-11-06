@@ -21,6 +21,7 @@ import type { Activity } from "@/lib/schedule/planner";
 import type { PracticedExercise } from "@/lib/schedule/vocabulary-ladder";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import type { GenerationRecipe, PartRepair, PartRunContext, RecipePart } from "../engine/recipe";
+import { readingLengthFindings } from "./document-checks";
 import { REVIEW_PART, questionReviewPart } from "./question-review";
 import { questionsPart } from "./questions";
 
@@ -130,6 +131,8 @@ type ReadingDocument = Extract<QuestionDocument, { kind: "reading" }> & {
   passageCount: 1 | 2;
   /** What the checks found on this try. */
   found: { code: string; message: string }[];
+  /** Noticed and left alone: a note in a part's own check would start a paid repair. */
+  remarks: { code: string; message: string }[];
 };
 
 const wordsByLevel = (level: string) =>
@@ -168,8 +171,8 @@ const looksFrench = (text: string) =>
   count(text.toLocaleLowerCase("en"), /\b(?:the|of|and|to|is|in|for|that|who|on|with)\b/gu);
 
 function documentDefects(document: { passages: Passage[] }, job: ReadingJob) {
-  const found: ReadingDocument["found"] = [];
   const { passages } = document;
+  const { found, remarks } = readingLengthFindings(passages, job.level, job.passageCount);
   if (passages.length !== job.passageCount)
     found.push({
       code: "passage_count",
@@ -195,7 +198,7 @@ function documentDefects(document: { passages: Passage[] }, job: ReadingJob) {
   for (const [index, { text }] of passages.entries())
     if (earlier.some((past) => listeningSimilarity(text, past) > SAME_PASSAGE))
       found.push({ code: "repeats_recent", message: `Texte ${index + 1} : il reprend une version précédente. Écris de nouvelles phrases.` });
-  return found;
+  return { found, remarks };
 }
 
 const defectsOf = (found: { code: string; message: string; questionId?: string }[]) =>
@@ -224,7 +227,7 @@ export const readingDocumentPart = (): RecipePart => ({
       kind: "reading",
       ...reply,
       passageCount: job.passageCount,
-      found: documentDefects(reply, job),
+      ...documentDefects(reply, job),
     } satisfies ReadingDocument;
   },
   check: (output) => defectsOf((output as ReadingDocument).found),
@@ -407,6 +410,8 @@ export type ReadingResult = {
   reviewed: boolean;
   positionsBalanced: true;
   positions: number[];
+  /** What the document's checks noticed and left alone, such as a passage a little long. */
+  remarks: { code: string; message: string }[];
 };
 
 export const readingRecipe: GenerationRecipe = {
@@ -437,6 +442,7 @@ export const readingRecipe: GenerationRecipe = {
           reviewed: audited.includes(REVIEW_PART),
           positionsBalanced: true,
           positions: answerPositionCounts(balanced),
+          remarks: document.remarks,
         } satisfies ReadingResult;
       } catch (error) {
         throw new PartDefectError([

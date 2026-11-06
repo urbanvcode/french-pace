@@ -260,6 +260,32 @@ export const listeningQuestionCases: { id: string; activity: Activity }[] = [
 ];
 
 /** Held back: not run while the prompts and checks were being tuned. Only the gate reads them. */
+/**
+ * Chunk 6.5b: new cases, written before any run and in the planner's own wording for
+ * `brief.mission.input`, each with what its mission says about voices. Nothing was tuned on these.
+ */
+const missionBrief = (topic: string, words: string[], input: string): ActivityBrief => {
+  const brief = plannedBrief(topic, topic, words);
+  return { ...brief, mission: { ...brief.mission, input } } as ActivityBrief;
+};
+const fromMission = (id: string, level: string, title: string, guidance: string, presentation: Activity["listeningPresentation"], type: Activity["listeningType"], topic: string, input: string, words: string[]): { id: string; activity: Activity } => ({
+  id,
+  activity: { ...mixed(id, level, title, "Comprendre et repérer à l’oral"), minutes: 50, listeningPresentation: presentation, listeningType: type, guidance, focusItems: words, brief: missionBrief(topic, words, input) },
+});
+export const listeningFreshCases: { id: string; activity: Activity }[] = [
+  fromMission("f-exchange-announce-B1", "B1", "Comprendre un échange sur la fermeture de la cantine", "Écoutez l’échange entre deux parents pour repérer les dates, les raisons et les solutions proposées.", "dialogue", "announcement", "La cantine ferme pour travaux", "un échange entre deux parents qui s’organisent pendant la fermeture de la cantine", ["fermeture", "travaux", "solution"]),
+  fromMission("f-exchange-details-B2", "B2", "Repérer les conditions d’un prêt de matériel", "Écoutez l’échange entre une salariée et le responsable du matériel.", "dialogue", "details", "Emprunter du matériel au travail", "un échange entre une salariée et le responsable du matériel au sujet d’un prêt d’ordinateur", ["emprunter", "garantie"]),
+  fromMission("f-present-B1", "B1", "Écouter le message du syndic sur l’ascenseur", "Écoutez la présentation orale du message du syndic. Choisissez les dates, les consignes et les contacts.", "dialogue", "details", "Une panne d’ascenseur", "une personne qui présente à voix haute le message du syndic qui annonce la réparation de l’ascenseur", ["syndic", "réparation"]),
+  fromMission("f-present-B2", "B2", "Écouter l’annonce d’une médiathèque", "Document : une personne présente à voix haute l’annonce d’une médiathèque qui change ses horaires.", "dialogue", "announcement", "Une médiathèque change ses horaires", "une personne qui présente à voix haute l’annonce d’une médiathèque qui change ses horaires", ["horaires", "abonnement"]),
+  fromMission("f-argument-B1", "B1", "Comprendre un avis sur les vélos en ville", "Écoutez la prise de position d’une habitante sur les pistes cyclables.", "argument", "comparison", "Les pistes cyclables", "une prise de position à une voix sur le thème « Les pistes cyclables »", ["piste", "sécurité"]),
+  fromMission("f-explainer-B2", "B2", "Comprendre le tri des biodéchets", "Écoutez l’explication sur le tri des biodéchets dans un immeuble.", "explainer", "details", "Le tri des biodéchets", "une explication à une voix sur le thème « Le tri des biodéchets »", ["composteur", "déchets"]),
+  fromMission("f-recit-B1", "B1", "Écouter le récit d’un voyage annulé", "Écoutez le récit d’une personne dont le voyage a été annulé.", "dialogue", "chronology", "Un voyage annulé", "le récit d’une personne dont le voyage a été annulé au dernier moment", ["annuler", "remboursement"]),
+  {
+    id: "f-announcement-A2",
+    activity: { ...mixed("f-announcement-A2", "A2", "Annonces et consignes", "Comprendre un document sonore et repérer les informations utiles."), customTopic: "Un changement de voie à la gare", listeningPresentation: "dialogue", listeningType: "announcement", guidance: "Pratiquez « Un changement de voie à la gare » au niveau A2." },
+  },
+];
+
 export const listeningHeldBackCases: { id: string; activity: Activity }[] = [
   {
     id: "h-news-B2",
