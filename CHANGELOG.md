@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+12 — 2026-11-07 · Development
+
+- Tutor: the new tutor is now live on this branch, at /tutor and docked beside every page with the lesson still readable, sharing one conversation.
+- Every "ask the tutor" button, the selection toolbar, the word menu and wrong quiz answers open it with what you're looking at attached.
+
 ## 1.7.14+11 — 2026-11-07 · Development
 
 - Tutor (not visible yet): a quiz that fails its check gets one rewrite and one recheck before it's removed, and the wait line says what the tutor is doing.
