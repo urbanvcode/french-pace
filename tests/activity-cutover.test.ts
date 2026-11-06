@@ -953,6 +953,28 @@ test("a request that read the attempt before the job finished makes no second jo
   assert.equal(await db.writingPrompt.count({ where: { id: after.writingPromptId! } }), 1);
 });
 
+test("a request that follows a running job after it saved leaves the saved attempt alone", async () => {
+  // The follow branch of the same race, forced: the job is still on the queue (or finishing), the
+  // attempt is already saved, and a request that read it earlier arrives. It must not put the saved
+  // attempt back to « generating » under a new lease for 15 minutes, nor wake the job to a new call.
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("follow-saved");
+  const saved = await oldAttempt(schedule.id, planned.reading, oldReading, { status: "in_progress", completedAt: null, responseJson: "{}" });
+  const empty = { threadContext: "", recent: [], worked: [], storyVersions: [], sameDay: [], availableScenes: [], preferredScenes: [] };
+  const jobId = await enqueueGenerationJob({ owner: ownerOfAttempt(saved.id), recipe: "reading", provider: "codex-cli", input: activityJobInput(planned.reading, saved.requestId, empty, null) });
+  const stale = { id: saved.id, requestId: saved.requestId, leaseToken: null, leaseUntil: null };
+  await generateOnEngine({ attempt: stale, activity: planned.reading, provider: "codex-cli", gathered: empty });
+  const after = await attemptOf(saved.requestId);
+  assert.equal(after.status, "in_progress", "a saved attempt is not generating again");
+  assert.equal(after.leaseToken, null);
+  assert.equal(after.leaseUntil, null);
+  assert.equal(after.generatedJson, saved.generatedJson);
+  await waitFor("job end", async () => ["completed", "failed", "stopped"].includes((await db.generationJob.findUniqueOrThrow({ where: { id: jobId } })).status));
+  assert.equal(fakes.reading.calls.length, 0, "no call");
+  assert.equal((await attemptOf(saved.requestId)).status, "in_progress");
+});
+
 test("a second request while the job runs follows it, and gets the same attempt", async () => {
   flagsOn();
   const fakes = installFakes();
