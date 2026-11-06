@@ -26,13 +26,15 @@ import {
 } from "../news-audio";
 import type { LabScenario } from "../audio-lab";
 import { validateRefinedPerformance } from "../voice-direction";
-import { dialogueBlocks } from "./activity-audio-versions";
+import { blocksCredits, dialogueBlocks } from "../audio/blocks";
 import {
-  decodeElevenAudio,
-  elevenAccount,
-  elevenClient,
-} from "./elevenlabs-lab";
-import { callEleven } from "./elevenlabs-errors";
+  NEWS_IDENTITY_MODEL_KEY,
+  PREMIUM_SCRIPT_LIMITS,
+  PREMIUM_STABILITY,
+  PREMIUM_VOICE,
+} from "../audio/config";
+import { elevenLabsProvider, premiumModel } from "../audio/elevenlabs-provider";
+import { elevenAccount, elevenClient } from "./elevenlabs-lab";
 import { listeningWav } from "./listening-audio";
 import {
   newsAlignmentWords,
@@ -234,14 +236,6 @@ export async function directNewsScript(
   directedNewsScenario(script, settings, "female", direction);
   return direction;
 }
-function estimate(inputs: Stored["inputs"], rate: number) {
-  return inputs.reduce(
-    (sum, block) =>
-      sum +
-      Math.ceil(block.reduce((n, line) => n + [...line.text].length, 0) * rate),
-    0,
-  );
-}
 export async function quoteNewsAudio(
   raw: z.input<typeof newsQuoteSchema>,
   injectedClient?: ElevenLabsClient,
@@ -255,7 +249,7 @@ export async function quoteNewsAudio(
     );
   const client = injectedClient || (await elevenClient()),
     account = await elevenAccount(client);
-  const model = account.models?.find((item) => item.id === "eleven_v4");
+  const model = premiumModel(account);
   if (!model?.rate || !Number.isFinite(model.rate))
     throw new Error(
       "La voix premium ou son tarif est indisponible. Vérifiez la connexion dans Réglages › Audio et voix.",
@@ -298,18 +292,18 @@ export async function quoteNewsAudio(
       purpose: "Signature réutilisable du journal, sobre et accueillante.",
     }));
   const config: ElevenLabConfig = {
-    modelId: "eleven_v4",
+    modelId: PREMIUM_VOICE.modelId,
     voices: { reporter: voice.id },
     stability: input.settings.stability,
     maxCredits: input.settings.maxCredits,
   };
-  const compiled = elevenDialogue(scenario, config, 26000),
+  const compiled = elevenDialogue(scenario, config, PREMIUM_SCRIPT_LIMITS.news),
     inputs = dialogueBlocks(compiled.inputs);
   if (!Number.isFinite(account.remaining))
     throw new Error(
       "Le solde de la voix premium est indisponible. Actualisez la connexion.",
     );
-  const estimatedCredits = estimate(inputs, model.rate),
+  const estimatedCredits = blocksCredits(inputs, model.rate),
     remaining = account.remaining!;
   const blocker =
     estimatedCredits > input.settings.maxCredits
@@ -434,9 +428,9 @@ export async function startNewsAudio(
       try {
         const client = injectedClient || (await elevenClient()),
           account = await elevenAccount(client);
-        const model = account.models?.find((item) => item.id === "eleven_v4");
+        const model = premiumModel(account);
         const cost = model?.rate
-          ? estimate(version.inputs, model.rate)
+          ? blocksCredits(version.inputs, model.rate)
           : Infinity;
         if (
           cost > version.estimatedCredits ||
@@ -451,6 +445,7 @@ export async function startNewsAudio(
           throw new Error(
             "Le résumé a changé avant la génération. Vérifiez une nouvelle estimation.",
           );
+        const premium = elevenLabsProvider(client);
         const chunks: Buffer[] = [],
           segments: NonNullable<NewsAudioVersion["audio"]>["segments"] = [],
           words: NewsTimedWord[] = [];
@@ -461,55 +456,41 @@ export async function startNewsAudio(
         for (const [index, block] of version.inputs.entries()) {
           version.stage = `Enregistrement du journal · ${index + 1}/${version.inputs.length}`;
           await save(version);
-          const response = await callEleven(() =>
-            client.textToDialogue
-              .convertWithTimestamps({
-                modelId: "eleven_v4",
-                languageCode: "fr",
-                outputFormat: "pcm_24000",
-                inputs: block,
-                settings: {
-                  stability: version.settings.stability,
-                  similarity: 0.8,
-                },
-              })
-              .withRawResponse(),
-          );
-          await atomic(
-            file(dateKey, id, `receipt-${index}.json`),
-            JSON.stringify(response.data),
-          );
-          const charged = response.rawResponse.headers.get("character-cost");
-          if (charged !== null && Number.isFinite(Number(charged)))
-            version.chargedCredits =
-              (version.chargedCredits || 0) + Number(charged);
-          version.requestIds ??= [];
-          version.requestIds.push(
-            response.rawResponse.headers.get("request-id") || "",
-          );
-          await save(version);
-          const config: ElevenLabConfig = {
-            modelId: "eleven_v4",
-            voices: { reporter: version.settings.voiceId },
-            stability: version.settings.stability,
-            maxCredits: version.settings.maxCredits,
-          };
           const scenario = {
             ...version.scenario,
             turns: version.scenario.turns.slice(offset, offset + block.length),
           };
-          const decoded = decodeElevenAudio(scenario, config, response.data);
+          const { reply, ...decoded } = await premium.synthesizeBlock({
+            purpose: "news-topic",
+            inputs: block,
+            scenario: version.scenario,
+            firstTurn: offset,
+            voices: { reporter: version.settings.voiceId },
+            stability: version.settings.stability,
+            onPaidReply: async (paid) => {
+              await atomic(
+                file(dateKey, id, `receipt-${index}.json`),
+                JSON.stringify(paid.reply),
+              );
+              if (paid.chargedCredits !== undefined)
+                version.chargedCredits =
+                  (version.chargedCredits || 0) + paid.chargedCredits;
+              version.requestIds ??= [];
+              version.requestIds.push(paid.requestId);
+              await save(version);
+            },
+          });
           chunks.push(decoded.pcm);
           // Original-text timing retains written numbers and source anchors.
           const originalWords = newsAlignmentWords(
-            response.data.alignment,
+            reply.alignment,
             decoded.duration,
             duration,
           );
           const blockWords = originalWords.length
             ? originalWords
             : newsAlignmentWords(
-                response.data.normalizedAlignment,
+                reply.normalizedAlignment,
                 decoded.duration,
                 duration,
               );
@@ -579,7 +560,7 @@ const identityPath = (voiceId: string) =>
     "audio",
     "news-identities",
     `${hash(
-      `${NEWS_IDENTITY_VERSION}:eleven_v4:${z
+      `${NEWS_IDENTITY_VERSION}:${NEWS_IDENTITY_MODEL_KEY}:${z
         .string()
         .regex(/^[A-Za-z0-9_-]{1,100}$/)
         .parse(voiceId)}`,
@@ -649,7 +630,7 @@ export async function quoteNewsIdentity(
         settings: {
           voiceId: input.voiceId,
           delivery: "natural",
-          stability: 1,
+          stability: PREMIUM_STABILITY.steady,
           maxCredits: input.maxCredits ?? 500,
         },
       },

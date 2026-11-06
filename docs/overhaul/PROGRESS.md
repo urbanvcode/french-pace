@@ -2650,3 +2650,56 @@ Wording rules: no provider name and no status code on learner screens; the setti
 2. Three jobs per lesson means three rows in the generations list. If 7.6 wants one row, the three recipes can be folded into one job with the same parts; the cost is that a failing part would then fail the job.
 3. Sentences that stay untranslated leave `translations` as `failed`, with a count in `LessonPart.error`; 7.6's per-part "Réessayer" then asks only for those sentences.
 4. The time target still needs the clean sample of about 6 lessons.
+
+## Audio provider registry: Chunk 8.1 (2026-11-06, branch `claude/overhaul-8-1-audio-registry`, cut from `49918d5f`, version left alone)
+
+**Results.** Every paid audio request now goes through one file, `src/lib/audio/elevenlabs-provider.ts`, and the activity code picks its engine from a registry instead of branching on it. **Nothing changed for existing audio:** a capture of 23 scenarios taken on the untouched code (`tests/fixtures/audio-registry-golden.json`, every request body, saved field, file name and audio-byte hash) matches the new code exactly. Two captures on the old code were identical, so the comparison is repeatable. **No real ElevenLabs call was made and nothing was spent:** all fakes go through the real SDK client with a replaced `fetch`. Full `npm test` twice: 1,873 tests, 1,872 passed, 0 failed, 1 known TODO, both runs. `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser specs `activity-audio-studio`, `easy-news-studio`, `audio-lab`: 22 of 22 passed, one on its retry (the news edition's "Voir plus d'articles" count, 10 where 13 was expected, on first load; a pagination check, no audio code on that path). **Deliberate breaks: 32 of 32 caught**, after two early misses showed real gaps and got their own tests (credit rounding, the settings wording on a failed trial). No visible change, so no shots.
+
+**What exists now** (`src/lib/audio/`):
+| File | What it does |
+|---|---|
+| `config.ts` | Model name, language, format, similarity, the two stability values, script and block limits, recommended voices, permitted paid uses, app voice settings. Safe to import from a screen |
+| `types.ts` | `AudioProvider`: `quote`, `synthesizeBlock`, `listVoices`, plus `currentCost` (free recheck before a start), `planBlocks`, `blockStage` |
+| `registry.ts` | `audioProvider(id, { client })`. Making one opens no key and sends nothing. An unknown id is refused |
+| `elevenlabs-provider.ts` | The paid voice, through 8.3's `callEleven` and its error kinds, which are unchanged. The repeat rule stays: only 503, "system busy" and a connection that never left the machine |
+| `app-voice-provider.ts` | `local-natural`, `local-design`, `standard`: no account, no credits |
+| `blocks.ts` | `dialogueBlocks` (moved, still exported from the old file) and `blocksCredits` |
+
+**For 8.2.** `synthesizeBlock` is one provider request with `onPaidReply`, awaited before the reply is checked. A wrapper can save after each block and retry from the first missing one; a test sends five blocks, fails the third, and resends only three to five. Nothing resumable was built.
+
+**The user's rules.**
+- `quote`, `listVoices` and `currentCost` only read the account. Tests count paid requests at 0, and a break that makes `quote` or `listVoices` spend is caught.
+- The paid request (`textToDialogue`) now exists in exactly one source file; a test scans all of `src` for it.
+- `synthesizeBlock` takes a required `purpose` and refuses, before sending, anything but `activity-conversation`, `news-topic`, `settings-trial`, `speaking-chosen-line`. A test pins that list, so a new use can't be added quietly. Options, expressions, single words and instructions are refused by name in a test. **But see the first finding below: the guard can't see what is inside a block.**
+
+**Saved audio on real data.** SQLite backup of `E:\Generation\french-prep-competences\prisma\dev.db`, opened read-only, in `E:\Generation\fp-work\8.1-audio-proof` (`data/audio` there is a real folder, not a link to the study app). File names only: no audio was read or copied, and the JSON beside it wasn't opened. Recomputed from real records with the refactored code:
+| Key | Real names on disk | Found from real records |
+|---|---|---|
+| Version folder, hash of the attempt id | 16 | 15; the other has no readable attempt in the copy (6 of 112 attempts don't read) |
+| Recording, hash of attempt and version id, `.wav` and `.json` | 19 version files | 18; the other version has no recording, probably quoted or failed, **not confirmed** |
+| Learner-chosen line, hash of version, speaker and text | | 2 |
+| News signature (`news-identities/`) | 0 | none to check; its hash is pinned by the capture |
+
+`tests/fixtures/audio-real-keys.json` holds those 18 recordings and 2 lines. `tests/audio-registry.test.ts` lays them out under their real names and shows the real code lists them, records to the real name and deletes by the real name.
+
+**Content-hash lookup for listening audio: files not changed, but no real file matched.** `listening-audio.ts`, `listening-session-audio.ts`, `listening-audio` and `audio-lab` (`src/lib`) have no diff from `49918d5f`, and a test pins one content id and one session file name. However, **41 of the 61 real `.wav` files, and the 1 session file, could not be tied to any current attempt** from names, with no voices chosen or the default voices, on the parsed or stored exercise. This comes from code that 8.1 didn't touch, so the old code gives the same answer. Older hash versions, chosen voices or deleted attempts would explain it, but I couldn't check without opening the JSON. Also, no option clip of the real speaking versions matched its name (18 tries), so those versions may predate option clips.
+
+**Hard-coded branches.** Gone: both in `activity-audio-versions.ts` (quote and start), and every `eleven_v4`, stability and similarity value outside `config.ts` (a test scans `src`). Left, with reasons:
+| Where | Why it stays |
+|---|---|
+| `activity-audio-versions.ts`, `recordActivityAudioLines`: `provider !== "elevenlabs"` | A chosen line can only be added to a paid version. It is the one branch that test allows |
+| `news-audio.ts` quote | News is paid-only and doesn't use `provider.quote`: one voice, its own wording, and a blocker it shows instead of throwing. Merging would change its messages. It does use `synthesizeBlock`, the model lookup and the credit sum. 8.4 can revisit |
+| `audio-lab.ts`: `profile.id === "elevenlabs-v4"` (3) | The settings trial picks a lab profile, not a learner's engine. Sends through `synthesizeBlock` |
+| `ActivityAudioStudio`, `NewsAudioStudio`, `NewsBroadcast`, `useNewsProgramme`, `SpeakingActivityPlayer`, `AudioLab`, `APIKeyVault` | Labels and panels on screen; 8.5 rebuilds these |
+| `api/settings/keys/route.ts`, `audio-lab.ts` catalogue, `synthesizeListeningTurn`'s engine switch | The name of a stored key, a voice list, and the inner workings of the app voices |
+| `NEWS_IDENTITY_MODEL_KEY` in `config.ts` | **Frozen on purpose.** That word is inside the hash finding saved news signatures, so it must not follow the model setting |
+
+`listVoices` has no production caller for the paid voice yet (the voice browser searches the shared library, a different request); 8.5 is its first user. App voices use it in their tests only, and `quote` reads the same pool directly.
+
+**Findings, nothing changed (byte-for-byte was the instruction).**
+1. **The paid voice already speaks answer options, against the user's rule.** A speaking activity's paid script includes its options: `activityAudioExercise` appends them as turns, so they are charged in the same blocks, and the capture shows the option clips. `recordActivityAudioLines` also pays for one chosen line, on a click that shows the cost. Both existed before 8.1 and the registry doesn't widen them. **A decision is needed;** stopping it changes what saved speaking versions contain.
+2. The activity studio opens with the paid voice preselected (`ActivityAudioStudio.tsx:89`), and "générer" has no confirm dialog. Nothing is spent without a click; 8.5 is the place to change it. Estimating with the paid voice also runs the voice director, which is an AI call.
+3. Some learner messages still name the service, which 8.3's scan can't see: « Repères de dialogue ElevenLabs invalides » and « Audio ElevenLabs invalide » from `decodeElevenAudio`, and the stage « Eleven v4 · dialogue ».
+4. The 41 unmatched recordings above.
+
+**Not verified.** Real service behaviour (no real call allowed). `exerciseHash` against real saved versions: it sits inside the JSON, which I didn't open, so it is shown by the unchanged code and the capture, not by real files. App voices with the real speech worker: rendering is faked, and capabilities are set to available. Dark mode and screenshots: nothing visible changed, so none were taken.

@@ -1,4 +1,5 @@
 "use client";
+import { PREMIUM_STABILITY } from "@/lib/audio/config";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -111,7 +112,7 @@ export default function NewsAudioStudio({
   );
   const [settings, setSettings] = useState<NewsAudioSettings>({
     voiceId: "",
-    stability: 1,
+    stability: PREMIUM_STABILITY.steady,
     delivery: "measured",
     maxCredits: 5000,
   });
@@ -862,21 +863,21 @@ export default function NewsAudioStudio({
                         <legend>Interprétation</legend>
                         <div>
                           <ControlButton
-                            aria-pressed={settings.stability === 1}
+                            aria-pressed={settings.stability === PREMIUM_STABILITY.steady}
                             disabled={!!busy}
                             onClick={() => {
                               invalidate();
-                              setSettings({ ...settings, stability: 1 });
+                              setSettings({ ...settings, stability: PREMIUM_STABILITY.steady });
                             }}
                           >
                             Régulière
                           </ControlButton>
                           <ControlButton
-                            aria-pressed={settings.stability === 0.5}
+                            aria-pressed={settings.stability === PREMIUM_STABILITY.natural}
                             disabled={!!busy}
                             onClick={() => {
                               invalidate();
-                              setSettings({ ...settings, stability: 0.5 });
+                              setSettings({ ...settings, stability: PREMIUM_STABILITY.natural });
                             }}
                           >
                             Souple
