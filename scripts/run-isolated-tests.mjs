@@ -9,11 +9,13 @@ const browser = process.argv[2] === 'browser';
 const args = process.argv.slice(3).filter(x => x !== '--');
 // Throwaway databases go on the project's own drive, as the app's database does, not in the
 // system temp folder: the system drive here stalls SQLite writes for seconds, and the runner's
-// tests time real writes (docs/overhaul/PROGRESS.md, "Unreliable tests"). Outside the checkout.
+// tests time real writes (docs/overhaul/PROGRESS.md, "Unreliable tests"). Outside the checkout,
+// in fp-work beside the main checkout, so every worktree of this repository shares one folder.
 function testRunsFolder() {
   if (process.env.FRENCHPREP_TEST_TMP) return process.env.FRENCHPREP_TEST_TMP;
-  const folder = path.join(path.parse(process.cwd()).root, 'frenchprep-test-runs');
   try {
+    const gitDir = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).stdout.trim();
+    const folder = path.join(path.dirname(path.dirname(gitDir)), 'fp-work', 'test-runs');
     fs.mkdirSync(folder, { recursive: true });
     return folder;
   } catch {
