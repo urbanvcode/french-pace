@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+44 — 2026-11-06 · Development
+
+- Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis.
+
+## 1.7.13+43 — 2026-11-06 · Development
+
+- Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor.
+
 ## 1.7.13+42 — 2026-11-06 · Development
 
 - AI requests now run as jobs in one list: the generations bar reads everything from one place.

@@ -746,28 +746,6 @@
   gap: 7px;
   margin-left: auto;
 }
-.cardActions > div {
-  padding: 3px;
-  gap: 0;
-  box-shadow: none;
-}
-.cardActions > div > button {
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
-}
-.studio .playButton {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  background: var(--action);
-  color: var(--on-action);
-  border-color: transparent;
-}
-.studio .playButton:hover {
-  background: var(--action-hover);
-  color: var(--on-action);
-}
 .listView {
   grid-template-columns: 1fr;
 }
@@ -865,10 +843,6 @@
 :global(html[data-theme="dark"]) .studio .topicCard.topicSelected {
   border-color: var(--muted) !important;
   background: var(--paper) !important;
-}
-:global(html[data-theme="dark"]) .studio .playButton {
-  background: var(--action) !important;
-  color: var(--on-action) !important;
 }
 :global(html[data-theme="dark"])
   .studio

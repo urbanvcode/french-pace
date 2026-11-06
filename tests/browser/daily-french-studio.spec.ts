@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { expectControlRowsMatch } from "./control-rows";
 import { db } from "../../src/lib/db";
 import { dailyFrenchSchema } from "../../src/lib/daily-french";
 
@@ -248,6 +249,8 @@ test("Daily French library preserves pagination, filters, list view and confirme
     name: "Historique des conversations",
   });
   await expect(library.locator("article")).toHaveCount(12);
+  // Controls in one row share one height: the card actions match their capsule.
+  await expectControlRowsMatch(page, 3);
   await page.mouse.move(1400, 60);
   await page.screenshot({
     path: ".tmp-ui/daily-french-redesign/library-light.png",
@@ -339,6 +342,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
   await expect(
     session.getByRole("heading", { name: prompts[0] }),
   ).toBeVisible();
+  await expectControlRowsMatch(page, 1);
   await expect(page).toHaveURL(/attemptId=/);
   const attemptId = new URL(page.url()).searchParams.get("attemptId")!;
   await page

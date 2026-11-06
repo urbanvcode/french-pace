@@ -81,16 +81,16 @@
   justify-content: center;
   flex-shrink: 0;
   gap: 3px;
-  padding: 5px 7px;
-  border: 1px solid var(--line);
+  padding: var(--control-capsule-pad) 7px;
+  border: var(--control-capsule-border) solid var(--line);
   border-radius: var(--r-pill);
   background: var(--paper);
   box-shadow: var(--shadow-capsule);
 }
 .group .icon {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  min-height: var(--control-capsule-icon);
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -158,13 +158,30 @@
   font-size: var(--type-sm);
 }
 .primary.comfortable {
-  min-height: 46px;
+  min-height: var(--control-row-h);
   padding: 12px 22px;
 }
 .control.icon.comfortable {
   width: 40px;
   height: 40px;
   min-height: 40px;
+  padding: 0;
+}
+/* Row size: the height of a capsule, for a pill or round icon button that sits in one row
+   with a ControlGroup. Same reading-size label as comfortable. Controls in one row share one
+   height, so use this beside a capsule and not a one-off min-height. */
+.control.row {
+  min-height: var(--control-row-h);
+  padding: 9px 18px;
+  font-size: var(--type-sm);
+}
+.primary.row {
+  padding: 12px 22px;
+}
+.control.icon.row {
+  width: var(--control-row-h);
+  height: var(--control-row-h);
+  min-height: var(--control-row-h);
   padding: 0;
 }
 /* A capsule sitting on glass paints nothing of its own, so the glass shows through. */
