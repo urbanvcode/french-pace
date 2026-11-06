@@ -149,3 +149,13 @@
     animation: none;
   }
 }
+
+/* On a phone the tutor's entry and the job bar sit low on the right, so the player goes above them. */
+@media (max-width: 600px) {
+  .player.player {
+    bottom: 68px;
+  }
+  :global(body):has(.player) :global(.ai-job-bar) {
+    bottom: 160px;
+  }
+}

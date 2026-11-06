@@ -182,7 +182,8 @@ let users = 0;
  * clear of it: the popup moves aside, only when a piece would otherwise sit on them.
  */
 export default function FloatingLayer({ children }: { children: ReactNode }) {
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  // Once the layer exists, a new piece lands in it at once, so it can take focus on mounting.
+  const [host, setHost] = useState<HTMLDivElement | null>(() => layer?.element ?? null);
 
   useEffect(() => {
     layer ??= startLayer();

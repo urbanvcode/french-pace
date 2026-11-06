@@ -120,33 +120,42 @@ async function allThreeAbove(page: Page) {
   expect(await reachable(page, ".global-audio-pill button")).toBe("ok");
 
   // The open list moves the popup aside instead of sitting on it.
-  await page.locator(summary).click();
+  await page.locator(summary).first().click();
   await expect(page.getByRole("button", { name: "Réduire la file", exact: true })).toBeVisible();
   await expect.poll(() => coveredControls(page)).toEqual([]);
-  await page.locator(summary).click();
+  await page.locator(summary).first().click();
   await expect(page.getByRole("button", { name: "Afficher la file", exact: true })).toBeVisible();
   await expect.poll(() => coveredControls(page)).toEqual([]);
 }
+
+/** The shortcut only works once the page has loaded its scripts, so it may take a second try. */
+const openSearch = (page: Page) =>
+  expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.locator("dialog:modal")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
+const openHistory = (page: Page) => page.getByRole("button", { name: /historique/i }).first().click();
 
 const popups: { name: string; open: (page: Page) => Promise<void> }[] = [
   {
     name: "search",
     open: async (page) => {
       await page.goto("/");
-      await page.keyboard.press("Control+k");
+      await openSearch(page);
     },
   },
   {
     name: "text history",
     open: async (page) => {
       await page.goto("/text-analysis");
-      await page.getByRole("button", { name: /Historique/ }).first().click();
+      await openHistory(page);
     },
   },
   {
     name: "on-demand activity",
     open: async (page) => {
-      await page.goto("/activities");
+      await page.goto("/flashcards?tab=activities");
       await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
     },
   },
@@ -177,8 +186,7 @@ for (const size of [
     test("a popup's own buttons still work, and the bar comes back to the page when it closes", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator(".ai-job-bar")).toBeVisible();
-      await page.keyboard.press("Control+k");
-      await expect(page.locator("dialog:modal")).toBeVisible();
+      await openSearch(page);
       await expect(page.locator("dialog:modal .ai-job-bar")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.locator("dialog:modal")).toHaveCount(0);
@@ -187,7 +195,7 @@ for (const size of [
 
     test("the tutor opens above a popup, usable, and Escape closes only the tutor", async ({ page }) => {
       await page.goto("/text-analysis");
-      await page.getByRole("button", { name: /Historique/ }).first().click();
+      await openHistory(page);
       const popup = page.locator("dialog:modal").last();
       await expect(popup).toBeVisible();
       await page.locator("[data-tutor-launcher] button").click();
@@ -208,11 +216,22 @@ test("real sound from a word card: its popup stays open while the sound popup st
   await page.route("**/api/vocabulary/audio**", (route) =>
     route.fulfill({ contentType: "audio/wav", body: silence() }),
   );
-  const word = await db.vocabularyWord.create({
+  const word = await db.vocabularyItem.create({
     data: { french: "bouleverser", english: "to upset", cefrLevel: "B2", definitionFrench: "Causer un grand changement." },
   });
   try {
-    await page.goto(`/vocabulary?mode=dictionary&view=collection&open=${word.id}`);
+    await page.goto("/");
+    // Opened as the job bar's result link does, through the card overlay's own listener.
+    await expect(async () => {
+      await page.evaluate((id) => {
+        const link = document.createElement("a");
+        link.href = `/vocabulary?open=${id}`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }, word.id);
+      await expect(page.locator("dialog:modal").last()).toBeVisible({ timeout: 1000 });
+    }).toPass();
     const popup = page.locator("dialog:modal").last();
     await expect(popup).toBeVisible();
     await popup.getByRole("button", { name: "Écouter la prononciation" }).first().click();
@@ -224,7 +243,7 @@ test("real sound from a word card: its popup stays open while the sound popup st
     await expect(page.locator(".global-audio-pill")).toHaveCount(0);
     await expect(popup).toBeVisible();
   } finally {
-    await db.vocabularyWord.delete({ where: { id: word.id } }).catch(() => {});
+    await db.vocabularyItem.delete({ where: { id: word.id } }).catch(() => {});
   }
 });
 
@@ -251,15 +270,15 @@ test("shots", async ({ page }) => {
         localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
       }, theme);
       await page.goto("/text-analysis");
-      await page.getByRole("button", { name: /Historique/ }).first().click();
+      await openHistory(page);
       await showSound(page);
       await settle(page, theme);
       const name = (moment: string) => path.join(shots!, `${moment}-${size.width}-${theme}.png`);
       await page.screenshot({ path: name("popup-all-three") });
-      await page.locator(summary).click();
+      await page.locator(summary).first().click();
       await page.waitForTimeout(500);
       await page.screenshot({ path: name("popup-list-open") });
-      await page.locator(summary).click();
+      await page.locator(summary).first().click();
       await page.locator("[data-tutor-launcher] button").click();
       await page.waitForTimeout(600);
       await page.screenshot({ path: name("popup-tutor-open") });
