@@ -10,6 +10,7 @@ import {
   changeRequestJobs,
   createRequestJob,
   isRequestJob,
+  newRequestJobId,
   requestJobView,
   requestSeed,
   requestTelemetry,
@@ -46,33 +47,41 @@ export async function listAIQueueJobs(): Promise<AIQueueJob[]> {
   ]);
   return [...old, ...jobs.map(requestJobView)].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-export async function enqueueAIRequest(seed: RequestSeed, label: string) {
+export async function enqueueAIRequest(seed: RequestSeed, label: string, handler?: () => Promise<Response>) {
   // Only concurrent identical requests are coalesced. Completed requests are never silently reused.
   const reference = createHash("sha256")
     .update(JSON.stringify(seed))
     .digest("hex");
   const pending = runtime.enqueues.get(reference);
   if (pending) return pending;
-  const created = createRequest(seed, label, reference).finally(() =>
+  const created = createRequest(seed, label, reference, handler).finally(() =>
     runtime.enqueues.delete(reference),
   );
   runtime.enqueues.set(reference, created);
   return created;
 }
-async function createRequest(seed: RequestSeed, label: string, reference: string) {
+/** A worker can claim a queued job the moment its row exists, as the bar's poll or another job
+ * ending wakes it. So everything is settled first: the state its owner calls for, and its handler. */
+async function createRequest(seed: RequestSeed, label: string, reference: string, handler?: () => Promise<Response>) {
   const existing = await activeRequestJob(reference);
-  if (existing) return existing;
-  const id = await createRequestJob(seed, label, { reference });
-  if (seed.owner) {
-    const owner = await db.practiceSession.findUnique({
-      where: { id: seed.owner },
-    });
-    if (owner?.status === "paused") await changeAIQueue("pause", id);
-    else if (
-      owner &&
-      ["stopped", "dismissed", "cancelled"].includes(owner.status)
-    )
-      await changeAIQueue("stop", id);
+  if (existing) {
+    if (handler) runtime.handlers.set(existing, handler);
+    return existing;
+  }
+  const owner = seed.owner ? await db.practiceSession.findUnique({ where: { id: seed.owner } }) : null;
+  const status =
+    owner?.status === "paused"
+      ? ("paused" as const)
+      : owner && ["stopped", "dismissed", "cancelled"].includes(owner.status)
+        ? ("stopped" as const)
+        : undefined;
+  const id = newRequestJobId();
+  if (handler && status !== "stopped") runtime.handlers.set(id, handler);
+  try {
+    await createRequestJob(seed, label, { reference, id, status });
+  } catch (error) {
+    runtime.handlers.delete(id);
+    throw error;
   }
   return id;
 }
@@ -164,14 +173,13 @@ export function withAIQueue<A extends unknown[]>(
     }
     const url = new URL(request.url);
     const contentType = request.headers.get("content-type") || "application/json";
+    // Only until the app's own routes say: the word queue calls its route at a made-up address.
+    runtime.origin ??= url.origin;
     const jobId = await enqueueAIRequest(
       { path: url.pathname + url.search, method: request.method, body, contentType, owner: runtime.owners.getStore() },
       label,
+      () => handler(new Request(request.url, { method: request.method, headers: { "content-type": contentType }, body }), ...args),
     );
-    runtime.handlers.set(jobId, () =>
-      handler(new Request(request.url, { method: request.method, headers: { "content-type": contentType }, body }), ...args),
-    );
-    runtime.origin = url.origin;
     return awaitRequestReply(jobId);
   };
 }
