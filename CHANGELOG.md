@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+5 — 2026-11-07 · Development
+
+- Fewer false stops on click-only questions: words like « raconte » and « explique en » used as plain verbs no longer block a question.
+- A second request for the same activity can no longer start a second paid call.
+
 ## 1.7.14+4 — 2026-11-07 · Development
 
 - Job bar: only the new tutor's own turn is hidden from the bar; other jobs stay visible and clear of Cancel and the writing area.
