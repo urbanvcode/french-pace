@@ -345,7 +345,6 @@ export function readingQuestionRules(passageCount: 1 | 2, wholeSet: boolean) {
       : "toutes les questions portent sur ce seul texte ; ";
   return `${wholeSet ? `\nLECTURE : ${set}au moins une question d’inférence et une de justification.` : ""}
 Explications courtes : chaque why tient en une phrase de 20 mots au plus, whyCorrect aussi ; elles ne redisent que ce que le document établit.
-Longueur des options : la bonne réponse n’est pas plus longue ni plus détaillée que les autres options ; raccourcis-la ou développe les distracteurs pour qu’aucune longueur ne la signale.
 Typographie sobre : pas de guillemets décoratifs autour des mots étudiés.
 TRADUCTION : chaque prompt a aussi le champ textEnglish, traduction anglaise naturelle de son énoncé.
 Retourne uniquement le tableau JSON.`;

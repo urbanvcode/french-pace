@@ -13,6 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
+import { keyLengthCounts } from "../src/lib/generation/eval/key-length";
 import { CHECK_KEYS, LIVE_MODEL, classifyCall, readReview } from "./missionfit-measure-lib";
 
 if (process.env.FRENCHPREP_LIVE_EVAL !== "1") {
@@ -231,6 +232,11 @@ async function runCase(item: Case, round: number) {
     dictationQuestions: (exercise?.questions ?? []).filter((question) => question.listeningObjective === "dictation").length,
     choiceQuestions: choices.length,
     keysLongest: choices.filter((question) => question.options[question.correctIndex].length > Math.max(...question.options.filter((_, index) => index !== question.correctIndex).map((option) => option.length))).length,
+    choiceOptions: choices.map(({ options, correctIndex }) => ({ options, correctIndex })),
+    // What the length fit did on every try, later tries last; the last record of an id is what shipped.
+    lengthFit: parts
+      .filter((part) => /^questions/u.test(part.key) && part.outputJson)
+      .flatMap((part) => ((JSON.parse(part.outputJson!)?.value?.lengthFit ?? []) as { id: string }[]).map((entry) => ({ row: part.key, ...entry }))),
     positions: result?.positions ?? [],
     missionGaps: result?.missionGaps ?? [],
     adjustments: result?.adjustments ?? [],
@@ -314,6 +320,11 @@ const summary = {
     maxS: seconds(quantile(calls.map((call) => call.queueWaitMs ?? 0), 1) ?? 0),
     over10s: calls.filter((call) => (call.queueWaitMs ?? 0) > 10_000).length,
     callSeconds: { medianS: seconds(quantile(calls.map((call) => call.durationMs), 0.5) ?? 0), maxS: seconds(quantile(calls.map((call) => call.durationMs), 1) ?? 0) },
+  },
+  keyLength: {
+    ...keyLengthCounts((results as unknown as { choiceOptions: { options: string[]; correctIndex: number }[] }[]).flatMap((row) => row.choiceOptions)),
+    // Sorting questions have no options, so they are not in the counts above.
+    questionsWithoutOptions: rows.reduce((sum, row) => sum + Object.entries(row.kinds).reduce((total, [kind, value]) => total + (kind === "choice" ? 0 : value), 0), 0),
   },
   keysLongest: {
     longest: rows.reduce((sum, row) => sum + row.keysLongest, 0),

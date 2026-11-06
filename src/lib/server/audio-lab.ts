@@ -34,9 +34,9 @@ import { localApiKey } from "./local-api-keys";
 import {
   quoteEleven,
   elevenClient,
-  elevenError,
   decodeElevenAudio,
 } from "./elevenlabs-lab";
+import { callEleven } from "./elevenlabs-errors";
 import type { ElevenLabConfig } from "../audio-lab-elevenlabs";
 import {
   labPace,
@@ -384,23 +384,22 @@ async function admitLabRun(
             device: "ElevenLabs · en ligne",
           };
           await save(run, directory);
-          let result;
-          try {
-            result = await client.textToDialogue
-              .convertWithTimestamps({
-                modelId: eleven.config.modelId,
-                languageCode: "fr",
-                outputFormat: "pcm_24000",
-                inputs: checked.quote.inputs,
-                settings: {
-                  stability: eleven.config.stability,
-                  similarity: 0.8,
-                },
-              })
-              .withRawResponse();
-          } catch (error) {
-            throw elevenError(error);
-          }
+          const result = await callEleven(
+            () =>
+              client.textToDialogue
+                .convertWithTimestamps({
+                  modelId: eleven.config.modelId,
+                  languageCode: "fr",
+                  outputFormat: "pcm_24000",
+                  inputs: checked.quote.inputs,
+                  settings: {
+                    stability: eleven.config.stability,
+                    similarity: 0.8,
+                  },
+                })
+                .withRawResponse(),
+            { surface: "settings" },
+          );
           // Persist the paid response before local validation/assembly. Never repeat the cloud call automatically.
           await atomic(
             path.join(directory, "receipts", `${run.id}.json`),

@@ -408,7 +408,8 @@ test("rules for a repair and for a whole set differ only by what the set must co
   assert.match(readingQuestionRules(2, true), /compare les deux textes/u);
   assert.doesNotMatch(readingQuestionRules(2, false), /au moins une question/u);
   assert.match(readingQuestionRules(1, false), /textEnglish/u);
-  for (const wholeSet of [true, false]) assert.match(readingQuestionRules(2, wholeSet), /la bonne réponse n’est pas plus longue/u);
+  // The length rule moved to the shared stage (6.5a), so it isn't said twice.
+  for (const wholeSet of [true, false]) assert.doesNotMatch(readingQuestionRules(2, wholeSet), /la bonne réponse n’est pas plus longue/u);
 });
 
 test("a quote tidied while copying becomes the document's own words, and nothing else does", () => {

@@ -201,6 +201,8 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/app/design/competences/competences.module.css",
     "src/app/design/landing/landing.module.css",
     "src/app/design/shell/shell.module.css",
+    "src/app/design/quiz/quiz.module.css",
+    "src/components/quiz-system/QuizShell.module.css",
     ...fs
       .readdirSync("src/components/competence")
       .filter((name) => name.endsWith(".module.css"))

@@ -1893,6 +1893,103 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 
 **Decisions to confirm.** `LessonCreator.tsx` is unchanged: `ingest()` still posts to `/api/ingest` and the response is the same, so moving the whole flow (ingest, transcript, analysis) into jobs belongs to 7.2 and 7.6. With the flag on the route still waits for the job, so a link lesson still takes as long as before from the learner's side. Uploads and pasted text never use a job (an upload's file is saved in the request, as before). `CHANGELOG.md` has a heading "Unreleased, chunk 7.1 (version set at merge)" because the version is left alone.
 
+## Longest-answer fix: Chunk 6.5a (2026-11-06, branch `claude/overhaul-6-5a-longest`, cut from `9810d58e`, version left alone)
+
+**In plain language.** The correct option no longer stands out by being the longest. Each question now comes with a shorter wording of the correct answer and one spare wrong option, and code picks which of those ship, so that across a set the key is longest about one time in four and shortest about one time in four. It costs no extra model call. Nothing in the app uses this yet: reading and listening stay on `legacy`, so no changelog entry.
+
+**The result, stated first.** Gate on frozen code `9076736a`, the same held cells as the earlier gates, not used for tuning this fix. Chance is about 25%. Longest and shortest mean strictly longer or shorter than every other option, in characters, the same test as `keysLongest`; ties are counted apart.
+
+| Keys, of questions with options | Reading before | Reading after | Listening before | Listening after |
+|---|---:|---:|---:|---:|
+| Questions | 132 | 132 | 223 | 204 |
+| **Key is the longest** | 76 (58%, range 49–66) | **34 (26%, range 19–34)** | 127 (57%, range 50–63) | **55 (27%, range 21–33)** |
+| **Key is the shortest** | 7 (5%, range 3–11) | **37 (28%, range 21–36)** | 16 (7%, range 4–11) | **59 (29%, range 23–35)** |
+| Tied for longest / for shortest | 10 / 8 | 4 / 3 | 10 / 2 | 9 / 3 |
+| Wrong options shorter than the key: 0, 1, 2, 3 | 15, 12, 29, 76 | 40, 24, 34, 34 | 18, 37, 41, 127 | 62, 43, 44, 55 |
+| One option visibly longest (20%+), and it is the key | 13 of 17 | 11 of 26 (42%, range 26–61) | 37 of 48 | 15 of 33 (45%, range 30–62) |
+| Sorting questions, not counted above | 0 | 0 | 12 | 17 |
+
+Both together: longest 89 of 336 (26%, range 22–31), shortest 96 of 336 (29%, range 24–34). Chance is inside every one of these ranges, and shortest sits a little above it. "Visibly longest" is still above chance on both: when one option plainly stands out by length it is the key more often than it should be, though far less than before.
+
+**What got worse.** Reading's and listening's targets stay as they were, and these are reported against them.
+
+| Measure | Target | Reading before | Reading after | Listening before | Listening after |
+|---|---|---:|---:|---:|---:|
+| Usable | ≥98% | 20/20 | 20/20 (range 84–100) | 42/42 | **39/42, worse** (range 81–98) |
+| Calls per job | see below | 3.2 average; 1 over 4 | **3.4 average; 2 over 4, worse** | 5.21 average, median 5; 24 over 4 | **5.48 average, median 5; 25 over 4, worse** |
+| Repairs | at most 2 | 0.1 average; 0 over | 0.1 average; 0 over | 0.67 average; **1 over** | **1.07 average; 4 over, worse** |
+| Question repairs (tries) | | 2 | 2 | 4 | **14, worse** |
+| Questions call, median and P90 | | 56 s, 66 s | **64 s, 89 s, worse** | 51 s, 64 s | **54 s, 67 s, worse** |
+| Complete, gate (not for targets) | | P50 90, P90 104, max 107 | **P50 110, P90 132, max 178, worse** | P50 121, P90 174, max 198 | **P50 125, P90 182, max 220, worse** |
+| First content, gate (not for targets) | | P50 19, P90 23 | **P50 21, P90 45, worse** | P50 51, P90 89 | P50 42, P90 93 |
+
+Gate times aren't like for like: other sessions' gates were using the same Luna during my reading gate, and I don't know the load during the earlier ones. The timed runs are the fair comparison, and those were not entirely quiet either.
+
+**Timed runs, one job at a time, same cases as before.**
+- **Reading, 6 tuning cells, no other eval running when it started, another by its end:** complete 89, 90, 93, 94, 97, 105 s, before 65, 80, 82, 83, 95, 106 s. P50 93 against 82, **11 s slower**. Target ≤100 s **missed on 1 of 6, as before**, slowest 104.9 s. First content ≤40 s **met**, slowest 27.4 s. 3 calls each, no repair, as before.
+- **Listening, the same 6 jobs, with another session's word card eval running on Luna (not clean):** complete 134, 140, 153, 169, 169, 293 s, before 91, 124, 149, 151, 157, 191 s. Target ≤2 min **missed on all 6**, was 1 of 6 met. First content ≤45 s **met on 1 of 6**, was 2 of 6. Calls 4, 5, 6, 7, 8, 14, before 4, 4, 5, 7, 8, 8. The 293 s and 14 calls were `h-explainer-C1` going round the factual audit, which this chunk doesn't touch.
+
+**Still missed, not lowered:** at most 4 calls on listening (25 of 42 over) and strictly on reading (2 of 20 over); at most 2 repairs on listening (4 of 42 over); reading complete ≤100 s (1 of 6 timed); listening first content and complete; usable ≥98% can't be shown by these samples, and listening's point estimate is now below it.
+
+**The 3 listening failures.** All sorting questions or the source, none a fitted wording, but they count.
+- `plan-v4-2027-02-01-1`: an ordering with 2 items passes the shared schema and is refused only at assembly, which fails the whole job. It had reached assembly after a repair of a shortened key with a French fault (below).
+- `plan-v4-2027-02-05-2`: the review faulted an ordering's explanation, and its repair twice dropped the per-item evidence. Sorting wasn't touched here; the repair path was rarely used before.
+- `h-argument-B2`: the source couldn't be fetched, one call in.
+
+I can't show the longer prompt played no part in the first two. Their weaknesses aren't new but the two together never fired in the earlier gate. They are follow-ups for the sorting repair, which belong to no target this chunk owns.
+
+**Review findings went up on listening: 4 to 13 critical (reading 1 to 2).** Read one by one: 2 are French faults in fitted wordings (« Elle assistera les projets », a spare; « et elle sucrant son café », a short key), both caught and repaired, at 2 calls each. 1 is an answer leak on a question where both fitted wordings shipped, and 1 a stem fault on a shortened question that has nothing to do with the wording. 2 are on a chronology key that is wrong in the model's long wording too. 3 are on questions as written and 4 on sorting questions. So only part of the rise traces to the fix, and the rest I can't separate from chance.
+
+**What was built**
+- `src/lib/quiz/option-length.ts`: `fitOptionLengths`. It runs inside `questionsPart`, on every first try and repair, before the checks and the AI review, so they read what will ship. It takes the extras off and swaps wordings in place. Explanations follow: the key's moves to the short wording, the dropped option's goes, the spare's comes.
+- `lengthOptionsRule` in `question-prompt.ts`, in both the first and the repair prompt. Reading's old length line is gone, so both recipes get the same rule from the one stage.
+- **It never raises a defect, so it never costs a call.** A question it can't fit ships as written.
+- Left alone: dictation, questions on the use of a word, options that point at other options, anything not four options, and sorting questions. A key copied from the document can only be replaced by another copy.
+- Refused, with the reason saved: a short key not shorter, repeating an option, or with another ending; a spare with no explanation, repeating an option, a near twin of the key or of another option (60% of its words in a row), or over 1.5 times the longest or under 1/1.7 of the shortest.
+- `lengthFit` in the saved part output records what happened to each question. It is not in what ships.
+- `eval/key-length.ts`: the counts above, in both gate reports.
+
+**Choices weighed.** A repair was the obvious code check and the wrong one: it fires on over half the questions at two calls each. Measured on tuning cells only:
+
+| Design | Extra output | Reading longest | Reading shortest | Questions call P50 | Verdict |
+|---|---|---:|---:|---:|---|
+| Prompt line (6.1 gates) | none | 61% | low | 56 s | fails |
+| Code names each key's place in the prompt, no extras | none | 25/45 (56%) | 10/45 (22%) | 54 s | fails: every visibly longest option was the key, 8 of 8 |
+| Short key + longer spare, blind rank per question | small | 5/39 (13%) | 15/39 (38%) | 59 s | swings to "shortest is right"; spares were often the key plus a clause |
+| Short key + a longer and a shorter spare | large | 11/41 (27%) | 7/41 (17%) | 73 s | works, about 30% slower |
+| Short key + one spare, blind rank | small | 9/40 (23%) | 16/40 (40%) | 68 s | shortest again |
+| **Short key + one spare, rank spread over the set (chosen)** | small | 10/38 (26%) | 13/38 (34%) | 60 s, timed run | |
+
+Tuning samples are small and tuning ran under varying load. What decided it: **models lean, and a prompt only changes the way they lean.** Rank as written in the gate was longest 62% in reading and 52% in listening even with the new rule, so the rule doesn't do the work; code does. A blind target can't reach a rank the wordings can't, so instead each question takes the least used rank it can reach, least flexible questions first. Whichever way the model leans, the rest of the set makes room. Equal lengths are never sought, which is why ties fell.
+
+**How much it changes.** Reading: 64 of 132 shipped as written, 40 with the short key, 43 with the spare (some both). Listening: 138 of 212, 53, 35. In 26 of 132 and 80 of 212 only one rank was reachable, so nothing could be done: no extras came (9 and 42), or the key was already shortest with no shorter spare (15 and 32). Refused: 65 across both, mostly a spare too close to the key (33) and short keys not shorter (24).
+
+**What I read:** 40 reading questions in 6 sets and 27 listening questions in 5 sets, each with what it replaced. A sample.
+- **Natural French: yes, with two faults that the review caught.** Short keys read as well as what they replaced, often better: « Pour que les mêmes personnes ne fassent pas tout le travail. », « Elle ignore si les séjours et chambres décrits sont comparables aux siens. ».
+- **Meaning: mostly kept, one slip and some lost nuance.** « sans garantir moins d’embouteillages » replaced « sans garantir la disparition des embouteillages », which is not the same thing, and the review passed it. « Elle cherche à limiter la gêne possible… » lost a « probablement » on an inference. I read this as a real, small risk of the design: a short key is a second wording the model wrote fast.
+- **Wrong options: not weak, some long.** Most spares are real traps (« Prévenir la cantine après neuf heures le mardi matin »). A few are stretched and visibly long: « Ils facilitent le jardinage pour les personnes qui ne peuvent pas accéder au jardin… » at 106 characters beside 61–65. In the gate 14 of 43 reading spares and 9 of 34 listening spares were visibly the longest option. Some echo the key's opening, which hints the key is one of those two: 10 of 43 and 9 of 34 share 40% or more of its words in a row. Questions with such an echo rose from 12 to 17 of 132 in reading.
+- **Could a learner guess another way? Yes, these, and only the first is new or worse.**
+  - **New: a key with an odd opening.** A short key can lose the opening word the wrong options share (« Les résultats permettront… » beside three « Parce que… »). Key alone in its opening while the other three agree: reading 1 to 4 of 132, listening 1 to 9 of 204. Small but new, and it always points at the answer. **Not fixed:** refusing such a short key is a line of code, but I found this reading the gate, and changing the code now would make this gate tuning data.
+  - Words shared with the document: the key has the most in 45% of reading questions (range 36–53), before 33%, so **worse in reading**; listening 41%, before 43%.
+  - Already there, unchanged: keys almost never say « toujours », « seulement », « tous » (0 of 62 and 3 of 86 such questions, before 1 of 50 and 3 of 96). A learner can still avoid absolutes. Not addressed here.
+  - No longer signals, roughly: commas (reading 50% to 31%), hedges (listening 29% to 18%).
+
+**What flatters these numbers**
+- The held cells aren't new. They are the earlier gates' cells, so before and after compare like for like. They weren't used to tune this fix and I first read their output after the code froze, but earlier sessions wrote the topics and read older output from them.
+- Before and after are different runs on different days, and generation varies.
+- Length is measured in characters across a whole set. A learner doesn't count, so "visibly longest" is the closer measure, and it is still above chance.
+- Only a sample was read, and by me, who built the fix and wanted it to work.
+- Luna reviewing Luna. Luna only.
+- `lengthFit` keeps the first try's records after a repair of single questions, so "how much it changes" is slightly off on repaired questions. What ships is right, by test.
+
+**Tests.** New `tests/option-length.test.ts` (23), fake provider. Each rule shown to fail under a deliberate break, 31 breaks, each failing at least one test: one survived at first (exact ties), which showed its test never compared two wordings at one rank, so I rewrote the test and it then failed. Two existing tests changed, on purpose: `tests/reading-recipe.test.ts` now says the length line is gone from reading's rules. `tests/question-level-repair.test.ts` still pins every hash, with the one new rule taken out first. `quiz-quality.ts` and `positions.ts` only had a helper pulled out; the pinned tests show no change in behaviour. New gate fields: `keyLength` in both summaries, `lengthFit` on each row.
+
+**Full checks on `208a5675`.** `npm test` twice, each 1,599 tests: 1,596 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. The product code is unchanged from the gate commit `9076736a`; only a test and this note came after it.
+
+**Not verified.** Real activities (6.6). Whether learners actually use length, or would use the odd opening. Other providers. Audio: no paid audio ran. A truly quiet timing run for listening. Whether the review's rise on listening is real or chance: 42 jobs can't say.
+
+**For the manager.** Follow-ups, none done: (1) refuse a short key that loses a shared opening, one line, needs a fresh gate to report; (2) the two sorting faults above, the 2-item ordering and the sorting repair that drops evidence, which cost 2 of 42 jobs; (3) a model slip seen once in tuning, not in the gate, `{"v":"q4"}` in place of `id`, cost a repair, and 6.1's `v` fix doesn't cover `id` or listening. Decision worth a look: listening's usable and call numbers moved the wrong way, inside what chance allows at these sizes. I'd weigh that before 6.6.
+
 ## Manager's note, 6 Nov 2026 about 13:20
 
 **State.** 44 of 107 merged, `1.7.13+16` at `87c899db`, nothing pushed, `main` untouched at `f9e89410`. Merged today, one at a time with 2 unit runs, typecheck, `check:design`, `check-green` and build after each: 9.1c batch 5 rounds 1 and 2 (the user approved both), the test-runs folder move, 6.2 follow-up, 6.5, 6.1, browser baseline, 6.3, V.1, 7.1. All recipes stay on `legacy`.
@@ -2127,3 +2224,132 @@ No target was lowered. Total 114 calls. No usage limit, no failed job, one quest
 **Noticed, not touched.** Real article imports keep page furniture such as « Publié le… » as lesson rows. A shared check crashes on a stored-style typed question that carries a `source` field; a model's reply wouldn't have one, so it only fails the part.
 
 **Tools kept.** `scripts/link-questions-sources.mts` and `scripts/live-eval-link-questions.mts` (`--link-questions` in `live-eval.mjs`). Publisher texts, the split, logs and edit scripts are in `fp-work\7.3-data`, outside the repository; the gate's report is `data/eval-reports/link-questions-gate-2026-11-06T10-46-32-445Z.json`.
+## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
+
+**The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
+
+**What the user chose, and what changed.**
+- `AIJobBar.tsx`: no self-reopening. After a reload the bar is a collapsed pill. The learner's own open or close choice is kept for the browser session (`sessionStorage`, key `frenchprep:job-bar-open`, try/catch on every read and write, so it also works when storage is blocked). When nothing is left to show, the bar collapses and stores that. The model line is untouched (5.6 / Q.1).
+- `WordQueuePanel.tsx` and `.module.css`: the pill keeps the purpose of `7f16d971`, so a reload still shows running or failed work. Running: « N en cours ou en attente ». Failed: alert icon and « 1 n’a pas abouti » / « N n’ont pas abouti » in the existing error ink; running and failed together show both. A job the learner stopped keeps « N à reprendre ». The section carries `data-queue-state` (failed, running, stopped, idle). One click opens the list, where Stop and Retry are.
+- Measured after: with a failed job after a reload, at 1280 and 1440 px, the first save button is the top element at its centre (`elementFromPoint`).
+
+**Tests.** New `tests/browser/job-bar-collapse.spec.ts` (7): never opens by itself (running, failed); pill wording and failed colour, Stop and Retry one click away; choice kept across reloads; storage blocked on the bar's own key; first save button clickable at 1280 and 1440. Each failed under a deliberate break (auto-open back, no persistence, uncaught storage errors, old pill wording). Changed: `word-add-feedback` (the failed/running/nothing-running reload cases now assert a collapsed pill with its text and one click to Réessayer/Arrêter; the main test asserts the queue is as the learner left it) and `ai-generation-queue` (two reload steps assert the kept open choice; the pill test no longer collapses first). The old tests proved "reopens"; the new ones prove "never opens, still announced".
+
+**Screens approved.** The user saw the before and after shots and approved them as shown. Shots: `fp-work\job-bar-shots` (viewport, settled; 1280 and 390 px, light and dark).
+
+**Not done.**
+- Scrolling past the pill can still briefly overlap save buttons. Idea, not built: hide the pill while the page scrolls.
+- With storage fully blocked the app crashes elsewhere: `GlobalAudioControl` → `getAudioSettings` reads `localStorage` with no try/catch. Left alone; my storage test blocks only the bar's own key.
+
+## Storage blocked (2026-11-06, branch `claude/overhaul-storage-safe`, cut from `49e08797`, version left alone)
+
+**The fault.** With browser storage blocked, the whole app showed « Impossible de charger cette page. ». The job bar note blamed `getAudioSettings`, but that read is already inside a try/catch. Found by loading the screens with storage blocked and recording every read: the one that took the app down was `SmartTutor.tsx`, which read `frenchprep:tutor-level` in an effect with no try/catch. The tutor is mounted on every page.
+
+**Fix.** That one read now sits in a try/catch and the default level stays. No shared helper: only one place needed it, and the other load-time reads (audio settings, appearance, learning preferences, sidebar, word hover, aura, frost) were already guarded. No visible change with storage available.
+
+**Test.** New `tests/browser/storage-blocked.spec.ts` (6): dashboard, Planifier, a lesson (`/study/sample-city`), vocabulary, activities and settings, each with `window.localStorage` and `sessionStorage` throwing on access, no error page and no page errors. All 6 failed with the fix removed.
+
+**Not done.** Writes that only run on a click are still unguarded: `SmartTutor` (level buttons, switch to full tutor), `Navbar` theme toggle (`localStorage.setItem` at the appearance write), `LearningPreferences.update`. They don't crash a page on load; with storage blocked a click throws in its handler and the choice isn't kept. Other screens (writing, tutor, exams, reading, grammar) were not loaded blocked.
+
+## Paid-audio errors: Chunk 8.3 (2026-11-06, branch `claude/overhaul-8-3-audio-errors`, cut from `01942ab7`, version left alone)
+
+**Results.** Five kinds of failure are now told apart, in French, with a quiet repeat on only one of them. The user saw the screenshots, approved the wording, and decided that the quiet repeat is limited to 503 and the service's own "system busy" (see below). 18 new tests with fake responses (17 in `tests/elevenlabs-errors.test.ts`, 1 in `tests/news-audio.test.ts`) and one changed assertion in `tests/elevenlabs-lab.test.ts`: every kind, the retry timing, the paid-twice rules, the recording-row label and a scan that no learner sentence in the news and activity audio code names the provider. Deliberate breaks, one per rule (a repeat on 500, on 408, on each non-retryable kind; no repeat on 503; no backoff; a success sent twice; the old row label; the provider name put back; the news call site unwrapped): every break failed a test. Final code: `npm test` 1,650 tests, 1,647 passed, 0 failed, 3 known TODOs (earlier runs on the first version: one run had a failure in `tests/word-card-recipe.test.ts:347`, the known load-flaky one, not touched). `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser specs `activity-audio-studio`, `easy-news-studio` and `audio-lab`: 22 of 22 passed. **No real ElevenLabs call was made.** Before and after shots of the failed-recording list in `E:\Generationp-work\8.3-shots\`.
+
+**The five kinds** (`src/lib/server/elevenlabs-errors.ts`, new):
+| Kind | Learner is told | Retried by the app? |
+|---|---|---|
+| rate limit | wait (the number of seconds the service asks for, else one minute), then retry by hand | no |
+| no credits | retrying changes nothing until the credit is topped up; pick a local voice meanwhile | no |
+| auth (key missing, 401, 403) | go to Réglages › Audio et voix; retrying first won't help | no |
+| transient | the voice service isn't answering after several tries; try again in a few minutes | yes, quietly, 2 repeats after 1.5 s then 4 s (+0-20 % random), **only on 503, the service's own "system busy" on a 429, and a connection that never left the machine** |
+| rejected (other 4xx) | the same request fails again; change the voice or the text | no |
+
+Wording rules: no provider name and no status code on learner screens; the settings page (audio lab, voice browser, account check) may say « ElevenLabs » and lists the key permissions. A test checks every learner sentence is unchanged by `serviceError` (9.5's map), so `post()` does not replace it.
+
+**Never paid twice.** Only the single request is repeated, and only after it threw. A block that returned is never sent again (its receipt is saved after the call returns); tested with a failing block 2 of a long news recording and block 1 counted once. **The user's decision (6 Nov):** a wrong guess costs money, so only 503, `system_busy` and a refused or unresolvable connection are repeated. A timeout, a connection reset, 500, 408, 502, 504 and any unrecognised failure are not: they say « Du crédit a peut-être été utilisé : consultez votre solde avant de relancer ». Free reads (account, voice list) repeat after any transient failure, because nothing can be charged. The row label under a failed recording used to say « aucune relance automatique », which contradicted the repeats; it now reads « Audio non terminé ».
+
+**Where these errors reach a learner (all traced).**
+1. Activity audio, `startActivityAudio` (`activity-audio-versions.ts`): the stored error is shown under each failed recording in `ActivityAudioStudio.tsx` (« Enregistrements et préparations »). Shot captured.
+2. Activity audio, `recordActivityAudioLines`: one learner-chosen line recorded; goes through `/api/scheduled-activities/audio/versions` and shows in the same studio. The old « Crédits ElevenLabs insuffisants » now reads as the no-credits kind.
+3. News audio, `startNewsAudio` (`news-audio.ts`): stored error in `NewsAudioStudio.tsx`'s failed list (through `post()`), and the news signature (`startNewsIdentity`, `NewsIdentityPanel.tsx`). Same wording, not captured.
+4. The free account and balance read, in every quote and start above, and the key-missing case from `elevenClient()`.
+5. Settings only (names the provider): audio lab run (`audio-lab.ts`), `/api/audio-lab/elevenlabs`, `/api/audio-lab/elevenlabs/voices`, `quoteEleven`.
+
+**Provider name on learner screens.** The hand-written pre-checks in `news-audio.ts` and `activity-audio-versions.ts` no longer name it (« La voix premium », « Actualisez la liste des voix », « votre compte de voix premium », « Choisissez une autre voix », balance and version messages too); a test scans both files. The settings page, the audio lab (`elevenlabs-lab.ts`, `ElevenLabsLab.tsx`, `ElevenVoiceBrowser.tsx`) still names it.
+
+**Response shapes: what is NOT confirmed against the live service.** All fake responses go through the real SDK client with a replaced `fetch`, so the error objects (`statusCode`, `body`, `rawResponse`, timeout and network wrapping, `cause.code`) are the SDK's own, read from `node_modules/@elevenlabs/elevenlabs-js`, and the `{ detail: { message } }` body is the one this repository's existing tests already use. The rest comes from my memory of ElevenLabs' API, not from this repository: that out of credits arrives as `detail.status = "quota_exceeded"` (on 401 or 429; a bare 402 is also treated as no credits); that `detail.status = "system_busy"` on a 429 means a passing overload; that a rate limit sends `Retry-After`; that 503 means the request was not processed. **The repeat rule rests on these.** If a real failure ever words them differently, the failure falls back to the safe kinds: an unknown 429 reads as rate limit (wait), an unknown 4xx as rejected, anything else as the unconfirmed-outcome kind, none repeated. **A real failure should be checked against this list**, and the rule adjusted if it differs: in particular, a 503 that was in fact processed and charged would be paid twice.
+
+**Not verified.** Real service behaviour (no real call allowed). The news and settings failure rows were not captured (same paragraph style, wording only). Dark mode shots: my attempt to switch the theme did not take, so the shots are light only. The fifth row (rejected) is cut off at the bottom of the popup in the shot; its wording is in the unit test. The shots show the old row label; they predate the label change.
+
+**For 8.1 and 8.2.** `callEleven(request, { surface, free })` wraps one provider request; 8.2's resumable blocks can call it per block and keep their own persistence. `elevenError()` and the old export names are unchanged. 8.1's registry can take `ElevenAudioError.kind` as its error contract.
+
+## Quiz shell: Chunk 10.1 (2026-11-06, branch `claude/overhaul-10-1-quiz-shell`, cut from `49e08797`, merged up to `806de4de`, version left alone)
+
+**Results.** On the merged code: `npm test` once, 1,685 tests, 1,682 passed, 0 failed, 3 known TODOs, exit 0. Typecheck exit 0. `check:design` 0 violations. `tests/browser/design-quiz.spec.ts`: 30 passed, the 4 capture runs skipped, with retries off. Before the merge: `npm test` twice (1,667 tests, 1,664 passed, 0 failed, 3 TODOs), `check-green` 0 violations, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, and the spec 34 of 34 with the capture runs; `check-green` and the build weren't rerun after the merge, which touched no quiz shell file (it brought in the 8.3 audio work and a small `SmartTutor.tsx` change). 49 deliberate one-line breaks (30 unit, 19 browser): all 49 caught. Each break's run covered only the matching tests, and the two browser tests that failed on clean code at first were fixed and their breaks proved again.
+
+**In plain language.** Every quiz can now share one frame: the count and progress, moving between questions, keys, focus, saving and four modes. It draws no question and no results of its own, and it can't grade. No real screen uses it yet. The user approved the screenshots as shown on 2026-11-06, including the flag button, the all-questions panel, the Enter behaviour, and green on correct answers only.
+
+**What exists now (`src/components/quiz-system/`).**
+- **`quiz-session.ts`:** the rules, with no React. Modes `practice-immediate`, `practice-batch`, `exam`, `review`. The config's types give each mode only the adapter calls it may make, so `exam` can't be handed a way to grade one question, and `review` only gets `load`.
+- **`quiz-keyboard.ts`:** 1 to 4 pick, left and right change question, Enter does the main action. No shortcut fires in a text field, a dialog or popup, a region marked `data-quiz-keys="off"`, on a control elsewhere on the page, with a modifier held, on a held key or while composing. Enter on a focused button presses that button. Controls that use arrows keep them. A renderer that handles a key itself calls `preventDefault`, and the shell leaves it alone.
+- **`QuizShell.tsx`:** the display, focus and messages. The caller gives `renderQuestion`, `renderFeedback`, `renderResults`, `keyAnswer` and `tools`. Give it a new `key` for a new attempt.
+- **Adapter:** `load`, `save(snapshot)`, `grade({ questionId, answer, attempt })`, `finish(snapshot)`. A save that can't be retried throws `QuizConflictError`.
+
+**Added to the shared system.** `FlagIcon`, `QuestionsIcon` and `PartialIcon` in `icons.ts`. A fix in `AnswerRow`, which only `/design` pages use today: in dark mode, hovering a picked row hid its number (1.08:1), and hovering a locked row lost its colour. Locked rows can now be `aria-disabled`, so they keep the focus. The dark fix uses a repeated class to outrank a legacy rule in `globals.css`; remove it when that rule goes (9.1c).
+
+**Sample page.** `/design/quiz`, with `?mode=`, `&n=`, `&delay=`, `&fail=save,conflict,grade,finish,load` and `&retry=1`. It keeps its answer keys in `sample-adapter.ts`, and grades through `assessInteractiveAnswer`. Its question rows and results are plain stand-ins until 10.2 and 10.4.
+
+**Decisions.**
+- **Added beyond the PLAN's list:** a flag button and an all-questions panel, because `QuizPlayer` and the exams already use flags. Approved by the user.
+- **Enter in batch mode:** the last Enter moves to "Corriger" and a second one presses it, so one key can't end an attempt. Exams use the confirmation dialog. Approved by the user.
+- **Up and down stay with the page,** so long texts still scroll.
+- **Saving:** no debounce, one save at a time, and changes made during a save merge into the next one. A failed save keeps the answer, says so plainly with "Réessayer", tries again on the next change, and warns before the page closes. Finishing waits for saves, tries a failed one once more, and doesn't go ahead if it fails again.
+- **The primary button uses `aria-disabled`, not `disabled`,** as 9.4 did, and sits in the neutral style until an answer is chosen.
+
+**Tests.** `tests/quiz-system.test.ts` (35): each mode, double presses, racing saves, failed saves, conflicts, restore, keys, and static rules (no grader or answer key in the shell, no gradient, no colour literal, no green, no raw control). `tests/browser/design-quiz.spec.ts`: 30 behaviour tests, plus 4 capture runs that run only with `FRENCHPREP_QUIZ_SHOTS_DIR`.
+
+**Evidence.** `E:\Generation\fp-work\10.1-shots\`: 40 viewport shots after the page settles (10 states, desktop 1440 and phone 390, light and dark). Capture again with `FRENCHPREP_QUIZ_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-quiz.spec.ts -g screenshots`.
+
+**Not verified.** Any real screen or route: the sample's server is fake, though its grading is real. A real screen reader; keyboard rules were tested by key events and focus, not with one running. Firefox and Safari. The full browser suite (only the new spec). The player table below comes from reading the code; rows from `ExerciseStudio` down, and the double-post table, come from a read-only helper session and weren't rechecked by hand.
+
+### Notes for the chunks that mount the shell
+
+**How today's players work.** Paths are under `src/components/`.
+
+| Player (chunk) | Load | Save | Grade | Finish | Mode |
+|---|---|---|---|---|---|
+| `flashcards/ScheduledActivities` (10.5) | GET by schedule and activity, `?attempt=`, local draft | Serial POST `save` with `revision`; a stale one blocks | Batch, inside `evaluate` | POST `evaluate`, after `persist()` | `practice-batch` |
+| `flashcards/RevisionStudio` (10.6) | GET `/api/practice?view=revision`, `?sessionId=` | The answer is the save | POST `answerRevision`, also `reveal: true` | Abandon, or the session ends | `practice-immediate` |
+| `PracticeRunner` (10.7) | `adapter.start()` or POST `start`, `restored`, localStorage | `adapter.saveProgress`, debounced 400 ms | `adapter.answer` or POST `answer` | Local, `finished` in the cursor | `practice-immediate`, `retryable` |
+| `quiz/QuizPlayer` (10.8) | Props and localStorage | localStorage on every change | Batch at `/api/quiz` | POST `/api/quiz`; `interrupted` when replaced | `practice-batch` |
+| `vocabulary/ExerciseStudio` (10.9) | localStorage; generates at `/api/vocabulary/exercise` | localStorage | Server `action: correct` | None | `practice-immediate` |
+| `vocabulary/EssentialsHub` (10.9) | GET essentials, `start` | The answer is the save | `answerRevision` through its route | `finishRevision` | `practice-immediate` |
+| `grammar-lab/LabPractice` (10.10) | Props, GET `?session=` | The answer is the save | `gradeLabCheck`, `attempts` counter | Server auto-completes | `practice-immediate`, `retryable` |
+| `easy-news/EasyNewsStudy` (10.10) | Props `answersJson` | PATCH `progress` | Client, key in the browser | Same PATCH, client score | `practice-immediate` |
+| `daily-french/DailyFrenchConversation` (10.10) | Props, POST `attempts` | PATCH `attempts/[id]` | None; only stores answers | Same PATCH, `completed` | `practice-batch`, turn by turn |
+| `vocabulary` WordCard quiz (10.10) | Props, `/api/vocabulary/quiz` | None | Client, one question | None | `practice-immediate`, one question |
+| `reading/ReadingExamPlayer` (Stage 13) | localStorage, POST `session` | localStorage, serial POST `save` | `gradeExam` at finish; practice `correct` | `finish`, auto at the deadline | `exam` / `practice-immediate` |
+| `exams/CompetencyExamPlayer` (Stage 13) | localStorage, `/api/exams/session` | POST `save`, writing debounced | `markListening` at finish; `/api/exams/evaluate` | `finish` / `interrupt` | `exam` |
+
+**Fits as built.** Revisions stay in the adapter's closure. Local drafts live in the adapter's `save` and `load`. Where the answer is the save, `save` can be empty or store only the position. Typed drafts debounce in the adapter. Timers go in the `tools` slot, and the adapter adds elapsed time to what it saves.
+
+**Adapter gaps.**
+1. **Reveal without answering** (`LabPractice`, `answerRevision` `reveal`, flashcards): no shell action. 10.6 and 10.10 pass a special answer through `grade` or add a `reveal` action.
+2. **Editing a graded answer** (`EssentialsHub`): the shell locks a graded answer; `retryable` clears it and counts a new try instead.
+3. **Ending from outside** (reading exam's forced finish from a save reply, competency exam's server deadlines and audio gates): Stage 13 needs a way in.
+4. **Sections** (exam filter, activity sections): the numbers run flat; the renderer can show section names.
+5. **Manual AI prompt replies** (`ExerciseStudio`, `EssentialsHub`, `ScheduledActivities`' `manual`): `grade` or `finish` would count as failed today, so those mounts need a state of their own.
+6. **Answer keys in the browser** (`EasyNewsStudy`, WordCard): their `grade` must call `assessInteractiveAnswer` or a route, and EasyNews's key must leave the browser before any exam-style secrecy is real.
+
+**Double posts on the server.** The shell stops double presses in the browser, but a retry after a lost reply can still arrive twice, and no route takes a client key for answers. `grade` passes `questionId` and `attempt`, which name a try, so a route can dedupe when its mount moves.
+
+| Route | Second identical POST | Evidence |
+|---|---|---|
+| `/api/practice` `answer` | **Second attempt event**, `attemptNumber` rises; score holds | `lib/practice.ts:309,345` |
+| `/api/quiz` | **Second `QuizAttempt`** | `api/quiz/route.ts:43,71` |
+| Grammar-lab `practice` | **`attempts` rises**, `firstCorrect` kept | `practice/route.ts:146` |
+| `answerRevision` | Safe, upsert | `lib/revision.ts:736` |
+| `finishRevision` | Safe, `alreadyFinished`; two at the same moment not checked | `lib/revision.ts:780` |
+| Reading exam finish, competency session | Safe, compare-and-swap | their `route.ts` |
+
+**For 10.2.** The shell's header already shows the competence once, so the renderer shouldn't. Rows that lock should stay focusable with `aria-disabled`. Handling arrows inside the radio group needs only `preventDefault`. A right answer the learner didn't pick isn't shown yet, because the sample's grade carries no key; 10.2 needs that from the grade. **For 10.4.** `renderResults` receives `result`, `questions`, `answers`, `grades` and `startReview`.
