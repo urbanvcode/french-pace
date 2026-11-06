@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+35 — 2026-11-06 · Development
+
+- New FrenchPrep logo in the sidebar, the footer, the news broadcast, the browser tab and a phone's home screen.
+- The logo plays a short animation the first time you open the app in a session, and none under reduced motion.
+- A matching loading animation for short waits.
+
 ## 1.7.13+34 — 2026-11-06 · Development
 
 - Leçons à partir d’un lien (derrière l’option link-lesson) : un seul champ pour un lien, un texte ou un fichier audio ; la leçon s’ouvre aussitôt et se remplit sous vos yeux, avec « Réessayer » pour chaque partie et « Arrêter ».
