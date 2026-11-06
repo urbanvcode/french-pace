@@ -4354,3 +4354,23 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 **Not covered by a browser test:** the lab's « Régénérer » question (the route and the unit are covered). **Shots:** `E:\Generation\fp-work\8.5-shots\news-confirm-{1440,390}-{light,dark}.png`.
 
 **Draft changelog.** "The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice."
+
+### T.3e: starters, notes, archive, backup and reading size (2026-11-07, `claude/overhaul-t3e-tutor-settings`, from `10f2b413`)
+
+**Starters.** `src/lib/tutor/starters.ts` picks them with no AI call: the open screen first, then the study snapshot (each section now carries a `starter`: plan, mistakes, words, writing), then the fixed list. Four on the page, three in the mini. Taking a chip off takes its starter too.
+
+**Picture.** The control, paste and drop exist only when `/api/tutor/context` says the connection accepts pictures, so nothing shows on the connections that don't. `src/lib/tutor/image.ts` keeps a picture that fits (1,700,000 base64 characters) and otherwise steps down through 1600, 1200, 900 and 640 px as JPEG. A picture goes with one message: it stays through a failure and a retry, and leaves once the turn is saved. Nothing stores it; the saved message says « Image jointe ».
+
+**History.** Tabs « Conversations | Notes », no new sidebar entry. Notes are searched here in the panel, link to their conversation, and delete through the shared confirmation. Conversations can be archived and brought back under « Archivées ».
+
+**Réglages.** The tutor section counts conversations and notes from the database, and the reset text says what it clears. The old browser conversations stay listed as « anciennes conversations » until T.3f removes the old tutor.
+
+**Backup version 6.** `TutorConversation`, `TutorMessage` and `TutorNote` are in the portable archive. An older archive restores as before, and like every older-table case it leaves the tutor empty, because a restore replaces everything.
+
+**A bug found on the way.** `DataControls` accepted only versions 1, 2 and 3 in the browser, so backups made since version 4 were refused before reaching the server. It now takes 1 to 6.
+
+**Reading size.** One setting, three steps: « Normal », « Plus grand » (same saved value `large`) and the new « Encore plus grand » (`largest`). The steps set `--type-sm` to `--type-xl` in `tokens.css`; `--type-xs` and titles stay put, so controls and page structure hold. I removed the old rule that set every `small` to 1.06 of its parent: it pushed captions to 19 px beside 13 px titles. So anyone on « Plus grand » sees captions smaller than before. Text whose size is written in pixels doesn't grow; those screens are T.3f or later if the user wants them to.
+
+**Notes for T.3f.** Remove the « anciennes conversations » metric along with the old tutor.
+
+**Draft changelog.** "The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive. Pictures can be sent on connections that accept them. Backups include the tutor, older backups restore again from the browser, and reading size has a third, larger step that reaches reading text across the app."
