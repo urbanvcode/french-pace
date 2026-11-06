@@ -3567,3 +3567,58 @@ All three usable, no proof missing. The punctuated video made no extra call in a
 **Decisions for the user.**
 1. The step adds 21 to 37 s before the parts start on unpunctuated videos; the clean run will show the real figure for the 3-minute question.
 2. `/api/ingest` on `legacy` and a retried stopped lesson don't punctuate: fine until the flag moves?
+
+## Shared results and review: Chunk 10.4 (2026-11-06, branch `claude/overhaul-10-4-results`, merged up to 1.7.13+45, version left alone)
+
+**In plain language.** Quizzes now have one results screen, on the sample page only. It gives the score once, tells right, partly right and wrong apart with their own icons, breaks the score down by part, and lists your answer beside the right one in every format. "À revoir" and "Tout" filter the list. Where a choice wasn't kept it says so and gives no verdict. It replaces the generic "Ce que vous avez appris" text. No real screen uses it yet: they move from 10.5.
+
+**What's here.**
+- **`quiz-system/QuizResults.tsx` and `QuizResults.module.css`:** the screen. Props: `items`, `controls` (the shell's context), `nextStep`, `actions`, `analysisAttempt`, `analysisAction`, `itemActions`, `views`.
+- **`quiz-system/results.ts`:** the rules, with no React: `toReviewItem`, `asLeftBlank`, `summarize`, `sectionBreakdown`, `visibleItems`, `startingFilter`, `analysisHref`.
+- **`quiz-system/ReviewViews.tsx`:** the `reviewViews` registry, one view per `AnalysisBody` kind. The choice view is its own, side by side. Every other format is 10.3's `FormatReview` view; these views only translate the 11.1 analysis into `{question, answer, grade}`.
+- **The shell:** `startReview(questionId?)` opens at a named question, `resultsView` and `setResultsView` keep the filter across a review, a capsule button goes back to the results, and focus returns to the row you left.
+- **Sample:** `/design/quiz?mode=practice-batch&results=<state>`, with `all-right`, `mixed`, `all-wrong`, `partial`, `long`, `missing`, `missing-all`, `formats` and `real`. Each goes through `analyseItem`, the code a real mount uses.
+
+**Decisions.**
+- **The score is right answers out of those with a verdict.** Not kept and no verdict stay out of the total, and partly right isn't half a point, as `learning-evidence.ts` counts. No percentage.
+- **Left empty counts as wrong and reads "Sans réponse". Not kept reads "Non enregistré".** They never share words.
+- **Nothing kept at all makes no score:** "Score indisponible".
+- **The filter opens on À revoir,** or on Tout when nothing is left to review.
+- **Keys still arrive only with the result.** The review items are built in `finish`, or in `load` for an attempt already finished.
+- **`nextStep` stays as one optional quiet line.** The generic summary is gone. This is a design choice the user may want to see.
+- **`AnalysisBody`'s sentence gains an optional `built`,** so a built sentence reaches `BuildReview` and an old typed one `LegacyTypedReview`.
+
+**Changes to 10.3's `FormatReview`.**
+- **The right answer now shows on any row that isn't right,** not only a wrong one. A left-empty or not-kept row used to hide it, and a partly right typed answer too.
+- **A new optional `emptyLabel`,** because "Sans réponse" was fixed and a lost answer must say "Non enregistré".
+- **`LegacyTypedReview` takes `compare`,** so two sentences with little in common aren't marked word by word, as 11.1 decides.
+- **A built sentence with `partial` draws no mark.** "No verdict" reaches these views as `partial`, so it can't read as a mistake. As 10.3's test requires, a built sentence is never crossed out.
+- **`FormatsSample` calls `startReview()` with no argument,** because `onClick={startReview}` would have passed the click as a question id.
+
+**One height in a row.** The shell's main action and "Réessayer" are now `size="row"` beside the "Changer de question" capsule, and the results' row is `size="row"` too. `design-quiz-results.spec.ts` calls the shared `expectControlRowsMatch`. Putting the main action back to its old size fails with "Changer de question 46px beside Vérifier 40px". On a phone with "Réessayer" showing, the foot wraps and the capsule has its row to itself, so the test finds no row to compare there and checks that pill's height instead.
+
+**For 10.5.**
+- From `renderResults`: `<QuizResults items={result.review} controls={context} ... />`.
+- In `finish`, build the review with `toReviewItem(analyseItem(...))`, and wrap with `asLeftBlank` where the mount knows the question was really left empty. Stored answers are option text.
+- **Leave a not-kept question out of the grades.** The shell has no neutral grade, and `ChoiceFeedback` would say "Sans réponse".
+- Anything passed in `actions` takes `size="row"`.
+- `flashcards/QuizResults.tsx` stays until the last old screen has moved, then goes.
+- The sample can't replay a non-choice question: `data-sample-standin` says so. The real mount uses `FormatQuestionView`.
+
+**For 11.3.**
+- `analysisAction` replaces the "Analyser mes réponses" link, and `itemActions(item)` gives each question its own place. Neither does anything by itself.
+- The link goes to the non-AI 11.1 page at `/analyser?source=&id=`, and only when `analysisAttempt` is passed. `/analyser` has no per-question anchor, so a per-question action can't land on its question yet.
+
+**Tests.** `tests/quiz-results.test.ts` and `tests/browser/design-quiz-results.spec.ts`. On the merged code: typecheck clean; `check:design` and `check-green` at 0; `npm test` three times, 2,187 passed and 0 failed, with one `todo` that isn't in this chunk (below); `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Browser with retries off: the results, choice, formats, formats behaviour and control-row specs 183 passed and 8 skipped, `design-quiz.spec.ts` 30 passed and 4 skipped. The skips are other chunks' capture runs.
+
+**Deliberate breaks.** Unit, before the merge: 28 of 28 caught. Browser, before the merge: 44 of 49 caught; the tests were strengthened for the five misses (a second score, a filter count, a lone cell's width, a blank cell's colour, text running out of a cell). After the merge: those five again plus 15 on the translation and the `FormatReview` changes, 20 of 20 caught. The one row-height break was caught too. The other 44 browser breaks weren't rerun after the merge; about half of them hit the views that 10.3's replaced, and the tests for those were rewritten and rerun with the 15 new breaks.
+
+**Screens.** 68 shots at 1440 and 390 px, light and dark, in `E:\Generation\fp-work\10.4-shots`. I read a sample of them on the merged code, not all 68.
+
+**Not verified.** Real screens and real attempts: only 11.1's model on fixtures, with verdicts written by hand for the non-choice formats. A screen reader. Firefox and Safari. The full browser suite.
+
+**Worth a look.** Format rows stack as 10.3 draws them, so a long order or match question is much taller than a choice question, which sits side by side. It reads fine, but the user may want to judge it.
+
+**Flaky and stale, named.** No flaky test seen. `tests/generation-failures.test.ts:283`, "long captions are merged instead of failing the lesson", is a `todo` marked "fixed by Chunk 7.1" that still fails, without failing the run. It isn't in this chunk's files. `[WebServer] Error: aborted` lines appear in server output with no test failing.
+
+**Draft changelog, for the manager.** "Quiz sample: new results screen with one score, right, partial and wrong told apart, a breakdown by part, your answer beside the right one in every format, À revoir and Tout filters, and a plain note where a choice wasn't recorded."
