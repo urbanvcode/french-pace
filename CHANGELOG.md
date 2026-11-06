@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+20 — 2026-11-06 · Development
+
+- The generations bar no longer reopens over the page after a reload; it stays a small pill that says « N en cours ou en attente » or, in red, « N n’a pas abouti », and remembers if you open or collapse it.
+
 ## 1.7.13+19 — 2026-11-06 · Development
 
 - Une leçon créée depuis un lien peut s'ouvrir en partie prête : ce qui est terminé reste disponible, et une note en français indique ce qui manque (derrière l'option link-lesson).
