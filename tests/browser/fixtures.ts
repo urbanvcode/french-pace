@@ -2,6 +2,26 @@ import { test as base, expect } from "@playwright/test";
 import { db } from "../../src/lib/db";
 
 export type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+
+/**
+ * Waits until React has taken over the element. The server sends the page before its scripts
+ * run: a click made in that gap is queued and replayed (unless the page re-renders first), but a
+ * hover or a pointer move is simply dropped, and the pointer is already inside the element when
+ * the handlers arrive, so no second « enter » is ever sent. Use it before a hover, or a click
+ * on a button whose handler matters, as the first step after loading a page.
+ */
+export async function whenHydrated(locator: Locator) {
+  await expect
+    .poll(
+      () =>
+        locator
+          .first()
+          .evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))),
+      { message: "the element is not yet controlled by React" },
+    )
+    .toBe(true);
+}
 
 /**
  * Every browser test starts with an empty AI queue in the isolated database, so jobs
