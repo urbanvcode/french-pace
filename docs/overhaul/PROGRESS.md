@@ -2032,9 +2032,28 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 **What decides whether this flag ever moves. None of these is a pass.**
 - **The review catches few real faults.** It caught about 6 of at least 20 on one reading, and it is weak on second answers, the fault that prompted the user's decision. Read 6 times each, the same quizzes gave: `surtout` 0 of 6, `fortement` 0 of 6, `don`/`cadeau` 1 of 6, « ont reven us » 5 of 6. So V.1's three named faults being caught on the first reading was partly luck.
 - **Calls per word got worse:** 3.8 to 4.2 against V.1's 2.2.
-- **Whole-word time is likely a miss:** 57.4 s on a shared Luna against V.1's 31 s plus the expected 13 s. Not yet shown on a clean sample either way.
+- **Whole-word time:** my earlier "likely a miss" was wrong on quiet Luna. 43.5 s P50, against V.1's 31.0 s plus the expected 13 s, is inside the allowance by 0.5 s, on 8 words. It is still 12.5 s slower than V.1's recipe, and the 57.4 s on shared Luna shows what the learner gets when other work is running.
 
-**The result, stated first.** Quality runs on a shared Luna, so **every time figure below is not yet shown on a clean sample**. The timed run waits for a quiet window. The gate ran before the two later decisions below, which remove some repairs and second readings, so its call and repair figures aren't from the final code. Only the review was replayed on the final code.
+**Timed run, 6 Nov (quiet window from the manager, final code, `a0dc20bf`, one word at a time).** The first 8 held words, with the review and then without, the same day.
+
+| Measure | Target | With review | Without review | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s | **14.0 s** (P90 18.3, max 21.7) | 15.6 s (P90 20.5, max 24.1) | **Met.** With the review, the quick review calls pull the figure down: its other calls are 15.6 s |
+| Whole word with family, P50 | V.1's 31.0 s + 13 s = 44 s | **43.5 s** (P90 53.0, max 53.0) | 33.7 s (P90 46.6, max 46.6) | **Just met, on P50 only.** V.1's P90 was 38.4, so P90 is 14.6 s slower. Old path's P50 from V.1 was 46.6 |
+| Review's added calls | about +1 | **+1.0** (8 reviews in 8 words, no second reading, no block) | | **Met**, but no quiz was blocked here, so a blocked quiz's cost isn't in this sample |
+| Review's added time | about 13 s | **The call itself: P50 11.4 s, max 13.4.** Whole sample: 72 s more over 8 words, 9.0 s a word | | **Met.** Word by word it ranges from -0.1 to +25.5 s, because each run also writes different family cards (13 against 12) |
+| Seconds per card written | V.1's 13.3 s | **16.9 s** (21 cards in 355 s) | 14.1 s (20 in 282 s) | 3.6 s slower than V.1, which had no review |
+| Calls per word | V.1's 2.2 | **3.75** | 2.75 | **Worse. Still a miss** |
+| Repairs, share of calls | 23% | 1 of 30 (3.3%) | 2 of 22 | Better |
+| Failed calls | 1.6% | 0 of 30 | 0 of 22 | 0 of 309 over all live card runs, upper limit about 1% |
+| Usable | | 8 of 8 | 8 of 8 | Code's rules only |
+
+Queue wait: 0.8 s and 0.6 s in total. Reports: `data/eval-reports/word-card-recipe-2026-11-06T13-02-36-151Z` and `T13-07-29-382Z`, untracked.
+
+**What flatters the timed run.** 8 words, one run each per path. They are held words the gate had already run, and I had read them, though nothing changed because of them. The review ran first and the plain path straight after. Luna was reported quiet by the manager, and I didn't confirm it was alone. No quiz was blocked, so no repair or second reading is in the time. V.1's figures came from different words on another day, so the 0.5 s margin means little.
+
+
+**The result of the quality runs.** On a shared Luna, so their time figures don't count: the timed run above does. The gate ran before the two later decisions below, which remove some repairs and second readings, so its call and repair figures aren't from the final code. Only the review was replayed on the final code.
 
 | Measure | V.1's target | Measured | Verdict |
 |---|---|---|---|
@@ -2043,9 +2062,9 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 | Usable words, updates | none stated | **20 of 20**, meaning kept in the 8 I read | Good |
 | Failed calls | 1.6% | **0 of 257** (held 111, series 101, updates 45) | **Not shown.** 95% upper limit about 1.2%, so this one is now under target, on shared Luna. The separate review replay had 1 timeout at 300 s in about 114 calls |
 | Repairs, share of calls | 23% | 5.4% held (6 of 111), 12.9% series (13 of 101), about 2% updates (1 of 45) | Better, but 5 of the 19 repairs in held and series runs came from false blocks |
-| Time per call, P50 | 19 s | 15.5 s held, 13.6 s series, 13.1 s update | **Not yet shown on a clean sample.** Calls include quick review calls: non-review calls are 16.7 s held, 15.9 s series |
-| Whole word with family | V.1 recipe 31.0 s timed | 57.4 s held (P90 79.6), with 428 s of queue wait across the run | **Not yet shown on a clean sample.** Likely a miss against V.1's 31 s by more than the 13 s expected |
-| Added by the review | about +1 call, 13 s | 1.24 review calls a word held (36 in 29), 1.46 series (35 in 24). Each review call P50 10.2 s held, 8.1 s series, max 125.6 s | Calls: **slightly over +1**. Time: **not yet shown** |
+| Time per call, P50 | 19 s | 15.5 s held, 13.6 s series, 13.1 s update | Shared Luna. **Met on the timed run above: 14.0 s.** Calls include quick review calls: non-review calls are 16.7 s held, 15.9 s series |
+| Whole word with family | V.1 recipe 31.0 s timed | 57.4 s held (P90 79.6), with 428 s of queue wait across the run | Shared Luna. **Timed run above: 43.5 s, just inside 31 + 13 s** |
+| Added by the review | about +1 call, 13 s | 1.24 review calls a word held (36 in 29), 1.46 series (35 in 24). Each review call P50 10.2 s held, 8.1 s series, max 125.6 s | Before `answer_leak` became a note: **slightly over +1**. Timed run above: +1.0 call, 11.4 s |
 | Calls per word | V.1 recipe 2.2 | **3.8 held, 4.2 series** (old path series 0.9, because one call writes 4 words). 2.3 on updates, which reuse saved family | **Worse in calls.** Series prompts 549 k characters against the old path's 392 k, for 35 family cards against 18 |
 
 **Series against the old path, same 6 requests, same shared Luna.** 26.8 s a word against 31.7 s, both 24 of 24 and 6 of 6 jobs finished. The engine wrote nearly twice the family cards, at 101 calls against 22. Update jobs: 13.8 s a word and 12 of 12 saved, against 78.7 s and 6 of 12. **The old path's 6 failures all say « La fiche a changé »; I didn't find why**, and my eval built those old rows by hand, so it may be the eval.
@@ -2110,9 +2129,7 @@ So it is good at wrong keys and false explanations, and **weak on the second ans
 
 **Results on the final code, after merging `claude/competences-overhaul`.** `npm test` twice, each 1,747 tests: 1,744 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations, exit 0. `check-green`: 0 violations, 64 preserved, exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier full run failed 2 of my new tests (the race above and a job left over between tests); both are fixed. `next-env.d.ts` not committed. Version left alone. Reports: `data/eval-reports/word-*`, untracked.
 
-**Not verified.** Any time figure on a quiet Luna. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
-
-**Smallest timed sample that answers the time question:** 8 held words, one at a time, with and without the review: about 60 calls and 8 minutes of quiet. That gives per-call time, whole-word time and the review's added seconds against V.1. Series and the old path can stay on shared-Luna figures.
+**Not verified.** Series, update and old-path time on a quiet Luna: the timed run only covers single words on the recipe. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
 
 **Draft changelog line, for when the flag is switched on (none today):** « Les séries, l’actualisation des fiches et l’ajout de mots passent par le nouveau moteur : un mot en échec ne bloque plus la série, et les QCM des fiches sont relus. »
 
