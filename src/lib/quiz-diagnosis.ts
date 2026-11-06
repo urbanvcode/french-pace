@@ -74,7 +74,7 @@ export function validateQuizDiagnosis(
 // ---------- The general analysis (11.2): any format, any attempt 11.1 reads ----------
 
 /** Changing this makes every saved analysis miss, so each is paid for again on its next click. */
-export const ANSWER_ANALYSIS_VERSION = "quiz-diagnosis-v3";
+export const ANSWER_ANALYSIS_VERSION = "quiz-diagnosis-v4";
 
 export const EVIDENCE_STEPS = ["clue", "rule", "conclusion", "tempting", "fails", "right", "trap"] as const;
 export type EvidenceStep = (typeof EVIDENCE_STEPS)[number];
@@ -207,6 +207,7 @@ export function questionRevisionMaterial(question: AnalysisQuestion, documents: 
     question.prompt,
     question.instruction,
     question.sourceText,
+    question.heardText,
     question.explanation,
     body.kind,
     shape,
@@ -280,7 +281,7 @@ const hasMinimalChange = (reply: AnswerAnalysisReply, body: AnalysisBody, verdic
 export type EvidenceLocation = TextRange &
   (
     | { target: "document"; documentId: string; blockId: string; turnNumber: number | null }
-    | { target: "sourceText" | "prompt" | "instruction" }
+    | { target: "sourceText" | "heardText" | "prompt" | "instruction" }
     | { target: "passage"; turn: number; part: number }
     | { target: "option"; index: number }
     | { target: "row"; rowId: string }
@@ -294,7 +295,7 @@ export function locateQuote(quote: string, question: AnalysisQuestion, documents
       if (range)
         return { target: "document", documentId: document.id, blockId: block.id, turnNumber: document.kind === "dialogue" ? index + 1 : null, ...range };
     }
-  for (const target of ["sourceText", "prompt", "instruction"] as const) {
+  for (const target of ["sourceText", "heardText", "prompt", "instruction"] as const) {
     const range = findQuote(question[target] ?? "", quote);
     if (range) return { target, ...range };
   }
@@ -356,7 +357,15 @@ export function replyProblems(reply: AnswerAnalysisReply, question: AnalysisQues
   return problems;
 }
 
-export function answerAnalysisPrompt(question: AnalysisQuestion, documents: AnalysisDocument[], address?: "feminine" | "masculine" | null) {
+/** Only for a learner with no study plan: a plan's level is used otherwise. */
+export const FALLBACK_LEVEL = "B1";
+
+export function answerAnalysisPrompt(
+  question: AnalysisQuestion,
+  documents: AnalysisDocument[],
+  address?: "feminine" | "masculine" | null,
+  level?: string | null,
+) {
   const addressLine =
     address === "feminine"
       ? "L’apprenante parle d’elle au féminin : accorde au féminin ce qui la désigne."
@@ -371,13 +380,16 @@ export function answerAnalysisPrompt(question: AnalysisQuestion, documents: Anal
         : "La réponse est fausse. Remplis ifWrong : tempting dit ce qui, dans la question ou le texte, pouvait rendre ce choix attirant ; failsHere dit pourquoi il échoue ici précisément ; rightWorks dit pourquoi la bonne réponse convient. Mets ifRight à null.";
   return [
     "Tu es un professeur de français. Tu analyses une réponse déjà corrigée. Tu ne notes pas : le verdict et la clé sont fixés, et aucune explication ne les change.",
-    "Écris en français clair, en phrases courtes, compréhensibles au niveau B1, en vouvoyant. Chaque champ : une ou deux phrases. Sois précis sur cette question : pas de conseil général, pas d’exemple inventé.",
+    `Écris en français clair, en phrases courtes, compréhensibles au niveau ${level || FALLBACK_LEVEL}, en vouvoyant. Chaque champ : une ou deux phrases. Sois précis sur cette question : pas de conseil général, pas d’exemple inventé.`,
     addressLine,
+    ...(question.heardText
+      ? ["phraseEntendue est la phrase que l’apprenant a réellement entendue : elle est sûre, elle fait foi pour juger sa réponse, et ne manque pas à l’énoncé même si celui-ci ne la montre pas. Ne la signale pas comme absente."]
+      : []),
     "Ne prétends jamais savoir ce que l’apprenant a pensé : dis ce qui pouvait tenter, pas ce qu’il a cru. Une ligne marquée « non enregistré » est inconnue : n’en dis rien et ne la devine pas.",
     "path décrit le chemin de décision. clue : l’indice précis à repérer dans la question ou le texte. rule : la règle de langue, le sens ou la logique que cet indice déclenche, sans en faire une règle absolue si ce n’est qu’une préférence. conclusion : ce qu’il faut donc répondre ici.",
     "Ne mets jamais en avant une lettre ou une position d’option : parle du contenu. Ne cite pas d’identifiant interne.",
     side,
-    `evidence : ce que l’apprenant doit regarder, copié mot pour mot, avec la même ponctuation interne, sans points de suspension ni coupure au milieu d’un mot, d’un seul tenant. ${documents.length ? "De 1 à 3 passages de texteSource, en général de 3 à 15 mots, chacun dans un seul bloc, sans le nom du locuteur." : "Il n’y a pas de texte source : au plus 2 courts groupes de mots de l’énoncé, de la phrase de la question, d’un passage, d’une option ou d’un élément à associer, et seulement s’ils servent vraiment d’indice. La consigne elle-même n’est pas un indice. Dans un passage, ne cite jamais le repère [Lacune N] : arrête-toi avant ou commence après. Liste vide si aucun groupe de mots n’apporte rien."} Ne cite jamais explicationEnregistrée, raisonEnregistrée ni tes propres phrases. Un passage qui ne figure pas exactement dans la source sera retiré. supports dit quelle partie de l’analyse il appuie (clue, rule, conclusion, tempting, fails, right, trap).`,
+    `evidence : ce que l’apprenant doit regarder, copié mot pour mot, avec la même ponctuation interne, sans points de suspension ni coupure au milieu d’un mot, d’un seul tenant. ${documents.length ? "De 1 à 3 passages de texteSource, en général de 3 à 15 mots, chacun dans un seul bloc, sans le nom du locuteur." : "Il n’y a pas de texte source : au plus 2 courts groupes de mots de l’énoncé, de la phrase de la question, de la phrase entendue, d’un passage, d’une option ou d’un élément à associer, et seulement s’ils servent vraiment d’indice. La consigne elle-même n’est pas un indice. Dans un passage, ne cite jamais le repère [Lacune N] : arrête-toi avant ou commence après. Liste vide si aucun groupe de mots n’apporte rien."} Ne cite jamais explicationEnregistrée, raisonEnregistrée ni tes propres phrases. Un passage qui ne figure pas exactement dans la source sera retiré. supports dit quelle partie de l’analyse il appuie (clue, rule, conclusion, tempting, fails, right, trap).`,
     "minimalChange (réponse fausse ou partielle seulement) : une seule modification, la plus petite utile, si la réponse et la bonne réponse sont deux formes proches d’une même phrase. before est le mot ou le court groupe de mots à changer, copié exactement de la réponse de l’apprenant ; after est ce qui le remplace, copié exactement de la bonne réponse. Jamais toute la phrase. Sinon null : deux idées différentes, un ordre des mots ou plusieurs erreurs dispersées n’ont pas de modification minimale. Ne décris pas les lettres une à une.",
     "Pour Y/EN et les pronoms : identifie le complément réellement remplacé, sa fonction et ce qui reste dans la phrase, sans généraliser un indice de cet exercice. Distingue une construction incorrecte, un sens différent, un registre inadapté et une variante défendable.",
     "Si la clé te semble fausse, si une autre réponse est défendable ou si le texte ne tranche pas : status=question_needs_review et reviewReason dit quoi vérifier, sans forcer une faute. Sinon status=explained et reviewReason=null.",
@@ -389,6 +401,7 @@ export function answerAnalysisPrompt(question: AnalysisQuestion, documents: Anal
       section: question.section,
       énoncé: question.prompt,
       phraseDeLaQuestion: question.sourceText,
+      phraseEntendue: question.heardText,
       explicationEnregistrée: question.explanation,
       ...answerFacts(question.body),
       texteSource: documents.map((document) => ({

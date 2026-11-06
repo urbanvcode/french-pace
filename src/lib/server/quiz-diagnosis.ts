@@ -27,6 +27,7 @@ import {
   type AnswerAnalysisJobInput,
   type QuestionOutcome,
 } from "../generation/recipes/answer-analysis";
+import { isLimitMessage } from "../generation/providers/errors";
 import type { GenerationProvider } from "../generation/providers/types";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "../generation/runner/jobs";
 import { createGenerationWorker, type GenerationRecipes, type GenerationWorker } from "../generation/runner/worker";
@@ -34,6 +35,7 @@ import type { AnalysisDocument, AnalysisQuestion, AnalysisSource, AnswerAnalysis
 import { savedAIProvider } from "./ai-provider-setting";
 import { loadAnswerAnalysis } from "./answer-analysis";
 import { savedLearnerAddress } from "./learner-address-setting";
+import { savedLearnerLevel } from "./learner-level";
 
 const pending = new Map<
   string,
@@ -203,6 +205,19 @@ export async function closeAnswerAnalysisWorker() {
 const ownerOf = (source: AnalysisSource, id: string) => `answer-analysis:${source}:${id}`;
 const ACTIVE_JOB = ["queued", "processing", "pausing", "paused"];
 
+const LIMIT_REACHED = "Votre connexion IA a atteint sa limite d’utilisation. Réessayez plus tard : ce qui est déjà analysé reste enregistré.";
+const TOO_BUSY = "Le service d’IA est resté occupé trop longtemps. Réessayez : ce qui est déjà analysé reste enregistré.";
+const TOO_LONG = "L’analyse a dépassé le temps prévu. Réessayez : ce qui est déjà analysé reste enregistré.";
+
+/** Why a whole job ended, for the learner. Null is an ordinary failure, which each question says for itself. */
+function jobEndedBecause(error: { code?: string; message?: string } | undefined): AttemptEnd | null {
+  if (!error) return null;
+  if (error.code === "turn_wait_limit") return { kind: "busy", message: TOO_BUSY };
+  if (error.code === "deadline") return { kind: "deadline", message: TOO_LONG };
+  if (isLimitMessage(error.message ?? "") || /limite d.utilisation/iu.test(error.message ?? "")) return { kind: "limit", message: LIMIT_REACHED };
+  return null;
+}
+
 export type QuestionAnalysisState = "ready" | "idle" | "queued" | "running" | "failed" | NoAnalysis["state"];
 export type QuestionAnalysis = {
   questionId: string;
@@ -212,11 +227,17 @@ export type QuestionAnalysis = {
   message: string | null;
   analysis: AnswerAnalysisView | null;
 };
+/** The whole job stopped for a reason of its own: saying it once beats one vague failure per question. */
+export type AttemptEnd = { kind: "limit" | "busy" | "deadline"; message: string };
 export type AttemptAnalysis = {
   source: AnalysisSource;
   id: string;
+  /** False while the `answer-analysis` flag is on `legacy`: saved analyses still read, and a click is refused. */
+  engineOn: boolean;
   /** A job is working: read again until this is false. */
   working: boolean;
+  /** Set only while unanalysed questions remain from that job. */
+  ended: AttemptEnd | null;
   questions: QuestionAnalysis[];
   counts: Record<QuestionAnalysisState, number>;
 };
@@ -229,9 +250,12 @@ async function jobStates(source: AnalysisSource, id: string) {
   });
   const states = new Map<string, { state: "queued" | "running" | "failed" | "idle"; message: string | null }>();
   let working = false;
+  let ended: AttemptEnd | null = null;
   for (const job of jobs) {
     const active = ACTIVE_JOB.includes(job.status);
     working ||= active;
+    // The latest job has the last word: a later retry that went fine clears an old limit.
+    ended = job.status === "failed" ? jobEndedBecause(readTelemetry(job.telemetryJson).error) : null;
     const input = answerAnalysisJobInputSchema.safeParse(readTelemetry(job.telemetryJson).input);
     if (!input.success) continue;
     const parts = await db.generationPart.findMany({
@@ -252,11 +276,11 @@ async function jobStates(source: AnalysisSource, id: string) {
         else states.set(questionId, { state: "idle", message: null });
       } else if (active)
         states.set(questionId, { state: own.some((part) => part.status === "running") ? "running" : "queued", message: null });
-      else if (job.status === "failed") states.set(questionId, { state: "failed", message: QUESTION_FAILED });
+      else if (job.status === "failed") states.set(questionId, { state: "failed", message: ended?.message ?? QUESTION_FAILED });
       else states.set(questionId, { state: "idle", message: null });
     });
   }
-  return { states, working };
+  return { states, working, ended };
 }
 
 /** Everything saved for this attempt, by reading alone. It never starts a job and never calls an AI. */
@@ -264,7 +288,7 @@ export async function readAttemptAnalysis(source: AnalysisSource, id: string): P
   const attempt = await loadAnswerAnalysis(source, id);
   // An old row can open as the exam it belongs to: jobs follow what really opened. Jobs are read before
   // saved rows: the other way round, a job ending between the two reads would say "finished, nothing saved".
-  const { states, working } = await jobStates(attempt.source, attempt.id);
+  const { states, working, ended } = await jobStates(attempt.source, attempt.id);
   const references = new Map(attempt.questions.map((question) => [question.id, analysisReference(question, sourceDocuments(attempt, question))]));
   const rows = await db.practiceSession.findMany({
     where: { kind: "learning_help", status: "completed", reference: { in: [...references.values()] } },
@@ -284,7 +308,7 @@ export async function readAttemptAnalysis(source: AnalysisSource, id: string): P
   });
   const counts: AttemptAnalysis["counts"] = { ready: 0, idle: 0, queued: 0, running: 0, failed: 0, not_recorded: 0, unavailable: 0 };
   for (const question of questions) counts[question.state]++;
-  return { source: attempt.source, id: attempt.id, working, questions, counts };
+  return { source: attempt.source, id: attempt.id, engineOn: analysisEngineOn(), working, ended: ended && counts.failed ? ended : null, questions, counts };
 }
 
 export class AnalysisOffError extends Error {
@@ -315,7 +339,13 @@ export async function startAttemptAnalysis(source: AnalysisSource, id: string, p
     owner: ownerOf(before.source, before.id),
     recipe: ANSWER_ANALYSIS_RECIPE,
     provider: (await savedAIProvider()) || provider,
-    input: { source: before.source, id: before.id, questionIds: wanted, learnerAddress: await savedLearnerAddress() } satisfies AnswerAnalysisJobInput,
+    input: {
+      source: before.source,
+      id: before.id,
+      questionIds: wanted,
+      learnerAddress: await savedLearnerAddress(),
+      learnerLevel: await savedLearnerLevel(),
+    } satisfies AnswerAnalysisJobInput,
   });
   return readAttemptAnalysis(source, id);
 }
