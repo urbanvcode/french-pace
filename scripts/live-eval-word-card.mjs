@@ -45,5 +45,6 @@ const env = {
   FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`,
   FRENCHPREP_EVAL_REPORT_DIR: path.resolve('data/eval-reports'),
 };
-const child = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/live-eval-word-card.mts', ...args], { env, stdio: 'inherit' });
+const script = args.includes('--quiz-replay') ? 'scripts/live-eval-word-quiz.mts' : 'scripts/live-eval-word-card.mts';
+const child = spawnSync(process.execPath, ['--import', 'tsx', script, ...args], { env, stdio: 'inherit' });
 process.exitCode = child.status ?? 1;

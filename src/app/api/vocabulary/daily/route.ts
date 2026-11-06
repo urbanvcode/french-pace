@@ -14,6 +14,16 @@ import {
 import { failure, jsonBody } from "@/lib/http";
 import { addFrenchInflections } from "@/lib/french-morphology";
 import { createCardJob, advanceCardJob, jobView } from "@/lib/vocabulary-jobs";
+import {
+  advanceEngineJob,
+  continueShortSeries,
+  engineJobView,
+  isEngineJob,
+  readEngineJob,
+  resumableSeriesJob,
+  startSeriesJob,
+  wordEngineOn,
+} from "@/lib/server/word-engine-jobs";
 import { validateComplete } from "@/lib/vocabulary-cards";
 import { lexicalMatches } from "@/lib/lexical-match";
 
@@ -41,6 +51,10 @@ export async function GET(req: Request) {
       .string()
       .min(1)
       .parse(new URL(req.url).searchParams.get("draftId"));
+    if (isEngineJob(id)) {
+      const result = await engineJobView(await readEngineJob(id));
+      return Response.json({ ...result, draftId: id, words: result.ready ? result.words : undefined });
+    }
     const draft = await db.practiceSession.findUniqueOrThrow({ where: { id } });
     if (draft.kind !== "vocabulary_series_draft")
       throw new Error("Aperçu incompatible.");
@@ -65,9 +79,7 @@ export async function DELETE(req: Request) {
   }
 }
 
-async function queuedPOST(req: Request) {
-  try {
-    const b = z
+const bodySchema = z
       .object({
         dateKey: dateKeySchema,
         level: cefr.optional(),
@@ -100,8 +112,34 @@ async function queuedPOST(req: Request) {
               words.map((word) => [normalizeWord(word), word]),
             ).values(),
           ]),
-      })
-      .parse(await jsonBody(req));
+      });
+/** A series job runs on its own, so these calls only read it and never enter the AI queue. */
+async function enginePOST(b: z.infer<typeof bodySchema>) {
+  const reply = async (draftId: string, result: Awaited<ReturnType<typeof engineJobView>>) =>
+    Response.json({ ...result, draftId, words: result.ready ? result.words : undefined });
+  if (b.draftId) {
+    const row = await readEngineJob(b.draftId);
+    if (row.recipe !== "word-series") throw new Error("Aperçu incompatible.");
+    // A screen stops asking when a series is ready, so a new ask on a short one is a new try.
+    const view = await engineJobView(row);
+    if (view.ready && (view.words?.length ?? 0) < view.total) {
+      const next = await continueShortSeries(b.draftId, b.provider);
+      return reply(next.id, await engineJobView(next));
+    }
+    return reply(b.draftId, await advanceEngineJob(b.draftId));
+  }
+  const seed = {
+    count: b.count,
+    theme: b.instructions ? `${b.theme}. Mots et objectif du programme : ${b.instructions}` : b.theme,
+    focus: b.focus,
+    requiredWords: b.requiredWords,
+  };
+  const row = (await resumableSeriesJob(seed)) ?? (await startSeriesJob({ ...seed, words: (b.words?.words ?? []) as unknown as Record<string, unknown>[] }, b.provider));
+  return reply(row.id, await engineJobView(row));
+}
+async function queuedPOST(req: Request) {
+  try {
+    const b = bodySchema.parse(await jsonBody(req));
     if (b.requiredWords.length > b.count)
       throw new Error("Incluez tous les mots de l’activité dans la série.");
     if (b.draftId) {
@@ -335,4 +373,14 @@ async function generateDailyWordsInBatches(
 
 export const PATCH = withAIQueue("Série de vocabulaire", queuedPATCH);
 
-export const POST = withAIQueue("Série de vocabulaire", queuedPOST);
+const queued = withAIQueue("Série de vocabulaire", queuedPOST);
+export async function POST(req: Request) {
+  try {
+    const b = bodySchema.parse(await jsonBody(req.clone()));
+    if (b.requiredWords.length > b.count) throw new Error("Incluez tous les mots de l’activité dans la série.");
+    if (isEngineJob(b.draftId) || (!b.draftId && b.previewOnly && wordEngineOn(b.provider, b.response))) return await enginePOST(b);
+  } catch (error) {
+    return failure(error);
+  }
+  return queued(req);
+}

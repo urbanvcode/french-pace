@@ -291,6 +291,8 @@ export default function CardUpdates({ count, seriesId, listId, iconOnly = false,
                   onClick={() => {
                     running.current = false;
                     setPauseRequested(true);
+                    if (job?.jobId?.startsWith("job-"))
+                      void post("/api/vocabulary/updates", { action: "pause", jobId: job.jobId, provider }).catch(() => {});
                   }}
                 >
                   <Pause size={16} />{" "}

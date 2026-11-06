@@ -107,6 +107,8 @@ const noSavedReply = () =>
   );
 export const abortError = () =>
   Object.assign(new Error("Génération arrêtée."), { name: "AbortError" });
+/** Stop on the queue row this code runs under, for work that waits on something else. */
+export const aiQueueStopSignal = () => runtime.scopes.getStore()?.controller.signal;
 export const withWordQueueOwner = <T>(id: string, fn: () => Promise<T>) =>
   runtime.owners.run(id, fn);
 export async function queueSettings() {
