@@ -50,7 +50,7 @@ export default function NewsDialog({
   return (
     <dialog
       ref={ref}
-      className={`${s.dialog} ${className}`}
+      className={`material-dialog ${s.dialog} ${className}`}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       data-closing={closing || undefined}

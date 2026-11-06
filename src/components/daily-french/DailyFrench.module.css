@@ -1,30 +1,6 @@
-:global(body):has(.studio),
 .studio {
-  --bg: #f5f5f7;
-  --paper: #fff;
-  --ink: #29292e;
-  --muted: #7a7a85;
-  --line: #e6e6ec;
-  --green: #484850;
-  --green-strong: #29292e;
-  --soft: #eeeef3;
-  --soft-strong: #e6e6ed;
-  --daily-accent: #8a7eb0;
-  --daily-tile: #ffffffa8;
-}
-:global(html[data-theme="dark"] body):has(.studio),
-:global(html[data-theme="dark"]) .studio {
-  --bg: #19191d;
-  --paper: #25252b;
-  --ink: #f1f1f5;
-  --muted: #a4a4b0;
-  --line: #ffffff16;
-  --green: #c8c8d0;
-  --green-strong: #f1f1f5;
-  --soft: #303037;
-  --soft-strong: #3b3b44;
-  --daily-accent: #afa0cd;
-  --daily-tile: #292930a6;
+  --daily-accent: var(--violet);
+  --daily-tile: color-mix(in srgb, var(--surface-card) 66%, transparent);
 }
 .studio {
   max-width: 1440px;
@@ -107,9 +83,7 @@
     var(--paper),
     color-mix(in srgb, var(--daily-accent) 8%, var(--paper))
   );
-  box-shadow:
-    0 10px 28px #29293908,
-    inset 0 1px 0 #ffffff90;
+  box-shadow: var(--shadow-1);
   transform: rotate(-8deg);
 }
 .artMain svg {
@@ -122,10 +96,9 @@
   border: 1px solid var(--line);
   border-radius: 13px;
   background: color-mix(in srgb, var(--paper) 80%, transparent);
-  backdrop-filter: blur(12px);
   font-size: 10px;
   color: var(--ink);
-  box-shadow: 0 6px 18px #29293906;
+  box-shadow: var(--shadow-control);
 }
 .artGreeting {
   left: 0;
@@ -144,13 +117,13 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #c09879;
+  background: var(--aura-peach);
 }
 .artSpark {
   position: absolute;
   top: 0;
   right: 35px;
-  color: #c09879;
+  color: var(--aura-peach);
 }
 .workspaceNav {
   display: flex;
@@ -168,8 +141,8 @@
   gap: 8px;
 }
 .viewTabs button[aria-pressed="true"] {
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
 }
 .navNote {
@@ -185,10 +158,7 @@
   border: 1px solid var(--line);
   border-radius: 25px;
   background: var(--daily-tile);
-  box-shadow:
-    0 8px 30px #29293903,
-    inset 0 1px 0 #ffffff70;
-  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-1);
 }
 .creatorHeading {
   display: flex;
@@ -244,9 +214,9 @@
   font-size: 10px;
 }
 .levels button[aria-pressed="true"] {
-  background: #303035;
+  background: var(--action);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-action);
 }
 .createForm {
   display: flex;
@@ -299,7 +269,7 @@
 .buttonLevel {
   padding-left: 9px;
   margin-left: 2px;
-  border-left: 1px solid #ffffff30;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   opacity: 0.65;
   font-size: 10px;
 }
@@ -448,7 +418,7 @@
   background: var(--daily-tile);
   color: var(--ink);
   text-align: left;
-  box-shadow: 0 3px 12px #29293902;
+  box-shadow: var(--shadow-control);
   transition:
     transform 180ms,
     background 180ms,
@@ -458,7 +428,7 @@
 .topicCard:hover {
   transform: translateY(-3px);
   background: var(--paper);
-  box-shadow: 0 10px 24px #29293907;
+  box-shadow: var(--shadow-2);
   border-color: color-mix(in srgb, var(--scene-color) 24%, var(--line));
 }
 .topicCard.topicSelected {
@@ -603,9 +573,9 @@
   line-height: 1.5;
 }
 .libraryFilters a[aria-current="true"] {
-  background: #303035;
+  background: var(--action);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-action);
 }
 .libraryFilters a:hover,
 .pillLink:hover {
@@ -640,7 +610,7 @@
   border: 1px solid var(--line);
   border-radius: 23px;
   background: var(--daily-tile);
-  box-shadow: 0 5px 20px #29293903;
+  box-shadow: var(--shadow-1);
 }
 .historyCard.historySelected {
   box-shadow: 0 0 0 1px var(--muted);
@@ -790,13 +760,13 @@
   width: 36px;
   height: 36px;
   min-height: 36px;
-  background: #303035;
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-color: transparent;
 }
 .studio .playButton:hover {
-  background: #4b4b52;
-  color: #fff;
+  background: var(--action-hover);
+  color: var(--on-action);
 }
 .listView {
   grid-template-columns: 1fr;
@@ -872,8 +842,8 @@
   .studio
   :is(.viewTabs, .levels)
   button[aria-pressed="true"] {
-  background: #414149 !important;
-  color: #fff !important;
+  background: var(--action) !important;
+  color: var(--on-action) !important;
   border-color: transparent !important;
 }
 :global(html[data-theme="dark"]) .studio .category {
@@ -897,8 +867,8 @@
   background: var(--paper) !important;
 }
 :global(html[data-theme="dark"]) .studio .playButton {
-  background: #414149 !important;
-  color: #fff !important;
+  background: var(--action) !important;
+  color: var(--on-action) !important;
 }
 :global(html[data-theme="dark"])
   .studio
@@ -1285,7 +1255,7 @@
   border: 1px solid var(--line);
   border-radius: 25px;
   background: var(--paper);
-  box-shadow: 0 5px 24px #29293903;
+  box-shadow: var(--shadow-1);
 }
 .objective {
   display: flex;
@@ -1507,7 +1477,7 @@
 .answer > svg {
   flex-shrink: 0;
   margin-top: 3px;
-  color: #688cac;
+  color: var(--blue);
 }
 .answer:hover:not(:disabled) {
   background: var(--bg);
@@ -1515,12 +1485,12 @@
 }
 .answer.answerCorrect,
 .answer.bestAnswer {
-  border-color: #7899b766;
-  background: color-mix(in srgb, #7899b7 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+  background: color-mix(in srgb, var(--blue) 8%, var(--paper));
 }
 .answer.answerIncorrect {
-  border-color: #c1987466;
-  background: color-mix(in srgb, #c19874 6%, var(--paper));
+  border-color: color-mix(in srgb, var(--state-incorrect) 40%, transparent);
+  background: color-mix(in srgb, var(--state-incorrect) 8%, var(--paper));
 }
 .feedback {
   display: block;
@@ -1555,7 +1525,7 @@
   border-radius: 23px;
   background: var(--daily-tile);
   padding: 23px;
-  box-shadow: 0 5px 24px #29293903;
+  box-shadow: var(--shadow-1);
 }
 .coachHeading {
   display: flex;
@@ -1568,10 +1538,10 @@
   width: 35px;
   height: 38px;
   flex-shrink: 0;
-  border: 1px solid #c39f781a;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: color-mix(in srgb, #c39f78 8%, var(--paper));
-  color: #b49572;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
 }
 .coachHeading .kicker {
   font-size: 8px;
@@ -1600,8 +1570,8 @@
   font-size: 9px;
 }
 .coachTabs > button[aria-pressed="true"] {
-  color: #fff;
-  background: #303035;
+  color: var(--on-action);
+  background: var(--action);
   border-color: transparent;
 }
 .coachNote h3 {
@@ -1811,8 +1781,8 @@
   .studio
   .coachTabs
   button[aria-pressed="true"] {
-  background: #414149 !important;
-  color: #fff !important;
+  background: var(--action) !important;
+  color: var(--on-action) !important;
   border-color: transparent !important;
 }
 :global(html[data-theme="dark"]) .studio .highlight {
@@ -1826,12 +1796,12 @@
   border-color: var(--line) !important;
 }
 :global(html[data-theme="dark"]) .studio :is(.answerCorrect, .bestAnswer) {
-  background: color-mix(in srgb, #7899b7 7%, var(--paper)) !important;
-  border-color: #7899b766 !important;
+  background: color-mix(in srgb, var(--blue) 10%, var(--paper)) !important;
+  border-color: color-mix(in srgb, var(--blue) 40%, transparent) !important;
 }
 :global(html[data-theme="dark"]) .studio .answerIncorrect {
-  background: color-mix(in srgb, #c19874 7%, var(--paper)) !important;
-  border-color: #c1987466 !important;
+  background: color-mix(in srgb, var(--state-incorrect) 10%, var(--paper)) !important;
+  border-color: color-mix(in srgb, var(--state-incorrect) 40%, transparent) !important;
 }
 :global(html[data-theme="dark"] main .page)
   .studio

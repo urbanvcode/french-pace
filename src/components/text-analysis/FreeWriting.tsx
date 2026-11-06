@@ -6,7 +6,12 @@ import {
   useState,
   type Ref,
 } from "react";
-import { ArrowUp, BookOpen, CheckCheck, LoaderCircle } from "lucide-react";
+import {
+  ArrowUp,
+  BookOpen,
+  CheckCheck,
+} from "lucide-react";
+import { CorrectIcon, LoadingIcon } from "@/components/ui/icons";
 import WritingEvaluation from "@/components/writing/WritingEvaluation";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -229,6 +234,7 @@ export default function FreeWriting({
                 disabled={busy || !response.trim()}
                 onClick={() => void evaluate(true)}
               >
+                <CorrectIcon size={15} />
                 Valider le bilan
               </ControlButton>
             </div>
@@ -238,7 +244,7 @@ export default function FreeWriting({
       <ErrorMessage message={error} />
       {opening && (
         <p className={s.loadingNote} role="status">
-          <LoaderCircle size={16} className="spin" /> Ouverture du bilan…
+          <LoadingIcon size={16} className="spin" /> Ouverture du bilan…
         </p>
       )}
       {entry && (

@@ -78,9 +78,14 @@ test("accent palettes can still win: aliases sit only on :root, never on the dar
 });
 
 test("tokens stay under 40 colours", () => {
-  // The aura palette colours animations only, never screens, and has its own limit below.
+  // The aura palette colours animations only, never screens, and has its own limit below. The
+  // category tones (9.1c batch 5) are a family of their own, with a limit of 8 further down.
   const colours = [...root()].filter(
-    ([name, value]) => isColourLiteral(value) && !name.startsWith("--aura-"),
+    ([name, value]) =>
+      isColourLiteral(value) &&
+      !name.startsWith("--aura-") &&
+      !name.startsWith("--tone-") &&
+      !name.startsWith("--stage-"),
   );
   assert.ok(colours.length < 40, `${colours.length} colour tokens`);
   assert.ok(
@@ -89,11 +94,27 @@ test("tokens stay under 40 colours", () => {
   );
 });
 
-test("the animation aura palette stays at 7 colours", () => {
+test("the animation aura palette stays at 8 colours", () => {
   const aura = [...root()].filter(
     ([name, value]) => name.startsWith("--aura-") && isColourLiteral(value),
   );
   assert.equal(aura.length, 7);
+});
+
+test("the broadcast stage stays at 8 colours, the same in both themes", () => {
+  const stage = [...root()].filter(
+    ([name, value]) => name.startsWith("--stage-") && isColourLiteral(value),
+  );
+  assert.equal(stage.length, 8);
+  for (const [name] of stage) assert.equal(dark().has(name), false, name);
+});
+
+test("the category tones stay at 8, each with a dark value", () => {
+  const tones = [...root()].filter(
+    ([name, value]) => name.startsWith("--tone-") && isColourLiteral(value),
+  );
+  assert.equal(tones.length, 8);
+  for (const [name] of tones) assert.ok(dark().has(name), `${name} has no dark value`);
 });
 
 test("the dark block defines every colour token, apart from the named theme-independent ones", () => {
@@ -104,6 +125,7 @@ test("the dark block defines every colour token, apart from the named theme-inde
     "--blue",
     "--on-image",
   ]);
+  for (const name of root().keys()) if (name.startsWith("--stage-")) independent.add(name);
   for (const [name, value] of root()) {
     if (isColourLiteral(value) && !independent.has(name))
       assert.ok(dark().has(name), `${name} has no dark value`);

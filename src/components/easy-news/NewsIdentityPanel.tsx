@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AudioLines, Check, Coins, LoaderCircle } from "lucide-react";
+import {
+  AudioLines,
+  Coins,
+} from "lucide-react";
+import { CorrectIcon, LoadingIcon } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import { post } from "@/components/ui";
 import type { NewsAudioVersion } from "@/lib/news-audio";
@@ -89,7 +93,7 @@ export default function NewsIdentityPanel({
       <summary>
         <AudioLines size={15} />
         <span>Accueil et conclusion</span>
-        {pack?.status === "ready" && <Check size={13} />}
+        {pack?.status === "ready" && <CorrectIcon size={13} />}
       </summary>
       <p>
         Une seule préparation pour cette voix. La signature est conservée et
@@ -101,11 +105,11 @@ export default function NewsIdentityPanel({
       </div>
       {pack?.status === "ready" ? (
         <p className={s.identityReady}>
-          <Check size={14} /> Signature enregistrée · prête à réutiliser
+          <CorrectIcon size={14} /> Signature enregistrée · prête à réutiliser
         </p>
       ) : working ? (
         <p role="status">
-          <LoaderCircle size={13} className="spin" /> Préparation de la
+          <LoadingIcon size={13} className="spin" /> Préparation de la
           signature…
         </p>
       ) : (

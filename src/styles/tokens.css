@@ -74,6 +74,29 @@
   /* Text and icons on a solid competence fill. */
   --on-skill: #fff;
 
+  /* Category tones (9.1c batch 5): the muted hues that tell news rubriques and Daily French
+   * situations apart. They are not competences and not answer states, so they have their own
+   * family, with a lighter tone in dark mode. Use tone(...) from src/lib/tone-appearance.ts. */
+  --tone-slate: #5b6578;
+  --tone-sky: #3f6f96;
+  --tone-teal: #3d7a8a;
+  --tone-indigo: #5a62a8;
+  --tone-violet: #7a5ea6;
+  --tone-orchid: #a2527f;
+  --tone-clay: #a35f45;
+  --tone-sand: #9a6530;
+
+  /* The news studio (9.1c batch 5): a broadcast set that stays dark in both themes, like a
+   * television studio. Theme-independent on purpose; only NewsBroadcast and its popups use them. */
+  --stage-deep: #11131b;
+  --stage-bg: #171921;
+  --stage-paper: #20222c;
+  --stage-glow: #25283a;
+  --stage-soft: #343644;
+  --stage-ink: #f2f1f7;
+  --stage-muted: #b8b9c9;
+  --stage-accent: #c4b4e1;
+
   /* Type scale. Rebuilt screens and shared components use these, not pixel values. */
   --type-xxs: 11px;
   --type-xs: 12px;
@@ -209,6 +232,14 @@ html[data-theme="dark"] {
   --skill-grammar: #c9b5fa;
   --skill-vocabulary: #fba5b3;
   --on-skill: #19191d;
+  --tone-slate: #aab3c4;
+  --tone-sky: #8cb8dc;
+  --tone-teal: #8cc8d6;
+  --tone-indigo: #a3a8e8;
+  --tone-violet: #c0a6ea;
+  --tone-orchid: #e3a0c6;
+  --tone-clay: #eba98f;
+  --tone-sand: #e3b080;
   --aura-sky: #7cc0ff;
   --aura-indigo: #7c82ff;
   --aura-violet: #b184ff;
