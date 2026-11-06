@@ -348,6 +348,9 @@ export function fromStoredGapText(question: GapTextQuestionData, text: string): 
   return answer;
 }
 
+/** The words as placed, read plainly: a comma or a full stop sits against the word before it. */
+export const readableSentence = (text: string) => text.replace(/\s+([,.])/g, "$1");
+
 export const toStoredBuild = (question: BuildQuestionData, answer: BuildAnswer) =>
   answer.map((index) => question.tokens[index]).join(" ");
 

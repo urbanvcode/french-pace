@@ -9,6 +9,7 @@ import {
   legacyBlankAnswers,
   matchMark,
   orderMarks,
+  readableSentence,
   toStoredBuild,
   type BuildAnswer,
   type BuildGrade,
@@ -149,7 +150,7 @@ export function BuildReview({ question, answer, grade }: { question: BuildQuesti
     <ul className={s.reviewList} data-review="build">
       <Line mark={!grade || !text ? "none" : grade.verdict === "correct" ? "right" : "wrong"} right={wrong ? fr(grade.answer!) : undefined}>
         {text ? (
-          <span lang="fr">{wrong ? <PracticeAnswerDiff submitted={text} corrected={grade.answer!} side="submitted" /> : text}</span>
+          <span lang="fr">{readableSentence(text)}</span>
         ) : (
           <None />
         )}

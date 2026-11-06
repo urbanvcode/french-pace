@@ -4,10 +4,8 @@ import { useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import { RestartIcon } from "@/components/ui/icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import Surface from "@/components/ui/Surface";
-import PracticeAnswerDiff from "@/components/PracticeAnswerDiff";
-import FormatStem, { French, FormatFeedback } from "./FormatStem";
-import { toStoredBuild, type BuildAnswer, type BuildGrade, type BuildQuestionData } from "./formats";
+import FormatStem, { French, FormatFeedback, MarkIcon } from "./FormatStem";
+import { readableSentence, toStoredBuild, type BuildAnswer, type BuildGrade, type BuildQuestionData } from "./formats";
 import { ListenPill, SoundButton, SoundError, useSound } from "./quiz-sound";
 import type { QuizQuestionContext } from "./QuizShell";
 import s from "./FormatQuestion.module.css";
@@ -92,10 +90,13 @@ export default function BuildQuestion({ question, answer, setAnswer, locked, rev
         data-state={revealed ? (grade?.verdict === "correct" ? "right" : "wrong") : placed.length ? "picked" : "idle"}
         data-build-sentence
       >
-        {revealed && wrong && answer && grade?.answer ? (
-          <span lang="fr" className={s.builtText}>
-            <PracticeAnswerDiff submitted={text} corrected={grade.answer} side="submitted" />
-          </span>
+        {revealed && wrong && answer?.length ? (
+          <>
+            <MarkIcon mark="wrong" />
+            <span lang="fr" className={s.builtText}>
+              {readableSentence(text)}
+            </span>
+          </>
         ) : placed.length ? (
           placed.map((index, position) => (
             <SurfaceButton
@@ -115,12 +116,12 @@ export default function BuildQuestion({ question, answer, setAnswer, locked, rev
         )}
       </div>
       {revealed && wrong && grade?.answer && (
-        <Surface material="sunken" padding="compact" className={s.expected} data-format-expected>
+        <div className={s.expectedBox} data-state="right" data-format-expected>
           <span className={s.expectedLabel}>Phrase attendue</span>
           <p lang="fr" className={s.expectedSentence}>
-            <French text={grade.answer} context={grade.answer} />
+            <MarkIcon mark="right" /> <French text={grade.answer} context={grade.answer} />
           </p>
-        </Surface>
+        </div>
       )}
       {!locked && (
         <>

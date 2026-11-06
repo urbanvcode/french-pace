@@ -160,6 +160,7 @@
 .gap,
 .tile,
 .sentenceZone,
+.expectedBox,
 .correction,
 .reviewLine {
   --paint-bg: var(--surface-card);
@@ -176,6 +177,7 @@
 .matchCard[data-state="right"],
 .gap[data-state="right"],
 .sentenceZone[data-state="right"],
+.expectedBox[data-state="right"],
 .correction[data-state="right"],
 .reviewLine[data-state="right"] {
   --paint-bg: var(--state-correct-soft);
@@ -266,6 +268,16 @@
   gap: var(--space-2);
   min-width: 0;
 }
+.expectedBox {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+}
 .expectedLabel {
   color: var(--ink-muted);
   font-size: var(--type-xs);
@@ -282,6 +294,9 @@
   margin-top: var(--space-1);
 }
 .expectedSentence {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   color: var(--ink);
   font-size: var(--type-lg);

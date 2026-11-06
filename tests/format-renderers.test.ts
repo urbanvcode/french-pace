@@ -24,6 +24,7 @@ import {
   orderComplete,
   orderMarks,
   repeatComplete,
+  readableSentence,
   restoreTiles,
   toBuildQuestion,
   toClassifyQuestion,
@@ -388,4 +389,12 @@ test("today's answer component keeps using the one tile restorer", () => {
   const old = fs.readFileSync("src/components/InteractivePracticeAnswer.tsx", "utf8");
   assert.doesNotMatch(old, /function restoreTiles/);
   assert.match(old, /restoreTiles.*from "@\/components\/quiz-system\/formats"/);
+});
+
+test("a built sentence is read plainly: marks sit against the word before, the order is kept", () => {
+  assert.equal(readableSentence("Le loyer se paie chaque mois ."), "Le loyer se paie chaque mois.");
+  assert.equal(readableSentence("Bien qu'elle soit fatiguée , elle étudie ."), "Bien qu'elle soit fatiguée, elle étudie.");
+  assert.equal(readableSentence("paie Le loyer"), "paie Le loyer");
+  const code = fs.readFileSync("src/components/quiz-system/BuildQuestion.tsx", "utf8") + fs.readFileSync("src/components/quiz-system/FormatReview.tsx", "utf8").split("export function LegacyTypedReview")[0];
+  assert.doesNotMatch(code, /<PracticeAnswerDiff/, "no crossed-out diff for a built sentence");
 });
