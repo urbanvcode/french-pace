@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+17 — 2026-11-06 · Development
+
+- Audio transcription: when your connection can't listen to audio, or the transcription fails, you now get a clear French note instead of a generic error, and a lesson that already has its text keeps it (without timing).
+
 ## 1.7.13+16 — 2026-11-06 · Development
 
 - A YouTube lesson's captions now join into whole sentences, each with its start and end time, instead of one row per caption fragment of a few words.
