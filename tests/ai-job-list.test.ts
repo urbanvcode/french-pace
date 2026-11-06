@@ -712,6 +712,105 @@ test("a word already paused holds its new request until it is resumed", async ()
   await db.practiceSession.delete({ where: { id: word.id } });
 });
 
+/** Wakes the worker the moment the job's row exists, as the bar's poll or another job ending can. */
+function wakeWorkerOnCreate(origin: string) {
+  const client = db as unknown as Record<string, unknown>;
+  const delegate = db.generationJob;
+  client.generationJob = new Proxy(delegate, {
+    get(target, key, receiver) {
+      if (key !== "create") return Reflect.get(target, key, receiver);
+      return async (args: never) => {
+        const created = await target.create(args);
+        client.generationJob = delegate;
+        await runAIQueue(origin);
+        return created;
+      };
+    },
+  });
+  return () => void (client.generationJob = delegate);
+}
+
+test("a worker woken as a request's job appears runs its handler, and never reaches for the route over HTTP", async () => {
+  let ran = false;
+  const restore = wakeWorkerOnCreate("http://127.0.0.1:1");
+  try {
+    const reply = await within(
+      "the request",
+      withAIQueue("Réveil immédiat", async () => {
+        ran = true;
+        return Response.json({ fine: true });
+      })(post()),
+    );
+    assert.deepEqual(await reply.json(), { fine: true });
+    assert.equal(ran, true);
+    assert.equal(await statusOf("Réveil immédiat"), "completed");
+  } finally {
+    restore();
+  }
+});
+
+test("a worker woken as a paused word's job appears can't claim it: it is paused from its first moment", async () => {
+  const word = await db.practiceSession.create({
+    data: { id: "word-add-paused-race", kind: "word_add_queue", status: "paused", questionsJson: JSON.stringify({ query: "x" }) },
+  });
+  let ran = false;
+  const restore = wakeWorkerOnCreate("http://127.0.0.1:1");
+  try {
+    const route = withWordQueueOwner(word.id, () =>
+      withAIQueue("Fiche réveillée", async () => {
+        ran = true;
+        return Response.json({});
+      })(post()),
+    );
+    await until("the job", () => job("Fiche réveillée"));
+    await sleep(200);
+    assert.equal(ran, false);
+    assert.equal(await statusOf("Fiche réveillée"), "paused");
+    await changeAIQueue("stop", (await job("Fiche réveillée"))!.id);
+    assert.equal((await within("the stopped request's answer", route)).status, 409);
+  } finally {
+    restore();
+    await db.practiceSession.delete({ where: { id: word.id } });
+  }
+});
+
+test("a worker woken as a stopped word's job appears can't run it either", async () => {
+  const word = await db.practiceSession.create({
+    data: { id: "word-add-stopped-race", kind: "word_add_queue", status: "stopped", questionsJson: JSON.stringify({ query: "x" }) },
+  });
+  let ran = false;
+  const restore = wakeWorkerOnCreate("http://127.0.0.1:1");
+  try {
+    const reply = await within(
+      "the request",
+      withWordQueueOwner(word.id, () =>
+        withAIQueue("Fiche arrêtée d’emblée", async () => {
+          ran = true;
+          return Response.json({});
+        })(post()),
+      ),
+    );
+    assert.equal(reply.status, 409);
+    assert.equal(ran, false);
+    assert.equal(await statusOf("Fiche arrêtée d’emblée"), "stopped");
+  } finally {
+    restore();
+    await db.practiceSession.delete({ where: { id: word.id } });
+  }
+});
+
+test("the word queue's internal address doesn't replace where a retried job reaches its route", async () => {
+  await runAIQueue("http://127.0.0.1:43210");
+  await withAIQueue("Adresse interne", async () => Response.json({}))(
+    new Request("http://localhost/api/vocabulary/search", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider: "test", query: "maison" }),
+    }),
+  );
+  assert.equal((globalThis as unknown as { frenchprepAIQueue: { origin?: string } }).frenchprepAIQueue.origin, "http://127.0.0.1:43210");
+});
+
 // ---- What the way in keeps ---------------------------------------------------------------
 
 test("Stop all is counted for background loops, and stopping one job isn't", async () => {

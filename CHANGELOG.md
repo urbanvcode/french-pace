@@ -2,6 +2,28 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+19 — 2026-11-07 · Development
+
+- Activities: a typed question with no answer no longer counts as wrong in your stored score or the mistakes the next activity builds on.
+- New activities, practice, revision, lesson quizzes, Studio and word exercises now offer click formats only; old typed questions still open.
+
+## 1.7.14+18 — 2026-11-07 · Development
+
+- Fixed a rare failure when adding a word or starting an AI request while other work was finishing: the request could fail with a connection error, or a paused word's request could fail when it should wait.
+
+## 1.7.14+17 — 2026-11-07 · Development
+
+- Tutor: the wait line now says what the tutor is really doing, checking or rewriting its quiz.
+
+## 1.7.14+16 — 2026-11-07 · Development
+
+- Samples for the queue, sound popup and tutor entry on a review page, with one shared way to stay usable above popups.
+
+## 1.7.14+15 — 2026-11-07 · Development
+
+- Activités now run reading, listening and practice questions on the new quiz, with the shared results; everything is click and choose, with no dragging.
+- Old typed questions with no click form show read-only, with any saved answer still corrected as before.
+
 ## 1.7.14+14 — 2026-11-07 · Development
 
 - Analyser mes réponses: AI actions now use the shared AI icon, and buttons that only open saved answers keep the analyser's own icon.

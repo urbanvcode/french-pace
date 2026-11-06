@@ -59,20 +59,12 @@ type Correction = {
 };
 const modes = [
   ["conversation_gaps", "Construire la conversation"],
-  ["translation", "Traduire au clavier"],
-  ["transform", "Transformer la phrase"],
   ["matching", "Associer les paires"],
-  ["listening_gaps", "Écouter et compléter les lacunes"],
   ["listen_repeat", "Écouter et répéter"],
   ["listen_order", "Écouter et construire"],
   ["blank", "Choisir le mot"],
-  ["typed", "Compléter la phrase"],
   ["order", "Construire la phrase"],
   ["collocation", "Association naturelle"],
-  ["dialogue", "Répondre au dialogue"],
-  ["repair", "Corriger l'erreur"],
-  ["sentence", "Écrire une phrase"],
-  ["listen", "Écouter et compléter"],
   ["connector", "Choisir le connecteur"],
   ["paraphrase", "Reformuler le sens"],
   ["register", "Choisir le registre"],
@@ -95,17 +87,17 @@ const formatGroups = [
   {
     label: "Écrire",
     icon: "sentence",
-    types: ["typed", "order", "translation", "transform", "repair", "sentence"],
+    types: ["order"],
   },
   {
     label: "Écouter",
     icon: "listen",
-    types: ["listen_repeat", "listen_order", "listening_gaps", "listen"],
+    types: ["listen_repeat", "listen_order"],
   },
   {
     label: "Dialoguer",
     icon: "dialogue",
-    types: ["conversation_gaps", "dialogue", "dialogue_choice"],
+    types: ["conversation_gaps", "dialogue_choice"],
   },
 ];
 

@@ -363,10 +363,6 @@ test("audio is fully prepared before play and one recording drives both speakers
   await expect(play).toBeEnabled();
   expect(state.assets).toBe(1);
   await expect(player.locator("select")).toHaveCount(0);
-  await expect(page.locator(".lesson-quiz-progress > span")).toHaveCSS(
-    "background-color",
-    "rgb(14, 50, 168)",
-  );
   await expect(player).toContainText("Au café");
   await expect(player.getByText(listeningExercise.turns[0].text)).toHaveCount(
     0,
@@ -482,7 +478,7 @@ test("visual settings change voices, instant speed and saved notes without dropd
   await player
     .getByRole("textbox", { name: "Mes notes d’écoute", exact: true })
     .fill("Budget, horaires, choix, réservation.");
-  await page.getByRole("button", { name: /^A Le budget/ }).click();
+  await page.getByRole("radio", { name: /Le budget/ }).click();
   await expect.poll(() => state.attempt.responses.q1).toBe("Le budget");
   await page.reload();
   await expect(player).toContainText("1.15×");
@@ -505,9 +501,7 @@ test("visual settings change voices, instant speed and saved notes without dropd
   await expect(
     player.getByRole("textbox", { name: "Mes notes d’écoute", exact: true }),
   ).toHaveValue("Budget, horaires, choix, réservation.");
-  await expect(
-    page.getByRole("button", { name: /^A Le budget/ }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("radio", { name: /Le budget/ })).toHaveAttribute("aria-checked", "true");
 });
 
 test("transcript follows playback and paused waveform seeks inside its own scroll container", async ({
@@ -659,86 +653,34 @@ test("mission-specific ordering, classification and summary tasks save and resum
   const state = await setup(page, false, false, true);
   state.release();
   await page.goto(url);
-  await expect(
-    page.getByRole("heading", { name: "Question 1 sur 7", exact: true }),
-  ).toBeVisible();
-  for (const [number, label] of [
-    [1, "A Le budget"],
-    [2, "C Vingt euros"],
-    [3, "B Choisir le cinéma du centre"],
-    [4, "D Réserver les billets"],
-  ] as const) {
-    await page
-      .getByRole("button", { name: `Question ${number}`, exact: true })
-      .click();
-    await page.getByRole("button", { name: label, exact: true }).click();
+  const count = page.locator("[data-quiz-count]");
+  const next = () => page.getByRole("button", { name: "Question suivante", exact: true }).click();
+  await expect(count).toHaveText("Question 1 sur 7");
+  for (const label of [/Le budget/, /Vingt euros/, /Choisir le cinéma du centre/, /Réserver les billets/, /Ils vérifient le budget et les horaires, choisissent le cinéma puis réservent/]) {
+    await page.getByRole("radio", { name: label }).click();
+    await next();
   }
-  await page.getByRole("button", { name: "Question 5", exact: true }).click();
-  await page
-    .getByRole("button", {
-      name: /Ils vérifient le budget et les horaires, choisissent le cinéma puis réservent/,
-    })
-    .click();
-  await page.getByRole("button", { name: "Question 6", exact: true }).click();
-  const ordering = page.getByRole("group", {
-    name: "Remettre les décisions dans l’ordre",
-    exact: true,
-  });
+  const ordering = page.locator('[data-format="order"]');
   await expect(ordering.getByRole("listitem")).toHaveCount(4);
-  await ordering
-    .getByRole("button", { name: "Descendre l’étape 1", exact: true })
-    .click();
-  await ordering
-    .getByRole("button", { name: "Confirmer cet ordre", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Question 7", exact: true }).click();
-  const sorting = page.getByRole("group", {
-    name: "Classer les informations",
-    exact: true,
-  });
-  const submit = page.getByRole("button", {
-    name: "Terminer le quiz et voir la correction",
-    exact: true,
-  });
-  await expect(submit).toBeDisabled();
-  await sorting
-    .getByRole("group", {
-      name: "Catégorie : Ne pas dépasser vingt euros",
-      exact: true,
-    })
-    .getByRole("button", { name: "Obligation", exact: true })
-    .click();
-  await sorting
-    .getByRole("group", {
-      name: "Catégorie : Rentrer avant vingt-deux heures",
-      exact: true,
-    })
-    .getByRole("button", { name: "Obligation", exact: true })
-    .click();
-  await expect(submit).toBeDisabled();
-  await sorting
-    .getByRole("group", {
-      name: "Catégorie : Aller au cinéma du centre",
-      exact: true,
-    })
-    .getByRole("button", { name: "Recommandation", exact: true })
-    .click();
-  await expect(submit).toBeEnabled();
+  await ordering.getByRole("button", { name: "Descendre l’étape 1", exact: true }).click();
+  await next();
+  const sorting = page.locator('[data-format="classify"]');
+  const statement = (text: string) => sorting.locator("[data-statement]").filter({ hasText: text });
+  await statement("Ne pas dépasser vingt euros").getByRole("button", { name: "Obligation", exact: true }).click();
+  await statement("Rentrer avant vingt-deux heures").getByRole("button", { name: "Obligation", exact: true }).click();
+  // One still open: the main action leads to it, and says so.
+  await page.locator('[data-quiz-primary]').click();
+  await expect(page.locator("[data-quiz-note]")).toContainText("Il reste 1 question");
+  await statement("Aller au cinéma du centre").getByRole("button", { name: "Recommandation", exact: true }).click();
+  await expect(page.locator('[data-quiz-primary="finish"]')).toBeVisible();
   await expect.poll(() => Object.keys(state.attempt.responses).length).toBe(7);
   await page.screenshot({
     path: info.outputPath("listening-mission-tasks.png"),
     fullPage: true,
   });
   await page.reload();
-  await expect(
-    sorting
-      .getByRole("group", {
-        name: "Catégorie : Aller au cinéma du centre",
-        exact: true,
-      })
-      .getByRole("button", { name: "Recommandation", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(submit).toBeEnabled();
+  await expect(statement("Aller au cinéma du centre").getByRole("button", { name: "Recommandation", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-quiz-primary="finish"]')).toBeVisible();
 });
 
 test("a retained solo recording shows its character without initiating synthesis", async ({
@@ -778,74 +720,27 @@ test("loop controls stay centered while cached playback is toggled", async ({
   expect(state.requests).toHaveLength(0);
 });
 
-test("chronology cards drag with mouse and touch-style pointers while numbered slots stay fixed; keyboard order saves and resumes", async ({
+test("chronology steps move by button, keep their numbers, and save and come back", async ({
   page,
 }, info) => {
   const state = await setup(page, false, false, true);
   state.release();
   await page.goto(url);
-  await page.getByRole("button", { name: "Question 6", exact: true }).click();
-  const task = page.getByRole("group", {
-    name: "Remettre les décisions dans l’ordre",
-    exact: true,
-  });
-  const cards = task.locator("[data-card-id]");
-  const ids = await cards.evaluateAll((nodes) =>
-    nodes.map((n) => n.getAttribute("data-card-id")),
-  );
-  const slots = task.locator("[data-slot]");
-  const positions = await slots.evaluateAll((nodes) =>
-    nodes.map(
-      (n) =>
-        n.getBoundingClientRect().top -
-        n.parentElement!.getBoundingClientRect().top,
-    ),
-  );
-  await cards.nth(2).dragTo(cards.nth(0));
-  await expect(cards.nth(0)).toHaveAttribute("data-card-id", ids[2]!);
-  expect(
-    await slots.evaluateAll((nodes) =>
-      nodes.map((n) => n.getAttribute("data-slot")),
-    ),
-  ).toEqual(["1", "2", "3", "4"]);
-  const after = await slots.evaluateAll((nodes) =>
-    nodes.map(
-      (n) =>
-        n.getBoundingClientRect().top -
-        n.parentElement!.getBoundingClientRect().top,
-    ),
-  );
-  expect(after).toEqual(positions);
-  const handle = task.getByRole("button", {
-    name: "Déplacer l’étape 1",
-    exact: true,
-  });
-  await handle.press("Space");
-  await handle.press("ArrowDown");
-  await handle.press("Enter");
-  await expect(cards.nth(1)).toHaveAttribute("data-card-id", ids[2]!);
-  const beforePointer = await cards.nth(1).getAttribute("data-card-id");
-  const source = await task
-    .getByRole("button", { name: "Déplacer l’étape 2", exact: true })
-    .boundingBox();
-  const destination = await slots.nth(3).boundingBox();
-  await page.mouse.move(
-    source!.x + source!.width / 2,
-    source!.y + source!.height / 2,
-  );
-  await page.mouse.down();
-  await page.mouse.move(
-    source!.x + source!.width / 2,
-    destination!.y + destination!.height / 2,
-    { steps: 10 },
-  );
-  await page.mouse.up();
-  await expect(cards.nth(3)).toHaveAttribute("data-card-id", beforePointer!);
+  const next = () => page.getByRole("button", { name: "Question suivante", exact: true }).click();
+  await expect(page.locator("[data-quiz-count]")).toContainText("Question 1");
+  for (let index = 0; index < 5; index++) await next();
+  const task = page.locator('[data-format="order"]');
+  const steps = task.locator("[data-step]");
+  const ids = await steps.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-step")));
+  await task.getByRole("button", { name: "Descendre l’étape 1", exact: true }).click();
+  await expect(steps.nth(0)).toHaveAttribute("data-step", ids[1]!);
+  await expect(steps.nth(1)).toHaveAttribute("data-step", ids[0]!);
+  await expect(task.locator('[draggable="true"]')).toHaveCount(0);
   await expect
-    .poll(() => JSON.parse(state.attempt.responses.order || "{}").order?.at(-1))
-    .toBe(beforePointer);
+    .poll(() => JSON.parse(state.attempt.responses.order || "{}").order?.[0])
+    .toBe(ids[1]);
   await page.reload();
-  await expect(cards.nth(3)).toHaveAttribute("data-card-id", beforePointer!);
+  await expect(steps.nth(0)).toHaveAttribute("data-step", ids[1]!);
   await task.screenshot({
     path: info.outputPath("chronology-fixed-slots.png"),
   });

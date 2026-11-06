@@ -17,6 +17,7 @@ import {
 import {
   matchesRequestedFormat,
   formatSelectionSchema,
+  clickPracticeFormats,
   selectedPracticeFormats,
 } from "@/lib/interactive-practice";
 import { normalizeGeneratedQuizForSelection } from "@/lib/ai/normalize-quiz";
@@ -87,7 +88,7 @@ async function handler(req: Request) {
       ),
     ];
     const authoringFormats = studioQuizAuthoringFormats(
-      input.format,
+      clickPracticeFormats(input.format),
       input.count,
     );
     const source = studioTeachingSource(lesson),

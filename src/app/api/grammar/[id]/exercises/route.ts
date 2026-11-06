@@ -10,6 +10,7 @@ import { normalizeGeneratedQuizForSelection } from "@/lib/ai/normalize-quiz";
 import {
   formatSelectionSchema,
   unbalancedRequestedFormats,
+  clickPracticeFormats,
   matchesRequestedFormat,
   type InteractiveQuestion,
 } from "@/lib/interactive-practice";
@@ -43,6 +44,8 @@ async function queuedPOST(
   try {
     const { id } = await params;
     const input = requestSchema.parse(await jsonBody(request));
+    // An old saved choice may name a typed format; only click formats are made.
+    const servedFormat = clickPracticeFormats(input.format);
     const lesson = await db.grammarLesson.findUnique({ where: { id } });
     if (!lesson) throw new Error("Leçon introuvable.");
     const parsedLesson = generatedGrammarSchema.parse(
@@ -86,7 +89,7 @@ async function queuedPOST(
     ];
     const prompt = grammarExercisePrompt({
       lesson: parsedLesson,
-      format: input.format,
+      format: servedFormat,
       count: input.count,
       focus: input.focus,
       inspiration,
@@ -95,18 +98,11 @@ async function queuedPOST(
 
     if (input.provider === "manual" && !input.response)
       return Response.json({ prompt });
-    const expectedFormat =
-      input.format === "fill_blank"
-        ? "typed_gap"
-        : input.format === "correction"
-          ? "repair"
-          : input.format === "transformation"
-            ? "transform"
-            : input.format;
+    const expectedFormat = servedFormat;
     const validate = (value: unknown) => {
       const normalized = normalizeGeneratedQuizForSelection(
         value,
-        input.format,
+        servedFormat,
       );
       const rawQuestions =
         normalized &&
@@ -127,12 +123,12 @@ async function queuedPOST(
           `pairs=${Array.isArray(item.pairs) ? item.pairs.length : 0}`,
         ];
         return [
-          `question ${index + 1}: ${details.join(", ")} ne correspond à aucun format sélectionné (${input.format})`,
+          `question ${index + 1}: ${details.join(", ")} ne correspond à aucun format sélectionné (${servedFormat})`,
         ];
       });
       if (formatMismatches.length)
         throw new Error(
-          `Formats demandés : ${input.format}. ${formatMismatches.join("; ")}.`,
+          `Formats demandés : ${servedFormat}. ${formatMismatches.join("; ")}.`,
         );
       const generated = grammarExerciseSetSchema.parse(normalized);
       if (generated.questions.length !== input.count)
@@ -141,7 +137,7 @@ async function queuedPOST(
         );
       const unbalancedFormats = unbalancedRequestedFormats(
         generated.questions,
-        input.format,
+        servedFormat,
       );
       if (unbalancedFormats.length)
         throw new Error(
@@ -194,7 +190,7 @@ async function queuedPOST(
         lessonId: lesson.id,
         titleFrench: generated.titleFrench,
         instructionsFrench: generated.instructionsFrench,
-        format: input.format,
+        format: servedFormat,
         focus: input.focus || "",
         questionsJson: JSON.stringify(
           generated.questions.map((q) => ({

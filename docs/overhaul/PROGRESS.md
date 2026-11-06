@@ -4354,6 +4354,62 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 **Not covered by a browser test:** the lab's « Régénérer » question (the route and the unit are covered). **Shots:** `E:\Generation\fp-work\8.5-shots\news-confirm-{1440,390}-{light,dark}.png`.
 
 **Draft changelog.** "The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice."
+
+## Activities on the quiz shell: Chunk 10.5 (2026-11-07, branch `claude/overhaul-10-5-mount`, cut from `fdb7ab4b`, version left alone)
+
+**In plain language.** The activities screen, the one used most, now runs its reading, listening and practice questions on the shared quiz frame, with the shared results. Every answer is a click. Old attempts open as they were, and an old typed question can only be read. Nothing the learner stored changes shape on the server. The tightened result rows went first, on their own, as `4194ff54`.
+
+**What's here.**
+- **`flashcards/activity-quiz.ts`:** the pure part: public question to shell question, stored string to renderer answer and back, what counts as answered, drafts and the saved place.
+- **`flashcards/ActivityQuiz.tsx`:** the shell's mount and its adapter. It saves through the same route with the same `revision`, keeps the same draft key, and hands correction back to the screen.
+- **`lib/schedule/activity-results.ts`:** `activityResultsFrom` gives the review items and grades of a corrected attempt, from 11.1's analysis. `stableMatchRights` gives a match the same mix every time.
+- **`activityAttemptView`:** adds `results`, only once corrected. The `matchRight` it sends is now stable: it used to change on every open, using `Math.random`.
+- **`QuizShell`:** two small additive props, `onViewChange` (where the learner is, for what the screen draws around the quiz) and `numbersApply` (no number hint where numbers do nothing).
+
+**Removed.** The old question card, the old results and their parts: `flashcards/QuizResults`, `QuizOptionText`, `QuizQuestionText`, `GrammarQuestionPrompt`, `VocabularyQuestionPrompt`, `ListeningTaskAnswer`. About 290 lines of the screen's module CSS. The `--green` and `--soft` override the plan called `:821`: `--skill` stays, for the header. The screen's paste-in AI path: `post` already throws on a prompt reply, so it could not be reached. The global `.revision-*` CSS stays, as `RevisionStudio`, `PracticeRunner`, `QuizPlayer` and others still use it; this screen no longer does.
+
+**Decisions.**
+- **Typed questions.** `text` and `listening_gaps` have no click form, so each shows read-only. Any answer already saved is shown and corrected as before. With none saved, it can't hold up the correction: the server records it as wrong (so the session's stored score counts it), and the results read "Non enregistré", outside the score. The listening screen's existing "Passer les questions à rédiger en QCM" stays, now a proper control. On the real copy this touches 4 open attempts, one question each: 3 listening, 1 reading.
+- **Help stays on in practice.** The old screen always offered sound. `assist` only goes off in an exam, so this mount leaves it on, and the recall rule still only hides the brief's hints.
+- **`englishAtStart` isn't passed.** There is no learner preference to read it from, and the old screen opened with no translation.
+- **Order, match and build are click only,** as 10.3 built them. Drag and drop has gone from this screen.
+- **A word in an answer row explains on hover and doesn't open its menu on click,** as 10.2 decided; a click on a row chooses it.
+- **Choosing no longer waits for 700 ms:** each answer saves at once, one save at a time, so nothing waits to be flushed when the page closes.
+- **While another job corrects the attempt,** the screen shows the correction's progress, then opens on the results.
+
+**Real data.** A SQLite backup of `E:\Generation\french-prep-competences\prisma\dev.db`, read-only, in `E:\Generation\fp-work\10.5-db\`, with a second copy for the writing checks. All through `activityAttemptView`, on every quiz attempt: 54 corrected attempts reopen with a review line per question and a grade for every verdict; verdicts 311 right, 90 wrong, 1 not kept; none differs from the stored one. All 577 questions shaped (choice 490, build 40, match 19, gap text 13, typed 8, order 6, classify 1), and every stored answer reads back. A match's answer is saved in clue order rather than click order the next time it's saved, which grades the same. All 27 open attempts then saved and corrected on the copy, with a stand-in correction. Nothing holds a key before correction. **No question lacks an id on this data.** The 811 in 10.2's note are practice sessions, which 10.6 will meet; the adapter handles it anyway. No stored question has the repeat format, so that one is tested with a hand-made question in a real exercise.
+
+**Double posts.** This screen doesn't use `/api/practice` or `/api/quiz`. Its own routes: a second `save` with the old revision is refused and shows the shell's conflict alert. A second `evaluate` returns the saved correction, and the server's lease stops two at once. The shell ignores a double press: tested with a real double click, one `evaluate` sent. The two routes in the question stay as in 10.1's table for 10.6 to 10.8.
+
+**For 10.6 and the mounts after.**
+- `activity-quiz.ts` is a good pattern, and most of it isn't specific to activities. If `PracticeRunner`'s stored answers match, move the conversion to `quiz-system/` rather than copying it.
+- A review needs the analysis on the server: send `results` with the finished attempt, as `activityAttemptView` does.
+- `numbersApply` is there for mixed quizzes.
+- `quizPromptLayout` and `quizOptionLines` in `quiz-question-text.ts` lost their last screen here apart from the 10.2 renderer: check before the last old screen goes.
+
+**For 11.3.** `QuizResults` here gets `analysisAttempt` for completed attempts, so the link appears on the real screen. Nothing else changes for it.
+
+**A risk for content, not for this chunk.** Generation still accepts `typed_gap`, `repair`, `transform` and `translation`, so a newly generated activity could hold a question the learner can only read. None of the real practice sets holds one, and listening has a rule against it, but reading still allows `typed_gap`, and the check that builds exercises doesn't close this. It needs a decision.
+
+**Tests.** `tests/activity-quiz.test.ts` (adapter, grades, mix, what's removed); `tests/scheduled-activities-storage.test.ts` (results only after correction); `tests/browser/activity-quiz-flow.spec.ts`, new, through the real routes and database with real stored exercises in `tests/fixtures/real-activity-exercises.json` (questions only, no learner answers), correction through the route's manual reply, no AI and no sound; `tests/browser/scheduled-activities.spec.ts`, `listening-player.spec.ts` and `word-add-feedback.spec.ts` moved onto the new screen. Their old drag tests became click tests. Also `tests/activity-quiz-server.test.ts`, on real server code and a real test database: keys, and typed questions in practice and reading attempts.
+
+**Final runs, on the finished source.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
+- `npm test`, twice: 2,261 passed, 0 failed, each. The one `todo` is `tests/generation-failures.test.ts:283`, as in 10.4, and isn't in this chunk's files.
+- Browser, retries off: this screen's specs plus the results and formats specs, 210 passed and 4 skipped (other chunks' capture runs).
+- **Full browser suite, compared with the base:** 930 tests, 728 passed, 197 skipped, 5 failed, 26 minutes. `on-demand-layout.spec.ts:7` and `spotlight.spec.ts:542` also fail on the base `fdb7ab4b`, run alone. `grammar-entry.spec.ts:50`, `lesson-wizard.spec.ts:44` and `schedule-overhaul.spec.ts:233` failed in the long run and passed when run again, both here and on the base. So 10.5 adds no failure. Only test files changed after that run.
+
+**Deliberate breaks, one line each, with the good copy put back every time.** 40 applied. First pass: 35 caught, 5 missed, all from gaps in the tests, which were then closed: a match's pairs in the reply, its mix between openings, focus after correction, a restart on the same attempt, and one break aimed at the wrong spec. Those 5 are now caught. 3 server breaks had to be run again because their test was failing for another reason, and that test was then rewritten. One stays missed, on purpose: removing the `completed` check before building `results` changes nothing, because `loadAnswerAnalysis` refuses an attempt that isn't corrected. It is a second lock, not a gap.
+
+**Known flaky tests.** The old `scheduled-activities:614` (recall mission), `:1173` (common short words) and `:1641` (five vocabulary formats): the first two were rewritten or kept, the third is now a click test. Each ran 10 times with no retries, 30 of 30 passed, and none failed in any other run here. The click landing on the section can't happen in the same way now, since that old row isn't there. But at 1 in about 60, 10 runs doesn't prove it has gone, so keep watching. One timing failure of my own: the classification layout check read a row while it was still being drawn, and now waits.
+
+**A mistake of mine, named.** The base comparison used a throwaway worktree with a `node_modules` junction to this folder. Removing it damaged this folder's `node_modules`, even with the junction removed first, and test counts fell. `npm ci` repaired it, and every result above was run after that repair, apart from the full browser suite, which ran before it on healthy packages. Nothing of the learner's or the study app's was touched.
+
+**Shots.** 56 viewport shots in `E:\Generation\fp-work\10.5-shots\`, at 1440 and 390 px, light and dark: `reading-texts`, `reading-question`, `listening`, `draft-restored`, `draft-restored-header`, `format-order`, `format-classify`, `format-match`, `format-build`, `format-gaps`, `format-typed-read-only`, `results`, `results-list`, `results-review-question`. There is no shot of a repeat question, as none is stored; the flow test covers it. I read a sample on the finished code, not all 56. Capture again with `FRENCHPREP_ACTIVITY_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/activity-quiz-flow.spec.ts -g screenshots`.
+
+**Not verified.** A real AI correction: the route takes a manual reply here, so a model's real wording was never on this screen. Real sound. A browser on the learner's own database: the browser used real stored exercises in a test database, and the real rows went through the code without a browser. A screen reader. Firefox and Safari. Activity flags stayed on `legacy`, so the new engine's exercises were only seen as stored shapes.
+
+**Draft changelog, for the manager.** "Activities: reading, listening and practice questions now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read, and no longer stop a correction. Match cards stay in the same order each time an activity opens."
 ## Direction samples for the queue, sound and tutor entry: Chunk U.1 (2026-11-07, branch `claude/overhaul-u1-samples`, cut from `db26cecd`, version left alone, review gate: nothing merged)
 
 **In plain language.** `/design/dock` shows three really different ways to place the queue, the sound popup and « Demander au tuteur » together, for the user to pick from by shots. No live screen changed, and no flag moved. The page has fixed sample French, and no job, sound or AI call runs behind it. A production build answers 404.
@@ -4398,3 +4454,94 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 - A screen reader, Firefox and Safari.
 
 **Draft changelog, for the manager.** None for this chunk, as nothing changes for a learner.
+## A paused word's request (2026-11-07, branch `claude/overhaul-word-pause`, version left for the manager)
+
+**Verdict: a real race, not timing. A paused word's route code and paid calls did not run, but its job could end failed.** It reached any AI request, not only a word's.
+
+**The cause.** A job was visible to the worker before it was ready. `createRequest` made the row `queued`, then read the word's status and paused it, and `withAIQueue` set the route's handler only after that. A worker woken in that gap, by the bar's poll or another job ending, claimed a job with no handler and reached for the route over HTTP.
+- **A paused word:** the failure seen, `'failed' !== 'paused'`, came from that HTTP call being refused. Had the call connected, the check inside the route would have held the request while the word stayed paused. So no paid call ran either way, but the word's job could fail where it should wait.
+- **Any request:** it ran through HTTP and not its handler. That normally works, but the word queue calls its route at the made-up address `http://localhost`, which also replaced the saved address. So a word added at that moment could fail with a refused connection, for no visible reason.
+
+**Reproduced first.** The forcing tests wake the worker the moment the row exists. On the old code they gave the same `'failed' !== 'paused'`, `ECONNREFUSED` on an ordinary request, and 400 where a stopped word expects 409.
+
+**The fix.**
+- A job now starts in its final state: paused or stopped, as its owner calls for, read before the row exists.
+- Its handler is in place before the row exists, so a worker can't claim one without it.
+- A request's own address no longer replaces the saved one. The app's routes set it through `runAIQueue`, and a request sets it only when none is saved.
+
+**What remains by design.**
+- A word paused in the moment between reading its status and creating the job gets a `queued` job. The check inside the route still holds its code and calls, and if the job has no handler left it fails or holds as above. That moment is now a single read, and I didn't force it.
+- A retried job has no caller, so it still reaches its route over HTTP.
+
+**A second failure, from the test itself.** One of the 2 full runs here failed `ai-request-queue` with « Engine is not yet connected ». That test calls `db.$disconnect()` twice in mid-run, while the worker can be checking in the background.
+- A query racing a disconnect gives that exact error: 2 times in 300 rounds of a small script on a throwaway database.
+- The test run alone didn't fail in 25 tries, so it only shows under load. That run left no stack, so linking it to the disconnects rests on the matching error.
+- The worker's background checks date from Q.1, so this isn't from the fix.
+- The app itself never disconnects: `src` has no `$disconnect`.
+- I removed the two mid-run disconnects. They proved nothing, since those reads go to the database either way. The last one, which lets the test delete its database, stays.
+
+**Tests.** 4 new forcing tests in `ai-job-list`. Deliberate breaks: 5 of 5 caught (each state, the handler's order, joining a job, the address).
+
+**Results.** Typecheck 0 errors, `check:design` 0, `check-green` 0. `npm test` twice: 2,442 tests, 2,441 passed, 0 failed, 1 known TODO, both runs. Build on its own: exit 0. `job-list-controls` and `word-add-feedback` browser specs: 13 passed, before the last test-only edit.
+
+**Not verified.** A real word added in a running app at that moment: the gap was only forced in tests. How often it happened in real use is unknown.
+
+### 10.5 follow-ups, chosen by the user (2026-11-07, branch `claude/overhaul-10-5-followups`, version left alone)
+
+**1. The stored score now matches the results.** A typed question with no answer stays out of the stored correction altogether: `feedback.answers`, the session's `metaJson`, `score`, `questionCount` and `practiceAnswer` rows. So the results' "1 sur 2" is what is stored, and a summary saying "1 sur 3" is put right by the existing check. The model is still asked about it, and any verdict it gives is dropped. This replaces 10.5's "wrong for the record".
+
+| What reads it | How it used the question | Now | Tested |
+|---|---|---|---|
+| Tutor's recent mistakes (`tutor-snapshot.ts`, `practiceAnswer.correct = false`) | Listed as a mistake | Not listed | Yes, real snapshot |
+| The mistakes a next activity builds on (`learnerErrors`) | Sent to the prompt as an error | Not sent | Yes |
+| Progress report (`reportRevision`, the summary) | Counted in the total | Left out | Yes |
+| `practiceSession.score` and `questionCount` | Counted | Left out. No screen reads these for an activity: the dashboard's `score/questionCount` is for revision sessions only | Yes, stored values |
+| The 11.1 page | "Non enregistré" | The same | Yes |
+| Dashboard's completion count, plan, streak | Read completion and `day.completed`, not the score | Unchanged; the activity still counts as done | Yes, completion stored |
+| `practicedFrom` verdicts (depth ladder) | Only speaking's verdicts are used | Unaffected | By reading |
+| Data statistics | Counts `practiceAnswer` rows | One fewer row, which is right | By reading |
+
+**Old finished attempts are untouched, as asked.** On a new read-only backup: of 54 finished attempts, none holds a verdict on a blank answer, so there is nothing to rewrite. One row does disagree, for a different reason: `cmvr4qxwm000sk6gorykw8931`, question `formes-demenagement`, a match with `[]` stored and the verdict "incorrect". Its results say "Non enregistré" and its stored session says 3 of 6. I left it. 4 open attempts hold a typed question and will take the new path.
+
+**2. Generation offers click formats only.** Old stored questions still open: `readExercise` doesn't use these lists. A sorting task stays allowed, because it is clicked and only stored as `typed_gap`.
+
+| Where | Line | What |
+|---|---|---|
+| `lib/schedule/activity-content.ts` | 261 | Interactive prompt names click formats only |
+| | 344 | Reading: `choice` only (this was `typed_gap` too) |
+| | 356 | Activity draft list: click formats, or a question with a task |
+| `lib/schedule/grammar-activity-workflow.ts` | 102 | `SUPPORTED_FORMATS` |
+| `lib/interactive-practice.ts` | 4, 14, 47 | `practiceFormats`, `typedPracticeFormats`, `clickPracticeFormats` |
+| | 493 | The practice prompt, and its per-format wording above it |
+| | 500 | `matchesRequestedFormat` refuses a typed result |
+| `lib/generated-content.ts` | 476 and the mixed wording | The lesson's quiz prompt |
+| `lib/grammar-lab/studio-quiz-formats.ts` | 12 | Studio's mixed list |
+| Routes | | `api/grammar/[id]/exercises`, `api/grammar-lab/studio/exercises/generate`, `lib/revision.ts`: an old saved choice is cleaned with `clickPracticeFormats`. `api/vocabulary/exercise` refuses a typed type |
+| Pickers | | `StudioPractice`, `GrammarPracticeStudio`, `ExerciseStudio`: typed tiles gone. Labels stay, for old sets in history |
+
+**6.5c.** No file overlaps with `claude/overhaul-6-5c-listening-fix` at `0cd0c714`: none of its source files is changed here, including the shared `question-prompt.ts`, `review.ts` and the recipes. The new engine's recipes already allow only `choice`, `order` and `classify`.
+
+**Left as they were, on purpose.**
+- `validateListeningExercise` and the stored mode in `quiz/checks.ts` still accept a typed answer, because they also check stored listening rows. New listening drafts are refused by `activity-content.ts:356` and by `listening-quality.ts`.
+- The grammar prompt's appended JSON schema still lists typed names, because that schema also reads stored rows. The words around it forbid them, and the check refuses them. Nothing typed came back in the sample.
+- **Grammar Lab lessons:** `grammar-lab/schema.ts:405` allows `gap`, `transform` and `repair` checks, which the learner types into on `LabPractice`. The stored lessons use the same schema, so this belongs with 10.10. **Not closed yet.**
+
+**Exam generators, unchanged, for Stage 13.** Reading exam: four options A to D only (`reading-exam.ts`). Competency exam, listening: four options only (`competency-exam.ts`). Competency writing and speaking are production tasks: the learner writes or records, as the real exam asks. Neither generator has a typed short-answer format.
+
+**Live sample, on Luna (`codex-cli`, no API key), one job at a time, connection shared with other sessions, so every time is busy, not clean.** The prompt and the check only, on real activities: not the whole pipeline with its review, and not the grammar workflow in parts or listening.
+
+| Job | Asked | Got | Typed | Calls | Time |
+|---|---|---|---|---|---|
+| Reading | 6 to 8 | 7, all choice | 0 | 1 | 36 s |
+| Reading | 6 to 8 | 7, all choice | 0 | 1 | 38 s |
+| Vocabulary practice | floor to 10 | 8, all choice | 0 | 1 | 35 s |
+| Lesson quiz, mixed | exactly 6 | 6: 2 choice, build, match, gap text, repeat | 0 | 2 | 110 s |
+| Lesson quiz, mixed | exactly 6 | 6: 3 choice, build, match, gap text | 0 | 1 | 60 s |
+
+So the count held in all 5, on small numbers. The one extra call was a choice question with bad options, not a format refusal. Vocabulary practice came back all choice, which is allowed but less varied than a set with matches and builds: one job can't say whether that's a trend, so it's worth watching.
+
+**Tests.** `tests/activity-quiz-server.test.ts` (10 on real server code) and new cases in `tests/activity-quiz.test.ts`. Fourteen older tests that assumed typed generation were moved: ten unit tests and four browser tests, which now pick click formats and check that typed ones are refused. On the finished source: typecheck clean, `check:design` and `check-green` 0, `npm test` twice with 2,272 passed and 0 failed, the same `todo` as before, the build passes. Browser, retries off: the screen's specs plus those that pick formats, 112 passed and 5 skipped. The full browser suite wasn't rerun for these follow-ups.
+
+**Deliberate breaks.** 18 of 18 caught, with the good copy put back each time. A first run of 11 of them was not valid: the command I'd used failed on good code, because it lacked the isolated runner. I noticed by checking the command on good code, fixed it, and reran those 11. All 18 commands now pass on good code.
+
+**Draft changelog, for the manager.** "A typed answer that wasn't kept no longer counts against your scores or shows as a mistake. New activities and quizzes only ask questions you answer by clicking."

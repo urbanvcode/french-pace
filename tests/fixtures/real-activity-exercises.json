@@ -1,0 +1,1230 @@
+{
+ "reading": {
+  "activity": {
+   "id": "v4-24abec73-2237-44cb-bd76-4d660e79472c-2026-10-28-5",
+   "skill": "reading",
+   "title": "Correction · Identifier la thèse et les arguments · Vie quotidienne et logement — tenant compte d'un budget limité · conseiller un proche face à une difficulté",
+   "minutes": 32,
+   "guidance": "Lisez deux avis sur un projet de co-habitat. Identifiez la thèse de chaque auteur. Relevez les arguments sur les avantages et limites financiers pour conseiller un proche.",
+   "objective": "Identifier la thèse et les arguments",
+   "learningStage": "correction",
+   "practiceFormat": "focused",
+   "cefrLevel": "B1",
+   "category": "reading",
+   "focusItems": [
+    "les avantages et les limites"
+   ],
+   "steps": [
+    "Souligner la thèse principale.",
+    "Extraire les arguments économiques.",
+    "Comparer les points de vue."
+   ],
+   "deliverable": "Tableau comparatif des thèses et arguments trouvés.",
+   "checked": false,
+   "appLink": "/reading",
+   "appLinkLabel": "Préparer cette activité",
+   "lessonDraft": {
+    "skill": "reading",
+    "theme": "Vie quotidienne et logement",
+    "instructions": "Lisez deux avis sur un projet de co-habitat. Identifiez la thèse de chaque auteur. Relevez les arguments sur les avantages et limites financiers pour conseiller un proche.",
+    "level": "B1",
+    "exam": "tcf",
+    "readingFormat": "exam",
+    "readingScope": "short",
+    "readingFocus": "press",
+    "listeningScope": "short",
+    "examFormat": false
+   }
+  },
+  "exercise": {
+   "format": "reading",
+   "title": "Co-habiter avec un budget limité",
+   "activityMission": "Comparez les avis de Nadia et de Marc pour comprendre dans quelles conditions le co-habitat peut aider un budget limité. Appuyez-vous sur leurs arguments pour conseiller un proche.",
+   "instructions": "Lisez les deux textes. Avant le quiz, remplissez un tableau avec la thèse de chaque auteur, un avantage financier et une limite. Servez-vous ensuite de ce tableau pour choisir un conseil adapté à un proche au budget limité, puis répondez aux questions en vous appuyant sur les passages.",
+   "passages": [
+    {
+     "englishTranslation": "I support the co-housing project, especially for people on a tight budget. In a shared house, residents can split the rent and some bills, such as heating or internet. Each person could therefore pay less than if they rented a similarly sized home alone. But the savings depend on the number of housemates: if one person leaves, the others may have to pay more. Before signing, they also need to decide clearly how to divide the expenses.",
+     "title": "Texte A — Nadia, locataire",
+     "text": "Je suis favorable au projet de co-habitat, surtout pour les personnes dont le budget est serré. Dans une maison partagée, les habitants peuvent répartir le loyer et certaines factures, comme le chauffage ou Internet. Chacun pourrait ainsi payer moins que s’il louait seul un logement de taille comparable. Mais l’économie dépend du nombre de colocataires : si une personne part, les autres peuvent devoir payer davantage. Avant de signer, il faut aussi décider clairement comment répartir les dépenses."
+    },
+    {
+     "englishTranslation": "Co-housing can help reduce expenses, but I do not automatically recommend it to someone who is short of money. Sharing a house does not guarantee lower rent: that depends on the asking price and the bills included. In addition, the residents may have to buy furniture together or repair a piece of equipment. In my view, the project is worthwhile if the total monthly cost is written down in advance and if everyone keeps a small reserve for unexpected expenses.",
+     "title": "Texte B — Marc, conseiller en logement",
+     "text": "Le co-habitat peut aider à réduire les dépenses, mais je ne le conseille pas automatiquement à une personne qui manque d’argent. Partager une maison ne garantit pas un loyer plus bas : cela dépend du prix demandé et des charges incluses. De plus, les habitants peuvent avoir à acheter du mobilier ensemble ou à réparer un équipement. À mon avis, le projet est intéressant si le coût mensuel total est écrit à l’avance et si chacun garde une petite réserve pour les imprévus."
+    }
+   ],
+   "questions": [
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q1",
+     "question": "Quelle thèse Nadia défend-elle principalement ?",
+     "questionEnglish": "What main position does Nadia defend?",
+     "options": [
+      "Le co-habitat peut aider les budgets serrés si les dépenses sont bien organisées.",
+      "Le co-habitat permet de conserver le même budget quel que soit le nombre d’habitants.",
+      "Le co-habitat convient surtout aux personnes qui peuvent payer seules le logement.",
+      "Le co-habitat réduit les factures, mais laisse toujours le loyer à la charge d’une seule personne."
+     ],
+     "correctIndex": 0,
+     "explanation": "Nadia est favorable au projet parce que le loyer et certaines factures peuvent être partagés. Elle ajoute qu’il faut clarifier la répartition des dépenses et tenir compte du risque de départ d’un habitant. Les autres choix élargissent ou déforment sa position.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q2",
+     "question": "Quel raisonnement explique l’économie possible selon Nadia ?",
+     "questionEnglish": "What reasoning explains the possible savings according to Nadia?",
+     "options": [
+      "Chaque habitant paie une somme fixe, même si les factures varient.",
+      "Le partage de certaines dépenses peut réduire ce que chacun paie par rapport à une location seul.",
+      "Les habitants économisent surtout parce que les réparations sont comprises dans le loyer.",
+      "Un logement partagé coûte moins cher dès lors que les habitants ont des chambres séparées."
+     ],
+     "correctIndex": 1,
+     "explanation": "Nadia compare le partage du loyer et de certaines factures avec le fait de louer seul un logement comparable. Elle présente une économie possible, pas une somme fixe ni une baisse garantie. Elle ne dit pas que les réparations sont incluses ou que la disposition des chambres détermine le prix.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q3",
+     "question": "Comment Marc évalue-t-il le projet ?",
+     "questionEnglish": "How does Marc assess the project?",
+     "options": [
+      "Il pense qu’il faut l’éviter si le logement comporte des frais d’équipement.",
+      "Il le recommande lorsque plusieurs personnes peuvent partager les factures.",
+      "Il le trouve intéressant si le coût total est connu et si une réserve est prévue.",
+      "Il estime que le prix demandé compte moins que le nombre de colocataires."
+     ],
+     "correctIndex": 2,
+     "explanation": "Marc ne recommande pas le projet automatiquement. Il le juge intéressant sous deux conditions : connaître le coût mensuel total à l’avance et garder une réserve. Les achats et réparations sont des coûts possibles, mais ils ne le conduisent pas à rejeter tout projet.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q4",
+     "question": "Quel point commun résume le mieux les deux avis ?",
+     "questionEnglish": "Which common point best summarizes the two opinions?",
+     "options": [
+      "Les deux auteurs pensent que le partage réduit surtout les dépenses imprévues.",
+      "Les deux auteurs recommandent de décider d’abord qui achètera le mobilier.",
+      "Les deux auteurs jugent que le loyer est le seul coût à comparer.",
+      "Les deux auteurs voient des économies possibles, mais soulignent qu’il faut examiner les coûts."
+     ],
+     "correctIndex": 3,
+     "explanation": "Nadia évoque le partage de dépenses, tout en signalant le risque lié au départ d’un colocataire et la nécessité de s’accorder sur leur répartition. Marc rappelle que le prix et les charges varient et qu’il peut y avoir d’autres dépenses. Aucun ne présente les économies comme certaines.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q5",
+     "question": "Un proche hésite à rejoindre le projet parce que son budget est limité. Quel conseil tient le mieux compte des deux textes ?",
+     "questionEnglish": "A relative is unsure about joining the project because their budget is limited. Which advice best takes both texts into account?",
+     "options": [
+      "Comparer les coûts et clarifier le partage des dépenses avant de s’engager.",
+      "Choisir le projet dès que le loyer annoncé est inférieur à celui d’un logement seul.",
+      "Éviter de prévoir les factures, puisque leur montant dépendra des habitants.",
+      "Acheter le mobilier avant de calculer les charges pour profiter d’un achat groupé."
+     ],
+     "correctIndex": 0,
+     "explanation": "Nadia recommande de décider clairement comment répartir les dépenses, et Marc conseille de connaître le coût mensuel total à l’avance. Comparer les coûts et clarifier leur partage suit ces deux avis. Un loyer plus bas ne suffit pas à garantir une dépense totale plus faible.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q6",
+     "question": "Laquelle de ces phrases exprime le jugement personnel de Marc plutôt qu’un coût possible ?",
+     "questionEnglish": "Which sentence expresses Marc’s personal judgment rather than a possible cost?",
+     "options": [
+      "Les habitants peuvent avoir à acheter du mobilier ensemble.",
+      "Les charges incluses influencent le coût du logement.",
+      "À mon avis, le projet est intéressant si le coût total est connu à l’avance.",
+      "Les habitants peuvent devoir réparer un équipement."
+     ],
+     "correctIndex": 2,
+     "explanation": "Marc signale son jugement avec « À mon avis » et évalue le projet sous une condition. Les autres propositions décrivent des coûts ou des éléments qui peuvent influencer le coût.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "cohabitat-q7",
+     "question": "Pourquoi Marc dit-il que partager une maison ne garantit pas un loyer plus bas ?",
+     "questionEnglish": "Why does Marc say that sharing a house does not guarantee lower rent?",
+     "options": [
+      "Parce que le nombre d’habitants détermine toujours le prix demandé.",
+      "Parce que le prix demandé et les charges comprises peuvent changer le coût.",
+      "Parce que l’achat de mobilier est nécessaire dans tous les logements partagés.",
+      "Parce que les factures communes ne peuvent pas être réparties entre habitants."
+     ],
+     "correctIndex": 1,
+     "explanation": "Marc explique que cela dépend du prix demandé et des charges incluses. Les achats de mobilier sont seulement une dépense possible, et il ne dit ni qu’ils sont nécessaires dans chaque projet ni que les factures ne peuvent pas être partagées.",
+     "explanationEnglish": ""
+    }
+   ],
+   "hints": [
+    "Repérez la position défendue par chaque auteur, puis distinguez-la des exemples et des réserves.",
+    "Pour comparer les avis, examinez à la fois les économies possibles et les dépenses qui restent incertaines."
+   ]
+  }
+ },
+ "readingTyped": {
+  "activity": {
+   "id": "v4-24abec73-2237-44cb-bd76-4d660e79472c-2026-10-13-7",
+   "skill": "reading",
+   "title": "Mise en pratique · Distinguer faits et opinions · Mobilité et environnement",
+   "minutes": 32,
+   "guidance": "Lisez deux avis sur l'auto-partage. Séparez les faits vérifiables des opinions subjectives et reformulez un résumé pour votre association en utilisant la logique de cause à effet.",
+   "objective": "Distinguer faits et opinions",
+   "learningStage": "application",
+   "practiceFormat": "focused",
+   "cefrLevel": "B1",
+   "category": "reading",
+   "focusItems": [
+    "les causes et les conséquences"
+   ],
+   "steps": [
+    "Lister les faits vs les opinions.",
+    "Rédiger un résumé pour l'association.",
+    "Vérifier l'usage des connecteurs de cause/conséquence."
+   ],
+   "deliverable": "Tableau de distinction faits/opinions et résumé associé.",
+   "checked": false,
+   "appLink": "/reading",
+   "appLinkLabel": "Préparer cette activité",
+   "lessonDraft": {
+    "skill": "reading",
+    "theme": "Mobilité et environnement",
+    "instructions": "Lisez deux avis sur l'auto-partage. Séparez les faits vérifiables des opinions subjectives et reformulez un résumé pour votre association en utilisant la logique de cause à effet.",
+    "level": "B1",
+    "exam": "tcf",
+    "readingFormat": "exam",
+    "readingScope": "short",
+    "readingFocus": "professional",
+    "listeningScope": "short",
+    "examFormat": false
+   }
+  },
+  "exercise": {
+   "format": "reading",
+   "title": "Mise en pratique · Distinguer faits et opinions · Mobilité et environnement",
+   "instructions": "Lisez les deux textes ci-dessous concernant l'auto-partage dans une municipalité. Identifiez les informations objectives et les points de vue personnels, puis répondez aux questions.",
+   "passages": [
+    {
+     "title": "Texte A — Rapport d'activité annuel",
+     "text": "L'association 'Mobilité Verte' a installé 40 véhicules électriques en libre-service dans le centre-ville au cours du premier trimestre. Le taux d'occupation moyen des voitures est de 65 % sur les week-ends. Le coût d'abonnement est de 15 euros par mois. Selon les relevés techniques, les véhicules ont parcouru un total de 12 000 kilomètres en trois mois, ce qui a permis d'éviter l'émission de 2 tonnes de CO2 dans l'atmosphère."
+    },
+    {
+     "title": "Texte B — Témoignage d'un citoyen",
+     "text": "J'utilise ces voitures électriques depuis mars. Je trouve que la technologie est vraiment impressionnante et très intuitive. Cependant, je suis très déçu car le processus de réservation est souvent complexe et peu fiable. Par conséquent, je pense que le prix de 15 euros est trop onéreux pour un service qui ne fonctionne pas toujours parfaitement. Il est impératif que la ville simplifie l'application mobile pour améliorer l'expérience des usagers."
+    }
+   ],
+   "questions": [
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q1",
+     "question": "Quelle information du Texte A est un fait vérifiable ?",
+     "questionEnglish": "Which information from Text A is a verifiable fact?",
+     "options": [
+      "Le taux d'occupation est de 65 % le week-end.",
+      "Le service est extrêmement satisfaisant pour les citoyens.",
+      "Les voitures électriques sont plus agréables à conduire.",
+      "L'installation des voitures est une excellente décision politique."
+     ],
+     "correctIndex": 0,
+     "explanation": "Le taux d'occupation est une donnée chiffrée issue d'un rapport, donc vérifiable par les relevés techniques.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q2",
+     "question": "Quelle expression du Texte B révèle une opinion subjective ?",
+     "questionEnglish": "Which expression from Text B reveals a subjective opinion?",
+     "options": [
+      "J'utilise ces voitures électriques depuis mars.",
+      "Le prix est de 15 euros par mois.",
+      "La technologie est vraiment impressionnante.",
+      "Il y a 40 véhicules en centre-ville."
+     ],
+     "correctIndex": 2,
+     "explanation": "L'adjectif 'impressionnante' exprime un jugement de valeur propre à l'auteur du témoignage.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "q3",
+     "question": "Quelle est la conséquence mentionnée dans le Texte B à cause de la complexité de l'application ?",
+     "questionEnglish": "What is the consequence mentioned in Text B due to the complexity of the app?",
+     "options": [
+      "La ville a décidé de baisser le prix de l'abonnement.",
+      "L'usager estime que le prix est trop onéreux pour le service rendu.",
+      "Les voitures ne fonctionnent plus du tout.",
+      "L'association a retiré les 40 véhicules du centre-ville."
+     ],
+     "correctIndex": 1,
+     "explanation": "L'usager lie directement le prix trop élevé à son mécontentement sur le fonctionnement du service dans son raisonnement.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "conséquence positive",
+     "id": "q4",
+     "question": "Complétez la phrase suivante pour résumer la cause de la réduction de CO2 dans le Texte A : Le nombre élevé de kilomètres parcourus a permis d'éviter l'émission de CO2, ce qui constitue une...",
+     "questionEnglish": "Complete the following sentence to summarize the cause of CO2 reduction in Text A: The high number of kilometers driven allowed to avoid CO2 emissions, which constitutes a...",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le texte présente la réduction des émissions de CO2 comme le résultat (conséquence) direct de l'utilisation des véhicules électriques.",
+     "explanationEnglish": ""
+    }
+   ],
+   "hints": [
+    "Un fait peut être vérifié, mesuré ou documenté.",
+    "Une opinion est marquée par des adjectifs appréciatifs (ex: 'impressionnante') ou des verbes de sentiment (ex: 'je trouve').",
+    "La cause et la conséquence sont souvent reliées par des connecteurs comme 'par conséquent', 'donc', ou 'ce qui a permis'."
+   ]
+  }
+ },
+ "listening": {
+  "activity": {
+   "id": "v4-24abec73-2237-44cb-bd76-4d660e79472c-2026-10-22-4",
+   "skill": "listening",
+   "title": "Repérage · Reconstruire la chronologie : Comparaison",
+   "minutes": 33,
+   "guidance": "Écoutez un dialogue sur deux sorties culturelles. Reconstruisez la chronologie des décisions et distinguez les obligations (budget) des recommandations (choix du lieu).",
+   "objective": "Reconstruire la chronologie",
+   "learningStage": "recognition",
+   "practiceFormat": "focused",
+   "cefrLevel": "B1",
+   "category": "listening",
+   "focusItems": [
+    "les différences entre deux options"
+   ],
+   "steps": [
+    "Écouter l'enregistrement.",
+    "Noter les étapes dans l'ordre.",
+    "Répondre aux questions de compréhension."
+   ],
+   "deliverable": "Résumé chronologique des options.",
+   "checked": false,
+   "appLink": "/listening",
+   "appLinkLabel": "Préparer cette activité",
+   "lessonDraft": {
+    "skill": "listening",
+    "theme": "Culture et loisirs",
+    "instructions": "Écoutez un dialogue sur deux sorties culturelles. Reconstruisez la chronologie des décisions et distinguez les obligations (budget) des recommandations (choix du lieu).",
+    "level": "B1",
+    "exam": "tcf",
+    "readingFormat": "passage",
+    "readingScope": "short",
+    "readingFocus": "everyday",
+    "listeningScope": "short",
+    "examFormat": false
+   }
+  },
+  "exercise": {
+   "format": "listening",
+   "listeningType": "chronology",
+   "title": "Repérage · Reconstruire la chronologie : Comparaison",
+   "instructions": "Écoutez Léa et Yanis préparer une sortie culturelle pour l’anniversaire de leur père. Remettez les décisions dans l’ordre, distinguez ce qui est obligatoire de ce qui est recommandé et comparez les deux options. Terminez par un résumé chronologique des options.",
+   "dialoguePlan": {
+    "communicationMode": "in_person",
+    "listeningPerspective": "L’auditeur entend Léa et Yanis de près, dans leur bureau partagé.",
+    "situation": "Léa et Yanis, frère et sœur, organisent une sortie pour les 70 ans de leur père. Ils ont fixé un budget maximal, comparent une exposition photo et une pièce de théâtre, puis tiennent compte d’une recommandation de leur mère sur le confort du lieu.",
+    "speakerGoals": [
+     {
+      "speakerId": "lea",
+      "personality": "Organisée et attentive aux contraintes pratiques, Léa cherche une sortie qui convienne à leur père.",
+      "baselineEmotion": "calm",
+      "intention": "Présenter les options et vérifier que le choix respecte le budget fixé."
+     },
+     {
+      "speakerId": "yanis",
+      "personality": "Pragmatique et posé, Yanis aime comparer les détails avant de prendre une décision.",
+      "baselineEmotion": "curious",
+      "intention": "Comparer la durée, le prix et le confort des sorties, puis confirmer la décision."
+     }
+    ],
+    "beats": [
+     {
+      "purpose": "Présenter l’occasion et rappeler le plafond budgétaire fixé.",
+      "turnIndexes": [
+       0,
+       1,
+       2
+      ]
+     },
+     {
+      "purpose": "Comparer les caractéristiques de l’exposition et de la pièce.",
+      "turnIndexes": [
+       3,
+       4,
+       5,
+       6
+      ]
+     },
+     {
+      "purpose": "Distinguer la recommandation de leur mère de la contrainte budgétaire.",
+      "turnIndexes": [
+       7,
+       8,
+       9
+      ]
+     },
+     {
+      "purpose": "Décider de réserver et récapituler les étapes dans l’ordre.",
+      "turnIndexes": [
+       10,
+       11
+      ]
+     }
+    ]
+   },
+   "scene": {
+    "setting": "office",
+    "description": "Dans un bureau calme où Léa et Yanis discutent autour d’un calendrier."
+   },
+   "speakers": [
+    {
+     "id": "lea",
+     "name": "Léa",
+     "gender": "female",
+     "channel": "direct"
+    },
+    {
+     "id": "yanis",
+     "name": "Yanis",
+     "gender": "male",
+     "channel": "direct"
+    }
+   ],
+   "turns": [
+    {
+     "speakerId": "lea",
+     "text": "Pour les 70 ans de papa, j’aimerais organiser une sortie culturelle l’après-midi. Il préfère ça à un grand repas.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "propose"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "Oui. On avait bien fixé le budget avant de chercher les sorties ?",
+     "channel": "direct",
+     "emotion": "curious",
+     "intent": "question"
+    },
+    {
+     "speakerId": "lea",
+     "text": "Oui. Papa nous a demandé de ne pas dépasser 20 euros par personne. C’est la limite à respecter, même si on trouve une activité plus chère qui nous plaît.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "acknowledge"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "Ensuite, on a regardé deux possibilités : la galerie et le théâtre. Qu’est-ce que tu as noté pour la galerie ?",
+     "channel": "direct",
+     "emotion": "curious",
+     "intent": "question"
+    },
+    {
+     "speakerId": "lea",
+     "text": "La galerie propose une exposition de photos à 14 euros. La visite dure environ une heure et demie, mais il n’y a pas de sièges dans les salles.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "Au théâtre, la place coûte 18 euros. On reste assis pendant la pièce, qui dure 70 minutes, et il y a un échange avec l’équipe après.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "narrate"
+    },
+    {
+     "speakerId": "lea",
+     "text": "Donc la galerie est moins chère de quatre euros, mais la visite est plus longue et on ne peut pas s’asseoir. Au théâtre, la discussion après la pièce est comprise dans le prix.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "reflect"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "reassure"
+    },
+    {
+     "speakerId": "lea",
+     "text": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+     "channel": "direct",
+     "emotion": "neutral",
+     "intent": "acknowledge"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "Alors on suit la recommandation et on choisit le théâtre ? La séance de 16 heures est encore disponible.",
+     "channel": "direct",
+     "emotion": "curious",
+     "intent": "question"
+    },
+    {
+     "speakerId": "lea",
+     "text": "Oui, réservons celle de 16 heures. On aura le temps de rentrer tranquillement après.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "decide"
+    },
+    {
+     "speakerId": "yanis",
+     "text": "D’abord, on a fixé le plafond de 20 euros par personne. Ensuite, on a comparé la galerie et le théâtre. Puis on a pris en compte la recommandation de maman pour le confort de papa. Enfin, on a choisi de réserver la pièce de 16 heures, qui reste dans le budget.",
+     "channel": "direct",
+     "emotion": "calm",
+     "intent": "reflect"
+    }
+   ],
+   "questions": [
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "D’abord, fixer le plafond de 20 euros par personne ; ensuite, comparer la galerie et le théâtre ; puis, prendre en compte la recommandation de maman sur le confort de papa ; enfin, choisir et réserver la pièce de 16 heures.",
+     "id": "chronologie_decisions",
+     "question": "Remettez les étapes de la décision dans l’ordre où elles sont récapitulées.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "La récapitulation donne quatre repères temporels : « D’abord » pour le plafond, « ensuite » pour la comparaison, « puis » pour la recommandation et « enfin » pour le choix de la pièce.",
+     "explanationEnglish": "The recap gives four time markers: “first” for the spending limit, “next” for comparing the options, “then” for considering the recommendation, and “finally” for choosing the play.",
+     "evidence": "D’abord, on a fixé le plafond de 20 euros par personne. Ensuite, on a comparé la galerie et le théâtre. Puis on a pris en compte la recommandation de maman pour le confort de papa. Enfin, on a choisi de réserver la pièce de 16 heures, qui reste dans le budget.",
+     "evidenceTurnIndex": 11,
+     "purpose": "comprehension",
+     "task": {
+      "kind": "chronology",
+      "items": [
+       {
+        "id": "plafond",
+        "text": "Fixer le plafond de 20 euros par personne.",
+        "evidence": "Oui. Papa nous a demandé de ne pas dépasser 20 euros par personne. C’est la limite à respecter, même si on trouve une activité plus chère qui nous plaît.",
+        "evidenceTurnIndex": 2
+       },
+       {
+        "id": "comparaison",
+        "text": "Comparer la galerie et le théâtre.",
+        "evidence": "Ensuite, on a regardé deux possibilités : la galerie et le théâtre. Qu’est-ce que tu as noté pour la galerie ?",
+        "evidenceTurnIndex": 3
+       },
+       {
+        "id": "recommandation",
+        "text": "Prendre en compte la recommandation de maman sur le confort de leur père.",
+        "evidence": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+        "evidenceTurnIndex": 7
+       },
+       {
+        "id": "choix",
+        "text": "Choisir de réserver la pièce de 16 heures.",
+        "evidence": "Oui, réservons celle de 16 heures. On aura le temps de rentrer tranquillement après.",
+        "evidenceTurnIndex": 10
+       }
+      ],
+      "correctOrder": [
+       "plafond",
+       "comparaison",
+       "recommandation",
+       "choix"
+      ]
+     }
+    },
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "Le plafond de 20 euros par personne : obligation. Choisir le théâtre pour le confort de papa : recommandation.",
+     "id": "obligation_recommandation",
+     "question": "Classez chaque élément selon ce que Léa et Yanis en disent : obligation ou recommandation.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le plafond est explicitement appelé une « obligation » et une « limite à respecter ». Le choix du théâtre vient de l’avis de leur mère et n’est pas imposé.",
+     "explanationEnglish": "The spending limit is explicitly called an obligation and a limit to respect. Choosing the theatre comes from their mother’s advice and is not imposed.",
+     "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+     "evidenceTurnIndex": 8,
+     "purpose": "comprehension",
+     "task": {
+      "kind": "classification",
+      "items": [
+       {
+        "id": "budget",
+        "text": "Ne pas dépasser 20 euros par personne.",
+        "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+        "evidenceTurnIndex": 8
+       },
+       {
+        "id": "lieu",
+        "text": "Choisir le théâtre parce que papa pourra rester assis.",
+        "evidence": "Maman recommande le théâtre pour papa : il pourra rester assis, ce qui lui sera plus confortable. Elle nous donne son avis sur le lieu, elle ne nous impose pas son choix.",
+        "evidenceTurnIndex": 7
+       }
+      ],
+      "categories": [
+       {
+        "id": "obligation",
+        "label": "Obligation"
+       },
+       {
+        "id": "recommendation",
+        "label": "Recommandation"
+       }
+      ],
+      "correctCategories": {
+       "budget": "obligation",
+       "lieu": "recommendation"
+      }
+     }
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "comparaison_options",
+     "question": "Quelle comparaison entre les deux sorties correspond à ce qu’ils ont relevé ?",
+     "options": [
+      "La galerie coûte moins cher, mais sa visite est plus longue et les salles n’ont pas de sièges ; au théâtre, un échange après la pièce est compris dans le prix.",
+      "La galerie coûte moins cher et propose des sièges, tandis que le théâtre est plus long et ne comprend pas d’échange après la pièce.",
+      "Le théâtre coûte moins cher que la galerie, mais la pièce dure plus longtemps et la discussion après est payante.",
+      "Les deux sorties coûtent le même prix et durent environ une heure et demie, mais seule la galerie propose un échange après l’activité."
+     ],
+     "correctIndex": 0,
+     "explanation": "Léa résume que la galerie coûte quatre euros de moins, mais que la visite est plus longue et sans sièges. Yanis précise que l’échange après la pièce est compris dans les 18 euros. Les autres propositions inversent le prix, la durée, les sièges ou l’activité qui comprend l’échange.",
+     "explanationEnglish": "Léa says the gallery costs four euros less, but the visit is longer and there are no seats. Yanis says the discussion after the play is included in the 18-euro price. The other choices reverse the price, duration, seating, or which event includes the discussion.",
+     "evidence": "Donc la galerie est moins chère de quatre euros, mais la visite est plus longue et on ne peut pas s’asseoir. Au théâtre, la discussion après la pièce est comprise dans le prix.",
+     "evidenceTurnIndex": 6,
+     "purpose": "comprehension"
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "respect_budget",
+     "question": "Pourquoi le théâtre reste-t-il une option possible malgré son prix plus élevé que celui de la galerie ?",
+     "options": [
+      "Parce que son prix de 18 euros par personne reste sous le plafond fixé à 20 euros.",
+      "Parce que la recommandation de leur mère annule la limite de prix pour cette sortie.",
+      "Parce que l’échange après la pièce est gratuit et ramène le prix total à 14 euros.",
+      "Parce que leur père a finalement retiré l’obligation de respecter un budget maximal."
+     ],
+     "correctIndex": 0,
+     "explanation": "Léa confirme que le théâtre coûte 18 euros et respecte donc le plafond de 20 euros. La recommandation ne supprime pas la limite, l’échange est compris dans les 18 euros, et rien n’indique que leur père ait retiré sa demande.",
+     "explanationEnglish": "Léa confirms that the theatre costs 18 euros, so it stays within the 20-euro limit. The recommendation does not remove the limit, the discussion is included in the 18 euros, and there is no indication that their father withdrew his request.",
+     "evidence": "C’est vrai. La seule obligation qu’on s’est donnée, c’est le plafond de 20 euros. Le théâtre coûte 18 euros, donc il respecte la limite.",
+     "evidenceTurnIndex": 8,
+     "purpose": "comprehension"
+    },
+    {
+     "practiceFormat": "typed_gap",
+     "responseType": "text",
+     "expectedAnswer": "Ils ont d’abord fixé un plafond obligatoire de 20 euros par personne. Ensuite, ils ont comparé la galerie, à 14 euros pour une visite d’environ une heure et demie sans sièges, et le théâtre, à 18 euros pour une pièce assise de 70 minutes avec un échange compris après. Ils ont pris en compte la recommandation de leur mère de choisir le théâtre pour le confort de leur père. Enfin, ils ont décidé de réserver la séance de 16 heures, qui respecte le budget.",
+     "id": "resume_options",
+     "question": "Résumez chronologiquement les étapes de leur décision et les différences entre la galerie et le théâtre. Mentionnez l’obligation et la recommandation.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Un résumé fidèle suit l’ordre donné dans la récapitulation : plafond, comparaison, recommandation, décision. Il distingue la limite de prix à respecter de l’avis de leur mère et rapporte les différences utiles entre les deux sorties.",
+     "explanationEnglish": "A faithful summary follows the recap: spending limit, comparison, recommendation, decision. It distinguishes the price limit they must respect from their mother’s advice and includes the relevant differences between the outings.",
+     "evidence": "D’abord, on a fixé le plafond de 20 euros par personne. Ensuite, on a comparé la galerie et le théâtre. Puis on a pris en compte la recommandation de maman pour le confort de papa. Enfin, on a choisi de réserver la pièce de 16 heures, qui reste dans le budget.",
+     "evidenceTurnIndex": 11,
+     "purpose": "summary"
+    }
+   ],
+   "hints": [
+    "Écoutez les marqueurs temporels qui organisent le récapitulatif final.",
+    "Distinguez une limite à respecter d’un avis qui aide à choisir.",
+    "Comparez les deux sorties selon le prix, la durée et le confort."
+   ]
+  }
+ },
+ "gaps": {
+  "activity": {
+   "id": "v4-516235d2-bc7e-464e-a893-086d67157d12-2026-10-29-4",
+   "minutes": 40,
+   "cefrLevel": "B1",
+   "checked": false,
+   "skill": "grammar",
+   "title": "Application : conseiller selon une condition",
+   "guidance": "Pour le collègue qui hésite entre colocation et logement seul, complétez des conseils à trous avec les deux constructions étudiées. Réordonnez les propositions, puis créez deux conseils adaptés aux options décrites.",
+   "objective": "Appliquer sans modèle",
+   "conceptId": "si-hypotheses-1-2",
+   "grammarTopicId": "si-hypotheses-1-2",
+   "learningStage": "application",
+   "practiceFormat": "focused",
+   "category": "grammar",
+   "focusItems": [
+    "Si + présent / futur et Si + imparfait / conditionnel"
+   ],
+   "steps": [
+    "Complétez les conseils à trous sans modèle.",
+    "Réordonnez les propositions mélangées.",
+    "Créez un conseil pour chaque option."
+   ],
+   "deliverable": "Quatre phrases correctes reliant conditions et conséquences.",
+   "appLink": "/grammar/legacy?topic=si-hypotheses-1-2&stage=application&practiceFocus=Pour+le+coll%C3%A8gue+qui+h%C3%A9site+entre+colocation+et+logement+seul%2C+compl%C3%A9tez+des+conseils+%C3%A0+trous+avec+les+deux+constructions+%C3%A9tudi%C3%A9es.+R%C3%A9ordonnez+les+propositions%2C+puis+cr%C3%A9ez+deux+conseils+adapt%C3%A9s+aux+options+d%C3%A9crites.%0AR%C3%A9sultat+attendu+%3A+Quatre+phrases+correctes+reliant+conditions+et+cons%C3%A9quences.",
+   "appLinkLabel": "Ouvrir cette notion",
+   "brief": {
+    "version": "brief-v1",
+    "threadId": "2026-10-29",
+    "dayRole": "grammar",
+    "theme": "Vie quotidienne et logement",
+    "mission": {
+     "purpose": "argue",
+     "topic": "Colocation ou logement seul",
+     "input": "deux courts textes qui présentent les avantages de la colocation et du logement seul",
+     "situation": "Un jeune collègue hésite entre les deux.",
+     "task": "Comparez les deux options, puis conseillez-le en justifiant votre choix."
+    },
+    "targets": {
+     "words": [
+      "une caution",
+      "déménager",
+      "louer"
+     ],
+     "grammarTopicId": "si-hypotheses-1-2",
+     "grammarTitle": "Les phrases avec « si » : potentiel et irréel du présent"
+    },
+    "operation": "apply",
+    "sourceActivityIds": [
+     "v4-516235d2-bc7e-464e-a893-086d67157d12-2026-10-29-2",
+     "v4-516235d2-bc7e-464e-a893-086d67157d12-2026-10-29-3"
+    ],
+    "successEvidence": "Les formes sont justes sans modèle visible et une règle est expliquée."
+   }
+  },
+  "exercise": {
+   "format": "interactive",
+   "title": "Conseiller Léo sur son logement",
+   "activityMission": "Interprétez les formes des conseils pour aider Léo à comparer la colocation et le studio.",
+   "instructions": "4 parties : Le récit, Comprendre le sens, Choisir la forme, Le dialogue. Chaque partie travaille la notion d’une autre manière ; répondez dans l’ordre.",
+   "story": {
+    "title": "Le conseil de Samira",
+    "text": "Léo hésite entre la colocation et le studio. Samira lui dit : « Si tu choisis la colocation, tu paieras moins chaque mois et tu partageras les pièces communes. » Elle ajoute : « Si tu choisis le studio, tu auras plus de calme et tu organiseras tes journées librement. » Léo répond : « Si le studio coûtait le même prix que la colocation, je le choisirais sans hésiter. » Puis il précise : « Si j’avais un budget plus élevé, je pourrais aussi louer le studio et acheter les meubles nécessaires. » Samira lui conseille finalement de comparer ses dépenses avant de décider."
+   },
+   "questions": [
+    {
+     "instruction": "Choisissez l’interprétation liée aux formes verbales.",
+     "sourceText": "Si tu choisis la colocation, tu paieras moins chaque mois et tu partageras les pièces communes.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s1-q1",
+     "questionType": "contrast_choice",
+     "question": "Que révèle la forme verbale de cette phrase sur la colocation ?",
+     "section": "Le récit",
+     "questionEnglish": "What do the verb forms in this sentence reveal about shared housing?",
+     "options": [
+      "Samira affirme que Léo a déjà choisi la colocation et en décrit les conséquences.",
+      "Samira présente ce choix comme une option possible et en indique les effets futurs.",
+      "Samira imagine un choix éloigné de la situation actuelle et ses effets possibles.",
+      "Samira décrit une habitude de Léo quand il vivait en colocation."
+     ],
+     "correctIndex": 1,
+     "explanation": "1. Le futur exprime une conséquence possible; il ne montre pas que le choix est déjà fait.\n2. Le présent après si et le futur dans les conséquences présentent une option possible et ses effets futurs.\n3. L’imparfait et le conditionnel seraient nécessaires pour présenter cette situation comme imaginée.\n4. Les formes ne sont pas au passé et ne décrivent donc pas une habitude passée.",
+     "explanationEnglish": "1. The future expresses a possible consequence; it does not show that the choice has already been made.\n2. The present after si and the future in the consequences present a possible option and its future effects.\n3. The imperfect and conditional would be needed to present this situation as imagined.\n4. The forms are not in the past, so they do not describe a past habit."
+    },
+    {
+     "instruction": "Choisissez l’interprétation liée aux formes verbales.",
+     "sourceText": "Si tu choisis le studio, tu auras plus de calme et tu organiseras tes journées librement.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s1-q2",
+     "questionType": "contrast_choice",
+     "question": "Que révèle la forme verbale de cette phrase sur le studio ?",
+     "section": "Le récit",
+     "questionEnglish": "What do the verb forms in this sentence reveal about the studio?",
+     "options": [
+      "Samira présente un choix déjà décidé et ses effets certains.",
+      "Samira imagine une habitude passée de Léo quand il vivait seul.",
+      "Samira présente le studio comme une option possible et en indique les effets futurs.",
+      "Samira exprime un souhait sans envisager les conséquences du choix."
+     ],
+     "correctIndex": 2,
+     "explanation": "1. Les formes au présent et au futur présentent une option possible, pas un choix déjà décidé.\n2. Aucune forme au passé ne décrit une habitude de Léo lorsqu’il vivait seul.\n3. Le présent après si suivi du futur présente une option possible et ses effets à venir.\n4. La phrase détaille des conséquences futures; elle ne formule pas seulement un souhait.",
+     "explanationEnglish": "1. The present and future forms present a possible option, not a choice already decided.\n2. No past form describes a habit from when Léo lived alone.\n3. The present after si followed by the future presents a possible option and its upcoming effects.\n4. The sentence specifies future consequences; it does not merely express a wish."
+    },
+    {
+     "instruction": "Choisissez l’interprétation liée aux formes verbales.",
+     "sourceText": "Si le studio coûtait le même prix que la colocation, je le choisirais sans hésiter.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s1-q3",
+     "questionType": "contrast_choice",
+     "question": "Que suggère la forme verbale de Léo au sujet du prix du studio ?",
+     "section": "Le récit",
+     "questionEnglish": "What do Léo’s verb forms suggest about the studio’s price?",
+     "options": [
+      "Léo imagine une égalité de prix et indique le choix qu’il ferait dans ce cas.",
+      "Léo décrit sa décision passée, prise quand les prix étaient identiques.",
+      "Léo annonce qu’il choisira le studio, quel que soit son prix.",
+      "Léo confirme que les deux logements coûtent actuellement le même prix."
+     ],
+     "correctIndex": 0,
+     "explanation": "1. L’imparfait et le conditionnel expriment l’égalité hypothétique et le choix envisagé dans ce cas.\n2. Les formes expriment une hypothèse présente, pas une décision racontée au passé.\n3. Le choix est explicitement lié à l’égalité de prix imaginée, pas à n’importe quel prix.\n4. L’imparfait après si et le conditionnel indiquent une hypothèse, pas une égalité actuelle confirmée.",
+     "explanationEnglish": "1. The imperfect and conditional express the hypothetical equality and the choice considered in that case.\n2. The forms express a present hypothesis, not a decision recounted in the past.\n3. The choice is explicitly tied to the imagined price equality, not to any price.\n4. The imperfect after si and the conditional indicate a hypothesis, not a confirmed present equality."
+    },
+    {
+     "instruction": "Choisissez l’interprétation liée aux formes verbales.",
+     "sourceText": "Si j’avais un budget plus élevé, je pourrais aussi louer le studio et acheter les meubles nécessaires.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s1-q4",
+     "questionType": "contrast_choice",
+     "question": "Que révèle la forme verbale de cette phrase sur le budget de Léo ?",
+     "section": "Le récit",
+     "questionEnglish": "What do the verb forms in this sentence reveal about Léo’s budget?",
+     "options": [
+      "Léo décrit une dépense qu’il a déjà faite avec son budget actuel.",
+      "Léo affirme qu’il louera le studio dès le mois prochain.",
+      "Léo raconte ce qu’il faisait régulièrement lorsqu’il avait plus d’argent.",
+      "Léo imagine un budget plus élevé et ce qu’il pourrait faire avec ce budget."
+     ],
+     "correctIndex": 3,
+     "explanation": "1. Les formes n’indiquent pas une dépense déjà faite; elles présentent une hypothèse.\n2. Le conditionnel pourrais ne donne pas une décision certaine pour le mois prochain.\n3. La phrase imagine un budget actuel plus élevé; elle ne décrit pas une habitude passée.\n4. L’imparfait après si et le conditionnel présentent le budget comme hypothétique et les actions comme possibles dans ce cas.",
+     "explanationEnglish": "1. The forms do not indicate an expense already made; they present a hypothesis.\n2. The conditional pourrais does not give a definite decision for next month.\n3. The sentence imagines a higher current budget; it does not describe a past habit.\n4. The imperfect after si and the conditional present the budget as hypothetical and the actions as possible in that case."
+    },
+    {
+     "instruction": "Choisissez l’interprétation juste.",
+     "sourceText": "Si le studio coûtait autant que la colocation, Léo le choisirait sans hésiter.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s2-q1",
+     "questionType": "contrast_choice",
+     "question": "Que signifie l’hypothèse de Léo ?",
+     "section": "Comprendre le sens",
+     "questionEnglish": "What does Léo’s hypothesis mean?",
+     "options": [
+      "Le studio coûte déjà autant que la colocation, et Léo l’a choisi.",
+      "Léo imagine des prix égaux ; dans cette situation, il choisirait le studio.",
+      "Les prix vont bientôt être égaux, et Léo choisira alors le studio.",
+      "Léo a choisi le studio parce qu’il coûte moins cher que la colocation."
+     ],
+     "correctIndex": 1,
+     "explanation": "1. Cette option présente comme réels des prix égaux et un choix déjà fait, ce que la phrase n’affirme pas.\n2. Cette option décrit une situation imaginée et le choix qui en résulterait : c’est le sens de l’imparfait après « si » et du conditionnel.\n3. Cette option annonce une évolution future des prix, qui n’est pas exprimée par la phrase.\n4. Cette option affirme un choix passé motivé par un prix inférieur, alors que la phrase imagine des prix égaux.",
+     "explanationEnglish": "1. This option presents equal prices and a completed choice as facts, which the sentence does not assert.\n2. This option describes an imagined situation and the choice that would result: that is the meaning of the imperfect after “si” and the conditional.\n3. This option predicts a future change in prices, which the sentence does not express.\n4. This option states a past choice motivated by a lower price, while the sentence imagines equal prices."
+    },
+    {
+     "instruction": "Choisissez l’interprétation juste.",
+     "sourceText": "Si le dossier de Léo est complet lundi, il pourra prendre les clés le 15.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s2-q2",
+     "questionType": "contrast_choice",
+     "question": "Que peut-on déduire de la phrase sur le dossier et les clés ?",
+     "section": "Comprendre le sens",
+     "questionEnglish": "What can be inferred from the sentence about the application and the keys?",
+     "options": [
+      "Le dossier sera complété le 15 et les clés seront disponibles lundi.",
+      "Léo prendra les clés le 15, quel que soit l’état de son dossier.",
+      "Le dossier est déjà complet et Léo a déjà les clés.",
+      "La remise des clés est possible, mais elle dépend de l’état du dossier lundi."
+     ],
+     "correctIndex": 3,
+     "explanation": "1. Cette option inverse les dates et affirme un ordre que la phrase ne donne pas.\n2. Cette option transforme une possibilité conditionnelle en certitude indépendante du dossier.\n3. Cette option affirme que le dossier est déjà complet et que Léo a les clés ; la phrase ne dit ni l’un ni l’autre.\n4. Cette option restitue la possibilité future indiquée par « pourra » et sa dépendance à l’état du dossier lundi.",
+     "explanationEnglish": "1. This option reverses the dates and asserts an order the sentence does not give.\n2. This option turns a conditional possibility into a certainty independent of the application.\n3. This option claims that the application is already complete and Léo has the keys; the sentence says neither.\n4. This option conveys the future possibility indicated by “pourra” and its dependence on the application’s status on Monday."
+    },
+    {
+     "instruction": "Choisissez la phrase fidèle à la situation.",
+     "sourceText": "Léo préfère le studio pour être tranquille, mais son loyer est plus élevé et les charges s’ajoutent.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s2-q3",
+     "questionType": "transformation",
+     "question": "Le studio coûte plus cher que la colocation, mais Léo préfère le studio pour être tranquille. Quelle phrase exprime le choix qu’il ferait dans une situation où le studio serait moins cher ?",
+     "section": "Comprendre le sens",
+     "questionEnglish": "The studio costs more than the shared apartment, but Léo prefers the studio for the peace and quiet. Which sentence expresses the choice he would make in a situation where the studio cost less?",
+     "options": [
+      "Si le studio coûtait moins cher que la colocation, Léo le choisirait pour être tranquille.",
+      "Si le studio coûte moins cher que la colocation, Léo le choisirait pour être tranquille.",
+      "Si le studio coûtait moins cher que la colocation, Léo le choisira pour être tranquille.",
+      "Si le studio coûtera moins cher que la colocation, Léo le choisirait pour être tranquille."
+     ],
+     "correctIndex": 0,
+     "explanation": "1. Cette phrase respecte la situation imaginée : imparfait après « si », puis conditionnel pour le choix qui en résulterait.\n2. Le présent après « si » ne convient pas ici à la situation hypothétique demandée avec un résultat au conditionnel.\n3. Le futur après « si » ne convient pas à cette hypothèse irréelle du présent, et le résultat est au futur plutôt qu’au conditionnel.\n4. Le futur après « si » ne convient pas à cette hypothèse irréelle du présent.",
+     "explanationEnglish": "1. This sentence fits the imagined situation: imperfect after “si,” then conditional for the resulting choice.\n2. The present after “si” does not fit the requested hypothetical situation with a conditional result.\n3. The future after “si” does not fit this present unreal hypothesis, and the result is in the future rather than the conditional.\n4. The future after “si” does not fit this present unreal hypothesis."
+    },
+    {
+     "instruction": "Choisissez la phrase fidèle à la situation.",
+     "sourceText": "Léo envisage la colocation ; elle est meublée et les 540 euros comprennent l’eau et le chauffage.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s2-q4",
+     "questionType": "transformation",
+     "question": "La colocation est meublée et les 540 euros comprennent l’eau et le chauffage. Léo envisage cette option et veut exprimer ce qu’il paiera s’il la choisit. Quelle phrase convient ?",
+     "section": "Comprendre le sens",
+     "questionEnglish": "The shared apartment is furnished, and the 540 euros include water and heating. Léo is considering this option and wants to say what he will pay if he chooses it. Which sentence fits?",
+     "options": [
+      "S’il choisira la colocation, il paie 540 euros, avec l’eau et le chauffage compris.",
+      "S’il choisit la colocation, il paierait 540 euros, avec l’eau et le chauffage compris.",
+      "S’il choisit la colocation, il paiera 540 euros, avec l’eau et le chauffage compris.",
+      "S’il choisissait la colocation, il paiera 540 euros, avec l’eau et le chauffage compris."
+     ],
+     "correctIndex": 2,
+     "explanation": "1. Le futur après « si » ne convient pas à cette condition ; le résultat au présent ne dit pas ce que Léo paiera.\n2. Le conditionnel présente un résultat hypothétique, alors que Léo envisage une option réelle et son coût futur.\n3. Le présent après « si » pose la condition réelle, et le futur exprime le coût si Léo choisit cette option.\n4. L’imparfait après « si » ne correspond pas à l’option réelle envisagée, même si le résultat est au futur.",
+     "explanationEnglish": "1. The future after “si” does not fit this condition; the present result does not say what Léo will pay.\n2. The conditional presents a hypothetical result, while Léo is considering a real option and its future cost.\n3. The present after “si” states the real condition, and the future expresses the cost if Léo chooses this option.\n4. The imperfect after “si” does not fit the real option being considered, even though the result is in the future."
+    },
+    {
+     "instruction": "Choisissez la forme qui complète la phrase.",
+     "sourceText": "Si le bailleur ___ son dossier demain, le collègue pourra signer le bail vendredi.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s3-q1",
+     "questionType": "form_choice",
+     "question": "La sœur du collègue parle d’une possibilité concrète pour la semaine prochaine.",
+     "section": "Choisir la forme",
+     "questionEnglish": "The colleague’s sister is talking about a real possibility for next week.",
+     "options": [
+      "acceptait",
+      "accepte",
+      "accepterait",
+      "acceptera"
+     ],
+     "correctIndex": 1,
+     "explanation": "1. « Acceptait » introduirait une hypothèse qui ne correspond pas à la possibilité concrète annoncée.\n2. « Accepte » présente la condition comme une possibilité réelle et s’accorde avec la conséquence au futur « pourra ».\n3. « Accepterait » place à tort le conditionnel dans la proposition introduite par « si ».\n4. « Acceptera » ne s’emploie pas après « si » dans cette construction.",
+     "explanationEnglish": "1. “Acceptait” would introduce a hypothesis that does not match the stated real possibility.\n2. “Accepte” presents the condition as a real possibility and fits the future result “pourra.”\n3. “Accepterait” wrongly puts the conditional in the clause introduced by “si.”\n4. “Acceptera” is not used after “si” in this construction."
+    },
+    {
+     "instruction": "Choisissez la forme qui complète la phrase.",
+     "sourceText": "S’il ___ une chambre libre, il la proposerait à un autre étudiant.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s3-q2",
+     "questionType": "form_choice",
+     "question": "Le collègue imagine une situation différente de sa recherche actuelle : il aurait une chambre libre à partager.",
+     "section": "Choisir la forme",
+     "questionEnglish": "The colleague imagines a situation different from his current search: he would have a spare room to share.",
+     "options": [
+      "trouverait",
+      "trouve",
+      "trouvait",
+      "trouvera"
+     ],
+     "correctIndex": 2,
+     "explanation": "1. « Trouverait » ne s’emploie pas dans la proposition introduite par « si ».\n2. « Trouve » présenterait la découverte comme une possibilité réelle, contrairement à la situation imaginée.\n3. « Trouvait » présente l’hypothèse imaginée qui correspond à « proposerait ».\n4. « Trouvera » annoncerait une possibilité réelle future, pas l’hypothèse imaginée.",
+     "explanationEnglish": "1. “Trouverait” is not used in the clause introduced by “si.”\n2. “Trouve” would present finding a room as a real possibility, contrary to the imagined situation.\n3. “Trouvait” presents the imagined hypothesis that matches “proposerait.”\n4. “Trouvera” would announce a real future possibility, not the imagined hypothesis."
+    },
+    {
+     "instruction": "Choisissez la forme qui complète la phrase.",
+     "sourceText": "Si le propriétaire confirmait la réservation, le collègue ___ le bail dès le lendemain.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s3-q3",
+     "questionType": "form_choice",
+     "question": "Le collègue voudrait pouvoir signer le bail le lendemain, mais le propriétaire n’a pas encore confirmé la réservation.",
+     "section": "Choisir la forme",
+     "questionEnglish": "The colleague would like to be able to sign the lease the next day, but the landlord has not yet confirmed the booking.",
+     "options": [
+      "signerait",
+      "signe",
+      "signera",
+      "signait"
+     ],
+     "correctIndex": 0,
+     "explanation": "1. « Signerait » exprime ce que le collègue ferait si la réservation était confirmée.\n2. « Signe » ferait de la confirmation une condition présentée comme réelle.\n3. « Signera » annoncerait une conséquence future d’une condition réelle, alors que la phrase imagine cette condition.\n4. « Signait » ne marque pas la conséquence envisagée dans cette situation hypothétique ponctuelle.",
+     "explanationEnglish": "1. “Signerait” expresses what the colleague would do if the booking were confirmed.\n2. “Signe” would make the confirmation a condition presented as real.\n3. “Signera” would announce a future result of a real condition, whereas the sentence imagines that condition.\n4. “Signait” does not express the considered result in this one-time hypothetical situation."
+    },
+    {
+     "instruction": "Choisissez la forme qui complète la phrase.",
+     "sourceText": "Avec un budget plus élevé, il ___ le studio et achèterait quelques meubles.",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s3-q4",
+     "questionType": "form_choice",
+     "question": "Le collègue envisage ce qu’il ferait si son budget actuel était plus élevé.",
+     "section": "Choisir la forme",
+     "questionEnglish": "The colleague is considering what he would do if his current budget were higher.",
+     "options": [
+      "louera",
+      "louait",
+      "loue",
+      "louerait"
+     ],
+     "correctIndex": 3,
+     "explanation": "1. « Louera » annonce une décision future réelle, ce qui ne correspond pas à l’hypothèse.\n2. « Louait » ne convient pas pour exprimer cette conséquence avec « achèterait ».\n3. « Loue » présente la location comme un fait ou une possibilité réelle, pas comme l’action envisagée.\n4. « Louerait » exprime l’action envisagée avec le budget plus élevé, en parallèle avec « achèterait ».",
+     "explanationEnglish": "1. “Louera” announces a real future decision, which does not match the hypothesis.\n2. “Louait” does not fit to express this result with “achèterait.”\n3. “Loue” presents renting as a fact or real possibility, not as the action being considered.\n4. “Louerait” expresses the action considered with the higher budget, parallel to “achèterait.”"
+    },
+    {
+     "instruction": "Choisissez une forme pour chaque trou.",
+     "sourceText": "",
+     "practiceFormat": "conversation_gaps",
+     "turns": [
+      {
+       "speaker": "A",
+       "french": "J’hésite encore. Le studio me plaît, mais le loyer est plus élevé et les charges ne sont pas comprises.",
+       "english": "I’m still undecided. I like the studio, but the rent is higher and utilities aren’t included."
+      },
+      {
+       "speaker": "B",
+       "french": "Si tu {{g1}} les dépenses avant de décider, tu prévoiras plus facilement ton budget.",
+       "english": "If you {{g1}} the expenses before deciding, you’ll work out your budget more easily."
+      },
+      {
+       "speaker": "A",
+       "french": "Oui. La colocation coûte 540 euros, charges comprises, et elle est meublée.",
+       "english": "Yes. The shared flat costs 540 euros, utilities included, and it’s furnished."
+      },
+      {
+       "speaker": "B",
+       "french": "Si tu {{g3}} davantage de calme, le studio te conviendrait mieux, mais il faudra acheter des meubles.",
+       "english": "If you {{g3}} more quiet, the studio {{g4}} suit you better, but you’ll need to buy furniture."
+      },
+      {
+       "speaker": "A",
+       "french": "C’est vrai. Si mon dossier est complet lundi, je pourrai prendre les clés du studio le 15.",
+       "english": "That’s true. If my application is complete on Monday, I’ll be able to pick up the studio keys on the 15th."
+      },
+      {
+       "speaker": "B",
+       "french": "Alors compare le coût total et choisis selon ce qui compte le plus pour toi.",
+       "english": "Then compare the total cost and choose according to what matters most to you."
+      }
+     ],
+     "gaps": [
+      {
+       "id": "g1",
+       "options": [
+        "calculais",
+        "calculeras",
+        "calculerais",
+        "as calculé"
+       ],
+       "correctIndex": 1
+      },
+      {
+       "id": "g3",
+       "options": [
+        "cherches",
+        "chercherais",
+        "cherchais",
+        "as cherché"
+       ],
+       "correctIndex": 2
+      }
+     ],
+     "responseType": "conversation",
+     "id": "s4-q1",
+     "questionType": "dialogue_completion",
+     "question": "Complétez le dialogue en choisissant une forme pour chaque trou.",
+     "section": "Le dialogue",
+     "questionEnglish": "Complete the dialogue by choosing a form for each gap.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "g1 — calculeras : Le présent après « si » présente ici une condition encore possible.\ng3 — cherchais : L’imparfait introduit l’hypothèse imaginée dans la situation décrite.",
+     "explanationEnglish": "The context and the construction of each clause determine the forms: a condition that is still possible combines with the future here; an imagined hypothesis combines with the conditional in the result. After “si,” the imperfect is used in this hypothesis."
+    },
+    {
+     "instruction": "Choisissez la réponse de Léo.",
+     "sourceText": "",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s4-q2",
+     "questionType": "contextual_use",
+     "question": "B conseille à Léo de comparer les deux loyers, une démarche qu’il peut encore faire. Quelle réponse exprime correctement cette condition possible ?",
+     "section": "Le dialogue",
+     "questionEnglish": "B advises Léo to compare the two rents, something he can still do. Which reply correctly expresses this possible condition?",
+     "options": [
+      "D’accord. Si je compare les deux loyers, je verrai mieux la différence.",
+      "D’accord. Si je comparais les deux loyers, je verrai mieux la différence.",
+      "D’accord. Si je comparerai les deux loyers, je verrai mieux la différence.",
+      "D’accord. Si je comparerais les deux loyers, je verrais mieux la différence."
+     ],
+     "correctIndex": 0,
+     "explanation": "1. Le présent après « si » convient à la comparaison encore possible, et le futur en exprime le résultat.\n2. L’imparfait présente une hypothèse imaginée et s’associerait ici au conditionnel, pas au futur.\n3. Le futur ne s’emploie pas après « si » pour exprimer cette condition.\n4. Le conditionnel après « si » ne convient pas à cette construction hypothétique.",
+     "explanationEnglish": "1. The present after “si” fits the comparison that is still possible, and the future expresses its result.\n2. The imperfect presents an imagined hypothesis and would combine here with the conditional, not the future.\n3. The future is not used after “si” to express this condition.\n4. The conditional after “si” does not fit this hypothetical construction."
+    },
+    {
+     "instruction": "Choisissez la réponse de Léo.",
+     "sourceText": "",
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "s4-q3",
+     "questionType": "contextual_use",
+     "question": "B imagine que le calme compte davantage pour Léo que le prix. Quelle réponse exprime correctement cette hypothèse ?",
+     "section": "Le dialogue",
+     "questionEnglish": "B imagines that quiet matters more to Léo than the price. Which reply correctly expresses this hypothesis?",
+     "options": [
+      "C’est vrai. Si je cherche le calme, je choisirais le studio malgré les meubles à acheter.",
+      "C’est vrai. Si je cherchais le calme, je choisirais le studio malgré les meubles à acheter.",
+      "C’est vrai. Si je chercherai le calme, je choisirais le studio malgré les meubles à acheter.",
+      "C’est vrai. Si je chercherais le calme, je choisirais le studio malgré les meubles à acheter."
+     ],
+     "correctIndex": 1,
+     "explanation": "1. Le présent introduit une condition possible qui s’associerait ici au futur, pas au conditionnel.\n2. L’imparfait introduit l’hypothèse imaginée et le conditionnel en exprime la conséquence.\n3. Le futur ne s’emploie pas après « si » pour introduire cette hypothèse.\n4. Le conditionnel après « si » ne convient pas à cette construction.",
+     "explanationEnglish": "1. The present introduces a possible condition, which would combine here with the future, not the conditional.\n2. The imperfect introduces the imagined hypothesis, and the conditional expresses its result.\n3. The future is not used after “si” to introduce this hypothesis.\n4. The conditional after “si” does not fit this construction."
+    }
+   ],
+   "hints": []
+  }
+ },
+ "interactive": {
+  "activity": {
+   "id": "v4-516235d2-bc7e-464e-a893-086d67157d12-2026-10-28-3",
+   "minutes": 32,
+   "cefrLevel": "B1",
+   "checked": false,
+   "skill": "vocabulary",
+   "title": "Découverte en contexte : les frais du logement",
+   "guidance": "Dans des phrases liées au déménagement raconté, associez chaque terme à sa définition, puis distinguez le contrat, le paiement mensuel et les frais annexes. Cachez la liste et rappelez les trois termes.",
+   "objective": "Comprendre puis retrouver les mots du jour",
+   "conceptId": "lexicon-Vie quotidienne et logement-0",
+   "learningStage": "discovery",
+   "practiceFormat": "focused",
+   "category": "vocabulary",
+   "focusItems": [
+    "un bail",
+    "un loyer",
+    "les charges"
+   ],
+   "steps": [
+    "Associez chaque terme à sa définition.",
+    "Classez les trois termes selon leur fonction.",
+    "Cachez la liste et rappelez-les de mémoire."
+   ],
+   "deliverable": "Trois définitions associées et les trois termes rappelés sans liste.",
+   "appLink": "/vocabulary?mode=daily&schedule=1&stage=discovery&theme=D%C3%A9couverte+en+contexte+%3A+les+frais+du+logement&focus=balanced&count=3&instructions=Dans+des+phrases+li%C3%A9es+au+d%C3%A9m%C3%A9nagement+racont%C3%A9%2C+associez+chaque+terme+%C3%A0+sa+d%C3%A9finition%2C+puis+distinguez+le+contrat%2C+le+paiement+mensuel+et+les+frais+annexes.+Cachez+la+liste+et+rappelez+les+trois+termes.%0AMots+%C3%A0+inclure+%3A+un+bail%2C+un+loyer%2C+les+charges.&activityWords=un+bail%7Cun+loyer%7Cles+charges",
+   "appLinkLabel": "Préparer cette activité",
+   "brief": {
+    "version": "brief-v1",
+    "threadId": "2026-10-28",
+    "dayRole": "vocabulary",
+    "theme": "Vie quotidienne et logement",
+    "mission": {
+     "purpose": "recount",
+     "topic": "Un déménagement compliqué",
+     "input": "le récit d’une personne dont le déménagement ne s’est pas passé comme prévu",
+     "situation": "Un ami va déménager et vous demande des conseils.",
+     "task": "Racontez votre dernier déménagement : les étapes, un imprévu et ce que vous feriez autrement."
+    },
+    "targets": {
+     "words": [
+      "un bail",
+      "un loyer",
+      "les charges"
+     ],
+     "grammarTopicId": "si-hypotheses-1-2",
+     "grammarTitle": "Les phrases avec « si » : potentiel et irréel du présent"
+    },
+    "operation": "discover",
+    "sourceActivityIds": [
+     "v4-516235d2-bc7e-464e-a893-086d67157d12-2026-10-28-2"
+    ],
+    "successEvidence": "Les mots sont retrouvés sans liste visible et employés dans le bon contexte."
+   },
+   "vocabularyDraft": {
+    "theme": "Découverte en contexte : les frais du logement",
+    "focus": "balanced",
+    "count": 3
+   }
+  },
+  "exercise": {
+   "format": "interactive",
+   "title": "Bail, loyer et charges du logement",
+   "instructions": "Associez chaque mot à sa définition. Puis choisissez le terme qui convient dans des situations liées à un déménagement. Pour finir, remettez les mots dans l’ordre pour formuler une information sur le paiement du loyer.",
+   "questions": [
+    {
+     "practiceFormat": "matching",
+     "responseType": "matching",
+     "pairs": [
+      {
+       "left": "un bail",
+       "right": "Le contrat qui précise les conditions de location du logement."
+      },
+      {
+       "left": "un loyer",
+       "right": "La somme payée régulièrement pour pouvoir habiter le logement."
+      },
+      {
+       "left": "les charges",
+       "right": "Les frais supplémentaires liés au logement ou à l’immeuble."
+      }
+     ],
+     "id": "logement-match-1",
+     "question": "Associez chaque terme à sa définition.",
+     "questionEnglish": "Match each term with its definition.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le bail est le contrat de location. Le loyer est la somme payée pour occuper le logement. Les charges désignent des frais liés au logement ou à l’immeuble, qui peuvent s’ajouter au loyer.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-2",
+     "question": "Après une visite qui lui plaît, votre ami veut vérifier les conditions écrites de la location avant de signer. Quel document doit-il lire ?",
+     "questionEnglish": "After a viewing he likes, your friend wants to check the written rental conditions before signing. Which document should he read?",
+     "options": [
+      "Le loyer",
+      "Les charges",
+      "Le bail",
+      "Le dépôt de garantie"
+     ],
+     "correctIndex": 2,
+     "explanation": "Le bail est le contrat qui précise les conditions de location. Le loyer est une somme à payer, les charges sont des frais liés au logement et le dépôt de garantie est une somme versée au début de la location.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-3",
+     "question": "Chaque mois, vous versez au propriétaire une somme pour occuper l’appartement, distincte des frais de l’immeuble. De quelle somme s’agit-il ?",
+     "questionEnglish": "Each month, you pay the landlord a sum for living in the apartment, separate from the building expenses. What is this sum?",
+     "options": [
+      "Des charges",
+      "D’un dépôt de garantie",
+      "Du loyer",
+      "D’un bail"
+     ],
+     "correctIndex": 2,
+     "explanation": "Le loyer est la somme payée régulièrement pour occuper le logement. Les charges correspondent aux frais liés au logement ou à l’immeuble, le bail est le contrat et le dépôt de garantie est versé au début de la location.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "choice",
+     "responseType": "choice",
+     "id": "logement-choice-4",
+     "question": "Après votre emménagement, une somme s’ajoute au loyer sur le décompte. Le contrat précise qu’elle couvre l’entretien des parties communes. Comment appelle-t-on ces frais ?",
+     "questionEnglish": "After you move in, a sum is added to the rent on the statement. The contract says it covers maintenance of shared areas. What are these expenses called?",
+     "options": [
+      "Le loyer",
+      "Le dépôt de garantie",
+      "Le bail",
+      "Les charges"
+     ],
+     "correctIndex": 3,
+     "explanation": "Les frais d’entretien des parties communes peuvent faire partie des charges liées à l’immeuble. Le loyer est payé pour occuper le logement, le bail est le contrat et le dépôt de garantie est versé au début.",
+     "explanationEnglish": ""
+    },
+    {
+     "practiceFormat": "sentence_builder",
+     "responseType": "tiles",
+     "tokens": [
+      "Le",
+      "mois.",
+      "loyer",
+      "chaque",
+      "se",
+      "paie"
+     ],
+     "expectedAnswer": "Le loyer se paie chaque mois.",
+     "id": "logement-builder-5",
+     "question": "Remettez les mots dans l’ordre pour formuler une information générale sur la fréquence de paiement du loyer.",
+     "questionEnglish": "Put the words in order to state how often rent is paid.",
+     "options": [],
+     "correctIndex": 0,
+     "explanation": "Le loyer est payé régulièrement pour occuper le logement. Dans cette phrase, le sujet est suivi du verbe se paie, puis de l’indication de fréquence chaque mois.",
+     "explanationEnglish": ""
+    }
+   ],
+   "hints": [
+    "Demandez-vous si la situation parle d’un contrat, du paiement pour occuper le logement ou de frais liés à celui-ci. Cette aide est cachée pendant le rappel."
+   ]
+  }
+ }
+}

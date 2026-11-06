@@ -21,14 +21,6 @@ import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
-import ListeningTaskAnswer from "./ListeningTaskAnswer";
-import { listeningAnswerComplete, listeningResponseText } from "@/lib/listening-tasks";
-import QuizQuestionText from "./QuizQuestionText";
-import GrammarQuestionPrompt from "./GrammarQuestionPrompt";
-import { quizOptionLines } from "@/lib/quiz-question-text";
-import VocabularyQuestionPrompt from "./VocabularyQuestionPrompt";
-import QuizResults from "./QuizResults";
-import QuizOptionText from "./QuizOptionText";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
@@ -37,30 +29,27 @@ import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/skill-appearance";
-import { skillIcons } from "@/components/ui/skill-icons";
-import { AddIcon, AiIcon, BackIcon, ContinueIcon, CorrectIcon, DeleteIcon, HintIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
+import ActivityQuiz from "./ActivityQuiz";
+import { activityDraftKey } from "./activity-quiz";
+import type { QuizViewChange } from "@/components/quiz-system";
+import { AddIcon, AiIcon, BackIcon, CorrectIcon, DeleteIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
   BookOpenText,
-  CheckCircle2,
   ChevronDown,
   CopyPlus,
   Languages,
   ListRestart,
   SpellCheck,
-  Send,
-  XCircle,
   Headphones,
   PenLine,
   Mic,
 } from "lucide-react";
-import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { ErrorMessage, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
-import InteractivePracticeAnswer from "@/components/InteractivePracticeAnswer";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { useAIProvider } from "@/lib/use-ai-provider";
+import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { activityNeedsRecall } from "@/lib/schedule/activity-launch";
 import {
   formatMinutes,
@@ -86,11 +75,6 @@ import type {
   activityHistory,
   activityResources,
 } from "@/lib/server/scheduled-activities";
-import {
-  assessWrittenAnswer,
-  parseConversationAnswer,
-  type InteractiveQuestion,
-} from "@/lib/interactive-practice";
 import s from "./ScheduledActivities.module.css";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
 
@@ -149,43 +133,30 @@ export default function ScheduledActivities({
     href: string;
     title: string;
   } | null>(null);
-  const [help, setHelp] = useState(false),
-    [manual, setManual] = useState(""),
-    [response, setResponse] = useState(""),
-    [manualAction, setManualAction] = useState<"generate" | "evaluate">(
-      "generate",
-    );
-  const [responses, setResponses] = useState<Record<string, string>>({}),
-    [saveStatus, setSaveStatus] = useState(""),
+  const [help, setHelp] = useState(false);
+  const [saveStatus, setSaveStatus] = useState(""),
     [historyOpen, setHistoryOpen] = useState(false),
-    [readingIndex, setReadingIndex] = useState(0),
+    [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
+    // A new number starts the quiz again from the attempt; a correction made in the quiz keeps it.
+    [quizStart, setQuizStart] = useState(0),
     [documentHidden, setDocumentHidden] = useState(false);
   const attemptRef = useRef<Attempt | null>(null),
     writingSave = useRef<(() => Promise<void>) | null>(null),
     historyMenuRef = useRef<HTMLDivElement | null>(null),
-    feedbackRef = useRef<HTMLDivElement | null>(null),
-    responsesRef = useRef<Record<string, string>>({}),
-    revision = useRef(0),
-    saved = useRef("{}"),
-    queue = useRef<Promise<unknown>>(Promise.resolve()),
-    blocked = useRef(false),
+    studioRef = useRef<HTMLElement | null>(null),
+    quizFlush = useRef<(() => Promise<void>) | null>(null),
     inFlight = useRef(false),
     autoStarted = useRef(false),
     requestId = useRef("");
   const [expandedBriefId, setExpandedBriefId] = useState<string | null>(null);
   const currentActivity = detail?.task?.activity || attempt?.activity;
+  const quizFormat =
+    attempt?.exercise?.format === "interactive" || attempt?.exercise?.format === "reading" || attempt?.exercise?.format === "listening";
+  const resultsOpen = !!attempt?.feedback && quizFormat && quizView.phase === "finished";
   useEffect(() => {
-    if (
-      initialReport &&
-      attempt?.status === "completed" &&
-      (attempt.exercise?.format === "interactive" ||
-        attempt.exercise?.format === "reading" || attempt.exercise?.format === "listening")
-    ) {
-      requestAnimationFrame(() =>
-        feedbackRef.current?.scrollIntoView({ block: "start" }),
-      );
-    }
-  }, [initialReport, attempt?.id, attempt?.status, attempt?.exercise?.format]);
+    if (initialReport && resultsOpen)
+      requestAnimationFrame(() => studioRef.current?.querySelector("[data-quiz-results]")?.scrollIntoView({ block: "start" }));
+  }, [initialReport, attempt?.id, resultsOpen]);
   useEffect(() => {
     if (!historyOpen) return;
     const dismiss = (event: MouseEvent) => {
@@ -213,37 +184,9 @@ export default function ScheduledActivities({
   const install = useCallback((value: Attempt | null) => {
     attemptRef.current = value;
     setAttempt(value);
-    responsesRef.current = value?.responses || {};
-    setResponses(responsesRef.current);
-    revision.current = value?.revision || 0;
-    saved.current = JSON.stringify(responsesRef.current);
-    blocked.current = false;
     setHelp(!!value?.helpUsed);
     setSaveStatus("");
-    let restoredIndex = 0;
-    try {
-      const view = JSON.parse(
-        localStorage.getItem(`frenchprep:activity-view:${value?.id}`) || "null",
-      );
-      if (Number.isInteger(view?.readingIndex) && view.readingIndex >= 0)
-        restoredIndex = Math.min(
-          view.readingIndex,
-          Math.max(
-            0,
-            (value?.exercise?.format === "reading" ||
-            value?.exercise?.format === "interactive" || value?.exercise?.format === "listening"
-              ? value.exercise.questions.length
-              : 1) - 1,
-          ),
-        );
-    } catch {}
-    setReadingIndex(
-      (value?.exercise?.format === "reading" ||
-        value?.exercise?.format === "interactive" || value?.exercise?.format === "listening") &&
-        value.feedback
-        ? value.exercise.questions.length
-        : restoredIndex,
-    );
+    setQuizStart((count) => count + 1);
   }, []);
   const refreshHistory = useCallback(async () => {
     const fresh = await get<Detail>(
@@ -251,49 +194,8 @@ export default function ScheduledActivities({
     );
     setDetail(fresh);
   }, [scheduleId, activityId]);
-  const persist = useCallback(() => {
-    const id = attemptRef.current?.id;
-    if (
-      !id ||
-      attemptRef.current?.status !== "in_progress" ||
-      (attemptRef.current.exercise?.format !== "interactive" &&
-        attemptRef.current.exercise?.format !== "reading" && attemptRef.current.exercise?.format !== "listening")
-    )
-      return Promise.resolve();
-    const job = queue.current
-      .catch(() => {})
-      .then(async () => {
-        if (blocked.current)
-          throw new Error(
-            "Rechargez la pratique pour résoudre le conflit d’enregistrement.",
-          );
-        const value = { ...responsesRef.current },
-          json = JSON.stringify(value);
-        if (saved.current === json) return;
-        setSaveStatus("Enregistrement…");
-        try {
-          const result = await post<{ revision: number }>(endpoint, {
-            action: "save",
-            attemptId: id,
-            responses: value,
-            revision: revision.current,
-          });
-          revision.current = result.revision;
-          saved.current = json;
-          setSaveStatus("Enregistré");
-          if (JSON.stringify(responsesRef.current) === json)
-            localStorage.removeItem(`frenchprep:activity-draft:${id}`);
-        } catch (cause) {
-          blocked.current = true;
-          setSaveStatus(
-            "Enregistrement interrompu — votre copie locale est conservée.",
-          );
-          throw cause;
-        }
-      });
-    queue.current = job;
-    return job;
-  }, []);
+  /** Waits for the quiz's answers to be safe before anything leaves this attempt. */
+  const persist = useCallback(() => quizFlush.current?.() ?? Promise.resolve(), []);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -324,19 +226,7 @@ export default function ScheduledActivities({
           )
             throw new Error("Cette pratique appartient à une autre activité.");
           install(value);
-          if (value) {
-            requestId.current = value.requestId;
-            const backup = localStorage.getItem(
-              `frenchprep:activity-draft:${value.id}`,
-            );
-            if (backup && value.status === "in_progress") {
-              responsesRef.current = JSON.parse(backup);
-              setResponses(responsesRef.current);
-              setSaveStatus(
-                "Copie locale récupérée — enregistrez vos réponses.",
-              );
-            }
-          }
+          if (value) requestId.current = value.requestId;
         } else {
           const result = await get<{ tasks: Task[] }>(endpoint);
           if (active) setTasks(result.tasks);
@@ -352,27 +242,6 @@ export default function ScheduledActivities({
       void persist().catch(() => {});
     };
   }, [activityId, scheduleId, initialAttemptId, install, persist]);
-  useEffect(() => {
-    if (JSON.stringify(responses) === saved.current) return;
-    const timer = setTimeout(() => {
-      void persist().catch((cause) => setError(cause.message));
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [responses, persist]);
-  useEffect(() => {
-    const flush = () => {
-      void persist().catch(() => {});
-    };
-    const visibility = () => {
-      if (document.hidden) flush();
-    };
-    document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("pagehide", flush);
-    return () => {
-      document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("pagehide", flush);
-    };
-  }, [persist]);
   useEffect(() => {
     if (!attempt || !["generating", "evaluating"].includes(attempt.status))
       return;
@@ -414,7 +283,7 @@ export default function ScheduledActivities({
     void poll();
     return () => { controller.abort(); clearTimeout(timer); };
   }, [busy, loadingTitle, preparationRequest]);
-  async function generateAttempt(fresh = false, manualResponse?: string) {
+  async function generateAttempt(fresh = false) {
     if (inFlight.current || !ready || !detail?.task) return;
     inFlight.current = true;
     setLoadingTitle("Préparation de votre activité");
@@ -427,25 +296,18 @@ export default function ScheduledActivities({
       await writingSave.current?.();
       if (fresh || !requestId.current) requestId.current = crypto.randomUUID();
       setPreparationRequest(requestId.current);
-      const result = await post<{ attempt: Attempt; prompt?: string }>(
-        endpoint,
-        {
-          action: "generate",
-          scheduleId,
-          activityId,
-          requestId: requestId.current,
-          provider,
-          response: manualResponse || undefined,
-        },
-      );
+      const result = await post<{ attempt: Attempt }>(endpoint, {
+        action: "generate",
+        scheduleId,
+        activityId,
+        requestId: requestId.current,
+        provider,
+      });
       if (recall && help) {
         await post(endpoint, { action: "help", attemptId: result.attempt.id });
         result.attempt.helpUsed = true;
       }
       install(result.attempt);
-      setResponse("");
-      setManual(result.prompt || "");
-      setManualAction("generate");
       await refreshHistory();
     } catch (cause) {
       setError((cause as Error).message);
@@ -498,30 +360,35 @@ export default function ScheduledActivities({
     // Generation starts once per activity; user actions handle retries and new practices.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, loading, detail]);
-  async function evaluate(manualResponse?: string) {
-    if (inFlight.current || !attempt) return;
+  /** The quiz's way to correct. A failure comes back to it, and it keeps every answer. */
+  async function correctAttempt(): Promise<Attempt> {
+    if (inFlight.current || !attempt) throw new Error("Une autre action est en cours.");
     inFlight.current = true;
     setLoadingTitle("Correction de vos réponses");
     setBusy(true);
     setError("");
     try {
-      await persist();
-      const result = await post<{ attempt: Attempt; prompt?: string }>(
-        endpoint,
-        {
-          action: "evaluate",
-          attemptId: attempt.id,
-          provider,
-          response: manualResponse || undefined,
-        },
-      );
-      install(result.attempt);
-      setManual(result.prompt || "");
-      setManualAction("evaluate");
-      setResponse("");
-      await refreshHistory();
+      // The connection as it is now: a Correct pressed as the page opens mustn't go out on a stale one.
+      const connection = await readyAIProvider();
+      const result = await post<{ attempt: Attempt }>(endpoint, {
+        action: "evaluate",
+        attemptId: attempt.id,
+        provider: connection.provider,
+      });
+      if (!result.attempt.feedback) {
+        // Being corrected elsewhere: the wait for it brings the attempt back, and the quiz starts again from it.
+        install(result.attempt);
+        throw new Error("Correction en cours.");
+      }
+      // The quiz is already on its way to these results, so it carries on rather than starting again.
+      attemptRef.current = result.attempt;
+      setAttempt(result.attempt);
+      setSaveStatus("");
+      void refreshHistory().catch((cause) => setError((cause as Error).message));
+      return result.attempt;
     } catch (cause) {
       setError((cause as Error).message);
+      throw cause;
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -612,7 +479,6 @@ export default function ScheduledActivities({
       install(
         (await get<{ attempt: Attempt }>(`${endpoint}?attempt=${id}`)).attempt,
       );
-      setManual("");
       setHistoryOpen(false);
     } catch (cause) {
       setError((cause as Error).message);
@@ -640,7 +506,7 @@ export default function ScheduledActivities({
       });
       const data = await deleted.json();
       if (!deleted.ok) throw new Error(data.error || "Suppression impossible.");
-      localStorage.removeItem(`frenchprep:activity-draft:${id}`);
+      localStorage.removeItem(activityDraftKey(id));
       const fresh = await get<Detail>(
         `${endpoint}?${new URLSearchParams({ schedule: scheduleId, activity: activityId })}`,
       );
@@ -676,7 +542,7 @@ export default function ScheduledActivities({
       const data = await reset.json();
       if (!reset.ok) throw new Error(data.error || "Impossible de recommencer cette activité.");
       for (const id of data.deleted as string[])
-        localStorage.removeItem(`frenchprep:activity-draft:${id}`);
+        localStorage.removeItem(activityDraftKey(id));
       writingSave.current = null;
       install(null);
       requestId.current = "";
@@ -748,23 +614,8 @@ export default function ScheduledActivities({
     );
   const resources = detail?.resources;
   const exercise = attempt?.exercise;
-  // Parts of a grammar activity, in order, for the « Partie n » label.
-  const sections =
-    exercise && exercise.format !== "writing" && exercise.format !== "speaking"
-      ? [...new Set(exercise.questions.flatMap((question) => (question.section ? [question.section] : [])))]
-      : [];
-  const feedback = attempt?.feedback as {
-    summary: string;
-    nextStep: string;
-    answers: {
-      questionId: string;
-      verdict: string;
-      correction: string;
-      explanation: string;
-      alternatives: string[];
-    }[];
-  } | null;
-  const showQuizResults = !!feedback && (exercise?.format === "interactive" || exercise?.format === "reading" || exercise?.format === "listening") && readingIndex === exercise.questions.length;
+  const feedback = attempt?.feedback ?? null;
+  const showQuizResults = resultsOpen;
   // A practice set that quotes the day's dialogue shows it as its own document card.
   const embedded =
     exercise?.format === "interactive"
@@ -810,10 +661,11 @@ export default function ScheduledActivities({
   );
   return (
     <section
+      ref={studioRef}
       className={s.studio}
       data-skill={a.skill}
       aria-label="Mission planifiée"
-      style={{ "--skill": skillColorFor(a.skill), "--green": skillColorFor(a.skill), "--green-strong": "color-mix(in srgb, var(--skill) 40%, var(--action-deep))", "--soft": "color-mix(in srgb, var(--skill) 8%, var(--paper))", "--soft-strong": "color-mix(in srgb, var(--skill) 15%, var(--paper))" } as CSSProperties}
+      style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
       <div className={s.back}>
         <TooltipButton
@@ -1135,28 +987,6 @@ export default function ScheduledActivities({
           </div>
         </PlannerDialog>
       )}
-      {manual && (
-        <div className={s.card}>
-          <ManualExchange
-            prompt={manual}
-            response={response}
-            setResponse={setResponse}
-          />
-          <TooltipButton
-            className={`${s.icon} ${s.primaryIcon}`}
-            tooltip="Utiliser la réponse IA"
-            aria-label="Utiliser la réponse IA"
-            disabled={busy || !response.trim()}
-            onClick={() =>
-              void (manualAction === "generate"
-                ? generateAttempt(false, response)
-                : evaluate(response))
-            }
-          >
-            <Send size={20} />
-          </TooltipButton>
-        </div>
-      )}
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
           <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); await openResource(id); }} />
@@ -1204,7 +1034,7 @@ export default function ScheduledActivities({
       {exercise?.format === "listening" && attempt && !feedback && exercise.questions.some(q => q.responseType !== "choice" && !q.task) && (
         <div className={s.card}>
           <p>Préférez des réponses par clic : QCM, remise en ordre et classement. Remplacez les anciennes questions à rédiger par des QCM sur le même dialogue.</p>
-          <button type="button" disabled={busy || !ready} onClick={async () => {
+          <ControlButton size="comfortable" icon={<AiIcon size={16} aria-hidden="true" />} disabled={busy || !ready} onClick={async () => {
             setBusy(true); setError("");
             try {
               await persist();
@@ -1213,7 +1043,7 @@ export default function ScheduledActivities({
               install(result.attempt);
             } catch (cause) { setError(cause instanceof Error ? cause.message : "Conversion impossible."); }
             finally { setBusy(false); }
-          }}>Passer les questions à rédiger en QCM</button>
+          }}>Passer les questions à rédiger en QCM</ControlButton>
         </div>
       )}
       {exercise?.format === "reading" && !showQuizResults && (
@@ -1299,7 +1129,7 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "interactive" && exercise.story && !showQuizResults &&
         // In a grammar activity in parts, the story belongs to its own part only.
-        (!exercise.questions[readingIndex]?.section || exercise.questions[readingIndex].section === GRAMMAR_SECTION_LABELS.story) && (
+        (!exercise.questions[quizView.index]?.section || exercise.questions[quizView.index].section === GRAMMAR_SECTION_LABELS.story) && (
         // The questions are about the story, so it sits beside them rather
         // than inside the folded brief.
         <StoryPassage
@@ -1307,410 +1137,23 @@ export default function ScheduledActivities({
           words={a.brief?.targets.words || a.focusItems || []}
         />
       )}
-      {(exercise?.format === "interactive" ||
-        exercise?.format === "reading" || exercise?.format === "listening") && (
-        <div className={`${s.card} ${s.readingQuiz} lesson-quiz revision-quiz`}>
-          {showQuizResults && feedback ? <div ref={feedbackRef}><QuizResults questions={exercise.questions} feedback={feedback} onReview={moveReading} /></div> : <>
-          <div className={s.quizHeader}>
-            <div>
-              <span className={s.eyebrow}>
-                {exercise.format === "listening" ? "COMPRÉHENSION ORALE" : exercise.format === "reading"
-                  ? "COMPRÉHENSION DES TEXTES"
-                  : "VOTRE PRATIQUE"}
-              </span>
-              <h3>
-                {feedback && readingIndex === exercise.questions.length
-                  ? "Votre bilan"
-                  : `Question ${readingIndex + 1} sur ${exercise.questions.length}`}
-              </h3>
-            </div>
-            <span className={s.quizCount}>
-              {exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id])).length}{" "}
-              / {exercise.questions.length} réponses
-            </span>
-          </div>
-          <div
-            className="lesson-quiz-progress"
-            role="progressbar"
-            aria-label="Progression dans le quiz"
-            aria-valuemin={0}
-            aria-valuemax={exercise.questions.length}
-            aria-valuenow={Math.min(
-              readingIndex + 1,
-              exercise.questions.length,
-            )}
-          >
-            <span
-              style={{
-                width: `${Math.min(((readingIndex + 1) / exercise.questions.length) * 100, 100)}%`,
-              }}
-            />
-          </div>
-          <div className="revision-quiz-layout">
-            <div>
-              {exercise.questions.map((question, i) => {
-                if (readingIndex !== i) return null;
-                const result = feedback?.answers.find(
-                  (f) => f.questionId === question.id,
-                );
-                return (
-                  <article
-                    className={`${s.question} ${s.quizQuestion} revision-question-main`}
-                    key={`${attempt!.id}:${question.id}`}
-                  >
-                    <div className="revision-question-meta">
-                      <span className="revision-kind-pill">
-                        {(() => {
-                          // The pill names the competence the question trains: the exercise
-                          // format first, then the activity's own skill (it was grammar for all).
-                          const id: SkillId =
-                            exercise.format === "listening" || exercise.format === "reading"
-                              ? exercise.format
-                              : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary";
-                          const PillIcon = skillIcons[id];
-                          return (
-                            <>
-                              <PillIcon size={14} /> {skillAppearance[id].shortLabel}
-                            </>
-                          );
-                        })()}
-                      </span>
-                      {question.section && (
-                        <span className={s.sectionPill}>
-                          Partie {sections.indexOf(question.section) + 1} · {question.section}
-                        </span>
-                      )}
-                      <span>
-                        Question {i + 1} sur {exercise.questions.length}
-                      </span>
-                      <PracticeAudioButton
-                        key={`${question.id}:audio`}
-                        text={question.question.replace(/_{2,}/g, "…")}
-                        label="Écouter la question"
-                        accessibleLabel={`Écouter la question ${i + 1}`}
-                      />
-                    </div>
-                    {a.skill === "grammar" ? <GrammarQuestionPrompt question={question} /> : a.skill === "vocabulary" ? <VocabularyQuestionPrompt question={question} /> : (
-                      <h2 className={s.quizPrompt}>
-                        <QuizQuestionText text={question.question} />
-                      </h2>
-                    )}
-                    {question.responseType === "choice" && question.audioText && (
-                      <div className={s.listenPrompt}>
-                        <PracticeAudioButton text={question.audioText} label="Écouter la phrase" />
-                        <span>Écouter la phrase</span>
-                      </div>
-                    )}
-                    {question.task ? <ListeningTaskAnswer task={question.task} value={responses[question.id] || ""} onChange={value => changeAnswer(question.id, value)} disabled={busy || !!feedback} /> : question.responseType === "choice" ? (
-                      <div
-                        className={`revision-answer-options ${a.skill === "grammar" ? s.grammarOptions : ""} ${a.skill === "vocabulary" && question.options.every((option) => option.length < 60) ? s.vocabularyOptions : ""}`}
-                        role="group"
-                        aria-label={`Réponse ${i + 1}`}
-                      >
-                        {question.options.map((option, index) => (
-                          <div className={s.quizOptionRow} key={index}>
-                            <button
-                              type="button"
-                              key={index}
-                              className={[
-                                "revision-answer-option",
-                                responses[question.id] === option
-                                  ? "selected"
-                                  : "",
-                                result &&
-                                result.correction.trim() === option.trim()
-                                  ? "correct"
-                                  : "",
-                                result &&
-                                responses[question.id] === option &&
-                                result.verdict === "incorrect"
-                                  ? "wrong"
-                                  : "",
-                              ]
-                                .filter(Boolean)
-                                .join(" ")}
-                              aria-pressed={responses[question.id] === option}
-                              onClickCapture={(event) => {
-                                if (
-                                  !busy &&
-                                  !feedback &&
-                                  event.target instanceof Element &&
-                                  event.target.closest(".interactive-word")
-                                )
-                                  changeAnswer(question.id, option);
-                              }}
-                              onClick={() => {
-                                if (!busy && !feedback)
-                                  changeAnswer(question.id, option);
-                              }}
-                            >
-                              <span>{String.fromCharCode(65 + index)}</span>
-                              <b className={s.quizChoiceText}>
-                                {(a.skill === "grammar" ? quizOptionLines(option) : [option]).map((line, lineIndex) => (
-                                  <span key={lineIndex}>
-                                    <QuizOptionText text={line} context={`${question.question} ${option}`} />
-                                  </span>
-                                ))}
-                              </b>
-                              {result &&
-                                  (result.correction.trim() ===
-                                  option.trim() ? (
-                                    <CheckCircle2 className={s.quizStatusIcon} size={20} role="img" aria-label="Bonne réponse"><title>Bonne réponse</title></CheckCircle2>
-                                  ) : responses[question.id] === option ? (
-                                    <XCircle className={s.quizStatusIcon} size={20} role="img" aria-label="Votre choix"><title>Votre choix</title></XCircle>
-                                  ) : null)}
-                              {!result && responses[question.id] === option && (
-                                <CorrectIcon size={17} aria-hidden="true" />
-                              )}
-                            </button>
-                            {/* Hearing each option would answer a listen-and-choose question. */}
-                            {!question.audioText && (
-                              <PracticeAudioButton
-                                text={option}
-                                label="Écouter la réponse"
-                                accessibleLabel={`Écouter la réponse ${String.fromCharCode(65 + index)}`}
-                              />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <InteractivePracticeAnswer
-                        question={question as InteractiveQuestion}
-                        value={responses[question.id] || ""}
-                        onChange={(value) => changeAnswer(question.id, value)}
-                        disabled={busy || !!feedback}
-                      />
-                    )}
-                    {result && (
-                      <div className={s.quizFeedback} role="status">
-                        <div className={s.quizFeedbackHeader}>
-                          <span
-                            className={
-                              result.verdict === "correct"
-                                ? s.quizVerdictCorrect
-                                : s.quizVerdictReview
-                            }
-                          >
-                            {result.verdict === "correct"
-                              ? "Bonne réponse"
-                              : result.verdict === "partial"
-                                ? "À préciser"
-                                : "À revoir"}
-                          </span>
-                          <span>
-                            Question {i + 1} / {exercise.questions.length}
-                          </span>
-                        </div>
-                        {result.verdict !== "correct" && ["listening_gaps", "conversation"].includes(question.responseType || "") ? (
-                          <div className={s.gapReview} aria-label="Correction des réponses">
-                            <div className={s.gapReviewHeading}>
-                              <span>LACUNE</span>
-                              <span>VOTRE RÉPONSE</span>
-                              <span>RÉPONSE ATTENDUE</span>
-                            </div>
-                            {(question.responseType === "listening_gaps"
-                              ? question.blanks || []
-                              : question.gaps || []
-                            ).map((gap, blankIndex) => {
-                              const submitted = parseConversationAnswer(responses[question.id] || "").find((item) => item.id === gap.id)?.answer || "";
-                              const expected = result.correction.split(" · ")[blankIndex]?.replace(/^\d+\.\s*/, "") || "";
-                              const assessment = assessWrittenAnswer(submitted, expected);
-                              const isCorrect = assessment.verdict === "correct";
-                              return (
-                                <div className={`${s.gapReviewRow} ${isCorrect ? s.gapReviewCorrect : s.gapReviewIncorrect}`} key={gap.id}>
-                                  <span className={s.gapReviewNumber}>
-                                    {isCorrect ? <CheckCircle2 size={16} aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
-                                    <span>{blankIndex + 1}</span>
-                                  </span>
-                                  <strong className={s.gapReviewAnswer}>{submitted || "Aucune réponse"}</strong>
-                                  <strong className={s.gapReviewAnswer}>{expected || "—"}</strong>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : result.verdict !== "correct" && (
-                          <div className={s.quizAnswerPair}>
-                            <div>
-                              <small>VOTRE RÉPONSE</small>
-                              <strong>
-                                <InteractiveText
-                                  text={listeningResponseText(question, responses[question.id] || "")}
-                                />
-                              </strong>
-                            </div>
-                            <div>
-                              <small>RÉPONSE ATTENDUE</small>
-                              <strong>
-                                <InteractiveText text={result.correction} />
-                              </strong>
-                            </div>
-                          </div>
-                        )}
-                        <div className={s.quizReason}>
-                          <strong>Pourquoi ?</strong>
-                          <p>
-                            <QuizOptionText text={result.explanation} context={question.question + " " + result.explanation} />
-                          </p>
-                        </div>
-                        {!!result.alternatives.length && (
-                          <details className={s.quizAlternatives}>
-                            <summary>Autres réponses possibles</summary>
-                            <ul>
-                              {result.alternatives.map((alternative, index) => (
-                                <li key={index}>
-                                  <InteractiveText text={alternative} />
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-              <div className="revision-question-navigation">
-                <button
-                  type="button"
-                  className="button"
-                  disabled={readingIndex === 0}
-                  onClick={() => moveReading(Math.max(0, readingIndex - 1))}
-                >
-                  <BackIcon size={17} /> Précédente
-                </button>
-                <div
-                  className="revision-question-map"
-                  aria-label="Navigation des questions"
-                >
-                  {exercise.questions.map((question, index) => (
-                    <button
-                      type="button"
-                      key={question.id}
-                      className={`${index === readingIndex ? "current" : ""} ${feedback?.answers.find((answer) => answer.questionId === question.id)?.verdict || (listeningAnswerComplete(question, responses[question.id]) ? "attempted" : "unattempted")}`}
-                      aria-label={`Question ${index + 1}${listeningAnswerComplete(question, responses[question.id]) ? ", répondue" : ""}`}
-                      aria-current={index === readingIndex ? "step" : undefined}
-                      onClick={() => moveReading(index)}
-                    >
-                      {index + 1}
-                    </button>
-                  ))}
-                </div>
-                {readingIndex < exercise.questions.length - 1 ? (
-                  <button
-                    type="button"
-                    className={`${s.quizNext} button`}
-                    onClick={() => moveReading(readingIndex + 1)}
-                  >
-                    Suivante <ContinueIcon size={17} />
-                  </button>
-                ) : feedback && readingIndex < exercise.questions.length ? (
-                  <button
-                    type="button"
-                    className={`${s.quizNext} button`}
-                    onClick={() => moveReading(exercise.questions.length)}
-                  >
-                    Voir le bilan{" "}
-                    <ContinueIcon size={17} />
-                  </button>
-                ) : feedback ? (
-                  <button
-                    type="button"
-                    className="button"
-                    onClick={() => moveReading(0)}
-                  >
-                    Revoir les questions
-                  </button>
-                ) : (
-                  <TooltipButton
-                    className="button primary"
-                    tooltip="Terminer le quiz et voir la correction"
-                    aria-label="Terminer le quiz et voir la correction"
-                    disabled={
-                      busy ||
-                      !ready ||
-                      exercise.questions.some(
-                        (question) => !listeningAnswerComplete(question, responses[question.id]),
-                      )
-                    }
-                    onClick={() => void evaluate()}
-                  >
-                    Corriger mon quiz
-                  </TooltipButton>
-                )}
-              </div>
-
-            </div>
-            <aside className="revision-quiz-aside">
-              <span className="revision-eyebrow">VOTRE AVANCEMENT</span>
-              <strong>
-                {
-                  exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id]))
-                    .length
-                }
-                <small> / {exercise.questions.length}</small>
-              </strong>
-              <p>questions répondues</p>
-              <div className="revision-mini-stats">
-                <span>
-                  Traitées{" "}
-                  <b>
-                    {
-                      exercise.questions.filter((q) => listeningAnswerComplete(q, responses[q.id]))
-                        .length
-                    }
-                  </b>
-                </span>
-                <span>
-                  Restantes{" "}
-                  <b>
-                    {
-                      exercise.questions.filter((q) => !listeningAnswerComplete(q, responses[q.id]))
-                        .length
-                    }
-                  </b>
-                </span>
-              </div>
-              <div className="revision-aside-note">
-                <BookOpen size={16} />
-                <span>
-                  {exercise.format === "listening" ? "Réécoutez le document pour vérifier vos réponses. La transcription est disponible comme aide." : exercise.format === "reading"
-                    ? (exercise.passages.length === 1 ? "Relisez le texte pour vérifier chaque choix." : "Relisez les deux textes pour vérifier chaque choix.")
-                    : "Avancez à votre rythme et revenez aux questions avant de corriger le quiz."}
-                </span>
-              </div>
-            </aside>
-          </div>
-          </>}
+      {quizFormat && attempt && exercise && "questions" in exercise && (attempt.status === "evaluating" ? (
+        <div className={s.card} role="status">
+          <ActivityProcessingProgress correction />
         </div>
-      )}
+      ) : (
+        <ActivityQuiz
+          key={`${attempt.id}:${quizStart}`}
+          attempt={attempt}
+          skill={exercise.format === "listening" || exercise.format === "reading" ? exercise.format : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary"}
+          parallelOptions={a.skill === "grammar"}
+          analysis={attempt.status === "completed"}
+          flush={quizFlush}
+          onCorrect={correctAttempt}
+          onNotice={setSaveStatus}
+          onView={setQuizView}
+        />
+      ))}
     </section>
   );
-  function changeAnswer(id: string, value: string) {
-    const next = { ...responsesRef.current, [id]: value };
-    responsesRef.current = next;
-    setResponses(next);
-    if (attempt)
-      try {
-        localStorage.setItem(
-          `frenchprep:activity-draft:${attempt.id}`,
-          JSON.stringify(next),
-        );
-      } catch {
-        setSaveStatus(
-          "Copie locale indisponible — enregistrement en cours.",
-        );
-      }
-    setManual("");
-  }
-  function moveReading(index: number) {
-    setReadingIndex(index);
-    if (attempt)
-      try {
-        localStorage.setItem(
-          `frenchprep:activity-view:${attempt.id}`,
-          JSON.stringify({ readingIndex: index }),
-        );
-      } catch {}
-  }
 }
