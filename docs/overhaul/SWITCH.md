@@ -193,6 +193,7 @@ What **is** new on that weekend, and so what your trial exercises:
 - The new look on the kept screens (9.1c, the rounds you approved): sidebar, dashboard, Activités, Planifier, grammar lessons, Daily French, Actualités, Analyse de texte, Search, audio pill, job bar, word card, help panels, speaking home. The audio studio and speaking player wait until after Saturday.
 - Some technical wording still shows, on purpose, until those screens are rebuilt: `AIJobBar`'s model line, "Erreur serveur" in free conversation and recorder screens, Chatterbox and RTX wording, raw source codes on listening and reading landings, "Gemini API" in exam players, "fournisseur IA" in writing help. The full list is under "Leaks left" in PROGRESS.md (9.5).
 - The corrected gap-filling dialogue table.
+- The job bar reopens by itself after a reload when work is running or a job has failed, which `main` doesn't do. Open, it covers the first word-save button in a lesson at 1280 and 1440 px until you collapse it with « Réduire la file », and the collapse isn't remembered across reloads. Collapsed, it's a pill that only overlaps those buttons as you scroll past. Measured 6 Nov (`fp-work\rehearsal-6-nov\screens-jobbar`); not a no-go, because one click clears it.
 - Quiet additions: two empty job tables, and a `data/generation-settings.json` file that may appear.
 
 ## 9. What the rehearsals showed
