@@ -2,6 +2,7 @@
 
 import WritingSuggestionsSettings from "./WritingSuggestionsSettings";
 import PreferenceToggle from "./PreferenceToggle";
+import LearnerAddressChoice from "./LearnerAddressChoice";
 import LearningChoices from "./LearningChoices";
 import s from "./LearningControls.module.css";
 import { Accessibility, BookOpen, Languages, Volume2 } from "lucide-react";
@@ -146,6 +147,7 @@ export default function LearningPreferences() {
                 ])[index],
           }))}
         />
+        <LearnerAddressChoice en={en} />
       </section>
       <WritingSuggestionsSettings />
       <section className="panel settings-option-section">
