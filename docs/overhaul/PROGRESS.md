@@ -2108,7 +2108,7 @@ So it is good at wrong keys and false explanations, and **weak on the second ans
 
 **A race found in the full run.** Pause on a job a worker is claiming at that moment can miss: `changeGenerationJob` reads the status, then writes only if it hasn't changed. `pauseEngineJob` now retries. `engine/` and `runner/` are unchanged, so the same miss exists for any other caller of it.
 
-**Results on the final code, after merging `claude/competences-overhaul`.** __RESULTS__ An earlier full run failed 2 of my new tests (the race above and a job left over between tests); both are fixed. `next-env.d.ts` not committed. Version left alone. Reports: `data/eval-reports/word-*`, untracked.
+**Results on the final code, after merging `claude/competences-overhaul`.** `npm test` twice, each 1,747 tests: 1,744 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations, exit 0. `check-green`: 0 violations, 64 preserved, exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier full run failed 2 of my new tests (the race above and a job left over between tests); both are fixed. `next-env.d.ts` not committed. Version left alone. Reports: `data/eval-reports/word-*`, untracked.
 
 **Not verified.** Any time figure on a quiet Luna. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
 
