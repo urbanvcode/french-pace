@@ -64,9 +64,10 @@ for (const file of reports) {
         seeded("order-far", { ...target, correctOrder: far }, `échange « ${text(target, key[0])} » et « ${text(target, key[key.length - 1])} »`);
       }
       if (target.kind === "classify") {
-        const moved = target.items[0].id;
-        const other = target.categories.find((category) => category.id !== target.correctCategories[moved])!;
-        seeded("classify", { ...target, correctCategories: { ...target.correctCategories, [moved]: other.id } }, `« ${text(target, moved)} » passe dans « ${other.label} »`);
+        for (const [which, entry] of [target.items[0], target.items[target.items.length - 1]].entries()) {
+          const other = target.categories.find((category) => category.id !== target.correctCategories[entry.id])!;
+          seeded(`classify-${which}`, { ...target, correctCategories: { ...target.correctCategories, [entry.id]: other.id } }, `« ${entry.text} » passe dans « ${other.label} »`);
+        }
       }
     }
   }

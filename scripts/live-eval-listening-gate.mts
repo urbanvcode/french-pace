@@ -116,7 +116,8 @@ if (planFile) {
   const planned = JSON.parse(readFileSync(planFile, "utf8")) as { activities: Activity[] };
   selected = planned.activities.map((activity) => ({ id: `plan-${activity.id}`, activity }));
 } else selected = setName === "held" ? cases.listeningHeldBackCases : cases.listeningQuestionCases;
-if (only.length) selected = only.flatMap((id) => selected.filter((item) => item.id === id));
+// A case named more than once gets its own label each time.
+if (only.length) selected = only.flatMap((id, at) => selected.filter((item) => item.id === id).map((item) => ({ ...item, id: only.indexOf(id) === at ? id : `${id}.${at}` })));
 if (first) selected = selected.slice(0, first);
 
 const seconds = (ms: number) => Number((ms / 1000).toFixed(1));
