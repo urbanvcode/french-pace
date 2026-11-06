@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+6 — 2026-11-07 · Development
+
+- A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it.
+- Text following, jumping to a sentence and repeating all follow the chosen audio.
+- On a phone, the tools panel no longer covers the lesson.
+
 ## 1.7.14+5 — 2026-11-07 · Development
 
 - Fewer false stops on click-only questions: words like « raconte » and « explique en » used as plain verbs no longer block a question.
