@@ -426,6 +426,13 @@ test.describe("build", () => {
     await check(page);
     await expect(page.locator('[data-build-sentence][data-state="wrong"]')).toHaveCount(1);
     await expect(page.locator("[data-format-expected]")).toContainText(sample("build-plain").expectedAnswer.slice(0, 20));
+    // The learner's words are shown plainly, in the order placed, with no crossed-out diff; the right sentence has the right state.
+    const tokens = sample("build-plain").tokens as string[];
+    const placed = tokens.map((_, index) => tokens[tokens.length - 1 - index]).join(" ").replace(/\s+([,.])/g, "$1");
+    await expect(page.locator("[data-build-sentence]")).toHaveText(placed);
+    await expect(page.locator("[data-build-sentence] mark, [data-build-sentence] del, [data-build-sentence] s")).toHaveCount(0);
+    await expect(page.locator("[data-format-expected]")).toHaveAttribute("data-state", "right");
+    await expect(page.locator("[data-format-expected]")).toContainText("Phrase attendue");
     await expect(page.locator("[data-build-pool]")).toHaveCount(0);
   });
 
@@ -507,6 +514,7 @@ test.describe("results: a read-only view for every format", () => {
       await expect(view.locator(`[data-review="${kind}"]`)).toBeVisible();
       await expect(view).toContainText("Votre réponse");
       if (kind !== "repeat") await expect(view).toContainText("Bonne réponse");
+      if (kind === "build") await expect(view.locator("mark")).toHaveCount(0);
       expect(await view.locator("input, textarea").count()).toBe(0);
     });
 
