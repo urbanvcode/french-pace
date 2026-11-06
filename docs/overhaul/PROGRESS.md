@@ -3729,3 +3729,74 @@ Results come from the code before the last test edits: the test's lock helper, a
 **Flaky and stale, named.** No flaky test seen. `tests/generation-failures.test.ts:283`, "long captions are merged instead of failing the lesson", is a `todo` marked "fixed by Chunk 7.1" that still fails, without failing the run. It isn't in this chunk's files. `[WebServer] Error: aborted` lines appear in server output with no test failing.
 
 **Draft changelog, for the manager.** "Quiz sample: new results screen with one score, right, partial and wrong told apart, a breakdown by part, your answer beside the right one in every format, À revoir and Tout filters, and a plain note where a choice wasn't recorded."
+
+## Graphical "Analyser mes réponses": Chunk 11.3 (2026-11-07, branch `claude/overhaul-11-3-analyser-ui`, cut from `fdb7ab4b`, version left alone). **Review gate.**
+
+**In plain language.** The results screen and `/analyser` can now run the AI analysis, only when clicked. Each question shows its reasoning as three joined steps (clue, rule, conclusion), why your choice tempted and failed or why it held, the smallest correction, and numbered passages highlighted in the source. Each question has its own wait and its own failure, and reopening costs nothing. It stays off behind the `answer-analysis` flag, which is still on `legacy`. Flipping it is the user's decision.
+
+**With the flag on `legacy`.** "Analyser mes réponses" on the results is the same link as 10.4, to the page of saved answers. Each question gets a round button with the tooltip "Voir la question N dans l'analyse", which opens the page at that question. The page says "Cette page relit ce qui a été enregistré pour cette tentative, sans appel à l'IA", and no button can start anything. A test confirms no POST is made. An analysis saved earlier still shows.
+
+**With the flag on `v2`, what happens.**
+
+| Case | What the learner sees and what it costs | How it was tried |
+|---|---|---|
+| Click | The wait shows at once; the job answers immediately and the page polls every 1.5 s | Real browser, real worker, Luna: first running question shown 1.9 s after the click |
+| One question fails | That question says "L'analyse de cette question n'a pas abouti. Réessayez : les autres sont conservées." with its own round retry. The others finish. A retry pays for that one only | **Real child process killed in mid-call:** 5 questions, 4 ready, 1 failed, job `completed`; retry 1 call, then ready. Also in the real browser: 3 ready, 1 failed, 0 console errors |
+| Limit reached | The job stops, what's saved stays, and the top says once that the connection reached its limit and to retry later. Questions still waiting aren't called | **Not a real limit:** I can't use up the account on purpose. Real worker and provider, with a stand-in CLI giving Codex's limit wording after 2 calls: 2 saved, 13 waiting, 3 calls. A click still at the limit: 83 s of working with no progress, ending with the same message, 3 refused calls. Once free: one question came through in 37 s, as the gateway is still slowing down after the limit |
+| Refused sign-in | **New, found by the real click** (a copy set to a Gemini CLI that isn't signed in). It used to say "Réessayez" on every question, which can't help. Now it says once to reconnect in IA et réglages, and the job stops | The original failure was real. The new wording is tested on a fake provider only |
+| Stop | Answers in 22 ms. Saved stays, the rest return to the round button, and the page says what stayed | Luna, 15 questions: stopped at 3 ready; 12 back to idle. **The 3 calls under way were cancelled and aren't kept**: telemetry records them as errors, so up to 3 calls may be paid for nothing. 45 s later no further calls. A click on one then cost 1 call |
+| Reopen | Instant and free | 39 questions read in 13 ms, 0 calls. In the browser, 0 calls, first analysis on screen about 1 s after reload on a dev server |
+| Job too slow, or service too busy | Says so once | Tested on made-up job rows only |
+
+**A whole exam, live.** Luna, connection busy with other sessions, one job, reading exam, 39 questions: **39 of 39 in 111 s**, 39 calls (no repair needed), median call 7.7 s, slowest 11.7 s, 92 quotes shown, 0 held back, 0 flagged for review, well inside the 20-minute limit. One run on one exam.
+
+**The three fixes.**
+- **Heard sentence.** 11.1's question data now has `heardText`, from the stored audio of old `listening_gaps` and of `listen_build`. It goes to the model as sure data, can be quoted and highlighted, and shows on the page as "Phrase entendue". All 6 real questions that have one were run at B1 and A2 (12 replies, 16 calls): **the false "the sentence is missing" flag on `listening_gaps` is gone, 0 of 12**. One other flag, 1 of 12: "Il faut que vous soyez ponctuels" asked for "une volonté", which Luna questions as the instruction's wording. That's a fair doubt about the question, not this bug.
+- **Learner's level.** The level is now the active study plan's `currentLevel`, not a fixed B1. A one-off activity's own schedule doesn't count, and B1 remains only for a learner with no plan. The real copy gave B1, and a run with the copy's plan set to A2 sent A2. It isn't part of the saved row's address, so a saved analysis stays free when the level changes, and keeps the wording it was written in. **Whether A2 reads simpler wasn't measured:** the rules looked a little shorter in those 6 questions, which is no evidence.
+- **Saying what happens.** The table above. The reading now also returns `engineOn` and `ended` (`limit`, `sign_in`, `busy`, `deadline`).
+
+`ANSWER_ANALYSIS_VERSION` is now `quiz-diagnosis-v4`. Nothing saved is lost for the learner: the flag has never been on in the study app.
+
+**Live spread on the final prompt.** Luna, busy, 30 questions from 23 attempts (other questions from 11.2's, offset 2): 30 of 30 analysed, 54 of 61 quotes (89%) matched on the first try, 57 shown and 3 held back after the retry, 1.2 calls per question, median call 8.2 s, slowest 14.9 s, whole run 73 s, reopening 125 ms for all 23, 0 calls. First-try matching was 95% on 64 quotes in 11.2; ranges overlap on samples this small (89% is about 78-95%), so I can't say it dropped. The held-back quotes I read were English or the model's own rewording.
+
+**Reading of those 30 replies.** One reader, not checked by anyone else.
+- **One wrong rule, shown to the learner:** a gap question whose key "commencions" is right. Luna says « commençons » is the present subjunctive and flags the key for review. That's false French, presented as "Question à vérifier". Prompt not changed, as it's one case.
+- **One clumsy sentence:** "« Emménager » s'emploie ici sans article devant le participe passé".
+- **A fair flag:** an image question whose options don't show the action described.
+- I read the rule, conclusion and first reason of each, not every field. I didn't read the 39 exam replies this way.
+
+**What exists.**
+- `QuestionAnalysisPanel.tsx`: each question's states, the step diagram, reasons, smallest correction, passages.
+- `AnalysisEvidenceMarks.tsx` with `mergeRanges` in `text-ranges.ts`: joins a number to its mark and its step. Two quotes on the same words share one mark. Hover lights both ends; a tap goes to the passage.
+- `useAttemptAnalysis.ts`: reading, polling, click and Stop. A slow reply can't overwrite a newer one.
+- `ResultsAnalysisActions.tsx`: the results' two buttons. A click starts the job, then opens the page, at `&question=` for one question.
+- `QuizResults.tsx`: small edit. `analysisAttempt` now brings both buttons; `analysisAction` and `itemActions` still replace them.
+- `src/lib/server/learner-level.ts`. Live: `scripts/live-eval-answer-analysis.mts --scenario exam|heard|stop|die|limit`.
+- The steps run across on a wide card and down on a phone, by container width. Also fixed: 11.1's loading spinner used a class that doesn't exist, so it never turned.
+
+**Decisions for review.**
+- **The rich view stays on `/analyser`,** not inside the results rows: highlights need the source panel. So a click leaves the results. A real screen's Back may not restore the results state; 10.5's mounts should check.
+- **Results rows now have two round buttons.** I changed 10.4's two keyboard tests from one stop per question to two.
+- **Round icon for "Analyser" on a question,** labelled pill only for the page's main action, following the icon rule for card actions.
+- **Numbers rather than drawn lines** join steps to passages: lines across two scrolling columns don't survive a phone.
+- **The progress bar is neutral.** It's one series named in words, and progress isn't a right answer.
+
+**Tests.** Added to `tests/answer-analysis-recipe.test.ts`, `tests/answer-analysis.test.ts`, `tests/quiz-results.test.ts`, and new `tests/browser/answer-analysis-ai.spec.ts` (31 plus a capture run). **That browser spec answers the running-job states by editing the real reply,** since the browser run blocks AI and has the flag off; the saved analyses are real rows through the real endpoint. The job itself is covered by the unit tests and the live runs above.
+
+**Deliberate breaks.** Each one change, run with a timeout, restored from a good copy. Unit 26: first pass 23 caught. The 3 missed were a real gap (an old limit coming back after a later job) and 2 on a test whose patch hadn't applied; tests added, all 3 now caught. Browser 43: 43 caught, with two notes. The lit-mark outline was first caught by an unrelated test, so that catch may have been a one-off flake, and it had no test of its own; it has one now and fails on it. And one batch hit my own timeout and left a break in the code, which I found in `git status` and restored from git before going on. The spec then passed 3 times of 3 unbroken, with retries off.
+
+**Results.** On the final code: `npm test` twice, 2,250 tests, 2,249 passed, 0 failed, 1 TODO (`generation-failures.test.ts:283`, not this chunk). Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, run alone. Browser with retries off: the new spec, `design-quiz-results.spec.ts` and `answer-analysis.spec.ts` 109 passed, 5 skipped (capture runs); the new spec then 31 of 31, three times, after one small test change.
+
+**Evidence.** `E:\Generation\fp-work\11.3-shots`: 88 viewport shots, 22 views at 1440 and 390 px, light and dark, plus `live\` with 4 from the real click at 1440 light. Names starting `real-` have real attempts and real Luna replies. `before-click`, `loading`, `failed-question` and `limit` are the real exam and its real replies with the state changed by the test. `made-up-` is invented. `E:\Generation\fp-work\11.3-data`: `scenario-*.json` and `report-*.json` with every reply, `breaks-*.log`, test logs, `live-browser.mjs`, `codex-shim.js`. Not committed.
+
+**Not verified.**
+- A real limit from the provider; a real limit wording other than the one the stand-in used.
+- A real job hitting the turn wait or the 20-minute deadline; the wording for both is on made-up rows.
+- The sign-in message on a real refusal since the fix: the fix is tested with a fake provider.
+- A restart mid-job with the real worker. Providers other than Codex.
+- Classification with a real reply: no finished attempt has one, so its shot is made up.
+- Whether up to 3 cancelled calls on Stop are actually billed.
+- Firefox, Safari, a real screen reader, the full browser suite. Real screens: no real mount passes `analysisAttempt` until 10.5, so the results' buttons were only seen on the sample page.
+- A dev-server toast in the live shots, "Activité de pratique · 7 n'ont pas abouti", comes from the backup copy's old jobs, not this chunk.
+
+**Draft changelog, for the manager.** "Analyser mes réponses, behind its flag: per-question AI analysis on click, with the reasoning as a step diagram, numbered passages highlighted in the source, its own wait and retry for each question, plain messages for a limit, a refused sign-in or Stop, and free reopening. Fixes old heard-gaps questions being wrongly flagged, and uses the learner's level."
