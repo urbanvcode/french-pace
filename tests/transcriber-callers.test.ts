@@ -1,7 +1,7 @@
 import test, { afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { db } from "../src/lib/db";
 import { POST } from "../src/app/api/transcript/route";
@@ -146,18 +146,23 @@ test("timing that fails or changes the words keeps the lesson's text exactly and
 
 test("YouTube with audio but no captions and nothing that can hear: the French note, and no audio file stays behind", async () => {
   gemini({ configured: false });
+  // The audio folder is shared with other test files running at the same time, so this checks the
+  // file the download wrote, not the folder's count.
+  const downloaded: string[] = [];
   const runner: YtDlpRunner = async (args) => {
     const out = args[args.indexOf("-o") + 1];
     if (args.includes("--dump-single-json")) return { stdout: JSON.stringify({ title: "Vidéo", duration: 90 }) };
     if (args.includes("--write-subs")) return { stdout: "" };
-    await writeFile(out.replace("%(ext)s", "mp3"), Buffer.from("ID3audio"));
+    const saved = out.replace("%(ext)s", "mp3");
+    await writeFile(saved, Buffer.from("ID3audio"));
+    downloaded.push(saved);
     return { stdout: "" };
   };
   useYtDlpRunner(runner);
-  const before = existsSync(audioDir) ? readdirSync(audioDir).length : 0;
   await assert.rejects(
     resolveSource({ kind: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }),
     (error: Error) => error.message === TRANSCRIPTION_NOTES.unavailable,
   );
-  assert.equal(readdirSync(audioDir).length, before);
+  assert.equal(downloaded.length, 1, "the audio was downloaded before nothing could hear it");
+  assert.ok(!existsSync(downloaded[0]), "and it was removed");
 });

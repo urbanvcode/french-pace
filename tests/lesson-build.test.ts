@@ -223,7 +223,11 @@ test("a link lesson opens before its source is read, and the text arrives in pla
   const view = (await readLessonBuild(id))!;
   assert.equal(view.building, true);
   assert.equal(view.hasText, false);
-  assert.deepEqual(await stateOf(id), { source: "running", questions: "waiting", translations: "waiting", vocabulary: "waiting", connectors: "waiting" });
+  // The build marks the source as running after its own first database read, so a read made right
+  // after the start can come back first, and say « waiting », when the database is slow.
+  let state = await stateOf(id);
+  for (const end = Date.now() + 3000; state.source !== "running" && Date.now() < end; state = await stateOf(id)) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(state, { source: "running", questions: "waiting", translations: "waiting", vocabulary: "waiting", connectors: "waiting" });
 
   release(source());
   const lesson = await finish(id);
