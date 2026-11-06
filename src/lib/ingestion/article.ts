@@ -241,13 +241,19 @@ export function extractPublisherAudioUrl(html: string, articleUrl: string) {
   return undefined;
 }
 
-export async function fetchArticle(value: string) {
+/** A timeout, plus a stop signal if the caller has one. */
+export function withTimeout(ms: number, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([timeout, signal]) : timeout;
+}
+
+export async function fetchArticle(value: string, options: { signal?: AbortSignal } = {}) {
   let url = await safeUrl(value);
   let response: Response | null = null;
   for (let redirect = 0; redirect < 4; redirect++) {
     response = await fetch(url, {
       redirect: "manual",
-      signal: AbortSignal.timeout(20000),
+      signal: withTimeout(20000, options.signal),
       headers: { "user-agent": "FrenchPrep lesson importer" },
     });
     if (response.status < 300 || response.status >= 400) break;

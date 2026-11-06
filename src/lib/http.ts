@@ -6,6 +6,8 @@ export async function jsonBody(request: Request) {
   if (text.length > 2_000_000) throw new Error("Request too large.");
   return JSON.parse(text);
 }
+export const FETCH_FAILED_MESSAGE =
+  "Un service en ligne n’a pas répondu (connexion interrompue). Réessayez dans un instant.";
 export function failure(error: unknown) {
   if (error instanceof z.ZodError)
     return Response.json(
@@ -20,13 +22,7 @@ export function failure(error: unknown) {
   // Node's fetch hides the network cause (reset, DNS, timeout) behind "fetch failed".
   if (error instanceof TypeError && error.message === "fetch failed") {
     console.error("[http] outbound fetch failed", error.cause ?? error);
-    return Response.json(
-      {
-        error:
-          "Un service en ligne n’a pas répondu (connexion interrompue). Réessayez dans un instant.",
-      },
-      { status: 400 },
-    );
+    return Response.json({ error: FETCH_FAILED_MESSAGE }, { status: 400 });
   }
   // Prisma's "record not found" (P2025) is a stale link, not a crash: never
   // show the learner its raw invocation text.

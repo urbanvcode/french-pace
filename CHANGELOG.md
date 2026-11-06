@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+16 — 2026-11-06 · Development
+
+- A YouTube lesson's captions now join into whole sentences, each with its start and end time, instead of one row per caption fragment of a few words.
+- A caption file or transcript longer than the lesson limit now gives a shorter lesson, cut after the last whole sentence that fits, with a warning, instead of refusing the import.
+- A YouTube import downloads the captions and the audio at the same time instead of one after the other.
+- A YouTube import that fails no longer leaves its audio file behind.
+
 ## 1.7.13+13 — 2026-11-06 · Development
 
 - Fixed saving a word in a lesson within the first moments after the page opens: the card was saved but its full details were never requested, because the save used the AI connection as it was before the page had read it. It now waits for the connection first.
@@ -18,7 +25,6 @@ Published changes, grouped around what they make possible. Expand the developmen
 - The Expression orale home uses the speaking competence colour (a stronger orchid than before) for its accent, mode icons and headline dot.
 - Search, the audio pill, the queue, the word card and the help panels use the shared icons for add, close, check, play, pause, stop, listen, record, restart, delete and the AI mark.
 - Fixed the Daily French « message audio » test reading the attempt id before the page had added it to the address (it failed about a third of the time).
-
 ## 1.7.13+7 — 2026-11-06 · Development
 
 - Daily French, Actualités (the edition, the reader, the daily summary and the broadcast) and Analyse de texte now take every colour, shadow and button from the app's shared design system instead of their own copies of the palette.
