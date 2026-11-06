@@ -17,6 +17,8 @@ import {
 } from "@/lib/generated-content";
 import { saveAnalysis } from "@/lib/lessons";
 import { failure, jsonBody } from "@/lib/http";
+import { lessonCreatorEngineOn } from "@/lib/server/lesson-creator-engine";
+import { createReadingLessonOnEngine } from "@/lib/server/lesson-creator-reading";
 
 async function queuedPOST(request: Request) {
   try {
@@ -32,6 +34,11 @@ async function queuedPOST(request: Request) {
         questionCount: z.number().int().min(3).max(30).optional(),
       })
       .parse(await jsonBody(request));
+    // The recipes (6.7), when this skill's flag is on. A pasted reply keeps the path below.
+    if (lessonCreatorEngineOn("reading", body.provider, body.response)) {
+      const lesson = await createReadingLessonOnEngine({ ...body, questionCount: body.questionCount });
+      return Response.json({ id: lesson.id });
+    }
     const prompt =
       readingGenerationPrompt(body) +
       (body.instructions
