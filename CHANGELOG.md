@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+1 — 2026-11-07 · Development
+
+- Quiz generators: Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson can now run on the shared question pipeline, behind a switch that is off, so nothing changes yet.
+
 ## 1.7.13+48 — 2026-11-06 · Development
 
 - Quiz sample: new results screen with one score, right, partial and wrong told apart, and a breakdown by part.
