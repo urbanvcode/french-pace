@@ -128,7 +128,8 @@ test("a lesson with no media can be given a free voice, and then plays it, timed
     `/api/scheduled-activities/audio/${AUDIO_ID}`,
   );
   await expect(page.getByText("Minutage issu de la voix.")).toBeVisible();
-  await expect(panel(page)).toHaveCount(0);
+  // The voice exists: nothing left to create but the premium one.
+  await expect(panel(page).getByRole("button", { name: "Créer une voix" })).toHaveCount(0);
   await page.getByRole("button", { name: "Afficher le texte" }).click();
   await expect(page.getByRole("button", { name: "Repeat sentence 3" })).toBeVisible();
   // Sentence 3 starts four seconds into the voice.
@@ -144,7 +145,9 @@ test("a lesson with no media opens on its newest voice, with nothing to choose",
     "src",
     `/api/scheduled-activities/audio/${AUDIO_ID}`,
   );
-  await expect(panel(page)).toHaveCount(0);
+  // Nothing to choose between: the panel only offers the premium voice, and no chips.
+  await expect(panel(page).getByRole("button", { name: "Voix premium" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Voix Denise" })).toHaveCount(0);
 });
 
 test("a lesson with real audio keeps it, and a voice is an alternative the learner chooses", async ({ page }) => {
@@ -180,7 +183,7 @@ test("a lesson with real audio and no voice yet can ask for one without losing a
   await expect(panel(page).getByText("Cette leçon n’a pas d’audio")).toHaveCount(0);
 });
 
-test("a voice that stopped says so and can go on; a paid one is left for the premium flow", async ({ page }) => {
+test("a voice that stopped says so and can go on; a paid one asks first (see premium-voice)", async ({ page }) => {
   const id = await lesson();
   const posts: Record<string, unknown>[] = [];
   let current: Answer = {
@@ -210,7 +213,8 @@ test("a voice that stopped says so and can go on; a paid one is left for the pre
   };
   await page.reload();
   await expect(panel(page).getByRole("button", { name: "Créer une voix" })).toBeVisible();
-  await expect(panel(page).getByRole("button", { name: "Reprendre la voix" })).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Reprendre la voix", exact: true })).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Reprendre la voix premium" })).toBeVisible();
 });
 
 test("a lesson not ready for a voice says why and offers nothing", async ({ page }) => {
@@ -273,6 +277,96 @@ test("the real free voice, from the button to jumping to a sentence", async ({ p
       ),
     )
     .toBeGreaterThan(2);
+});
+
+// Chunk 8.5: the premium voice on a lesson. Its cost comes first, then a yes; nothing is generated before.
+const PAID = "66666666-6666-4666-8666-666666666666";
+async function premiumAnswers(
+  page: Page,
+  posts: Record<string, unknown>[],
+  state: { versions: object[]; resume?: object },
+) {
+  await page.route("**/api/lessons/*/audio", (route) => {
+    if (route.request().method() !== "POST")
+      return route.fulfill({ json: { versions: state.versions, blocker: null } });
+    const body = route.request().postDataJSON();
+    posts.push(body);
+    if (body.action === "quote")
+      return route.fulfill({
+        json: {
+          version: version(PAID, "quoted", { provider: "elevenlabs", estimatedCredits: 3100 }),
+          remaining: 9000,
+        },
+      });
+    if (body.action === "resume-state")
+      return route.fulfill({ json: state.resume ?? { received: 1, total: 3, payAgain: null } });
+    if (body.action === "delete") return route.fulfill({ json: { ok: true } });
+    return route.fulfill({ json: { version: version(PAID, "queued", { provider: "elevenlabs" }) } });
+  });
+}
+const actionsOf = (posts: Record<string, unknown>[]) => posts.map((post) => post.action);
+const ask = (page: Page) => page.getByRole("alertdialog");
+
+test("a lesson's premium voice shows its cost in plain words and generates only after the yes", async ({ page }) => {
+  const id = await lesson();
+  const posts: Record<string, unknown>[] = [];
+  await premiumAnswers(page, posts, { versions: [] });
+  await open(page, id);
+  await panel(page).getByRole("button", { name: "Voix premium" }).click();
+  await expect(ask(page)).toContainText("environ 3 100 crédits");
+  await expect(ask(page)).toContainText("Il vous en restera environ 5 900");
+  expect(await ask(page).innerText()).not.toMatch(/eleven|voice director/i);
+  expect(actionsOf(posts)).toEqual(["quote"]);
+  expect((posts[0].choice as { provider: string }).provider).toBe("elevenlabs");
+
+  // No: the quote nobody confirmed is deleted and nothing is generated.
+  await ask(page).getByRole("button", { name: "Pas maintenant" }).click();
+  await expect.poll(() => actionsOf(posts)).toEqual(["quote", "delete"]);
+
+  // Yes: the amount shown is the amount sent.
+  await panel(page).getByRole("button", { name: "Voix premium" }).click();
+  await ask(page).getByRole("button", { name: "Utiliser les crédits" }).click();
+  await expect.poll(() => actionsOf(posts)).toEqual(["quote", "delete", "quote", "generate"]);
+  expect(posts[3]).toMatchObject({ id: PAID, confirmedCredits: 3100 });
+  expect(posts[3].payAgain).toBeUndefined();
+});
+
+for (const payAgain of ["may-be-paid", null] as const)
+  test(`a stopped premium lesson recording asks first (${payAgain ?? "nothing at risk"})`, async ({ page }) => {
+    const id = await lesson();
+    const posts: Record<string, unknown>[] = [];
+    await premiumAnswers(page, posts, {
+      versions: [version(PAID, "failed", { provider: "elevenlabs", estimatedCredits: 3100, error: "Coupure." })],
+      resume: { received: 1, total: 3, payAgain },
+    });
+    await open(page, id);
+    await panel(page).getByRole("button", { name: "Reprendre la voix premium" }).click();
+    if (payAgain) {
+      await expect(ask(page)).toContainText("peut-être déjà été facturé");
+      await expect(ask(page)).toContainText("payer ce bloc deux fois");
+    } else await expect(ask(page)).toContainText("ne seront pas payés une seconde fois");
+    expect(actionsOf(posts)).toEqual(["resume-state"]);
+    await ask(page).getByRole("button", { name: "Pas maintenant" }).click();
+    expect(actionsOf(posts)).toEqual(["resume-state"]);
+    await panel(page).getByRole("button", { name: "Reprendre la voix premium" }).click();
+    await ask(page).getByRole("button", { name: "Reprendre", exact: true }).click();
+    await expect.poll(() => actionsOf(posts)).toEqual(["resume-state", "resume-state", "generate"]);
+    expect(posts[2]).toMatchObject({ id: PAID, confirmedCredits: 3100 });
+    // The yes to paying a block again is sent only when the learner was told it may happen.
+    expect(posts[2].payAgain).toBe(payAgain ? true : undefined);
+  });
+
+test("Réglages decides which voice is offered first, and the other stays one click away", async ({ page }) => {
+  const id = await lesson();
+  await premiumAnswers(page, [], { versions: [] });
+  await page.addInitScript(() => localStorage.setItem("frenchprep:audio-default-voice", "premium"));
+  await open(page, id);
+  const premium = panel(page).getByRole("button", { name: "Voix premium" });
+  const free = panel(page).getByRole("button", { name: "Créer une voix" });
+  await expect(premium).toBeVisible();
+  await expect(free).toBeVisible();
+  const [a, b] = [(await premium.boundingBox())!, (await free.boundingBox())!];
+  expect(a.x).toBeLessThan(b.x);
 });
 
 const shots = process.env.FRENCHPREP_VOICE_SHOTS;

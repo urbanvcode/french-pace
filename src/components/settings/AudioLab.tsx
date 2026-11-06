@@ -44,6 +44,8 @@ import {
 } from "@/lib/audio-lab";
 import s from "./AudioLab.module.css";
 import ElevenLabsLab from "./ElevenLabsLab";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { premiumSpend } from "@/lib/audio/premium-flow";
 import type { ElevenLabConfig } from "@/lib/audio-lab-elevenlabs";
 
 type Snapshot = { availability: LabAvailability[]; runs: LabRun[] };
@@ -218,8 +220,18 @@ function ListeningReview({
 }
 
 export default function AudioLab() {
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [elevenConfig, setElevenConfig] = useState<ElevenLabConfig | null>(
     null,
+  );
+  // What the last estimate said, which is what a paid trial is confirmed against.
+  const [elevenCredits, setElevenCredits] = useState<number | undefined>();
+  const markReady = useCallback(
+    (config: ElevenLabConfig | null, credits?: number) => {
+      setElevenConfig(config);
+      setElevenCredits(credits);
+    },
+    [],
   );
   const [snapshot, setSnapshot] = useState<Snapshot>({
     availability: [],
@@ -361,8 +373,20 @@ export default function AudioLab() {
     }
   }
   async function generate() {
-    setBusy(true);
     setError("");
+    // A paid trial spends credits: the cost is asked first, and the same amount goes to the server.
+    const paid = profiles.includes("elevenlabs-v4") && usable("elevenlabs-v4");
+    if (paid) {
+      const spend = premiumSpend({
+        credits: elevenCredits ?? 0,
+        subject: "cet essai",
+      });
+      if (elevenCredits === undefined)
+        return setError("Vérifiez d’abord le coût de l’essai de la voix premium.");
+      if ("blocked" in spend) return setError(spend.blocked);
+      if (!(await confirm(spend.request))) return;
+    }
+    setBusy(true);
     try {
       for (const profileId of profiles) {
         if (!usable(profileId)) continue;
@@ -377,7 +401,7 @@ export default function AudioLab() {
           profileId,
           order,
           ...(profileId === "elevenlabs-v4"
-            ? { elevenlabs: elevenConfig }
+            ? { elevenlabs: elevenConfig, confirmedCredits: elevenCredits }
             : {}),
         });
       }
@@ -391,10 +415,25 @@ export default function AudioLab() {
     }
   }
   async function mutate(action: "regenerate" | "delete", run: LabRun) {
-    setBusy(true);
     setError("");
+    // Another paid trial: the same question, with the amount its own estimate gave.
+    let confirmedCredits: number | undefined;
+    if (action === "regenerate" && run.elevenlabs) {
+      const spend = premiumSpend({
+        credits: run.elevenlabs.quote.estimatedCredits,
+        subject: "ce nouvel essai",
+      });
+      if ("blocked" in spend) return setError(spend.blocked);
+      if (!(await confirm(spend.request))) return;
+      confirmedCredits = run.elevenlabs.quote.estimatedCredits;
+    }
+    setBusy(true);
     try {
-      await command({ action, id: run.id });
+      await command({
+        action,
+        id: run.id,
+        ...(confirmedCredits === undefined ? {} : { confirmedCredits }),
+      });
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "La demande a échoué.");
@@ -446,7 +485,7 @@ export default function AudioLab() {
           {error}
         </div>
       )}
-      <ElevenLabsLab scenario={scenario} onReady={setElevenConfig} />
+      <ElevenLabsLab scenario={scenario} onReady={markReady} />
       <section className={s.section} aria-label="Configuration des essais">
         <div className={s.sectionHeading}>
           <div>
@@ -980,6 +1019,7 @@ export default function AudioLab() {
           </div>
         )}
       </section>
+      {confirmDialog}
     </div>
   );
 }

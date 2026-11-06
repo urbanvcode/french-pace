@@ -4276,3 +4276,81 @@ In plain words: the mini tutor now docks to the edge with the page moved aside, 
 - The panel on widths between 901 and 1,100 px, where the page keeps little room.
 
 **Draft changelog, for the manager.** "Tutor: every 'ask the tutor' button now goes through one call and stays on your page, and the word menu and selection toolbar open it instead of leaving. The new docked tutor, sharing one conversation with the full page, is built and waits for its reply cards."
+
+## Voix premium flow: Chunk 8.5 (2026-11-07, `claude/overhaul-8-5-premium`, cut from `f83e8d84`, version left alone)
+
+**Results.** The premium voice now reaches a learner through its cost in plain words and a yes, on activities, on lessons and on the speaking player's chosen lines. **Nothing is spent without that yes, and the server enforces it, not just the screen.** Everything was run against fakes: no real ElevenLabs request, no key in this folder or in the process. Review gate: the one real paid generation waits for the user's approval, through the manager.
+
+**What the learner sees.**
+- **Choice.** The activity studio opens on the free voice (« Local · Naturel »), not on « Voix premium ». The engine list says « utilise des crédits ». The studio's own credit balance, refresh button and the « Voice Director » / three-step explanation moved to Réglages; the studio only points there.
+- **Cost, in plain words.** After the estimate, the card reads « Ce que cette version va coûter · ≈ 4 200 crédits », says it is a paid service, and says « Il vous restera environ 6 539 crédits ». A balance that is too small says so and asks nothing (« Votre compte a 1 000 crédits, et cette version en demande environ 4 200. Ajoutez du crédit, ou choisissez une voix gratuite. »).
+- **Confirm.** « Générer l’audio » opens the shared confirmation (circular X and check): « Utiliser des crédits ? La voix premium va utiliser environ 4 200 crédits de votre compte pour cette version. Il vous en restera environ 6 539. Les crédits dépensés ne sont pas remboursés. » X says « Pas maintenant », check says « Utiliser les crédits ». A free voice shows no question.
+- **Working.** One line, no stage list: the shared waiting state while the estimate is prepared, then the saved version's own « Voix premium · dialogue 2/5 » row with its bar.
+- **Retry asks first** (see the three wordings below). A failed row now has « Reprendre » (a free voice retries without a question).
+- **Réglages › Audio et voix** has a new « Voix premium » section: « Voix proposée en premier » (free is the starting value), the credits with a refresh icon and a link to connect an account, « Comment une version est préparée » (interpretation, cost, audio, and what Voice Director is) and a link to the voice lab.
+- **Lessons.** 8.4's control on `/study` now has « Voix premium » beside « Créer une voix » (the order follows Réglages), also when a lesson already has a free voice. Same cost question; a quote nobody confirmed is deleted. A stopped premium voice shows « Reprendre la voix premium » with the same question.
+
+**The rule, and where it lives.** `src/lib/audio/premium-flow.ts` (safe on a screen and in a route). A paid version's `generate` carries `confirmedCredits`, which has to equal that version's `estimatedCredits`; the lesson route and the activity route refuse anything else (missing, 0, one off, a string) with « Confirmez le coût de la voix premium avant de la générer : rien n’est dépensé sans votre accord. » *before* any start. A yes to paying a block again (`payAgain`) is not a confirmation of the cost. Chosen speaking lines (`record-lines`) need `confirmedCredits` equal to their characters, the figure the button shows. Free voices need nothing. `PAID_AUDIO_PROVIDER_IDS` is pinned against the registry's `paid` flag. 8.1's library functions are unchanged; 8.2's and 8.4's route tests now send the confirmation, since they are about paying a block again.
+
+**The three retry wordings (the user confirms them at the gate).** From `resume-state`; every retry of a paid version asks.
+| Case | Title | Message (block 3 of 5, 4 200 credits) |
+|---|---|---|
+| Sent, no reply saved (`may-be-paid`) | Reprendre en payant peut-être deux fois ? | Le bloc 3 sur 5 a été envoyé, mais la réponse n’est jamais arrivée : il a peut-être déjà été facturé. Reprendre l’enverra une nouvelle fois et vous pouvez payer ce bloc deux fois (environ 840 crédits). Si vous hésitez, regardez d’abord votre solde. |
+| Paid, failed its check (`failed-check`) | Reprendre en payant ce bloc à nouveau ? | Le bloc 3 sur 5 a déjà été facturé, mais son audio n’a pas passé la vérification. Reprendre le redemandera et le facturera à nouveau (environ 840 crédits). |
+| Nothing at risk | Reprendre la voix premium ? | Les 2 premiers blocs sur 5 sont conservés et ne seront pas payés une seconde fois. Il reste environ 2 520 crédits à utiliser. |
+
+`payAgain: true` is sent only in the first two cases (tested on both screens).
+
+**Speaking options: which case the code is in.** **Generated before the student selects, all options, traps included.** A premium speaking version is made from the studio, before any moment is settled. `activityAudioScenario` appends every distinct option (`speakingAudioOptions`: all `turn.options`, `fits` or not) after the conversation, in the learner's voice, and each becomes an option clip (`extras`). Step 1 (`LearnStage`) plays an option through `playback.play`, which uses that clip when the chosen version holds it and falls back to the default voice only when it doesn't (an older version, shown with the existing « Cette version ne contient pas encore N choix » notice). New browser test: with a version holding every clip, a model option and a trap option both play the clip and the default voice is never asked. A unit test pins that traps are in the script. The "after they've selected, correct ones only" case does not exist in the code. **Cost, measured on the TCF fixture:** conversation 487 characters, options 608 (13 options), so options more than double the bill; traps are 228 of those, and the 6 model lines are voiced twice (once in the conversation, once as an option), 186 characters, about 17 % of the total. Not changed: it would change what saved versions contain. A decision for the user if the bill matters.
+
+**Messages that named the service, removed.** « Repères de dialogue ElevenLabs invalides » is now « Les repères de dialogue reçus de la voix premium sont invalides… », « Audio ElevenLabs invalide » is « L’audio reçu de la voix premium est invalide… », « Eleven v4 · dialogue 2/5 » is « Voix premium · dialogue 2/5 », and the news studio's « Eleven v4 · Français » is « Voix premium · Français ». 8.1's golden file holds the first one: only that string changed, the rest of the capture still matches. Settings-only screens (voice lab, voice browser, key vault) still say ElevenLabs on purpose.
+
+**A bug the tests found.** The studio closes when the pointer goes down outside it, and the cost question is a dialog outside it, so pressing X or the check closed the studio. It now ignores a press inside a `dialog` and Escape while one is open.
+
+**One fix outside the brief.** `.audio-settings-panel` was a grid item sized to its widest content: the Réglages audio tab was 761 px wide on a 390 px phone (before this chunk too). `min-width: 0` on it, one rule in `globals.css`.
+
+**Tests.**
+- `tests/premium-flow.test.ts`, 14 tests: the words (cost, short balance, three retries, no service name anywhere), the confirmation matrix, the registry pin, the real lesson and activity routes (refused with 5 wrong amounts, the version stays `quoted`, no `fetch` leaves the process, then the exact amount starts it; the key is absent in this process so it stops before any request), the free voice needing none, chosen lines, the speaking script, the Réglages default.
+- `tests/browser/premium-voice.spec.ts`, 10 (one is the shots): free by default, plain cost, no-send before the yes and the amount sent after it, a short balance, the three retries, a free retry without a question, the Réglages default and per-activity override, Réglages section. Added to `lesson-voice.spec.ts` (4) and `speaking-activity.spec.ts` (1, plus the chosen-lines question in an existing test). Other specs updated for the new wording.
+- **Deliberate breaks: 40 of 40 caught** (23 unit, 17 browser; each one edit, bounded 240 s / 420 s, good copy kept and restored). Includes: the confirmation accepting any amount, free voices asking, the routes skipping or never finding the version, chosen lines unconfirmed, the studio and the lesson generating without asking, no amount sent, the retry skipping the question, never or always sending `payAgain` (both screens), answering the question closing the studio, the Réglages default unsaved, the studio opening on premium, the service name back in each message, trap options dropped, and step 1 ignoring the option clips. Three breaks first matched nothing (CRLF working copy): the runner now converts line endings and they were re-run.
+- `npm test`: run 1 had two real failures (`tests/elevenlabs-lab.test.ts` matched the old message, now updated) and one `ai-request-queue` failure ("Engine is not yet connected", not touched by this chunk, passed on both later runs). Runs 2 and 3 on the final code: **2,333 tests, 2,332 passed, 0 failed, 1 todo, both**. `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0.
+- Browser, `premium-voice`, `lesson-voice`, `activity-audio-studio`, `easy-news-studio`, `audio-lab`, `speaking-activity`: **54 passed, 3 skipped** (the two shot tests and the real-voice test), no retries, nothing flaky.
+
+**Shots.** `E:\Generation\fp-work\8.5-shots`: 7 states × 1440 and 390 px × light and dark = 28 files: `1-choice`, `2-cost`, `3-confirm`, `4-working`, `5a-stopped`, `5b-retry-asks-first`, `6-settings`. All mocked route answers; no sideways scroll in any (checked for the settings page).
+
+**Not verified.**
+- A real paid generation. Everything the service says (503s, `character-cost`, the voice segments of option clips, the narrator's cast on a lesson) is a fake.
+- Whether the estimate matches the charge; the screens say « environ » and « ≈ ».
+- That a block « may be paid twice » really is billed (the same assumption as 8.2 and 8.3).
+- **The news studio's « Générer · ≈ N crédits » still has no confirmation.** It is paid-only, has its own routes and is outside the brief (activities and lessons); it only lost its « Eleven v4 » label. One more `confirmedCredits` on its route and a dialog would close it.
+- Réglages is read once on opening the audio tab; its balance is not live.
+- Dead CSS from the removed direction list and step list remains in `ActivityAudioStudio.module.css` (`.flow`, `.directionDetails`…). Harmless; not removed.
+- The per-lesson choice is the two buttons, not a stored setting; a lesson keeps its narrator as « female » for the premium voice, with the provider's automatic voice.
+- Voice Director has no on/off switch. It always runs for a premium estimate; Réglages explains it.
+
+**What to check in the one real paid generation.**
+1. The charge against the estimate: `chargedCredits` on the version row against « ≈ N crédits », and Réglages' balance before and after.
+2. A lesson, since `lesson-text` is new: its length against the 20,000-character limit, one narrator, no bracketed notes spoken, the cast picked automatically, and the stage text « Voix premium · dialogue n/N ».
+3. Option clips, if a speaking activity is used: their cut points from the voice segments, and that step 1 plays them.
+4. Stop and retry on the same recording, with a block already saved: that the second ask says « conservés et ne seront pas payés une seconde fois » and the balance moves only for the missing blocks.
+5. That the confirmation question appears every time and the amount in it is the amount charged.
+
+**Draft changelog, for the manager.** "The premium voice now shows what it costs in plain words and asks before spending anything: on activities, on lessons and for a speaking line you choose to hear. It never opens preselected, and Réglages sets which voice is offered first, with the credits and how a version is prepared. When a recording stops, resuming says what it would cost and warns if a block could be paid a second time. Answer choices in a speaking activity are voiced by the premium voice in step 1."
+
+### 8.5 follow-up: every paid voice asks first (2026-11-07, `claude/overhaul-8-5-news`, from `d8fe2159`)
+
+The user said yes to closing the gap: the news studio's « Générer · ≈ N crédits » gets the same cost question, enforced on the server. I searched every caller of a paid start (`startNewsAudio`, `startActivityAudio`, `startLessonAudio`, `recordActivityAudioLines`, `createLabRun`, `startNewsIdentity`) and every route that reaches them. **Besides the news recording, two more paths could spend with no question:**
+| Path | Before | Now |
+|---|---|---|
+| `/api/easy-news/audio` generate | one click on « Générer · ≈ 321 crédits » | cost dialog, then `confirmedCredits` = the stored estimate, checked in the route |
+| `/api/easy-news/identity` generate (the signature, « Créer une seule fois ») | one click | same question (« pour la signature du journal »), same server check |
+| `/api/audio-lab` generate and regenerate with the paid profile (Réglages › Atelier) | one click on the sparkle button; regenerate showed the price in a tooltip only | same question; the route asks for a number before even pricing, and the exact estimate is checked after pricing |
+Nothing else can spend: the voice browser and previews are free reads, the account and quote routes send nothing, and the other routes start only free voices. Scheduled or background callers: none (a test scans nothing; I read the callers).
+
+**How.** `newsVersionToConfirm` reads a stored news version's estimate; the two news routes compare it with `confirmedCredits` through the same `requirePremiumConfirmation` as before. `createLabRun` takes `options.confirmation` from the route only, so the lab's own unit tests, which call it directly, are unchanged. Screens: `NewsAudioStudio`, `NewsIdentityPanel` and `AudioLab` ask with the shared dialog (`ElevenLabsLab` now passes its estimate up). The lab's « Régénérer » on a paid run asks with the estimate stored on that run.
+
+**Tests.** `tests/premium-flow-everywhere.test.ts` (4): the news and signature routes refuse 5 and 4 wrong amounts, nothing is sent and nothing starts, then the exact amount starts them; the lab route refuses generate and regenerate without a number, before any pricing. `tests/elevenlabs-lab.test.ts` (+1): the lab compares the amount with its own estimate. Browser: the news recording's question (existing long test), the signature (new short test), the lab (existing test). **Deliberate breaks: 15 of 15 caught** (9 unit, 6 browser). `npm test`: 2,338 tests, 2,337 passed, 0 failed, 1 todo. Typecheck, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0 (alone). Browser (easy-news-studio, audio-lab, premium-voice, activity-audio-studio, lesson-voice, speaking-activity): 55 passed, 4 skipped (shots and real voice), no retries.
+
+**Not covered by a browser test:** the lab's « Régénérer » question (the route and the unit are covered). **Shots:** `E:\Generation\fp-work\8.5-shots\news-confirm-{1440,390}-{light,dark}.png`.
+
+**Draft changelog.** "The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice."

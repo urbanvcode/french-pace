@@ -3,6 +3,7 @@ import { providers } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { activityAudioChoice } from "@/lib/activity-audio-versions";
+import { requirePremiumConfirmation } from "@/lib/audio/premium-flow";
 import { LESSON_NARRATOR_GENDERS } from "@/lib/audio/lesson-script";
 import { activityAudioView } from "@/lib/server/activity-audio-versions";
 import {
@@ -70,7 +71,12 @@ export async function POST(
         }),
       );
     const id = z.string().uuid().parse(body.id);
-    if (body.action === "generate")
+    if (body.action === "generate") {
+      // A paid voice starts only with the amount the learner was shown and confirmed.
+      requirePremiumConfirmation(
+        (await listLessonAudio(lesson)).find((item) => item.id === id),
+        body.confirmedCredits,
+      );
       return Response.json({
         version: activityAudioView(
           await startLessonAudio(lesson, id, undefined, {
@@ -79,6 +85,7 @@ export async function POST(
           }),
         ),
       });
+    }
     if (body.action === "resume-state")
       return Response.json(await lessonAudioResumeState(lesson, id));
     if (body.action === "delete") {

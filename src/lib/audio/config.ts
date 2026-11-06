@@ -11,6 +11,9 @@ export const AUDIO_PROVIDER_IDS = [
   "standard",
 ] as const;
 
+/** The engines that spend credits. A test pins this against the registry's `paid` flag. */
+export const PAID_AUDIO_PROVIDER_IDS = ["elevenlabs"] as const;
+
 /** The paid voice's request settings. `similarity` is sent with every paid request. */
 export const PREMIUM_VOICE = {
   modelId: "eleven_v4",

@@ -20,7 +20,7 @@ import {
   Settings2,
   Wallet,
 } from "lucide-react";
-import QuotedText from "@/components/ui/QuotedText";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { GeneratingState } from "@/components/ui/Progress";
@@ -34,10 +34,17 @@ import {
   LaterIcon,
   LoadingIcon,
   RefreshIcon,
+  RestartIcon,
 } from "@/components/ui/icons";
 import ElevenVoiceBrowser from "@/components/settings/ElevenVoiceBrowser";
 import ElevenVoicePreview from "@/components/settings/ElevenVoicePreview";
 import { activityVoiceCast } from "@/lib/activity-voice-cast";
+import {
+  creditsWord,
+  premiumRetryRequest,
+  premiumSpend,
+} from "@/lib/audio/premium-flow";
+import { useVoiceDefault } from "@/lib/use-voice-default";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import type { ElevenLabAccount } from "@/lib/audio-lab-elevenlabs";
 import type {
@@ -52,7 +59,7 @@ const engines = [
   {
     id: "elevenlabs",
     name: "Voix premium",
-    detail: "Dialogue expressif · crédits",
+    detail: "Dialogue expressif · utilise des crédits",
     icon: Cloud,
     paid: true,
   },
@@ -90,8 +97,10 @@ export default function ActivityAudioStudio({
   onSelect: (audio: ListeningAudio | null) => void;
 }) {
   const exercise = useMemo(() => activityAudioExercise(inputExercise), [inputExercise]);
+  // Opens on the free voice. The paid one is only preselected when Réglages says so, and nothing
+  // is spent until its cost has been confirmed.
   const [provider, setProvider] =
-      useState<ActivityAudioChoice["provider"]>("elevenlabs"),
+      useState<ActivityAudioChoice["provider"]>("local-natural"),
     [versions, setVersions] = useState<ActivityAudioVersion[]>([]),
     [selected, setSelected] = useState("");
   const [account, setAccount] = useState<ElevenLabAccount>({
@@ -109,6 +118,22 @@ export default function ActivityAudioStudio({
   const [studioOpen, setStudioOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(true);
   const { provider: aiProvider, ready: aiReady } = useAIProvider();
+  const { confirm, confirmDialog } = useConfirmDialog();
+  const [voiceDefault] = useVoiceDefault();
+  const engineKey = `frenchprep:audio-engine:${attemptId}`;
+  const engineChosen = useRef<string | null>(null);
+  useEffect(() => {
+    // This activity's own choice wins over the default set in Réglages.
+    if (engineChosen.current === engineKey) return;
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(engineKey);
+    } catch {}
+    const known = engines.find((option) => option.id === saved);
+    setProvider(
+      known ? known.id : voiceDefault === "premium" ? "elevenlabs" : "local-natural",
+    );
+  }, [engineKey, voiceDefault]);
   const panelRef = useRef<HTMLDivElement>(null);
   // Panels fade out briefly before they unmount; reopening cancels the exit.
   const [closing, setClosing] = useState(false);
@@ -131,10 +156,13 @@ export default function ActivityAudioStudio({
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   useEffect(() => {
     const close = (event: PointerEvent) => {
+      // The cost question is a dialog of its own: answering it must not close the studio behind it.
+      if ((event.target as Element | null)?.closest?.("dialog")) return;
       if (!panelRef.current?.contains(event.target as Node))
         dismiss.current();
     };
     const escape = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") dismiss.current();
     };
     document.addEventListener("pointerdown", close);
@@ -369,13 +397,26 @@ export default function ActivityAudioStudio({
   }
   async function generate() {
     if (!quote) return;
-    setBusy(true);
     setError("");
+    // A free voice spends nothing. The paid one never starts before the learner has said yes
+    // to the amount shown, and the same amount goes to the server, which refuses without it.
+    let confirmedCredits: number | undefined;
+    if (quote.provider === "elevenlabs") {
+      const spend = premiumSpend({
+        credits: quote.estimatedCredits,
+        remaining: account.remaining,
+      });
+      if ("blocked" in spend) return setError(spend.blocked);
+      if (!(await confirm(spend.request))) return;
+      confirmedCredits = quote.estimatedCredits;
+    }
+    setBusy(true);
     try {
       const data = await command({
         action: "generate",
         attemptId,
         id: quote.id,
+        ...(confirmedCredits === undefined ? {} : { confirmedCredits }),
       });
       selectedRef.current = data.version.id;
       setSelected(data.version.id);
@@ -407,6 +448,47 @@ export default function ActivityAudioStudio({
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Suppression impossible.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** Picks a stopped or failed version up. A paid one asks first, and says if a block may be paid twice. */
+  async function retryVersion(version: ActivityAudioVersion) {
+    setBusy(true);
+    setError("");
+    try {
+      let body: Record<string, unknown> = {
+        action: "generate",
+        attemptId,
+        id: version.id,
+      };
+      if (version.provider === "elevenlabs") {
+        const state = await command({
+          action: "resume-state",
+          attemptId,
+          id: version.id,
+        });
+        const asked = await confirm(
+          premiumRetryRequest({
+            received: state.received,
+            total: state.total,
+            payAgain: state.payAgain,
+            estimatedCredits: version.estimatedCredits,
+          }),
+        );
+        if (!asked) return;
+        body = {
+          ...body,
+          confirmedCredits: version.estimatedCredits,
+          ...(state.payAgain ? { payAgain: true } : {}),
+        };
+      }
+      await command(body);
+      await refresh();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Reprise impossible.",
       );
     } finally {
       setBusy(false);
@@ -613,6 +695,10 @@ export default function ActivityAudioStudio({
                 key={option.id}
                 aria-pressed={provider === option.id}
                 onClick={() => {
+                  engineChosen.current = engineKey;
+                  try {
+                    localStorage.setItem(engineKey, option.id);
+                  } catch {}
                   setProvider(option.id);
                   setQuote(null);
                 }}
@@ -638,37 +724,16 @@ export default function ActivityAudioStudio({
           </div>
           {provider === "elevenlabs" ? (
             <>
-              <h4 className={s.sectionLabel}>Compte de voix premium</h4>
-              <div className={s.balance}>
-                <span className={s.balanceIcon}>
-                  <Wallet size={16} />
+              <p className={s.accountNote}>
+                <Wallet size={15} aria-hidden="true" />
+                <span>
+                  {account.configured
+                    ? "Vos crédits et votre compte se gèrent dans "
+                    : "Pour utiliser la voix premium, connectez votre compte dans "}
+                  <a href="/settings?tab=audio">Réglages › Audio et voix</a>.
+                  Les autres voix restent disponibles.
                 </span>
-                {account.configured ? (
-                  <span className={s.balanceText}>
-                    <strong>
-                      {account.remaining?.toLocaleString("fr-FR")} crédits
-                      disponibles
-                    </strong>
-                    <small>Débités seulement après votre confirmation</small>
-                  </span>
-                ) : (
-                  <span className={s.balanceText}>
-                    <a href="/settings/audio-lab">
-                      Connecter la voix premium dans les réglages audio
-                    </a>
-                    <small>Les autres voix restent disponibles</small>
-                  </span>
-                )}
-                <ControlButton
-                  variant="icon"
-                  className={s.inlineIcon}
-                  tooltip="Actualiser les crédits et les voix"
-                  aria-label="Actualiser les crédits"
-                  onClick={() => void connection()}
-                >
-                  <RefreshIcon size={15} />
-                </ControlButton>
-              </div>
+              </p>
               <h4 className={s.sectionLabel}>Voix des personnages</h4>
               <div className={s.voices}>
                 {exercise.speakers.map((speaker) => {
@@ -760,19 +825,17 @@ export default function ActivityAudioStudio({
                   title="Préparation de la nouvelle version…"
                   note={
                     refining
-                      ? "Voice Director lit le dialogue et prépare les intentions, les réactions et les pauses."
+                      ? "La voix premium prépare votre dialogue, puis calcule ce qu’elle va coûter."
                       : "Les voix et les passages sont préparés pour votre nouvelle écoute."
                   }
                   current={0}
                   steps={[
                     {
-                      id: "direction",
+                      id: "prepare",
                       label: refining
-                        ? "Interprétation du dialogue"
+                        ? "Préparation de la voix premium"
                         : "Préparation des voix",
                     },
-                    { id: "cost", label: "Estimation du coût" },
-                    { id: "audio", label: "Génération de l’audio" },
                   ]}
                 />
                 <div className={s.waitingNote}>
@@ -810,30 +873,21 @@ export default function ActivityAudioStudio({
                     <CorrectIcon size={12} /> Prête
                   </span>
                 </header>
-                <ol className={s.flow} aria-label="Étapes de la version">
-                  <li data-done="true">
-                    <CorrectIcon size={11} /> Interprétation
-                  </li>
-                  <li data-done="true">
-                    <CorrectIcon size={11} /> Coût
-                  </li>
-                  <li aria-current="step">
-                    <span>3</span> Audio
-                  </li>
-                </ol>
                 <div className={s.costCard}>
                   <span className={s.costLabel}>
                     {quote.provider === "elevenlabs"
-                      ? "Coût estimé de cette version"
+                      ? "Ce que cette version va coûter"
                       : "Génération locale"}
                   </span>
                   <div className={s.costAmount}>
                     {quote.provider === "elevenlabs" ? (
                       <>
                         <strong>
-                          {quote.estimatedCredits.toLocaleString("fr-FR")}
+                          ≈ {quote.estimatedCredits.toLocaleString("fr-FR")}
                         </strong>
-                        <span>crédits</span>
+                        <span>
+                          {quote.estimatedCredits === 1 ? "crédit" : "crédits"}
+                        </span>
                       </>
                     ) : (
                       <strong>Sans crédits</strong>
@@ -841,29 +895,9 @@ export default function ActivityAudioStudio({
                   </div>
                   <small>
                     {quote.provider === "elevenlabs"
-                      ? `Voix premium · ${inputExercise.format === "speaking" ? "conversation et choix d’« Apprendre » · " : ""}facturation au lancement`
+                      ? `La voix premium est un service payant : elle utilise des crédits de votre compte${inputExercise.format === "speaking" ? ", y compris pour les choix d’« Apprendre »" : ""}. Rien n’est dépensé avant votre confirmation.`
                       : `Sans crédit premium · ${quote.total} ${quote.total === 1 ? "passage" : "passages"}${inputExercise.format === "speaking" ? ", choix d’« Apprendre » inclus" : ""}`}
                   </small>
-                  {quote.provider === "elevenlabs" && (
-                    <div className={s.creditBalance}>
-                      <Wallet size={14} />
-                      <span>Crédits disponibles</span>
-                      <strong>
-                        {typeof account.remaining === "number"
-                          ? account.remaining.toLocaleString("fr-FR")
-                          : "…"}
-                      </strong>
-                      <ControlButton
-                        variant="icon"
-                        className={s.inlineButton}
-                        tooltip="Actualiser les crédits disponibles"
-                        aria-label="Actualiser les crédits disponibles"
-                        onClick={() => void connection()}
-                      >
-                        <RefreshIcon size={13} />
-                      </ControlButton>
-                    </div>
-                  )}
                   {quote.provider === "elevenlabs" &&
                     typeof account.remaining === "number" && (
                       <div
@@ -874,8 +908,8 @@ export default function ActivityAudioStudio({
                         }
                       >
                         {account.remaining < quote.estimatedCredits
-                          ? "Solde insuffisant pour cette estimation"
-                          : `Solde estimé après génération : ≈ ${(account.remaining - quote.estimatedCredits).toLocaleString("fr-FR")}`}
+                          ? `Votre compte a ${creditsWord(account.remaining)} : ce n’est pas assez pour cette version.`
+                          : `Il vous restera environ ${(account.remaining - quote.estimatedCredits).toLocaleString("fr-FR")} crédits.`}
                       </div>
                     )}
                 </div>
@@ -895,51 +929,6 @@ export default function ActivityAudioStudio({
                     </span>
                   ))}
                 </div>
-                <details className={s.directionDetails}>
-                  <summary>
-                    <AiIcon size={14} className={s.directorIcon} />
-                    <span>Interprétation préparée</span>
-                    <small>
-                      {quote.cues.length}{" "}
-                      {quote.cues.length === 1 ? "indication" : "indications"}
-                    </small>
-                    <ChevronRight size={14} className={s.summaryChevron} />
-                  </summary>
-                  <p>
-                    Voice Director a lu le dialogue et ajouté des indications de
-                    jeu : émotion, rythme et pauses. Les paroles d’origine sont
-                    conservées.
-                  </p>
-                  {quote.cues.length ? (
-                    <ul className={s.directionList}>
-                      {quote.cues.map((cue, index) => (
-                        <li key={`${cue.turn}-${index}`}>
-                          <div className={s.directionHeading}>
-                            <strong>
-                              {exercise.speakers.find(
-                                (speaker) =>
-                                  speaker.id ===
-                                  exercise.turns[cue.turn]?.speakerId,
-                              )?.name || `Réplique ${cue.turn + 1}`}
-                            </strong>
-                            <span>{cue.tag}</span>
-                          </div>
-                          {cue.before && (
-                            <p className={s.directionExcerpt}>
-                              <QuotedText text={cue.before} />
-                            </p>
-                          )}
-                          <p className={s.directionReason}>{cue.reason}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>
-                      Une interprétation naturelle, sans indication
-                      supplémentaire.
-                    </p>
-                  )}
-                </details>
                 <footer className={s.generationFooter}>
                   <div className={s.confirmRow}>
                     <ControlButton
@@ -956,7 +945,11 @@ export default function ActivityAudioStudio({
                     <ControlButton
                       variant="primary"
                       className={s.generateButton}
-                      tooltip="Générer cette version audio"
+                      tooltip={
+                        quote.provider === "elevenlabs"
+                          ? "Voir le coût et confirmer"
+                          : "Générer cette version audio"
+                      }
                       aria-label="Générer cette version audio"
                       disabled={busy || active}
                       onClick={() => void generate()}
@@ -967,7 +960,7 @@ export default function ActivityAudioStudio({
                   </div>
                   <small>
                     {quote.provider === "elevenlabs"
-                      ? "Les crédits sont utilisés uniquement après ce clic. Le coût final dépend du fournisseur."
+                      ? "Une dernière confirmation vous sera demandée avant de dépenser des crédits."
                       : "Votre nouvelle version sera ajoutée aux enregistrements."}
                   </small>
                 </footer>
@@ -1214,6 +1207,19 @@ export default function ActivityAudioStudio({
                       {version.error && (
                         <p className={s.error}>{version.error}</p>
                       )}
+                      {version.status === "failed" && version.id !== "legacy" && (
+                        <ControlButton
+                          variant="secondary"
+                          size="comfortable"
+                          className={s.retryVersion}
+                          icon={<RestartIcon size={14} />}
+                          disabled={busy}
+                          aria-label={`Reprendre ${label}`}
+                          onClick={() => void retryVersion(version)}
+                        >
+                          Reprendre
+                        </ControlButton>
+                      )}
                     </div>
                   );
                 })}
@@ -1231,6 +1237,7 @@ export default function ActivityAudioStudio({
           )}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

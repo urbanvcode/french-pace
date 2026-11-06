@@ -214,7 +214,7 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
       };
     },
     planBlocks: ({ saved }) => saved,
-    blockStage: (index, total) => `Eleven v4 · dialogue ${index + 1}/${total}`,
+    blockStage: (index, total) => `Voix premium · dialogue ${index + 1}/${total}`,
     synthesizeBlock,
     blockSettings: () => ({
       ...PREMIUM_VOICE,

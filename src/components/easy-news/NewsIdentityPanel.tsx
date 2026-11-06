@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { CorrectIcon, LoadingIcon } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { premiumSpend } from "@/lib/audio/premium-flow";
 import { post } from "@/components/ui";
 import type { NewsAudioVersion } from "@/lib/news-audio";
 import { NEWS_WELCOME, NEWS_SIGNOFF } from "@/lib/news-programme";
@@ -22,6 +24,7 @@ export default function NewsIdentityPanel({
   sourceScript: string;
   onBalance?: (remaining: number) => void;
 }) {
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [pack, setPack] = useState<NewsAudioVersion | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -68,14 +71,30 @@ export default function NewsIdentityPanel({
     return () => clearInterval(timer);
   }, [working, voiceId]);
   async function action(kind: "quote" | "generate") {
-    setBusy(true);
     setError("");
+    // The signature is paid: the cost is asked first, and the same amount goes to the server.
+    if (kind === "generate" && pack) {
+      const spend = premiumSpend({
+        credits: pack.estimatedCredits,
+        remaining: pack.remaining,
+        subject: "la signature du journal",
+      });
+      if ("blocked" in spend) return setError(spend.blocked);
+      if (!(await confirm(spend.request))) return;
+    }
+    setBusy(true);
     try {
       const data = await post<{ pack: NewsAudioVersion }>(
         "/api/easy-news/identity",
         kind === "quote"
           ? { action: kind, voiceId, dateKey, sourceScript, maxCredits: 500 }
-          : { action: kind, voiceId, dateKey: pack!.dateKey, id: pack!.id },
+          : {
+              action: kind,
+              voiceId,
+              dateKey: pack!.dateKey,
+              id: pack!.id,
+              confirmedCredits: pack!.estimatedCredits,
+            },
       );
       setPack(data.pack);
     } catch (cause) {
@@ -143,6 +162,7 @@ export default function NewsIdentityPanel({
         </>
       )}
       {(error || pack?.error) && <p role="alert">{error || pack?.error}</p>}
+      {confirmDialog}
     </details>
   );
 }

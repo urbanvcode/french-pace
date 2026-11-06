@@ -699,6 +699,69 @@ test("news archives preserve calendar navigation, article addition and confirmed
   ).not.toBeNull();
 });
 
+test("the news signature is paid too: its cost is asked first and the amount goes to the server", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.route("**/api/easy-news/daily-digest", (route) =>
+    route.fulfill({
+      json: {
+        dateKey: today,
+        storyCount: 1,
+        sources: [],
+        digest: {
+          headline: "Un journal pour découvrir la ville",
+          subtitle: "Les nouvelles du quartier.",
+          introduction: "Bonjour, les habitants partagent leurs idées.",
+          sections: [{ sourceIndex: 1, summary: original }],
+          closing: "À demain pour une nouvelle édition.",
+        },
+      },
+    }),
+  );
+  await page.route("**/api/audio-lab/elevenlabs", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        remaining: 2000,
+        models: [{ id: "eleven_v4", name: "Eleven v4", rate: 1 }],
+        voices: [{ id: "reporterFr", name: "Voix du journal", gender: "female", language: "fr", accent: "français" }],
+      },
+    }),
+  );
+  await page.route(/\/api\/easy-news\/audio(?:\?|$)/, (route) => route.fulfill({ json: { versions: [] } }));
+  let identity: Record<string, unknown> | null = null;
+  const posts: Record<string, unknown>[] = [];
+  await page.route("**/api/easy-news/identity**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { pack: identity } });
+    const body = route.request().postDataJSON();
+    posts.push(body);
+    identity =
+      body.action === "quote"
+        ? { id: "22222222-2222-4222-8222-222222222222", dateKey: today, status: "quoted", estimatedCredits: 120, remaining: 2000, canGenerate: true }
+        : { ...identity, status: "queued" };
+    return route.fulfill({ json: { pack: identity } });
+  });
+  await page.goto("/easy-news");
+  await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Audio du journal", exact: true })
+    .getByRole("button", { name: "Voix premium", exact: true })
+    .click();
+  const audio = page.getByRole("complementary", { name: "Voix premium du journal", exact: true });
+  await audio.getByText("Accueil et conclusion", { exact: true }).click();
+  await audio.getByRole("button", { name: /Vérifier le coût de la signature/ }).click();
+  await audio.getByRole("button", { name: /Créer une seule fois/ }).click();
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("environ 120 crédits");
+  await expect(ask).toContainText("la signature du journal");
+  expect(posts.map((post) => post.action)).toEqual(["quote"]);
+  await ask.getByRole("button", { name: "Pas maintenant" }).click();
+  expect(posts.map((post) => post.action)).toEqual(["quote"]);
+  await audio.getByRole("button", { name: /Créer une seule fois/ }).click();
+  await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
+  await expect.poll(() => posts.map((post) => post.action)).toEqual(["quote", "generate"]);
+  expect(posts[1].confirmedCredits).toBe(120);
+});
+
 test("news ElevenLabs offers direction, exact credit review, explicit generation and reusable recordings", async ({
   page,
 }) => {
@@ -819,6 +882,8 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     }
     expect(body.action).toBe("generate");
     expect(body.id).toBe(currentQuote.id);
+    // The amount the learner confirmed goes along; the server refuses a start without it.
+    expect(body.confirmedCredits).toBe(321);
     expect(body.script).toBeUndefined();
     paidStarts++;
     generated = true;
@@ -925,6 +990,15 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     animations: "disabled",
   });
   await generate.click();
+  // The recording is paid: the cost is asked first, and nothing starts before the yes.
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("environ 321 crédits");
+  await expect(ask).toContainText("Il vous en restera environ 1");
+  expect(paidStarts).toBe(0);
+  await ask.getByRole("button", { name: "Pas maintenant" }).click();
+  expect(paidStarts).toBe(0);
+  await generate.click();
+  await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
   await expect(
     audio.getByRole("region", {
       name: "Enregistrements du journal",
@@ -1410,4 +1484,82 @@ test("redesigned filter hover contrast and focus rings remain readable in light 
   await check(
     modes.getByRole("button", { name: "Comprendre un texte", exact: true }),
   );
+});
+
+// Chunk 8.5: shots of the news recording's cost question. Only when FRENCHPREP_PREMIUM_SHOTS names a folder.
+const newsShots = process.env.FRENCHPREP_PREMIUM_SHOTS;
+test("shots: the news recording asks its cost first", async ({ page }) => {
+  test.skip(!newsShots, "Only when FRENCHPREP_PREMIUM_SHOTS names a folder.");
+  test.setTimeout(240000);
+  await page.route("**/api/easy-news/daily-digest", (route) =>
+    route.fulfill({
+      json: {
+        dateKey: today,
+        storyCount: 1,
+        sources: [],
+        digest: {
+          headline: "Un journal pour découvrir la ville",
+          subtitle: "Les nouvelles du quartier.",
+          introduction: "Bonjour, les habitants partagent leurs idées.",
+          sections: [{ sourceIndex: 1, summary: original }],
+          closing: "À demain pour une nouvelle édition.",
+        },
+      },
+    }),
+  );
+  await page.route("**/api/audio-lab/elevenlabs", (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        remaining: 2000,
+        models: [{ id: "eleven_v4", name: "Eleven v4", rate: 1 }],
+        voices: [{ id: "reporterFr", name: "Voix du journal", gender: "female", language: "fr", accent: "français" }],
+      },
+    }),
+  );
+  await page.route("**/api/easy-news/identity**", (route) => route.fulfill({ json: { pack: null } }));
+  await page.route(/\/api\/easy-news\/audio(?:\?|$)/, (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { versions: [] } });
+    const body = route.request().postDataJSON();
+    return route.fulfill({
+      json: {
+        quote: {
+          id: "11111111-1111-4111-8111-000000000001",
+          dateKey: today,
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 900000).toISOString(),
+          status: "quoted",
+          script: body.script,
+          settings: body.settings,
+          direction: body.direction,
+          voiceName: "Voix du journal",
+          characters: 321,
+          estimatedCredits: 321,
+          remaining: 2000,
+          canGenerate: true,
+        },
+      },
+    });
+  });
+  for (const theme of ["light", "dark"]) {
+    await page.addInitScript(
+      (value) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value })),
+      theme,
+    );
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/easy-news");
+      await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+      await page
+        .getByRole("group", { name: "Audio du journal", exact: true })
+        .getByRole("button", { name: "Voix premium", exact: true })
+        .click();
+      const audio = page.getByRole("complementary", { name: "Voix premium du journal", exact: true });
+      await audio.getByRole("button", { name: "Vérifier le coût", exact: true }).click();
+      await audio.getByRole("button", { name: /Générer · ≈ 321 crédits/ }).click();
+      await expect(page.getByRole("alertdialog")).toContainText("environ 321 crédits");
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `${newsShots}/news-confirm-${width}-${theme}.png` });
+    }
+  }
 });

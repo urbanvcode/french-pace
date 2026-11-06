@@ -502,6 +502,33 @@
   margin-top: 3px;
   color: var(--ink);
 }
+.accountNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0 !important;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--as-sunken);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.accountNote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ink);
+}
+.accountNote a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.version > .retryVersion {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0 12px 12px;
+}
 
 /* Preparation: waiting */
 .preparationPanel {

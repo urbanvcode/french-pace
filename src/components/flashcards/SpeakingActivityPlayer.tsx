@@ -20,6 +20,8 @@ import {
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import QuotedText from "@/components/ui/QuotedText";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { premiumSpend } from "@/lib/audio/premium-flow";
 import ConversationText, {
   ConversationContext,
   FrenchWords,
@@ -298,12 +300,20 @@ export default function SpeakingActivityPlayer({
     (sum, line) => sum + line.text.length,
     0,
   );
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [recording, setRecording] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   async function recordMissing() {
     if (!audio.cached) return;
-    setRecording(true);
     setVoiceError("");
+    // These lines are paid for: the cost is shown and confirmed first, and the same amount goes
+    // to the server, which refuses without it.
+    const spend = premiumSpend({
+      credits: missingCharacters,
+      subject: missingVoices.length === 1 ? "cette réplique" : "ces répliques",
+    });
+    if ("request" in spend && !(await confirm(spend.request))) return;
+    setRecording(true);
     try {
       const data = await post<{ version: { audio?: ListeningAudio } }>(
         "/api/scheduled-activities/audio/versions",
@@ -312,6 +322,7 @@ export default function SpeakingActivityPlayer({
           attemptId: attempt.id,
           audioId: audio.cached.id,
           lines: missingVoices.map((line) => ({ speakerId: "you", text: line.text })),
+          confirmedCredits: missingCharacters,
         },
       );
       if (data.version.audio) setStudioAudio(data.version.audio);
@@ -710,6 +721,7 @@ export default function SpeakingActivityPlayer({
                 {voiceError}
               </p>
             )}
+            {confirmDialog}
             {phrasesInline && (
               <section
                 id="oral-phrases"
