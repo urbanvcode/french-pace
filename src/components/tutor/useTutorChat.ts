@@ -4,13 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelTutorTurn,
   fetchConversation,
+  fetchTurnStage,
   importLegacyHistoryOnce,
   sendTutorTurn,
+  type TurnStage,
   type TutorFailure,
 } from "@/lib/tutor/client";
 import type { StoredMessage } from "@/lib/tutor/request";
 
 const ACTIVE_KEY = "frenchprep:tutor-active-v2";
+const STAGE_POLL_MS = 1500;
 
 export type TurnPhase = "idle" | "sending" | "cancelled" | "failed";
 
@@ -37,6 +40,7 @@ export function useTutorChat(settings: Settings) {
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   const [pending, setPending] = useState("");
   const [phase, setPhase] = useState<TurnPhase>("idle");
+  const [stage, setStage] = useState<TurnStage | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [draft, setDraft] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -113,6 +117,12 @@ export function useTutorChat(settings: Settings) {
       setDraft("");
       setPhase("sending");
       setFailure(null);
+      setStage(null);
+      const asking = setInterval(() => {
+        void fetchTurnStage(turnId).then((now) => {
+          if (inFlight.current?.turnId === turnId) setStage(now);
+        });
+      }, STAGE_POLL_MS);
       const result = await sendTutorTurn(
         {
           provider: settings.provider,
@@ -125,7 +135,8 @@ export function useTutorChat(settings: Settings) {
           exclude: settings.exclude,
         },
         controller.signal,
-      );
+      ).finally(() => clearInterval(asking));
+      setStage(null);
       // Cancelled here, or moved on to another conversation: this answer is no longer wanted.
       if (inFlight.current?.turnId !== turnId) return;
       inFlight.current = null;
@@ -198,6 +209,7 @@ export function useTutorChat(settings: Settings) {
     messages,
     pending,
     phase,
+    stage,
     failure,
     draft,
     setDraft,

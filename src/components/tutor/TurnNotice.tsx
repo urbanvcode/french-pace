@@ -12,11 +12,11 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import { GeneratingLine } from "@/components/ui/Progress";
-import { waitProgress, type TutorFailure } from "@/lib/tutor/client";
+import { waitLabel, waitProgress, type TurnStage, type TutorFailure } from "@/lib/tutor/client";
 import type { TurnPhase } from "./useTutorChat";
 import s from "./TutorPage.module.css";
 
-function WaitLine({ onCancel }: { onCancel: () => void }) {
+function WaitLine({ stage, onCancel }: { stage: TurnStage | null; onCancel: () => void }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -26,7 +26,7 @@ function WaitLine({ onCancel }: { onCancel: () => void }) {
   return (
     <div className={`${s.notice} motion-fade-in`} data-wait>
       <GeneratingLine
-        label={seconds < 3 ? "Le tuteur lit votre message" : "Le tuteur rédige sa réponse"}
+        label={waitLabel(stage, seconds)}
         elapsed={`${seconds} s`}
         progress={waitProgress(seconds)}
         action={
@@ -56,6 +56,7 @@ function SettingsButton() {
 /** Beside the conversation, above the writing area. A failure is never a chat message. */
 export function TurnNotice({
   phase,
+  stage = null,
   failure,
   offline,
   openFailed,
@@ -63,13 +64,14 @@ export function TurnNotice({
   onRetry,
 }: {
   phase: TurnPhase;
+  stage?: TurnStage | null;
   failure: TutorFailure | null;
   offline: boolean;
   openFailed: boolean;
   onCancel: () => void;
   onRetry: () => void;
 }) {
-  if (phase === "sending") return <WaitLine onCancel={onCancel} />;
+  if (phase === "sending") return <WaitLine stage={stage} onCancel={onCancel} />;
   if (offline)
     return (
       <div className={`${s.notice} ${s.noticeRow} motion-fade-in`} data-offline>

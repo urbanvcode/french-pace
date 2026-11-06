@@ -192,6 +192,13 @@ function tidyQuizOptions(item: Record<string, unknown>) {
   return { ...item, options: kept, answer: kept.indexOf(right) };
 }
 
+/** One quiz on its own, read as one in a reply is. Null when it doesn't hold up. */
+export function readQuiz(value: unknown): z.infer<typeof quizPart> | null {
+  if (!value || typeof value !== "object") return null;
+  const parsed = quizPart.safeParse(tidyQuizOptions(tidy({ ...value, kind: "quiz" }) as Record<string, unknown>));
+  return parsed.success ? parsed.data : null;
+}
+
 /** Long explanations belong in a rule. A correction keeps its first sentence. */
 function shortWhy(why: unknown) {
   if (typeof why !== "string" || why.length <= CORRECTION_WHY_MAX) return why;

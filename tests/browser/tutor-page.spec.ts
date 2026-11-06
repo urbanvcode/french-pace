@@ -64,6 +64,25 @@ const goodReply = (turnId: string, text: string, conversationId = "conv-from-moc
   },
 });
 
+test("the wait line says what the server is doing, and the reply shows only when it's there", async ({ page }) => {
+  let stage: string | null = "check";
+  await page.route("**/api/tutor/stage**", (route) => route.fulfill({ json: { stage } }));
+  const { release } = await holdTurns(page);
+  await open(page);
+  await page.getByRole("textbox", { name: /message/iu }).fill("Un quiz, s'il vous plaît.");
+  await page.keyboard.press("Enter");
+  const wait = page.locator("[data-wait]");
+  await expect(wait).toContainText("Le tuteur vérifie son quiz");
+  stage = "rewrite";
+  await expect(wait).toContainText("Le tuteur réécrit son quiz");
+  stage = "recheck";
+  await expect(wait).toContainText("Le tuteur vérifie son nouveau quiz");
+  await expect(page.getByText("Avec plaisir, parlons-en.")).toHaveCount(0);
+  release();
+  await expect(page.getByText("Avec plaisir, parlons-en.")).toBeVisible();
+  await expect(wait).toHaveCount(0);
+});
+
 /** Holds the turn until released, so the wait can be looked at. */
 async function holdTurns(page: Page) {
   const bodies: { turnId: string; text: string; version: number; exclude: string[]; conversationId?: string }[] = [];

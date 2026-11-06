@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { HistoryIcon, AddIcon, iconSize } from "@/components/ui/icons";
-import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
+import { runTutorAction } from "@/lib/tutor/actions";
 import { replyToText } from "@/lib/tutor/parts";
+import type { CefrLevel } from "@/lib/tutor/prompt";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import AttachedControl, { useAttachedContext } from "./AttachedControl";
 import Composer from "./Composer";
@@ -16,9 +17,6 @@ import { TurnNotice } from "./TurnNotice";
 import { useTutorChat } from "./useTutorChat";
 import s from "./TutorPage.module.css";
 
-/**
- * Only the two actions that need nothing new are wired here. T.3c owns the buttons and adds the rest.
- */
 /** The tutor as a full page, in direction A · Le fil: one conversation column. */
 export default function TutorPage() {
   const { provider, ready, error: providerError } = useAIProvider();
@@ -99,13 +97,14 @@ export default function TutorPage() {
           <MessageList
             messages={chat.messages}
             pending={chat.pending}
-            onAction={(action) => runTutorAction(action, { conversationId: chat.conversationId ?? undefined, level: level as TutorActionContext["level"] })}
+            onAction={(action) => runTutorAction(action, { conversationId: chat.conversationId ?? undefined, level: level as CefrLevel })}
             copyText={(message) => replyToText(message.parts)}
           />
         )}
         <div className={s.dock}>
           <TurnNotice
             phase={chat.phase}
+            stage={chat.stage}
             failure={chat.failure}
             offline={noConnection}
             openFailed={chat.openFailed}

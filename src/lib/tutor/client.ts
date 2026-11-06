@@ -44,6 +44,26 @@ export async function sendTutorTurn(request: TurnRequest, signal?: AbortSignal):
 /** There's no real measure of a reply's progress, so the line approaches its end and never reaches it. */
 export const waitProgress = (seconds: number) => 1 - Math.exp(-seconds / 8);
 
+export type TurnStage = "reply" | "check" | "rewrite" | "recheck";
+
+/** What the wait line says, from what the server reports. Nothing here says the reply is ready. */
+export function waitLabel(stage: TurnStage | null, seconds: number) {
+  if (stage === "check") return "Le tuteur vérifie son quiz";
+  if (stage === "rewrite") return "Le tuteur réécrit son quiz";
+  if (stage === "recheck") return "Le tuteur vérifie son nouveau quiz";
+  return seconds < 3 ? "Le tuteur lit votre message" : "Le tuteur rédige sa réponse";
+}
+
+/** Null when the server has nothing to say about this turn, which the line can bear. */
+export async function fetchTurnStage(turnId: string): Promise<TurnStage | null> {
+  try {
+    const response = await fetch(`/api/tutor/stage?turnId=${encodeURIComponent(turnId)}`, { cache: "no-store" });
+    return response.ok ? (((await response.json()) as { stage?: TurnStage | null }).stage ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
