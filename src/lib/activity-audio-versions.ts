@@ -7,9 +7,8 @@ export const activityAudioChoice = z.object({
   maxCredits: z.number().int().min(1).max(20000).default(1000),
 });
 export type ActivityAudioChoice = z.infer<typeof activityAudioChoice>;
-export type ActivityAudioVersion = {
+type AudioVersionFields = {
   id: string;
-  attemptId: string;
   provider: ActivityAudioChoice["provider"] | "legacy";
   status: "quoted" | "queued" | "running" | "ready" | "failed";
   createdAt: string;
@@ -23,3 +22,7 @@ export type ActivityAudioVersion = {
   voiceNames: Record<string, string>;
   cues: { turn: number; tag: string; reason: string; before?: string }[];
 };
+export type ActivityAudioVersion = AudioVersionFields & { attemptId: string };
+export type LessonAudioVersion = AudioVersionFields & { lessonId: string };
+/** A saved recording: the same in every way but for what it belongs to. */
+export type AudioVersion = ActivityAudioVersion | LessonAudioVersion;

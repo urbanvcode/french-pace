@@ -3863,3 +3863,58 @@ Typecheck, `check:design` (0), `check-green` (0), `npm test` twice (1,982 passed
 - **Fix, `src/lib/server/activity-engine.ts` (`generateOnEngine`, `claim`).** The claim now runs in one transaction: take the lease, read the attempt in the same transaction, and if its exercise is readable, undo the claim and return without a job. The save sets the exercise and releases the lease in one transaction, so a claim that finds the lease free sees what was saved. Both claim sites (new job, retry of a failed one) return when it was already saved. Nothing else changed in that file.
 - **Noticed, not changed.** The first branch (a job is active, so a second request follows it) sets the attempt to `generating` with a new lease by id alone. If the job saves between that read of `latest` and the update, the saved attempt is put back to `generating` with a 15-minute lease although its exercise is saved. Narrower than the one fixed, not reproduced, left for the owner.
 - **Checks.** See the commit message of the fix.
+
+## Every listening path: Chunk 8.4 (2026-11-07, `claude/overhaul-8-4-audio-paths`, cut from 5c342cc4, version left alone)
+
+**What it does.** A `/study` lesson can now have recordings of its own, kept the same way as an activity's. A lesson with no media gets a « Créer une voix » button in listening mode, which makes a free voice. A lesson with real audio keeps it as the default, and any voice it has is a choice beside « Audio d'origine ». No real paid call was made: every paid path ran against a fake service. The free voice did run for real in the browser.
+
+**The store.** `src/lib/server/activity-audio-versions.ts` now works from an `AudioVersionSource`: an owner (`{ kind: "attempt" | "lesson", id }`), the scripts its versions can come from, its option lines and its paid purpose. The core is `listAudioVersions`, `quoteAudioVersion`, `startAudioVersion`, `audioVersionResumeState` and `deleteAudioVersion`. The `*ActivityAudio` functions are thin wrappers with the same signatures. `src/lib/server/lesson-audio-versions.ts` holds the lesson wrappers.
+
+**Old recordings.** No migration and no schema change: versions are JSON files and lessons need no new column. An attempt's folder, file names, audio id and receipt names are computed exactly as before, and its saved JSON has the same fields in the same order. 8.1's golden file still matches. A lesson's names are hashed from an array, so they can't equal an attempt's, even with the same id. A version file with no `lessonId` is read as an attempt's.
+
+**A lesson as a script (`src/lib/audio/lesson-script.ts`, safe on a screen).**
+- One narrator, one spoken line per sentence.
+- Notes in brackets (« [Musique] ») are not spoken, since the paid voice refuses any bracket. A sentence with nothing left is skipped.
+- A sentence over `LESSON_LINE_MAX` (1,500 characters) is split at a sentence end or a space, never inside a word unless it has no space.
+- `sentencesTimedToVoice` maps a voice's segments back to sentences, so karaoke, jumping and repeating follow the chosen audio. The lesson's own timings aren't changed, and they return when « Audio d'origine » is chosen.
+
+**When a lesson can't have a voice.** `lessonAudioBlocker`: the analysis isn't finished (`ready` or `partial`), there's nothing to read, or it's a reading exam. The analysis can rewrite sentences and a voice belongs to the exact text it read, so it waits. The paid voice also refuses a lesson over its 20,000-character limit, in plain words and before reading the account.
+
+**Resume.** 8.2's promises hold for lessons, tested on a lesson: block 3 of 5 fails and the retry sends 3 to 5; an unknown outcome needs an explicit yes (the route accepts only `payAgain: true`); a changed text is refused and nothing is sent; a lost job shows as interrupted with the credit warning. Lessons keep replies in the block store's default place, with no `replyFile`.
+
+**New route.** `/api/lessons/[id]/audio`. GET gives `{ versions, blocker }`. POST takes `quote`, `generate`, `resume-state` and `delete`, with the same local-origin check as activities. Finished audio is served by the same `/api/scheduled-activities/audio/[id]`.
+
+**On screen (`src/components/study/LessonVoice.tsx`, small changes in `StudyDesk.tsx`).** Only what a lesson needs to reach a voice. This screen only ever asks for the free voice (`LESSON_APP_VOICE`). It never resumes a failed paid version and never sends `payAgain`.
+
+**Two fixes beyond the brief, both needed for this to work.**
+- The audio route had no range support, and a player can't jump to a sentence it hasn't downloaded without it. `audioFileResponse` (`src/lib/server/audio-file-response.ts`) moved out of `/api/audio/[name]` and now serves both routes. Activity audio now answers range requests too.
+- **Below 900 px, the tools panel covered the lesson column on every `/study` lesson.** The panel's inline width overrode the 900 px rule, so the column shrank to almost nothing. This was there before 8.4. One rule in `globals.css` stacks them. This is visible on all lessons at phone width, not only in listening mode.
+
+**Decision for the user: a new paid purpose.** `PREMIUM_PURPOSES` says not to add a use without the user's say, and `lesson-text` is new. I added it because plan chunk 8.4 asks for a premium voice on lessons, and passing a lesson off as `activity-conversation` would have hidden that. Its pin in `tests/audio-registry.test.ts` is updated. **Please confirm before merging.** Nothing can spend on it from a screen until 8.5.
+
+**For 8.5.**
+- The lesson route already takes a paid `quote` and `generate`, with `narrator: "female" | "male"` (a voice must match the narrator). A screen has to supply `aiProvider` for the voice director.
+- `LessonVoice` is where the premium flow goes: its « Créer une voix » calls the free voice directly, with no cost and no confirmation, and a failed paid version shows no resume button on purpose. It labels a paid version « Voix premium ».
+- `ActivityAudioStudio.tsx` is unchanged and takes an `attemptId`. To reuse it for lessons it needs the route and the owner passed in.
+- A lesson with a voice can't have a second one from this screen, and there's no delete button yet. The route has `delete`.
+- The narrator's default voice comes from the provider's automatic cast. A Réglages default would go in `choice.voices.narrator`.
+
+**Limits, stated.**
+- Deleting a lesson leaves its recordings on disk (`/api/library`, `/api/data`, the granular reset). Activity recordings have the same gap: no cleanup exists on either path. Paid sound isn't lost by accident, but it takes disk space.
+- If a lesson's analysis is run again and its sentences change, its voices stop being offered. The files stay and come back if the text returns.
+- `activityAudioScenario` still describes a lesson's progression with its default "Suivre la conversation dans l'ordre". Lessons set their own scene, but that one line goes to the voice director and to app-voice direction.
+- A lesson's page opens in reading mode when it has no media, so the button is one click away through « Passer en mode écoute ». I left the default alone.
+- A chosen voice is remembered per browser (`localStorage`), like an activity's.
+- The real free voice was tested on a short lesson only. A long lesson makes one request per line and its speed wasn't measured.
+
+**Tests.**
+- `tests/lesson-audio-versions.test.ts`: 25 tests (script, blockers, free voice end to end, paid resume, ownership, old names, route, range). `tests/browser/lesson-voice.spec.ts`: every screen state, plus an optional real free-voice run (`FRENCHPREP_VOICE_REAL=1`) and shots (`FRENCHPREP_VOICE_SHOTS`).
+- Deliberate breaks: 54, with the good file kept and each run bounded. None hung. 53 caught. Four survived at first: three led to new or stronger tests and are now caught. **The fourth still survives and changes nothing:** dropping the empty-range check, because `bytes=-` is then refused by the next check with the same 416. The first browser run also found a real bug, an empty panel under a lesson's only voice, now fixed.
+- `npm test` twice: 2,211 passed, 0 failed, 1 todo, both runs. Typecheck clean, `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- Browser, with neighbouring specs: `lesson-voice`, `activity-audio-studio`, `lesson-parts`, 23 passed, 1 skipped, 1 flaky. The flaky one was my own real-voice test reading the file's length too early. Fixed, then 3 of 3 with no retries.
+
+**Not verified.** A real paid generation on a lesson (8.5's review gate). The fake service's replies stand in for the real ones. The screens show mocked route answers, except the real free-voice run.
+
+**Shots.** `E:\Generation\fp-work\8.4-shots`: seven states at 1440 and 390 px, light and dark, 28 files.
+
+**Draft changelog, for the manager.** "A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it. Text following, jumping to a sentence and repeating all follow the chosen audio. On a phone, the tools panel no longer covers the lesson."

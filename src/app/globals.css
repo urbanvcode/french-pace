@@ -1243,6 +1243,10 @@ summary {
   .study-grid {
     grid-template-columns: 1fr;
   }
+  /* The tools panel's width is set inline; on a phone it would cover the lesson. */
+  .study-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
   .sticky {
     position: static;
   }
