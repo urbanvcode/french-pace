@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+14 — 2026-11-07 · Development
+
+- Analyser mes réponses: AI actions now use the shared AI icon, and buttons that only open saved answers keep the analyser's own icon.
+
 ## 1.7.14+13 — 2026-11-07 · Development
 
 - The premium voice now shows what it costs in plain words and asks before spending anything, on activities, lessons and a speaking line you choose to hear.
