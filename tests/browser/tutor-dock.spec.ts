@@ -367,12 +367,14 @@ test.describe("with the new tutor on", () => {
     for (let step = 0; step < 30; step++) {
       const option = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: new RegExp(`^${wrong} `) });
       // Its letter: a word in the answer's text has a click of its own.
-      await option.locator("> span").first().click();
+      await option.locator(":scope > span").first().click();
       if (await finish.isVisible()) break;
       await page.getByRole("button", { name: "Suivante" }).click();
     }
     await expect(finish).toBeEnabled({ timeout: 5000 });
     await finish.click();
+    // The first question was answered wrongly by construction; the results may open on another.
+    await page.getByRole("button", { name: /^Question 1,/ }).click();
     await page.getByRole("button", { name: /Pourquoi mon choix/ }).first().click();
     await page.getByRole("button", { name: "Poser une question au Tuteur IA" }).first().click();
     await expect(chips(page)).toContainText("Question :");
