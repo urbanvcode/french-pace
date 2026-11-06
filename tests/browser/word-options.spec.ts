@@ -174,8 +174,8 @@ test("word options use coloured action rows, animate from the word and keep smal
       await page.getByRole("button", { name: "Fermer l’explication" }).click();
       await expect(menu).toBeVisible();
     }
-    const tutor = menu.getByRole("link", {
-      name: "Tuteur complet",
+    const tutor = menu.getByRole("button", {
+      name: "Demander au tuteur",
       exact: true,
     });
     await tutor.scrollIntoViewIfNeeded();
@@ -209,12 +209,12 @@ test("word options use coloured action rows, animate from the word and keep smal
   });
   await page.evaluate(() =>
     window.addEventListener(
-      "frenchprep:ask-tutor",
+      "frenchprep:open-tutor",
       (event) => {
         event.stopImmediatePropagation();
         (window as unknown as { wordOptionsTask: string }).wordOptionsTask = (
           event as CustomEvent
-        ).detail.task;
+        ).detail.draft;
       },
       { once: true, capture: true },
     ),

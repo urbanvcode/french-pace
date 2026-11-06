@@ -24,7 +24,7 @@ async function open(page: Page, query: string, theme = "light") {
   await page.goto(`/design/quiz?${query}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-quiz-mode]")).not.toHaveAttribute("data-quiz-phase", "loading");
 }
 const openResults = (page: Page, state: string, theme = "light") =>

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import { openTutor } from "@/lib/tutor/open";
 
 import React, { useState } from "react";
 import {
@@ -43,11 +44,7 @@ export default function FullAnalysisView({
   >("overview");
 
   const askTutor = (prompt: string) => {
-    window.dispatchEvent(
-      new CustomEvent("frenchprep:ask-tutor", {
-        detail: { prompt },
-      })
-    );
+    openTutor({ draft: prompt });
   };
 
   if (loading) {

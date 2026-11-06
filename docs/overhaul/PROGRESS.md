@@ -4230,3 +4230,49 @@ The target isn't lowered: **the recheck setting misses "under 10%".** That costs
 **Evidence.** `E:\Generation\fp-work\t3c-data\`: `rw-*.log`, `report-wild-*.json`, `report-fresh-*.json`, `breaks-rw.mjs`. Not committed. `--set replay --task <task>` rereads every rewrite on a setting.
 
 **Draft changelog, for the manager.** "Tutor (not visible yet): a quiz that fails its check gets one rewrite and one recheck before it's removed, and the wait line says what the tutor is doing."
+## Tutor mini form and entry points: Chunk T.3d (2026-11-07, branch `claude/overhaul-t3d-tutor-mini`, version left alone)
+
+In plain words: the mini tutor now docks to the edge with the page moved aside, it shares one conversation with the full page, and every "ask the tutor" button goes through one call. **T.3c merged while this chunk ran, so the switch is on: the new tutor is now the only tutor on the overhaul branch**, at `/tutor` and docked on every other page. **This is a review gate.**
+
+**The switch.** `newTutorLive()` in `src/lib/tutor/live.ts` decides two things: the layout mounts `TutorDock` or `SmartTutor`, and `/tutor` is the new page or `TutorChatView`. It's on unless `FRENCHPREP_TUTOR_V2=0`, which brings the old tutor back until T.3f removes it. With it on, the senders below open the docked form. With it off they open the old mini, with their context written out as text.
+
+**What exists now.**
+- **`lib/tutor/open.ts`:** `openTutor({ context, draft })`, the one way in, which replaces `ask-tutor` and the "Tuteur complet" links. It fits a context to what the route accepts, and drops a link leaving the app. Nothing is sent until the learner sends it.
+- **`TutorProvider`, in the root layout:** one session for both forms, doing nothing until a form first appears. It holds the conversation, the turn on its way, the level and what's attached, so expanding or moving page loses nothing, even mid-turn.
+- **`TutorSurface`:** the tutor itself, in either form. `TutorPage` and `TutorDock` are thin around it.
+- **`TutorLauncher`:** the "Demander au tuteur" button, alone in its own file and calling `openTutor` like every sender, because the user wants a nicer entry, placed better against the job list, as its own chunk after Q.2. Its look and place are unchanged here. The launcher's position lives in `.launcher` in `TutorPage.module.css`.
+- **`TutorDock`:** the panel, and where `openTutor` calls arrive. It's fixed to the right edge and `clamp(360px, 34vw, 460px)` wide, with `.main` given that much margin. Up to 1,500 px wide, the study desk's tools stack under the text while it's open, because beside it the reading column was about 150 px. On a phone the panel is the screen.
+- **The attached chip.** A sender's context, or with no sender the page itself (`Écran : <its h1>`, with up to 4,000 characters of its text, of which the prompt takes 1,500). In the panel it's the first chip, with the rest behind `+N`. It stays attached until removed or a new conversation, so it goes with every message. It follows the page when the learner moves with the panel open, unless a sender attached something else or the learner took it off.
+
+**The nine senders, and the rest.** `QuizPlayer` (question, the learner's answer and the right one). **Its old button could never be reached**: it sits in a "coach" mode (`const [mode] = useState("focus")`) that nothing switches on, so no learner ever had it. I moved it and added one small "Demander au tuteur" button beside a wrong answer's correction, so opening from a quiz really works; 10.8 can place it properly. `QuizPlayer` is otherwise untouched. `StudyDesk` three (word in focus, word in the bank, connector); `FullAnalysisView` five, through its one `askTutor`, with only the sender changed, so they carry their prompt and get the page attached. The selection toolbar and the word menu's three links open the mini on the same page.
+
+**Renamed.** `SelectionTutorActions` and its CSS module to `SelectionToolbar`; `selection-tutor.spec.ts` to `selection-help.spec.ts`; `selection-toolbar.spec.ts` to `selection-toolbar-layout.spec.ts`. In `design-baseline.json` the keys followed the file, with the same counts. The `selection-tutor-*` CSS classes stay for T.3f.
+
+**Job bar: commit `e2c074d3`, already sent to you on its own.** The route marks a `version: 2` turn with the owner `tutor-turn`, which the bar already leaves out, so `request-queue.ts` wasn't touched. Other jobs stay visible, clear of Cancel and the writing area, and beside the panel when it's docked. T.3b's clear-after-turn and hide-the-bar are gone.
+
+**Decisions to look at.**
+- **Sending the page's text by default.** A plain open attaches what's on the page, as the user chose ("the current screen"), but it comes from the page's text rather than from each screen saying what matters. It costs up to 1,500 prompt characters on each message while attached. A later chunk can make it smarter.
+- **Selecting text inside the tutor** still offers the toolbar, without "Demander au tuteur".
+- **What the learner is typing is never overwritten** by a new `openTutor`; the context still changes.
+- **`FULL_PAGES`** includes `/design/tutor/live`, kept until T.3f so the T.3b spec still has a page with the switch off.
+
+**For T.3f.** Remove `newTutorLive`, `legacyPrompt`, `/design/tutor/live`, the `tutor-draft` readers, `SmartTutor` and `TutorChatView`. The capture specs that hide `.smart-tutor` now hide `[data-tutor-launcher]` too; drop the old name then.
+
+**Tests.** `tests/tutor-open.test.ts` (5), `tests/browser/tutor-dock.spec.ts` (20 with the new tutor on, 3 with `FRENCHPREP_TUTOR_V2=0`, one capture run), and `tests/tutor-page.test.ts`. `tutor-page.spec.ts` passes in both modes. Every sender has its own browser test, on a real lesson through the real page. With the new tutor on, only a good reply is mocked; with AI blocked, the analysis route answers with its own rule-based result.
+
+**Deliberate breaks: 36 one-line changes, all caught,** each with a time limit and a good copy of the file kept and restored. One more was dropped from the list: it made the dock's closing effect unconditional, and that effect only runs when its condition changes, so nothing differs. Some breaks ran before the quiz test passed, so I reran those two after it did.
+
+**Results, on the merged code with the switch on.** Typecheck clean, `check:design` 0, `check-green` 0. `npm test` twice: 2,383 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0. Browser: the tutor, parts, every sender, selection toolbar, word menu, learning help and job bar specs: 83 passed, 9 skipped (the old-tutor and capture cases), with the shots. With `FRENCHPREP_TUTOR_V2=0`: `tutor-dock.spec.ts` 3 passed. **The deliberate breaks ran before T.3c and Q.2 were merged in**, with the new tutor on; I reran the spec afterwards, not the breaks.
+
+**Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. Replies in the shots are mocked short text answers, drawn by T.3c's renderer. In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
+
+**Not verified.**
+- Anything with a real reply in the mini form. The live check of the route was in T.3b.
+- **The whole browser suite with the new tutor live.** It changes every page's floating button, so other specs could be affected. I ran the specs above, and the capture specs now hide the launcher. One old contrast test of the old mini (`design-9-1c`, "tutor panel open") now skips.
+- The live route with Q.2's queue: the real-Luna check of cancel in T.3b ran before Q.2. Cancel's unit tests pass on the merged code with a fake model.
+- A screen reader, Firefox and Safari. Keyboard: Escape and focus are tested; a full tab walk isn't.
+- The old quiz button's own path: still unreachable, so it was only typechecked.
+- `screen` context on every page: tested on a lesson and on the lessons list. A page with no `h1` attaches nothing.
+- The panel on widths between 901 and 1,100 px, where the page keeps little room.
+
+**Draft changelog, for the manager.** "Tutor: every 'ask the tutor' button now goes through one call and stays on your page, and the word menu and selection toolbar open it instead of leaving. The new docked tutor, sharing one conversation with the full page, is built and waits for its reply cards."

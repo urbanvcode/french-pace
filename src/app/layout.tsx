@@ -5,7 +5,10 @@ import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
 import SmartTutor from "@/components/SmartTutor";
-import SelectionTutorActions from "@/components/SelectionTutorActions";
+import SelectionToolbar from "@/components/SelectionToolbar";
+import TutorDock from "@/components/tutor/TutorDock";
+import { TutorProvider } from "@/components/tutor/TutorProvider";
+import { newTutorLive } from "@/lib/tutor/live";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import { engineFor } from "@/lib/generation/flags";
@@ -49,13 +52,14 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: BRAND_REVEAL_SCRIPT }} />
       </head>
       <body>
+        <TutorProvider>
         <AppPreferences />
         <DevIndicatorToggle />
         <Navbar />
         <AIJobBar />
         <WordCardOverlay />
-        <SmartTutor />
-        <SelectionTutorActions />
+        {newTutorLive() ? <TutorDock /> : <SmartTutor />}
+        <SelectionToolbar />
         <GlobalAudioControl />
         <LessonCreator questionsAlways={engineFor("link-lesson") === "v2"} />
         <main className="main">
@@ -89,6 +93,7 @@ export default function RootLayout({
             </span>
           </footer>
         </main>
+        </TutorProvider>
       </body>
     </html>
   );

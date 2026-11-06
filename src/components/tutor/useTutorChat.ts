@@ -10,6 +10,8 @@ import {
   type TurnStage,
   type TutorFailure,
 } from "@/lib/tutor/client";
+import type { ContextPack } from "@/lib/tutor/context";
+import type { TutorForm } from "@/lib/tutor/prompt";
 import type { StoredMessage } from "@/lib/tutor/request";
 
 const ACTIVE_KEY = "frenchprep:tutor-active-v2";
@@ -17,7 +19,15 @@ const STAGE_POLL_MS = 1500;
 
 export type TurnPhase = "idle" | "sending" | "cancelled" | "failed";
 
-type Settings = { provider: string; level: string; frenchOnly: boolean; exclude: readonly string[] };
+type Settings = {
+  /** Nothing is read until a form of the tutor first appears. */
+  active: boolean;
+  provider: string;
+  level: string;
+  frenchOnly: boolean;
+  exclude: readonly string[];
+  context: ContextPack | null;
+};
 
 const newTurnId = () => (crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -47,7 +57,7 @@ export function useTutorChat(settings: Settings) {
   const [openFailed, setOpenFailed] = useState(false);
   const inFlight = useRef<{ turnId: string; controller: AbortController } | null>(null);
   /** Kept so that « Réessayer » is the same turn: if it did save, no second call is spent. */
-  const failedTurn = useRef<{ turnId: string; text: string } | null>(null);
+  const failedTurn = useRef<{ turnId: string; text: string; form: TutorForm } | null>(null);
 
   const open = useCallback(async (id: string) => {
     setOpenFailed(false);
@@ -73,6 +83,7 @@ export function useTutorChat(settings: Settings) {
   }, []);
 
   useEffect(() => {
+    if (!settings.active) return;
     let live = true;
     void (async () => {
       let active: string | null = null;
@@ -88,7 +99,7 @@ export function useTutorChat(settings: Settings) {
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, settings.active]);
 
   const startNew = useCallback(() => {
     // Leaving a turn behind stops it too: its reply would be saved into a conversation left behind.
@@ -110,7 +121,7 @@ export function useTutorChat(settings: Settings) {
   }, []);
 
   const run = useCallback(
-    async (text: string, turnId: string) => {
+    async (text: string, turnId: string, form: TutorForm) => {
       const controller = new AbortController();
       inFlight.current = { turnId, controller };
       setPending(text);
@@ -126,13 +137,14 @@ export function useTutorChat(settings: Settings) {
       const result = await sendTutorTurn(
         {
           provider: settings.provider,
-          form: "full",
+          form,
           level: settings.level,
           frenchOnly: settings.frenchOnly,
           conversationId: conversationId ?? undefined,
           turnId,
           text,
           exclude: settings.exclude,
+          context: settings.context ?? undefined,
         },
         controller.signal,
       ).finally(() => clearInterval(asking));
@@ -158,7 +170,7 @@ export function useTutorChat(settings: Settings) {
         setPhase("cancelled");
         return;
       }
-      failedTurn.current = { turnId, text };
+      failedTurn.current = { turnId, text, form };
       setFailure(result.failure);
       setPhase("failed");
       if (result.failure.code === "not_found") {
@@ -172,19 +184,19 @@ export function useTutorChat(settings: Settings) {
   );
 
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, form: TutorForm = "full") => {
       const text = raw.trim();
       if (!text || inFlight.current) return;
       // Same words after a failure: the same turn. Different words: a new one.
       const turnId = failedTurn.current?.text === text ? failedTurn.current.turnId : newTurnId();
-      void run(text, turnId);
+      void run(text, turnId, form);
     },
     [run],
   );
 
   const retry = useCallback(() => {
     const failed = failedTurn.current;
-    if (failed && !inFlight.current) void run(failed.text, failed.turnId);
+    if (failed && !inFlight.current) void run(failed.text, failed.turnId, failed.form);
   }, [run]);
 
   const cancel = useCallback(() => {

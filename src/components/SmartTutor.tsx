@@ -16,6 +16,7 @@ import { skills } from "@/lib/skill-appearance";
 import { skillIcons } from "@/components/ui/skill-icons";
 import { post } from "./ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
+import { legacyPrompt, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
 import FormattedText from "./tutor/FormattedText";
 import { getCompactBatch, type TutorSuggestion } from "@/lib/tutorSuggestions";
 import { parseTutorMessage } from "@/lib/tutorMessageParser";
@@ -52,16 +53,16 @@ export default function SmartTutor() {
       setLevel(stored);
     }
     const receive = (event: Event) => {
-      const detail = (event as CustomEvent<{ prompt: string; task?: TutorTask }>).detail;
-      const prompt = detail?.prompt;
+      const detail = (event as CustomEvent<OpenTutorRequest>).detail;
+      const prompt = legacyPrompt(detail ?? {});
       if (prompt) {
         setOpen(true);
         setText(prompt);
-        setTask(detail?.task || "tutor");
+        setTask("tutor");
       }
     };
-    window.addEventListener("frenchprep:ask-tutor", receive);
-    return () => window.removeEventListener("frenchprep:ask-tutor", receive);
+    window.addEventListener(OPEN_TUTOR_EVENT, receive);
+    return () => window.removeEventListener(OPEN_TUTOR_EVENT, receive);
   }, []);
 
   useEffect(() => {

@@ -22,7 +22,7 @@ async function prepare(page: Page, theme: string) {
 async function ready(page: Page, theme: string) {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
   await expect(shell(page)).not.toHaveAttribute("data-quiz-phase", "loading");
 }
 const shell = (page: Page) => page.locator("[data-quiz-mode]");
