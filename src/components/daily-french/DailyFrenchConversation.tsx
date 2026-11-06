@@ -17,7 +17,10 @@ import {
 } from "lucide-react";
 import { AiIcon, BackIcon, ContinueIcon, CorrectIcon, HintIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, {
+  ControlGroup,
+  ControlLink,
+} from "@/components/ui/ControlButton";
 import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
 import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -462,9 +465,13 @@ export default function DailyFrenchConversation({
           style={categoryStyle(conversation.category)}
         >
           <nav className={c.nav} aria-label="Navigation de la scène">
-            <Link href="/daily-french#historique" className={s.pillLink}>
-              <BackIcon size={14} /> Toutes les conversations
-            </Link>
+            <ControlLink
+              href="/daily-french#historique"
+              size="row"
+              icon={<BackIcon size={14} />}
+            >
+              Toutes les conversations
+            </ControlLink>
             <ControlGroup aria-label="Réglages de la conversation">
               <ControlButton
                 variant="icon"

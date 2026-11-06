@@ -378,8 +378,13 @@ export default function NewsBroadcast({
             nouvelle génération.
           </small>
         </div>
-        <ControlButton tooltip="Revenir au texte" onClick={onExit}>
-          <BackIcon size={15} /> Revenir au texte
+        <ControlButton
+          size="row"
+          icon={<BackIcon size={15} />}
+          tooltip="Revenir au texte"
+          onClick={onExit}
+        >
+          Revenir au texte
         </ControlButton>
       </header>
       <div

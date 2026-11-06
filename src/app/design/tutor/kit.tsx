@@ -424,7 +424,7 @@ export function LevelControl({ compact = false }: { compact?: boolean }) {
       trigger={(props) => (
         <ControlButton
           {...props}
-          size="comfortable"
+          size="row"
           icon={<OptionsIcon size={iconSize.md} />}
           data-level-control
           className={s.levelButton}
