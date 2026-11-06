@@ -830,6 +830,8 @@ test("the route pays again only on an explicit true, and tells the screen what a
   });
   const attemptId = attempt.id;
   const exercise = requireExercise(attempt);
+  assert.equal(exercise.format, "listening");
+  if (exercise.format !== "listening") return;
   const first = fakeVoice({ onBlock: (block) => (block === 3 ? 500 : undefined) });
   const quote = await quoteActivityAudio(attemptId, exercise, resumeChoice, first.client, "openai", quiet);
   const id = quote.version.id;
