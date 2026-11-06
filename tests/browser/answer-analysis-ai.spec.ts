@@ -378,6 +378,15 @@ test("evidence is joined by number: a step, its mark in the source and the list 
   await expect(tempting.locator("[data-evidence-chip]")).toHaveText("2");
   await tempting.hover();
   await expect(mark).toHaveAttribute("data-lit", "true");
+  const partial = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--state-partial)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  await expect(mark).toHaveCSS("outline-color", partial);
   await expect(panel.locator('mark[data-evidence-numbers~="1"]')).not.toHaveAttribute("data-lit", "true");
   await mark.hover();
   await expect(tempting).toHaveAttribute("data-lit", "true");
