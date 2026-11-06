@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelTutorTurn,
-  clearTutorTurn,
   fetchConversation,
   importLegacyHistoryOnce,
   sendTutorTurn,
@@ -92,9 +91,7 @@ export function useTutorChat(settings: Settings) {
     const leaving = inFlight.current;
     if (leaving) {
       leaving.controller.abort();
-      void cancelTutorTurn(leaving.turnId).then((stopped) => {
-        if (stopped) void clearTutorTurn(leaving.turnId);
-      });
+      void cancelTutorTurn(leaving.turnId);
     }
     inFlight.current = null;
     failedTurn.current = null;
@@ -132,7 +129,6 @@ export function useTutorChat(settings: Settings) {
       // Cancelled here, or moved on to another conversation: this answer is no longer wanted.
       if (inFlight.current?.turnId !== turnId) return;
       inFlight.current = null;
-      void clearTutorTurn(turnId);
       setPending("");
       if (result.ok) {
         failedTurn.current = null;
@@ -188,9 +184,7 @@ export function useTutorChat(settings: Settings) {
     setDraft(pending);
     setPending("");
     setPhase("cancelled");
-    void cancelTutorTurn(current.turnId).then((stopped) => {
-      if (stopped) void clearTutorTurn(current.turnId);
-    });
+    void cancelTutorTurn(current.turnId);
   }, [pending]);
 
   const clearNotice = useCallback(() => {

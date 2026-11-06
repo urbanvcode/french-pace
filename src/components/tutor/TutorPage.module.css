@@ -19,10 +19,6 @@
 :global(body):has(.root) {
   --tutor-bar-top: 80px;
 }
-/* During a turn the wait line above the writing area says the same, with its own Cancel. */
-:global(body):has(.root[data-sending]) :global(.ai-job-bar) {
-  display: none;
-}
 /* Until T.3d docks the mini form: the old floating tutor doesn't sit on top of this one. */
 :global(body):has(.root) :global(.smart-tutor) {
   display: none;

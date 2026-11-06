@@ -272,7 +272,7 @@ test("a real failure, through the real route: typed, not a chat turn, question k
   await expect(page.getByRole("region", { name: "File des générations IA" })).toHaveCount(0);
 });
 
-test("the job bar stays off the writing area, and steps aside during a turn", async ({ page }) => {
+test("other jobs stay in the bar during a turn, clear of Cancel and the writing area", async ({ page }) => {
   await db.generationJob.create({
     data: {
       id: "job-t3b-bar",
@@ -284,7 +284,7 @@ test("the job bar stays off the writing area, and steps aside during a turn", as
       telemetryJson: JSON.stringify({
         input: { path: "/api/tutor", method: "POST", body: "{}", contentType: "application/json" },
         budgetMs: 86_400_000,
-        label: "Tuteur",
+        label: "Une autre génération",
       }),
       parts: { create: { key: "request", inputHash: "", status: "pending" } },
     },
@@ -302,10 +302,11 @@ test("the job bar stays off the writing area, and steps aside during a turn", as
     await sendButton(page).click();
     const cancel = page.getByRole("button", { name: "Annuler" });
     await expect(cancel).toBeVisible();
-    await expect(bar).toBeHidden();
-    await expect(page.locator("[data-pending]")).toBeInViewport();
-    await cancel.click();
     await expect(bar).toBeVisible();
+    await expect(bar).toContainText("Une autre génération");
+    expect(overlap((await bar.boundingBox())!, (await cancel.boundingBox())!)).toBe(false);
+    expect(overlap((await bar.boundingBox())!, (await page.locator("[data-composer]").boundingBox())!)).toBe(false);
+    await cancel.click();
   }
   release();
   await db.generationJob.deleteMany({ where: { id: "job-t3b-bar" } });

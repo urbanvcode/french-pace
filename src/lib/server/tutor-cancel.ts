@@ -3,7 +3,6 @@ import { REQUEST_RECIPES, requestSeed } from "@/lib/ai/request-jobs";
 import { changeAIQueue } from "@/lib/ai/request-queue";
 
 const STOPPABLE = ["queued", "processing", "paused", "pausing"];
-const ENDED = ["completed", "failed", "stopped"];
 
 async function jobsOfTurn(turnId: string, statuses: string[]) {
   const rows = await db.generationJob.findMany({
@@ -28,16 +27,5 @@ async function jobsOfTurn(turnId: string, statuses: string[]) {
 export async function stopTutorTurn(turnId: string) {
   const rows = await jobsOfTurn(turnId, STOPPABLE);
   for (const row of rows) await changeAIQueue("stop", row.id);
-  return rows.length;
-}
-
-/**
- * Takes an ended turn off the job list, as « Effacer » does: the chat has already told the learner how
- * it went, and a « n'a pas abouti » left floating on every page would say it twice. The usage report
- * keeps the row. A turn still running is left alone.
- */
-export async function clearTutorTurn(turnId: string) {
-  const rows = await jobsOfTurn(turnId, ENDED);
-  for (const row of rows) await changeAIQueue("delete", row.id);
   return rows.length;
 }
