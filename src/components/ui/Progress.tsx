@@ -71,6 +71,47 @@ export function Skeleton({
   );
 }
 
+/**
+ * The AI is answering, in one line, for a chat or a small panel: what it's doing, how long it has
+ * been at it, a thin progress line and a way to stop. `progress` runs from 0 to 1; a wait with no
+ * real measure should approach 1 without reaching it.
+ */
+export function GeneratingLine({
+  label,
+  elapsed,
+  progress,
+  action,
+}: {
+  label: string;
+  /** Already formatted, for example "7 s". */
+  elapsed: string;
+  progress: number;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={s.line} role="status" aria-label={label}>
+      <span className={s.lineMark}>
+        <GenerationSparkles />
+      </span>
+      <div className={s.lineBody}>
+        <span className={s.lineText}>
+          <span className={s.lineLabel}>{label}</span>
+          <span className={s.lineTime} aria-hidden="true">
+            {elapsed}
+          </span>
+        </span>
+        <span className={s.track} aria-hidden="true">
+          <span
+            className={s.fill}
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </span>
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export type GenerationStep = { id: string; label: string };
 
 /**

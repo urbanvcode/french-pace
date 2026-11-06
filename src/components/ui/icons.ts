@@ -5,25 +5,39 @@
  */
 import {
   ArrowDown,
+  AppWindow,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   BookMarked,
   BookOpen,
+  BookOpenText,
+  CalendarDays,
+  CalendarPlus,
+  ChevronRight,
   CircleDashed,
   CircleDot,
   CornerDownRight,
+  Dumbbell,
   Flag,
+  ImagePlus,
   Languages,
   LayoutGrid,
   Link2,
+  Maximize2,
   MessageSquareText,
   Minimize2,
+  OctagonAlert,
+  PanelRight,
   PanelTop,
   Pencil,
   Save,
+  Scale,
+  Search,
   SpellCheck,
   Unlink,
+  StickyNote,
+  Unplug,
 } from "lucide-react";
 
 export {
@@ -89,6 +103,23 @@ export const WordIcon = BookOpen;
 export const ExpressionIcon = MessageSquareText;
 export const ConstructionIcon = SpellCheck;
 export const SavedWordIcon = BookMarked;
+/* The tutor: send, open larger, attach a picture, search history, the parts of a reply, and what
+ * it can see. */
+export const SendIcon = ArrowUp;
+export const ExpandIcon = Maximize2;
+export const ImageIcon = ImagePlus;
+export const SearchIcon = Search;
+export const MoreIcon = ChevronRight;
+export const RuleIcon = Scale;
+export const TrapIcon = OctagonAlert;
+export const NoteIcon = StickyNote;
+export const PlanIcon = CalendarPlus;
+export const ActivityIcon = Dumbbell;
+export const LessonIcon = BookOpenText;
+export const ScreenIcon = AppWindow;
+export const TodayIcon = CalendarDays;
+export const ReadingSheetIcon = PanelRight;
+export const OfflineIcon = Unplug;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

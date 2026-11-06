@@ -1,0 +1,90 @@
+/* The sample page around the directions: its picker and the lesson behind the mini window. */
+:global(body):has(.root) :global(.smart-tutor) {
+  display: none;
+}
+:global(.page):has(.root[data-form="full"]) {
+  max-width: none;
+  padding: 0;
+}
+:global(.main):has(.root[data-form="full"]) {
+  padding-bottom: 0;
+}
+:global(.main):has(.root[data-form="full"]) :global(.footer) {
+  display: none;
+}
+.root {
+  --tutor-top: 80px;
+  --picker: 0px;
+  color: var(--ink);
+}
+.root:not([data-bare]) {
+  --picker: 104px;
+}
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  overflow: hidden;
+  height: var(--picker);
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.pickerRow {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.lesson {
+  max-width: 680px;
+  margin: 0 auto;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.7;
+}
+.lesson p {
+  margin: 0 0 18px;
+}
+.lesson[data-docked] {
+  margin: 0;
+}
+.lessonSkill {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--skill-reading);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.lessonTitle {
+  margin: 0 0 24px;
+  color: var(--ink);
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+}
+.selected {
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--skill-reading) 16%, var(--surface-card));
+  color: inherit;
+}
+@media (max-width: 900px) {
+  :global(.main):has(.root[data-form="full"]) {
+    padding-top: 0;
+  }
+  :global(.main):has(.root[data-form="full"]) :global(.topbar) {
+    display: none;
+  }
+  .root {
+    --tutor-top: 0px;
+  }
+  .root:not([data-bare]) {
+    --picker: 148px;
+  }
+  .picker {
+    padding: 8px 16px;
+  }
+  .lessonTitle {
+    font-size: var(--type-3xl);
+  }
+}

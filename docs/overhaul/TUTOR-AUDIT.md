@@ -305,17 +305,17 @@ All on the existing shared parts: `ControlButton`/`ControlGroup`, `TooltipButton
 
 ### T.2 Design samples · M · Std with a review gate
 
-Direction samples for both forms, light and dark, on the design system, shown as screenshots for the user's pick. Cover: first open (empty), mid-conversation with each reply kind (plain, correction, word card, quiz), the mini window on a lesson page with the "attached context" chip, a long reply, error and no-connection states, history, and a phone view. Needs the user's answers in section 8 first (streaming, corrections, images). **Done when:** the user approves one direction.
+Direction samples for both forms, light and dark, on the design system, shown as screenshots for the user's pick. Cover: first open (empty, with starters), mid-conversation with each reply kind (plain, short correction, word card, example with audio, quiz, rule, trap, tip, the two buttons and the action buttons), the mini window on a lesson page with the "attached context" chip, a long reply, the wait state, error and no-connection states, history, and a phone view. The user's answers are in section 9. **Done when:** the user approves one direction.
 
 ### T.3 Build, split after T.1
 
 | Chunk | What | Size · Tier | Needs |
 |---|---|---|---|
-| **T.3a** Reply contract, context pack and conversation store | New `lib/tutor/`: typed message parts (text, correction, word card, example, quiz, rule), a schema, the prompt rebuilt to ask for them (one prompt per form, shared pieces), a context-pack type, a study-snapshot read, the conversation store (server tables with `profileId = "default"`, migration from `frenchprep:tutor-history-v1`), `/api/tutor` on the gateway with the same feature names, typed errors and no error-in-history. Tests on real code. No UI | M · **Deep** | Answers to questions 2, 4, 5 |
-| **T.3b** Tutor kit and full page | New components in `components/tutor/`: message list, composer, reply container, context chip, error and empty states, history list on the shared dialog. Replaces `TutorChatView` and its `/tutor` page | M · Std | T.2, T.3a |
-| **T.3c** Reply renderer | Renders the typed parts (replacing `FormattedText.tsx`, 2,045 lines and both parsers), using the shared word menu, `WordCollectionAction`, audio and answer rows. Quiz and evaluation as parts | M · **Deep** | T.3a |
-| **T.3d** Mini form and entry points | One `openTutor(context)` call replaces `ask-tutor`, `tutor-draft` and the "Tuteur complet" links; the mini window shares the conversation; the nine senders move; the selection toolbar and word menu use it; a visible attached-context chip. Touches `QuizPlayer`, `StudyDesk`, `FullAnalysisView`, `InteractiveText`, `SelectionTutorActions`, `Navbar` | M · Std | T.3a, T.3b |
-| **T.3e** Starters, history polish and settings | Starters from plan and screen, image control by connection, shared confirmation for delete, Réglages "Historique du tuteur" for the new store, data-reset catalog and `DataSectionStats` | S · Std | T.3b, T.3a |
+| **T.3a** Reply contract, context pack and conversation store | New `lib/tutor/`: typed message parts (text, short correction sent only when there's a mistake, word card, example, quiz with choices only, rule, trap, tip, exercise with its two buttons, action buttons), a schema, the prompt rebuilt to ask for them in the warmer tone, French only by default (one prompt per form, shared pieces), a context-pack type, a study-snapshot read (screen, plan, quiz mistakes, saved words, writing; check the effect on prompt length and reply time), the conversation store (server tables with `profileId = "default"`, migration from `frenchprep:tutor-history-v1`), the `TutorNote` table and its routes, `/api/tutor` on the gateway with the same feature names, typed errors and no error-in-history. Tests on real code. No UI | M · **Deep** | User's answers in section 9 |
+| **T.3b** Tutor kit and full page | New components in `components/tutor/`: message list, composer, reply container, attached-context control with removal, the one small level and French-only control, wait state (progress line, elapsed time, cancel), error and empty states, history list. Replaces `TutorChatView` and its `/tutor` page, in the direction chosen in T.2 | M · Std | T.2, T.3a |
+| **T.3c** Reply renderer | Renders the typed parts (replacing `FormattedText.tsx`, 2,045 lines and both parsers), using the shared word menu, `WordCollectionAction`, audio and answer rows. Quiz and evaluation as parts. The action buttons (start an activity, open a lesson, add a task to the plan, save a note, open this exercise in Activités, add to my plan): each acts only on the learner's click, and shows its result | M · **Deep** | T.3a |
+| **T.3d** Mini form and entry points | One `openTutor(context)` call replaces `ask-tutor`, `tutor-draft` and the "Tuteur complet" links; the mini window shares the conversation; the nine senders move; the selection toolbar and word menu use it; a visible attached-context chip. Renames `SelectionTutorActions`, `selection-tutor.spec.ts` and `selection-toolbar.spec.ts`. Touches `QuizPlayer`, `StudyDesk`, `FullAnalysisView`, `InteractiveText`, `SelectionTutorActions`, `Navbar` | M · Std | T.3a, T.3b |
+| **T.3e** Starters, notes, history polish and settings | Starters from plan and screen with the fixed list as fallback and no AI call to open, image control only on connections that accept images, the notes list, shared confirmation for delete, Réglages "Historique du tuteur" for the new store, data-reset catalog and `DataSectionStats`, and the one app-wide reading-size setting in Réglages (sizes in section 9) | S–M · Std | T.3b, T.3a |
 | **T.3f** Removal | Delete old tutor code, the 12 dead and all `tutor-*`, `compact-*`, `smart-tutor`, `selection-tutor` rules in `globals.css` (about **590 selector lines in 22 places**, mainly `:3527-3657`, `:6113-6849`, `:7038-9083`, `:13243-13528`, `:36803-38310`, `:39257-40809`) **[C]**, the mini window's dark-mode patches, `tests/tutor.test.ts` rewritten, the `learner-copy-leaks` exemption removed, `check:design` at 0, browser tests for send, error, history, mini open and mobile | S · Std | T.3b–T.3e |
 | *(optional)* **T.3g** Streaming | Provider-level streaming for the connections that can, a stream route, a typed stream in the UI, and a plain wait for the rest | M–L · **Deep** | Answer to question 1, Q.1's decision on queue |
 
@@ -344,7 +344,28 @@ Total, without streaming: one design chunk (M) and six build chunks (about four 
 
 ---
 
-## 9. Open questions for the user
+## 9. Questions for the user
+
+**All answered by the user on 6 Nov 2026.** The questions stay below for reference.
+
+| # | Answer | Goes to |
+|---|---|---|
+| 1 | Better wait state: progress line, elapsed time, cancel. No word-by-word replies for now | T.3b, T.3d; T.3g stays optional |
+| 2 | History in the app's database, shared by both forms | T.3a, T.3b, T.3d |
+| 3 | By default it sees the current screen, today's plan, quiz mistakes, saved words and writing. What's attached is visible and removable | T.3a (snapshot), T.3b, T.3d (chip) |
+| 4 | Short corrections, only when there's a mistake. Nothing when the message is right | T.3a (prompt and part), T.3c |
+| 5 | The image control shows only on a connection that accepts images, so not on Codex or Gemini CLI | T.3e |
+| 6 | One tutor in two forms, mini window and full page, sharing one conversation | T.3a, T.3b, T.3d |
+| 7 | Keep all six parts (word card, example with audio, quiz, rule, trap, tip), plus two new buttons: open this exercise in Activités, add to my plan | T.3a (schema), T.3c |
+| 8 | Actions from chat: start an activity, open a lesson, add a task to the plan, save a note. Each is a button the learner clicks; the tutor never acts alone. Save a note needs a home for notes (sized below) | T.3a, T.3c, T.3e |
+| 9 | French only by default, warmer tone, no more "tuteur d'élite" | T.3a (prompt) |
+| 10 | Starters from the plan and the open screen, fixed list as fallback, no AI call to open | T.3e |
+| 11 | Level and French-only in one small control in the chat. Text size leaves the chat for one app-wide reading-size setting in Réglages (sized below) | T.3b, T.3e |
+| 12 | Rename `SelectionTutorActions` and its two test files, in T.3 | T.3d |
+
+**Sizes asked for (my estimates, [J]).**
+- **Home for notes: S, spread over two chunks.** No notes table exists today **[C]**. T.3a adds one small table (`TutorNote`: text, source conversation, `profileId`, date) and its routes. T.3e adds the list. Recommended home: a "Notes" tab beside "Conversations" in the tutor's history, with no new sidebar entry. T.3e also adds it to the data-reset catalog. Together this adds about half of an S chunk.
+- **Reading-size setting: S, smaller than it sounds.** Réglages already has `textSize` (`default` or `large`) in `LearningPreferences.tsx:13` and `html[data-text-size="large"]` in `globals.css:4776`, but it only changes the body size and `small` **[R]**. Rebuilt screens use the fixed `--type-*` pixel tokens **[R]**, so the setting barely reaches them **[J]**. T.3e renames nothing the learner has saved, adds a third step if wanted, and has the setting scale the reading steps of the type tokens; screens rebuilt so far must then be spot-checked at each size. About a quarter of an S chunk, plus the check. How far it reaches on screens not yet rebuilt is **[U]**.
 
 1. **Live replies.** Do you want true word-by-word streaming (extra chunk T.3g, works only on connections that support it, and Codex CLI would need a different mechanism), or a fast, complete reply with a better wait state (progress line, elapsed time, cancel)? Should chat messages show in the job list?
 2. **Where history lives.** Browser only (as today), or saved in the app's database so it survives a cleared browser and works on another device, with the profile owner added later?
