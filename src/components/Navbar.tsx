@@ -18,6 +18,7 @@ import {
   ScanText,
   ChevronLeft,
 } from "lucide-react";
+import Brand from "@/components/ui/Brand";
 import { SettingsIcon, TutorNavIcon } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import { skillColors } from "@/lib/skill-appearance";
@@ -37,6 +38,9 @@ export default function Navbar() {
   const path = usePathname();
   const [darkMode, setDarkMode] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // False until the saved sidebar state is read, so the logo reveal waits for a sidebar that is
+  // really on screen instead of starting while a phone is about to close it.
+  const [placed, setPlaced] = useState(false);
   const hideButton = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   const edgeGesture = useRef<{ x: number; y: number } | null>(null);
@@ -50,6 +54,7 @@ export default function Navbar() {
         ? window.matchMedia("(max-width: 780px)").matches
         : saved === "true",
     );
+    setPlaced(true);
   }, []);
   useEffect(() => {
     document.documentElement.dataset.sidebarHidden = String(hidden);
@@ -217,12 +222,8 @@ export default function Navbar() {
         inert={hidden}
       >
         <div className="sidebar-header">
-          <Link href="/" className="brand">
-            <span className="brand-icon">
-              <BookOpen size={23} />
-            </span>
-            French<span>Prep</span>
-            <i aria-hidden="true" />
+          <Link href="/" className="brand" aria-label="FrenchPrep, accueil">
+            <Brand variant="logo" size="md" reveal active={placed && !hidden} />
           </Link>
         </div>
         <p className="sidebar-caption">Votre atelier de français</p>

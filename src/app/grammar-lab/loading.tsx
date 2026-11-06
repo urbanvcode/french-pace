@@ -1,3 +1,5 @@
+import { LoadingRow } from "@/components/ui/Progress";
+
 export default function Loading() {
-  return <p role="status">Ouverture du parcours…</p>;
+  return <LoadingRow>Ouverture du parcours…</LoadingRow>;
 }

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Locator } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { easyNewsDailyDigestSpeechText } from "../../src/lib/easy-news-digest";
 import {
@@ -6,6 +6,10 @@ import {
   newsWordRange,
 } from "../../src/lib/news-broadcast";
 import { localNewsDateKey } from "../../src/lib/easy-news";
+
+/** The story pictures in the broadcast. The FrenchPrep logo in its header is also an image role; it is not one. */
+const storyImages = (broadcast: Locator) =>
+  broadcast.getByRole("img").and(broadcast.page().locator(":not([data-brand])"));
 
 const prefix = `news-studio-${Date.now()}`;
 const today = localNewsDateKey();
@@ -1180,7 +1184,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
   ]) {
     const range = newsWordRange(paragraph, words)!;
     await setPlaybackTime(words[range.first].start + 0.01);
-    await expect(broadcast.getByRole("img")).toHaveCount(0);
+    await expect(storyImages(broadcast)).toHaveCount(0);
     await expect(broadcast.locator('[data-presenter-only="true"]')).toHaveCount(
       1,
     );
@@ -1204,7 +1208,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(broadcast.getByRole("img")).toHaveAttribute(
+  await expect(storyImages(broadcast)).toHaveAttribute(
     "src",
     /quality=large/u,
   );
@@ -1219,7 +1223,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     }),
   ).toBeVisible();
   await setPlaybackTime(0);
-  await expect(broadcast.getByRole("img")).toHaveCount(0);
+  await expect(storyImages(broadcast)).toHaveCount(0);
   await broadcast
     .getByRole("navigation", { name: "Sujets du journal" })
     .getByRole("button")
