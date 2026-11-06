@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+20 — 2026-11-07 · Development
+
+- Create an activity on a phone: the small step title no longer shows at heading size and pushes the first step out of its space.
+
 ## 1.7.14+19 — 2026-11-07 · Development
 
 - Activities: a typed question with no answer no longer counts as wrong in your stored score or the mistakes the next activity builds on.
