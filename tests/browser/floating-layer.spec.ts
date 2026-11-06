@@ -215,6 +215,32 @@ for (const size of [
     });
   });
 
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+])
+  test(`${size.width} px: with the mini open and sound playing, none sits on another or on the writing area`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await seedJob();
+    await page.goto("/text-analysis");
+    await expect(page.locator("[data-tutor-launcher] button")).toBeVisible();
+    await page.locator("[data-tutor-launcher] button").click();
+    const dock = page.locator("[data-tutor-dock]");
+    await expect(dock.getByRole("textbox").first()).toBeVisible();
+    await showSound(page);
+    await expect(page.locator(".global-audio-pill")).toBeVisible();
+    await page.waitForTimeout(400);
+    const touching = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const meet = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const bar = box(".ai-job-bar");
+      const pill = box(".global-audio-pill");
+      const writing = box("[data-tutor-dock] textarea");
+      return { barOnPill: meet(bar, pill), barOnWriting: meet(bar, writing), pillOnWriting: meet(pill, writing) };
+    });
+    expect(touching).toEqual({ barOnPill: false, barOnWriting: false, pillOnWriting: false });
+  });
+
 test("real sound from a word card: its popup stays open while the sound popup stops it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/vocabulary/audio**", (route) =>

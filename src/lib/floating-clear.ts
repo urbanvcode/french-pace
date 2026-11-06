@@ -36,5 +36,6 @@ export function clearFor(view: Size, popup: Size, piece: Box, now: Clear): Clear
     (clear) => width(clear) >= popup.width && height(clear) >= Math.min(popup.height, MIN_HEIGHT),
   );
   if (fits.length) return fits.reduce((best, clear) => (cost(clear) < cost(best) ? clear : best));
-  return options.reduce((best, clear) => (height(clear) > height(best) ? clear : best));
+  // Only up or down: going sideways is what didn't fit, and it would leave all the height unused.
+  return options.slice(0, 2).reduce((best, clear) => (height(clear) > height(best) ? clear : best));
 }
