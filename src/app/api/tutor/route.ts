@@ -2,11 +2,17 @@ import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
+import { tutorTurnResponse } from "@/lib/server/tutor-turn";
+import { TUTOR_CONTRACT_VERSION } from "@/lib/tutor/request";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
 async function queuedPOST(request: Request) {
   try {
+    const raw: unknown = await jsonBody(request);
+    // The new contract (T.3a). Without this field a request is today's tutor, untouched.
+    if ((raw as { version?: unknown } | null)?.version === TUTOR_CONTRACT_VERSION)
+      return await tutorTurnResponse(raw, request.signal);
     const body = z
       .object({
         provider: z.enum(providers),
@@ -32,7 +38,7 @@ async function queuedPOST(request: Request) {
           .min(1)
           .max(16),
       })
-      .parse(await jsonBody(request));
+      .parse(raw);
 
     if (body.provider === "manual") {
       return Response.json({
