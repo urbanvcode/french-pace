@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+7 — 2026-11-07 · Development
+
+- Tutor (not visible yet): every reply part rendered in the chosen design.
+- Tutor (not visible yet): start an activity, open a lesson, add a task to the plan and save a note, each only on the learner's click.
+- Tutor (not visible yet): each quiz reread by AI first, and removed with a short note if it fails.
+
 ## 1.7.14+6 — 2026-11-07 · Development
 
 - A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it.
