@@ -177,12 +177,18 @@ export async function failLessonPart(lessonId: string, part: LessonPartName, err
   });
 }
 
+/** The source can't support questions: says so instead of failing, and asks nothing of a model. */
+export async function markQuestionsTooShort(lessonId: string) {
+  return db.$transaction((tx) => recordPart(tx, lessonId, "questions", "too_short", null));
+}
+
 /**
  * One analysis, saved part by part: a bad part fails alone and the others keep their work. Parts
  * already done are not written again, so running this again only fills what's missing. A lesson
- * already `ready` is left untouched, which is what every old lesson is.
+ * already `ready` is left untouched, which is what every old lesson is. `parts` narrows what this
+ * analysis may fill, when another step owns the rest.
  */
-export async function saveAnalysisByParts(lessonId: string, input: unknown) {
+export async function saveAnalysisByParts(lessonId: string, input: unknown, parts: readonly LessonPartName[] = lessonParts) {
   const lesson = await db.lesson.findUniqueOrThrow({
     where: { id: lessonId },
     include: { parts: true },
@@ -200,7 +206,7 @@ export async function saveAnalysisByParts(lessonId: string, input: unknown) {
       .map((sentence, i) => ({ sentenceId: sentence.id, englishText: aligned.sentences![i]?.englishText }))
       .filter((row) => row.englishText !== TRANSLATION_MISSING);
   };
-  for (const part of lessonParts) {
+  for (const part of parts) {
     if (lesson.parts.some((p) => p.part === part && p.status === "done")) continue;
     try {
       const saved = await saveLessonPart(lessonId, part, rowsFor(part));

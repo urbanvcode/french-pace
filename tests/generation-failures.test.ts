@@ -270,7 +270,6 @@ test(
 
 test(
   "a link lesson keeps its usable questions when too few were written",
-  expectedFailure("7.3"),
   () => {
     const parsed = analysisResult(analysisDefects.tooFewQuestions());
     assert.equal(parsed.success, true);

@@ -210,6 +210,8 @@ async function createRequest(seed: Seed, label: string, reference: string) {
 }
 /** Background loops compare this with the value they started at, to learn that « Stop all » was used. */
 export const aiQueueStopAllCount = () => runtime.stopAllCount;
+/** The stop signal of the queued request this code runs in, if any. */
+export const aiQueueSignal = () => runtime.scopes.getStore()?.controller.signal;
 export async function changeAIQueue(
   action: "stop" | "pause" | "resume" | "delete" | "retry",
   id?: string,

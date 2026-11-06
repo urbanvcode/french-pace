@@ -17,6 +17,7 @@ export const sentenceSchema = z
         s.endTimeMs > s.startTimeMs),
     "Both timestamps must be present and end must follow start",
   );
+/** What a lesson can save: a part stands alone, so a lesson keeps the usable questions it has. */
 export const analysisSchema = z.object({
   cefrLevel: cefr,
   sentences: z.array(sentenceSchema).min(1).max(500),
@@ -84,10 +85,17 @@ export const analysisSchema = z.object({
         }),
       }),
     )
-    .min(3)
+    .min(1)
     .max(30),
 });
 export type Analysis = z.infer<typeof analysisSchema>;
+/**
+ * The old all-or-nothing analysis, which needs three questions. Its prompts carry this schema, so
+ * every path that doesn't save by parts keeps exactly the rule and the wording it had.
+ */
+export const legacyAnalysisSchema = analysisSchema.extend({
+  quizQuestions: analysisSchema.shape.quizQuestions.min(3),
+});
 export const evaluationSchema = z.object({
   estimatedCefr: cefr,
   estimatedNclc: z.number().int().min(1).max(12),
@@ -225,7 +233,7 @@ export function checkQuizQuestions(questions: Analysis["quizQuestions"], rawText
   }
 }
 export function validateAnalysis(input: unknown, rawText: string) {
-  const a = analysisSchema.parse(normalizeAnalysisInput(input));
+  const a = legacyAnalysisSchema.parse(normalizeAnalysisInput(input));
   const normalize = (s: string) =>
     s.normalize("NFC").replace(/\s+/g, " ").trim();
   const source = normalize(rawText);
