@@ -4,31 +4,19 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
-  Check,
   CheckCheck,
   CheckSquare,
-  Clock3,
   Compass,
   Grid2X2,
-  History,
   Layers,
   List,
-  LoaderCircle,
   MessageCircle,
   MessagesSquare,
-  Play,
-  Plus,
-  RotateCcw,
   Search,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
   WandSparkles,
-  X,
 } from "lucide-react";
+import { AddIcon, AiIcon, BackIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, DurationIcon, HistoryIcon, LoadingIcon, OptionsIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -334,7 +322,7 @@ export default function DailyFrenchHome({
             <span /> À vous de jouer.
           </span>
           <span className={s.artSpark}>
-            <Sparkles size={17} strokeWidth={1.4} />
+            <AiIcon size={17} strokeWidth={1.4} />
           </span>
         </div>
       </header>
@@ -350,7 +338,7 @@ export default function DailyFrenchHome({
             aria-pressed={view === "library"}
             onClick={() => selectView("library")}
           >
-            <History size={16} /> Vos conversations
+            <HistoryIcon size={16} /> Vos conversations
           </ControlButton>
         </nav>
         <span className={s.navNote}>
@@ -437,7 +425,7 @@ export default function DailyFrenchHome({
                     }}
                     disabled={busy}
                   >
-                    <X size={15} />
+                    <CloseIcon size={15} />
                   </ControlButton>
                 )}
               </label>
@@ -452,9 +440,9 @@ export default function DailyFrenchHome({
                 }
               >
                 {busy ? (
-                  <LoaderCircle size={16} className="spin" />
+                  <LoadingIcon size={16} className="spin" />
                 ) : (
-                  <Sparkles size={16} />
+                  <AiIcon size={16} />
                 )}
                 {busy ? "Création en cours…" : "Créer cette scène"}
                 <span className={s.buttonLevel}>{level}</span>
@@ -464,7 +452,7 @@ export default function DailyFrenchHome({
               <span>
                 {selectedTopic ? (
                   <>
-                    <Check size={13} /> {selectedTopic.category} ·{" "}
+                    <CorrectIcon size={13} /> {selectedTopic.category} ·{" "}
                     {selectedTopic.label}
                   </>
                 ) : (
@@ -497,7 +485,7 @@ export default function DailyFrenchHome({
                     )
                   }
                 >
-                  <Check size={16} />
+                  <CorrectIcon size={16} />
                   {busy ? "Création…" : "Créer la conversation"}
                 </ControlButton>
               </div>
@@ -577,7 +565,7 @@ export default function DailyFrenchHome({
                     variant="quiet"
                     onClick={() => setTopicSearch("")}
                   >
-                    <X size={13} /> Tout afficher
+                    <CloseIcon size={13} /> Tout afficher
                   </ControlButton>
                 </div>
               )}
@@ -602,9 +590,9 @@ export default function DailyFrenchHome({
                         </span>
                         <span className={s.topicArrow}>
                           {selected ? (
-                            <Check size={16} />
+                            <CorrectIcon size={16} />
                           ) : (
-                            <ArrowRight size={16} />
+                            <ContinueIcon size={16} />
                           )}
                         </span>
                       </div>
@@ -647,7 +635,7 @@ export default function DailyFrenchHome({
                   <ControlButton
                     onClick={() => setVisibleCount(visibleCount + 12)}
                   >
-                    <Plus size={15} /> Voir plus de situations
+                    <AddIcon size={15} /> Voir plus de situations
                   </ControlButton>
                 </div>
               )}
@@ -686,7 +674,7 @@ export default function DailyFrenchHome({
                 tooltip="Rechercher dans l’historique"
                 type="submit"
               >
-                <ArrowRight size={17} />
+                <ContinueIcon size={17} />
               </ControlButton>
             </form>
             <ControlGroup aria-label="Options de la bibliothèque">
@@ -696,7 +684,7 @@ export default function DailyFrenchHome({
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen(!filtersOpen)}
               >
-                <SlidersHorizontal size={17} />
+                <OptionsIcon size={17} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -727,7 +715,7 @@ export default function DailyFrenchHome({
                   setSelectedIds([]);
                 }}
               >
-                {selectionMode ? <X size={17} /> : <CheckSquare size={17} />}
+                {selectionMode ? <CloseIcon size={17} /> : <CheckSquare size={17} />}
               </ControlButton>
             </ControlGroup>
           </div>
@@ -789,9 +777,9 @@ export default function DailyFrenchHome({
                 onClick={() => void deleteSelectedConversations()}
               >
                 {bulkDeleting ? (
-                  <LoaderCircle size={16} className="spin" />
+                  <LoadingIcon size={16} className="spin" />
                 ) : (
-                  <Trash2 size={16} />
+                  <DeleteIcon size={16} />
                 )}
               </ControlButton>
             </div>
@@ -842,11 +830,11 @@ export default function DailyFrenchHome({
                       <span className={s.cardState}>
                         {item.latestAttempt?.completed ? (
                           <>
-                            <Check size={11} /> Terminée
+                            <CorrectIcon size={11} /> Terminée
                           </>
                         ) : resume ? (
                           <>
-                            <Clock3 size={11} /> En cours
+                            <DurationIcon size={11} /> En cours
                           </>
                         ) : (
                           "À découvrir"
@@ -861,7 +849,7 @@ export default function DailyFrenchHome({
                     </div>
                     <div className={s.historyMeta}>
                       <span>
-                        <Clock3 size={12} />
+                        <DurationIcon size={12} />
                         {new Date(item.createdAt).toLocaleDateString("fr-FR", {
                           day: "numeric",
                           month: "short",
@@ -901,7 +889,7 @@ export default function DailyFrenchHome({
                               router.push(`/daily-french/${item.id}?restart=1`)
                             }
                           >
-                            <RotateCcw size={15} />
+                            <RestartIcon size={15} />
                           </ControlButton>
                           <ControlButton
                             variant="icon"
@@ -926,9 +914,9 @@ export default function DailyFrenchHome({
                             onClick={() => void deleteConversation(item)}
                           >
                             {deletingId === item.id ? (
-                              <LoaderCircle size={15} className="spin" />
+                              <LoadingIcon size={15} className="spin" />
                             ) : (
-                              <Trash2 size={15} />
+                              <DeleteIcon size={15} />
                             )}
                           </ControlButton>
                         </ControlGroup>
@@ -942,7 +930,7 @@ export default function DailyFrenchHome({
                           }
                           onClick={() => router.push(href)}
                         >
-                          <Play size={17} />
+                          <PlayIcon size={17} />
                         </ControlButton>
                       </div>
                     </footer>
@@ -973,7 +961,7 @@ export default function DailyFrenchHome({
               historyCategory !== "Tous" ||
               historyLevel !== "Tous" ? (
                 <Link className={s.pillLink} href="/daily-french#historique">
-                  <X size={14} /> Effacer les filtres
+                  <CloseIcon size={14} /> Effacer les filtres
                 </Link>
               ) : (
                 <ControlButton onClick={() => selectView("explore")}>
@@ -989,7 +977,7 @@ export default function DailyFrenchHome({
                   className={s.pillLink}
                   href={historyUrl({ page: page - 1 })}
                 >
-                  <ArrowLeft size={14} /> Plus récent
+                  <BackIcon size={14} /> Plus récent
                 </Link>
               ) : (
                 <span />
@@ -1002,7 +990,7 @@ export default function DailyFrenchHome({
                   className={s.pillLink}
                   href={historyUrl({ page: page + 1 })}
                 >
-                  Plus ancien <ArrowRight size={14} />
+                  Plus ancien <ContinueIcon size={14} />
                 </Link>
               ) : (
                 <span />

@@ -2,20 +2,15 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
   Captions,
-  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  Pause,
-  Play,
   Radio,
-  RotateCcw,
   Music2,
   BookOpen,
-  ArrowRight,
 } from "lucide-react";
+import { BackIcon, ContinueIcon, CorrectIcon, PauseIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import {
@@ -382,7 +377,7 @@ export default function NewsBroadcast({
           </small>
         </div>
         <ControlButton tooltip="Revenir au texte" onClick={onExit}>
-          <ArrowLeft size={15} /> Revenir au texte
+          <BackIcon size={15} /> Revenir au texte
         </ControlButton>
       </header>
       <div
@@ -515,7 +510,7 @@ export default function NewsBroadcast({
             <p>Reprenez un sujet ou gardez un mot pour la suite.</p>
             <div className={s.endActions}>
               <ControlButton variant="primary" onClick={programme.restart}>
-                <RotateCcw size={15} /> Revoir le journal
+                <RestartIcon size={15} /> Revoir le journal
               </ControlButton>
               <ControlButton onClick={onReviewWords}>
                 <BookOpen size={15} /> Mes mots
@@ -537,7 +532,7 @@ export default function NewsBroadcast({
                       {section.headline || source.title}
                       <small>{source.source}</small>
                     </span>
-                    <ArrowRight size={15} />
+                    <ContinueIcon size={15} />
                   </ControlButton>
                 ) : null;
               })}
@@ -609,7 +604,7 @@ export default function NewsBroadcast({
               tooltip="Recommencer le journal"
               onClick={programme.restart}
             >
-              <RotateCcw size={17} />
+              <RestartIcon size={17} />
             </ControlButton>
             <ControlButton
               variant="icon"
@@ -624,9 +619,9 @@ export default function NewsBroadcast({
               onClick={ended ? programme.restart : programme.toggle}
             >
               {programme.playing && !ended ? (
-                <Pause size={19} />
+                <PauseIcon size={19} />
               ) : (
-                <Play size={19} />
+                <PlayIcon size={19} />
               )}
             </ControlButton>
             <ControlButton
@@ -719,7 +714,7 @@ export default function NewsBroadcast({
                     : index < sectionIndex ||
                       lastApp.current.text === digest.closing
                 ) ? (
-                  <Check size={12} />
+                  <CorrectIcon size={12} />
                 ) : (
                   String(index + 1).padStart(2, "0")
                 )}
