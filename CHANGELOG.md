@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+19 — 2026-11-07 · Development
+
+- Activities: a typed question with no answer no longer counts as wrong in your stored score or the mistakes the next activity builds on.
+- New activities, practice, revision, lesson quizzes, Studio and word exercises now offer click formats only; old typed questions still open.
+
 ## 1.7.14+18 — 2026-11-07 · Development
 
 - Fixed a rare failure when adding a word or starting an AI request while other work was finishing: the request could fail with a connection error, or a paused word's request could fail when it should wait.
