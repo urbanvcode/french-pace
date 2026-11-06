@@ -83,7 +83,7 @@ const budgeted: import("../src/lib/generation/providers/types").GenerationProvid
     }
   },
 };
-const recipe = { ...recipes.listeningRecipeFor(loadSource, reasoning), provider: budgeted };
+const recipe = { ...recipes.listeningDocumentRecipeFor(loadSource, reasoning), provider: budgeted };
 const worker = createGenerationWorker({
   recipes: new Map([[recipe.name, compileGenerationRecipe(recipe)]]),
   pollMs: 100,

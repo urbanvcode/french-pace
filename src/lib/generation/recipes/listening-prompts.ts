@@ -1,6 +1,6 @@
 import { compactRecentExercise } from "@/lib/schedule/activity-content";
 import { activityEditorialGuidance } from "@/lib/schedule/activity-editorial";
-import { missionForPrompt } from "@/lib/schedule/format-contract";
+import { clickDeliverables, clickSteps, missionForPrompt, writtenDemand } from "@/lib/schedule/format-contract";
 import { listeningContinuationGuidance } from "@/lib/schedule/listening-continuation";
 import {
   spokenDialogueGuidance,
@@ -32,7 +32,24 @@ export type ListeningPromptContext = {
 const isVoiced = (activity: Activity) =>
   !!activity.listeningPresentation && activity.listeningPresentation !== "dialogue";
 
-const mission = (activity: Activity) => JSON.stringify(missionForPrompt(activity));
+/**
+ * The mission as prompts see it. A click activity can't take written work, so nothing here
+ * asks for it: `missionForPrompt` replaces the day's task, and a saved plan's written
+ * deliverable, steps or guidance sentences go too. Their "résumé" stays a rule on the
+ * activity itself, where the questions stage turns it into a summary to choose.
+ */
+export function missionForClick(activity: Activity): Activity {
+  const clean = missionForPrompt(activity);
+  const guidance = clean.guidance?.match(/[^.!?]+[.!?]*\s*/gu)?.filter((sentence) => !writtenDemand(sentence, false)).join("").trim();
+  return {
+    ...clean,
+    ...(clean.guidance ? { guidance: guidance ?? clean.guidance } : {}),
+    ...(clean.deliverable && writtenDemand(clean.deliverable, true) ? { deliverable: clickDeliverables.listening } : {}),
+    ...(clean.steps?.some((step) => writtenDemand(step, true)) ? { steps: clickSteps.listening } : {}),
+  };
+}
+
+const mission = (activity: Activity) => JSON.stringify(missionForClick(activity));
 
 /** Each beat shows its number: asked to count from zero, the model counted from one. */
 const numberedPlan = (plan: ListeningPlan) => ({
@@ -105,7 +122,7 @@ PLAN À SUIVRE (données) : ${JSON.stringify(numberedPlan(plan))}
 SUIVI DU PLAN : garde exactement ces personnes (speakerId parmi leurs id) ; chaque personne a au moins une réplique. Parcours les beats dans l’ordre : beat de chaque réplique est le numéro indiqué dans le plan pour ce temps, le premier temps étant le numéro 0, et chaque temps a au moins une réplique. text ne contient que les paroles, sans noms de locuteurs ni didascalies. Chaque réplique a intent (question, reassure, propose, disagree, decide, reflect, acknowledge, narrate) et emotion cohérents.
 ${levelLine(activity)}
 LONGUEUR : emploie des phrases naturelles adaptées au niveau et une longueur raisonnable pour ${activity.minutes} minutes de pratique, généralement 1 à 4 minutes d’audio, jamais ${activity.minutes} minutes d’audio continu. Quatre minutes font environ 3 500 caractères : ne dépasse pas cette longueur. Au plus 40 répliques. Le document contient assez de faits distincts pour quatre à huit questions de compréhension, écrites ensuite à partir de tes paroles, même quand il est court.
-INDICES : le document porte seul le sens : les faits, raisons et relations de temps que le plan prévoit s’entendent dans les paroles, répartis dans des répliques naturelles. Pour une mission chronologique, rends les relations temporelles explicites dans le document, sans récitation finale des étapes. Pour un objectif d’inférence, donne des indices concrets dont on peut déduire la conclusion, sans la dire.
+INDICES : le document porte seul le sens : les faits, raisons et relations de temps que le plan prévoit s’entendent dans les paroles, répartis dans des répliques naturelles. Le document n’est pas écrit pour le quiz : personne ne répète une phrase pour qu’on la retienne ni n’annonce qu’elle est importante, même si la mission travaille la dictée. Pour une mission chronologique, rends les relations temporelles explicites dans le document, sans récitation finale des étapes. Pour un objectif d’inférence, donne des indices concrets dont on peut déduire la conclusion, sans la dire.
 ${isVoiced(activity) ? `${voicedGenre(activity)} Garde des tours correspondant aux paragraphes et aux temps du raisonnement. Une éventuelle intervention de la seconde personne relance le propos, sans transformer le document en conversation.\nCONTRÔLÉ PAR L’APPLICATION : la personne principale dit au moins les trois quarts des mots ; la seconde personne a au plus trois répliques, d’une seule phrase courte chacune. Aucune phrase ne commente le document lui-même (« il faut donc distinguer… », « ce bulletin ne permet pas… ») ; la dernière phrase ne répète pas ce qui précède.\n${spokenMonologueGuidance}` : `Dans une conversation, chaque interlocuteur écoute et réagit : alterne réponses brèves, questions, propositions et décisions, évite les monologues successifs et les hésitations artificielles. Deux répliques qui se suivent viennent de deux personnes différentes.\nCONTRÔLÉ PAR L’APPLICATION : au moins quatre marques de l’oral en tout, réparties sur plusieurs répliques et dosées selon le niveau et le registre, parmi ben, bon, bah, en fait, du coup, tu vois, vous voyez, ouais, hein, enfin, attends, écoute, euh, bref, quoi ; une personne qui parle souvent ne pose pas que des questions et ne garde pas la même émotion à presque toutes ses répliques. Une voix diffusée ou enregistrée (loudspeaker, voicemail) garde la langue d’une annonce, sans ces marques : elles vont aux personnes qui réagissent en direct.\n${spokenDialogueGuidance}`}
 ÉMOTIONS : emotion parmi neutral, calm, curious, enthusiastic, hesitant, concerned, amused, surprised, frustrated, relieved. CONTINUITÉ ÉMOTIONNELLE : pars de la baselineEmotion du plan. Une question pratique peut rester neutral ; un simple « parfait » peut être un acquiescement calme, jamais automatiquement une explosion de joie. Les émotions marquées (surprised, frustrated, relieved, enthusiastic) exigent un déclencheur explicite dans la situation ou une réplique précédente. Pour un changement émotionnel significatif, ajoute emotionReason : explique brièvement sa cause dans le dialogue, sans inventer un événement. Maintiens la continuité de chaque personne entre ses interventions. Ne confonds pas désaccord et colère, question et surprise, ponctuation et émotion. Les réactions restent discrètes, proportionnées, cohérentes avec la progression ; pas de montagnes russes émotionnelles ni de jeu théâtral. Sans changement à justifier, emotionReason vaut null.
 PAUSES ET FORMULATIONS : pauseAfterMs de 80 à 1400 ms pour un temps de réflexion ou changement de sujet, sinon null ; évite des pauses uniformes. Évite les validations répétitives (Parfait, D’accord) et les longs paragraphes de même longueur. Fais varier les réactions, la syntaxe et les pauses selon les enjeux, sans ajouter d’hésitations artificielles.

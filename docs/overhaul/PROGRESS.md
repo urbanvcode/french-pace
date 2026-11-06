@@ -1713,3 +1713,75 @@ Timed run: call time and complete time differ by under 0.5 s per cell, and queue
 **Results on the final code (`4256563b`, merged with the overhaul branch at `abb3a878`).** `npm test` twice, each 1,487 tests: 1,484 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. The recipe, prompt, checks and review files are unchanged from the timed commit `5db1a85f`.
 
 **Not verified.** Real activities (6.6). The `v` fix on a real reply. Dropping on a real set: none happened. A real usage-limit stop: none occurred. Whether missed points really come back in a new version. Browser: nothing visual changed.
+
+## Listening questions and audit: Chunk 6.3 (2026-11-06, branch `claude/overhaul-6-3-listening-questions`, version 1.7.13+13)
+
+**In plain language.** A listening activity now runs whole on the new engine: source if needed, plan, spoken words, a factual audit when there is a source, click questions, then the required review. Nothing in the app uses it: `listening` stays on `legacy`, the recipe is off the allowlist and no worker registers it. No changelog entry, because nothing visible changed.
+
+**The result, stated first.** It ships reliably, but most targets are missed or not shown. Gate: 42 jobs not tuned on (32 from a real plan, 10 held cases), shared Luna, code `76ba8e06`.
+
+| Target | Result | Verdict |
+|---|---|---|
+| missionFit under 5 of 34 (under 6.18 at 42) | **23 of 42**; planned alone 16 of 32 | **Missed** |
+| Usable at least 98% | 42 of 42, 95% range about 92–100% | **Not shown.** Run C, on tuning cases, had 1 failure of 12 (`spoken_dialogue` after 3 tries) |
+| Zero critical shipped | My reading below finds question faults | **Not shown** |
+| First content 45 s or less (clean sample) | 2 of 6; 33.1 to 95.2 s, median about 78 s | **Missed**, small sample |
+| Complete 2 min or less (clean sample) | 1 of 6; 91.4 to 191.4 s, median about 150 s | **Missed**, small sample |
+| At most 4 calls | Unsourced: 18 of 37 at 4, median 5. Sourced: 8, 9, 8, 8, 8 | **Missed** |
+| At most 2 repairs | 41 of 42 | **Missed once** |
+| Sorting keys caught at least 90% | 12 of 16 (75%), tuning data | **Missed** |
+
+**Old reviewer as a measure, one check per shipped set.** missionFit 23/42, answerSupport 23/42, levelFit 10/42, deliveryFit 32/42, freshSituation 0/42, 6 passes, 3 unreadable replies. The old 20 of 38 counted re-reviews of repaired drafts and this doesn't, so they aren't like for like, and this unit flatters the new recipe. My sorted reading of the 23, which is judgement: 3 a wrong label only (« C’est du repérage, pas une inférence »), 14 real or arguable question faults, 6 real coverage gaps (target words, a mission goal). None was about written work, typed answers or the `typed_gap` encoding, which was 10 of the old 20. The reviewer's own prompt tells it to mark question faults under missionFit.
+
+**Questions from 6.2, answered**
+1. **`questionsPart` and the job input:** wrapped as 6.1 does, handing the shared stage the input it expects. `questions.ts` is unchanged.
+2. **Old question rules:** chronology, classification, dictation, summary, the grounding of inferences and the manner-of-speech question now go on every questions call, each only when the mission calls for it (`listeningQuestionRules`).
+3. **Old review keys:** see the table below. Whether documents get AI review is the user's decision; options follow.
+4. **Real facts:** a factual audit inside the document part, only when there is a source, so questions are written only from a document that passed.
+5. **Calls:** measured, not lowered; options follow.
+
+| Old key | New recipe |
+|---|---|
+| `answerSupport` | Kept, as 5.9's required review |
+| `missionFit` | Code only: `mission_not_covered`, the click contract and `missionForClick` |
+| Factual audit | Kept, risk-triggered, and it only blocks on lines a repair wrote when re-reading |
+| `levelFit` | Dropped. A review note at most. Nothing checks level |
+| `deliveryFit` | Dropped. Code keeps cues and channels. Emotions and scene wording go unchecked |
+| `freshSituation` | Code only: `listeningSimilarity` and the story check. 0 of 42, but `recent` was empty |
+| `textFixes` | Dropped. A French fault costs a question repair. The gate's review blocked none for French |
+
+**Document review, options for the user (not decided).** (a) None: no calls; level and delivery unchecked. (b) Level only, as a remark: 1 call, about 15 s. (c) Level with repair: 1 call plus repairs when it fires; levelFit fired on 10 of 42, so roughly a quarter of jobs would pay about 2 more. (d) The old reviewer whole: this is the loop the overhaul set out to remove, and it rejected 36 of 42. (e) Code-only level checks: no calls, unbuilt, reach unknown.
+
+**Calls, what they're made of.** A clean unsourced job is 4. Sourced has a floor of 6 that never happened: all 10 finished sourced jobs took 8 or 9, because the audit raised findings at least once on every one.
+- `spoken_dialogue` fired 13 times across 12 of 23 unsourced dialogue jobs, and is the only extra call on 7 of the 19 over 4.
+- Options, none built: (1) plan and document in one call for sourced, −1, quality risk; (2) source picked by code when the choice is clear, −1, needs a change to `listening-factual-source`; (3) a softer audit that usually passes first time, −2, more risk on facts; (4) soft style defects as remarks on sourced, −2 only when one fires; (5) `spoken_dialogue`'s emotion clause soft, −1 on those 7 jobs. Only 1, 2 and 3 together reach 4 on a clean sourced job. The other honest choice is a separate number for sourced jobs.
+
+**Sorting keys.**
+| Seeded test | Blocked | Named by first reader | Second reader rejected | Clean sets blocked |
+|---|---:|---:|---:|---:|
+| First run, before the fix | 2/16 | 13/16 | not counted | 0/8 |
+| Rerun after the fix, same sets, tuning data | 12/16 | not counted | 1 | 1/8 |
+
+Cause found: the reader quotes a sorting key as JSON, `readReviewReply` could never find that quote, and it demoted 11 real findings to notes. With the manager's yes, `wrong_key` on `order` and `classify` now skips the quote check and always goes through the second reader; `choice` and every other code are unchanged, by test. The rerun's one clean block was a real garble in an explanation. 8 clean sets can't show under 10%. **Still open:** 3 of 6 neighbour swaps were never seen, because sorting has no blind solve, and the one second-reader rejection looks wrong.
+
+**The audit looks too strict.** h-explainer-B1 had 7 findings, including « Enfin, quand le verre est recyclé, il y a moins de déchets » (« ne précise pas cet effet pour le seul verre »), and the repair left it reading like a pasted encyclopedia. In tuning, one news document failed on 5, 2 and 2 new findings across three reads, which is why a re-read now only blocks on changed lines. It also missed an added claim in the pilot. It has not been seeded, so its catch rate is unknown. The argument rule's effect: 1 finding on h-argument-B2 against 5 on q-argument-C1, n=1 each with different topics.
+
+**Other measures.** `keysLongest` 127 of 223 (57%), left for chunk 6.5a. Queue wait 0 s median, 0.2 s longest over 264 gate calls. No question was dropped in the gate; one tuning job lost its only ordering to my own bad regex, since fixed, and shipped with a `missionGaps` entry. `v` misnumbering, seen in 6.1: not seen here. Source fetch: the 2 earlier failures stay unexplained; none in the 9 sourced jobs since, and I never saw a status code.
+
+**Clean timing sample.** 6 jobs, Luna alone, one at a time, no old reviewer, gate code: 4 planned, 2 sourced. Complete 123.5, 91.4, 191.4, 148.7, 150.8, 156.7 s; calls 4, 4, 7, 5, 8, 8. These cases had already run in the gate; none was tuned on. Six jobs decide little.
+
+**What I read** (5 of 42 gate sets in full, all 23 rejection texts; a sample).
+- Facts: one news document matched its source on the names I checked; I didn't check each claim's scope. The 11 planned arguments have no source and no audit.
+- Level: question wording runs above the document (A2: « Quelle reformulation respecte à la fois la méthode et le risque qu’elle veut éviter ? »).
+- French: no grammar errors seen. News still lectures (« Il faut garder la distinction en tête »).
+- Question quality: correct options are often visibly longer and more careful; stems are often meta. Nadia speaks in 25 of 42 sets. A rough word match, which overstates, finds a target word missing in about 13 of 33 sets.
+
+**Differences from the old path (for 6.6).** Ordering is allowed only when the mission asks for it; a stem asking the order things were told in is refused (`order_as_told`). Evidence is linked by code: `turnIndex` always names the line holding the quote. Plan text asking for writing is replaced by code and listed in `adjustments`. A set that loses what the mission asked for by a drop ships with `missionGaps`, not a failure. The caller must still gather `threadContext`, `recent`, `storyVersions` and `sameDay`, and write the side records.
+
+**Tests.** New `tests/listening-questions.test.ts`, fake provider. `tests/listening-recipe.test.ts` now calls `listeningDocumentRecipeFor` (the document stage alone, no audit); no assertion changed. Eight deliberate breaks each made tests fail: no sorting exception (2), exception for every `wrong_key` (1), re-read not limited (2), faulted passage not carried (2), no audit (7), no coverage in `fit` (1), turn index not linked (1), written deliverable kept (1). New eval: `node scripts/live-eval.mjs --listening-gate` and `--listening-seeded`; `missionfit-measure --plan-only` saves a plan's listening activities.
+
+**Results on the final code (`57128f53`, merged with the overhaul branch at `abb3a878`).** `npm test` twice, each 1,520 tests: 1,517 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. The recipe files are unchanged from the timed commit `76ba8e06`.
+
+**What flatters these numbers.** One read per set instead of the old loop. No `recent` or real thread context, and `sameDay` empty. The old reviewer's sorted reading is mine. Luna reviewing Luna. Only 5 sourced jobs in the gate and 2 in timing. I wrote the 10 held cases. News depends on that day's feeds. The plan's activities were unread, but they come from one plan for one learner.
+
+**Not verified.** The audit's catch rate. Real audio or voices on these sets. Real activities (6.6). A real usage-limit stop: none occurred. Other providers. Reasons for the 2 source fetch failures. Browser: nothing visual changed.

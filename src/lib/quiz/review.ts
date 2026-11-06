@@ -317,8 +317,12 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
       findings.push({ id: finding.id, code: "note", severity: "note", quote, reason: `Fuite non confirmée (answer_leak) : ${finding.reason}` });
       continue;
     }
-    // A quote found nowhere can't be checked by anyone, so it can't block on its own.
-    if (!quoteFound(quote, source)) {
+    // A quote found nowhere can't be checked by anyone, so it can't block on its own. The one
+    // exception: a sorting key is shown as JSON and quoted that way, in forms no text holds, so
+    // it could never be found (seeded test, 6.3: 11 of 13 real faults lost). A sorting question
+    // has no blind answer either, so this finding always goes through the second reader.
+    const sortingKey = finding.code === "wrong_key" && ["order", "classify"].includes(asked.get(finding.id)!.kind);
+    if (!sortingKey && !quoteFound(quote, source)) {
       findings.push({
         id: finding.id,
         code: "note",

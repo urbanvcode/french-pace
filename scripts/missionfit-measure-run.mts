@@ -603,6 +603,19 @@ log(
   `plan saved: ${plan.days.length} days, ${plan.batches} batches, ${eligible.length} listening activities eligible (left out: ${excluded.news} news, ${excluded.needsSource} needing a web source, ${excluded.unsupported} unsupported)`,
 );
 
+// --plan-only (chunk 6.3): keep the plan's listening activities for the listening gate, and stop.
+// News is kept here: the new recipe handles it, with its own source and audit.
+if (argv.includes("--plan-only")) {
+  const activities = plan.days.flatMap((day) =>
+    activitiesFor(day).filter((activity: Activity) => activity.skill === "listening" && !activity.checked && supportsScheduledPractice(activity)),
+  );
+  mkdirSync(reportDirectory, { recursive: true });
+  const planFile = path.join(reportDirectory, `listening-plan-${new Date(startedAt).toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(planFile, JSON.stringify({ batches: plan.batches, planMs, activities }, null, 2));
+  log(`${activities.length} listening activities saved to ${planFile}`);
+  process.exit(0);
+}
+
 // Estimate, not a measurement. From the usage report before 5.8 (docs/overhaul/USAGE-BEFORE.md): plan batch
 // median 51 s (P90 155 s); an activity request median 93 to 157 s with P90 306 s. A round is a draft or
 // repair plus one review, taken as 60 s with queue and tails, and checks per activity equals rounds.
