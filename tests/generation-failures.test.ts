@@ -162,7 +162,7 @@ test(
 test(
   "a failed activity can be retried with a fresh draft instead of replaying the rejected one",
   async () => {
-    // request-queue.ts:220 discards rejected checkpoints only for this wording.
+    // `retryNeedsFreshBlock` discards rejected saved replies only for this wording.
     const retryDiscardsDraft = /après (?:trois|\d+) essais/u;
     await assert.rejects(
       generateActivityJson(

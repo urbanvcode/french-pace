@@ -10,7 +10,6 @@ import {
   resolveGenerationConfig,
   type GenerationSettings,
 } from "../src/lib/generation/config";
-import { generateWithCli } from "../src/lib/ai/local-cli";
 
 const resolve = (
   input: Partial<Parameters<typeof resolveGenerationConfig>[0]> = {},
@@ -158,28 +157,6 @@ test("the settings file is read when present, and bad or missing files are ignor
     await writeFile(file, "{ not json");
     assert.deepEqual(readGenerationSettings(file), {});
   } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
-});
-
-test("a configured timeout is what actually stops a Codex call", async () => {
-  const folder = await mkdtemp(path.join(tmpdir(), "frenchprep-config-test-"));
-  const entry = path.join(folder, "slow-cli.cjs");
-  await writeFile(entry, "setInterval(() => {}, 1000);");
-  const keys = ["CODEX_CLI_PATH", "FRENCHPREP_CODEX_TIMEOUT_MS"];
-  const old = keys.map((key) => process.env[key]);
-  process.env.CODEX_CLI_PATH = entry;
-  process.env.FRENCHPREP_CODEX_TIMEOUT_MS = "300";
-  try {
-    await assert.rejects(
-      generateWithCli("codex-cli", "bonjour", "general"),
-      /timed out/,
-    );
-  } finally {
-    keys.forEach((key, i) => {
-      if (old[i] === undefined) delete process.env[key];
-      else process.env[key] = old[i];
-    });
     await rm(folder, { recursive: true, force: true });
   }
 });

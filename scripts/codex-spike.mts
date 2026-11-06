@@ -6,7 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import { cliArgs, cliEntrypoint, codexModelFor, extractCliResponse } from "../src/lib/ai/local-cli";
+import { cliArgs, cliEntrypoint, codexModelFor } from "../src/lib/ai/local-cli";
+import { codexAnswer } from "./codex-answer";
 import type { CodexReasoning } from "../src/lib/ai/generation-policy";
 import { parseGeneratedJson } from "../src/lib/ai/validated-json";
 import {
@@ -94,7 +95,7 @@ function runCodex(
       let parsedError = error;
       if (!parsedError)
         try {
-          text = extractCliResponse("codex-cli", stdout);
+          text = codexAnswer(stdout);
         } catch (failure) {
           parsedError = failure instanceof Error ? failure.message : "No answer";
         }

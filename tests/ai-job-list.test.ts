@@ -7,6 +7,7 @@ import { db } from "../src/lib/db";
 import {
   changeAIQueue,
   changeOwnerAIJobs,
+  endedOwnedAIRequests,
   listAIQueueJobs,
   queuedGeneration,
   queueSettings,
@@ -27,7 +28,9 @@ import {
   requestTelemetry,
   saveRequestCheckpoint,
 } from "../src/lib/ai/request-jobs";
+import { AI_FEATURES } from "../src/lib/ai/features";
 import { readQueueDatabase } from "../src/lib/ai/usage-report-io";
+import { listWordAddJobs } from "../src/lib/server/word-add-queue";
 import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
 import { changeGenerationJob, renewLease, sweepJobs } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
@@ -685,25 +688,108 @@ test("a word already stopped stops its new request at once", async () => {
 
 // ---- Old rows -----------------------------------------------------------------------
 
-test("old rows stay readable beside new jobs, in time order, and keep their controls", async () => {
-  const old = await db.practiceSession.create({
+const oldRow = (status: string, label: string, meta: object = {}, seed: object = {}) =>
+  db.practiceSession.create({
     data: {
       kind: "ai_request_queue",
-      status: "failed",
+      status,
       createdAt: new Date(Date.now() - 60_000),
-      questionsJson: JSON.stringify({ path: "/api/grammar/generate", method: "POST", body: "{}", contentType: "application/json" }),
-      metaJson: JSON.stringify({ label: "Ancienne ligne", error: "Panne ancienne." }),
+      questionsJson: JSON.stringify({ path: "/api/grammar/generate", method: "POST", body: "{}", contentType: "application/json", ...seed }),
+      metaJson: JSON.stringify({ label, ...meta }),
     },
   });
+const stored = (id: string) => db.practiceSession.findUniqueOrThrow({ where: { id } });
+
+test("old rows stay readable beside new jobs, in time order, and can be cleared", async () => {
+  const old = await oldRow("failed", "Ancienne ligne", { error: "Panne ancienne.", attempts: [{ at: "2026-01-01", status: "failed" }] });
   await withAIQueue("Nouveau travail", async () => Response.json({}))(post());
   const list = await listAIQueueJobs();
   assert.deepEqual(list.map((item) => item.label), ["Ancienne ligne", "Nouveau travail"]);
   assert.equal(list[0].error, "Panne ancienne.");
-  await changeAIQueue("retry", old.id);
-  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "queued");
+  assert.equal(list[0].archived, true);
+  assert.equal(list[1].archived, undefined, "a new job can still run");
   await changeAIQueue("delete", old.id);
-  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "deleted");
+  const cleared = await stored(old.id);
+  assert.equal(cleared.status, "deleted");
+  const meta = JSON.parse(cleared.metaJson!);
+  assert.equal(meta.clearedFrom, "failed");
+  assert.ok(meta.clearedAt);
+  assert.equal(meta.attempts.length, 1, "clearing keeps the history");
   assert.equal(await job("Ancienne ligne"), undefined);
+});
+
+test("old rows can't be run or changed: retry, stop, pause and resume leave them as they are", async () => {
+  const rows = await Promise.all([oldRow("failed", "A"), oldRow("stopped", "B"), oldRow("queued", "C"), oldRow("paused", "D")]);
+  const before = await Promise.all(rows.map((item) => stored(item.id)));
+  for (const action of ["retry", "stop", "pause", "resume"] as const) {
+    for (const item of rows) await changeAIQueue(action, item.id);
+    await changeAIQueue(action);
+  }
+  await changeAIQueue("resume");
+  await runAIQueue("http://127.0.0.1:1");
+  assert.deepEqual(await Promise.all(rows.map((item) => stored(item.id))), before);
+});
+
+test("an old row caught mid-way reads as failed, without being rewritten, and clearing all hides it", async () => {
+  for (const status of ["queued", "processing", "pausing", "paused"]) await oldRow(status, `Ligne ${status}`);
+  const failedAlready = await oldRow("processing", "Avec erreur", { error: "Sa propre erreur." });
+  const list = await listAIQueueJobs();
+  assert.equal(list.length, 5);
+  for (const item of list) {
+    assert.equal(item.status, "failed", item.label);
+    assert.ok(item.error, item.label);
+  }
+  assert.equal(list.find((item) => item.id === failedAlready.id)?.error, "Sa propre erreur.");
+  assert.equal((await stored(failedAlready.id)).status, "processing", "the row itself is as it was");
+  await changeAIQueue("delete");
+  assert.equal((await listAIQueueJobs()).length, 0);
+  const meta = JSON.parse((await stored(failedAlready.id)).metaJson!);
+  assert.equal(meta.clearedFrom, "processing");
+});
+
+test("old rows keep their finished reading: a saved context result, and the plain name of an unnamed row", async () => {
+  const help = { construction: "ajouter", role: "Verbe.", meaning: "to add", explanation: "Elle ajoute." };
+  const context = await oldRow(
+    "completed",
+    "Dans cette phrase",
+    { href: "/vocabulary", response: JSON.stringify({ help }) },
+    { path: "/api/vocabulary/context", body: JSON.stringify({ word: "ajoute", sentence: "Elle ajoute une idée." }) },
+  );
+  const unnamed = await oldRow("completed", "Génération IA");
+  const list = await listAIQueueJobs();
+  const read = list.find((item) => item.id === context.id)!;
+  assert.equal(read.href, undefined);
+  assert.deepEqual(read.contextResult, { word: "ajoute", sentence: "Elle ajoute une idée.", help });
+  assert.equal(JSON.stringify(read).includes("response"), false, "the list has no reply text");
+  assert.equal(list.find((item) => item.id === unnamed.id)?.label, AI_FEATURES["unnamed-saved-call"]);
+});
+
+test("a word still waiting on an old row ends with it, instead of waiting for good", async () => {
+  const word = await db.practiceSession.create({
+    data: { kind: "word_add_queue", status: "processing", questionsJson: JSON.stringify({ query: "maison" }), metaJson: "{}" },
+  });
+  await oldRow("queued", "Fiche", {}, { owner: word.id });
+  const ended = await endedOwnedAIRequests([word.id]);
+  assert.equal(ended.find((item) => item.owner === word.id)?.status, "failed");
+  const words = await listWordAddJobs();
+  assert.equal(words.find((item) => item.id === word.id)?.status, "failed");
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+test("an old row's word retry starts the word and leaves the old row alone", async () => {
+  const word = await db.practiceSession.create({
+    data: { kind: "word_add_queue", status: "failed", questionsJson: JSON.stringify({ query: "maison" }), metaJson: "{}" },
+  });
+  const child = await oldRow("failed", "Fiche", {}, { owner: word.id });
+  await changeOwnerAIJobs(word.id, "retry");
+  assert.equal((await stored(child.id)).status, "failed");
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+test("the list hands on that an old row can only be read", () => {
+  const items = jobListItems(snapshot({ jobs: [ai({ id: "old", status: "failed", archived: true }), ai({ id: "new", status: "failed" })] }));
+  assert.equal(items.find((item) => item.id === "old")?.archived, true);
+  assert.equal(items.find((item) => item.id === "new")?.archived, undefined);
 });
 
 test("the usage report counts new jobs and their saved replies, with no text", async () => {

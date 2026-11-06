@@ -74,7 +74,6 @@ afterEach(async () => {
   if (savedBlock === undefined) delete process.env.FRENCHPREP_BLOCK_AI;
   else process.env.FRENCHPREP_BLOCK_AI = savedBlock;
   await changeAIQueue("delete");
-  await db.practiceSession.deleteMany({ where: { kind: "ai_queue_checkpoint" } });
   await db.speakingSubmission.deleteMany();
   resetCallLimits();
 });
@@ -195,88 +194,6 @@ test("grammar parts do not build their timers before the call has a turn", () =>
   const source = readFileSync("src/lib/server/scheduled-activities.ts", "utf8");
   assert.doesNotMatch(source, /AbortSignal\.timeout\(90000\)/);
   assert.doesNotMatch(source, /const grammarDeadline = AbortSignal\.timeout/);
-});
-
-// ---- Bug 5: retrying a background row ----------------------------------------------
-
-async function failedBackgroundRow(options: object, prompt = "Une phrase d’essai.") {
-  // A row saved before Q.1: these still have their old retry until Q.2.
-  const { id } = await db.practiceSession.create({
-    data: {
-      kind: "ai_request_queue",
-      status: "failed",
-      questionsJson: JSON.stringify({
-        path: "",
-        method: "DIRECT",
-        body: JSON.stringify({ provider: "codex-cli", prompt, options, feature: "tutor" }),
-        contentType: "application/json",
-      }),
-      metaJson: JSON.stringify({ label: "Tuteur IA", error: "Le service IA a échoué.", responseStatus: 500 }),
-    },
-  });
-  return { id, prompt };
-}
-const rowOf = (id: string) => db.practiceSession.findUniqueOrThrow({ where: { id } });
-const metaOf = async (id: string) => JSON.parse((await rowOf(id)).metaJson || "{}");
-
-test("retrying a background row makes no AI call when nothing was saved", async () => {
-  const { id } = await failedBackgroundRow({ json: true });
-  await changeAIQueue("retry", id);
-  await runAIQueue("http://localhost");
-  await until("the row to settle", async () => (await rowOf(id)).status === "failed");
-  assert.equal(codexCalls.length + geminiCalls.length, 0, "no paid call whose answer nobody reads");
-  const meta = await metaOf(id);
-  assert.match(meta.error, /ne peut pas être relancée seule/);
-  assert.equal(meta.attempts.length, 1);
-  assert.equal(meta.attempts[0].error, "Le service IA a échoué.");
-});
-
-test("retrying a background row finishes it from the reply it already saved", async () => {
-  const options = { json: true };
-  const { id, prompt } = await failedBackgroundRow(options);
-  const hash = createHash("sha256")
-    .update(JSON.stringify(["codex-cli", prompt, options]))
-    .digest("hex");
-  await db.practiceSession.create({
-    data: {
-      id: `${id}-call-0-${hash}`,
-      kind: "ai_queue_checkpoint",
-      reference: id,
-      questionsJson: "{}",
-      metaJson: JSON.stringify({ output: "réponse enregistrée" }),
-      status: "completed",
-    },
-  });
-  await changeAIQueue("retry", id);
-  await runAIQueue("http://localhost");
-  await until("the row to complete", async () => (await rowOf(id)).status === "completed");
-  assert.equal(codexCalls.length, 0);
-  assert.equal(JSON.parse((await metaOf(id)).response).result, "réponse enregistrée");
-});
-
-// ---- Bug 9: retry and clear keep the history ---------------------------------------
-
-test("retry keeps the earlier errors and clearing keeps what the row was", async () => {
-  const { id } = await failedBackgroundRow({ json: true });
-  await changeAIQueue("retry", id);
-  await runAIQueue("http://localhost");
-  await until("the row to fail again", async () => (await metaOf(id)).error);
-  await changeAIQueue("retry", id);
-  await runAIQueue("http://localhost");
-  await until("the second retry", async () => (await metaOf(id)).attempts?.length === 2);
-  const meta = await metaOf(id);
-  assert.equal(meta.attempts[0].error, "Le service IA a échoué.");
-  assert.equal(meta.attempts[0].responseStatus, 500);
-  assert.match(meta.attempts[1].error, /ne peut pas être relancée seule/);
-
-  await changeAIQueue("delete", id);
-  const cleared = await rowOf(id);
-  assert.equal(cleared.status, "deleted");
-  const after = JSON.parse(cleared.metaJson || "{}");
-  assert.equal(after.clearedFrom, "failed");
-  assert.ok(after.clearedAt);
-  assert.equal(after.attempts.length, 2, "clearing keeps the attempts");
-  assert.equal((await listAIQueueJobs()).some((job) => job.id === id), false, "but the row is hidden");
 });
 
 // ---- Bug 7: the mini tutor's task --------------------------------------------------

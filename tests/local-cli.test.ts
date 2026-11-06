@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { generateWithCli, localGenerationStatus, withGenerationTracking } from "../src/lib/ai/local-cli";
+import { localGenerationStatus, withGenerationTracking } from "../src/lib/ai/local-cli";
+import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
+
+/** What the app's CLI providers do with their local tool. */
+const ask = (provider: "gemini-cli" | "codex-cli", prompt: string, signal?: AbortSignal) =>
+  GENERATION_PROVIDERS[provider].complete({ prompt, signal }).then((reply) => reply.text);
+process.env.FRENCHPREP_BLOCK_AI = "";
 test("local account bridge sends prompt via stdin, removes API keys, and disables Gemini tools/hooks", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "frenchprep-test-"));
   const file = path.join(dir, "fake-cli.cjs");
@@ -17,10 +23,7 @@ test("local account bridge sends prompt via stdin, removes API keys, and disable
     process.env.GEMINI_CLI_PATH = file;
     process.env.GEMINI_API_KEY = "test-secret";
     const result = JSON.parse(
-      await generateWithCli(
-        "gemini-cli",
-        "French text with $(not-a-command) & punctuation",
-      ),
+      await ask("gemini-cli", "French text with $(not-a-command) & punctuation"),
     );
     assert.equal(
       result.input,
@@ -48,12 +51,12 @@ test("parallel Codex requests keep their own status and cancellation", async () 
     await writeFile(file, `let input='';process.stdin.on('data',c=>input+=c);process.stdin.on('end',()=>setTimeout(()=>{console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:input}}));console.log(JSON.stringify({type:'turn.completed'}));},500));`);
     process.env.CODEX_CLI_PATH = file;
     const first = withGenerationTracking(() => {
-      const promise = generateWithCli("codex-cli", "cancel me", undefined, controller.signal);
+      const promise = ask("codex-cli", "cancel me", controller.signal);
       assert.equal(localGenerationStatus().model, "gpt-6-luna");
       return promise;
     });
     const cancelled = assert.rejects(first, /annul|cancel/i);
-    const second = withGenerationTracking(() => generateWithCli("codex-cli", "keep me"));
+    const second = withGenerationTracking(() => ask("codex-cli", "keep me"));
     assert.equal(localGenerationStatus().activeCount, 2);
     controller.abort();
     await cancelled;

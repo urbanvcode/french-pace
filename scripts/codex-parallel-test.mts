@@ -6,7 +6,8 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { cliArgs, cliEntrypoint, codexModelFor, extractCliResponse } from "../src/lib/ai/local-cli";
+import { cliArgs, cliEntrypoint, codexModelFor } from "../src/lib/ai/local-cli";
+import { codexAnswer } from "./codex-answer";
 
 const dry = process.argv.includes("--dry");
 if (process.env.FRENCHPREP_LIVE_EVAL !== "1" && !dry) {
@@ -83,7 +84,7 @@ function runOne(level: number, size: Size, round: number, index: number) {
       if (launchFailed) category = "launch";
       else if (timedOut) category = "timeout";
       else {
-        try { extractCliResponse("codex-cli", stdout); }
+        try { codexAnswer(stdout); }
         catch (failure) {
           const message = (failure instanceof Error ? failure.message : "") + stdout.slice(-3000);
           category = /usage limit|rate.?limit|quota|too many requests|429|limit reached|try again at/i.test(message) ? "usage-limit" : /No answer|did not/i.test(message) ? "no-answer" : "other";
