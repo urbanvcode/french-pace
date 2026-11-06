@@ -6,6 +6,7 @@ import type { CompletionRequest, GenerationProvider } from "../src/lib/generatio
 import {
   LISTENING_CHARS,
   examinerOutOfRole,
+  listeningLevelCap,
   lengthVerdict,
   listeningLengthDefects,
   missionVoices,
@@ -96,6 +97,17 @@ test("a listening document outside the range ships with a note, and far too long
   assert.equal(listeningLengthDefects(lines(3995))[0].severity, "note");
   assert.equal(listeningLengthDefects(lines(5000))[0].severity, "critical");
   assert.equal(listeningLengthDefects(lines(400))[0].severity, "note");
+});
+
+test("the level's cap is a remark only, and each level has its own", () => {
+  const lines = (size: number) => ({ turns: [{ text: "x".repeat(size) }] });
+  for (const [level, cap] of [["A1", 1470], ["A2", 1470], ["B1", 2120], ["B2", 2760], ["C1", 3500], ["C2", 3500]] as const) {
+    assert.equal(listeningLevelCap(level).chars, cap);
+    assert.deepEqual(listeningLengthDefects(lines(cap), level), [], level);
+    assert.deepEqual(listeningLengthDefects(lines(cap + 1), level).map((defect) => defect.severity), ["note"], level);
+  }
+  assert.deepEqual(listeningLengthDefects(lines(2000), "A2").map((defect) => defect.severity), ["note"]);
+  assert.deepEqual(listeningLengthDefects(lines(2000), "B2"), []);
 });
 
 test("reading's range is the prompt's, per level, at 80% for two texts", () => {
@@ -195,7 +207,7 @@ test("prompts say how many voices the mission wants, and only then", () => {
 
 test("the document prompt states both ends of the length, and no longer lists emotion as checked", () => {
   const prompt = listeningDocumentPrompt({ activity: planned("un échange"), requestId: "r", recent: [], storyVersions: [], threadContext: "", sameDay: [], availableScenes: [], preferredScenes: [], source: null }, plan(2));
-  assert.match(prompt, /3 500 caractères, soit environ 600 mots/u);
+  assert.match(prompt, /Au niveau B1, ne dépasse pas environ 2120 caractères, soit environ 370 mots/u);
   assert.match(prompt, /Une minute fait environ 900 caractères/u);
   assert.doesNotMatch(prompt, /ne garde pas la même émotion/u);
 });
@@ -453,6 +465,16 @@ test("recipe: the document that ships carries the corrected mode, with an adjust
   assert.equal(requests.length, 2, "no call for it");
   assert.equal(result?.document.dialoguePlan?.communicationMode, "in_person");
   assert.ok(result?.adjustments.some((line) => /Mode announcement corrigé/u.test(line)));
+});
+
+test("recipe: a document over its level's cap ships with a remark and no repair call", async (t) => {
+  const { requests, result } = await run(t, planned("un document sonore", { cefrLevel: "A2" }), (request) =>
+    request.responseFormat?.type === "json-schema" && request.responseFormat.name === "listening_plan"
+      ? JSON.stringify(plan(2))
+      : JSON.stringify({ turns: longEnough(spoken("curious")).map((turn, index) => (index === 1 ? { ...turn, text: "Ah bon, seulement ? ".repeat(60).trim() } : turn)) }),
+  );
+  assert.equal(requests.length, 2, "plan and document only");
+  assert.match(result?.remarks.find((remark) => remark.code === "listening_length")?.message ?? "", /niveau A2/u);
 });
 
 test("the document check reports length: a real long document is a note, not a repair", async () => {

@@ -20,12 +20,22 @@ import type { DefectDraft } from "../engine/defects";
 const BLOCK_ABOVE = 1.3;
 
 /**
- * Listening. The only length any prompt asks for is the old path's "1 à 4 minutes d’audio"
- * (`listeningGenerationPrompt`, kept in `listeningDocumentPrompt`) and 6.2's reading of it,
- * "quatre minutes font environ 3 500 caractères", so one minute is 875. Nothing states a length
- * per level for a practice document, so the range is the same at every level: not invented.
+ * Listening's outer range. The only length any older prompt asks for is the old path's "1 à 4
+ * minutes d’audio" (`listeningGenerationPrompt`, kept in `listeningDocumentPrompt`) and 6.2's
+ * reading of it, "quatre minutes font environ 3 500 caractères", so one minute is 875.
  */
 export const LISTENING_CHARS = { min: 875, max: 3500 } as const;
+
+/**
+ * Listening's cap per level: a new target (user, 2026-11-06), reading's ladder scaled to the
+ * 3,500 above (160, 230, 300 and 380 words). Over it is a remark, never a block or a repair.
+ */
+export function listeningLevelCap(level: string) {
+  if (/^A/iu.test(level)) return { chars: 1470, words: 260 };
+  if (/^B1/iu.test(level)) return { chars: 2120, words: 370 };
+  if (/^B2/iu.test(level)) return { chars: 2760, words: 480 };
+  return { chars: 3500, words: 600 };
+}
 
 /** Reading, per level, from `readingDocumentPrompt`: a text of two is 80% of a text alone. */
 export function readingWordRange(level: string, passages: 1 | 2) {
@@ -38,18 +48,14 @@ export function lengthVerdict(size: number, range: { min: number; max: number })
   return size > range.max * BLOCK_ABOVE ? ("blocks" as const) : ("remark" as const);
 }
 
-export function listeningLengthDefects(document: { turns: { text: string }[] }): DefectDraft[] {
+export function listeningLengthDefects(document: { turns: { text: string }[] }, level = "B1"): DefectDraft[] {
   const size = document.turns.map((turn) => turn.text).join("\n").length;
-  const verdict = lengthVerdict(size, LISTENING_CHARS);
-  if (verdict === "fits") return [];
-  const way = size < LISTENING_CHARS.min ? "trop court" : "trop long";
-  return [
-    {
-      code: "listening_length",
-      severity: verdict === "blocks" ? "critical" : "note",
-      message: `Document ${way} : ${size} caractères pour ${LISTENING_CHARS.min} à ${LISTENING_CHARS.max} (1 à 4 minutes d’audio).${size > LISTENING_CHARS.max ? " Supprime des répliques plutôt que d’en raccourcir beaucoup." : " Ajoute des faits dans de nouvelles répliques."}`,
-    },
-  ];
+  const cap = listeningLevelCap(level).chars;
+  if (lengthVerdict(size, LISTENING_CHARS) === "blocks")
+    return [{ code: "listening_length", severity: "critical", message: `Document trop long : ${size} caractères, pour ${LISTENING_CHARS.max} au plus (4 minutes d’audio). Supprime des répliques plutôt que d’en raccourcir beaucoup.` }];
+  if (size > cap) return [{ code: "listening_length", severity: "note", message: `Document long pour le niveau ${level} : ${size} caractères pour ${cap} au plus.` }];
+  if (size < LISTENING_CHARS.min) return [{ code: "listening_length", severity: "note", message: `Document court : ${size} caractères, moins d’une minute d’audio (${LISTENING_CHARS.min}).` }];
+  return [];
 }
 
 export function readingLengthFindings(passages: { text: string }[], level: string, count: 1 | 2) {

@@ -567,7 +567,7 @@ test("through a job: the 3,500-character rule is in the first prompt only as gui
   assert.ok(spoken > 3500, `the fixture must pass the limit (${spoken})`);
   const { provider, requests } = fakeProvider(byStage({ document: () => JSON.stringify({ turns: long }) }));
   const id = await runJob(t, recipeWith(provider), input());
-  assert.match(requests[1].prompt, /Quatre minutes font environ 3 500 caractères, soit environ 600 mots : ne dépasse pas cette longueur/u);
+  assert.match(requests[1].prompt, /Au niveau B1, ne dépasse pas environ 2120 caractères/u);
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.equal((await resultOf(id)).document.turns.length, 5);
 });

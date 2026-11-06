@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   LISTENING_CHARS,
+  listeningLevelCap,
   examinerOutOfRole,
   lengthVerdict,
   missionVoices,
@@ -37,6 +38,7 @@ const jobs = listening.results.filter((job: { result?: unknown }) => job.result)
     chars: spoken.length,
     words: words(spoken),
     length: lengthVerdict(spoken.length, LISTENING_CHARS),
+    overLevelCap: spoken.length > listeningLevelCap(job.level).chars,
     demand: missionVoices(job.activity),
     voicesFire: voicesAgainstMission(exercise.speakers.length, job.activity).length > 0,
     adjustments: settled.adjustments,
@@ -54,7 +56,7 @@ const count = (test: (job: any) => boolean) => jobs.filter(test).length;
 const byLevel = (level: string) => {
   const list = jobs.filter((job: any) => job.level === level);
   const sizes = list.map((job: any) => job.words).sort((a: number, b: number) => a - b);
-  return { jobs: list.length, wordsMin: sizes[0], wordsMedian: sizes[Math.floor(sizes.length / 2)], wordsMax: sizes.at(-1), outside: list.filter((job: any) => job.length !== "fits").map((job: any) => `${job.case}: ${job.chars}c ${job.length}`) };
+  return { jobs: list.length, overLevelCap: list.filter((job: any) => job.overLevelCap).length, wordsMin: sizes[0], wordsMedian: sizes[Math.floor(sizes.length / 2)], wordsMax: sizes.at(-1), outside: list.filter((job: any) => job.length !== "fits").map((job: any) => `${job.case}: ${job.chars}c ${job.length}`) };
 };
 out.listening = {
   jobs: jobs.length,

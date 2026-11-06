@@ -492,7 +492,7 @@ export async function checkListeningDocument(
     const flat = flatEmotionIssues(live);
     if (flat.length) defects.push({ code: "flat_emotion", severity: "note", message: flat.join(" ; ") });
   }
-  defects.push(...listeningLengthDefects(document));
+  defects.push(...listeningLengthDefects(document, activity.cefrLevel || "B1"));
   // A remark only, not a repair (manager's decision, 2026-11-06): on real replies no repair
   // fixed it, most firings looked false, and three repairs left the draft worse.
   const repeats = repeatedPoints(document.turns);
