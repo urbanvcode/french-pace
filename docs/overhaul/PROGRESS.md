@@ -1532,6 +1532,59 @@ First live firings of the remark path: 2 remarks, no repair, as intended. Both l
 
 **5.9 clean-set test, 2026-11-06: passed, by the user's decision.** Single run on frozen code, 67 new sets read in full: 5 wrongly blocked (7.5%; 95% range 2.5% to 16.6%, so the range doesn't by itself show under 10%). The session's later judgement, which doesn't change the number: 4 of the 5 were real faults it had missed, 1 arguable, and 3 of the 5 are leaks between questions, which single-question reading misses. Catch rate wasn't rerun: 39 of 42 (93%; range 81% to 99%). **Curating needed hand edits in 35 of 67 Luna sets:** 2 wrong keys, 3 partly wrong keys, 5 second defensible options, about 9 "pourquoi" without a stated reason, about 7 stems with a false premise or giving the key away, and about 11 documents with errors. So first drafts have real faults about half the time, on one session's reading. The freeze on review code ends. Open: ordering questions aren't solved by the review (6.3 is measuring it), wrong dismissals by the second reader (6.1's cases), and the longest-answer fault. Evidence: `E:\Generation\fp-work\5.9-clean60\data\eval-reports\review-first-look-clean60-2026-11-05T20-44-57-600Z.json`.
 
+## Speaking recipe: Chunk 6.5 (2026-11-06, branch `claude/overhaul-6-5-speaking`, version 1.7.13+6)
+
+**In plain language.** Speaking now has a recipe on the new engine: the scene first, then the moments, with the notes written alongside them. It stays a workshop with no recording and no AI judging of speech. Nothing uses it yet: `speaking` stays on `legacy` and it isn't on the API allowlist, so no screen or real flow changes. No changelog entry, because nothing visible changed.
+
+**Results, stated plainly.** Timing met on 6 of 6 cells; TEF A took 88 s against 90 s, so there is no margin for a review call. Gate: 24 of 24 by code, 20 of 24 by my reading (83%, a miss on the 90% bar).
+
+**Built** (`recipes/speaking.ts`, `eval/speaking-cells.ts`, `scripts/live-eval-speaking.*`, `tests/speaking-recipe.test.ts`):
+- `task` (no call, catalogue fixes mode and moment count), `situation` (scene and plan), `turns` (one item per moment, with follow-ups) and `notes` (phrase bank and checklist, from the scene and plan, beside `turns`). The user confirmed notes beside turns, which departs from the plan's strict order. It saves about 10 s, since notes takes 9-11 s. Phrase-bank overlap with the real lines fell, 127 of 185 (69%) in the gate against 18 of 23 (78%) in the first pilot under the strict order; the samples aren't comparable, and the bank's shape is good (no scene-bound entries by my measure).
+- `validateSpeakingExercise` stays the rule, run per moment and on the whole. The four stages are unchanged and checked on every result. The 6-round loop and `activityRepairPrompt` aren't reachable from the recipe; the legacy path keeps them until 14.2.
+- **Built by code, not asked for:** the three ways are named (natural, variant, trap), so "two fit, one doesn't" can't be broken. Tiles come from the key phrase. The trap's position is chosen once in assemble. A key phrase that isn't a true extract becomes the longest run of 3 or more words the line really has, and loses its translation (no screen reads it). This is the baseline's failure: the model re-conjugated a verb and repeated it through both repairs, failing a job in pilot 2. A bad follow-up is left out and never pays for a rewrite. A delivery tip quoting other words is removed.
+- **Item repair (5.7):** a bad moment goes back alone, with the exchange so far as lines. A moment that can't be fixed drops from a monologue if enough remain, but **fails an exchange**, since the next line answers the one removed.
+- **Moments:** TEF A has exactly 10, with a code check for a real question in all but the last, so its "about ten questions" holds (9, 12, 9 in the gate; 11, 11 in the sample). The others have 6-7, as none states a count; the schema allows 6-10.
+
+**5.9's question review: not used (decided by me, for the user to review before 6.6).** It doesn't fit as it is: its closed list counts "dire" as a forbidden format, and it assumes one key per question, checked against a document, while a moment has two right answers and no source. `quiz/review.ts` is frozen, and adapting it wouldn't be covered by the clean-set test. It would also cost more: one more call on every set and about 3 more on flagged sets, so the average would exceed 4 calls and TEF A, already at 88 s, would miss 90 s. **The cost of not having it is real:** every fault below reached the learner's text with all code checks passing.
+
+**The gate** (`codex-cli`, gpt-6-luna, 24 cells, 3 at once on shared Luna, so its times don't count):
+
+| Measure | Target | Gate | Baseline |
+|---|---:|---:|---:|
+| Usable by code checks | ≥98% | 24 of 24 | speaking's one cell failed; 7 of 8 overall |
+| Zero critical defects | 0 | 0 | |
+| Usable with quality faults as failures (my read) | ≥90% | **20 of 24, 83%: missed** | not measured |
+| Calls per activity | ≤4 on average | 3.08, most 4 | 6.0 per learner request; speaking's cell 6 |
+| Repairs per activity | ≤2 | 0.08, most 1 | speaking's cell 5 |
+
+74 calls, none failed, no limit errors. **The 83% describes the code at the gate.** Moment names, placeholders, forced words and "fictif" were changed after it. The 24 cells can't give a rate: 20 of 24 has a range of about 63-95%, and it rests on one reader's judgement.
+
+**Time, from a sample of 6 cells** (one at a time, about 5 Luna calls at once across four recipes' samples, so close to clean but not alone; queue waits 10-49 ms):
+
+| Measure | Target | Sample |
+|---|---:|---:|
+| First content | ≤40 s | P50 12.3 s, most 14.3 s |
+| Complete | ≤90 s | P50 57.3 s, most 88.2 s (TEF A C1) |
+
+Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking cell took 451.7 s and failed.
+
+**What flatters these numbers.**
+- The sample has 0 repairs in 6 cells. A repair takes about 10 s, so a TEF A with one repair would run about 98 s. TEF A's margin is 2 s, on 2 cells.
+- First content is the scene, not the exercise. The moments come at 54-88 s.
+- "Usable" means code checks only; they can't see French, facts or roles.
+- The pilots came first, and I changed prompts after each read of the same few cells. The gate's cells overlap those, so the prompts have some fit to them.
+- One provider only. The plan's ≥90% on `gemini-cli` and ≥98% on API providers weren't run.
+
+**Faults by my read:** per cell in the group's shared notes file `6.5-speaking-gate-faults.md` (outside the repo). The 4 cells that would mislead or break the exercise: a wrong date in a model line (tef/sectionB/planned/B1: "Le logement est à réserver séparément, avant le 20 mai"), moment names one off (tef/sectionA/planned/A2 and new-version/B1), and "[votre nom]" in a line in a task that lost its genre (general/presentation/custom/B1). Also 4 cells with facts wrong, 7 with role or exchange faults, 6 with French errors or awkward lines, about 7 with learner lines assuming a gender. In the sample, separately: a partner who never gives information, follow-ups answered as the wrong person, and a booking that contradicts itself. **Nothing here checks facts, French or gender.**
+
+**Engine note, by reading `settle` in `engine/run.ts` (not run):** a `note` from a part's own `check` starts a paid soft repair, because only the audit loop filters notes. So this recipe reports remarks in its result instead. Frozen file, not changed.
+
+**Proposals, not built (in the report to the manager):** gender as one profile setting; what a speaking review would have to catch.
+
+**Not verified:** any real screen or flow (none uses this), 6.6's wiring, `speakingInputOf` on a real saved plan, the time target with Luna truly alone, a second reader, other providers.
+
+**Checks, on the code merged with the overhaul branch at `37425d05`:** `npm test` twice, each 1,455 tests: 1,452 passed, 0 failed, 3 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations) and the build with `FRENCHPREP_BLOCK_AI=1` all exit 0. No live run on this merged code: the gate and the sample ran before this merge.
+
 ## Writing recipe: Chunk 6.4 (2026-11-05, branch `claude/overhaul-6-4-writing`, version 1.7.12+32)
 
 **In plain language.** Writing exercises now have a new way to be made, built on the generation engine: pick the exam format from the existing catalogue, write the documents the learner reads (only 4 of the 8 formats have any), then write the consigne from the documents that ship. There is no quiz. It is switched off: `writing` stays on `legacy` in `flags.ts`, the API can't start it, and no screen changed. 6.6 does the cut-over. No changelog entry, because nothing visible changed.
