@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+9 — 2026-11-07 · Development
+
+- Old AI queue removed: earlier requests stay visible and can be cleared, but can no longer be retried; any left unfinished now show as failed.
+
 ## 1.7.14+8 — 2026-11-07 · Development
 
 - A request that arrives just after an activity was saved no longer starts a second paid call or replaces the saved exercise.
