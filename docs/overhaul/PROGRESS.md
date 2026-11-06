@@ -1642,19 +1642,21 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 
 **Paused for the night (2026-11-06, about 02:30):** the user shut the computer down. Next: merge 9.1c batch 5 round 1 (approved), read and merge 6.1 and 6.5, renew 6.2's follow-up, and send 6.3 its go for run C. 39 of 106 merged, version `1.7.13+6`.
 
-## Reading recipe: Chunk 6.1 (2026-11-06, branch `claude/overhaul-6-1-reading`, version 1.7.13+8)
+## Reading recipe: Chunk 6.1 (2026-11-06, branch `claude/overhaul-6-1-reading`, version 1.7.13+12)
 
 **In plain language.** A reading activity can now be made on the new engine: one call writes the one or two passages with their English translation, one writes the questions from that final document, and the required AI review reads them. A new version of an activity still goes a step deeper. Nothing in the app uses this yet: `reading` stays on `legacy`, the recipe is off the allowlist, and no screen or real flow changed. 6.6 does the cut-over and is gated on the clean-set test. No changelog entry, because nothing visible changed.
 
-**The result, stated first.** Gate on frozen code (`324c9352`), 20 held-back cells, run once, on shared Luna: **20 of 20 usable, 72 calls, no critical defect shipped.** That can't show the 98% target: the 95% range on 20 of 20 is about 83–100%. **Calls: "4 on average" met (3.6); "at most 4 per activity" missed on 4 of 20.** Those 4 went through a confirmed repair, and that path costs at least 5 calls (document, questions, review, repair, re-check), so the strict reading can't be met whenever a question is repaired under the frozen 5.9. Repairs: 4 in all, at most 1 per activity (limit 2). **Time targets: not decided here,** because the gate ran on shared Luna. A clean sample with Luna to itself is queued; see below.
+**The result, stated first.** Gate rerun on frozen code (`5db1a85f`), 20 cells, on shared Luna: **20 of 20 usable, 64 calls, no critical defect shipped.** That can't show the 98% target: the 95% range on 20 of 20 is about 83–100%. **Calls: "4 on average" met (3.2); "at most 4 per activity" missed on 1 of 20.** A set that goes through a confirmed repair costs at least 5 calls (document, questions, review, repair, re-check), so the strict reading can't be met whenever a question is repaired under the frozen 5.9. **Timed run, 6 cells, Luna otherwise quiet: first content met (all ≤40 s, slowest 27.5 s). Complete: missed on 1 of 6 (105.6 s, 5.6% over), and that stands as a miss.** No cell in the timed run needed a repair, so it flatters the times: repaired sets took up to 123 s on shared Luna.
 
-| Measure | Target | Baseline | Gate (20 cells) |
-|---|---|---:|---:|
-| Usable | ≥98% | learner requests 33% failed; reading samples usable | 20/20 (range 83–100%) |
-| Calls per activity | ≤4 on average; audit: at most 4 | 5 planned, 3 custom; learner requests 6.0 | 3.6 average; 15 cells 3, one 4, one 5, three 6 |
-| Repairs per activity | ≤2 | 1 | at most 1 |
-| First content | ≤40 s | equal to complete | shared Luna: P50 19 s, P90 23 s, all under 40 s |
-| Complete | ≤100 s | 128 s planned, 79–109 s custom; learner P50 93 s, P90 306 s | shared Luna: P50 86 s, P90 111 s, max 123 s, 4 of 20 over |
+| Measure | Target | Baseline | Gate rerun (20 cells) | Timed run (6 cells) |
+|---|---|---:|---:|---:|
+| Usable | ≥98% | learner requests 33% failed; reading samples usable | 20/20 (range 83–100%) | 6/6 |
+| Calls per activity | ≤4 on average; audit: at most 4 | 5 planned, 3 custom; learner requests 6.0 | 3.2 average; 19 cells at most 4, one 6 | 3.0, all 3 |
+| Repairs per activity | ≤2 | 1 | at most 2 | 0 |
+| First content | ≤40 s | equal to complete | not for targets: P50 19 s, P90 23 s | P50 20 s, slowest 27.5 s |
+| Complete | ≤100 s | 128 s planned, 79–109 s custom; learner P50 93 s, P90 306 s | not for targets: P50 90 s, P90 104 s, max 107 s | P50 82 s, slowest 105.6 s; 65, 80, 82, 83, 95, 106 s |
+
+Timed run: call time and complete time differ by under 0.5 s per cell, and queue wait totals 0.2 s. Slowest call by part: document 27 s, questions 68 s, review 17 s. The questions call is the bottleneck.
 
 **What was built** (`src/lib/generation/recipes/reading.ts`)
 - `readingDocumentPart`: one call, with a strict reply schema, for the passages, translations, title, mission, instructions and hints. Its checks are coded defects, each repaired before any question is written: number of texts, length, translation missing or too short or still in French, two texts repeating each other, a text copied from an earlier version.
@@ -1672,7 +1674,7 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 - Run 3: 6/6, 3.5 calls, no repairs.
 - Short explanations: median 17 → 13 words per option note, longest 28 → 21; output per question about 7% smaller. Read on run 3 (156 notes): they still say why each option is wrong, with a few empty ones (« C’est le sens de délais qui n’ont pas augmenté »). Kept.
 
-**Quote replacements: 0 in the gate and 0 in run 3,** so `snapQuote` has never fired live and is proven only with fake providers. There is no replaced question to read. The manager asked for each one to be read if any occurs.
+**Quote replacements up to the first gate:** 0. The manager asked for each one to be read if any occurs.
 
 **Keys that are the longest option: not fixed.** 28/40 (70%) with no prompt line, then 20/34 (59%), 27/39 (69%) and 80/132 (61%) with it. Chance is about 25%. The prompt line doesn't do the job. It belongs to the shared stage, and the manager plans that fix after the clean-set test.
 
@@ -1686,10 +1688,28 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 - Baseline samples are few and old, and the learner figures come from real load.
 - Luna only. No other provider, so the plan's other reliability gates aren't touched.
 
-**Timing sample (2026-11-06, the 6 tuning cells, after merging the overhaul branch, about 5 Luna calls at once across four recipes' samples, so close to clean but not alone): 4 of 6 usable, 2 failed. WIP, not checked; the recipe is not done.** Both failures: questions came back with « Question mal formée : v. » on 4 and 5 questions, the repairs didn't clear it, and too few would have remained to drop. Never seen in the 32 earlier cells. Prompt, schema, checks and recipe files are unchanged since the frozen commit. Cause, read from the saved rows: the model numbered the `v` field (`v` = 2, 3, 4…) instead of writing the schema version 1, and its repairs left `v` out, since the repair prompt shows no format with it. Not fixed yet. Likely fix: the recipe sets `v` to 1 on every reply before the checks. Times, call time with queue wait at most 0.1 s per cell: first content P50 17.5 s, P90 27 s, all under 40 s. Complete, all 6: P50 94 s, P90 150 s, 3 of 6 over 100 s, 2 of those being the failures. The 4 usable: 68, 85, 94, 101 s. 21 calls, 3.5 on average, none over 4. Sample too small to decide the time targets, and the complete target isn't shown met.
+**Runs after the first gate, in order**
+- **First gate** (`324c9352`, shared Luna): 20/20, 72 calls, 3.6 average, 4 of 20 over 4. Its human read is the one above.
+- **Timing sample, about 5 Luna calls at once:** 4 of 6 usable. The model numbered the `v` field (2, 3, 4…) instead of writing schema version 1, and its repairs left `v` out, on 4 and 5 questions. Too few would have remained to drop, so both jobs failed. So the first gate's code had this weakness, and its 20 of 20 was superseded.
+- **Fix (`5db1a85f`):** the recipe sets `v` to 1 on every reply before the checks (`tidyReply`) and keeps what it found in `versionFrom`, which never ships. With the line removed, 3 of the 31 recipe tests fail.
+- **Tuning:** 6/6, 19 calls, no repairs.
+- **Gate rerun and timed run:** in the table above.
 
-**Tests.** New `tests/reading-recipe.test.ts` (28), fake provider. One existing test caught my first draft: `tests/ai-gateway.test.ts` looks for `.complete(` outside the engine, so the wrapper now takes `complete` from its context. The test wasn't changed. No deliberate-break runs were done.
+**The `v` fix has never fired live:** 0 in 32 cells since it went in (tuning, gate rerun, timed run). The fault appeared in 2 of 6 cells one night and in none of the other 70 cells, before or after the fix. So tests prove the fix works on that fault, but the clean runs don't show it is what stopped it. The cause of the 2 of 6 isn't known.
 
-**Results on the final code.** `npm test` three times, each 1,385 tests: 1,382 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+**Quote replacements:** 1 in the gate rerun, `h-custom-b2-1` q4: « certains craignent que… » for a text saying « d’autres craignent que… ». Read: the real words still prove the key. None in the other runs since the first gate.
 
-**Not verified.** Real activities (6.6). `snapQuote` on a real reply. Dropping on a real set: none happened. A real usage-limit stop: none occurred. Whether missed points really come back in a new version. Browser: nothing visual changed.
+**Keys that are the longest option:** 76/132 (58%) in the gate rerun and 23/40 (58%) in the timed run. Chance is about 25%. Not fixed; 6.5a is planned for it.
+
+**Human read of the gate rerun: a sample, 34 of 132 questions across 5 sets, and the replaced quote.** No plainly wrong key. Two faults got past the review: `h-custom-b2-1` q1 (a distractor nearly the same as the key) and `h-planned-a2-1` q2 (the key says Lina « prévient le cabinet », which the text doesn't say). Three weak: `h-planned-a2-1` q4 and q8, `h-next-b1-3` q7. That's about 2 clear faults in 34, a small sample. The timed run's questions weren't read: it was for times.
+
+**What also limits these numbers**
+- The gate rerun used the same 20 cells as the first gate, and I had read their earlier output. Nothing was tuned from them, but they aren't truly held back any more.
+- The timed cells are the tuning cells, the sample is 6, and none went through a repair.
+- "Luna otherwise quiet" is what the manager told me; I didn't check it.
+
+**Tests.** New `tests/reading-recipe.test.ts` (31), fake provider. One existing test caught my first draft: `tests/ai-gateway.test.ts` looks for `.complete(` outside the engine, so the wrapper now takes `complete` from its context. The test wasn't changed. One deliberate break: removing the `v` line failed the 3 tests written for it.
+
+**Results on the final code (`4256563b`, merged with the overhaul branch at `abb3a878`).** `npm test` twice, each 1,487 tests: 1,484 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. The recipe, prompt, checks and review files are unchanged from the timed commit `5db1a85f`.
+
+**Not verified.** Real activities (6.6). The `v` fix on a real reply. Dropping on a real set: none happened. A real usage-limit stop: none occurred. Whether missed points really come back in a new version. Browser: nothing visual changed.
