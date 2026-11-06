@@ -580,7 +580,9 @@ test("the shell can't grade: no grader, answer key or expected answer anywhere i
     const source = read(file);
     assert.doesNotMatch(source, /(assess|grade)(Interactive|Written|Exam)|interactive-practice|listening-tasks/, file);
     // The choice renderer's types name the key a grade may carry; tests/choice-renderer.test.ts holds its rules.
-    if (!file.endsWith("/choice.ts")) assert.doesNotMatch(source, /correctIndex|expectedAnswer|acceptedAnswers/, file);
+    // The same for the other renderers' types and read-only views (10.3); tests/format-renderers.test.ts holds their rules.
+    const namesKey = ["/choice.ts", "/formats.ts", "/FormatReview.tsx"].some((name) => file.endsWith(name));
+    if (!namesKey) assert.doesNotMatch(source, /correctIndex|expectedAnswer|acceptedAnswers/, file);
   }
 });
 
@@ -589,7 +591,8 @@ test("the shell's files follow the design rules", () => {
     const source = read(file);
     assert.doesNotMatch(source, /gradient/i, `${file}: gradient`);
     assert.doesNotMatch(source, /#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, `${file}: colour literal`);
-    assert.doesNotMatch(source, /\bgreen\b|state-correct/i, `${file}: green`);
+    // The 10.3 formats paint their right answers soft green, in this one file, and nowhere else.
+    if (!file.endsWith("/FormatQuestion.module.css")) assert.doesNotMatch(source, /\bgreen\b|state-correct/i, `${file}: green`);
     assert.doesNotMatch(source, /@keyframes/, `${file}: own animation`);
     assert.doesNotMatch(source, /transition:[^;]*\d+m?s/, `${file}: literal duration`);
     assert.doesNotMatch(source, /font-size:\s*\d|border-radius:\s*\d/, `${file}: size outside the scale`);

@@ -16,3 +16,24 @@ export type {
 export { default as ChoiceQuestion, ChoiceFeedback } from "./ChoiceQuestion";
 export { choiceKeyAnswer, choiceRowState, speakable, toChoiceQuestion } from "./choice";
 export type { ChoiceAnswer, ChoiceGrade, ChoiceQuestionData } from "./choice";
+export { default as OrderQuestion, OrderFeedback } from "./OrderQuestion";
+export { default as ClassifyQuestion, ClassifyFeedback } from "./ClassifyQuestion";
+export { default as MatchQuestion, MatchFeedback } from "./MatchQuestion";
+export { default as GapTextQuestion, GapTextFeedback } from "./GapTextQuestion";
+export { default as BuildQuestion, BuildFeedback } from "./BuildQuestion";
+export { default as RepeatQuestion, RepeatFeedback } from "./RepeatQuestion";
+export {
+  BuildReview,
+  ClassifyReview,
+  FormatReview,
+  GapTextReview,
+  LegacyTypedFeedback,
+  LegacyTypedQuestion,
+  LegacyTypedReview,
+  MatchReview,
+  OrderReview,
+  RepeatReview,
+} from "./FormatReview";
+export type { FormatReviewInput } from "./FormatReview";
+export * from "./formats";
+export { default as FormatQuestionView, FormatFeedbackView } from "./FormatQuestionView";
