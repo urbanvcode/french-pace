@@ -148,10 +148,13 @@ test("a call's time limit does not run while it waits for a turn", async () => {
   process.env.FRENCHPREP_CODEX_MAX_PARALLEL_CALLS = "1";
   resetCallLimits();
   let release = () => {};
-  codexReply = (request) =>
-    request.prompt === "hold"
-      ? new Promise<string>((resolve) => (release = () => resolve("held")))
-      : "done";
+  // Read as the call arrives: the 150 ms run on after it, and the writes that follow take time.
+  let abortedAtTheModel: boolean | undefined;
+  codexReply = (request) => {
+    if (request.prompt === "hold") return new Promise<string>((resolve) => (release = () => resolve("held")));
+    abortedAtTheModel = request.signal?.aborted;
+    return "done";
+  };
   const holder = generate("codex-cli", "hold", { feature: "tutor", json: false });
   await until("the first call to hold the only slot", () => codexCalls.length === 1);
   const shared = turnDeadline(150);
@@ -170,7 +173,7 @@ test("a call's time limit does not run while it waits for a turn", async () => {
   assert.equal((await holder).length > 0, true);
   const request = codexCalls[1];
   assert.ok(request.signal);
-  assert.equal(request.signal.aborted, false, "it reached the model with its time intact");
+  assert.equal(abortedAtTheModel, false, "it reached the model with its time intact");
 });
 
 test("a call's time limit still stops it once the call has its turn", async () => {
