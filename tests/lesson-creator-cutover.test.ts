@@ -2,6 +2,7 @@ import test, { after, afterEach, before } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { changeAIQueue, listAIQueueJobs, runAIJob, setQueueConcurrency } from "../src/lib/ai/request-queue";
+import { REQUEST_RECIPES } from "../src/lib/ai/request-jobs";
 import { engineFlagName, engineFor, generationRecipes } from "../src/lib/generation/flags";
 import { LINK_QUESTIONS_RECIPE, type LinkQuestionsResult } from "../src/lib/generation/recipes/link-questions";
 import { linkConnectorsRecipe, linkTranslationsRecipe, linkVocabularyRecipe } from "../src/lib/generation/recipes/link-enrichment";
@@ -775,13 +776,17 @@ test("the old speaking route keeps its saved row and its answer, for a pasted re
 test("the general opinion monologue has no recipe task, so it stays on the old path and makes no job", async () => {
   flagsOn();
   installCreator(["speaking"]);
-  const jobs = await db.generationJob.count();
+  // The request itself is a job since Q.1. A recipe job is what this path must not make.
+  const recipeJobs = () => db.generationJob.count({ where: { recipe: { notIn: REQUEST_RECIPES } } });
+  const jobs = await recipeJobs();
+  const requests = await db.generationJob.count({ where: { recipe: { in: REQUEST_RECIPES } } });
   // With the connection blocked in tests, the old path fails when it asks a model: what matters is that no recipe job began.
   const response = await inQueue(() =>
     speakingRoute(post("/api/speaking/generate", { exam: "general", task: "opinion", level: "B1", theme: "Le vélo", provider: "codex-cli" })),
   );
   assert.notEqual(response.status, 200);
-  assert.equal(await db.generationJob.count(), jobs);
+  assert.equal(await recipeJobs(), jobs);
+  assert.equal(await db.generationJob.count({ where: { recipe: { in: REQUEST_RECIPES } } }), requests + 1, "the count can see jobs: the request's own is there");
 });
 
 // ---------- the old path stays as it was ----------
