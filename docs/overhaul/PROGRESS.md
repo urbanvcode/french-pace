@@ -2047,3 +2047,13 @@ In plain words: the five shared building blocks of a competence screen now exist
 **Not done.**
 - Scrolling past the pill can still briefly overlap save buttons. Idea, not built: hide the pill while the page scrolls.
 - With storage fully blocked the app crashes elsewhere: `GlobalAudioControl` → `getAudioSettings` reads `localStorage` with no try/catch. Left alone; my storage test blocks only the bar's own key.
+
+## Storage blocked (2026-11-06, branch `claude/overhaul-storage-safe`, cut from `49e08797`, version left alone)
+
+**The fault.** With browser storage blocked, the whole app showed « Impossible de charger cette page. ». The job bar note blamed `getAudioSettings`, but that read is already inside a try/catch. Found by loading the screens with storage blocked and recording every read: the one that took the app down was `SmartTutor.tsx`, which read `frenchprep:tutor-level` in an effect with no try/catch. The tutor is mounted on every page.
+
+**Fix.** That one read now sits in a try/catch and the default level stays. No shared helper: only one place needed it, and the other load-time reads (audio settings, appearance, learning preferences, sidebar, word hover, aura, frost) were already guarded. No visible change with storage available.
+
+**Test.** New `tests/browser/storage-blocked.spec.ts` (6): dashboard, Planifier, a lesson (`/study/sample-city`), vocabulary, activities and settings, each with `window.localStorage` and `sessionStorage` throwing on access, no error page and no page errors. All 6 failed with the fix removed.
+
+**Not done.** Writes that only run on a click are still unguarded: `SmartTutor` (level buttons, switch to full tutor), `Navbar` theme toggle (`localStorage.setItem` at the appearance write), `LearningPreferences.update`. They don't crash a page on load; with storage blocked a click throws in its handler and the choice isn't kept. Other screens (writing, tutor, exams, reading, grammar) were not loaded blocked.
