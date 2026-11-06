@@ -3025,3 +3025,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
 **Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+
+## Manager's note, 6 Nov 2026 night: handover
+
+60 of 109 merged at `1.7.13+34`, nothing pushed, `main` at `f9e89410`. **Saturday's switch is dropped by the user**: finish the full update fast without compromising quality. `SWITCH.md` describes the old `caffea79` cut-off, so a later switch needs a fresh cut-off and rehearsal.
+
+Final checks on `fe3a5ef4`: type, design, green, build clean. Unit: one run 1,978 passed 0 failed; the other 1 failed, `transcriber-callers.test.ts:162` (11 !== 10 audio files), intermittent, cause not found. Full browser: 498 passed, 169 skipped, 1 failed (on-demand at 390 px, expected), 2 flaky (optional-theme:3, schedule-overhaul:102). All four activity flags stay on `legacy`; each move goes to the user with its numbers, listed in the chunks' sections, most importantly 6.6 and 6.5a. Next: 6.5c, tutor T.2's questions, logo integration, a real YouTube test, then 10.3, 10.4, 8.2, 8.4, 8.5, 6.7, 6.8, 11.2, 11.3, Q.1.
