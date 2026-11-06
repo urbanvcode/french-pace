@@ -228,6 +228,7 @@ export default function ActivityQuiz({
       finishLabel="Corriger mon quiz"
       isAnswered={activityIsAnswered}
       keyAnswer={activityKeyAnswer}
+      numbersApply={(question) => question.kind === "choice"}
       onViewChange={onView}
       renderQuestion={(context) =>
         context.question.kind === "choice" ? (

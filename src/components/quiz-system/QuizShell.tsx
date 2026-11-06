@@ -84,6 +84,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   renderResults: (context: QuizResultsContext<Q, A, G, R>) => ReactNode;
   /** What pressing a number means here. Leave it out for formats where numbers mean nothing. */
   keyAnswer?: (question: Q, number: number, answer: A | undefined) => A | undefined;
+  /** In a quiz of mixed formats, whether numbers mean anything for this question. */
+  numbersApply?: (question: Q) => boolean;
   /** More round utilities for the capsule, such as a hint, and anything like a timer. */
   tools?: ReactNode;
   onExit?: () => void;
@@ -335,7 +337,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     ? ""
     : reviewing
       ? "Flèches pour changer de question"
-      : props.keyAnswer
+      : props.keyAnswer && (props.numbersApply?.(question) ?? true)
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
 

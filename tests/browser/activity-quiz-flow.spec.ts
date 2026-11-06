@@ -156,7 +156,6 @@ const saved = async (page: Page) => {
   await expect(shell(page)).not.toHaveAttribute("data-quiz-save", "saving");
   await expect(shell(page)).toHaveAttribute("data-quiz-save", "saved");
 };
-const radio = (page: Page, text: string) => page.getByRole("radio").filter({ has: page.locator("[data-choice-option-text]").filter({ hasText: text }) });
 
 /** Picks an option by its stored text, right or wrong, whichever the question needs. */
 async function chooseRight(page: Page, question: Question) {
@@ -166,11 +165,13 @@ async function chooseWrong(page: Page, question: Question) {
   const wrong = question.options.find((_, index) => index !== question.correctIndex)!;
   await page.getByRole("radio").nth(await optionIndex(page, wrong)).click();
 }
-const normal = (text: string) => text.replace(/[«»"\s]+/gu, " ").trim();
+const normal = (text: string) => text.replace(/['’]/gu, "’").replace(/[«»"\s]+/gu, " ").trim();
 async function optionIndex(page: Page, text: string) {
+  await expect(page.getByRole("radio").first()).toBeVisible();
   const shown = await page.locator("[data-choice-option-text]").allInnerTexts();
   const at = shown.findIndex((value) => normal(value) === normal(text));
-  return at >= 0 ? at : shown.findIndex((value) => normal(value).startsWith(normal(text).slice(0, 20)));
+  if (at < 0) throw new Error(`No option reads: ${text} (${shown.join(" | ")})`);
+  return at;
 }
 
 test("a reading activity: its texts, saving, a reload, the correction and reopening", async ({ page }) => {
@@ -245,6 +246,7 @@ test("a listening activity: order, classify and choice by clicking, and an old t
   await page.goto(url);
   const { questions } = fixture.exercise;
   await expect(page.locator('[data-format="order"]')).toBeVisible();
+  await expect(page.getByText("Touches 1 à 4")).toHaveCount(0);
   // The learner still can't type anywhere.
   await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
   await page.locator('[data-format="order"] [data-move="down"]').first().click();
@@ -266,6 +268,9 @@ test("a listening activity: order, classify and choice by clicking, and an old t
   await nextQuestion(page);
   await expect(page.locator('[data-format="legacyTyped"]')).toBeVisible();
   await expect(page.getByText("Question à réponse écrite")).toBeVisible();
+  await expect(page.getByText("Touches 1 à 4")).toHaveCount(0);
+  // Conversion stays on offer for listening, as a real control.
+  await expect(page.getByRole("button", { name: "Passer les questions à rédiger en QCM" }).locator("svg")).toBeVisible();
   await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
   // It doesn't hold the correction up.
   await primary(page, "finish").click();
@@ -591,7 +596,7 @@ test.describe("screenshots", () => {
         await shoot("results");
         await shoot("results-list", "[data-results-filter]");
         await page.locator("[data-results-open]").click();
-        await expect(page.locator("[data-quiz-feedback]").or(count(page))).toBeVisible();
+        await expect(count(page)).toBeVisible();
         await shoot("results-review-question");
       });
 });

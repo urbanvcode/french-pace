@@ -1034,7 +1034,7 @@ export default function ScheduledActivities({
       {exercise?.format === "listening" && attempt && !feedback && exercise.questions.some(q => q.responseType !== "choice" && !q.task) && (
         <div className={s.card}>
           <p>Préférez des réponses par clic : QCM, remise en ordre et classement. Remplacez les anciennes questions à rédiger par des QCM sur le même dialogue.</p>
-          <button type="button" disabled={busy || !ready} onClick={async () => {
+          <ControlButton size="comfortable" icon={<AiIcon size={16} aria-hidden="true" />} disabled={busy || !ready} onClick={async () => {
             setBusy(true); setError("");
             try {
               await persist();
@@ -1043,7 +1043,7 @@ export default function ScheduledActivities({
               install(result.attempt);
             } catch (cause) { setError(cause instanceof Error ? cause.message : "Conversion impossible."); }
             finally { setBusy(false); }
-          }}>Passer les questions à rédiger en QCM</button>
+          }}>Passer les questions à rédiger en QCM</ControlButton>
         </div>
       )}
       {exercise?.format === "reading" && !showQuizResults && (
