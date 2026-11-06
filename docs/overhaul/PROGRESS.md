@@ -1562,6 +1562,8 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 
 **Not verified:** any real screen or flow (none uses this), 6.6's wiring, `speakingInputOf` on a real saved plan, the time target with Luna truly alone, a second reader, other providers.
 
+**Checks, on the code merged with the overhaul branch at `37425d05`:** `npm test` twice, each 1,455 tests: 1,452 passed, 0 failed, 3 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations) and the build with `FRENCHPREP_BLOCK_AI=1` all exit 0. No live run on this merged code: the gate and the sample ran before this merge.
+
 ## Writing recipe: Chunk 6.4 (2026-11-05, branch `claude/overhaul-6-4-writing`, version 1.7.12+32)
 
 **In plain language.** Writing exercises now have a new way to be made, built on the generation engine: pick the exam format from the existing catalogue, write the documents the learner reads (only 4 of the 8 formats have any), then write the consigne from the documents that ship. There is no quiz. It is switched off: `writing` stays on `legacy` in `flags.ts`, the API can't start it, and no screen changed. 6.6 does the cut-over. No changelog entry, because nothing visible changed.
