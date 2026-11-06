@@ -4575,3 +4575,5 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 **Notes for T.3f.** Remove the « anciennes conversations » metric along with the old tutor.
 
 **Draft changelog.** "The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive. Pictures can be sent on connections that accept them. Backups include the tutor, older backups restore again from the browser, and reading size has a third, larger step that reaches reading text across the app."
+
+**T.3e follow-up (`claude/overhaul-t3e-size-cards`).** The « Aa » on the reading size cards was hardcoded and shrank on the third card. It now grows in three even steps (20, 25, 30 px, tokens `--text-size-preview-*`), and the row has space above and below. Draft changelog: "The reading size cards now show each size growing in step, with room around them."

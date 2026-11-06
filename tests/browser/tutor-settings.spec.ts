@@ -336,6 +336,15 @@ test("reading size: the setting has three steps, and the reply grows with each",
 test("reading size: chosen in Réglages, it reaches the whole app at once and stays", async ({ page }) => {
   await page.goto("/settings?tab=learning");
   await page.waitForLoadState("networkidle");
+  const radios = page.getByRole("radiogroup", { name: "Taille du texte" }).getByRole("radio");
+  const previews = await radios.locator("strong").evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+  expect(previews[1]).toBeGreaterThan(previews[0]);
+  expect(previews[2]).toBeGreaterThan(previews[1]);
+  const after = await page.getByRole("radiogroup", { name: "Taille du texte" }).evaluate((el) => {
+    const next = el.nextElementSibling!.getBoundingClientRect().top;
+    return next - el.getBoundingClientRect().bottom;
+  });
+  expect(after).toBeGreaterThanOrEqual(12);
   await page.getByRole("radio", { name: /Encore plus grand/u }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "largest");
   await page.goto(PAGE);

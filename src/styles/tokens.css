@@ -277,6 +277,13 @@ html[data-theme="dark"] {
   --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
+:root {
+  /* The « Aa » on each reading size card. */
+  --text-size-preview-default: 20px;
+  --text-size-preview-large: 25px;
+  --text-size-preview-largest: 30px;
+}
+
 /* The reading size in Réglages. Only the steps text is read in grow; labels and titles keep theirs,
  * so controls and page structure hold. */
 html[data-text-size="large"] {
