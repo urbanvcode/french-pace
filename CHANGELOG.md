@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+19 — 2026-11-06 · Development
+
+- Une leçon créée depuis un lien peut s'ouvrir en partie prête : ce qui est terminé reste disponible, et une note en français indique ce qui manque (derrière l'option link-lesson).
+
 ## 1.7.13+17 — 2026-11-06 · Development
 
 - Audio transcription: when your connection can't listen to audio, or the transcription fails, you now get a clear French note instead of a generic error, and a lesson that already has its text keeps it (without timing).
