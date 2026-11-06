@@ -3416,3 +3416,55 @@ In plain words: `/design/tutor` shows three really different tutors, in both for
 - `aiQueueRowHeld` and `aiQueueStopAllCount` are how `activity-engine.ts` follows the row it runs under. They work on jobs unchanged.
 - `scripts/replay-studio-drafts.ts` still reads only old checkpoints.
 - Stale after Q.1: the `/api/generation/jobs` mock in `design-9-1c-b5b.spec.ts`, harmless; another chunk owns that file.
+
+## Row heights (2026-11-06, branch `claude/overhaul-row-heights`, cut from `05e65396`, version left alone, review gate: nothing merged)
+
+In plain words: a labelled pill or a round icon button next to a capsule (`ControlGroup`) was shorter than the capsule, which the user saw as « too small » beside the history and add capsule on the tutor samples. There is now one shared row height, and every row I could reach in the app uses it. Look only; no behaviour changed.
+
+**The fault.** A capsule is 46 px (34 px icons, 5 px padding, 1 px border). A secondary `comfortable` pill is 40 px (the tutor `LevelControl` was 38 px because of its own override), a default pill 38 px, and a hand-made pill link 31 to 36 px. Only a primary `comfortable` pill was 46 px.
+
+**The shared fix** (`src/components/ui/ControlButton*`, `src/styles/tokens.css`).
+- New tokens `--control-capsule-icon`, `--control-capsule-pad`, `--control-capsule-border` and `--control-row-h`, which is worked out from them (46 px). The capsule's own CSS now reads the same tokens, so the capsule and the row size cannot drift apart.
+- New `size="row"` on `ControlButton`, for a labelled pill, or an icon-only control, in one row with a capsule. It is `comfortable` with the capsule's height. Nobody's default changed; `comfortable` and the default size are as they were.
+- New `ControlLink`, the same pill as a link, so a link in a row can match too (it replaced two hand-styled links).
+- Dead one-off CSS removed where it fought the shared size: the tutor level button's `min-height: 38px`, easy-news `.readLink` and the story card capsule's `padding: 3px`, the daily-french card capsule's `padding`, `28px` icon sizes (they never applied) and `.playButton`, and the broadcast header's phone-size button overrides.
+
+**Rows changed** (capsule height, then the control beside it, before → after; 1440 and 390 px give the same heights):
+
+| Screen and row | Capsule | Control beside it |
+|---|---|---|
+| Tutor `LevelControl` (thread, desk, page, and the mini window) | 46 | pill 38 → 46 |
+| `/design/kit` standalone icon (« Copier ») | 46 | icon 38 → 46 |
+| Easy News, edition row | 46 | « Aujourd'hui » 44 (primary) or 38 → 46; « Archives » 39 → 46 |
+| Easy News, library row | 46 | « Résumé de l'édition » 38 → 46 |
+| Easy News, story cards | 42 → 46 | « Lire et comprendre » link 36 → 46 |
+| Easy News, reader | 46 | « Français facile » and « Original » 37 → 46 |
+| News broadcast header | 46 | « Revenir au texte » 38 → 46 |
+| Text analysis, mode pills | 46 | « Comprendre un texte » and « Écriture libre » 40 → 46 |
+| Text analysis, an analysis' actions | 46 | « Écrire à partir de ce texte » 38 → 46 |
+| Daily French library cards | 42 → 46 | play icon 36 → 46 |
+| Daily French conversation top bar | 46 | « Toutes les conversations » link 31 → 46 |
+
+**A taller row on a phone.** I checked every row at 390 px. One broke: the news broadcast header, whose larger « Revenir au texte » made the page scroll sideways (`easy-news-studio.spec.ts` caught it). On a phone the decorative radio glyph in the header is now hidden, which leaves room. Nothing else wrapped or scrolled.
+
+**Measured and left alone.**
+- Already 46 beside their capsule: the generation controls (« Reprendre ») in `/design/shell`, and « Corriger » and « Suivant » in the quiz.
+- Search button inside the Daily French library's search field (38 px): it is part of the field, not a control in the row; the scanner skips buttons inside a form.
+- `bare` capsules (34 px, on glass, no surface of their own): `/design/glass` « Lire » (46) beside one, quiz tool capsules, the confirmation dialog. They have no capsule outline to match.
+- Capsules that hold text buttons and have nothing beside them: speaking script « Parcours », « Niveau », « Durée » (50), the AI settings « Actions de connexion » (56).
+- Screens with capsules that need data I couldn't seed: `SpeakingActivityPlayer`, `RepeatStage`, `WritingSuggestions` showed capsules alone in their rows in the specs I ran; I did not find a row to fix there. Not every screen was reached.
+
+**For the manager: rows in files I was told to stay out of** (found by measuring, not touched).
+- `src/components/quiz-system/QuizShell.tsx`: « Changer de question » (46) with « Vérifier » (`secondary comfortable`, 40 px) in the immediate-feedback quiz. `size="row"` fixes it.
+- `ActivityAudioStudio.tsx` (voice capsules) and `src/lib/tutor/`, `AIJobBar`: not scanned; nothing measured.
+
+**Test** (`tests/browser/control-row-heights.spec.ts`, `tests/browser/control-rows.ts`). The scanner finds every capsule, takes the pills and links in the same row and fails if their heights differ by more than half a pixel. The spec covers the kit, the tutor in all three directions and both forms at 1440 and 390 px (also: the level button is 46 px, no sideways scroll), and text analysis at both sizes. `easy-news-studio.spec.ts` (home, at 1440 and 390) and `daily-french-studio.spec.ts` (library and conversation) call the same check on their seeded data. Without the fix the tutor test fails with « Conversation 46px beside B2 · Français 40px ».
+
+**Results.** Type-check clean; `check:design` 0 violations (one count is below its baseline, not locked in); green audit 0; `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Browser: the new spec 15 passed; 20 specs for the changed and neighbouring screens (`easy-news-studio`, `daily-french-studio`, `text-studio`, `text-analysis`, `free-writing`, the tutor, shell, system, foundation and the `design-9-1c` specs, `app`, `brand-logo`, `green-sweep`, `motion-runs`, `confirmation-dialog`): 154 passed, 81 skipped (screenshot-only), 0 failed. `npm test`: 2,108 tests, 2,106 pass, 1 todo, 1 fail: `lesson-creator-cutover.test.ts` « the general opinion monologue has no recipe task… » (a job is made, 61 against 60). It fails 3 of 3 here and also on the base commit `05e65396` in a clean worktree, so it is not from this change; it belongs to the creator or queue chunks. The full browser suite was not run.
+
+**Not verified.** Firefox and Safari (only Chromium is installed). A real phone. Screens whose rows need data I did not seed. The line for `AGENTS.md`'s UI preferences, « Controls in one row share one height; a pill or round icon button beside a capsule takes `size="row"` », is not added: the request came from another session, so it needs the user's or the manager's own go.
+
+**Evidence.** Before-and-after pairs, light and dark, 1440 and 390 px, in `E:\Generation\fp-work\row-heights-shots\` (`*__before-after.png`; the single frames are in `raw\`).
+
+**Draft changelog line.** « Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis. »
+

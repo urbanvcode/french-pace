@@ -259,7 +259,6 @@
 .header > button {
   background: color-mix(in srgb, var(--stage-ink) 3%, transparent);
   color: var(--ink);
-  font-size: 10px;
 }
 .screen {
   flex: 1;
@@ -777,8 +776,6 @@
   }
   .header > button {
     margin-left: auto;
-    min-height: 34px;
-    padding: 8px 11px;
   }
   .screen {
     grid-template-columns: 30% minmax(0, 1fr);
@@ -841,12 +838,9 @@
     gap: 7px;
     padding: 12px 14px;
   }
-  .brand b {
+  .brand b,
+  .brand > svg {
     display: none;
-  }
-  .header > button {
-    font-size: 9px;
-    padding-inline: 9px;
   }
   .soundSettings {
     top: 95px;

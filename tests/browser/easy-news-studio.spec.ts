@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from "./fixtures";
+import { expectControlRowsMatch } from "./control-rows";
 import { db } from "../../src/lib/db";
 import { easyNewsDailyDigestSpeechText } from "../../src/lib/easy-news-digest";
 import {
@@ -213,6 +214,12 @@ test("news edition has a featured story, searchable progress filters, categories
   await expect(
     page.getByRole("heading", { name: "Le monde, à votre rythme." }),
   ).toBeVisible();
+  // Controls in one row share one height: the edition pills, the library tools and the story
+  // actions are as tall as the capsule beside them, on a desktop and on a phone.
+  await expectControlRowsMatch(page, 4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectControlRowsMatch(page, 4);
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await expect(
     page
       .getByRole("region", { name: "À la une", exact: true })
