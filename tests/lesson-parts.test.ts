@@ -310,3 +310,65 @@ test("a partial lesson's transcript can't be replaced, which would remove its se
   assert.equal(response.ok, false);
   assert.deepEqual((await snapshot(id)).sentences, before);
 });
+
+// Two saves of one lesson at the same moment: nothing lost, doubled or marked wrongly.
+const stateOf = async (id: string) => {
+  const lesson = await snapshot(id);
+  return {
+    status: lesson.analysisStatus,
+    parts: Object.fromEntries(lesson.parts.map((p) => [p.part, p.status])),
+    sentenceIds: lesson.sentences.map((s) => s.id),
+    blank: lesson.sentences.filter((s) => !s.englishText).length,
+    questions: lesson.quizQuestions.length,
+    words: lesson.vocabularies.length,
+    connectors: lesson.connectors.length,
+  };
+};
+const complete = {
+  status: "ready",
+  parts: { connectors: "done", questions: "done", translations: "done", vocabulary: "done" },
+  blank: 0,
+  questions: sampleAnalysis.quizQuestions.length,
+  words: sampleAnalysis.vocabularies.length,
+  connectors: sampleAnalysis.connectors.length,
+};
+
+test("two saves at the same moment leave one full set of each part", async () => {
+  for (let round = 0; round < 10; round++) {
+    const id = await newLesson();
+    const sentenceIds = (await snapshot(id)).sentences.map((s) => s.id);
+    await Promise.all([saveAnalysisByParts(id, sampleAnalysis), saveAnalysisByParts(id, sampleAnalysis)]);
+    assert.deepEqual(await stateOf(id), { ...complete, sentenceIds });
+  }
+});
+
+test("a good save and a bad save at the same moment don't undo the good one", async () => {
+  for (let round = 0; round < 10; round++) {
+    const id = await newLesson();
+    const sentenceIds = (await snapshot(id)).sentences.map((s) => s.id);
+    await Promise.all([saveAnalysisByParts(id, withBadConnector()), saveAnalysisByParts(id, sampleAnalysis)]);
+    assert.deepEqual(await stateOf(id), { ...complete, sentenceIds });
+  }
+});
+
+test("two saves on a lesson with no sentence rows make one set of sentences", async () => {
+  for (let round = 0; round < 10; round++) {
+    const lesson = await db.lesson.create({ data: { title: "Sans lignes", sourceType: "text", rawText: sampleText } });
+    created.push(lesson.id);
+    await Promise.all([saveAnalysisByParts(lesson.id, sampleAnalysis), saveAnalysisByParts(lesson.id, sampleAnalysis)]);
+    const after = await snapshot(lesson.id);
+    assert.deepEqual(after.sentences.map((s) => s.orderIndex), [...new Set(after.sentences.map((s) => s.orderIndex))]);
+    assert.equal(after.quizQuestions.length, sampleAnalysis.quizQuestions.length);
+  }
+});
+
+test("two analyses through the route at the same moment, on v2", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+  const id = await newLesson();
+  const sentenceIds = (await snapshot(id)).sentences.map((s) => s.id);
+  const body = { lessonId: id, response: JSON.stringify(sampleAnalysis) };
+  const responses = await Promise.all([analyze(post(body)), analyze(post(body))]);
+  assert.deepEqual(responses.map((r) => r.ok), [true, true]);
+  assert.deepEqual(await stateOf(id), { ...complete, sentenceIds });
+});
