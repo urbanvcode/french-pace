@@ -16,11 +16,12 @@ test("the production layout keeps frequency compact and translation beside each 
       .locator("h2")
       .evaluate((element) => getComputedStyle(element).fontWeight),
   ).toBe("400");
+  // The card reads the shared muted token (#73737d); it was its own #777a84 before 9.1c batch 5.
   expect(
     await tile
       .locator(".word-tile-translation")
       .evaluate((element) => getComputedStyle(element).color),
-  ).toBe("rgb(119, 122, 132)");
+  ).toBe("rgb(115, 115, 125)");
   await tile.click({ position: { x: 12, y: 100 } });
   const card = page.locator(".word-card-modern");
   expect(

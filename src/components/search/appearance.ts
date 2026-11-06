@@ -15,17 +15,18 @@ import {
   SpellCheck,
 } from "lucide-react";
 import { skillColors } from "@/lib/skill-appearance";
+import { toneColour } from "@/lib/tone-appearance";
 export const categoryAppearance = {
-  all: { icon: LayoutGrid, color: "#7c8793" },
+  all: { icon: LayoutGrid, color: toneColour("slate") },
   word: { icon: Languages, color: skillColors.vocabulary },
   grammar: { icon: SpellCheck, color: skillColors.grammar },
-  activity: { icon: ListChecks, color: "#6683a5" },
-  series: { icon: Layers, color: "#b58644" },
-  list: { icon: List, color: "#b58644" },
-  lesson: { icon: BookOpen, color: "#484850" },
+  activity: { icon: ListChecks, color: toneColour("sky") },
+  series: { icon: Layers, color: toneColour("sand") },
+  list: { icon: List, color: toneColour("sand") },
+  lesson: { icon: BookOpen, color: "var(--action-tone)" },
   conversation: { icon: MessageCircle, color: skillColors["daily-french"] },
-  news: { icon: Newspaper, color: "#ac738f" },
-  navigation: { icon: Compass, color: "#7c8793" },
+  news: { icon: Newspaper, color: toneColour("orchid") },
+  navigation: { icon: Compass, color: toneColour("slate") },
 };
 export const skillAppearance = {
   listening: { icon: Headphones, color: skillColors.listening },

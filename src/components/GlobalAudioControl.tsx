@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import {
-  Square,
-  Volume2,
-  Mic,
-  Sparkles,
-  X,
   Target,
-  Pause,
-  Play,
 } from "lucide-react";
+import { AiIcon, CloseIcon, ListenIcon, PauseIcon, PlayIcon, RecordIcon, StopIcon } from "@/components/ui/icons";
 import {
   AUDIO_STATE_EVENT,
   RECORDING_STATE_EVENT,
@@ -26,6 +20,7 @@ import {
 } from "@/lib/audioSettings";
 
 import VoiceOrb from "./VoiceOrb";
+import TooltipButton from "@/components/ui/TooltipButton";
 import styles from "./GlobalAudioControl.module.css";
 
 export default function GlobalAudioControl() {
@@ -117,7 +112,7 @@ export default function GlobalAudioControl() {
         <VoiceOrb />
         <div className="global-audio-info">
           <div className="global-audio-title-row">
-            <Mic size={14} className="global-audio-icon" />
+            <RecordIcon size={14} className="global-audio-icon" />
             <span className="global-audio-title">Écoute vocale active</span>
             {settings.showModelBadge !== false && asrModelName && (
               <span className="global-audio-badge asr-badge">
@@ -127,15 +122,14 @@ export default function GlobalAudioControl() {
           </div>
           <small className="global-audio-subtitle">Je vous écoute…</small>
         </div>
-        <button
-          type="button"
+        <TooltipButton
           onClick={stopVoiceRecording}
           className="global-audio-action-btn"
-          title="Arrêter l'enregistrement vocal"
+          tooltip="Arrêter l'enregistrement vocal"
         >
-          <Square size={12} fill="currentColor" />
+          <StopIcon size={12} fill="currentColor" />
           <span>Terminer</span>
-        </button>
+        </TooltipButton>
       </aside>
     );
   }
@@ -152,11 +146,7 @@ export default function GlobalAudioControl() {
         <VoiceOrb />
         <div className="global-audio-info">
           <div className="global-audio-title-row">
-            <Sparkles
-              size={14}
-              className="global-audio-icon"
-              style={{ color: "#a5b4fc" }}
-            />
+            <AiIcon size={14} className="global-audio-icon" />
             <span className="global-audio-title">Analyse vocale en cours</span>
             {settings.showModelBadge !== false && asrModelName && (
               <span className="global-audio-badge analyzing-badge">
@@ -168,15 +158,14 @@ export default function GlobalAudioControl() {
             Transcription de votre voix…
           </small>
         </div>
-        <button
-          type="button"
+        <TooltipButton
           onClick={cancelVoiceAnalysis}
           className="global-audio-action-btn"
-          title="Annuler l'analyse vocale"
+          tooltip="Annuler l'analyse vocale"
         >
-          <X size={12} />
+          <CloseIcon size={12} />
           <span>Annuler</span>
-        </button>
+        </TooltipButton>
       </aside>
     );
   }
@@ -192,7 +181,7 @@ export default function GlobalAudioControl() {
       <VoiceOrb paused={paused} />
       <div className="global-audio-info">
         <div className="global-audio-title-row">
-          <Volume2 size={14} className="global-audio-icon" />
+          <ListenIcon size={14} className="global-audio-icon" />
           <span className="global-audio-title">
             {paused ? "Lecture en pause" : "Lecture à voix haute"}
           </span>
@@ -215,11 +204,10 @@ export default function GlobalAudioControl() {
         )}
       </div>
       <div className={styles.controls}>
-        <button
-          type="button"
+        <TooltipButton
           onClick={paused ? resumeFrenchAudio : pauseFrenchAudio}
-          className="global-audio-action-btn app-tooltip-trigger"
-          data-tooltip={paused ? "Reprendre la lecture" : "Mettre en pause"}
+          className="global-audio-action-btn"
+          tooltip={paused ? "Reprendre la lecture" : "Mettre en pause"}
           aria-label={
             paused
               ? "Reprendre la lecture audio"
@@ -227,20 +215,19 @@ export default function GlobalAudioControl() {
           }
         >
           {paused ? (
-            <Play size={13} fill="currentColor" />
+            <PlayIcon size={13} fill="currentColor" />
           ) : (
-            <Pause size={13} fill="currentColor" />
+            <PauseIcon size={13} fill="currentColor" />
           )}
-        </button>
-        <button
-          type="button"
+        </TooltipButton>
+        <TooltipButton
           onClick={() =>
             saveAudioSettings({
               karaokeEnabled: settings.karaokeEnabled === false,
             })
           }
-          className="global-audio-action-btn app-tooltip-trigger"
-          data-tooltip={
+          className="global-audio-action-btn"
+          tooltip={
             settings.karaokeEnabled !== false
               ? "Désactiver le karaoké"
               : "Activer le karaoké"
@@ -254,17 +241,16 @@ export default function GlobalAudioControl() {
         >
           <Target size={12} />
           <span>Karaoké</span>
-        </button>
-        <button
-          type="button"
+        </TooltipButton>
+        <TooltipButton
           onClick={stopFrenchAudio}
-          className="global-audio-action-btn app-tooltip-trigger"
-          data-tooltip="Arrêter toute lecture audio"
+          className="global-audio-action-btn"
+          tooltip="Arrêter toute lecture audio"
           aria-label="Arrêter toute lecture audio"
         >
-          <Square size={12} fill="currentColor" />
+          <StopIcon size={12} fill="currentColor" />
           <span>Arrêter</span>
-        </button>
+        </TooltipButton>
       </div>
     </aside>
   );

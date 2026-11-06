@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
-import { emotionLabels, sceneLabels, communicationModes } from "@/lib/listening-scene";
+import { emotionLabels, listeningChannel, sceneLabels, communicationModes } from "@/lib/listening-scene";
+import { CLICK_INPUT_TASK, writtenDemand } from "@/lib/schedule/format-contract";
 import { checkListeningExercise, type QuizDefectCode } from "@/lib/quiz/checks";
+import { quoteFound } from "@/lib/quiz/review";
 import {
   checkSpokenDialogue,
   listeningExerciseSchema,
@@ -17,6 +19,8 @@ import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import type { GenerationRecipe, PartRunContext, RecipePart } from "../engine/recipe";
 import { RunnerInterrupt } from "../runner/jobs";
+import { FACTUAL_DEFECT, auditFacts } from "./listening-factual";
+import { assembleListeningExercise, listeningQuestionParts, type AssembledQuestions } from "./listening-questions";
 import {
   listeningDocumentPrompt,
   listeningDocumentRepairPrompt,
@@ -27,9 +31,8 @@ import {
 } from "./listening-prompts";
 
 /**
- * The listening document: source, cast and plan, then the spoken words. It ends at the
- * document on purpose. The questions stage (6.3) continues from the `document` part, whose
- * output is a `QuestionDocument`, and adds its parts next to `listeningDocumentParts`.
+ * A listening activity: source, cast and plan, the spoken words, a factual audit when there
+ * is a source, then questions and their required review (`listening-questions.ts`).
  * Not on the API allowlist and not registered with any worker. `listening` stays on
  * `legacy` in `flags.ts` until 6.6.
  */
@@ -389,6 +392,22 @@ function ruleDefect(code: string, rule: () => void, severity: DefectDraft["sever
   }
 }
 
+const CLICK_INSTRUCTIONS = "Écoutez le document, puis répondez en cliquant : rien à rédiger ni à saisir.";
+
+/** What the learner reads must not ask for writing, whatever the plan's author wrote: the
+ * format is click only. Replaced by code, as `enforceContract` does for the mission. */
+export function cleanPlanText(plan: ListeningPlan) {
+  const cleaned: string[] = [];
+  const asks = (value: string) => !!writtenDemand(value, false);
+  const hints = plan.hints.filter((hint) => !asks(hint));
+  if (hints.length !== plan.hints.length) cleaned.push("hints");
+  const instructions = asks(plan.instructions) ? CLICK_INSTRUCTIONS : plan.instructions;
+  if (instructions !== plan.instructions) cleaned.push("instructions");
+  const activityMission = plan.activityMission && asks(plan.activityMission) ? CLICK_INPUT_TASK : plan.activityMission;
+  if (activityMission !== plan.activityMission) cleaned.push("activityMission");
+  return { plan: { ...plan, hints, instructions, activityMission }, cleaned };
+}
+
 /** The rules a plan can already break, so they cost a short repair and not a rewrite. */
 export function checkListeningPlan(plan: ListeningPlan, activity: Activity, storyVersions: ListeningExercise[]) {
   const defects: DefectDraft[] = [];
@@ -435,6 +454,20 @@ const DOCUMENT_CODES: readonly QuizDefectCode[] = ["speaker_mismatch", "plan_inc
 
 const TALKS_ABOUT_ITSELF = /\b(?:pour résumer|en résumé|pour récapituler|(?:la|cette) source|l[’']article|(?:le|ce) (?:texte|document|bulletin|reportage))\b/giu;
 
+/**
+ * Spoken style is for people talking to each other. A broadcast or recorded voice keeps the
+ * language of an announcement, so it isn't counted, and one live person alone isn't checked.
+ */
+export function peopleSpeakingLive(document: Pick<ListeningDocument, "speakers" | "turns">) {
+  const speakerOf = new Map(document.speakers.map((speaker) => [speaker.id, speaker]));
+  const turns = document.turns.filter((turn) => {
+    const channel = listeningChannel(speakerOf.get(turn.speakerId) ?? {}, turn);
+    return channel !== "loudspeaker" && channel !== "voicemail";
+  });
+  const live = new Set(turns.map((turn) => turn.speakerId));
+  return { speakers: document.speakers.filter((speaker) => live.has(speaker.id)), turns };
+}
+
 /** Every old rule that reads only the document, in one list, each with its old wording. */
 export async function checkListeningDocument(
   document: ListeningDocument,
@@ -448,7 +481,8 @@ export async function checkListeningDocument(
     .map((defect) => ({ code: defect.code, severity: "critical", message: defect.message }));
   const presentation = activity.listeningPresentation || "dialogue";
   defects.push(...ruleDefect("conversation_channels", () => checkConversationChannels(exercise, presentation)));
-  if (presentation === "dialogue") defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(exercise)));
+  if (presentation === "dialogue")
+    defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(peopleSpeakingLive(document))));
   // A remark only, not a repair (manager's decision, 2026-11-06): on real replies no repair
   // fixed it, most firings looked false, and three repairs left the draft worse.
   const repeats = repeatedPoints(document.turns);
@@ -492,7 +526,7 @@ type Checked<T> = T & { checks: DefectDraft[] };
 
 function withoutChecks(output: unknown) {
   if (!output || typeof output !== "object") return output;
-  const { checks: _checks, ...rest } = output as Record<string, unknown>;
+  const { checks: _checks, cleaned: _cleaned, ...rest } = output as Record<string, unknown>;
   return rest;
 }
 
@@ -535,18 +569,22 @@ export const listeningPlanPart = (reasoning: ListeningReasoning = {}): RecipePar
     });
     const parsed = planSchema.safeParse(parseReply(reply));
     if (!parsed.success) throw shapeDefect("plan_shape", parsed.error);
+    const { plan, cleaned } = cleanPlanText(parsed.data);
     return {
-      ...parsed.data,
-      checks: checkListeningPlan(parsed.data, context.activity, context.storyVersions),
-    } satisfies Checked<ListeningPlan>;
+      ...plan,
+      cleaned,
+      checks: checkListeningPlan(plan, context.activity, context.storyVersions),
+    } satisfies Checked<ListeningPlan> & { cleaned: string[] };
   },
   check: (output) => (output as Checked<ListeningPlan>).checks,
 });
 
 export type ListeningRemark = { code: string; message: string };
-type DocumentTry = Checked<ListeningDocument> & { adjustments: string[]; remarks: ListeningRemark[] };
+/** The factual audit's outcome on the document that ships. */
+export type FactualAudit = { ran: boolean; hints: string[]; notes: ListeningRemark[] };
+type DocumentTry = Checked<ListeningDocument> & { adjustments: string[]; remarks: ListeningRemark[]; factual: FactualAudit };
 
-export const listeningDocumentPart = (reasoning: ListeningReasoning = {}): RecipePart => ({
+export const listeningDocumentPart = (reasoning: ListeningReasoning = {}, { factualAudit = true } = {}): RecipePart => ({
   key: "document",
   stage: "document",
   needs: ["source", "plan"],
@@ -554,7 +592,7 @@ export const listeningDocumentPart = (reasoning: ListeningReasoning = {}): Recip
     const sourcePart = deps.source as SourcePartOutput;
     const plan = withoutChecks(deps.plan as Checked<ListeningPlan>) as ListeningPlan;
     const context = promptContext(jobInput, sourcePart);
-    const previous = repair?.previous as ListeningDocument | null | undefined;
+    const previous = repair?.previous as (ListeningDocument & { factual?: FactualAudit }) | null | undefined;
     let turns: ReplyTurn[];
     if (repair && previous) {
       // Only what changes comes back. With no usable earlier reply, the part starts over below.
@@ -593,6 +631,24 @@ export const listeningDocumentPart = (reasoning: ListeningReasoning = {}): Recip
     }
     const found = await checkListeningDocument(built.document, sourcePart.activity, context.recent);
     const toRepair = found.filter((defect) => defect.severity !== "note");
+    // Only real facts need it, and only on a draft that isn't about to change anyway. A draft
+    // with a critical defect comes back through this part, and is read then.
+    let factual: FactualAudit = { ran: false, hints: [], notes: [] };
+    if (factualAudit && sourcePart.source && !toRepair.some((defect) => defect.severity === "critical")) {
+      const lines = built.document.turns.map((turn) => turn.text);
+      const spoken = lines.join("\n");
+      // A re-read of lines already read learns nothing, and each pass found new things to
+      // say about them. What it faulted and a repair left in place still stands, for free.
+      const faulted = (repair?.defects ?? []).filter((defect) => defect.code === FACTUAL_DEFECT);
+      const carried = faulted.filter((defect) => defect.path && quoteFound(defect.path, spoken));
+      const before = previous && faulted.every((defect) => defect.path) ? new Set(previous.turns.map((turn) => turn.text)) : null;
+      const changedLines = before && previous?.factual?.ran ? lines.filter((line) => !before.has(line)) : undefined;
+      const audit = changedLines && !changedLines.length
+        ? { defects: [], notes: [], hints: [] }
+        : await auditFacts(sourcePart.source, built.document, spoken, complete, changedLines);
+      factual = { ran: true, hints: audit.hints, notes: audit.notes };
+      toRepair.push(...carried.map(({ code, severity, message, path }) => ({ code, severity, message, path })), ...audit.defects);
+    }
     const remarks = found
       .filter((defect) => defect.severity === "note")
       .map(({ code, message }) => ({ code, message }));
@@ -601,17 +657,20 @@ export const listeningDocumentPart = (reasoning: ListeningReasoning = {}): Recip
     const adjustments = [
       ...built.unusedBeats.map((purpose) => `Un temps du plan n’a aucune réplique : ${purpose}`),
       ...(built.cuesRemoved ? [`${built.cuesRemoved} indication(s) audio impossible(s) à placer, retirée(s).`] : []),
+      ...((deps.plan as { cleaned?: string[] }).cleaned?.length
+        ? [`Texte qui demandait d’écrire, remplacé : ${(deps.plan as { cleaned: string[] }).cleaned.join(", ")}.`]
+        : []),
     ];
     // The output is the document itself, so the questions stage can read it directly.
-    return { ...built.document, checks: toRepair, adjustments, remarks } satisfies DocumentTry;
+    return { ...built.document, checks: toRepair, adjustments, remarks, factual } satisfies DocumentTry;
   },
   check: (output) => (output as DocumentTry).checks,
 });
 
-export const listeningDocumentParts = (loadSource?: SourceLoader, reasoning?: ListeningReasoning): RecipePart[] => [
+export const listeningDocumentParts = (loadSource?: SourceLoader, reasoning?: ListeningReasoning, options?: { factualAudit?: boolean }): RecipePart[] => [
   listeningSourcePart(loadSource),
   listeningPlanPart(reasoning),
-  listeningDocumentPart(reasoning),
+  listeningDocumentPart(reasoning, options),
 ];
 
 export type ListeningDocumentResult = {
@@ -625,7 +684,7 @@ export type ListeningDocumentResult = {
 };
 
 export function listeningDocumentResult(outputs: Record<string, unknown>): ListeningDocumentResult {
-  const { checks: _checks, adjustments, remarks, ...document } = outputs.document as DocumentTry;
+  const { checks: _checks, adjustments, remarks, factual: _factual, ...document } = outputs.document as DocumentTry;
   return {
     document: document as ListeningDocument,
     activity: (outputs.source as SourcePartOutput).activity,
@@ -634,11 +693,38 @@ export function listeningDocumentResult(outputs: Record<string, unknown>): Liste
   };
 }
 
-export const listeningRecipeFor = (loadSource?: SourceLoader, reasoning?: ListeningReasoning): GenerationRecipe => ({
+/** The document stage alone, with no audit or questions, for measuring or testing just that. */
+export const listeningDocumentRecipeFor = (loadSource?: SourceLoader, reasoning?: ListeningReasoning): GenerationRecipe => ({
   name: LISTENING_RECIPE,
-  parts: listeningDocumentParts(loadSource, reasoning),
+  parts: listeningDocumentParts(loadSource, reasoning, { factualAudit: false }),
   assemble: {
     run: async ({ outputs }) => listeningDocumentResult(outputs),
+  },
+});
+
+export type ListeningResult = Omit<ListeningDocumentResult, "document"> & AssembledQuestions & { factual: FactualAudit };
+
+export const listeningRecipeFor = (loadSource?: SourceLoader, reasoning?: ListeningReasoning): GenerationRecipe => ({
+  name: LISTENING_RECIPE,
+  parts: [...listeningDocumentParts(loadSource, reasoning), ...listeningQuestionParts()],
+  assemble: {
+    async run({ outputs, audited }) {
+      const { document, activity, adjustments, remarks } = listeningDocumentResult(outputs);
+      const assembled = await assembleListeningExercise(document, activity, (outputs.questions as { items: unknown }).items, audited);
+      const factual = (outputs.document as DocumentTry).factual;
+      return {
+        ...assembled,
+        activity,
+        adjustments,
+        remarks: [...remarks, ...factual.notes],
+        factual,
+      } satisfies ListeningResult;
+    },
+    check(result) {
+      return (result as ListeningResult).reviewed
+        ? []
+        : [{ code: "review_missing", severity: "critical", message: "La relecture n’a pas eu lieu." }];
+    },
   },
 });
 

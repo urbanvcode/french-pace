@@ -3,13 +3,8 @@
   inset: auto;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--paper);
   color: var(--ink);
-  box-shadow:
-    0 18px 50px #1f1f1f24,
-    0 2px 8px #1f1f1f08;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -50,14 +45,19 @@
   color: var(--violet);
   flex-shrink: 0;
 }
+.panel:not([data-style="focus"]) {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow-3);
+}
 .panel[data-action="context"] .header h2 svg {
   color: var(--green);
 }
 .panel[data-action="examples"] .header h2 svg {
-  color: #b47e91;
+  color: var(--tone-orchid);
 }
 .panel[data-action="translate"] .header h2 svg {
-  color: #ae8543;
+  color: var(--tone-sand);
 }
 :is(.panel, .inlineCard) .header button {
   display: grid;
@@ -261,11 +261,7 @@
 /* Focus style: same frosted glass as the word card, a tinted icon chip,
    a shimmering placeholder and content that settles in row by row. */
 .panel[data-style="focus"] {
-  border-color: var(--glass-border) !important;
   border-radius: 22px;
-  background: var(--glass-fill);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
   animation: helpFocusOpen 360ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .panel[data-style="focus"] .header {
@@ -288,7 +284,7 @@
 .panel[data-style="focus"][data-action="context"] .header h2 {
   background-image: radial-gradient(
     circle 15px at 16.5px 50%,
-    color-mix(in srgb, #5b63c9 13%, transparent) 14.5px,
+    color-mix(in srgb, var(--tone-indigo) 13%, transparent) 14.5px,
     transparent 15px
   );
 }
@@ -296,14 +292,14 @@
 .panel[data-style="focus"][data-action="examples"] .header h2 {
   background-image: radial-gradient(
     circle 15px at 16.5px 50%,
-    color-mix(in srgb, #b47e91 13%, transparent) 14.5px,
+    color-mix(in srgb, var(--tone-orchid) 13%, transparent) 14.5px,
     transparent 15px
   );
 }
 .panel[data-style="focus"][data-action="translate"] .header h2 {
   background-image: radial-gradient(
     circle 15px at 16.5px 50%,
-    color-mix(in srgb, #ae8543 13%, transparent) 14.5px,
+    color-mix(in srgb, var(--tone-sand) 13%, transparent) 14.5px,
     transparent 15px
   );
 }
@@ -311,13 +307,13 @@
   overflow: visible;
 }
 .panel[data-style="focus"][data-action="context"] .header h2 svg {
-  color: #5b63c9;
+  color: var(--tone-indigo);
 }
 .panel[data-style="focus"][data-action="grammar"] .header h2 svg {
-  color: #b47e91;
+  color: var(--tone-orchid);
 }
 .panel[data-style="focus"][data-action="examples"] .header h2 svg {
-  color: #b47e91;
+  color: var(--tone-orchid);
 }
 .panel[data-style="focus"] .header button {
   width: 28px;
