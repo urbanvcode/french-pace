@@ -206,6 +206,7 @@ const ownerOf = (source: AnalysisSource, id: string) => `answer-analysis:${sourc
 const ACTIVE_JOB = ["queued", "processing", "pausing", "paused"];
 
 const LIMIT_REACHED = "Votre connexion IA a atteint sa limite d’utilisation. Réessayez plus tard : ce qui est déjà analysé reste enregistré.";
+const SIGN_IN = "Votre connexion IA demande de vous reconnecter. Reconnectez-la dans IA et réglages, puis réessayez : ce qui est déjà analysé reste enregistré.";
 const TOO_BUSY = "Le service d’IA est resté occupé trop longtemps. Réessayez : ce qui est déjà analysé reste enregistré.";
 const TOO_LONG = "L’analyse a dépassé le temps prévu. Réessayez : ce qui est déjà analysé reste enregistré.";
 
@@ -214,6 +215,7 @@ function jobEndedBecause(error: { code?: string; message?: string } | undefined)
   if (!error) return null;
   if (error.code === "turn_wait_limit") return { kind: "busy", message: TOO_BUSY };
   if (error.code === "deadline") return { kind: "deadline", message: TOO_LONG };
+  if (/^Sign in to /u.test(error.message ?? "")) return { kind: "sign_in", message: SIGN_IN };
   if (isLimitMessage(error.message ?? "") || /limite d.utilisation/iu.test(error.message ?? "")) return { kind: "limit", message: LIMIT_REACHED };
   return null;
 }
@@ -228,7 +230,7 @@ export type QuestionAnalysis = {
   analysis: AnswerAnalysisView | null;
 };
 /** The whole job stopped for a reason of its own: saying it once beats one vague failure per question. */
-export type AttemptEnd = { kind: "limit" | "busy" | "deadline"; message: string };
+export type AttemptEnd = { kind: "limit" | "sign_in" | "busy" | "deadline"; message: string };
 export type AttemptAnalysis = {
   source: AnalysisSource;
   id: string;

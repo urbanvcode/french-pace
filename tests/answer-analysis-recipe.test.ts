@@ -7,7 +7,7 @@ import { GET, POST } from "../src/app/api/practice/diagnosis/route";
 import { GET as analysisGET } from "../src/app/api/answer-analysis/route";
 import { isStrictSchema } from "../src/lib/generation/providers/codex-cli";
 import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
-import { ProviderRateLimitedError } from "../src/lib/generation/providers/errors";
+import { ProviderAuthError, ProviderRateLimitedError } from "../src/lib/generation/providers/errors";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { ANSWER_ANALYSIS_RECIPE, QUESTIONS_AT_ONCE } from "../src/lib/generation/recipes/answer-analysis";
@@ -962,3 +962,16 @@ for (const [code, kind, words] of [
     assert.equal(view.counts.failed, 1);
   });
 
+test("a refused sign-in ends the job and says to reconnect, in French, spending nothing more", async () => {
+  const fake = fakeProvider(() => new ProviderAuthError("Sign in to Codex again; it refused this account.", { provider: "codex-cli", model: null }));
+  startWorker(fake.provider);
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const id = await practiceAttempt(ids, Object.fromEntries(ids.map((key) => [key, 1])));
+  await click("practice", id);
+  const view = await settled("practice", id);
+  assert.equal(view.ended?.kind, "sign_in");
+  assert.match(view.ended?.message ?? "", /Reconnectez-la dans IA et réglages/u);
+  assert.doesNotMatch(JSON.stringify(view), /Sign in/u);
+  assert.equal(view.counts.failed, 8);
+  assert.ok(fake.calls.length < 8, `${fake.calls.length} calls`);
+});

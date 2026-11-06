@@ -12,7 +12,7 @@ import {
 import { compileGenerationRecipe } from "../engine";
 import { PartDefectError } from "../engine/defects";
 import { ASSEMBLE_KEY, type GenerationRecipe, type RecipePart } from "../engine/recipe";
-import { isLimitError } from "../providers/errors";
+import { ProviderAuthError, isLimitError } from "../providers/errors";
 import type { GenerationProvider } from "../providers/types";
 import { RunnerInterrupt } from "../runner/jobs";
 import { PartFailedError, type GenerationJobContext, type GenerationRecipeRun } from "../runner/worker";
@@ -99,9 +99,10 @@ function scoped(job: GenerationJobContext, prefix: string, input: unknown) {
   return { context, result: () => assembled?.value.result };
 }
 
-/** Control flow and a used-up account end the job: every other question would fail the same way. */
+/** Control flow, a used-up account and a refused sign-in end the job: every other question would fail the same way. */
+const accountRefused = (error: unknown) => isLimitError(error) || error instanceof ProviderAuthError;
 const endsTheJob = (job: GenerationJobContext, error: unknown) =>
-  job.signal.aborted || error instanceof RunnerInterrupt || isLimitError(error) || (error instanceof PartFailedError && isLimitError(error.cause));
+  job.signal.aborted || error instanceof RunnerInterrupt || accountRefused(error) || (error instanceof PartFailedError && accountRefused(error.cause));
 
 export type AnalysisStore = {
   load(source: AnalysisSource, id: string): Promise<AnswerAnalysis>;
