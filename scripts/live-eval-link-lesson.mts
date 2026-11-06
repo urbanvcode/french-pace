@@ -78,6 +78,9 @@ async function runOne(row: Row) {
   const first = await db.lesson.findUniqueOrThrow({ where: { id }, include: { parts: true } });
   const failed = first.parts.filter((part) => part.status === "failed" && part.part !== "source").map((part) => part.part);
   const firstCost = await jobCost(build.jobsOfLastBuild(id));
+  // The punctuation pass (caption text with almost no punctuation) is a call outside the jobs.
+  const punctuation = build.punctuationOfLastBuild(id);
+  firstCost.calls += punctuation?.calls ?? 0;
   // A part that failed is asked again once, alone: the others must not be touched.
   let retry: { parts: string[]; ok: boolean; untouched: boolean; calls: number } | null = null;
   if (failed.length && !limited) {
@@ -138,6 +141,8 @@ async function runOne(row: Row) {
     words: lesson.rawText.trim().split(/\s+/).filter(Boolean).length,
     sentences: lesson.sentences.length,
     status: lesson.analysisStatus,
+    punctuation,
+    rowsAtSentenceEnd: lesson.sentences.filter((sentence) => /[.!?…]["»”’)\]]*\s*$/u.test(sentence.frenchText)).length,
     parts: Object.fromEntries(lesson.parts.map((p) => [p.part, p.status])),
     sourceError: lesson.parts.find((p) => p.part === "source")?.error ?? null,
     openMs,
