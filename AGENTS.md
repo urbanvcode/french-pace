@@ -27,6 +27,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Shared confirmation dialogs are the exception to labelled primary actions: use circular icon-only X (cancel) and checkmark (confirm) controls with accessible action labels and tooltips, neutral frosted glass, subtle motion, and reduced-motion support.
 - Do not use green-tinted explanation/callout boxes or green accent borders on explanation panels. Prefer neutral surfaces and borders.
 - Learning filter controls must be clickable across their whole label and surface, not just the icon.
+- Controls in one row share one height; a pill or round icon button beside a `ControlGroup` takes `size="row"`.
 - Keep selected and hovered controls readable in light and dark themes. Use inset focus rings in scrolling filter rows and utility capsules so their outlines are not clipped.
 
 - Do not use coloured side borders on learning-point cards. Use small coloured category icons instead.

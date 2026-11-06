@@ -4,12 +4,12 @@ import { z } from "zod";
 import { db } from "../src/lib/db";
 import { analysisPrompt, writingPrompt } from "../src/lib/ai/prompts";
 import { saveAnalysis } from "../src/lib/lessons";
+import { saveGeneratedWriting } from "../src/lib/server/lesson-creator-save";
 import { parseJson, evaluationSchema, wordCount } from "../src/lib/schemas";
 import {
   generatedGrammarSchema,
   generatedWritingSchema,
   grammarGenerationPrompt,
-  writingBounds,
   writingGenerationPrompt,
 } from "../src/lib/generated-content";
 const server = new McpServer({ name: "frenchprep", version: "1.0.0" });
@@ -133,8 +133,7 @@ server.registerTool(
   },
   async ({ exam, task, lessonId, exerciseJson }) => {
     const result = generatedWritingSchema.parse(parseJson(exerciseJson));
-    const bounds = writingBounds(exam, task);
-    const saved = await db.writingPrompt.create({ data: { lessonId, promptType: task, title: result.titleFrench, instructions: result.instructionsFrench, englishInstructions: result.instructionsEnglish, examType: exam, minWords: bounds.min, maxWords: bounds.max, suggestedWords: bounds.suggested, targetCefr: result.level, tagsJson: JSON.stringify(result.tags), generated: true } });
+    const saved = await saveGeneratedWriting({ exam, task, lessonId, result });
     return output({ id: saved.id });
   },
 );

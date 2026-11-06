@@ -1,0 +1,155 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import { UnlinkIcon } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { matchingPromptLabel } from "@/lib/practice-presentation";
+import FormatStem, { French, FormatFeedback, MarkIcon } from "./FormatStem";
+import { matchMark, type MatchAnswer, type MatchGrade, type MatchQuestionData } from "./formats";
+import { SoundButton, SoundError, useSound } from "./quiz-sound";
+import type { QuizQuestionContext } from "./QuizShell";
+import s from "./FormatQuestion.module.css";
+
+type Context = QuizQuestionContext<MatchQuestionData, MatchAnswer, MatchGrade>;
+type Props = Pick<Context, "question" | "answer" | "setAnswer" | "locked" | "revealed" | "grade"> & {
+  assist?: boolean;
+  englishAtStart?: boolean;
+};
+
+const letter = (index: number) => String.fromCharCode(65 + index);
+
+/**
+ * Put each clue with its word. Choose a clue, then choose its word; the pair is shown on both
+ * cards by number and letter, so colour never carries it. Click and choose only: no dragging.
+ */
+export default function MatchQuestion({ question, answer, setAnswer, locked, revealed, grade, assist = true, englishAtStart = false }: Props) {
+  const { lefts, rights } = question;
+  const pairs = answer ?? {};
+  const [chosen, setChosen] = useState<string | null>(null);
+  const sound = useSound();
+  const headingId = useId();
+  const wasRevealed = useRef(revealed);
+  const moving = !wasRevealed.current;
+  const firstFree = lefts.find((left) => pairs[left] === undefined);
+  // The clue being worked on: the one chosen, or the first without a word yet.
+  const active = locked ? undefined : chosen && lefts.includes(chosen) ? chosen : firstFree;
+  const paired = lefts.filter((left) => pairs[left] !== undefined).length;
+  const leftOf = (right: string) => lefts.find((left) => pairs[left] === right);
+
+  const connect = (right: string) => {
+    if (locked || !active) return;
+    const next: MatchAnswer = {};
+    for (const left of lefts) if (pairs[left] !== undefined && pairs[left] !== right) next[left] = pairs[left];
+    next[active] = right;
+    setAnswer(next);
+    setChosen(null);
+  };
+  const unlink = (left: string) => {
+    if (locked) return;
+    const next = { ...pairs };
+    delete next[left];
+    setAnswer(next);
+    setChosen(left);
+  };
+  const clue = (left: string) => (question.leftLanguage === "fr" ? matchingPromptLabel(left) : left);
+
+  return (
+    <div className={s.question} data-format="match">
+      <FormatStem prompt={question.prompt} assist={assist} englishAtStart={englishAtStart} headingId={headingId} splitSentence={false} />
+      <div className={s.progressNote} aria-live="polite">
+        {locked ? "Vos associations" : "Choisissez un indice, puis son mot."} · {paired} sur {lefts.length}
+      </div>
+      <div className={s.matchColumns}>
+        <div role="group" aria-label="Les indices" className={s.matchColumn}>
+          <div className={s.columnHeading}>Les indices</div>
+          {lefts.map((left, index) => {
+            const right = pairs[left];
+            const mark = revealed ? matchMark(left, answer, grade?.pairs) : "none";
+            const expected = mark === "wrong" ? grade?.pairs?.find((pair) => pair.left === left)?.right : undefined;
+            const french = question.leftLanguage === "fr";
+            return (
+              <div key={left} className={s.cardRow} data-clue={index + 1}>
+                <SurfaceButton
+                  className={`${s.matchCard} ${mark === "wrong" && moving ? "motion-sway" : ""}`}
+                  data-state={mark === "none" ? (active === left ? "active" : right !== undefined ? "picked" : "idle") : mark}
+                  aria-pressed={active === left}
+                  aria-disabled={locked || undefined}
+                  aria-label={`Indice ${index + 1} : ${clue(left)}${right !== undefined ? `, avec ${right}` : ""}`}
+                  onClick={() => !locked && setChosen(left)}
+                >
+                  <span className={s.cardKey} aria-hidden="true">
+                    {mark === "none" ? index + 1 : <MarkIcon mark={mark} />}
+                  </span>
+                  <span className={s.cardText} lang={question.leftLanguage}>
+                    {french ? <French text={clue(left)} context={question.prompt.text} clickToOpen={false} /> : clue(left)}
+                  </span>
+                  {right !== undefined && (
+                    <span className={s.pairTag} aria-hidden="true">
+                      {letter(rights.indexOf(right))}
+                    </span>
+                  )}
+                </SurfaceButton>
+                {((french && assist) || (right !== undefined && !locked)) && (
+                  <ControlGroup bare aria-label={`Aides pour l’indice ${index + 1}`} className={`${s.tools} ${s.cardTools}`}>
+                    {french && assist && <SoundButton sound={sound} id={`left-${index}`} text={clue(left)} name={`l’indice ${index + 1}`} />}
+                    {right !== undefined && !locked && (
+                      <ControlButton variant="icon" tooltip={`Dissocier l’indice ${index + 1}`} onClick={() => unlink(left)}>
+                        <UnlinkIcon size={16} />
+                      </ControlButton>
+                    )}
+                  </ControlGroup>
+                )}
+                {expected && (
+                  <span className={`${s.note} ${s.cardNote} motion-fade-in`} data-clue-expected>
+                    Bonne association : {expected}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div role="group" aria-label="Les mots" className={s.matchColumn}>
+          <div className={s.columnHeading}>Les mots</div>
+          {rights.map((right, index) => {
+            const left = leftOf(right);
+            const french = question.rightLanguage === "fr";
+            return (
+              <div key={right} className={s.cardRow} data-word={letter(index)}>
+                <SurfaceButton
+                  className={s.matchCard}
+                  data-state={left !== undefined && !locked ? "picked" : "idle"}
+                  aria-disabled={locked || !active || undefined}
+                  aria-label={`Mot ${letter(index)} : ${right}${left !== undefined ? `, avec l’indice ${lefts.indexOf(left) + 1}` : ""}`}
+                  onClick={() => connect(right)}
+                >
+                  <span className={s.cardKey} aria-hidden="true">
+                    {letter(index)}
+                  </span>
+                  <span className={s.cardText} lang={question.rightLanguage}>
+                    {french ? <French text={right} context={question.prompt.text} clickToOpen={false} /> : right}
+                  </span>
+                  {left !== undefined && (
+                    <span className={s.pairTag} aria-hidden="true">
+                      {lefts.indexOf(left) + 1}
+                    </span>
+                  )}
+                </SurfaceButton>
+                {french && assist && (
+                  <ControlGroup bare aria-label={`Aides pour le mot ${letter(index)}`} className={`${s.tools} ${s.cardTools}`}>
+                    <SoundButton sound={sound} id={`right-${index}`} text={right} name={`le mot ${letter(index)}`} />
+                  </ControlGroup>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <SoundError sound={sound} className={s.soundError} />
+    </div>
+  );
+}
+
+export function MatchFeedback({ grade, answer, assist = true }: { grade: MatchGrade; answer: MatchAnswer | undefined; assist?: boolean }) {
+  return <FormatFeedback grade={grade} answered={!!answer && Object.keys(answer).length > 0} assist={assist} />;
+}

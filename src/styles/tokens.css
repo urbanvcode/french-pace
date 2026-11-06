@@ -158,6 +158,16 @@
   --icon-xl: 28px;
   --icon-stroke: 1.7;
 
+  /* Controls in one row share one height: a capsule (ControlGroup) is its icon, twice its
+     padding and its border, and a pill or round icon beside it takes size="row" to match. */
+  --control-capsule-icon: 34px;
+  --control-capsule-pad: 5px;
+  --control-capsule-border: 1px;
+  --control-row-h: calc(
+    var(--control-capsule-icon) + 2 * var(--control-capsule-pad) + 2 *
+      var(--control-capsule-border)
+  );
+
   /* Motion */
   --motion-fast: 120ms;
   --motion-base: 160ms;
@@ -179,6 +189,18 @@
   --motion-swell: 1.012;
   --motion-mark-from: 0.7;
   --motion-grow-from: 0;
+
+  /* Brand (components/ui/Brand.tsx). Heights of the logo and of the square mark and loader.
+     The SVGs in public/brand keep their own colours; these are only sizes and timing.
+     --brand-reveal is the length of the logo-reveal SVGs; the slack lets a slow start finish. */
+  --brand-logo-sm: 18px;
+  --brand-logo-md: 28px;
+  --brand-logo-lg: 40px;
+  --brand-mark-sm: 20px;
+  --brand-mark-md: 28px;
+  --brand-mark-lg: 44px;
+  --brand-reveal: 3320ms;
+  --brand-reveal-slack: 300ms;
 
   /* Old names. Aliases only; no bulk rename. */
   --bg: var(--surface-page);

@@ -1,4 +1,5 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Locator } from "./fixtures";
+import { expectControlRowsMatch } from "./control-rows";
 import { db } from "../../src/lib/db";
 import { easyNewsDailyDigestSpeechText } from "../../src/lib/easy-news-digest";
 import {
@@ -6,6 +7,10 @@ import {
   newsWordRange,
 } from "../../src/lib/news-broadcast";
 import { localNewsDateKey } from "../../src/lib/easy-news";
+
+/** The story pictures in the broadcast. The FrenchPrep logo in its header is also an image role; it is not one. */
+const storyImages = (broadcast: Locator) =>
+  broadcast.getByRole("img").and(broadcast.page().locator(":not([data-brand])"));
 
 const prefix = `news-studio-${Date.now()}`;
 const today = localNewsDateKey();
@@ -209,6 +214,12 @@ test("news edition has a featured story, searchable progress filters, categories
   await expect(
     page.getByRole("heading", { name: "Le monde, à votre rythme." }),
   ).toBeVisible();
+  // Controls in one row share one height: the edition pills, the library tools and the story
+  // actions are as tall as the capsule beside them, on a desktop and on a phone.
+  await expectControlRowsMatch(page, 4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectControlRowsMatch(page, 4);
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await expect(
     page
       .getByRole("region", { name: "À la une", exact: true })
@@ -1180,7 +1191,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
   ]) {
     const range = newsWordRange(paragraph, words)!;
     await setPlaybackTime(words[range.first].start + 0.01);
-    await expect(broadcast.getByRole("img")).toHaveCount(0);
+    await expect(storyImages(broadcast)).toHaveCount(0);
     await expect(broadcast.locator('[data-presenter-only="true"]')).toHaveCount(
       1,
     );
@@ -1204,7 +1215,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(broadcast.getByRole("img")).toHaveAttribute(
+  await expect(storyImages(broadcast)).toHaveAttribute(
     "src",
     /quality=large/u,
   );
@@ -1219,7 +1230,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     }),
   ).toBeVisible();
   await setPlaybackTime(0);
-  await expect(broadcast.getByRole("img")).toHaveCount(0);
+  await expect(storyImages(broadcast)).toHaveCount(0);
   await broadcast
     .getByRole("navigation", { name: "Sujets du journal" })
     .getByRole("button")
