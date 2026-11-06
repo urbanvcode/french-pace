@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -69,6 +70,28 @@ export default function ControlButton({
       {icon}
       {children}
     </button>
+  );
+}
+
+/** The same labelled pill for going to another page, so it stays a real link. */
+export function ControlLink({
+  href,
+  icon,
+  variant = "secondary",
+  className = "",
+  children,
+}: {
+  href: string;
+  icon: ReactNode;
+  variant?: LabelVariant;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} className={`${s.control} ${s[variant]} ${s.comfortable} ${className}`}>
+      {icon}
+      {children}
+    </Link>
   );
 }
 

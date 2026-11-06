@@ -589,7 +589,8 @@ test("the shell's files follow the design rules", () => {
     const source = read(file);
     assert.doesNotMatch(source, /gradient/i, `${file}: gradient`);
     assert.doesNotMatch(source, /#[\da-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, `${file}: colour literal`);
-    assert.doesNotMatch(source, /\bgreen\b|state-correct/i, `${file}: green`);
+    // The results show right answers, the one place green is allowed; tests/quiz-results.test.ts holds where.
+    if (!file.endsWith("/QuizResults.module.css")) assert.doesNotMatch(source, /\bgreen\b|state-correct/i, `${file}: green`);
     assert.doesNotMatch(source, /@keyframes/, `${file}: own animation`);
     assert.doesNotMatch(source, /transition:[^;]*\d+m?s/, `${file}: literal duration`);
     assert.doesNotMatch(source, /font-size:\s*\d|border-radius:\s*\d/, `${file}: size outside the scale`);

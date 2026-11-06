@@ -6,6 +6,7 @@ import {
   ChoiceFeedback,
   ChoiceQuestion,
   choiceKeyAnswer,
+  QuizResults,
   QuizShell,
   type ChoiceAnswer,
   type ChoiceQuestionData,
@@ -13,9 +14,18 @@ import {
 } from "@/components/quiz-system";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
-import { OpenIcon, RestartIcon } from "@/components/ui/icons";
+import { RestartIcon } from "@/components/ui/icons";
 import Toggle from "@/components/ui/Toggle";
-import { clearSample, createSampleAdapter, type SampleCalls, type SampleFault, type SampleGrade, type SampleSet } from "./sample-adapter";
+import { resultStates, type ResultState } from "./results-samples";
+import {
+  clearSample,
+  createSampleAdapter,
+  type SampleCalls,
+  type SampleFault,
+  type SampleGrade,
+  type SampleResult,
+  type SampleSet,
+} from "./sample-adapter";
 import s from "./quiz.module.css";
 
 const modes: { id: QuizMode; label: string }[] = [
@@ -31,7 +41,19 @@ declare global {
   }
 }
 
-/** The shell's sample, with the real choice renderer. Results stay a stand-in until Chunk 10.4. */
+const resultLabels: Record<ResultState, string> = {
+  "all-right": "Tout juste",
+  mixed: "Mélangé",
+  "all-wrong": "Tout faux",
+  partial: "En partie",
+  long: "Longue liste",
+  missing: "Choix perdus",
+  "missing-all": "Rien d’enregistré",
+  formats: "Chaque format",
+  real: "Vraies questions",
+};
+
+/** The shell's sample, with the real choice renderer and the real results. */
 export default function QuizSample({
   mode,
   count,
@@ -41,6 +63,7 @@ export default function QuizSample({
   set,
   only,
   english,
+  results,
 }: {
   mode: QuizMode;
   count: number;
@@ -50,6 +73,7 @@ export default function QuizSample({
   set: SampleSet;
   only: string;
   english: boolean;
+  results: ResultState | null;
 }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -69,8 +93,9 @@ export default function QuizSample({
         set,
         only: only ? only.split(",") : [],
         retryable,
+        results,
       }),
-    [mode, count, delay, set, only, retryable],
+    [mode, count, delay, set, only, retryable, results],
   );
   const assist = mode !== "exam";
   const restart = () => {
@@ -85,6 +110,17 @@ export default function QuizSample({
           {modes.map((item) => (
             <Chip key={item.id} selected={item.id === mode} onClick={() => router.push(`/design/quiz?mode=${item.id}${set === "real" ? "&set=real" : ""}`)}>
               {item.label}
+            </Chip>
+          ))}
+        </ChipRow>
+        <ChipRow label="Résultats d’exemple">
+          {resultStates.map((item) => (
+            <Chip
+              key={item}
+              selected={item === results}
+              onClick={() => router.push(`/design/quiz?mode=practice-batch&results=${item}`)}
+            >
+              {resultLabels[item]}
             </Chip>
           ))}
         </ChipRow>
@@ -108,31 +144,40 @@ export default function QuizSample({
         </div>
       </div>
 
-      <QuizShell<ChoiceQuestionData, ChoiceAnswer, SampleGrade, { score: number; total: number }>
-        key={`${mode}-${attempt}-${set}-${only}`}
+      <QuizShell<ChoiceQuestionData, ChoiceAnswer, SampleGrade, SampleResult>
+        key={`${mode}-${attempt}-${set}-${only}-${results}`}
         mode={mode}
         adapter={adapter}
         retryable={retryable}
         label="Exemple de quiz"
         skill="reading"
         keyAnswer={choiceKeyAnswer}
-        renderQuestion={(context) => <ChoiceQuestion {...context} assist={assist} englishAtStart={english} />}
-        renderFeedback={({ grade, answer }) => <ChoiceFeedback grade={grade} answer={answer} assist={assist} />}
-        renderResults={({ result, startReview }) => (
-          <div className={s.results}>
-            <h2 className={s.questionText}>
-              {result.score} sur {result.total}
-            </h2>
-            <p className={s.resultNote}>Exemple seulement : le vrai écran de résultats arrive avec le chunk 10.4.</p>
-            <div className={s.controlRow}>
-              <ControlButton variant="primary" size="comfortable" icon={<OpenIcon size={16} />} onClick={startReview}>
-                Revoir les questions
-              </ControlButton>
+        renderQuestion={(context) =>
+          context.question.options.length ? (
+            <ChoiceQuestion {...context} assist={assist} englishAtStart={english} />
+          ) : (
+            // Other formats' renderers arrive with 10.3.
+            <div className={s.results} data-sample-standin>
+              <h2 className={s.questionText}>{context.question.prompt.text}</h2>
+              <p className={s.resultNote}>Exemple seulement : ce format s’affichera ici avec le chunk 10.3.</p>
+            </div>
+          )
+        }
+        renderFeedback={({ grade, answer, question }) =>
+          question.options.length ? <ChoiceFeedback grade={grade} answer={answer} assist={assist} /> : null
+        }
+        renderResults={(context) => (
+          <QuizResults
+            items={context.result.review}
+            controls={context}
+            nextStep={context.result.nextStep}
+            analysisAttempt={context.result.attempt}
+            actions={
               <ControlButton size="comfortable" icon={<RestartIcon size={16} />} onClick={restart}>
                 Recommencer
               </ControlButton>
-            </div>
-          </div>
+            }
+          />
         )}
       />
     </div>
