@@ -353,6 +353,23 @@ test("a crash after the reply reached the disk: nothing is paid again and its ch
   ]);
 });
 
+test("a crash after the charge was counted and before the block was saved: it is not counted twice", async () => {
+  const { attemptId, id } = await quoted();
+  await run(attemptId, id, { onBlock: (block) => (block === 4 ? 422 : undefined) });
+  // Block 3's reply and its charge are both recorded (counted: true); only its sound is missing.
+  const folder = blocksFolder(attemptId, id);
+  await unlink(path.join(folder, "2.pcm"));
+  await unlink(path.join(folder, "2.block.json"));
+  const before = await readVersion(attemptId, id);
+  assert.equal(before.chargedCredits, 3 * CREDITS_PER_BLOCK);
+  const retry = await run(attemptId, id);
+  assert.deepEqual(retry.sent, [4, 5], "block 3 comes from its kept reply");
+  await assertFinishedLikeAnUninterruptedRun(attemptId, id);
+  const done = await readVersion(attemptId, id);
+  assert.equal(done.chargedCredits, 5 * CREDITS_PER_BLOCK);
+  assert.equal(done.requestIds.length, BLOCK_COUNT);
+});
+
 test("a restart with every block saved finishes without one request, free or paid", async () => {
   const { attemptId, id } = await quoted();
   // The last save failed: the final file's name is taken by a folder.
