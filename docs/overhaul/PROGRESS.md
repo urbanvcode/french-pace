@@ -3060,3 +3060,68 @@ In plain words: the FrenchPrep logo the user chose is now in the app: the sideba
 **Not verified.** Firefox and Safari: only Chromium (real Chrome) is installed for Playwright and nothing was installed, so neither was run. SVG animation in `<img>` and in a CSS background is standard in both, but the reveal's timing, the fade over the still logo and the loader's rest frame are untested there. A phone: the home-screen icon and manifest were checked only as served files with the right sizes, not installed. The first paint in dark mode starts light until the page hydrates, as the whole app does; the logo follows. The frozen reveal shots are the real file paused at a moment with a negative `animation-delay`; the live timing is covered by the swap test, not by eye.
 
 **For the manager.** Draft changelog line: « New FrenchPrep logo in the sidebar (with a short animation the first time you open the app in a session, none under reduced motion), the footer, the news broadcast, the browser tab and a phone's home screen, with a matching loading animation for short waits. » Evidence: `E:\Generation\fp-work\logo-shots\`. Left for later: `logo-reveal-loop-*` is copied but unused; Spanish, German and English are ready in `docs/brand/`; the `Chargement…` lines inside panels (owned by other chunks) still have no loader.
+## Real link tests: RFI and YouTube (2026-11-06, branch `claude/overhaul-real-link-tests`, cut from `51168e43`, version left alone)
+
+**In plain language.** The link-lesson flow was run on one real RFI show and six real YouTube videos, plus three links that should fail, through the real build code (`startLessonBuild`, the functions the routes call) on a SQLite-backup copy of the overhaul database. YouTube had never been tried. It worked after one fix: the first video (human French captions) failed to import, because the caption request also asked for machine-translated tracks and YouTube answered those with 429. No target was lowered; every activity flag and `link-lesson` stay on `legacy`.
+
+**Setup.** `yt-dlp` 2026.10.26 and FFmpeg 9.0.2 (gyan.dev essentials build, the one linked from ffmpeg.org) are in `E:\Generation\fp-work\tools\`, with URLs, versions and SHA-256 checks (both match the publishers') in `TOOLS.md` there. They are used only through `YT_DLP_PATH` and `FFMPEG_PATH` set on the command; nothing else was installed and nothing is on PATH. yt-dlp warns that no JavaScript runtime (deno) is installed and that "some formats may be missing"; captions and audio downloaded for every video anyway. No cookies, no account. The run's database was a copy of `french-prep-competences\prisma\dev.db` (SQLite backup API, source opened read-only), brought to this schema. Provider `codex-cli` (Luna), `FRENCHPREP_LIVE_EVAL=1`, flag `v2` in that process only, one lesson at a time, 70 AI calls in all. **Timings are busy:** other sessions may have been using Luna and I didn't check. Data: `E:\Generation\fp-work\real-links-data` (`report-real1.json`, `lessons\` with each saved lesson, `probe1` before the fix, `probe2` after, `RESULTS.md`). Nothing downloaded is committed.
+
+**Per link.** "Content" is first content (the text is saved on the lesson); "Total" is every part done.
+
+| Link | Source result | Content | Total | Calls / repairs | Questions | Usable |
+|---|---|---:|---:|---|---:|---|
+| RFI Journal en français facile, 3 Nov (1,509 words) | 35 rows (RFI paragraphs, up to 1,356 characters), no timing, audio | 0.4 s | 149 s | 8 / 1 | 15 | yes |
+| YouTube TEDx, human `fr`, 9 min | 107 timed sentences, audio | 8.2 s | 130 s | 7 / 0 | 14 | yes |
+| YouTube ARTE Info, auto only, 5 min | 56 timed sentences, punctuated | 7.7 s | 180 s | 8 / 1 | 14 | yes |
+| YouTube Easy French street interview, auto only, 9 min | 37 timed rows, **no punctuation** | 8.1 s | 320 s | 11 / 4 | 10 | yes, weaker (below) |
+| YouTube HugoDécrypte news, auto only, 10 min | 111 timed sentences, punctuated | 11.5 s | 234 s | 12 / 1 | 13 | yes |
+| YouTube Nota Bene, human `fr`, 21 min | 206 timed sentences | 15.9 s | 205 s | 12 / 1 | 14 | yes |
+| YouTube innerFrench podcast, auto only, 28 min | 109 timed rows, **no punctuation** | 15.9 s | 402 s | 12 / 2 | 13 | yes, weaker (below) |
+| YouTube Satie piano, no captions | fails: audio can't be transcribed here | n/a | 7 s | 0 / 0 | 0 | fails clearly |
+| YouTube English cooking video, whose only French is a machine translation | fails the same way (see Fixes) | n/a | 7 s | 0 / 0 | 0 | fails clearly |
+| YouTube Lumni lesson, 30.3 min | fails: over 30 minutes | n/a | 3 s | 0 / 0 | 0 | fails clearly |
+
+The links are in `real-links-data\urls-run1.json`. "Usable" is the 7.6 measure: source, questions with every proof in a saved row, every row translated, words, connectors, lesson `ready`. 7 of 7 sources that could be read met it on the first run; no part failed, so no retry was exercised.
+
+**Verdicts, with sample sizes (small samples; 7 can't show a high share).**
+
+| Target | Result | Verdict |
+|---|---|---|
+| First content ≤60 s for YouTube | 6 of 6 videos: 7.7–15.9 s (median 8.2 s): yt-dlp's metadata, then captions and audio together | Met on this sample |
+| First content ≤10 s otherwise | RFI 0.4 s (1 of 1) | Met on 1 link (7.6: 17 of 17) |
+| Complete within 3 minutes | **3 of 7** (RFI 149 s, TEDx 130 s, ARTE 180 s); median 205 s, slowest 402 s. The questions part decides it, as in 7.6 | **Missed**, busy connection |
+| Usable ≥98% | 7 of 7 after the fix (6 of 7 before it: the TEDx video failed) | Not shown: 7 can't show 98% |
+| Repairs ≤2 per lesson | 6 of 7 (Easy French had 4) | Not met on every lesson |
+| Calls per lesson | average 10.0 (7–12); 0 of 7 at ≤4. 7.6's 17 articles averaged 6.0 | Missed against ≤4; higher than 7.6 on these longer sources |
+| Failures in the learner's words | 3 of 3 in French, each saying what to do (below) | Met, with the note below |
+
+**Reading the lessons.**
+- **Punctuated captions (TEDx, ARTE, Hugo, Nota Bene): sentence rows are good.** 94–100% of rows end with a punctuation mark, 78–131 characters on average; timings are in order with no overlap, no backwards start and no gap over 3 s; translations are whole-sentence; proof rows fall where the quote is. Questions read as normal 7.3 questions: key spread across A–D, key the longest in 2–4 of 13–14.
+- **Unpunctuated captions (Easy French and innerFrench: automatic captions with almost no punctuation in about 4,770 words) are the weak case that 7.1's notes feared.** None of the 146 rows ends at a sentence end: only the 240-character and 20-second limits cut them (« …pourquoi est-ce » | « qu'ils ont décidé… »), with no capitals. The translation therefore breaks mid-clause too (« …Why is Professor Stephen » | « Krashen so important? »), and a saved proof quote can stop mid-sentence (« …la façon dont on »). The lessons are usable and the questions are sound, but the rows are chunks, not sentences. Easy French cost 4 repairs and ended with 10 questions where the others had 13–15; **one of its 10 has two defensible answers** (« Une offre culturelle riche et beaucoup d'activités… » against « La richesse de l'offre culturelle et les nombreuses activités. »), about 1 of the 23 questions I read on the two. Street interviews with several speakers also give questions about « une personne ». Speech-recognition errors stay in the rows (« kotong », « crashen »). The fix is bigger than this chunk: a punctuation-and-segmentation pass for captions with almost no punctuation, checked like 7.5's transcription (the words must come back unchanged), one more call per such lesson.
+- **Timing and jumps.** Row times come from the caption cues, and where a lesson has them a question's proof row has a start time, so the jump to that moment has somewhere to land. I checked the numbers (in order, inside the video), **not by listening to the audio at those times.** RFI rows carry no timing, so no jump is possible there.
+- **RFI.** 35 rows, which are RFI's own paragraphs: the longest is 1,356 characters. The text has doubled spaces between words from the page markup (« Bonjour  à  toutes »); the screen collapses them, so I left it.
+- **Caption noise.** Automatic captions carry sound cues (« [Musique] ») in 3 of the 4 automatic-caption lessons (fixed below). Two of ARTE's and Hugo's captions read « la fin des ? » and « laisser la parole aux ! » in YouTube's own file, not made here; it reaches the translation (« to the ! »).
+
+**Failures in the learner's words (read).**
+- **No captions (Satie):** « Votre connexion actuelle ne peut pas écouter un fichier audio : la transcription automatique n'est donc pas possible. Collez le texte de la leçon pour continuer. » True here (no Gemini) and it says what to do, but it never says why: the learner isn't told that the video has no French captions. It is the 7.5 wording the user approved and tests compare it exactly, so I left it; a short first sentence from the YouTube path (« Cette vidéo n'a pas de sous-titres français. ») would fix it.
+- **English video:** the same message. With a connection that can hear (Gemini) it would transcribe, which is unverified (no key allowed here).
+- **Over 30 minutes:** the old English « Please choose a video shorter than 30 minutes. » would have reached the learner as the generic « Cette source n'a pas pu être lue. Vérifiez le lien ou collez le texte » (read in `learnerSourceMessage`; I didn't run the old code), which is wrong advice. Now: « Cette vidéo dure plus de 30 minutes. Choisissez une vidéo plus courte, ou collez le texte de la leçon. »
+
+**YouTube and rate limits, exactly.** YouTube never blocked yt-dlp on metadata, captions or audio for the six videos. It answered **HTTP 429 on subtitle downloads of translated tracks**: with the old argument `--sub-langs "fr.*,fr"` the TEDx video asked for `fr`, `fr-ar`, `fr-fr` and `fr-es`, got `fr`, then 429 on `fr-ar`, and yt-dlp's error made the whole import fail although the good file was on disk. One manual run on the English video's automatic `fr` (a translation) got 429 on the only track asked for; I stopped there for that video and did not retry it. No cookies, no account, no workaround.
+
+**Fixes made (all in `src/lib/ingestion/youtube.ts`; 4 new tests in `tests/source-resolvers.test.ts`, 28 in the file; 10 deliberate breaks, each caught).**
+1. **One caption track, chosen from the video's own list.** `pickCaptionTrack`: a person's `fr` (or `fr-CA`…) first, else `fr-orig` (YouTube's recognition of the French speech), else plain automatic `fr` only if the video's language is French or unknown, else none (and then no caption request is made). `chooseCaptionFile` reads that track. A failure on another track after the wanted file arrived no longer loses it. This fixed the TEDx import, and an English video's machine-translated French is no longer made into a French lesson. The old code took the first `.json3` file in the folder with no preference for a person's captions over automatic ones. For the one French video where I compared them, automatic `fr` and `fr-orig` were byte-identical.
+2. **Sound cues and music notes** (« [Musique] », « ♪ ») are removed from caption text.
+3. **The 30-minute message is French.**
+
+**Results on this tree.** `npm test` once: 1,983 tests, 1,982 passed, 0 failed, 1 known TODO, exit 0. `npm run typecheck` exit 0. `check:design` 0 violations. Not run: `check-green`, the build and the browser suite (no screen changed).
+
+**Tools kept.** `scripts/probe-sources.mjs` (the resolvers alone on real links: no AI, no lesson), and the 7.6 gate script `scripts/live-eval-link-lesson.mjs` now takes `FRENCHPREP_EVAL_DB_COPY` (start from a database copy) and `FRENCHPREP_EVAL_DUMP_DIR` (save each lesson, as read above).
+
+**Not verified.** Audio transcription (Gemini only; no key allowed), so a video with no captions can't become a lesson here. The learner's screens and the creator in a browser with these links: the run used the build functions, not the routes or pages, and no shots were taken. Whether row timings match the audio by ear. Human `fr-CA` tracks beyond the unit test. More than six videos; clean timings.
+
+**Decisions for the user (numbers, nothing moved).**
+1. The 3-minute target is missed again (3 of 7); the questions part decides it. Same options as 7.6: a clean run, more concurrency, or accept the questions arriving last while the lesson is readable at 8–16 s.
+2. Unpunctuated automatic captions give mid-sentence rows. Worth one extra call per such lesson (punctuation and segmentation pass), or accept for now?
+3. Put « Cette vidéo n'a pas de sous-titres français. » before the 7.5 note on the YouTube path? It changes an approved sentence.
+4. `link-lesson` stays on `legacy`; nothing here moves it.

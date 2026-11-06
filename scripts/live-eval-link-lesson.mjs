@@ -22,9 +22,17 @@ const root = fs.realpathSync(fs.mkdtempSync(path.join(work, 'run-')));
 const worktrees = spawnSync('git', ['worktree', 'list', '--porcelain'], { encoding: 'utf8' }).stdout || '';
 const protectedDatabases = worktrees.split('\n').filter(x => x.startsWith('worktree ')).map(x => path.join(x.slice(9).trim(), 'prisma/dev.db'));
 fs.writeFileSync(path.join(root, '.frenchprep-test.json'), JSON.stringify({ format: 'frenchprep-isolated-tests-v1', protectedDatabases }));
-const diff = spawnSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'diff', '--from-empty', '--to-schema-datamodel', 'prisma/schema.prisma', '--script'], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
-if (diff.status !== 0) throw new Error(diff.stderr || 'Could not prepare the eval database.');
 const database = path.join(root, 'eval.sqlite');
+// FRENCHPREP_EVAL_DB_COPY: start from a SQLite-backup copy of a real database (made elsewhere) brought to
+// this schema, instead of an empty one. The copy is only read; the run works on a second file.
+const copy = process.env.FRENCHPREP_EVAL_DB_COPY;
+if (copy) fs.copyFileSync(copy, database);
+const diff = spawnSync(
+  process.execPath,
+  ['node_modules/prisma/build/index.js', 'migrate', 'diff', ...(copy ? ['--from-url', `file:${database.replaceAll('\\', '/')}`] : ['--from-empty']), '--to-schema-datamodel', 'prisma/schema.prisma', '--script'],
+  { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
+);
+if (diff.status !== 0) throw new Error(diff.stderr || 'Could not prepare the eval database.');
 const db = new DatabaseSync(database);
 db.exec(diff.stdout);
 db.close();
