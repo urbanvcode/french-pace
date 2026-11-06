@@ -6,7 +6,7 @@ import realSamples from "./choice-samples.json";
 /**
  * Sample only: finished attempts for the results screen, opened with `&results=`. Each goes through
  * `analyseItem`, the code a real mount uses, so what is drawn is what real data would give. Verdicts
- * are written here because other formats' renderers arrive with 10.3.
+ * are written here because no server grades these attempts.
  */
 export type Verdict = "correct" | "partial" | "incorrect";
 export type Fixture = {

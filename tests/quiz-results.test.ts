@@ -230,7 +230,9 @@ test("the results take everything from what they are given: no grader and no key
   for (const file of [`${results}.tsx`, views, "src/components/quiz-system/results.ts"]) {
     const code = read(file);
     assert.doesNotMatch(code, /assessInteractiveAnswer|gradeInteractiveAnswer|assessListeningTask|gradeExam|gradeLabCheck/u, file);
-    assert.doesNotMatch(code, /correctIndex|correctOrder|correctCategories|acceptedAnswers/u, file);
+    // The views hand 10.3's review views a grade made from the finished attempt's analysis; they look nothing up.
+    if (file !== views) assert.doesNotMatch(code, /correctIndex|correctOrder|correctCategories|acceptedAnswers/u, file);
+    assert.doesNotMatch(code, /correctIndex|acceptedAnswers/u, file);
     // The analysis is a type here: its builder, which takes the keys, stays out of the browser's way.
     assert.doesNotMatch(code, /import \{[^}]*analyseItem/u, file);
     assert.doesNotMatch(code, /^import (?!type)[^;]*lib\/quiz\/answer-analysis/mu, file);
@@ -279,6 +281,9 @@ test("the results use the shared control and icon names, and no raw button", () 
 
 test("each format's view is there, typed by the same data as the 11.1 page", () => {
   const code = read(views);
+  // One review per format: 10.3's views draw them, and these only translate.
+  for (const name of ["OrderReview", "ClassifyReview", "MatchReview", "GapTextReview", "BuildReview", "RepeatReview", "LegacyTypedReview"])
+    assert.match(code, new RegExp(`<${name}\\b`, "u"), name);
   for (const kind of ["choice", "gaps", "pairs", "classify", "sentence", "order", "repeat", "unreadable"])
     assert.match(code, new RegExp(`^  ${kind}: \\w+,$`, "mu"), kind);
   assert.match(code, /type ReviewViews = \{ \[K in ReviewBodyKind\]/u);

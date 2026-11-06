@@ -38,7 +38,7 @@ export type AnalysisBody =
   | { kind: "gaps"; passage: AnalysisPassageTurn[]; gaps: AnalysisGap[] }
   | { kind: "pairs"; labelTitle: string; rows: AnalysisCompareRow[] }
   | { kind: "classify"; rows: AnalysisCompareRow[] }
-  | { kind: "sentence"; yours: string | null; expected: string | null; others: string[]; compared: boolean }
+  | { kind: "sentence"; yours: string | null; expected: string | null; others: string[]; compared: boolean; built?: boolean }
   | { kind: "order"; yours: AnalysisOrderRow[] | null; correct: { id: string; text: string }[] }
   | { kind: "repeat"; text: string }
   | { kind: "unreadable" };
@@ -207,6 +207,7 @@ function sentenceBody(references: string[], raw: RawAnswer, verdict: AnalysisVer
       expected: unique[0] ?? null,
       others: unique.slice(1),
       compared: false,
+      built: alwaysCompare,
     };
     return { body, recorded: !!yours };
   }
@@ -223,6 +224,7 @@ function sentenceBody(references: string[], raw: RawAnswer, verdict: AnalysisVer
     expected,
     others: unique.filter((value) => value !== expected),
     compared: alwaysCompare || (verdict !== "correct" && shared >= 0.3),
+    built: alwaysCompare,
   };
   return { body, recorded: true };
 }

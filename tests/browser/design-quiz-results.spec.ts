@@ -36,6 +36,12 @@ const row = (page: Page, id: string) => page.locator(`[data-quiz-result-question
 const chip = (page: Page, which: "review" | "all") => page.locator(`[data-results-filter="${which}"]`);
 const cell = (page: Page, id: string, label: string) => row(page, id).locator(`[data-review-cell="${label}"]`);
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const line = (page: Page, id: string, index: number) => row(page, id).locator("[data-review] li").nth(index);
+/** The shell clips sideways, so a page-level check can't see text running out of a cell. */
+const spilling = (page: Page) =>
+  page.locator("[data-quiz-result-question], [data-review-cell], [data-review] li").evaluateAll((items) =>
+    items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent!.slice(0, 40)),
+  );
 const showAll = (page: Page) => chip(page, "all").click();
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 const activeRow = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-quiz-result-question") ?? null);
@@ -47,7 +53,8 @@ test.describe("the score", () => {
     await expect(score(page)).toContainText("4 sur 7");
     await expect(score(page)).toContainText("réponses justes");
     await expect(results(page)).not.toContainText("%");
-    await expect(page.getByText("4 sur 7", { exact: false })).toHaveCount(1);
+    await expect(score(page)).toHaveText(/^\s*4 sur 7\s*réponses justes\s*$/u);
+    await expect.poll(async () => (await results(page).innerText()).match(/4 sur 7/gu)?.length).toBe(1);
     // Right answers are the score itself, so they get no badge saying it again.
     await expect(page.locator('[data-results-count="correct"]')).toHaveCount(0);
   });
@@ -113,7 +120,7 @@ test.describe("verdicts", () => {
       for (const el of document.querySelectorAll("[data-quiz-results] *")) {
         if (getComputedStyle(el).backgroundColor !== green) continue;
         seen.push(el.tagName);
-        if (!el.closest('[data-tone="right"], [class*="scoreMark"], [data-review-verdict="correct"]'))
+        if (!el.closest('[data-tone="right"], [data-state="right"], [class*="scoreMark"], [data-review-verdict="correct"]'))
           found.push(`${el.tagName}.${String(el.className).slice(0, 50)}`);
       }
       return { found, seen: seen.length };
@@ -156,6 +163,10 @@ test.describe("your answer next to the right one", () => {
     await expect(cell(page, "ton", "Votre réponse")).toHaveAttribute("data-tone", "right");
     await expect(cell(page, "ton", "Votre réponse")).toContainText("Plutôt favorable");
     await expect(cell(page, "ton", "Bonne réponse")).toHaveCount(0);
+    // Alone, it takes the whole row.
+    await settled(page);
+    const [one, whole] = [await cell(page, "ton", "Votre réponse").boundingBox(), await row(page, "ton").boundingBox()];
+    expect(one!.width).toBeGreaterThan(whole!.width * 0.8);
   });
 
   test("the saved explanation is there, with no guillemets shown", async ({ page }) => {
@@ -214,6 +225,7 @@ test.describe("what wasn't kept", () => {
     await openResults(page, "missing");
     await expect(row(page, "emprunter").locator("[data-review-verdict]")).toHaveText("Sans réponse");
     await expect(cell(page, "emprunter", "Votre réponse")).toContainText("Sans réponse");
+    await expect(cell(page, "emprunter", "Votre réponse")).toHaveAttribute("data-tone", "plain");
     await expect(page.locator('[data-results-count="blank"]')).toContainText("1 sans réponse");
   });
 
@@ -222,16 +234,21 @@ test.describe("what wasn't kept", () => {
     await expect(row(page, "lacunes").locator('[data-review-gap="g1"]')).toContainText("désormais");
     await expect(row(page, "lacunes").locator('[data-review-gap="g1"]')).toHaveAttribute("data-tone", "right");
     await expect(row(page, "lacunes").locator('[data-review-gap="g2"]')).toHaveAttribute("data-tone", "plain");
-    await expect(cell(page, "lacunes", "Votre réponse")).toContainText("Non enregistré");
-    await expect(cell(page, "lacunes", "Bonne réponse")).toContainText("en revanche");
+    await expect(line(page, "lacunes", 1)).toHaveAttribute("data-state", "idle");
+    await expect(line(page, "lacunes", 1)).toContainText("Non enregistré");
+    await expect(line(page, "lacunes", 1)).toContainText("Bonne réponse");
+    await expect(line(page, "lacunes", 1)).toContainText("en revanche");
   });
 
   test("order and repeat with nothing kept claim nothing", async ({ page }) => {
     await openResults(page, "missing");
     await expect(row(page, "ordre")).toContainText("Non enregistré");
-    await expect(row(page, "ordre").locator('[data-tone="wrong"], [data-tone="right"]')).toHaveCount(0);
-    await expect(row(page, "ordre")).toContainText("Le bon ordre");
-    await expect(cell(page, "repeter-perdu", "Phrase à répéter")).toHaveAttribute("data-tone", "plain");
+    await expect(row(page, "ordre").locator('[data-state="wrong"], [data-state="right"]')).toHaveCount(0);
+    await expect(row(page, "ordre")).not.toContainText("Sans réponse");
+    await expect(line(page, "ordre", 0)).toContainText("La bibliothèque ouvre");
+    await expect(line(page, "repeter-perdu", 0)).toHaveAttribute("data-state", "idle");
+    await expect(line(page, "repeter-perdu", 0)).toContainText("Non enregistré");
+    await expect(line(page, "repeter-perdu", 0)).toContainText("La bibliothèque reste ouverte");
   });
 
   test("nothing kept at all: no score is made up", async ({ page }) => {
@@ -251,74 +268,80 @@ test.describe("each format", () => {
     await showAll(page);
   });
 
-  test("order: your order with a mark each, beside the right one", async ({ page }) => {
+  test("order: a mark per place, and the right item where it is wrong", async ({ page }) => {
     const item = row(page, "ordre");
     await expect(item).toHaveAttribute("data-review-kind", "order");
-    await expect(item.getByText("Votre ordre")).toBeVisible();
-    await expect(item.getByText("Le bon ordre")).toBeVisible();
-    await expect(item.locator('li[data-tone="wrong"]')).toHaveCount(2);
-    await expect(item.locator('li[data-tone="right"]')).toHaveCount(1);
-    await expect(item.locator('li[data-tone="wrong"]').first()).toContainText("Mal placé");
-    await expect(item.locator('li[data-tone="plain"]')).toHaveCount(3);
-    await expect(item.locator('li[data-tone="plain"]').first()).toContainText("La bibliothèque ouvre");
+    await expect(item.locator('[data-review="order"]')).toBeVisible();
+    await expect(item.locator('li[data-state="wrong"]')).toHaveCount(2);
+    await expect(item.locator('li[data-state="right"]')).toHaveCount(1);
+    await expect(line(page, "ordre", 0)).toContainText("Les habitants laissent un mot");
+    await expect(line(page, "ordre", 0)).toContainText("La bibliothèque ouvre");
+    await expect(line(page, "ordre", 2)).not.toContainText("Bonne réponse");
   });
 
-  test("order all right: one list", async ({ page }) => {
+  test("order all right: no second answer anywhere", async ({ page }) => {
     const item = row(page, "ordre-juste");
-    await expect(item.getByText("Le bon ordre")).toHaveCount(0);
-    await expect(item.locator('li[data-tone="right"]')).toHaveCount(3);
+    await expect(item.locator('li[data-state="right"]')).toHaveCount(3);
+    await expect(item).not.toContainText("Bonne réponse");
   });
 
   test("match: each pair marked on its own", async ({ page }) => {
     const item = row(page, "paires");
     await expect(item).toHaveAttribute("data-review-kind", "pairs");
-    await expect(item.locator("li")).toHaveCount(3);
-    await expect(item.locator('[data-review-cell="Bonne réponse"]')).toHaveCount(2);
-    await expect(item.locator("li").first().locator('[data-review-cell="Votre réponse"]')).toHaveAttribute("data-tone", "right");
-    await expect(item.locator("li").nth(1)).toContainText("une visite");
-    await expect(item.locator("li").nth(1).locator('[data-review-cell="Votre réponse"]')).toContainText("le fait de donner");
-    await expect(item.locator("li").nth(1).locator('[data-review-cell="Bonne réponse"]')).toContainText("un déplacement");
+    await expect(item.locator('[data-review="match"] li')).toHaveCount(3);
+    await expect(line(page, "paires", 0)).toHaveAttribute("data-state", "right");
+    await expect(line(page, "paires", 1)).toHaveAttribute("data-state", "wrong");
+    await expect(line(page, "paires", 1)).toContainText("une visite");
+    await expect(line(page, "paires", 1)).toContainText("le fait de donner");
+    await expect(line(page, "paires", 1)).toContainText("un déplacement");
   });
 
-  test("classify: speaks of categories", async ({ page }) => {
+  test("classify: each item with your group, and the right group where it differs", async ({ page }) => {
     const item = row(page, "classement");
     await expect(item).toHaveAttribute("data-review-kind", "classify");
-    await expect(item.locator('[data-review-cell="Votre catégorie"]')).toHaveCount(3);
-    await expect(item.locator('[data-review-cell="Bonne catégorie"]')).toHaveCount(1);
-    await expect(item.locator("li").nth(1).locator('[data-review-cell="Votre catégorie"]')).toContainText("Pas dans le texte");
-    await expect(item.locator('[data-review-cell="Bonne catégorie"]')).toContainText("Dit dans le texte");
+    await expect(item.locator('[data-review="classify"] li')).toHaveCount(3);
+    await expect(line(page, "classement", 0)).toHaveAttribute("data-state", "right");
+    await expect(line(page, "classement", 1)).toHaveAttribute("data-state", "wrong");
+    await expect(line(page, "classement", 1)).toContainText("Pas dans le texte");
+    await expect(line(page, "classement", 1)).toContainText("Dit dans le texte");
   });
 
-  test("gap text: the text with your words, and only the wrong gaps listed", async ({ page }) => {
+  test("gap text: the text with your words, then each gap", async ({ page }) => {
     const item = row(page, "lacunes");
     await expect(item).toHaveAttribute("data-review-kind", "gaps");
     await expect(item).toContainText("Lina");
     await expect(item.locator('[data-review-gap="g1"]')).toHaveAttribute("data-tone", "wrong");
     await expect(item.locator('[data-review-gap="g1"]')).toContainText("autrefois");
     await expect(item.locator('[data-review-gap="g2"]')).toHaveAttribute("data-tone", "right");
-    await expect(item.locator('[data-review-cell="Bonne réponse"]')).toHaveCount(1);
-    await expect(item.locator('[data-review-cell="Bonne réponse"]')).toContainText("désormais");
+    await expect(line(page, "lacunes", 0)).toHaveAttribute("data-state", "wrong");
+    await expect(line(page, "lacunes", 0)).toContainText("désormais");
+    await expect(line(page, "lacunes", 1)).toHaveAttribute("data-state", "right");
     await expect(item).not.toContainText("{{");
   });
 
-  test("build: the words that differ are marked in both sentences", async ({ page }) => {
+  test("build: your sentence beside the right one, never crossed out", async ({ page }) => {
     const item = row(page, "phrase");
     await expect(item).toHaveAttribute("data-review-kind", "sentence");
-    await expect(cell(page, "phrase", "Votre réponse").locator("mark")).not.toHaveCount(0);
-    await expect(cell(page, "phrase", "Réponse attendue").locator("mark")).not.toHaveCount(0);
-    await expect(cell(page, "phrase", "Réponse attendue")).toContainText("Je le lui ai rendu hier");
+    await expect(item.locator('[data-review="build"]')).toBeVisible();
+    await expect(line(page, "phrase", 0)).toHaveAttribute("data-state", "wrong");
+    await expect(line(page, "phrase", 0)).toContainText("Je lui le ai rendu hier");
+    await expect(line(page, "phrase", 0)).toContainText("Je le lui ai rendu hier");
+    await expect(item.locator("mark, del, s")).toHaveCount(0);
   });
 
   test("repeat: the sentence, and that it was repeated", async ({ page }) => {
-    await expect(cell(page, "repeter", "Phrase répétée")).toContainText("La bibliothèque reste ouverte");
-    await expect(cell(page, "repeter", "Phrase répétée")).toHaveAttribute("data-tone", "right");
+    await expect(line(page, "repeter", 0)).toHaveAttribute("data-state", "right");
+    await expect(line(page, "repeter", 0)).toContainText("La bibliothèque reste ouverte");
+    await expect(line(page, "repeter", 0)).toContainText("Phrase répétée");
   });
 
   test("old typed answer: shown beside the model, or says it wasn't kept", async ({ page }) => {
-    await expect(cell(page, "ecrit", "Votre réponse")).toHaveAttribute("data-tone", "partial");
-    await expect(cell(page, "ecrit", "Réponse attendue")).toContainText("Les habitants empruntent");
+    await expect(row(page, "ecrit").locator('[data-review="legacyTyped"]')).toBeVisible();
+    await expect(line(page, "ecrit", 0)).toHaveAttribute("data-state", "idle");
+    await expect(line(page, "ecrit", 0)).toContainText("Bonne réponse");
+    await expect(line(page, "ecrit", 0)).toContainText("Les habitants empruntent");
     await expect(row(page, "ecrit")).toContainText("Aussi acceptée");
-    await expect(cell(page, "ecrit-ancien", "Votre réponse")).toContainText("Non enregistré");
+    await expect(line(page, "ecrit-ancien", 0)).toContainText("Non enregistré");
   });
 
   test("an answer outside the options is shown as given, and says so", async ({ page }) => {
@@ -341,7 +364,7 @@ test.describe("each format", () => {
     await expect(row(page, "choix-raisons").locator("[data-review-why]")).toHaveCount(0);
   });
 
-  test("a question whose renderer is still to come says so, and the way back works", async ({ page }) => {
+  test("a format this sample can't replay says so, and the way back works", async ({ page }) => {
     await row(page, "ordre").getByRole("button", { name: "Revoir la question 3" }).click();
     await expect(page.locator("[data-sample-standin]")).toBeVisible();
     await expect(page.locator("[data-quiz-feedback]")).toBeEmpty();
@@ -571,6 +594,7 @@ test.describe("long and real content", () => {
     await showAll(page);
     await expect(rows(page)).toHaveCount(samples.length);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(await spilling(page)).toEqual([]);
     const text = await results(page).innerText();
     expect(text).not.toMatch(/[«»]|<<|>>|\{\{/u);
     // A blank stays inside its sentence: the sentence is one flow of text, not one line per piece.
@@ -623,6 +647,7 @@ test.describe("states in both themes and widths", () => {
           await showAll(page);
           await page.waitForTimeout(300);
           expect(await overflow(page), state).toBeLessThanOrEqual(0);
+          expect(await spilling(page), state).toEqual([]);
           expect(await lowContrast(page), state).toEqual([]);
         }
       });

@@ -334,24 +334,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Pairs, sorting and gaps: one row an item */
-.rows {
-  display: grid;
-  gap: var(--space-3);
-  list-style: none;
-}
-.row {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.rowLabel {
-  font-size: var(--type-md);
-  font-weight: 500;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
 /* Gap text */
 .passage {
   display: grid;
@@ -385,68 +367,6 @@
 .gapSlot[data-tone="wrong"] {
   background: var(--state-incorrect-soft);
   color: var(--state-incorrect-ink);
-}
-
-/* A built sentence */
-.diffMark {
-  padding: 1px 3px;
-  border-radius: var(--r-xs);
-  color: inherit;
-}
-.diffMark[data-tone="wrong"] {
-  background: var(--surface-card);
-  color: var(--state-incorrect-ink);
-  text-decoration: line-through;
-}
-.diffMark[data-tone="right"] {
-  background: var(--surface-card);
-  color: var(--state-correct-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Order */
-.orderColumn {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.orderList {
-  display: grid;
-  gap: var(--space-1);
-  list-style: none;
-}
-.orderRow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-sm);
-  background: var(--surface-soft);
-  font-size: var(--type-md);
-  line-height: 1.45;
-}
-.orderRow[data-tone="right"] {
-  background: var(--state-correct-soft);
-}
-.orderRow[data-tone="wrong"] {
-  background: var(--state-incorrect-soft);
-}
-.orderRow svg {
-  margin-top: 3px;
-}
-.orderRow[data-tone="right"] svg {
-  color: var(--state-correct-ink);
-}
-.orderRow[data-tone="wrong"] svg {
-  color: var(--state-incorrect-ink);
-}
-.orderKey {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
 }
 
 @media (max-width: 640px) {

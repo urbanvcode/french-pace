@@ -581,7 +581,7 @@ test("the shell can't grade: no grader, answer key or expected answer anywhere i
     assert.doesNotMatch(source, /(assess|grade)(Interactive|Written|Exam)|interactive-practice|listening-tasks/, file);
     // The choice renderer's types name the key a grade may carry; tests/choice-renderer.test.ts holds its rules.
     // The same for the other renderers' types and read-only views (10.3); tests/format-renderers.test.ts holds their rules.
-    const namesKey = ["/choice.ts", "/formats.ts", "/FormatReview.tsx"].some((name) => file.endsWith(name));
+    const namesKey = ["/choice.ts", "/formats.ts", "/FormatReview.tsx", "/ReviewViews.tsx"].some((name) => file.endsWith(name));
     if (!namesKey) assert.doesNotMatch(source, /correctIndex|expectedAnswer|acceptedAnswers/, file);
   }
 });

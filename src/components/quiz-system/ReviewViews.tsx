@@ -1,11 +1,11 @@
 "use client";
 
-import { Fragment, type ComponentType, type ReactNode } from "react";
+import { type ComponentType, type ReactNode } from "react";
 import { CorrectIcon, PartialIcon, WrongIcon, iconSize } from "@/components/ui/icons";
-import { answerWordDiff } from "@/lib/answer-diff";
 import type { AnalysisBody, AnalysisCompareRow, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
-import { splitAtRanges, type TextRange } from "@/lib/text-ranges";
 import { French } from "./ChoiceQuestion";
+import { BuildReview, ClassifyReview, GapTextReview, LegacyTypedReview, MatchReview, OrderReview, RepeatReview } from "./FormatReview";
+import type { QuizVerdict } from "./quiz-session";
 import s from "./QuizResults.module.css";
 
 export type ReviewTone = "right" | "partial" | "wrong" | "plain";
@@ -21,6 +21,10 @@ export type ReviewViews = { [K in ReviewBodyKind]: ComponentType<ReviewViewProps
 
 const toneOfVerdict = (verdict: AnalysisVerdict): ReviewTone =>
   verdict === "correct" ? "right" : verdict === "partial" ? "partial" : verdict === "incorrect" ? "wrong" : "plain";
+
+/** Results also know "not kept" and "no verdict". Neither is a mistake, so neither may read as one: `partial` draws no mark. */
+const gradeVerdict = (verdict: AnalysisVerdict): QuizVerdict =>
+  verdict === "correct" || verdict === "incorrect" ? verdict : "partial";
 
 function ToneIcon({ tone }: { tone: ReviewTone }) {
   if (tone === "right") return <CorrectIcon size={iconSize.sm} aria-hidden="true" />;
@@ -61,112 +65,112 @@ function Cell({
 const Quiet = ({ children }: { children: ReactNode }) => <span className={s.quiet}>{children}</span>;
 
 /**
- * Your answer next to the right one. A right answer needs no second cell. An answer that isn't there
+ * Your choice next to the right one. A right answer needs no second cell. An answer that isn't there
  * has no colour, because nothing can be said about it.
  */
-function Pair({
-  yours,
-  correct,
-  tone,
-  emptyLabel,
-  yoursLabel = "Votre réponse",
-  correctLabel = "Bonne réponse",
-  yoursNote,
-  correctNote,
-}: {
-  yours: ReactNode | null;
-  correct: ReactNode | null;
-  tone: ReviewTone;
-  emptyLabel: string;
-  yoursLabel?: string;
-  correctLabel?: string;
-  yoursNote?: string | null;
-  correctNote?: string | null;
-}) {
+function ChoiceView({ body, verdict, emptyLabel }: ReviewViewProps<"choice">) {
+  const yours = body.options.find((option) => option.yours);
+  const correct = body.options.find((option) => option.correct);
+  const given = yours?.text ?? body.otherAnswer;
+  const tone = toneOfVerdict(verdict);
   return (
     <div className={s.pair} data-single={tone === "right" || undefined}>
-      <Cell label={yoursLabel} tone={yours === null ? "plain" : tone} note={yoursNote}>
-        {yours ?? <Quiet>{emptyLabel}</Quiet>}
+      <Cell
+        label="Votre réponse"
+        tone={given ? tone : "plain"}
+        note={body.otherAnswer ? "Cette réponse ne figure pas parmi les options." : yours?.reason}
+      >
+        {given ? <French text={given} /> : <Quiet>{emptyLabel}</Quiet>}
       </Cell>
       {tone !== "right" && (
-        <Cell label={correctLabel} tone={correct === null ? "plain" : "right"} note={correctNote}>
-          {correct ?? <Quiet>Non enregistrée</Quiet>}
+        <Cell label="Bonne réponse" tone={correct ? "right" : "plain"} note={correct?.reason}>
+          {correct ? <French text={correct.text} /> : <Quiet>Non enregistrée</Quiet>}
         </Cell>
       )}
     </div>
   );
 }
 
-function ChoiceView({ body, verdict, emptyLabel }: ReviewViewProps<"choice">) {
-  const yours = body.options.find((option) => option.yours);
-  const correct = body.options.find((option) => option.correct);
-  const given = yours?.text ?? body.otherAnswer;
-  return (
-    <Pair
-      yours={given ? <French text={given} /> : null}
-      correct={correct ? <French text={correct.text} /> : null}
-      tone={toneOfVerdict(verdict)}
-      emptyLabel={emptyLabel}
-      yoursNote={body.otherAnswer ? "Cette réponse ne figure pas parmi les options." : yours?.reason}
-      correctNote={correct?.reason}
-    />
-  );
-}
+/*
+ * The other formats are chunk 10.3's read-only views. Those take a question, an answer and a grade;
+ * the results hold the stored attempt's analysis, so each view below only translates one into the
+ * other. Nothing here reaches the page before the attempt is finished, keys included.
+ */
+const blankQuestion = { id: "", prompt: { text: "" } };
 
-function CompareRows({
-  rows,
-  name,
-  yoursLabel,
-  correctLabel,
-  emptyLabel,
-}: {
-  rows: AnalysisCompareRow[];
-  name: string;
-  yoursLabel?: string;
-  correctLabel?: string;
-  emptyLabel: string;
-}) {
-  return (
-    <ul className={s.rows} aria-label={name}>
-      {rows.map((row) => (
-        <li key={row.id} className={s.row}>
-          <div lang="fr" className={s.rowLabel}>
-            <French text={row.label} />
-          </div>
-          <Pair
-            yours={row.yours ? <French text={row.yours} /> : null}
-            correct={row.correct ? <French text={row.correct} /> : null}
-            tone={row.right === true ? "right" : row.right === false ? "wrong" : "plain"}
-            emptyLabel={emptyLabel}
-            yoursLabel={yoursLabel}
-            correctLabel={correctLabel}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** The analysis has already judged each row, kinder to case and spacing than an exact match. */
+const givenOf = (row: AnalysisCompareRow) => (row.right && row.correct ? row.correct : row.yours);
 
-function PairsView({ body, emptyLabel }: ReviewViewProps<"pairs">) {
-  return <CompareRows rows={body.rows} name={body.labelTitle} emptyLabel={emptyLabel} />;
-}
-
-function ClassifyView({ body, emptyLabel }: ReviewViewProps<"classify">) {
+function OrderView({ body, verdict, emptyLabel }: ReviewViewProps<"order">) {
   return (
-    <CompareRows
-      rows={body.rows}
-      name="Classement"
-      yoursLabel="Votre catégorie"
-      correctLabel="Bonne catégorie"
+    <OrderReview
+      question={{ ...blankQuestion, kind: "order", items: body.correct }}
+      answer={body.yours?.map((row) => row.id)}
+      grade={{ verdict: gradeVerdict(verdict), correctOrder: body.correct.map((row) => row.id) }}
       emptyLabel={emptyLabel}
     />
   );
 }
 
-/** The text with what the learner put in each gap, then the gaps that weren't right. */
-function GapsView({ body, emptyLabel }: ReviewViewProps<"gaps">) {
+function PairsView({ body, verdict, emptyLabel }: ReviewViewProps<"pairs">) {
+  const answer: Record<string, string> = {};
+  for (const row of body.rows) {
+    const given = givenOf(row);
+    if (given) answer[row.label] = given;
+  }
+  const pairs = body.rows.flatMap((row) => (row.correct ? [{ left: row.label, right: row.correct }] : []));
+  return (
+    <MatchReview
+      question={{
+        ...blankQuestion,
+        kind: "match",
+        lefts: body.rows.map((row) => row.label),
+        rights: [],
+        leftLanguage: "fr",
+        rightLanguage: "fr",
+      }}
+      answer={answer}
+      grade={{ verdict: gradeVerdict(verdict), pairs }}
+      emptyLabel={emptyLabel}
+    />
+  );
+}
+
+function ClassifyView({ body, verdict, emptyLabel }: ReviewViewProps<"classify">) {
+  const labels = [...new Set(body.rows.flatMap((row) => [row.yours, row.correct]).filter((label): label is string => !!label))];
+  const answer: Record<string, string> = {};
+  const correctCategories: Record<string, string> = {};
+  for (const row of body.rows) {
+    const given = givenOf(row);
+    if (given) answer[row.id] = given;
+    if (row.correct) correctCategories[row.id] = row.correct;
+  }
+  return (
+    <ClassifyReview
+      question={{
+        ...blankQuestion,
+        kind: "classify",
+        items: body.rows.map((row) => ({ id: row.id, text: row.label })),
+        categories: labels.map((label) => ({ id: label, label })),
+      }}
+      answer={answer}
+      grade={{ verdict: gradeVerdict(verdict), correctCategories }}
+      emptyLabel={emptyLabel}
+    />
+  );
+}
+
+/** The text with what the learner put in each gap, then each gap on its own line. */
+function GapsView({ body, verdict, emptyLabel }: ReviewViewProps<"gaps">) {
   const rightGap = (gap: (typeof body.gaps)[number]) => gap.options.some((option) => option.yours && option.correct);
-  const toFix = body.gaps.filter((gap) => !rightGap(gap));
+  const answer: Record<string, number> = {};
+  const correct: Record<string, number> = {};
+  for (const gap of body.gaps) {
+    const given = gap.options.findIndex((option) => option.yours);
+    const key = gap.options.findIndex((option) => option.correct);
+    if (given >= 0) answer[gap.id] = given;
+    if (key >= 0) correct[gap.id] = key;
+  }
   return (
     <div className={s.stack}>
       <div lang="fr" className={s.passage}>
@@ -189,54 +193,43 @@ function GapsView({ body, emptyLabel }: ReviewViewProps<"gaps">) {
           </p>
         ))}
       </div>
-      {toFix.length > 0 && (
-        <ul className={s.rows} aria-label="Lacunes à revoir">
-          {toFix.map((gap) => (
-            <li key={gap.id} className={s.row}>
-              <div className={s.rowLabel}>{gap.label}</div>
-              <Pair
-                yours={gap.yours ? <French text={gap.yours} /> : null}
-                correct={gap.correct ? <French text={gap.correct} /> : null}
-                tone={gap.yours ? "wrong" : "plain"}
-                emptyLabel={emptyLabel}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <GapTextReview
+        question={{
+          ...blankQuestion,
+          kind: "gapText",
+          turns: [],
+          gaps: body.gaps.map((gap) => ({ id: gap.id, options: gap.options.map((option) => option.text) })),
+        }}
+        answer={answer}
+        grade={{ verdict: gradeVerdict(verdict), correct }}
+        emptyLabel={emptyLabel}
+      />
     </div>
   );
 }
 
-function Marked({ text, ranges, tone }: { text: string; ranges: TextRange[]; tone: "wrong" | "right" }) {
-  return splitAtRanges(text, ranges).map((piece, index) =>
-    piece.marked ? (
-      <mark key={index} className={s.diffMark} data-tone={tone}>
-        {piece.text}
-      </mark>
-    ) : (
-      <Fragment key={index}>{piece.text}</Fragment>
-    ),
-  );
-}
-
-/** A built sentence, or an old typed answer: the words that differ are struck and underlined. */
+/** A built sentence, or an old typed answer. Other accepted wordings follow, if there are any. */
 function SentenceView({ body, verdict, emptyLabel }: ReviewViewProps<"sentence">) {
-  const tone = toneOfVerdict(verdict);
-  const diff =
-    tone !== "right" && body.compared && body.yours && body.expected
-      ? answerWordDiff(body.yours, body.expected)
-      : { submitted: [], corrected: [] };
   const others = body.others.filter((other) => other !== body.yours);
+  const grade = gradeVerdict(verdict);
   return (
     <div className={s.stack}>
-      <Pair
-        yours={body.yours ? <Marked text={body.yours} ranges={diff.submitted} tone="wrong" /> : null}
-        correct={body.expected ? <Marked text={body.expected} ranges={diff.corrected} tone="right" /> : null}
-        tone={tone}
-        emptyLabel={emptyLabel}
-        correctLabel="Réponse attendue"
-      />
+      {body.built ? (
+        <BuildReview
+          question={{ ...blankQuestion, kind: "build", tokens: body.yours ? [body.yours] : [] }}
+          answer={body.yours ? [0] : undefined}
+          grade={{ verdict: grade, ...(body.expected ? { answer: body.expected } : {}) }}
+          emptyLabel={emptyLabel}
+        />
+      ) : (
+        <LegacyTypedReview
+          question={{ ...blankQuestion, kind: "legacyTyped" }}
+          answer={body.yours ?? undefined}
+          grade={{ verdict: grade, ...(body.expected ? { expectedAnswer: body.expected } : {}) }}
+          compare={body.compared}
+          emptyLabel={emptyLabel}
+        />
+      )}
       {others.length > 0 && (
         <div lang="fr" className={s.quiet}>
           {others.length > 1 ? "Aussi acceptées" : "Aussi acceptée"} : {others.join(" · ")}
@@ -246,54 +239,13 @@ function SentenceView({ body, verdict, emptyLabel }: ReviewViewProps<"sentence">
   );
 }
 
-function OrderView({ body, verdict, emptyLabel }: ReviewViewProps<"order">) {
-  const allRight = verdict === "correct" && body.yours;
+function RepeatView({ body, verdict, emptyLabel }: ReviewViewProps<"repeat">) {
   return (
-    <div className={s.pair} data-single={allRight || undefined}>
-      <div className={s.orderColumn}>
-        <span className={s.cellLabel}>Votre ordre</span>
-        {body.yours ? (
-          <ol className={s.orderList}>
-            {body.yours.map((row, index) => (
-              <li key={row.id} className={s.orderRow} data-tone={row.right ? "right" : "wrong"}>
-                <span className={s.orderKey}>{index + 1}</span>
-                <span lang="fr" className={s.cellText}>
-                  <French text={row.text} />
-                </span>
-                <ToneIcon tone={row.right ? "right" : "wrong"} />
-                <span className="sr-only">{row.right ? "Bien placé" : "Mal placé"}</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <Quiet>{emptyLabel}</Quiet>
-        )}
-      </div>
-      {!allRight && (
-        <div className={s.orderColumn}>
-          <span className={s.cellLabel}>Le bon ordre</span>
-          <ol className={s.orderList}>
-            {body.correct.map((row, index) => (
-              <li key={row.id} className={s.orderRow} data-tone="plain">
-                <span className={s.orderKey}>{index + 1}</span>
-                <span lang="fr" className={s.cellText}>
-                  <French text={row.text} />
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function RepeatView({ body, verdict }: ReviewViewProps<"repeat">) {
-  const tone = toneOfVerdict(verdict);
-  return (
-    <Cell label={tone === "right" ? "Phrase répétée" : "Phrase à répéter"} tone={tone}>
-      <French text={body.text} />
-    </Cell>
+    <RepeatReview
+      question={{ ...blankQuestion, kind: "repeat", audioText: body.text }}
+      answer={verdict === "correct"}
+      emptyLabel={emptyLabel}
+    />
   );
 }
 

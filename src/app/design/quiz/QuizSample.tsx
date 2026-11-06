@@ -156,10 +156,10 @@ export default function QuizSample({
           context.question.options.length ? (
             <ChoiceQuestion {...context} assist={assist} englishAtStart={english} />
           ) : (
-            // Other formats' renderers arrive with 10.3.
+            // The sample's attempts are choice questions played here. The other formats' own screen is /design/quiz/formats.
             <div className={s.results} data-sample-standin>
               <h2 className={s.questionText}>{context.question.prompt.text}</h2>
-              <p className={s.resultNote}>Exemple seulement : ce format s’affichera ici avec le chunk 10.3.</p>
+              <p className={s.resultNote}>Exemple seulement : ce format se relit sur la page des formats, et sur les vrais écrans dès le chunk 10.5.</p>
             </div>
           )
         }
