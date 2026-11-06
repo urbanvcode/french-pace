@@ -1,8 +1,8 @@
 "use client";
 
-import { forwardRef, type KeyboardEvent, type ReactNode } from "react";
+import { forwardRef, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
-import { SendIcon, iconSize } from "@/components/ui/icons";
+import { ImageIcon, SendIcon, iconSize } from "@/components/ui/icons";
 import s from "./TutorPage.module.css";
 
 /** Enter sends, Shift+Enter starts a new line. While a reply is on its way the text can still be edited. */
@@ -16,18 +16,35 @@ const Composer = forwardRef<
     disabled: boolean;
     waitingForConnection: boolean;
     attached: ReactNode;
+    /** Given only on a connection that accepts pictures: the control, paste and drop all need it. */
+    onImage?: (file: File) => void;
   }
->(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached }, ref) {
+>(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage }, ref) {
+  const picker = useRef<HTMLInputElement>(null);
   const canSend = !disabled && !sending && !waitingForConnection && !!value.trim();
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     if (canSend) onSend(value);
   }
+  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const file = [...event.clipboardData.items].find((item) => item.type.startsWith("image/"))?.getAsFile();
+    if (!file || !onImage) return;
+    event.preventDefault();
+    onImage(file);
+  }
+  function onDrop(event: DragEvent<HTMLFormElement>) {
+    const file = event.dataTransfer.files[0];
+    if (!file || !onImage) return;
+    event.preventDefault();
+    onImage(file);
+  }
   return (
     <form
       className={s.composer}
       data-composer
+      onDragOver={onImage ? (event) => event.preventDefault() : undefined}
+      onDrop={onImage ? onDrop : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSend) onSend(value);
@@ -35,6 +52,31 @@ const Composer = forwardRef<
     >
       {attached}
       <div className={s.composerRow}>
+        {onImage && (
+          <>
+            <input
+              ref={picker}
+              type="file"
+              accept="image/*"
+              hidden
+              data-image-input
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) onImage(file);
+                event.target.value = "";
+              }}
+            />
+            <ControlButton
+              variant="icon"
+              tooltip="Joindre une image"
+              data-image-control
+              disabled={disabled}
+              onClick={() => picker.current?.click()}
+            >
+              <ImageIcon size={iconSize.md} />
+            </ControlButton>
+          </>
+        )}
         <textarea
           ref={ref}
           // Browsers without automatic sizing still grow with each line typed.
@@ -46,6 +88,7 @@ const Composer = forwardRef<
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
         />
         <ControlButton variant="icon" emphasis tooltip="Envoyer" type="submit" disabled={!canSend}>
           <SendIcon size={iconSize.md} />

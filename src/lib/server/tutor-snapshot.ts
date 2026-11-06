@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { localDate } from "@/lib/schedule/planner";
+import { SKILLS } from "@/lib/tutor/parts";
 import {
   capText,
   SNAPSHOT_KEYS,
@@ -46,6 +47,12 @@ async function planSection(now: Date): Promise<SnapshotSection | null> {
     detail: capText(lines.join(", "), 80),
     text: capText(`Reste à faire aujourd'hui : ${lines.join(" ; ")}`, SNAPSHOT_SECTION_MAX),
     targets,
+    starter: {
+      id: "plan",
+      skill: SKILLS.includes(open[0].skill as (typeof SKILLS)[number]) ? (open[0].skill as (typeof SKILLS)[number]) : "reading",
+      group: "Dans votre plan",
+      text: `Aidez-moi à préparer : ${capText(String(open[0].title), 70)}`,
+    },
   };
 }
 
@@ -86,6 +93,12 @@ async function mistakesSection(now: Date): Promise<SnapshotSection | null> {
     label: plural(texts.length, "erreur de quiz", "erreurs de quiz"),
     detail: capText(texts[0], 80),
     text: capText(`Questions récemment manquées : ${texts.join(" | ")}`, SNAPSHOT_SECTION_MAX),
+    starter: {
+      id: "erreurs",
+      skill: "grammar",
+      group: "Vos erreurs",
+      text: `Revoyons ${texts.length === 1 ? "ma dernière erreur" : `mes ${texts.length} dernières erreurs`} de quiz.`,
+    },
   };
 }
 
@@ -103,6 +116,12 @@ async function wordsSection(): Promise<SnapshotSection | null> {
     label: plural(rows.length, "mot enregistré", "mots enregistrés"),
     detail: capText(words.slice(0, 4).join(", "), 80),
     text: capText(`Mots enregistrés, encore à apprendre : ${words.join(", ")}`, SNAPSHOT_SECTION_MAX),
+    starter: {
+      id: "mots-enregistres",
+      skill: "vocabulary",
+      group: "Vos mots",
+      text: `Faites-moi réviser ${rows.length === 1 ? "mon mot enregistré" : `mes ${rows.length} mots enregistrés`}.`,
+    },
   };
 }
 
@@ -121,6 +140,7 @@ async function writingSection(now: Date): Promise<SnapshotSection | null> {
       `Dernier texte écrit (niveau estimé ${row.estimatedCefr}), début : ${row.userText}`,
       SNAPSHOT_SECTION_MAX,
     ),
+    starter: { id: "dernier-ecrit", skill: "writing", group: "Votre écrit", text: "Reprenons mon dernier écrit." },
   };
 }
 

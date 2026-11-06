@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const sections = await readTutorSnapshot();
     return Response.json({
       imagesAccepted: acceptsImages(provider),
-      attached: sections.map(({ key, label, detail }) => ({ key, label, detail })),
+      attached: sections.map(({ key, label, detail, starter }) => ({ key, label, detail, starter })),
     });
   } catch (error) {
     return failure(error);

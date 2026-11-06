@@ -7,6 +7,8 @@ import {
   AudioLines,
   ArrowDown,
   AppWindow,
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -116,6 +118,8 @@ export const MoreIcon = ChevronRight;
 export const RuleIcon = Scale;
 export const TrapIcon = OctagonAlert;
 export const NoteIcon = StickyNote;
+export const ArchiveIcon = Archive;
+export const UnarchiveIcon = ArchiveRestore;
 export const PlanIcon = CalendarPlus;
 export const ActivityIcon = Dumbbell;
 export const LessonIcon = BookOpenText;

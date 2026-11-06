@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ContextPack } from "@/lib/tutor/context";
+import { prepareImage, type TutorImage } from "@/lib/tutor/image";
 import type { OpenTutorRequest } from "@/lib/tutor/open";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { useAttachedContext } from "./AttachedControl";
@@ -25,6 +26,8 @@ function useTutorSessionState() {
   const [pack, setPack] = useState<ContextPack | null>(null);
   const [dockOpen, setDockOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
+  const [image, setImage] = useState<TutorImage | null>(null);
+  const [imageError, setImageError] = useState("");
   const chat = useTutorChat({
     active,
     provider,
@@ -32,8 +35,21 @@ function useTutorSessionState() {
     frenchOnly: levelSettings.frenchOnly,
     exclude: attached.excluded,
     context: pack,
+    image: image && { mimeType: image.mimeType, base64: image.base64 },
   });
   const { setDraft } = chat;
+  // A picture goes with one message: it stays through a failure and leaves once the turn is saved.
+  const saved = chat.messages.length;
+  useEffect(() => {
+    if (saved) setImage(null);
+  }, [saved]);
+  const attachImage = useCallback(async (file: File) => {
+    setImageError("");
+    const result = await prepareImage(file);
+    if ("error" in result) setImageError(result.error);
+    else setImage(result.image);
+  }, []);
+  const removeImage = useCallback(() => setImage(null), []);
   const activate = useCallback(() => setActive(true), []);
   /** What an `openTutor` call brings: its context, and its question unless the learner is mid-sentence. */
   const receive = useCallback(
@@ -49,6 +65,8 @@ function useTutorSessionState() {
     chat.startNew();
     attached.restore();
     setPack(null);
+    setImage(null);
+    setImageError("");
     setFocusRequest((now) => now + 1);
   }, [chat, attached]);
   return useMemo(
@@ -65,11 +83,15 @@ function useTutorSessionState() {
       dockOpen,
       setDockOpen,
       focusRequest,
+      image,
+      imageError,
+      attachImage,
+      removeImage,
       chat,
       receive,
       startNew,
     }),
-    [provider, ready, offline, active, activate, levelSettings, attached, pack, dockOpen, focusRequest, chat, receive, startNew],
+    [provider, ready, offline, active, activate, levelSettings, attached, pack, dockOpen, focusRequest, image, imageError, attachImage, removeImage, chat, receive, startNew],
   );
 }
 

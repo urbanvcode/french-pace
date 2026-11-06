@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ImageIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
 import type { OnTutorAction } from "./parts/ReplyParts";
 import type { StoredMessage } from "@/lib/tutor/request";
@@ -37,6 +38,11 @@ export default function MessageList({
             {message.role === "learner" ? (
               <div className={s.me} data-role="learner">
                 <QuotedText text={message.text} />
+                {message.hadImage && (
+                  <span className={s.hadImage} data-had-image>
+                    <ImageIcon size={iconSize.sm} /> Image jointe
+                  </span>
+                )}
               </div>
             ) : (
               <ReplyContainer message={message} onAction={onAction} copyText={copyText(message)} />

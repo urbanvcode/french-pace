@@ -1,21 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import ControlButton from "@/components/ui/ControlButton";
+import Chip from "@/components/ui/Chip";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { DeleteIcon, SearchIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import { ArchiveIcon, DeleteIcon, NoteIcon, SearchIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
 import QuotedText from "@/components/ui/QuotedText";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
 import {
+  archiveConversation,
   deleteConversation,
+  deleteNote,
   fetchConversations,
+  fetchNotes,
   groupByDay,
   type ConversationSummary,
+  type TutorNoteRow,
 } from "@/lib/tutor/client";
 import s from "./TutorPage.module.css";
 
-/** The conversations in the database. Notes and archiving come with T.3e. */
+const noteDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
+/** The conversations in the database and the notes kept from them. */
 export default function HistoryPanel({
   activeId,
   version,
@@ -28,22 +36,24 @@ export default function HistoryPanel({
   onOpen: (id: string) => void;
   onDeleted: (id: string) => void;
 }) {
+  const [tab, setTab] = useState<"talks" | "notes">("talks");
   const [query, setQuery] = useState("");
+  const [archived, setArchived] = useState(false);
   const [rows, setRows] = useState<ConversationSummary[] | null>(null);
+  const [notes, setNotes] = useState<TutorNoteRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const { confirm, confirmDialog } = useConfirmDialog();
 
   useEffect(() => {
     let live = true;
+    setFailed(false);
     const timer = setTimeout(
       () => {
-        fetchConversations(query)
-          .then((next) => {
-            if (!live) return;
-            setRows(next);
-            setFailed(false);
-          })
-          .catch(() => live && setFailed(true));
+        const load =
+          tab === "talks"
+            ? fetchConversations(query, archived).then((next) => live && setRows(next))
+            : fetchNotes().then((next) => live && setNotes(next));
+        load.catch(() => live && setFailed(true));
       },
       query ? 200 : 0,
     );
@@ -51,9 +61,13 @@ export default function HistoryPanel({
       live = false;
       clearTimeout(timer);
     };
-  }, [query, version]);
+  }, [tab, query, archived, version]);
 
   const groups = useMemo(() => groupByDay(rows ?? []), [rows]);
+  const shownNotes = useMemo(() => {
+    const wanted = query.trim().toLocaleLowerCase("fr");
+    return (notes ?? []).filter((note) => note.text.toLocaleLowerCase("fr").includes(wanted));
+  }, [notes, query]);
 
   async function remove(row: ConversationSummary) {
     const yes = await confirm({
@@ -64,6 +78,17 @@ export default function HistoryPanel({
     if (!yes || !(await deleteConversation(row.id))) return;
     setRows((now) => now?.filter((item) => item.id !== row.id) ?? now);
     onDeleted(row.id);
+  }
+
+  async function archive(row: ConversationSummary) {
+    if (await archiveConversation(row.id, !archived))
+      setRows((now) => now?.filter((item) => item.id !== row.id) ?? now);
+  }
+
+  async function removeNote(note: TutorNoteRow) {
+    const yes = await confirm({ title: "Supprimer cette note ?", message: note.text, destructive: true });
+    if (!yes || !(await deleteNote(note.id))) return;
+    setNotes((now) => now?.filter((item) => item.id !== note.id) ?? now);
   }
 
   return (
@@ -78,16 +103,75 @@ export default function HistoryPanel({
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      <Tabs
+        label="Historique"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "talks", label: "Conversations" },
+          { id: "notes", label: "Notes" },
+        ]}
+      />
       <div className={s.historyList}>
+        {tab === "talks" && (
+          <div>
+            <Chip selected={archived} onClick={() => setArchived((now) => !now)} data-archived-filter>
+              Archivées
+            </Chip>
+          </div>
+        )}
         {failed ? (
           <p className={s.quiet} role="alert">
             L’historique n’a pas pu se charger.
           </p>
+        ) : tab === "notes" ? (
+          notes === null ? (
+            <Skeleton lines={3} label="Chargement des notes" />
+          ) : !shownNotes.length ? (
+            <p className={s.quiet} data-notes-empty>
+              {query.trim() ? "Aucune note ne correspond." : "Les notes gardées depuis le tuteur apparaîtront ici."}
+            </p>
+          ) : (
+            <ul className={s.noteList} data-notes>
+              {shownNotes.map((note) => (
+                <li key={note.id} className={s.noteRow} data-note-row>
+                  <NoteIcon size={iconSize.sm} className={s.mutedIcon} />
+                  <div className={s.noteText}>
+                    <span>
+                      <QuotedText text={note.text} />
+                    </span>
+                    <span className={s.historyMeta}>
+                      {noteDate(note.createdAt)}
+                      {note.conversationTitle ? " · " : ""}
+                      {note.conversationId && note.conversationTitle ? (
+                        <SurfaceButton className={s.noteSource} onClick={() => onOpen(note.conversationId!)}>
+                          <QuotedText text={note.conversationTitle} />
+                        </SurfaceButton>
+                      ) : null}
+                    </span>
+                  </div>
+                  <ControlButton
+                    variant="icon"
+                    tooltip="Supprimer la note"
+                    aria-label={`Supprimer la note : ${note.text.replace(/[«»]/gu, "").slice(0, 50)}`}
+                    className={s.noteDelete}
+                    onClick={() => removeNote(note)}
+                  >
+                    <DeleteIcon size={iconSize.sm} />
+                  </ControlButton>
+                </li>
+              ))}
+            </ul>
+          )
         ) : rows === null ? (
           <Skeleton lines={5} label="Chargement de l’historique" />
         ) : !rows.length ? (
           <p className={s.quiet} data-history-empty>
-            {query.trim() ? "Rien ne correspond à cette recherche." : "Vos conversations apparaîtront ici."}
+            {query.trim()
+              ? "Rien ne correspond à cette recherche."
+              : archived
+                ? "Aucune conversation archivée."
+                : "Vos conversations apparaîtront ici."}
           </p>
         ) : (
           groups.map((group) => (
@@ -103,15 +187,26 @@ export default function HistoryPanel({
                       {row.messageCount} {row.messageCount === 1 ? "message" : "messages"}
                     </span>
                   </SurfaceButton>
-                  <ControlButton
-                    variant="icon"
-                    tooltip="Supprimer la conversation"
-                    aria-label={`Supprimer : ${row.title.replace(/[«»]/gu, "")}`}
-                    className={s.historyDelete}
-                    onClick={() => remove(row)}
-                  >
-                    <DeleteIcon size={iconSize.sm} />
-                  </ControlButton>
+                  <span className={s.historyTools}>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={archived ? "Sortir des archives" : "Archiver la conversation"}
+                      aria-label={`${archived ? "Sortir des archives" : "Archiver"} : ${row.title.replace(/[«»]/gu, "")}`}
+                      className={s.historyTool}
+                      onClick={() => archive(row)}
+                    >
+                      {archived ? <UnarchiveIcon size={iconSize.sm} /> : <ArchiveIcon size={iconSize.sm} />}
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip="Supprimer la conversation"
+                      aria-label={`Supprimer : ${row.title.replace(/[«»]/gu, "")}`}
+                      className={s.historyTool}
+                      onClick={() => remove(row)}
+                    >
+                      <DeleteIcon size={iconSize.sm} />
+                    </ControlButton>
+                  </span>
                 </div>
               ))}
             </section>
