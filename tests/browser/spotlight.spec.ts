@@ -258,6 +258,12 @@ test("grammar, series and activity suggestions review their parameters before us
   page,
 }) => {
   await setup(page);
+  // The server saves the connection on first load from its own real status (a Gemini key
+  // gives "gemini", a folder without one gives "gemini-cli"), which the route mock above
+  // does not change. Save the one this case asserts.
+  await page.request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "gemini" },
+  });
   const calls: { url: string; body: Record<string, unknown> }[] = [];
   for (const [url, result] of [
     ["/api/grammar/generate", { id: "new-grammar" }],

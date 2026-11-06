@@ -39,7 +39,7 @@ import FullAnalysisView from "./FullAnalysisView";
 import { DeepAnalysisResult } from "@/app/api/lesson-deep-analysis/route";
 import { mergeConnectors, normalizeForSearch } from "@/lib/connectors";
 import { computeWordIndexAtTime, playFrenchAudio } from "@/lib/audioSettings";
-import { useAIProvider } from "@/lib/use-ai-provider";
+import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 
 type Word = Pick<
@@ -96,7 +96,7 @@ export default function StudyDesk({
   connectors: LessonConnector[];
   timingSource: string;
 }) {
-  const { provider, ready: aiProviderReady } = useAIProvider();
+  const { provider } = useAIProvider();
   const audio = useRef<HTMLAudioElement>(null);
   const deepAnalysisRequest = useRef(false);
   const lastFollowedSentence = useRef<string | null>(null);
@@ -368,16 +368,21 @@ export default function StudyDesk({
     try {
       const result = await post("/api/flashcards", { id, action });
       setSaved((prev) => new Set(prev).add(id));
+      // A Save right after the page opens runs before the first read of the connection ends,
+      // so the `ready` and `provider` this handler captured can still be the starting values.
+      const connection = result.needsEnrichment
+        ? await readyAIProvider()
+        : null;
       if (
         result.needsEnrichment &&
         result.itemId &&
-        aiProviderReady &&
-        provider !== "manual"
+        connection?.ready &&
+        connection.provider !== "manual"
       ) {
         try {
           await post("/api/vocabulary/enrich", {
             id: result.itemId,
-            provider,
+            provider: connection.provider,
             onlyIfIncomplete: true,
           });
         } catch {
