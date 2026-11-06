@@ -3478,3 +3478,92 @@ In plain words: the new tutor now exists behind the screens: typed replies, a wa
 **Flaky, named.** `tests/answer-analysis-recipe.test.ts:637`, "no more than the set number of questions run at once", failed once under load (`most 1`) and passed in the other runs. It isn't in this chunk's files.
 
 **Draft changelog, for the manager.** "Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor."
+## Row heights (2026-11-06, branch `claude/overhaul-row-heights`, cut from `05e65396`, version left alone, review gate: nothing merged)
+
+In plain words: a labelled pill or a round icon button next to a capsule (`ControlGroup`) was shorter than the capsule, which the user saw as « too small » beside the history and add capsule on the tutor samples. There is now one shared row height, and every row I could reach in the app uses it. Look only; no behaviour changed.
+
+**The fault.** A capsule is 46 px (34 px icons, 5 px padding, 1 px border). A secondary `comfortable` pill is 40 px (the tutor `LevelControl` was 38 px because of its own override), a default pill 38 px, and a hand-made pill link 31 to 36 px. Only a primary `comfortable` pill was 46 px.
+
+**The shared fix** (`src/components/ui/ControlButton*`, `src/styles/tokens.css`).
+- New tokens `--control-capsule-icon`, `--control-capsule-pad`, `--control-capsule-border` and `--control-row-h`, which is worked out from them (46 px). The capsule's own CSS now reads the same tokens, so the capsule and the row size cannot drift apart.
+- New `size="row"` on `ControlButton`, for a labelled pill, or an icon-only control, in one row with a capsule. It is `comfortable` with the capsule's height. Nobody's default changed; `comfortable` and the default size are as they were.
+- New `ControlLink`, the same pill as a link, so a link in a row can match too (it replaced two hand-styled links).
+- Dead one-off CSS removed where it fought the shared size: the tutor level button's `min-height: 38px`, easy-news `.readLink` and the story card capsule's `padding: 3px`, the daily-french card capsule's `padding`, `28px` icon sizes (they never applied) and `.playButton`, and the broadcast header's phone-size button overrides.
+
+**Rows changed** (capsule height, then the control beside it, before → after; 1440 and 390 px give the same heights):
+
+| Screen and row | Capsule | Control beside it |
+|---|---|---|
+| Tutor `LevelControl` (thread, desk, page, and the mini window) | 46 | pill 38 → 46 |
+| `/design/kit` standalone icon (« Copier ») | 46 | icon 38 → 46 |
+| Easy News, edition row | 46 | « Aujourd'hui » 44 (primary) or 38 → 46; « Archives » 39 → 46 |
+| Easy News, library row | 46 | « Résumé de l'édition » 38 → 46 |
+| Easy News, story cards | 42 → 46 | « Lire et comprendre » link 36 → 46 |
+| Easy News, reader | 46 | « Français facile » and « Original » 37 → 46 |
+| News broadcast header | 46 | « Revenir au texte » 38 → 46 |
+| Text analysis, mode pills | 46 | « Comprendre un texte » and « Écriture libre » 40 → 46 |
+| Text analysis, an analysis' actions | 46 | « Écrire à partir de ce texte » 38 → 46 |
+| Daily French library cards | 42 → 46 | play icon 36 → 46 |
+| Daily French conversation top bar | 46 | « Toutes les conversations » link 31 → 46 |
+
+**A taller row on a phone.** I checked every row at 390 px. One broke: the news broadcast header, whose larger « Revenir au texte » made the page scroll sideways (`easy-news-studio.spec.ts` caught it). On a phone the decorative radio glyph in the header is now hidden, which leaves room. Nothing else wrapped or scrolled.
+
+**Measured and left alone.**
+- Already 46 beside their capsule: the generation controls (« Reprendre ») in `/design/shell`, and « Corriger » and « Suivant » in the quiz.
+- Search button inside the Daily French library's search field (38 px): it is part of the field, not a control in the row; the scanner skips buttons inside a form.
+- `bare` capsules (34 px, on glass, no surface of their own): `/design/glass` « Lire » (46) beside one, quiz tool capsules, the confirmation dialog. They have no capsule outline to match.
+- Capsules that hold text buttons and have nothing beside them: speaking script « Parcours », « Niveau », « Durée » (50), the AI settings « Actions de connexion » (56).
+- Screens with capsules that need data I couldn't seed: `SpeakingActivityPlayer`, `RepeatStage`, `WritingSuggestions` showed capsules alone in their rows in the specs I ran; I did not find a row to fix there. Not every screen was reached.
+
+**For the manager: rows in files I was told to stay out of** (found by measuring, not touched).
+- `src/components/quiz-system/QuizShell.tsx`: « Changer de question » (46) with « Vérifier » (`secondary comfortable`, 40 px) in the immediate-feedback quiz. `size="row"` fixes it.
+- `ActivityAudioStudio.tsx` (voice capsules) and `src/lib/tutor/`, `AIJobBar`: not scanned; nothing measured.
+
+**Test** (`tests/browser/control-row-heights.spec.ts`, `tests/browser/control-rows.ts`). The scanner finds every capsule, takes the pills and links in the same row and fails if their heights differ by more than half a pixel. The spec covers the kit, the tutor in all three directions and both forms at 1440 and 390 px (also: the level button is 46 px, no sideways scroll), and text analysis at both sizes. `easy-news-studio.spec.ts` (home, at 1440 and 390) and `daily-french-studio.spec.ts` (library and conversation) call the same check on their seeded data. Without the fix the tutor test fails with « Conversation 46px beside B2 · Français 40px ».
+
+**Results.** Type-check clean; `check:design` 0 violations (one count is below its baseline, not locked in); green audit 0; `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Browser: the new spec 15 passed; 20 specs for the changed and neighbouring screens (`easy-news-studio`, `daily-french-studio`, `text-studio`, `text-analysis`, `free-writing`, the tutor, shell, system, foundation and the `design-9-1c` specs, `app`, `brand-logo`, `green-sweep`, `motion-runs`, `confirmation-dialog`): 154 passed, 81 skipped (screenshot-only), 0 failed. `npm test`: 2,108 tests, 2,106 pass, 1 todo, 1 fail: `lesson-creator-cutover.test.ts` « the general opinion monologue has no recipe task… » (a job is made, 61 against 60). It fails 3 of 3 here and also on the base commit `05e65396` in a clean worktree, so it is not from this change; it belongs to the creator or queue chunks. The full browser suite was not run.
+
+**Not verified.** Firefox and Safari (only Chromium is installed). A real phone. Screens whose rows need data I did not seed. The line for `AGENTS.md`'s UI preferences, « Controls in one row share one height; a pill or round icon button beside a capsule takes `size="row"` », is not added: the request came from another session, so it needs the user's or the manager's own go.
+
+**Evidence.** Before-and-after pairs, light and dark, 1440 and 390 px, in `E:\Generation\fp-work\row-heights-shots\` (`*__before-after.png`; the single frames are in `raw\`).
+
+**Draft changelog line.** « Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis. »
+
+
+## Punctuation step for caption text, no-captions message, one-command rerun (2026-11-06, branch `claude/overhaul-link-punctuation`, cut from `a1a55a43` at 1.7.13+36, version left alone)
+
+**In plain language.** A YouTube video whose automatic captions have almost no punctuation now gets its sentences before the lesson's parts start, with one model call for a normal video and up to three for a 28-minute one. Rows end at sentence ends, so translations and quoted proofs follow real sentences. Punctuated captions, RFI and articles cost nothing extra: code counts the sentence ends and decides, with no call. The no-captions message now starts with « Cette vidéo n'a pas de sous-titres français. » followed by the 7.5 wording unchanged. `link-lesson` and every activity flag stay on `legacy`; the pass only runs inside the `v2` build.
+
+**Measured, same links, one lesson at a time, shared Luna (timings are busy).** Before is the first real run; after is the final code.
+
+| Video | Rows at a sentence end | Calls (of which punctuation) | Repairs | Questions | Total | First content |
+|---|---|---|---|---|---:|---:|
+| Easy French, 9 min, unpunctuated | 0 of 37 → **112 of 112** | 11 → 9 (1) | 4 → 0 | 10 → 12 | 320 → 202 s | 8.0 s |
+| innerFrench, 28 min, unpunctuated | 0 of 109 → **197 of 204** | 12 → 17 (3) | 2 → 1 | 13 → 14 | 402 → 256 s | 14.2 s |
+| ARTE, 5 min, punctuated | 55 of 56 → 55 of 56 | 8 → 6 (**0**) | 1 → 0 | 14 → 13 | 180 → 167 s | 7.2 s |
+
+All three usable, no proof missing. The punctuated video made no extra call in all three runs I made of it. Times are not evidence that the step saves time: the drops come from fewer repairs, which vary between runs, and the step itself adds one call of about 21 s (a 4,000-character window) to 37 s (8,000) before the parts start, in parallel when there are several windows. First content is unchanged because the text is saved first as before and the sentences replace the rows afterwards; the learner sees the lesson's source stage still running meanwhile.
+
+**Reading the lessons.** Easy French now has whole-sentence rows, translations that match them (« Aujourd'hui, nous sommes dans le 10e arrondissement… » in one row, one translation), proofs that are sentences, times in order with no overlap. The seven rows of innerFrench that still don't end at a sentence end are a sentence cut at a window's end and a few sentences over 240 characters, which the old length rule still cuts. **Questions with two defensible answers: one in 12 on Easy French** (« Comment la personne explique-t-elle son retour à Paris après ses études ? »: the key « Elle est née et travaille à Paris, et y a fait une partie de ses études » and « Elle a étudié aux États-Unis, puis elle est revenue pour trouver un emploi à Paris » both fit « je suis né ici… j'ai fait mes études entre ici et les États-Unis… je retourne au bercail »); **none in 14 on innerFrench**, which I read in full. ARTE's questions were not re-read (its path is unchanged). The first run's duplicate-answer question on Easy French didn't come back, but the questions are regenerated each time, so that proves nothing either way. Speech-recognition slips stay in the rows by design (« est-ce que vous évitez à Paris ? » for « habitez ») and the translation reads them as what was meant.
+
+**How it works (`src/lib/ingestion/punctuate.ts`, called from `sourceStage` in `lesson-build.ts`).**
+- **Decided by code:** `needsPunctuation`: fewer than 1.5 sentence ends per 100 words and at least 60 words. Unpunctuated captions here had 0 and punctuated ones 4 to 6. Only YouTube caption rows go through it, never a transcript an AI made, RFI or articles, and not a manual connection.
+- **The text is saved first** (first content as before); the pass runs in the source stage before any part starts, and replaces the rows when it worked.
+- **Windows of up to 8,000 characters between rows**, all at once, one call each (feature `link-punctuation`, task `translation`, 150 s limit). 12,000-character windows lost one of two replies to « not JSON » in two of four runs; at 8,000, 10 of 10 windows worked (4 in lesson runs, 6 in probes).
+- **The words can't change, and that is checked in code.** Letters and digits of the result, in order, must equal the source's. Luna does correct words (« au parisien » became « aux Parisiens », which made the strict version refuse 2 of 3 windows in my first run), so a reply that differs is not thrown away: `restoreWords` aligns it to the source, keeps the model's spelling, capitals and punctuation where words agree, puts the source's word back where it changed one, removes words it made up, and the result is checked again. **A reply that kept fewer than 95% of the source's words, or gave no sentences, or isn't a list, falls back to today's rows for that window.** This is a change from "refuse on any difference"; the words in the lesson are still exactly the source's.
+- **Times are carried over, not asked for:** each sentence takes its start and end from where its letters sit in the original rows' times, then the existing caption merge joins very short ones and keeps rows at most 240 characters; a sentence open at a window's end is joined to the start of the next window's.
+- **A failed pass never fails the lesson:** a call that throws, a reply that isn't usable, or a window refused leaves those rows; only the learner's stop is passed on. The reason for each kept window is in the gate's report, never shown to the learner.
+
+**Things this does not do.** A lesson stopped during the pass and retried keeps its unpunctuated rows (its text is already there, so the source stage is skipped). The old `/api/ingest` route (flag on `legacy`) doesn't punctuate. Only French YouTube captions were tested.
+
+**No-captions message.** `NO_CAPTIONS` in `youtube.ts` goes first in front of the 7.5 note for both « unavailable » and « failed » (reaching that point means no French captions). `transcriber-callers.test.ts` now expects the combined sentence; `TRANSCRIPTION_NOTES` is unchanged.
+
+**One-command rerun, for the clean timing.** `node scripts/real-links-run.mjs` (label `clean`; `--label x` to name it, `--only id,id` for some, `--check` to verify the tools, the database copy and the links file without spending anything). It runs the 7 lessons in `scripts/real-links-urls.json` (1 RFI, 6 YouTube) one at a time through the real build code, on a fresh backup of `french-prep-competences\prisma\dev.db` (read-only) in `real-links-data`, with yt-dlp and FFmpeg from `fp-work\tools`. **About 25 to 30 minutes and about 90 Luna calls.** Results: `real-links-data\work\reports\link-lesson-clean-<time>.json` (per link and summary: first content, total, calls with the punctuation call counted, repairs, rows at a sentence end, within-3-minutes) and the saved lessons in `real-links-data\lessons-clean\`. It needs Luna quiet for the whole time or the timings are busy again. The gate script also gained `rowsAtSentenceEnd` and the punctuation report per lesson, and `scripts/probe-punctuation.mjs` runs the step alone on saved caption rows.
+
+**Results on this tree.** `npm test` twice, each 2,004 tests: 2,003 passed, 0 failed, 1 known TODO, exit 0. `npm run typecheck`, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. New: `tests/link-punctuation.test.ts` (11 tests) and 4 in `tests/lesson-build.test.ts`. 21 deliberate breaks, each caught.
+
+**Not verified.** Browser screens (no screen changed; the build functions were used). A video in another language or a punctuation rate between 1.5 and 4 per 100 words (the cut-off is my choice, tested on 0 and 4 to 6). Row times by ear. A stopped lesson's retry. Gemini and audio transcription.
+
+**Decisions for the user.**
+1. The step adds 21 to 37 s before the parts start on unpunctuated videos; the clean run will show the real figure for the 3-minute question.
+2. `/api/ingest` on `legacy` and a retried stopped lesson don't punctuate: fine until the flag moves?

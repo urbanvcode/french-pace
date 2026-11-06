@@ -27,6 +27,8 @@ export function useYtDlpRunner(runner: YtDlpRunner | null) {
   if (runner) override.frenchprepYtDlp = runner;
   else delete override.frenchprepYtDlp;
 }
+/** First in the message when a video has no French captions and its audio can't be turned into a transcript. */
+export const NO_CAPTIONS = "Cette vidéo n’a pas de sous-titres français.";
 export function youtubeId(value: string) {
   const u = new URL(value);
   if (u.protocol !== "https:" || u.username || u.password || u.port)
@@ -196,7 +198,8 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
       const t = await transcribe({ audioUrl, signal: options.signal });
       if (t.status !== "ok") {
         if (t.status === "failed") console.error("[youtube] audio transcription failed", t.error);
-        throw new Error(t.note);
+        // Reaching here means the video has no French captions; the note says what the connection could not do.
+        throw new Error(`${NO_CAPTIONS} ${t.note}`);
       }
       rawText = t.rawText;
       segments = t.segments;

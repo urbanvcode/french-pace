@@ -157,7 +157,7 @@ test("YouTube with audio but no captions and nothing that can hear: the French n
   const before = existsSync(audioDir) ? readdirSync(audioDir).length : 0;
   await assert.rejects(
     resolveSource({ kind: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }),
-    (error: Error) => error.message === TRANSCRIPTION_NOTES.unavailable,
+    (error: Error) => error.message === `Cette vidéo n’a pas de sous-titres français. ${TRANSCRIPTION_NOTES.unavailable}`,
   );
   assert.equal(readdirSync(audioDir).length, before);
 });

@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+45 — 2026-11-06 · Development
+
+- YouTube lessons: videos whose automatic captions have almost no punctuation now get proper sentences before the lesson is built (one extra AI step), so rows, translations and quoted proofs follow real sentences.
+- A video with no French captions now says so first.
+
+## 1.7.13+44 — 2026-11-06 · Development
+
+- Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis.
+
 ## 1.7.13+43 — 2026-11-06 · Development
 
 - Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor.
