@@ -633,7 +633,7 @@ export function cardNotes(card: WordDetails, path = ""): DefectDraft[] {
     bareLemma(card.french),
     // A locution bends (« bien qu’il », « a tiré parti »), so any of its long words counts.
     ...bareLemma(card.french).split(/\s+/u).filter((word) => word.length > 3),
-    ...card.plural.split(/[,\s]+/u).map((form) => lexicalKey(form)),
+    ...card.plural.split(/[,\s]+/u).map((form) => lexicalKey(form)).filter((form) => form.length > 3),
     ...card.inflections.map((entry) => lexicalKey(entry.form)),
     ...card.conjugations.flatMap((table) => table.forms.flatMap((entry) => lexicalKey(entry.form).split(/\s+/u))),
   ]);
