@@ -387,6 +387,18 @@ export async function listNewsAudio(dateKey: string) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 30);
 }
+/**
+ * The stored estimate a start has to be confirmed against: a news recording and a news signature
+ * are always paid. A version that isn't there is left to the start, which refuses it.
+ */
+export async function newsVersionToConfirm(dateKey: string, id: string) {
+  try {
+    const version: Stored = JSON.parse(await readFile(file(dateKey, id), "utf8"));
+    return { provider: "elevenlabs", estimatedCredits: version.estimatedCredits };
+  } catch {
+    return undefined;
+  }
+}
 export async function startNewsAudio(
   dateKey: string,
   id: string,

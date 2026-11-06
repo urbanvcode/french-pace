@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { AiIcon, CloseIcon, CorrectIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, RestartIcon } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { premiumSpend } from "@/lib/audio/premium-flow";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { post } from "@/components/ui";
 import {
@@ -121,6 +123,7 @@ export default function NewsAudioStudio({
   const [quote, setQuote] = useState<NewsAudioVersion | null>(null);
   const [versions, setVersions] = useState<NewsAudioVersion[]>([]);
   const [selected, setSelected] = useState("");
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [busy, setBusy] = useState<"director" | "quote" | "generate" | null>(
     null,
   );
@@ -488,6 +491,14 @@ export default function NewsAudioStudio({
   }
   async function generate() {
     if (!quote || !quote.canGenerate || working || busy) return;
+    // The recording is paid: the cost is asked first, and the same amount goes to the server.
+    const spend = premiumSpend({
+      credits: quote.estimatedCredits,
+      remaining: quote.remaining,
+      subject: "ce journal",
+    });
+    if ("blocked" in spend) return setError(spend.blocked);
+    if (!(await confirm(spend.request))) return;
     setBusy("generate");
     setError("");
     preview.current?.pause();
@@ -495,7 +506,12 @@ export default function NewsAudioStudio({
     try {
       const result = await post<{ version: NewsAudioVersion }>(
         "/api/easy-news/audio",
-        { action: "generate", dateKey, id: quote.id },
+        {
+          action: "generate",
+          dateKey,
+          id: quote.id,
+          confirmedCredits: quote.estimatedCredits,
+        },
       );
       setVersions((old) => [
         result.version,
@@ -1188,6 +1204,7 @@ export default function NewsAudioStudio({
           </aside>,
           panelTarget,
         )}
+      {confirmDialog}
     </>
   );
 }

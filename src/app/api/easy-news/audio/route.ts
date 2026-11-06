@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { failure, jsonBody } from "@/lib/http";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
+import { requirePremiumConfirmation } from "@/lib/audio/premium-flow";
 import {
   listNewsAudio,
   newsDateSchema,
+  newsVersionToConfirm,
   newsQuoteSchema,
   quoteNewsAudio,
   startNewsAudio,
@@ -36,6 +38,11 @@ export async function POST(request: Request) {
       const input = z
         .object({ dateKey: newsDateSchema, id: z.string().uuid() })
         .parse(body);
+      // The recording is paid: it starts only with the amount the learner was shown and confirmed.
+      requirePremiumConfirmation(
+        await newsVersionToConfirm(input.dateKey, input.id),
+        body.confirmedCredits,
+      );
       return Response.json(
         { version: await startNewsAudio(input.dateKey, input.id) },
         { headers: { "Cache-Control": "no-store" } },

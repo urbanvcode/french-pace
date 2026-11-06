@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { failure, jsonBody } from "@/lib/http";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
+import { requirePremiumConfirmation } from "@/lib/audio/premium-flow";
 import {
   getNewsIdentity,
+  newsVersionToConfirm,
   quoteNewsIdentity,
   startNewsIdentity,
   newsDateSchema,
@@ -46,6 +48,11 @@ export async function POST(request: Request) {
           id: z.string().uuid(),
         })
         .parse(body);
+      // The signature is paid: it starts only with the amount the learner was shown and confirmed.
+      requirePremiumConfirmation(
+        await newsVersionToConfirm(input.dateKey, input.id),
+        body.confirmedCredits,
+      );
       return Response.json({ pack: await startNewsIdentity(input) });
     }
     throw new Error("Action inconnue.");

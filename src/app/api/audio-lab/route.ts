@@ -41,7 +41,12 @@ export async function POST(request: Request) {
           elevenlabs: elevenLabConfigSchema.optional(),
         })
         .parse(body);
-      return Response.json({ run: await createLabRun(input) });
+      // A paid trial starts only with the amount the learner was shown and confirmed.
+      return Response.json({
+        run: await createLabRun(input, {
+          confirmation: { credits: body.confirmedCredits },
+        }),
+      });
     }
     const id = z.string().uuid().parse(body.id);
     if (action === "delete") {
@@ -60,7 +65,7 @@ export async function POST(request: Request) {
         order: old.order,
         replacesId: old.id,
         elevenlabs: old.elevenlabs?.config,
-      }),
+      }, { confirmation: { credits: body.confirmedCredits } }),
     });
   } catch (error) {
     return failure(error);

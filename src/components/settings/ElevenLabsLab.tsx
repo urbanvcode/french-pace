@@ -49,7 +49,7 @@ export default function ElevenLabsLab({
   onReady,
 }: {
   scenario: LabScenario;
-  onReady: (config: ElevenLabConfig | null) => void;
+  onReady: (config: ElevenLabConfig | null, credits?: number) => void;
 }) {
   const [account, setAccount] = useState<ElevenLabAccount>({
     configured: false,
@@ -186,7 +186,7 @@ export default function ElevenLabsLab({
       );
       if (requestId === quoteRequest.current) {
         setQuote(result);
-        onReady(config);
+        onReady(config, result.estimatedCredits);
       }
     } catch (cause) {
       setError(

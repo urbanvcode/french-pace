@@ -3979,3 +3979,21 @@ Typecheck, `check:design` (0), `check-green` (0), `npm test` twice (1,982 passed
 5. That the confirmation question appears every time and the amount in it is the amount charged.
 
 **Draft changelog, for the manager.** "The premium voice now shows what it costs in plain words and asks before spending anything: on activities, on lessons and for a speaking line you choose to hear. It never opens preselected, and Réglages sets which voice is offered first, with the credits and how a version is prepared. When a recording stops, resuming says what it would cost and warns if a block could be paid a second time. Answer choices in a speaking activity are voiced by the premium voice in step 1."
+
+### 8.5 follow-up: every paid voice asks first (2026-11-07, `claude/overhaul-8-5-news`, from `d8fe2159`)
+
+The user said yes to closing the gap: the news studio's « Générer · ≈ N crédits » gets the same cost question, enforced on the server. I searched every caller of a paid start (`startNewsAudio`, `startActivityAudio`, `startLessonAudio`, `recordActivityAudioLines`, `createLabRun`, `startNewsIdentity`) and every route that reaches them. **Besides the news recording, two more paths could spend with no question:**
+| Path | Before | Now |
+|---|---|---|
+| `/api/easy-news/audio` generate | one click on « Générer · ≈ 321 crédits » | cost dialog, then `confirmedCredits` = the stored estimate, checked in the route |
+| `/api/easy-news/identity` generate (the signature, « Créer une seule fois ») | one click | same question (« pour la signature du journal »), same server check |
+| `/api/audio-lab` generate and regenerate with the paid profile (Réglages › Atelier) | one click on the sparkle button; regenerate showed the price in a tooltip only | same question; the route asks for a number before even pricing, and the exact estimate is checked after pricing |
+Nothing else can spend: the voice browser and previews are free reads, the account and quote routes send nothing, and the other routes start only free voices. Scheduled or background callers: none (a test scans nothing; I read the callers).
+
+**How.** `newsVersionToConfirm` reads a stored news version's estimate; the two news routes compare it with `confirmedCredits` through the same `requirePremiumConfirmation` as before. `createLabRun` takes `options.confirmation` from the route only, so the lab's own unit tests, which call it directly, are unchanged. Screens: `NewsAudioStudio`, `NewsIdentityPanel` and `AudioLab` ask with the shared dialog (`ElevenLabsLab` now passes its estimate up). The lab's « Régénérer » on a paid run asks with the estimate stored on that run.
+
+**Tests.** `tests/premium-flow-everywhere.test.ts` (4): the news and signature routes refuse 5 and 4 wrong amounts, nothing is sent and nothing starts, then the exact amount starts them; the lab route refuses generate and regenerate without a number, before any pricing. `tests/elevenlabs-lab.test.ts` (+1): the lab compares the amount with its own estimate. Browser: the news recording's question (existing long test), the signature (new short test), the lab (existing test). **Deliberate breaks: 15 of 15 caught** (9 unit, 6 browser). `npm test`: 2,338 tests, 2,337 passed, 0 failed, 1 todo. Typecheck, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0 (alone). Browser (easy-news-studio, audio-lab, premium-voice, activity-audio-studio, lesson-voice, speaking-activity): 55 passed, 4 skipped (shots and real voice), no retries.
+
+**Not covered by a browser test:** the lab's « Régénérer » question (the route and the unit are covered). **Shots:** `E:\Generation\fp-work\8.5-shots\news-confirm-{1440,390}-{light,dark}.png`.
+
+**Draft changelog.** "The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice."

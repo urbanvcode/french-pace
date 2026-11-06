@@ -209,8 +209,22 @@ test("ElevenLabs key stays private, connection is free and generation requires a
       exact: true,
     })
     .click();
+  // A paid trial asks first: nothing is sent until the check is pressed, then the amount goes along.
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("environ 400 crédits");
+  expect(state.requests).toHaveLength(0);
+  await ask.getByRole("button", { name: "Pas maintenant" }).click();
+  expect(state.requests).toHaveLength(0);
+  await page
+    .getByRole("button", {
+      name: "Préparer les échantillons sélectionnés",
+      exact: true,
+    })
+    .click();
+  await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
   await expect.poll(() => state.requests.length).toBe(1);
   expect(state.requests[0]).toMatchObject({
+    confirmedCredits: 400,
     profileId: "elevenlabs-v4",
     elevenlabs: {
       modelId: "eleven_v4",
