@@ -2,16 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   AudioLines,
-  Check,
+  ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
-  Mic,
-  RotateCcw,
-  X,
 } from "lucide-react";
+import {
+  BackIcon,
+  ContinueIcon,
+  CorrectIcon,
+  RecordIcon,
+  RestartIcon,
+  CloseIcon,
+} from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import ConversationText, {
   FrenchWords,
@@ -129,6 +133,13 @@ export default function LearnStage({
                 variant="quiet"
                 className={s.earlierToggle}
                 aria-expanded={showEarlier}
+                icon={
+                  showEarlier ? (
+                    <ChevronUp size={14} />
+                  ) : (
+                    <ChevronDown size={14} />
+                  )
+                }
                 onClick={() => setShowEarlier(!showEarlier)}
               >
                 {showEarlier
@@ -162,7 +173,7 @@ export default function LearnStage({
                   <div className={s.youRow}>
                     <div className={`${s.bubble} ${s.youBubble}`}>
                       <span className={s.sender}>
-                        Vous <Check size={11} aria-hidden="true" />
+                        Vous <CorrectIcon size={11} aria-hidden="true" />
                       </span>
                       <ConversationText
                         text={option.french}
@@ -203,7 +214,7 @@ export default function LearnStage({
         <div className={s.moment} ref={momentRef} key={`moment-${index}`}>
           <div className={s.intent}>
             <span className={s.eyebrow}>
-              <Mic size={12} aria-hidden="true" /> À vous · Moment {index + 1}
+              <RecordIcon size={12} aria-hidden="true" /> À vous · Moment {index + 1}
             </span>
             <h3>
               <QuotedText text={turn.intent} />
@@ -258,9 +269,9 @@ export default function LearnStage({
                     onClick={() => choose(position)}
                   >
                     {isChosen ? (
-                      <Check size={14} />
+                      <CorrectIcon size={14} />
                     ) : trap ? (
-                      <X size={14} />
+                      <CloseIcon size={14} />
                     ) : (
                       position + 1
                     )}
@@ -340,7 +351,7 @@ export default function LearnStage({
                   disabled={locked}
                   onClick={() => onAnswer(index, { spoken: !answer.spoken })}
                 >
-                  {answer.spoken ? <Check size={14} /> : <Mic size={14} />}
+                  {answer.spoken ? <CorrectIcon size={14} /> : <RecordIcon size={14} />}
                   {answer.spoken
                     ? "Dit à voix haute"
                     : "Je l’ai dit à voix haute"}
@@ -357,7 +368,7 @@ export default function LearnStage({
           disabled={index === 0}
           onClick={() => onIndex(index - 1)}
         >
-          <ArrowLeft size={16} />
+          <BackIcon size={16} />
         </ControlButton>
         <span>
           {index + 1} / {exercise.turns.length}
@@ -368,7 +379,7 @@ export default function LearnStage({
           onClick={() => (last ? onDone() : onIndex(index + 1))}
         >
           {last ? "Passer à la répétition" : "Moment suivant"}
-          <ArrowRight size={16} />
+          <ContinueIcon size={16} />
         </ControlButton>
       </div>
     </>
@@ -470,7 +481,7 @@ function KeyPhrase({
               disabled={frozen || answer.tiles.length === 0}
               onClick={() => onAnswer({ tilesChecked: true })}
             >
-              <Check size={15} /> Vérifier
+              <CorrectIcon size={15} /> Vérifier
             </ControlButton>
             <ControlButton
               variant="icon"
@@ -478,7 +489,7 @@ function KeyPhrase({
               disabled={frozen || answer.tiles.length === 0}
               onClick={() => onAnswer({ tiles: [], tilesChecked: false })}
             >
-              <RotateCcw size={15} />
+              <RestartIcon size={15} />
             </ControlButton>
             <ControlButton
               variant="icon"

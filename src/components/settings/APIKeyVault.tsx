@@ -1,5 +1,6 @@
 "use client";
 
+import { PREMIUM_VOICE } from "@/lib/audio/config";
 import { CheckCircle2, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSettingsLanguage } from "./useSettingsLanguage";
@@ -9,7 +10,7 @@ const providers = [
   { id: "anthropic", name: "Anthropic Claude", model: "claude-sonnet" },
   { id: "openai", name: "OpenAI API", model: "gpt-5.6-luna" },
   { id: "openrouter", name: "OpenRouter", model: "openai/gpt-5.6-luna" },
-  { id: "elevenlabs", name: "ElevenLabs", model: "eleven_v4" },
+  { id: "elevenlabs", name: "ElevenLabs", model: PREMIUM_VOICE.modelId },
 ] as const;
 type Status = Record<string, { configured: boolean; modelConfigured: boolean }>;
 

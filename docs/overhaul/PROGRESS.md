@@ -2475,6 +2475,21 @@ No target was lowered. Total 114 calls. No usage limit, no failed job, one quest
 
 **Checks on `3cf0a46d`.** `npm test` three times, each 1,743 tests. The first had 1,739 passed and 2 failed, `ai-gateway.test.ts` (« a learner call keeps its place in line… ») and `ai-request-queue.test.ts` (« universal queue persists… »), both database errors under load (« Unable to open the database file », a socket timeout), in files this chunk touches only with a one-line export. The next two: each 1,741 passed, 0 failed, 2 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, `link-questions` and `lesson-parts`: 13 passed, 2 skipped (shot-only tests). The user approved the round 2 shots, and those files are committed at `f2d4c760`. The merge's only conflict was this file, where both sides added sections; both were kept.
 
+**Timed sample, code `49918d5f` (overhaul with 7.4 merged), one job at a time, 6 sources in no earlier run.** The window wasn't fully quiet: another live run started at 12:35 UTC, so **only the first 2 sources are clean**. A clean rerun of the other 4 goes to the next manager.
+
+| Source | Words | Start (UTC) | End (UTC) | Questions made | Calls | Repairs | Clean? |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `t-l44` listening | 591 | 12:28:46 | 12:30:21 | 95.2 s | 2 | 0 | Clean |
+| `t-l25` listening | 823 | 12:30:21 | 12:31:52 | 91.2 s | 2 | 0 | Clean |
+| `t-l00` listening | 1,444 | 12:31:52 | 12:35:09 | 197.6 s | 4 | 1 | Not clean (its last 9 s) |
+| `t-r1` reading | 527 | 12:35:10 | 12:37:02 | 112.2 s | 2 | 0 | Not clean |
+| `t-r0` reading | 422 | 12:37:02 | 12:38:18 | 75.9 s | 2 | 0 | Not clean |
+| `t-r2` reading | 1,021 | 12:38:18 | 12:41:00 | 162.2 s | 3 | 0 | Not clean |
+
+- **Clean sources only:** 2 sources, median 93.2 s, slowest 95.2 s. Both are short listening sources with no repair, so they flatter the time. No reading source and no long source ran clean.
+- **All 6, for information:** median 103.7 s, slowest 197.6 s.
+- **Verdicts:** complete within 3 minutes: **not shown.** These times cover the questions part only, the other parts come on top, and 2 clean sources can't show it. The one over 3 minutes on questions alone, `t-l00`, ran clean for all but its last 9 s, so that is a miss on questions alone for a long source that needed a repair. First content: every fetch was 1.1 s or less against 10 s, but only 6 fetches, with some possibly served from a nearby cache, and no YouTube. Calls: 2.5 on average, all 6 at most 4, met here. Repairs: all at most 2, met here. Usable: 6/6 (54–100%), can't show 98%. Longest keys: 14/61, 23% (13–35%), near chance, on a few questions.
+
 ## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
 
 **The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
@@ -2710,3 +2725,72 @@ The old quiz row that opens is the same 39 questions as the reading exam, so it 
 - **Stored wording stays as saved:** one old comment still says `g4`, a gap that doesn't exist in its question; old rows cite terms in straight single quotes, which aren't styled as cited terms. One listening exam quote spans two turns, so it shows as not found.
 - **Gaps partly answered:** a gap text with one gap kept counts as recorded; its missing gaps each say "Non enregistré".
 - **For 11.3:** add the links. `check:design` reports one count below baseline; which file wasn't checked, and the baseline wasn't updated.
+
+## Audio provider registry: Chunk 8.1 (2026-11-06, branch `claude/overhaul-8-1-audio-registry`, cut from `49918d5f`, version left alone)
+
+**Results.** Every paid audio request now goes through one file, `src/lib/audio/elevenlabs-provider.ts`, and the activity code picks its engine from a registry instead of branching on it. **Nothing changed for existing audio:** a capture of 23 scenarios taken on the untouched code (`tests/fixtures/audio-registry-golden.json`, every request body, saved field, file name and audio-byte hash) matches the new code exactly. Two captures on the old code were identical, so the comparison is repeatable. **No real ElevenLabs call was made and nothing was spent:** all fakes go through the real SDK client with a replaced `fetch`. Full `npm test` twice: 1,873 tests, 1,872 passed, 0 failed, 1 known TODO, both runs. `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser specs `activity-audio-studio`, `easy-news-studio`, `audio-lab`: 22 of 22 passed, one on its retry (the news edition's "Voir plus d'articles" count, 10 where 13 was expected, on first load; a pagination check, no audio code on that path). **Deliberate breaks: 32 of 32 caught**, after two early misses showed real gaps and got their own tests (credit rounding, the settings wording on a failed trial). No visible change, so no shots.
+
+**What exists now** (`src/lib/audio/`):
+| File | What it does |
+|---|---|
+| `config.ts` | Model name, language, format, similarity, the two stability values, script and block limits, recommended voices, permitted paid uses, app voice settings. Safe to import from a screen |
+| `types.ts` | `AudioProvider`: `quote`, `synthesizeBlock`, `listVoices`, plus `currentCost` (free recheck before a start), `planBlocks`, `blockStage` |
+| `registry.ts` | `audioProvider(id, { client })`. Making one opens no key and sends nothing. An unknown id is refused |
+| `elevenlabs-provider.ts` | The paid voice, through 8.3's `callEleven` and its error kinds, which are unchanged. The repeat rule stays: only 503, "system busy" and a connection that never left the machine |
+| `app-voice-provider.ts` | `local-natural`, `local-design`, `standard`: no account, no credits |
+| `blocks.ts` | `dialogueBlocks` (moved, still exported from the old file) and `blocksCredits` |
+
+**For 8.2.** `synthesizeBlock` is one provider request with `onPaidReply`, awaited before the reply is checked. A wrapper can save after each block and retry from the first missing one; a test sends five blocks, fails the third, and resends only three to five. Nothing resumable was built.
+
+**The user's rules.**
+- `quote`, `listVoices` and `currentCost` only read the account. Tests count paid requests at 0, and a break that makes `quote` or `listVoices` spend is caught.
+- The paid request (`textToDialogue`) now exists in exactly one source file; a test scans all of `src` for it.
+- `synthesizeBlock` takes a required `purpose` and refuses, before sending, anything but `activity-conversation`, `news-topic`, `settings-trial`, `speaking-chosen-line`. A test pins that list, so a new use can't be added quietly. Options, expressions, single words and instructions are refused by name in a test. **But see the first finding below: the guard can't see what is inside a block.**
+
+**Saved audio on real data.** SQLite backup of `E:\Generation\french-prep-competences\prisma\dev.db`, opened read-only, in `E:\Generation\fp-work\8.1-audio-proof` (`data/audio` there is a real folder, not a link to the study app). File names only: no audio was read or copied, and the JSON beside it wasn't opened. Recomputed from real records with the refactored code:
+| Key | Real names on disk | Found from real records |
+|---|---|---|
+| Version folder, hash of the attempt id | 16 | 15; the other has no readable attempt in the copy (6 of 112 attempts don't read) |
+| Recording, hash of attempt and version id, `.wav` and `.json` | 19 version files | 18; the other version has no recording, probably quoted or failed, **not confirmed** |
+| Learner-chosen line, hash of version, speaker and text | | 2 |
+| News signature (`news-identities/`) | 0 | none to check; its hash is pinned by the capture |
+
+`tests/fixtures/audio-real-keys.json` holds those 18 recordings and 2 lines. `tests/audio-registry.test.ts` lays them out under their real names and shows the real code lists them, records to the real name and deletes by the real name.
+
+**Content-hash lookup for listening audio: files not changed, but no real file matched.** `listening-audio.ts`, `listening-session-audio.ts`, `listening-audio` and `audio-lab` (`src/lib`) have no diff from `49918d5f`, and a test pins one content id and one session file name. However, **41 of the 61 real `.wav` files, and the 1 session file, could not be tied to any current attempt** from names, with no voices chosen or the default voices, on the parsed or stored exercise. This comes from code that 8.1 didn't touch, so the old code gives the same answer. Older hash versions, chosen voices or deleted attempts would explain it, but I couldn't check without opening the JSON. Also, no option clip of the real speaking versions matched its name (18 tries), so those versions may predate option clips.
+
+**Hard-coded branches.** Gone: both in `activity-audio-versions.ts` (quote and start), and every `eleven_v4`, stability and similarity value outside `config.ts` (a test scans `src`). Left, with reasons:
+| Where | Why it stays |
+|---|---|
+| `activity-audio-versions.ts`, `recordActivityAudioLines`: `provider !== "elevenlabs"` | A chosen line can only be added to a paid version. It is the one branch that test allows |
+| `news-audio.ts` quote | News is paid-only and doesn't use `provider.quote`: one voice, its own wording, and a blocker it shows instead of throwing. Merging would change its messages. It does use `synthesizeBlock`, the model lookup and the credit sum. 8.4 can revisit |
+| `audio-lab.ts`: `profile.id === "elevenlabs-v4"` (3) | The settings trial picks a lab profile, not a learner's engine. Sends through `synthesizeBlock` |
+| `ActivityAudioStudio`, `NewsAudioStudio`, `NewsBroadcast`, `useNewsProgramme`, `SpeakingActivityPlayer`, `AudioLab`, `APIKeyVault` | Labels and panels on screen; 8.5 rebuilds these |
+| `api/settings/keys/route.ts`, `audio-lab.ts` catalogue, `synthesizeListeningTurn`'s engine switch | The name of a stored key, a voice list, and the inner workings of the app voices |
+| `NEWS_IDENTITY_MODEL_KEY` in `config.ts` | **Frozen on purpose.** That word is inside the hash finding saved news signatures, so it must not follow the model setting |
+
+`listVoices` has no production caller for the paid voice yet (the voice browser searches the shared library, a different request); 8.5 is its first user. App voices use it in their tests only, and `quote` reads the same pool directly.
+
+**Findings, nothing changed (byte-for-byte was the instruction).**
+1. **The paid voice already speaks answer options, against the user's rule.** A speaking activity's paid script includes its options: `activityAudioExercise` appends them as turns, so they are charged in the same blocks, and the capture shows the option clips. `recordActivityAudioLines` also pays for one chosen line, on a click that shows the cost. Both existed before 8.1 and the registry doesn't widen them. **A decision is needed;** stopping it changes what saved speaking versions contain.
+2. The activity studio opens with the paid voice preselected (`ActivityAudioStudio.tsx:89`), and "générer" has no confirm dialog. Nothing is spent without a click; 8.5 is the place to change it. Estimating with the paid voice also runs the voice director, which is an AI call.
+3. Some learner messages still name the service, which 8.3's scan can't see: « Repères de dialogue ElevenLabs invalides » and « Audio ElevenLabs invalide » from `decodeElevenAudio`, and the stage « Eleven v4 · dialogue ».
+4. The 41 unmatched recordings above.
+
+**Not verified.** Real service behaviour (no real call allowed). `exerciseHash` against real saved versions: it sits inside the JSON, which I didn't open, so it is shown by the unchanged code and the capture, not by real files. App voices with the real speech worker: rendering is faked, and capabilities are set to available. Dark mode and screenshots: nothing visible changed, so none were taken.
+
+## Screens onto the system, last two: audio studio and speaking player (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-last-screens`, no version set: the manager sets it on merge)
+
+In plain words: the audio studio and the speaking player now use the shared tokens, materials, motion and components. Look only; features and behaviour are as before. Approved by the user from the screenshots.
+
+**What moved.** `ActivityAudioStudio` (tsx and css), `SpeakingActivityPlayer`, the four speaking stages, `SideCard` and `Speaking.module.css`. Colour literals, `backdrop-filter`s, raw buttons, direct icons and AI marks in these 8 files are all 0 now (baseline lowered). `src/lib/audio/` and `activity-audio-versions.ts` untouched (8.1).
+- **Audio studio.** Panels carry `material-frost` and the shared `motion-enter`/`motion-exit`; the local `--as-*` palette and its dark copy became aliases of tokens (tints by `color-mix`). The waiting panel is the shared `GeneratingState` (same title text). The indeterminate bar's gradient sweep is a soft pulse. Menu rows, engine cards and saved takes are `SurfaceButton`; icon buttons are `ControlButton` with tooltips; voice tools sit in a `ControlGroup` capsule. « Plus tard » and « Examiner » got a leading icon. `Cpu` became `Laptop` (it is an AI mark in `check:design`). « Voix premium », « Local · Naturel » and « Local · Voix décrites » are unchanged.
+- **Speaking.** Orchid, trap and word marks come from `--skill-speaking`, `--state-incorrect` and `--skill-vocabulary` (orchid is stronger than the old muted one, as on the speaking home); shadows, radii, type sizes and durations from tokens; the persona backdrop gradient is a tint. Stepper, exam checklist and the mark switch are `SurfaceButton`; the checklist draws its own circle and tick (it used the retired `CheckCircle2`). Text-only buttons got icons. Reduced motion: entrances keep the shared short fade; loops and the countdown stop. Locked stepper steps are opacity .62 (was .45, 1.81:1).
+
+**Race found and fixed.** In `ActivityAudioStudio`, « Nouvelle version » could be clicked before the voice account and the saved versions had loaded. Their arrival changed the voices, which bumped `requestRevision` and dropped the quote in flight: the panel closed with no quote and no error. The button, the retry and `estimate()` now wait for both first loads (`loaded` state, set in `finally` so a failed load doesn't lock it).
+
+**Spec changes.** `activity-audio-studio.spec.ts`: the slim-bar height check reads `offsetHeight` (the panel now enters with the shared scale-and-fade, so the drawn box was 2.96 px against 3 mid-animation); one new test for the race. Capture-only: `design-9-1c-last.spec.ts` and `last-screens-mocks.ts` (copies of the two specs' mocks).
+
+**Left out.** Forward buttons keep their arrow at the end. The disabled « Moment suivant » in dark is 2.3:1 (shared `ControlButton` disabled state). `ElevenVoicePreview` and `ElevenVoiceBrowser` (settings) untouched. The legacy dark workaround blocks stay, with token colours. At 390 px the stepper still scrolls sideways. Speaking's before-contrast numbers weren't saved. Evidence: `E:\Generation\fp-work\9.1c-last-shots\` (`before`, `after`, `best`).
+
+**Results (before the merge of `claude/competences-overhaul`).** `npm test` twice: 1,852 tests, 1,851 pass, 0 fail, 1 todo. Typecheck, `check:design`, `check-green` 0 violations; build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: `activity-audio-studio`, `speaking-activity`, `listening-player` 32 passed.

@@ -438,7 +438,7 @@ Stage **done when**: all source fixtures pass, a link lesson with one failed par
 
 **8.4 Reach every listening path** · M · Deep — owner-neutral audio version store for lessons as well as attempts. `/study` lessons with no media can get a voice. Lessons with real audio keep it, with premium voice as an optional alternative.
 
-**8.5 Voix premium flow** · M · Std — learner sees "Voix premium", cost in plain words and a confirm dialog. Credits, stages and Voice Director move to Réglages. Default is set in Réglages, overridable per lesson. **Review gate: one real paid generation only with your approval.**
+**8.5 Voix premium flow** · M · Std — learner sees "Voix premium", cost in plain words and a confirm dialog. Credits, stages and Voice Director move to Réglages. Default is set in Réglages, overridable per lesson. **Review gate: one real paid generation only with your approval.** **Speaking options (user, 2026-11-06):** options are voiced by the paid voice, so step 1 plays them instead of the default audio. If the audio is generated before the student selects, generate all options, traps included; if generated after they've selected, generate only the correct ones. Check that step 1 actually uses them. Also from 8.1: the studio opens with the paid voice preselected and generating has no confirm dialog, and a few learner messages still name the service (« Repères de dialogue ElevenLabs invalides », « Audio ElevenLabs invalide », « Eleven v4 · dialogue »).
 
 ### Stage 9: Design system
 
