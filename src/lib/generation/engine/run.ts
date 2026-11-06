@@ -511,6 +511,11 @@ export type GenerationResult = { value: unknown; defects: Defect[] };
 export async function readGenerationResult(jobId: string): Promise<GenerationResult | null> {
   const job = await db.generationJob.findUnique({ where: { id: jobId } });
   if (job?.status !== "completed") return null;
+  return readAssembledResult(jobId);
+}
+
+/** For the job itself, after its recipe has run and before the job counts as completed. */
+export async function readAssembledResult(jobId: string): Promise<GenerationResult | null> {
   const row = await db.generationPart.findUnique({ where: { jobId_key: { jobId, key: ASSEMBLE_KEY } } });
   if (row?.status !== "completed" || !row.outputJson) return null;
   const saved = JSON.parse(row.outputJson) as { value: { result: unknown; defects: Defect[] }; defects: Defect[] };

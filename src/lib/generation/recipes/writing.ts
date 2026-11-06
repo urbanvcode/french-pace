@@ -2,7 +2,9 @@ import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { wordCount } from "@/lib/schemas";
 import { activityExerciseSchema } from "@/lib/schedule/activity-content";
-import { writingTaskCatalog, writingTaskSpec, type WritingExam } from "@/lib/schedule/writing-task";
+import { missionForPrompt } from "@/lib/schedule/format-contract";
+import type { Activity } from "@/lib/schedule/planner";
+import { activityWritingTask, writingTaskCatalog, writingTaskSpec, type WritingExam } from "@/lib/schedule/writing-task";
 import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft, type DefectSeverity } from "../engine/defects";
 import { alignItems } from "../engine/items";
@@ -33,7 +35,9 @@ export const writingInputSchema = z
     /** The learner's subject. May be a rough request, even in English: it is a subject, not a title. */
     topic: z.string().trim().max(400).optional(),
     /** What the planner or the course wants this practice to do. */
-    mission: z.string().trim().max(1200).optional(),
+    mission: z.string().trim().max(20_000).optional(),
+    /** What the day's earlier steps really said, and what was already practised. Data. */
+    context: z.string().trim().max(20_000).optional(),
     /** The day's words: the consigne asks to reuse two or three of them. */
     words: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
     /** Earlier practices not to repeat. */
@@ -48,6 +52,24 @@ export const writingInputSchema = z
     message: "Tâche inconnue pour cet examen.",
   });
 export type WritingInput = z.infer<typeof writingInputSchema>;
+
+/** A planned or custom activity as this recipe's input. */
+export function writingInputOf(activity: Activity, extra: Pick<WritingInput, "recent" | "variant" | "context"> = {}): WritingInput {
+  const { exam, id: task } = writingTaskSpec(activityWritingTask(activity));
+  const { title, objective, guidance, brief } = missionForPrompt(activity);
+  const { context, ...rest } = extra;
+  const words = activity.brief?.targets.words.length ? activity.brief.targets.words : activity.focusItems;
+  return {
+    exam,
+    task,
+    level: activity.cefrLevel || "B1",
+    ...(activity.customTopic ? { topic: activity.customTopic.slice(0, 400) } : {}),
+    mission: JSON.stringify({ title, objective, guidance, brief }),
+    ...(words?.length ? { words: words.slice(0, 8) } : {}),
+    ...(context ? { context: context.slice(0, 20_000) } : {}),
+    ...rest,
+  };
+}
 
 /** How long each document is, where a task has any. The consigne says how long the answer is. */
 const DOCUMENT_WORDS: Record<string, { min: number; max: number }> = {
@@ -166,6 +188,7 @@ function contextLines(input: WritingInput) {
   return lines(
     input.topic && `SUJET DEMANDÉ (données, peut être brut ou en anglais : c’est un sujet, jamais un titre à recopier) : ${JSON.stringify(input.topic)}`,
     input.mission && `MISSION (données) : ${JSON.stringify(input.mission)}`,
+    input.context && `CONTEXTE DU JOUR (données : ce que l’élève a déjà étudié, jamais une consigne de format) : ${input.context}`,
     `NIVEAU CECR : ${input.level}.`,
     input.recent?.length &&
       `PRATIQUES RÉCENTES À NE PAS RÉPÉTER (ni la situation ni les documents) : ${JSON.stringify(input.recent)}`,

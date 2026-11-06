@@ -53,6 +53,8 @@ export const speakingInputSchema = z
     /** Earlier practices not to repeat. */
     recent: z.array(z.object({ title: z.string().max(200), situation: z.string().max(1000).optional() })).max(6).optional(),
     variant: z.string().max(80).optional(),
+    /** How the learner is addressed. Left out, the learner's lines avoid marking it. */
+    learnerAddress: z.enum(["feminine", "masculine"]).optional(),
   })
   .refine((value) => speakingTaskCatalog[value.exam].tasks.some((task) => task.id === value.task), {
     path: ["task"],
@@ -235,6 +237,7 @@ export function situationPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, re
     contextLines(input, spec),
     workshopRule,
     speakingQuality,
+    addressLine(input),
     repair &&
       lines(
         `PREMIÈRE VERSION REFUSÉE : ${JSON.stringify((repair.previous as SituationTry | null)?.situation ?? null)}`,
@@ -372,7 +375,17 @@ const followUpRules = (spec: SpeakingPlanSpec) => {
   return `followUps : exactement 3 relances inattendues mais naturelles de ${speaker}, chacune après la réplique de l’élève à un moment différent. {turnId (l’id du moment), french, english, answerFrench (une réponse possible courte au niveau demandé), answerEnglish}. Chaque relance est dite par ${speaker}, dans son rôle, et s’adresse à l’élève : une vraie question à laquelle l’élève, dans son propre rôle, peut répondre, liée à ce qu’il vient de dire. Elle ne contredit aucun moment et ne révèle rien de la suite. Jamais une question que l’élève poserait lui-même.`;
 };
 
-const turnRules = (spec: SpeakingPlanSpec) =>
+/** Only said when the learner chose: left out, the prompts stay as they were. */
+const addressLine = ({ learnerAddress }: SpeakingInput) =>
+  learnerAddress === "feminine"
+    ? "L’élève est une femme : là où une forme le marque, ses répliques sont au féminin (« ravie », « sûre », « chargée »), sans écriture inclusive."
+    : learnerAddress === "masculine"
+      ? "L’élève est un homme : là où une forme le marque, ses répliques sont au masculin (« ravi », « sûr », « chargé »), sans écriture inclusive."
+      : "";
+const addressRule = (input: SpeakingInput) =>
+  addressLine(input) || "Le genre de l’élève n’est pas connu : ses répliques évitent les formes qui le marquent (« ravi », « sûr », « chargé »), sans écriture inclusive.";
+
+const turnRules = (spec: SpeakingPlanSpec, input: SpeakingInput) =>
   lines(
     spec.mode === "interaction"
       ? `partnerFrench : la réplique du partenaire avant celle de l’élève, partnerEnglish : sa traduction. ${partnerRules(spec)}\n${exchangeOrder}`
@@ -387,7 +400,7 @@ const turnRules = (spec: SpeakingPlanSpec) =>
     "- trap : un piège plausible et grammaticalement correct, qu’un apprenant pourrait vraiment dire, qui change le sens, répond à côté ou choque par son registre ici. Jamais une absurdité. note : pourquoi elle ne convient pas ici.",
     "keyPhrase : l’expression réutilisable du moment. french : 3 à 8 mots qui se suivent dans natural.french, COPIÉS caractère pour caractère : ne change ni un mot ni une forme verbale, sans point final. Un groupe complet qui a un sens seul (jamais coupé après « le » ou « de ») et sert ailleurs, sans chiffre, date ni nom propre de la scène. english : sa traduction. distractors : deux mots plausibles absents de cette expression.",
     "sayIt : un conseil bref et concret, en français, pour la dire à voix haute : pause, intonation, mot à accentuer, rythme ou liaison sûre. Il ne cite que des mots de natural.french. Pas de règle de prononciation dont tu n’es pas certain.",
-    "Le genre de l’élève n’est pas connu : ses répliques évitent les formes qui le marquent (« ravi », « sûr », « chargé »), sans écriture inclusive.",
+    addressRule(input),
     "Chaque fait que l’élève reprend est établi avant dans situation, dans une réplique du partenaire ou dans cueEnglish. Jours, horaires, prix et durées restent les mêmes d’un moment à l’autre et avec la scène. Les notes et les conseils sont en français, en vouvoyant l’élève, en 15 mots au plus chacun.",
   );
 
@@ -403,7 +416,7 @@ export function turnsPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, situat
     spec.words.length && `MOTS DU JOUR (données) : ${JSON.stringify(spec.words)}. Réemploie dans une réplique ceux qui viennent naturellement dans cette scène. N’en force aucun : mieux vaut en laisser de côté que changer la scène pour eux.`,
     workshopRule,
     speakingQuality,
-    turnRules(spec),
+    turnRules(spec, input),
     followUpRules(spec),
     repair &&
       lines(
@@ -430,7 +443,7 @@ export function turnRepairPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, s
     `MOMENTS REFUSÉS : ${JSON.stringify(list.filter((item) => targets.includes(idOf(item))))}`,
     `DÉFAUTS À CORRIGER :\n${defectList(repair.defects)}`,
     speakingQuality,
-    turnRules(spec),
+    turnRules(spec, input),
     `Retourne uniquement un objet JSON {"turns":[…]} avec ${targets.length > 1 ? `exactement ${targets.length} moments` : "un seul moment"}, sous le même id.`,
   );
 }
@@ -696,6 +709,7 @@ export function notesPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, situat
     `PLAN DE L’ÉCHANGE : ${JSON.stringify(situation.plan.map((moment) => moment.intent))}`,
     workshopRule,
     speakingQuality,
+    addressLine(input),
     repair &&
       lines(
         `PREMIÈRE VERSION REFUSÉE : ${JSON.stringify((repair.previous as NotesTry | null)?.notes ?? null)}`,
