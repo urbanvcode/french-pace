@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+36 — 2026-11-06 · Development
+
+- YouTube links: videos whose captions failed because of extra translated caption tracks now import.
+- A machine-translated French track is no longer used as the video's French.
+- Sound notes such as [Musique] no longer appear in the text.
+- A video over 30 minutes now says so in French.
+
 ## 1.7.13+35 — 2026-11-06 · Development
 
 - New FrenchPrep logo in the sidebar, the footer, the news broadcast, the browser tab and a phone's home screen.
