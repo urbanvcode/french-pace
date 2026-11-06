@@ -1968,7 +1968,7 @@ Reading, 3 fresh cells, after only: 3 of 3 usable, 3 calls each, 80–84 s compl
 
 **Where each limit comes from.**
 - **Listening's outer range: 875 to 3,500 characters.** The old path's "1 à 4 minutes" and 6.2's "quatre minutes font environ 3 500 caractères", so one minute is 875. No older prompt states a length per level; the only per-level figures are the mock exam's (20 to 85 words per unit), a different kind of document.
-- **Listening's cap per level: a new target, the user's decision on 6 Nov.** Reading's ladder scaled to the 3,500: about 1,470 characters at A, 2,120 at B1, 2,760 at B2, 3,500 at C. The prompt asks for it. Over it is a remark, with no block and no repair call. The block above 4,550 characters stays, at every level.
+- **Listening's cap per level: a new target, the user's decision on 6 Nov.** Reading's ladder scaled to the 3,500: about 1,470 characters at A, 2,120 at B1, 2,760 at B2, 3,500 at C. The prompt asks for it. Over it is a remark, with no block and no repair call. The block above 4,550 characters stays, at every level (manager's decision: the user ruled out blocking only for the new ladder).
 - **Reading: per level, from `readingDocumentPrompt`.** A 100–160 words, B1 150–230, B2 200–300, C 250–380, at 80% each for two texts.
 - **130%:** writing's rule from 6.4. Too short never blocks, because a real announcement can be under a minute.
 
@@ -1984,7 +1984,7 @@ Reading, 3 fresh cells, after only: 3 of 3 usable, 3 calls each, 80–84 s compl
 
 Across all 13 B1 jobs in the saved gate the median was 368 words and 7 of 13 were over. On all 32 saved jobs the remark would fire 15 times: 7 of 13 at B1, 8 of 19 at B2. **The range narrowed a lot, the median only a little.** The remark's cost is 0 calls; the prompt's effect can't be told from chance on 16 pairs.
 
-**Same run, other results.** 16 of 18 finished. Both failures came from waiting on the provider, not from a check: « codex-cli did not reply within 300s » and the generation deadline after a review repair, so they are misses and I have no reason to pin them on this code. Calls: median 4, 8 of 18 over 4, most 7. Repairs: at most 2. `spoken_dialogue` repaired 6 of 18, so the 0 of 8 in the fresh run was chance. 4 of the 6 voice faults the replay found are among these jobs, and all 4 now have the right number of voices on the first plan, with no `voices_mission` repair; the other 2 weren't in this sample. Again the check never fired live. These are tuned cells, so this flatters it.
+**Same run, other results.** 16 of 18 finished. **The 2 failures are misses:** « codex-cli did not reply within 300s » and the generation deadline after a review repair. No check here raised either. Six sessions shared Luna during that run, so the timeouts may or may not be load; I don't claim either way. Calls: median 4, 8 of 18 over 4, most 7. Repairs: at most 2. `spoken_dialogue` repaired 6 of 18, so the 0 of 8 in the fresh run was chance. 4 of the 6 voice faults the replay found are among these jobs, and all 4 now have the right number of voices on the first plan, with no `voices_mission` repair; the other 2 weren't in this sample. Again the check never fired live. These are tuned cells, so this flatters it.
 
 **Design, check by check.**
 
