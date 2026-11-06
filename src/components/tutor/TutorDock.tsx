@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import ControlButton from "@/components/ui/ControlButton";
-import { AiIcon, iconSize } from "@/components/ui/icons";
 import type { ContextPack } from "@/lib/tutor/context";
 import { contextTitle, fitContext, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
+import TutorLauncher from "./TutorLauncher";
 import { useTutor } from "./TutorProvider";
 import TutorSurface from "./TutorSurface";
 import s from "./TutorPage.module.css";
@@ -75,20 +74,7 @@ export default function TutorDock() {
   };
 
   if (onFullPage) return null;
-  if (!dockOpen)
-    return (
-      <div className={s.launcher} data-tutor-launcher>
-        <ControlButton
-          ref={launcher}
-          size="row"
-          variant="primary"
-          icon={<AiIcon size={iconSize.md} />}
-          onClick={() => open({})}
-        >
-          Demander au tuteur
-        </ControlButton>
-      </div>
-    );
+  if (!dockOpen) return <TutorLauncher ref={launcher} />;
   return (
     <aside
       className={`${s.panel} material-surface motion-enter`}

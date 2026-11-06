@@ -145,6 +145,18 @@ test.describe("with the new tutor on", () => {
     await expect(page.locator(".smart-tutor")).toHaveCount(0);
   });
 
+  test("the launcher opens the tutor through openTutor, like every other sender", async ({ page }) => {
+    await openLesson(page);
+    await page.evaluate(() => {
+      window.addEventListener("frenchprep:open-tutor", () => {
+        (window as unknown as { opened: number }).opened = ((window as unknown as { opened?: number }).opened ?? 0) + 1;
+      });
+    });
+    await launcher(page).click();
+    await expect(dock(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { opened?: number }).opened)).toBe(1);
+  });
+
   test("docked to the edge: the page moves aside, so the lesson stays readable", async ({ page }) => {
     await openLesson(page);
     await launcher(page).click();
