@@ -1901,7 +1901,7 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 
 **Browser suite isn't clean.** Run on `9399c26c`'s code: 362 passed, 2 failed (on-demand at 390 px, expected; optional-theme:3 failed on its retry too). Second run, retries off: 360 passed, 4 failed (on-demand; design-popups:229, listening-player:513, scheduled-activities:1173). All four pass 20 of 20 alone. Cause not found.
 
-**User's decisions today.** 6.5a longest-answer fix before 6.6 (in PLAN). Gender setting with 6.6. `E:\frenchprep-test-runs` and `E:\frenchprep-unreliable-diag` deleted with the user's yes. Test runs now go to `fp-work\test-runs`, which keeps growing because the runner never removes a run. Dead-files sweep added to 14.2.
+**User's decisions today.** 6.5a longest-answer fix before 6.6 (in PLAN). Gender setting with 6.6. `E:\frenchprep-test-runs` and `E:\frenchprep-unreliable-diag` may be deleted (the user's yes), but a safety check stopped Claude, so the user removes them. Test runs now go to `fp-work\test-runs`, which keeps growing because the runner never removes a run. Dead-files sweep added to 14.2.
 
 **Manager's decisions, for the record.** Review: `wrong_key` on `order` and `classify` skips the quote check, always through the second reader; 2 of 16 seeded sorting faults blocked before, 12 of 16 after (tuning data, 75%, target 90% still missed).
 
