@@ -12,6 +12,7 @@ import { callAI, type AIPass } from "./gateway";
 import { aiFeatureLabel, displayedQueueLabel, isAIFeature } from "./features";
 import { isAutomaticProvider } from "./automatic-providers";
 import { savedAIProvider } from "../server/ai-provider-setting";
+import { stopActivityJobs } from "../server/activity-jobs";
 
 const kind = "ai_request_queue";
 const settingId = "ai-queue-settings";
@@ -109,6 +110,15 @@ export const abortError = () =>
   Object.assign(new Error("Génération arrêtée."), { name: "AbortError" });
 /** Stop on the queue row this code runs under, for work that waits on something else. */
 export const aiQueueStopSignal = () => runtime.scopes.getStore()?.controller.signal;
+/** For work that waits on something else: whether the row it runs under was paused. */
+export async function aiQueueRowHeld() {
+  const scope = runtime.scopes.getStore();
+  if (!scope) return false;
+  const row = await db.practiceSession.findUnique({ where: { id: scope.id } });
+  if (row?.status === "pausing")
+    await db.practiceSession.updateMany({ where: { id: scope.id, status: "pausing" }, data: { status: "paused" } });
+  return row?.status === "pausing" || row?.status === "paused";
+}
 export const withWordQueueOwner = <T>(id: string, fn: () => Promise<T>) =>
   runtime.owners.run(id, fn);
 export async function queueSettings() {
@@ -219,6 +229,7 @@ export async function changeAIQueue(
   id?: string,
 ) {
   if (action === "stop" && !id) runtime.stopAllCount++;
+  if (!id && (action === "stop" || action === "delete")) await stopActivityJobs();
   if (!id && action === "delete") await settings({ paused: false });
   if (!id && (action === "pause" || action === "resume"))
     await settings({ paused: action === "pause" });
