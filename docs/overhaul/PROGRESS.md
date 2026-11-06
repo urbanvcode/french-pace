@@ -3620,3 +3620,58 @@ All three usable, no proof missing. The punctuated video made no extra call in a
 **Not verified against the live service.** That a 503 and "system busy" are really not charged (the same assumption as 8.3). That a saved real reply decodes the same as a fresh one. The `character-cost` header on real retries.
 
 **Draft changelog, for the manager.** "Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing. When a block may already have been paid for, the retry asks first."
+## Job safety after Q.1 (2026-11-06, branch `claude/overhaul-job-safety`, version left for the manager)
+
+**In plain language.** A learner's request now reruns only when the learner asks. If it loses its hold on the job, it fails and waits for Retry, as it does after a restart. A Retry won't send a call that is still out a second time. A job's last write is retried when the database is busy, so the job doesn't sit stuck for the rest of its lease. The app now waits 15 s for the database's write lock, up from 5 s. No screen changed.
+
+**A call already sent, stated plainly.** It can't be taken back. On Stop, or when a run loses its lease, its signal aborts, which ends a well-behaved provider call. A provider may still bill for a call that was cut off, and nothing here can know.
+- A reply that still arrives is saved even after Stop, because it was paid for. Later runs reuse it.
+- A Retry waits up to 5 s for the same call still out in this process. If the call answers, its reply is used. If not, the Retry fails with « Une réponse de l’IA est encore attendue… » and pays nothing. A later Retry then uses the reply, if one came.
+- **The one way a request can pay twice for one call:** the server dies with a call out, and the learner presses Retry. The old call is unknowable after a restart, so the Retry makes it again. That takes the learner's own click.
+
+**What's still possible on engine jobs, not changed here.** Engine jobs (activities, words, lessons) still resume after a crash or a lost lease, by design since 4.2, so a second run can start a call whose first answer never came, up to the existing cap of 2 per call after a 5 s wait. Failing instead would give up resume-on-restart. That is a decision for the manager or the user, so it's left as it was. What engine jobs do get: the earlier stop below, and retried writes.
+
+**1. A lost lease.**
+- **Request jobs have no takeover** (`takeOver: false`). The worker claims only queued jobs. It fails any job left processing that it isn't running, with `lease_lost`. So no second worker can claim a request while the first is finishing.
+- **Fencing.** A run that lost its job can't save its reply or call details, because `patchRequestJob` takes the lease token. It can't start a call: `gate` compares the token, and `mayStartRequestCall` checks again in one write just before the call. Its signal aborts on a refused renewal.
+- **A stall doesn't kill a healthy request.** With takeover off, renewals going unanswered no longer end the run, since nothing can claim it. Only a renewal the database refuses does. This goes a little beyond "stop as soon as it knows": unanswered isn't knowing, and failing the request would gain nothing.
+- **Engine jobs stop a beat earlier** (`leaseRunsOut`), at the moment the lease ends, not a heartbeat (10 s in the app) after it. That beat was an overlap with whoever claims next.
+- **Route code.** A Retry waits up to 5 s for the stopped run's route code to end. **It can still overlap past that:** route code that isn't a call can't be fenced without editing the routes. It stops at its next AI call. Any non-AI writes it has left still happen.
+
+**2. Final writes.** New `runner/db-retry.ts` repeats a write that lost its wait for the lock, for about a minute, and repeats nothing else. It covers a job's end (complete, fail, pause, hold, release), part writes, the read after a claim, engine call receipts, a request's saved replies and reply, and the end of a job with no route. The heartbeat keeps running during the retries. If the database stays unavailable past that, the lease runs out and the job is taken over (engine) or failed at the worker's next check (request). A caller waiting on a request no longer fails on a read that lost its wait.
+
+**Found by the new test: a job claimed and then stranded.** If the read just after a claim lost its wait, the job was held with nothing running it, and the request worker has no timer, so the caller waited for good. That read now retries, and a waiting caller wakes the worker every 5 s.
+
+**The app's write wait: 15 s.** Set in `schema.prisma`'s URL. I checked the real client: `PRAGMA database_list` shows the same `prisma/dev.db`, and `PRAGMA busy_timeout` shows 15000.
+- **Why more than 5 s.** A lost wait fails a write that was about to succeed, and for a single learner on a local app, waiting a moment beats an error. The traces session saw the 5 s lost under load.
+- **Why not 30 s, as the tests have on the traces branch.** A job's lease is 30 s. At 15 s, a renewal stuck on the lock can fail and try again before the lease ends; at 30 s one stuck write uses it all up. Retries cover what's left, so the wait doesn't need to be longer.
+- **The cost.** A screen writing behind a truly stuck writer waits up to 15 s, not 5 s, before it gets its error.
+- Interactive transactions keep their own limits. Those lost waits are retried too.
+
+**3. Hangs in tests. It was cheap.** `ai-job-list` and the new `job-safety` and `ai-queue-scope` have a time limit per test. The 3 faults that used to hang now fail: 2 name what they were waiting for (« Still waiting after 15000 ms: Stop all to reach the job with no route »), and the freed-slot one has its own strict test. `run-isolated-tests.mjs` also gets `--test-timeout=300000` as a backstop for every unit test. I didn't see that backstop fire; the slowest suite run is 137 s overall.
+
+**Post-merge items, from the manager.**
+- `lesson-creator-cutover:775`, `bug-batch-5-6:173` and `ai-queue-scope`: `fa62f46b`, already merged, with what I found.
+- `generation-turn-deadline:165`: budget 3 s, wait 3.5 s, as the manager approved.
+- **"The heartbeat keeps a part longer than its lease from being taken" (`generation-runner:160`): a real late renewal, on the test's 2 s lease.** The log shows the thief claimed 2.5 s after the start with the lease already run out, so no renewal had committed for about 2 s, with beats every 80 ms. The 2026-11-05 diagnosis reproduced the same failure with a 2.4 s write lock. That run has no diagnostic log, so the cause is inferred. A busy machine can hold a write for seconds. The app's lease is 30 s, with a 15 s wait per try, so missing it takes a stall of that length. Then an engine run stops and resumes, and a request carries on. So it matters for the design, which now handles it, but the test's 2 s was too tight: its lease is now 6 s and its wait 6.5 s. Its assertions are unchanged. A stall past 6 s would still fail it, and I didn't reproduce it.
+
+**Tests.** New `tests/job-safety.test.ts` (28). Changed: `ai-job-list` (limits and bounds), `generation-runner:160`, `generation-turn-deadline`.
+
+**Deliberate breaks: 30 planned, 29 run, all 29 caught.** 6 got through at first:
+- 4 were real gaps in the tests, now each with a test: the request worker's takeover setting, the gate's token check, a run's own parallel call, and a freed slot waking the worker.
+- 1 was a test armed too early, now fixed.
+- 1 removed a code path that added nothing, because the sweep does the same. I deleted the path, which is why 29 ran.
+
+Results come from the code before the last test edits: the test's lock helper, and the widened `generation-runner` test. The full suite ran after them.
+
+**Results, on the merge with `d66a54b8`.** Typecheck 0 errors, `check:design` 0, `check-green` 0. `npm test` twice: 2,180 tests, 2,179 passed, 0 failed, 1 known TODO, both runs. Then `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0.
+
+**Not verified.**
+- Any real provider, or whether a real provider stops on abort or bills for a cut-off call. All calls were fake.
+- A real server dying with a call out.
+- A real database stall of 30 s or more: the real-lock tests hold the lock for 6 to 6.5 s, and the rest are injected errors.
+- The 15 s wait in the running app, beyond the two PRAGMA readings.
+- The `--test-timeout` backstop firing.
+- The full browser suite. I ran only `job-list-controls` and `generation-job-progress`: 11 passed.
+
+**For Q.2.** `mayStartRequestCall`, `earlierCallAnswered`, `trackCallOut` and the route wait live on the new path; keep them. `saveCheckpoint`, `saveCallDetails` and `jobState` still have an old-row half for Q.2 to delete. `db-retry.ts` stays.
