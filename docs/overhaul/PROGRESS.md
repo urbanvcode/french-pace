@@ -2027,7 +2027,7 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 
 ## Document code checks: Chunk 6.5b (2026-11-06, branch `claude/overhaul-6-5b-doc-checks`, version left for the manager)
 
-**In plain language.** Generated documents now get checks in code, with no extra AI call: length, number of voices against the mission, scene against mode, and an examiner who stays an examiner. Most of them correct or remark instead of blocking. All recipes stay on `legacy`. No changelog entry, because nothing visible changed. **Item 6, the plainer-question rule, isn't in yet:** it waits for 6.5a's merge.
+**In plain language.** Generated documents now get checks in code, with no extra AI call: length, number of voices against the mission, scene against mode, and an examiner who stays an examiner. Most of them correct or remark instead of blocking. All recipes stay on `legacy`. No changelog entry, because nothing visible changed. **The plainer-question rule and listening's `v` fix came last, after 6.5a's merge, with their own results below.**
 
 **Results first.**
 
@@ -2124,7 +2124,36 @@ Across all 13 B1 jobs in the saved gate the median was 368 words and 7 of 13 wer
 - **Five existing tests in `tests/listening-recipe.test.ts` were changed:** one for the new voice rule, one for the prompt's wording, three to set aside the new length or voice remark. None loses its assertion.
 - `checkSpokenDialogue` keeps its default for the old path, with a test.
 
-**Tests.** New `tests/document-checks.test.ts`, 34 tests with a fake provider. 18 deliberate breaks each failed tests, 1 to 4 each. Two escaped at first: I added a test for one and changed the other break to hit what its test reads. Related files together: 164 passed, 0 failed, before the last word-list change; the new file and speaking, 61 passed, after it. **Full `npm test`, typecheck, `check:design`, `check-green` and build: not run yet,** they wait for item 6.
+**Plainer questions and the `v` fix, after 6.5a's merge.**
+
+Built: `questionWordingRule` in `quiz/question-prompt.ts`, in the first prompt and the repair prompt, for stems, options, `keyShort` and `spare`. About 10 words at A, 12 at B1, 16 at most at B2, nothing at C. It bans « reformulation », « formulation », « à la fois », « respecte » and « selon le document ». Those word counts are my choice, a prompt rule only; no code checks stems, because a check would cost repairs. `tidyVersion` in `listening-questions.ts` sets `v` by code as reading does, keeping the old value in `versionFrom` on the saved row. Unlike reading, it doesn't touch quotes.
+
+Live check: the same 8 reading and 10 listening cells as in 6.5a's gates (`reading-held-…10-18-07`, `listening-gate-…10-42-55`). Those cells were already seen, and I read no results before setting the rule.
+
+| Same cells | Before (6.5a) | After |
+|---|---:|---:|
+| Reading stems, mean words: A2 | 12.4 | 11.2 |
+| B1 | 14.2 | 11.9 |
+| B2 | 14.6 | 11.5 |
+| C1 (no rule) | 13.0 | 16.8, 6 questions |
+| Listening stems: B1 | 13.7 | 11.3 |
+| B2 | 13.4 | 12.0 |
+| Reading, key strictly longest | 13 of 54, 24% | 13 of 53, 25% |
+| Listening, key strictly longest | 18 of 57, 32% | 12 of 59, 20% |
+| Stems with a banned word | 11 of 114 | 1 of 114 |
+| **Listening calls, total** | **49** | **61** |
+| Listening median calls | 5 | 7 |
+| Listening over 4 calls | 5 of 10 | **7 of 10** |
+| Listening over 2 repairs | 0 of 10 | **3 of 10** |
+| Reading calls, total | 25 | 31, one cell at 9 |
+
+- **Stems are shorter, but B1 and B2 still read alike.** The goal was that B1 stops reading like B2. Both fell, and they are still within 1 word of each other (11.9 and 11.5; 11.3 and 12.0). B2 fell further than its limit asked. Not tuned further, as instructed.
+- **Longest key: not made worse.** 25% and 20%, against 26–27% on 6.5a's whole gates and 25% by chance. 20% on 59 questions is within chance of 25%.
+- **Missed, and a real possible cost: more review findings and calls.** On these 10 listening jobs the review raised `no_support` 3 times and `bad_explanation` 3 times, where 6.5a's 32 jobs raised each once. 6.5a had already raised findings, and one run of 10 can't prove the cause, but shorter wording losing a needed detail is a plausible one. The target stays at 4 calls and stays missed. **The manager's re-read after 6.6 should look at whether the new wordings lost precision.**
+- **`v` fix:** no misnumbering occurred in this check, so it has never fired live here. As in reading, tests prove it works on that fault, and clean runs don't show it stopped one. 0 of 18 jobs failed.
+- **French in fitted wordings:** 1 `french_error` in this run (`2026-12-03-1` q2), caught by the review. I didn't read the fitted wordings beyond the sample of stems above.
+
+**Tests.** New `tests/document-checks.test.ts`, 34 tests with a fake provider. 18 deliberate breaks each failed tests, 1 to 4 each. Two escaped at first: I added a test for one and changed the other break to hit what its test reads. Related files together: 164 passed, 0 failed, before the last word-list change; the new file and speaking, 61 passed, after it. The two last items add 3 tests there and 1 in `tests/listening-questions.test.ts`; 7 more deliberate breaks each failed tests, one only after I added the job-level test. `tests/question-level-repair.test.ts` pins the prompts by hash: it now also takes out this rule, as it does 6.5a's, and the hashes are unchanged. Full checks are in the next paragraph.
 
 **What flatters these numbers.**
 - The replay uses the reports I tuned on, and I read their notes before setting the rules. Its rates are the best they will look.
@@ -2134,7 +2163,7 @@ Across all 13 B1 jobs in the saved gate the median was 368 words and 7 of 13 wer
 - Remarks cost nothing because nothing reads them yet.
 - Before and after is one run each, 8 jobs and 5 cells.
 
-**Not verified.** Item 6. Real plans with a thread. Clean times. Audio on the corrected channels. A plan repair from `voices_mission` on a real reply: it has never fired live. A `listening_length` block: never fired. Other providers. Whether the voices fix holds on a larger set: 4 missions for one voice.
+**Not verified.** Real plans with a thread. Clean times. Audio on the corrected channels. A plan repair from `voices_mission` on a real reply: it has never fired live. A `listening_length` block: never fired. Other providers. Whether the voices fix holds on a larger set: 4 missions for one voice.
 ## Transcriber adapter: Chunk 7.5 (2026-11-06, branch `claude/overhaul-7-5-transcriber`, cut from `c190144a`, version left alone)
 
 **Results.** `npm test` twice on the committed code, each 1,592 tests: 1,589 passed, 0 failed, 3 known TODOs, exit 0 each. `npm run typecheck` exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. New: `tests/transcriber.test.ts`, 16 tests. A first pair of full runs in a chained script (the log's exit codes there are unreliable) failed once in `word-card-recipe.test.ts:347` and showed a trace from `generation-failures.test.ts:285`; neither file is touched here, and the two later runs above were clean. I take that as the known timing flakiness, not shown to be.
