@@ -1,0 +1,53 @@
+/* Sample page only. The components paint themselves; this lays the states out for review. */
+.board {
+  display: grid;
+  gap: 48px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.group {
+  display: grid;
+  gap: var(--space-5);
+}
+.heading {
+  color: var(--ink);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.state {
+  display: grid;
+  gap: 10px;
+}
+.caption {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.readyBlock {
+  display: grid;
+  gap: 4px;
+}
+.readyTitle {
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.readyText {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

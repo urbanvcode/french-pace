@@ -82,13 +82,14 @@ export function GeneratingState({
 }: {
   title: string;
   steps: GenerationStep[];
-  /** Index of the step in progress. */
+  /** Index of the step in progress. Below 0 nothing has started yet: no step spins. */
   current: number;
   done?: boolean;
   note?: ReactNode;
   actions?: ReactNode;
 }) {
-  const reached = done ? steps.length : current;
+  const waiting = !done && current < 0;
+  const reached = done ? steps.length : Math.max(current, 0);
   return (
     <div className={s.generating} role="status" aria-live="polite">
       <div className={s.head}>
@@ -109,13 +110,20 @@ export function GeneratingState({
       <span className={s.track} aria-hidden="true">
         <span
           className={s.fill}
-          style={{ transform: `scaleX(${(reached + (done ? 0 : 0.5)) / steps.length})` }}
+          style={{
+            transform: `scaleX(${(reached + (done || waiting ? 0 : 0.5)) / steps.length})`,
+          }}
         />
       </span>
       <ol className={s.steps}>
         {steps.map((step, index) => {
-          const state =
-            index < reached ? "done" : index === reached ? "active" : "waiting";
+          const state = waiting
+            ? "waiting"
+            : index < reached
+              ? "done"
+              : index === reached
+                ? "active"
+                : "waiting";
           return (
             <li
               key={step.id}
