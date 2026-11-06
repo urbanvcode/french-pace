@@ -32,7 +32,7 @@ const COLOUR_SOURCES = new Set(['src/styles/tokens.css', 'src/styles/materials.c
 const SKILL_SOURCES = new Set(['src/styles/tokens.css', 'src/lib/skill-appearance.ts']);
 const ICON_SOURCES = new Set(['src/components/ui/icons.ts', 'src/components/ui/skill-icons.ts']);
 // Shared controls may hold a <button>; audit 7.6 names these as the alternatives to a raw one.
-const BUTTON_IMPLEMENTATIONS = new Set(['src/components/ui/ControlButton.tsx', 'src/components/ui/TooltipButton.tsx', 'src/components/ui/AnswerRow.tsx', 'src/components/ui/Chip.tsx', 'src/components/ui/Popover.tsx', 'src/components/ui/Tabs.tsx']);
+const BUTTON_IMPLEMENTATIONS = new Set(['src/components/ui/ControlButton.tsx', 'src/components/ui/TooltipButton.tsx', 'src/components/ui/AnswerRow.tsx', 'src/components/ui/Chip.tsx', 'src/components/ui/Popover.tsx', 'src/components/ui/Tabs.tsx', 'src/components/ui/SurfaceButton.tsx']);
 // The old word-card previews, kept but not held to the rules (audit 6.5). The 9.1b samples are held
 // to them: "never hardcode a visual" (the user, 2026-11-05) covers samples too.
 const isExcluded = file => file.startsWith('src/app/design/word-card/');
@@ -239,6 +239,7 @@ function selfTest() {
   check('raw-button', f, 'const a = <ControlButton>x</ControlButton>;', 0);
   check('raw-button', f, '{/* <button>old</button> */}', 0);
   check('raw-button', 'src/components/ui/ControlButton.tsx', 'return <button />;', 0);
+  check('raw-button', 'src/components/ui/SurfaceButton.tsx', 'return <button />;', 0);
   check('raw-button', c, '.a <button {}', 0);
 
   // 5. Icons: owned names, retired names, namespaces, aliases; type imports are fine.

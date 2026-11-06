@@ -1927,3 +1927,35 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 - Clean-up of folders, test runs and finished chats comes after the switch decision, with the exact list for a final yes.
 
 **Running.** Cut-off check on `caffea79` in `fp-work\5.7-repair`, chosen by the manager as proposed; results in `fp-work\manager-logs\cutoff-caffea79`. 6.5a in `fp-work\5.8-mission`.
+
+## Shared shell: Chunk 9.4 (2026-11-06, branch `claude/overhaul-9-4-shell`, cut from `c190144a`, version left alone)
+
+In plain words: the five shared building blocks of a competence screen now exist and are shown on a sample page. No real screen uses them yet; Stage 12 moves each screen onto them. The user approved the screenshots on 2026-11-06 with one change: the partial-state heading is « Une partie du travail est prête ».
+
+**What exists now (`src/components/competence/`).**
+- **`SkillLanding`:** the approved landing A (one large panel in the competence's colour, with the 9.3 art), then figures and the ways in from the speaking home's structure. Name, icon and colour come from the one competence source. Main and second actions require an icon. Ways in are links (`href`) or buttons (`onSelect`). `children` hold what goes below (for example a `HistoryList`).
+- **`SkillSetup`** with `SetupField` and `SetupChoices` (pills or cards): every question is a choice, a slider or a switch, never typed text. The main action wears `Sparkles`; `busy` keeps it readable and ignores a second send.
+- **`GenerationProgress`:** reads only `status` and `stages` of the 4.4 job view (`ProgressJob`, so `useGenerationJob().job` fits); no polling or second copy of progress. Steps are in learner words (`learnerStageLabels` in `shell-logic.ts`, overridable with `labels`; an unknown key keeps the job's own label). Waiting, running, pausing/paused, completed; failed and stopped turn into `PartialState`.
+- **`PartialState`:** `parts` (ready or missing), a retry for all, optionally one round retry per missing part, `children` for what is ready. Plain words, no error vocabulary. It takes any list of parts, so 7.2's part-by-part lessons fit; no lesson logic is built.
+- **`HistoryList`:** the whole row opens an entry, deleting is a separate round button with a tooltip, optional filter pills with counts, status as a word and an icon, and the 9.3 empty illustration with one way to start.
+- **`shell-logic.ts`:** the words and arithmetic, with no React, so unit tests run it.
+
+**Added to the shared system.** `src/components/ui/SurfaceButton.tsx` (a whole-surface button or link; the look comes from the caller) and its entry in `check-design`'s shared-button list. `GeneratingState` accepts `current` below 0, meaning nothing has started, so a queued job shows no spinning step.
+
+**Sample page.** `/design/shell`, with `?part=landing|setup|progress|partial|history` and `&skill=` for the landing. It holds a live job that can be retried and then runs to the end.
+
+**Decisions made while building.**
+- A busy button uses `aria-disabled`, not `disabled`, so it stays readable instead of fading (a disabled one fell to 2.3:1 in dark mode).
+- Progress while running says « Étape 2 sur 4 », not the step's name a second time.
+- On a phone the history names wrap and the status badge moves under them, so nothing is cut or hidden.
+- The partial state's tone is the amber `--state-partial` family, never green.
+
+**Tests.** `tests/competence-shell.test.ts` (12): the logic on real 4.4 `describeJob` output, learner labels, and static rules (tokens only, no gradient, no literal duration, no own keyframes, hover movement scaled by `--motion-shift`, no raw button, no typed input, no technical wording). `tests/design-tokens.test.ts` now also checks the new CSS for type and corner tokens. `tests/browser/design-shell.spec.ts`: 22 behaviour tests (each competence's tone, whole-surface clicks at the edge, retry flow, labels, tooltip, contrast and colour literals in both themes, no sideways scroll at 390 px, reduced motion, keyboard) and 5 capture tests that run only with `FRENCHPREP_SHELL_SHOTS_DIR`.
+
+**Evidence.** `E:\Generation\fp-work\9.4-shots\` (light and dark, desktop 1440 and phone 390, viewport shots after the page settles). Capture again with `FRENCHPREP_SHELL_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-shell.spec.ts -g screenshots`.
+
+**Results.** `npm test` twice before the heading change, each 1,588 tests: 1,585 passed, 0 failed, 3 known TODOs (an empty "failing tests" heading prints, as in 9.3). Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. After the heading change: `npm test` once, 1,588 tests, 1,585 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `check:design` 0 violations; the new browser spec 27 of 27, screenshots retaken into the same folder.
+
+**Not verified.** Any real screen or live job (the sample uses fake data shaped like the job view); Firefox and Safari; the full browser suite (only the new spec); a very long history; sample copy and icons are placeholders.
+
+**For Stage 12.** Pass the real job's `stages` straight in. Add a key to `learnerStageLabels` for each new recipe stage, or pass `labels`. Give `PartialState` the lesson's parts. Raw `<button>` is not needed: use `SurfaceButton`.
