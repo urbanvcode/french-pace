@@ -167,17 +167,22 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
     };
     // Durable paid response before decoding: never automatically request a second take.
     await request.onPaidReply?.(paid);
-    const base = {
+    return {
       reply: response.data,
       requestId: paid.requestId,
       chargedCredits: paid.chargedCredits,
+      ...decodeReply(request, response.data),
     };
+  }
+
+  /** The checks on a paid reply, with nothing sent: for a reply just received or one kept on disk. */
+  function decodeReply(request: PremiumBlockRequest, reply: Reply) {
     if (!request.scenario) {
-      const pcm = Buffer.from(response.data.audioBase64, "base64");
-      return { ...base, pcm, duration: pcm.length / 48000, segments: [] };
+      const pcm = Buffer.from(reply.audioBase64, "base64");
+      return { pcm, duration: pcm.length / 48000, segments: [] };
     }
     const first = request.firstTurn ?? 0;
-    const decoded = decodeElevenAudio(
+    return decodeElevenAudio(
       {
         ...request.scenario,
         turns: request.scenario.turns.slice(
@@ -186,9 +191,8 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
         ),
       },
       { voices: request.voices ?? {} },
-      response.data,
+      reply,
     );
-    return { ...base, ...decoded };
   }
 
   return {
@@ -212,6 +216,12 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
     planBlocks: ({ saved }) => saved,
     blockStage: (index, total) => `Eleven v4 · dialogue ${index + 1}/${total}`,
     synthesizeBlock,
+    blockSettings: () => ({
+      ...PREMIUM_VOICE,
+      stability: PREMIUM_STABILITY.natural,
+    }),
+    blockFromReply: (request: AudioBlockRequest, reply: unknown) =>
+      decodeReply(request as PremiumBlockRequest, reply as Reply),
   } satisfies AudioProvider & {
     synthesizeBlock: (request: PremiumBlockRequest) => Promise<PremiumBlock>;
   };
