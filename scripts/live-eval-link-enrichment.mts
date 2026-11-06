@@ -58,10 +58,16 @@ const sentencesOf = (text: string) =>
     .filter((sentence) => sentence.length > 1);
 const paragraphsOf = (text: string) => text.split(/\n\s*\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
 const lessons: Lesson[] = [];
-const wanted = set === "tune" ? TUNE : set === "gate" ? GATE : set === "gate2" ? SPARE.filter((id) => !SPARE_SENTENCES.includes(id)) : [];
+// `gate3`: pages collected later (sources3.json, none seen by any earlier set), every second one, every
+// fifth of those as a sentence-row lesson. Run once on the code as fixed after gate 2.
+const GATE3 = all.filter((_, index) => index % 2 === 0).map((source) => source.id);
+const GATE3_SENTENCES = GATE3.filter((_, index) => index % 5 === 0);
+const wanted = set === "gate3" ? GATE3.filter((id) => !GATE3_SENTENCES.includes(id)) : set === "tune" ? TUNE : set === "gate" ? GATE : set === "gate2" ? SPARE.filter((id) => !SPARE_SENTENCES.includes(id)) : [];
 for (const source of all.filter((item) => wanted.includes(item.id))) lessons.push({ id: source.id, source, rows: paragraphsOf(source.text), rowStyle: "paragraphs" });
 if (set === "gate")
   for (const source of all.filter((item) => SENTENCE_ROWS.includes(item.id))) lessons.push({ id: `${source.id}s`, source, rows: sentencesOf(source.text), rowStyle: "sentences" });
+if (set === "gate3")
+  for (const source of all.filter((item) => GATE3_SENTENCES.includes(item.id))) lessons.push({ id: `${source.id}s`, source, rows: sentencesOf(source.text), rowStyle: "sentences" });
 if (set === "gate2")
   for (const source of all.filter((item) => SPARE_SENTENCES.includes(item.id))) lessons.push({ id: `${source.id}s`, source, rows: sentencesOf(source.text), rowStyle: "sentences" });
 // Tuning also looks at one sentence-row lesson, taken from a tuning page.

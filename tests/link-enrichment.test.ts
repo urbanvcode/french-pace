@@ -259,6 +259,19 @@ test("one bad row is asked again alone; the good rows stay as they were", async 
   assert.deepEqual(result!.missing, []);
 });
 
+test("a sentence that is the same in English (a name line) is accepted once it is asked again, not lost", async (t) => {
+  const line = "Marine Le Bègue, Mexico, RFI, merci beaucoup.";
+  const sentences = [...sentencesOf(2), { id: "byline", text: line }];
+  const fake = fakeProvider({
+    translations: (_request, _call, asked) => ({ translations: asked.map((row) => ({ index: row.index, english: row.french === line ? line : enOf(row.french) })) }),
+  });
+  const { status, result } = await runJob<TranslationsResult>(t, linkTranslationsRecipe, fake.provider, { title: "Bilan", level: "B1", sentences });
+  assert.equal(status, "completed");
+  assert.equal(fake.ofKind("translations").length, 2, "one try and one repair");
+  assert.deepEqual(result!.missing, []);
+  assert.equal(result!.rows.find((row) => row.sentenceId === "byline")!.englishText, line);
+});
+
 test("a sentence that stays bad is dropped alone and reported; the part still finishes with the rest", async (t) => {
   const fake = fakeProvider({
     translations: (_request, _call, asked) => ({

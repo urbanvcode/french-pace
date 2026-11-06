@@ -127,6 +127,8 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 // ---------- translations ----------
 
+/** What an earlier try got wrong about one sentence, sent back with it. */
+type Hint = { code: string; message: string };
 type TranslationItem = { id: string; english: string };
 type FoundDefect = { code: string; id: string; message: string };
 /** `asked` is every sentence this try was for, so what is missing can be told from what was never asked. */
@@ -136,7 +138,7 @@ function translationPrompt(
   input: z.infer<typeof linkEnrichmentInputSchema>,
   batch: readonly SourceSentence[],
   before: readonly SourceSentence[],
-  hints: ReadonlyMap<string, string>,
+  hints: ReadonlyMap<string, Hint>,
 ) {
   const retry = batch.filter((sentence) => hints.has(sentence.id));
   return `Tu traduis du français vers l’anglais les phrases d’une leçon, pour un apprenant. Leçon : ${JSON.stringify(input.title)} (niveau ${input.level}).
@@ -152,7 +154,7 @@ Règles :
   }${
     retry.length
       ? `\nUne réponse précédente était inutilisable pour certaines phrases : ${JSON.stringify(
-          retry.map((sentence) => ({ index: batch.indexOf(sentence) + 1, probleme: hints.get(sentence.id) })),
+          retry.map((sentence) => ({ index: batch.indexOf(sentence) + 1, probleme: hints.get(sentence.id)!.message })),
         )}. Traduis-les correctement.`
       : ""
   }
@@ -174,7 +176,7 @@ async function translateBatch(
   context: Pick<PartRunContext, "complete" | "signal" | "repair">,
   input: z.infer<typeof linkEnrichmentInputSchema>,
   batch: readonly SourceSentence[],
-  hints: ReadonlyMap<string, string>,
+  hints: ReadonlyMap<string, Hint>,
   halvings = 0,
 ): Promise<BatchOutcome> {
   const empty = (): BatchOutcome => ({ english: new Map(), missing: new Map(), notes: [], callErrors: [] });
@@ -224,7 +226,8 @@ async function translateBatch(
       outcome.missing.set(sentence.id, reading.missing.get(i)!);
       return;
     }
-    const fault = translationFault(sentence.text, english);
+    // Asked again after a copy, an identical answer stands: a name, a byline or a line already in English has nothing to translate.
+    const fault = translationFault(sentence.text, english, { allowCopy: hints.get(sentence.id)?.code === "translation_copied" });
     if (fault) outcome.missing.set(sentence.id, fault);
     else outcome.english.set(sentence.id, english);
   });
@@ -239,8 +242,8 @@ export const translationsPart = (): RecipePart => ({
     const input = linkEnrichmentInputSchema.parse(jobInput);
     const targets = repair?.targets ? new Set(repair.targets) : null;
     const asked = input.sentences.filter((sentence) => (!input.only || input.only.includes(sentence.id)) && (!targets || targets.has(sentence.id)));
-    const hints = new Map<string, string>();
-    if (targets) for (const defect of repair!.defects) if (defect.path) hints.set(defect.path, defect.message);
+    const hints = new Map<string, Hint>();
+    if (targets) for (const defect of repair!.defects) if (defect.path) hints.set(defect.path, { code: defect.code, message: defect.message });
     const batches = batchesOf(asked, (sentence) => sentence.text.length, TRANSLATION_BATCH.sentences, TRANSLATION_BATCH.chars);
     const outcomes = await Promise.all(batches.map((batch) => translateBatch(context, input, batch, hints)));
     const all = outcomes.reduce(merged, { english: new Map(), missing: new Map(), notes: [], callErrors: [] });

@@ -93,14 +93,14 @@ const tokens = (value: string) => foldFrench(value).match(/\p{L}+/gu) ?? [];
  * that code can see without reading: nothing came back, French came back, or the length is far
  * from any translation of that sentence.
  */
-export function translationFault(french: string, english: string): TranslationDefect | null {
+export function translationFault(french: string, english: string, { allowCopy = false }: { allowCopy?: boolean } = {}): TranslationDefect | null {
   const text = collapse(english);
   if (!text) return { code: "translation_empty", message: "La traduction est vide." };
   if (/^[\s\p{P}\p{S}]*$/u.test(text) && /[\p{L}\p{N}]/u.test(french))
     return { code: "translation_empty", message: "La traduction ne contient aucun mot." };
   const source = tokens(french);
   const target = tokens(text);
-  if (source.length >= 4) {
+  if (!allowCopy && source.length >= 4) {
     const known = new Set(source);
     const shared = target.filter((word) => known.has(word)).length;
     if (target.length && shared / target.length >= 0.75)

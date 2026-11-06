@@ -2,10 +2,13 @@
 // out outside the repository (the texts belong to their publishers). Run with:
 //   npx tsx scripts/link-enrichment-sources.mts <out.json>
 // Spoken-show transcripts (RFI) and news articles (RFI, Wikinews). Nothing is downloaded but text.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolveSource } from "../src/lib/ingestion/sources";
 
 const out = process.argv[2];
+// Optional: a file of pages already collected (left out) and how many pages to skip in each show.
+const before = process.argv[3] ? (JSON.parse(readFileSync(process.argv[3], "utf8")) as { from: string }[]).map((item) => item.from) : [];
+const skip = Number(process.argv[4] ?? 0);
 if (!out) throw new Error("Give the output file.");
 const agent = { "User-Agent": "FrenchPrep/1.0 (personal language study)" };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -16,7 +19,7 @@ const wordsOf = (text: string) => text.trim().split(/\s+/).filter(Boolean).lengt
 
 type Source = { id: string; kind: "rfi" | "article"; from: string; title: string; text: string; words: number; paragraphs: number };
 const sources: Source[] = [];
-const seen = new Set<string>();
+const seen = new Set<string>(before);
 
 const RFI = "https://francaisfacile.rfi.fr/fr/podcasts/";
 const SHOWS = [
@@ -30,11 +33,11 @@ const SHOWS = [
   "m%C3%A9dias-et-m%C3%A9tiers",
 ];
 const dated = /\/podcasts\/[^/]+\/\d{8}-/u;
-let serial = 0;
+let serial = before.length ? 100 : 0;
 for (const show of SHOWS) {
   let links: string[] = [];
   try {
-    links = hrefs(await page(`${RFI}${show}/`), `${RFI}${show}/`, dated).slice(0, 7);
+    links = hrefs(await page(`${RFI}${show}/`), `${RFI}${show}/`, dated).filter((href) => !before.includes(href)).slice(skip, skip + 7);
   } catch (error) {
     console.log(`show ${show}: ${error instanceof Error ? error.message.slice(0, 60) : error}`);
   }
