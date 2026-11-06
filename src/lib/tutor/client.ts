@@ -67,15 +67,6 @@ export async function cancelTutorTurn(turnId: string, tries = 4, waitMs = 400) {
   return false;
 }
 
-/** Once the chat has shown how a turn ended, the job list doesn't have to as well. */
-export async function clearTutorTurn(turnId: string) {
-  await fetch("/api/tutor/cancel", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ turnId, clear: true }),
-  }).catch(() => {});
-}
-
 export type ConversationSummary = {
   id: string;
   title: string;

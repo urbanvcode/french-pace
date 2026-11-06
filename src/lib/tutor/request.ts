@@ -10,6 +10,9 @@ import { CEFR_LEVELS } from "./prompt";
  */
 export const TUTOR_CONTRACT_VERSION = 2;
 
+/** Marks a turn's job as the chat's own, which keeps it out of the job bar. */
+export const TUTOR_TURN_OWNER = "tutor-turn";
+
 const fields = {
   version: z.literal(TUTOR_CONTRACT_VERSION),
   form: z.enum(["full", "mini"]).default("full"),

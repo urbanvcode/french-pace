@@ -1,9 +1,11 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
-import { aiQueueStopSignal, changeAIQueue, listAIQueueJobs, withAIQueue } from "../src/lib/ai/request-queue";
+import { aiQueueStopSignal, changeAIQueue, listAIQueueJobs, withAIQueue, withWordQueueOwner } from "../src/lib/ai/request-queue";
 import { POST as cancelRoute } from "../src/app/api/tutor/cancel/route";
-import { clearTutorTurn, stopTutorTurn } from "../src/lib/server/tutor-cancel";
+import { POST as tutorRoute } from "../src/app/api/tutor/route";
+import { jobListItems } from "../src/lib/job-list";
+import { stopTutorTurn } from "../src/lib/server/tutor-cancel";
 import { tutorTurnResponse } from "../src/lib/server/tutor-turn";
 import {
   cancelTutorTurn,
@@ -304,35 +306,50 @@ test("stop finds only this turn's job, and only on the tutor's route", async () 
   await third;
 });
 
-test("a turn that ended leaves the job list, stays in the report, and a running one can't be cleared", async () => {
-  const turnId = `turn-clear-${++turns}`;
-  const failing = holdingRoute(async () => {
-    throw new Error("connexion perdue");
-  });
-  assert.equal((await failing(post(turnId))).status, 502);
-  assert.equal((await tutorJob())?.status, "failed");
-  const response = await cancelRoute(
-    new Request("http://x/api/tutor/cancel", { method: "POST", body: JSON.stringify({ turnId, clear: true }) }),
-  );
-  assert.deepEqual(await response.json(), { cleared: 1 });
-  assert.equal((await listAIQueueJobs()).filter((job) => job.status !== "deleted").length, 0);
-  const row = await db.generationJob.findFirstOrThrow({ where: { telemetryJson: { contains: turnId } } });
-  assert.equal(row.status, "deleted");
-  assert.match(row.telemetryJson, /"clearedFrom":"failed"/);
+test("the job bar leaves out the new tutor's own turn, and shows the old tutor's and everyone else's", async () => {
+  const bar = async () => jobListItems({ jobs: await listAIQueueJobs(), words: [], settings: { paused: false, autoClose: false } });
+  const sent = (body: object) =>
+    tutorRoute(
+      new Request("http://127.0.0.1:3000/api/tutor", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ provider: "codex-cli", ...body }),
+      }),
+    );
+  // AI is blocked in tests, so both fail for real, on the real route.
+  const turnId = `turn-bar-${++turns}`;
+  assert.equal((await sent({ version: 2, turnId, text: "Bonjour" })).status, 502);
+  const turn = await db.generationJob.findFirstOrThrow({ where: { telemetryJson: { contains: turnId } } });
+  assert.equal(turn.owner, "tutor-turn");
+  assert.equal(turn.status, "failed");
+  assert.deepEqual(await bar(), []);
 
+  await sent({ messages: [{ role: "user", text: "Ancien tuteur" }] });
+  assert.deepEqual((await bar()).map((item) => item.title), ["Tuteur"]);
+
+  const other = withAIQueue("Autre travail", async () => Response.json({ ok: true }));
+  await other(
+    new Request("http://127.0.0.1:3000/api/words", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider: "codex-cli" }),
+    }),
+  );
+  assert.ok((await bar()).some((item) => item.title === "Autre travail"));
+});
+
+test("Stop all still reaches a turn the bar doesn't show", async () => {
+  const turnId = `turn-stopall-${++turns}`;
   let started = false;
-  const running = `turn-running-${++turns}`;
-  const held = holdingRoute(async () => {
+  const route = holdingRoute(async () => {
     started = true;
     await stopped();
     return "";
   });
-  const waiting = held(post(running));
+  const waiting = withWordQueueOwner("tutor-turn", () => route(post(turnId)));
   await until("the model call", () => started);
-  assert.equal(await clearTutorTurn(running), 0);
-  assert.equal((await tutorJob())?.status, "processing");
-  await stopTutorTurn(running);
-  await waiting;
+  await changeAIQueue("stop");
+  assert.equal((await waiting).status, 409);
 });
 
 test("cancel with no good id is refused", async () => {

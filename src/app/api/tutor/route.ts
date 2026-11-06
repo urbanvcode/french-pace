@@ -1,9 +1,9 @@
-import { aiQueueStopSignal, withAIQueue } from "@/lib/ai/request-queue";
+import { aiQueueStopSignal, withAIQueue, withWordQueueOwner } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { tutorTurnResponse } from "@/lib/server/tutor-turn";
-import { TUTOR_CONTRACT_VERSION } from "@/lib/tutor/request";
+import { TUTOR_CONTRACT_VERSION, TUTOR_TURN_OWNER } from "@/lib/tutor/request";
 
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
@@ -197,4 +197,16 @@ Fournis maintenant ta réponse pédagogique selon ces directives :`;
   }
 }
 
-export const POST = withAIQueue("Tuteur", queuedPOST);
+const queued = withAIQueue("Tuteur", queuedPOST);
+
+/**
+ * A turn of the new tutor belongs to the chat, which shows its wait, its Cancel and how it ended, so
+ * the job bar leaves it out, as it does a word's own requests. It is still a job: Stop all reaches it
+ * and the usage report reads it. The old tutor's requests stay in the bar, having nowhere else.
+ */
+export async function POST(request: Request) {
+  const body: unknown = await request.clone().json().catch(() => null);
+  return (body as { version?: unknown } | null)?.version === TUTOR_CONTRACT_VERSION
+    ? withWordQueueOwner(TUTOR_TURN_OWNER, () => queued(request))
+    : queued(request);
+}

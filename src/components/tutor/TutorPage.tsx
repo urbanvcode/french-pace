@@ -59,7 +59,6 @@ export default function TutorPage() {
       className={s.root}
       data-tutor-page
       data-ready={(chat.loaded && (ready || !!providerError)) || undefined}
-      data-sending={sending || undefined}
       data-history-open={showHistory || undefined}
     >
       {showHistory && (
