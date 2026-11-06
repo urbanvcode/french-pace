@@ -1892,3 +1892,17 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 **Not verified.** A real YouTube link; a real article link; the audio fallback (`transcribeAudio`, Gemini only, left for 7.5); the job path under a real long wait (the 7-minute job deadline is my choice, with yt-dlp's own 180 s limit on each of three runs); the build's tracing warnings against the baseline (they are the same kind, none in these files).
 
 **Decisions to confirm.** `LessonCreator.tsx` is unchanged: `ingest()` still posts to `/api/ingest` and the response is the same, so moving the whole flow (ingest, transcript, analysis) into jobs belongs to 7.2 and 7.6. With the flag on the route still waits for the job, so a link lesson still takes as long as before from the learner's side. Uploads and pasted text never use a job (an upload's file is saved in the request, as before). `CHANGELOG.md` has a heading "Unreleased, chunk 7.1 (version set at merge)" because the version is left alone.
+
+## Manager's note, 6 Nov 2026 about 13:20
+
+**State.** 44 of 107 merged, `1.7.13+16` at `87c899db`, nothing pushed, `main` untouched at `f9e89410`. Merged today, one at a time with 2 unit runs, typecheck, `check:design`, `check-green` and build after each: 9.1c batch 5 rounds 1 and 2 (the user approved both), the test-runs folder move, 6.2 follow-up, 6.5, 6.1, browser baseline, 6.3, V.1, 7.1. All recipes stay on `legacy`.
+
+**Proposed Saturday cut-off: `caffea79`, the commit before 7.1.** 7.1 changes the live lesson import path (`/api/ingest` goes through the registry, and YouTube behaves differently); only the job path is behind the flag. No real YouTube link has been tried, because `yt-dlp` isn't installed in the test folders. So 7.1 stays out of the first switch unless the user decides otherwise. The cut-off still needs three unit runs, the full browser suite and a fresh rehearsal.
+
+**Browser suite isn't clean.** Run on `9399c26c`'s code: 362 passed, 2 failed (on-demand at 390 px, expected; optional-theme:3 failed on its retry too). Second run, retries off: 360 passed, 4 failed (on-demand; design-popups:229, listening-player:513, scheduled-activities:1173). All four pass 20 of 20 alone. Cause not found.
+
+**User's decisions today.** 6.5a longest-answer fix before 6.6 (in PLAN). Gender setting with 6.6. `E:\frenchprep-test-runs` and `E:\frenchprep-unreliable-diag` deleted with the user's yes. Test runs now go to `fp-work\test-runs`, which keeps growing because the runner never removes a run. Dead-files sweep added to 14.2.
+
+**Manager's decisions, for the record.** Review: `wrong_key` on `order` and `classify` skips the quote check, always through the second reader; 2 of 16 seeded sorting faults blocked before, 12 of 16 after (tuning data, 75%, target 90% still missed).
+
+**Still open for the user.** Document AI review for reading, writing, speaking and listening, with the promised side-by-side read of old and new generation; at-most-4-calls (strict limit can't be met once a question is repaired, sourced listening takes 8–9); whether `missionFit` stays the measure (23 of 42 against under 6.18) and whether 6.6 moves listening at all given its misses; softer audit; target-word check; a blind solve for sorting; seeding the audit; 5.6% time miss on reading; who moves `/api/vocabulary/search` onto the word card recipe, and whether quizzes there get the review; tutor T.2 questions and builder; Saturday's go or no-go.
