@@ -3,17 +3,10 @@ import WordContextResultDialog from "./vocabulary/WordContextResultDialog";
 import type { WordContextResult } from "@/lib/word-context-result";
 import WordQueuePanel, { type QueueItem } from "./WordQueuePanel";
 import queueStyles from "./WordQueuePanel.module.css";
-import type { WordAddJob } from "@/lib/server/word-add-queue";
-import type { AIQueueJob } from "@/lib/ai/request-queue";
+import { jobListItems, type JobSnapshot } from "@/lib/job-list";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { JobView } from "@/lib/generation/api/client";
 
-type Snapshot = {
-  jobs: AIQueueJob[];
-  words: WordAddJob[];
-  settings: { paused: boolean; autoClose: boolean };
-};
 /** The learner's own choice to open the bar, kept for the browser session (survives a reload). */
 const OPEN_KEY = "frenchprep:job-bar-open";
 function readOpenChoice(): boolean {
@@ -31,7 +24,7 @@ function storeOpenChoice(value: boolean) {
   }
 }
 export default function AIJobBar() {
-  const [data, setData] = useState<Snapshot>({
+  const [data, setData] = useState<JobSnapshot>({
     jobs: [],
     words: [],
     settings: { paused: false, autoClose: false },
@@ -39,8 +32,6 @@ export default function AIJobBar() {
   const [contextResult, setContextResult] = useState<WordContextResult | null>(
     null,
   );
-  // Staged generations (the job API). Only what the learner may see: no provider or model.
-  const [staged, setStaged] = useState<JobView[]>([]);
   // Always collapsed after a reload unless the learner themselves left it open. Running or
   // failed work shows in the pill (see WordQueuePanel); it never opens over the page by itself.
   const [expanded, setExpandedState] = useState(false);
@@ -53,7 +44,7 @@ export default function AIJobBar() {
   const polling = useRef(false);
   const knownCompleted = useRef<Set<string> | null>(null);
   const firstSnapshot = useRef(true);
-  const apply = useCallback((next: Snapshot) => {
+  const apply = useCallback((next: JobSnapshot) => {
     window.dispatchEvent(
       new CustomEvent("frenchprep:ai-queue-status", { detail: next.jobs }),
     );
@@ -82,11 +73,7 @@ export default function AIJobBar() {
     if (polling.current || document.hidden) return;
     polling.current = true;
     try {
-      const [response, generation] = await Promise.all([
-        fetch("/api/ai/queue", { cache: "no-store" }),
-        fetch("/api/generation/jobs", { cache: "no-store" }).catch(() => null),
-      ]);
-      if (generation?.ok) setStaged((await generation.json()).jobs ?? []);
+      const response = await fetch("/api/ai/queue", { cache: "no-store" });
       if (response.ok) apply(await response.json());
     } catch {
       /* retry on the next poll */
@@ -114,79 +101,17 @@ export default function AIJobBar() {
       document.removeEventListener("visibilitychange", focused);
     };
   }, [refresh]);
-  const wordIds = new Set(data.words.map((job) => job.id));
-  const items: QueueItem[] = data.words.map((word) => {
-    const child = [...data.jobs]
-      .reverse()
-      .find(
-        (job) =>
-          job.owner === word.id &&
-          !["deleted", "completed"].includes(job.status),
-      );
-    return {
-      id: word.id,
-      target: "word",
-      title: word.saved?.french || word.word,
-      status:
-        word.status === "processing" && child ? child.status : word.status,
-      createdAt: word.createdAt,
-      detail: child?.model
-        ? `${child.model}${child.reasoning ? ` · ${child.reasoning}` : ""}${child.startedAt ? ` · ${Math.max(0, Math.floor((Date.now() - child.startedAt) / 1000))} s` : ""}`
-        : undefined,
-      error: word.error || child?.error,
-      prompt: word.prompt,
-      href: word.saved
-        ? `/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(word.saved.id)}`
-        : undefined,
-    };
-  });
-  for (const job of data.jobs) {
-    if (job.owner && wordIds.has(job.owner)) continue;
-    // Child jobs belonging to removed word cards stay hidden with their owner.
-    if (job.owner) continue;
-    items.push({
-      id: job.id,
-      target: "ai",
-      title: job.label,
-      status: job.status,
-      createdAt: job.createdAt,
-      error: job.error,
-      href: job.href,
-      onOpen: job.contextResult
-        ? () => {
-            setContextResult(job.contextResult!);
+  const items: QueueItem[] = jobListItems(data).map((item) =>
+    item.contextResult
+      ? {
+          ...item,
+          onOpen: () => {
+            setContextResult(item.contextResult!);
             setExpanded(false);
-          }
-        : undefined,
-      detail: [
-        job.model || job.provider,
-        job.reasoning,
-        job.startedAt && job.status === "processing"
-          ? `${Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000))} s`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    });
-  }
-  for (const job of staged) {
-    const done = job.stages.filter((stage) => stage.status === "done").length;
-    const current = job.stages.find((stage) => stage.status === "running");
-    const count = `${done} sur ${job.stages.length}`;
-    items.push({
-      id: job.id,
-      target: "generation",
-      title: job.title,
-      status: job.status,
-      createdAt: job.updatedAt,
-      error: job.error?.message,
-      progress: current
-        ? `${current.label} · ${count}`
-        : job.status === "processing"
-          ? count
-          : undefined,
-    });
-  }
+          },
+        }
+      : item,
+  );
   const visible =
     items.length > 0 &&
     !(

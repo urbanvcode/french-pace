@@ -57,6 +57,38 @@ export function readQueueDatabase(file: string, options: { until?: number; since
     const ids = new Set(raw.map((r) => r.id));
     const replies = new Map<string, SavedReply[]>();
     let savedReplies = 0;
+    // Since Q.1 a request is a job with one part. A database from before has no such table.
+    const hasJobs = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'GenerationJob'").get();
+    if (hasJobs) {
+      const jobs = db
+        .prepare(
+          "SELECT j.id, j.status, j.createdAt, j.telemetryJson, p.timingsJson FROM GenerationJob j LEFT JOIN GenerationPart p ON p.jobId = j.id AND p.key = 'request' WHERE j.recipe IN ('ai-request', 'ai-direct') AND j.createdAt >= ? AND j.createdAt <= ?",
+        )
+        .all(options.since ?? 0, options.until ?? Number.MAX_SAFE_INTEGER) as {
+        id: string;
+        status: string;
+        createdAt: number;
+        telemetryJson: string;
+        timingsJson: string | null;
+      }[];
+      for (const job of jobs) {
+        const { input, error, finishedAt, ...meta } =
+          parse<RawRequestRow["meta"] & { input?: unknown; error?: { message?: string }; finishedAt?: string }>(job.telemetryJson) ?? {};
+        raw.push({
+          id: job.id,
+          status: job.status,
+          createdAt: job.createdAt,
+          completedAt: finishedAt ? Date.parse(finishedAt) : null,
+          questionsJson: JSON.stringify(input ?? {}),
+          metaJson: JSON.stringify({ ...meta, ...(error?.message ? { error: error.message } : {}) }),
+        });
+        ids.add(job.id);
+        const saved = parse<{ checkpoints?: { output: string; at: number }[] }>(job.timingsJson)?.checkpoints ?? [];
+        if (saved.length) replies.set(job.id, saved.map((reply) => ({ createdAt: reply.at, reference: job.id, shape: shapeOfReply(reply.output) })));
+        savedReplies += saved.length;
+      }
+      raw.sort((a, b) => a.createdAt - b.createdAt);
+    }
     for (const r of db
       .prepare("SELECT createdAt, reference, metaJson FROM PracticeSession WHERE kind = 'ai_queue_checkpoint'")
       .iterate() as Iterable<{ createdAt: number; reference: string | null; metaJson: string | null }>) {

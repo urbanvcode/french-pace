@@ -7,7 +7,6 @@ import { generate, turnDeadline } from "../src/lib/ai/client";
 import { callAI } from "../src/lib/ai/gateway";
 import {
   changeAIQueue,
-  enqueueAIRequest,
   listAIQueueJobs,
   runAIQueue,
 } from "../src/lib/ai/request-queue";
@@ -198,19 +197,17 @@ test("grammar parts do not build their timers before the call has a turn", () =>
 // ---- Bug 5: retrying a background row ----------------------------------------------
 
 async function failedBackgroundRow(options: object, prompt = "Une phrase d’essai.") {
-  const id = await enqueueAIRequest(
-    {
-      path: "",
-      method: "DIRECT",
-      body: JSON.stringify({ provider: "codex-cli", prompt, options, feature: "tutor" }),
-      contentType: "application/json",
-    },
-    "Tuteur IA",
-  );
-  await db.practiceSession.update({
-    where: { id },
+  // A row saved before Q.1: these still have their old retry until Q.2.
+  const { id } = await db.practiceSession.create({
     data: {
+      kind: "ai_request_queue",
       status: "failed",
+      questionsJson: JSON.stringify({
+        path: "",
+        method: "DIRECT",
+        body: JSON.stringify({ provider: "codex-cli", prompt, options, feature: "tutor" }),
+        contentType: "application/json",
+      }),
       metaJson: JSON.stringify({ label: "Tuteur IA", error: "Le service IA a échoué.", responseStatus: 500 }),
     },
   });

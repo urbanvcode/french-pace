@@ -3031,3 +3031,61 @@ Everything but the questions finished early (translations median 89 s); the ques
 60 of 109 merged at `1.7.13+34`, nothing pushed, `main` at `f9e89410`. **Saturday's switch is dropped by the user**: finish the full update fast without compromising quality. `SWITCH.md` describes the old `caffea79` cut-off, so a later switch needs a fresh cut-off and rehearsal.
 
 Final checks on `fe3a5ef4`: type, design, green, build clean. Unit: one run 1,978 passed 0 failed; the other 1 failed, `transcriber-callers.test.ts:162` (11 !== 10 audio files), intermittent, cause not found. Full browser: 498 passed, 169 skipped, 1 failed (on-demand at 390 px, expected), 2 flaky (optional-theme:3, schedule-overhaul:102). All four activity flags stay on `legacy`; each move goes to the user with its numbers, listed in the chunks' sections, most importantly 6.6 and 6.5a. Next: 6.5c, tutor T.2's questions, logo integration, a real YouTube test, then 10.3, 10.4, 8.2, 8.4, 8.5, 6.7, 6.8, 11.2, 11.3, Q.1.
+
+## One job list: Chunk Q.1 (2026-11-06, branch `claude/overhaul-q1-job-list`, cut from `51168e43`, version left for the manager)
+
+**In plain language.** New AI work is now one `GenerationJob` with one part, and the job bar reads every kind of job from one answer. Stop, retry and pause all go through one request. The bar's look didn't change, only where its data comes from, so there are no shots. No route was edited, because `withAIQueue` kept its signature. No schema change, so no migration.
+
+**What changed.**
+- **`src/lib/ai/request-jobs.ts` (new):** creates the jobs, holds their controls and their saved replies. The request, its label and its reply are in `telemetryJson`. The saved replies are in the part's `timingsJson.checkpoints`.
+- **Two recipe names.** `ai-request` runs on a worker. `ai-direct` runs in its caller's own stack (`runAIJob`, a lone `generate()` outside a route), as it always has, and no worker can claim it. A retry, or a resume with nothing running it, turns it into `ai-request`.
+- **Its own worker, not the engine's.** Otherwise a few long activity jobs would hold up a learner's short lookup. It has no timer: a new request, a freed slot and each `GET /api/ai/queue` wake it. It reads the same `maxConcurrent`, and every call of both workers still passes the gateway's one limit. So route jobs and engine jobs each have that many slots, exactly as before.
+- **Pause stays cooperative.** A paused job waits inside its own code, as the old queue did, instead of throwing and being replayed: routes catch errors, and some fall back on them, which would have saved a fallback result. For that, a paused job keeps its lease, the one change to `held()` in `runner/jobs.ts`. A paused engine job has given up its token, so nothing changes for those.
+- **Worker additions, off by default:** `wake()`, `wakeWhenFree`, `sweepUnknownRecipes`. The last is needed: this worker would otherwise fail another recipe's 24-hour-old job before that recipe is registered.
+- **One list.** `/api/ai/queue` now also answers `staged`, and `jobListItems` in `src/lib/job-list.ts` builds the bar's list. The bar no longer asks `/api/generation/jobs`. `PATCH /api/ai/queue` takes `target: "generation"`, so the panel has one control path. The older `jobs` and `words` fields stay because other screens read them, and the browser mocks of about 60 specs keep working.
+- **Leak scan.** The bar's exemption in `learner-copy-leaks.test.ts` is gone, along with the unused model line it was there for.
+- **Report.** `readQueueDatabase` reads the new jobs and their saved replies too, and still works on a database with no job table. `listWordAddJobs` reads a word's ended request from either store.
+
+**Different from the old queue, on purpose. The manager or user may want to look at these.**
+- **A 24-hour limit per request.** The old queue had none, and a hung request held its slot for good.
+- **Stop frees the slot at once,** even if the route's code ignores its abort. The old queue held the slot until the code ended.
+- **« Tout arrêter » and « Tout retirer » now stop staged jobs too,** and « Tout reprendre » resumes one paused by itself. The bar used to list them without these reaching them.
+- **Two identical lone `generate()` calls at once get a job each.** They used to share a row by accident, with one controller overwriting the other. Identical route requests still join.
+- **A reply refused with no readable error** now shows « Génération interrompue. » rather than no error.
+- **A job with no route and no prompt can't rerun at all.** Before, a paused one resumed after a restart reached `generate()` with no prompt and failed there.
+
+**Kept.** The pill after a reload, no opening over the page, `maxConcurrent`, the failure of running work after a restart (its saved replies wait for an explicit retry; the engine's resume-on-restart doesn't apply here), replies found by request and not by slot, and the rejected-block discard on retry.
+
+**Tests.** New `tests/ai-job-list.test.ts` (35) and `tests/browser/job-list-controls.spec.ts` (10, real server and database, no mocked queue). Changed: `bug-batch-5-6` builds its old row directly, since nothing else makes one now; `ai-provider-setting` reads the job; `word-card-series` counts card jobs, because the request itself is a job now.
+
+**Deliberate breaks: 40, 39 caught, the other changes no behaviour.**
+- 30 unit and 10 browser. Each changed one thing and ran the new tests.
+- 4 unit breaks got through at first: Stop through the runner, the retry history, a stale reply after a retry, and clearing with code that ignores its stop. Each now has its own test, and each is now caught.
+- 3 unit breaks show up as a hang rather than a failure, stopped by my 120 s cap: Stop not reaching a job with no route, Stop all skipping jobs, and a freed slot not waking. So a real fault of those kinds would hang `npm test`, not fail it.
+- The one not caught removes `if (id && isRequestJob(id)) return;`. With it gone, the old-row lookup that follows finds nothing, so behaviour is the same.
+- One browser break first timed out and left its test server holding `.next-e2e`, which made the next 4 fail for the wrong reason. I stopped that server and reran those 5; the results above are from the rerun.
+
+**Results.**
+- `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice on the code as committed: 2,014 tests, 2,013 passed, 0 failed, 1 known TODO, both runs.
+- Full browser suite: 508 passed, 1 failed, 1 flaky, 169 skipped.
+  - **Failed, not from this chunk:** `on-demand-layout.spec.ts:7` fails the same way on the base commit `51168e43`, run alone in this folder, 1 failed and 1 passed on both.
+  - **Flaky:** `scheduled-activities.spec.ts:1641`, a drag in the matching format, passed on retry. It doesn't touch job code. I didn't compare it on the base.
+  - **Skipped:** I didn't look into the 169. They weren't compared with the base.
+
+**Not verified.**
+- A real provider or any paid call: all fake or blocked.
+- A real server restart: simulated by calling the recovery function on a row left processing, then a real HTTP replay to a local route server.
+- A real `next dev` reload with a job running.
+- A real job paused for longer than its 30 s lease. The renewal itself is tested, but no test waits through a heartbeat in the paused state.
+- A real job run through the browser while its code is running: the browser run blocks AI, so browser jobs are seeded rows or route failures. Running jobs are covered by the unit tests.
+
+**Risk left.** If lease renewals go unanswered for a whole lease (a long database stall), the worker lets go and can claim the job again while the first run's route code is still finishing. Saved replies aren't paid again, but a call under way could be, and the route could run twice. The old queue had no lease, so this is new. The engine accepted the same risk in the 4.2 diagnosis.
+
+**Notes for Q.2.**
+- Now only old rows use: `runOldRows`, `finish`, `fail`, `discardRejectedBlock`, the `practiceSession` branches of `jobState`, `settlePause`, `savedCheckpoint`, `saveCheckpoint`, `saveCallDetails` and `reportAIQueueStage`, and the old half of `changeAIQueue` and `endedOwnedAIRequests`. Old rows stay listed by `listAIQueueJobs`; drop their retry and leave the reading.
+- `request-queue.ts` is 981 lines. Under 200 needs those gone, and `requestWorker`, `runRequestJob`, `requestResponse` and `readReply` moved to `request-jobs.ts` or a neighbour.
+- Tests that exercise the old path on purpose, to rewrite or drop: parts of `ai-request-queue`, the `bug-batch-5-6` retry tests, `ai-queue-checkpoint-race`, the old rows in `ai-gateway`.
+- `aiQueueRowHeld` and `aiQueueStopAllCount` are how `activity-engine.ts` follows the row it runs under. They work on jobs unchanged.
+- `scripts/replay-studio-drafts.ts` still reads only old checkpoints.
+- Stale after Q.1: the `/api/generation/jobs` mock in `design-9-1c-b5b.spec.ts`, harmless; another chunk owns that file.

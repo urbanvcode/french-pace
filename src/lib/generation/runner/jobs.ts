@@ -206,8 +206,9 @@ export async function claimNextJob(
   return null;
 }
 
-/** Tidy up after dead workers: an unfinished pause, and jobs past their deadline. */
-export async function sweepJobs(recipes: string[]) {
+/** Tidy up after dead workers: an unfinished pause, and jobs past their deadline. A worker
+ * with `unknownRecipes` off leaves other workers' jobs alone. */
+export async function sweepJobs(recipes: string[], { unknownRecipes = true }: { unknownRecipes?: boolean } = {}) {
   const now = new Date();
   await db.generationJob.updateMany({
     where: {
@@ -223,6 +224,7 @@ export async function sweepJobs(recipes: string[]) {
     select: { id: true },
   });
   for (const { id } of expired) await failJobWhere(id, late, deadlineError);
+  if (!unknownRecipes) return;
   const abandoned = {
     recipe: { notIn: recipes },
     updatedAt: { lt: new Date(now.getTime() - UNKNOWN_RECIPE_MS) },
@@ -268,7 +270,9 @@ async function failJobWhere(id: string, guard: object, error: JobError) {
 export const partDefects = (partKey: string, error: JobError) =>
   JSON.stringify([{ ...error, partKey, severity: "critical", path: "" }]);
 
-const held = (id: string, token: string) => ({ id, leaseToken: token, status: { in: ACTIVE } });
+/** "paused" with a token is a request job waiting inside its own code, which still holds the
+ * job. A paused engine job has let go of its token, so this changes nothing for those. */
+const held = (id: string, token: string) => ({ id, leaseToken: token, status: { in: [...ACTIVE, "paused"] } });
 
 /** False once the worker no longer owns the job: stopped, or taken over. `waited` saves a
  * deadline moved by time spent waiting for a turn, and that total, so a takeover keeps both. */

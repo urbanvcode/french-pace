@@ -1,0 +1,761 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { db } from "../src/lib/db";
+import {
+  changeAIQueue,
+  changeOwnerAIJobs,
+  listAIQueueJobs,
+  queuedGeneration,
+  queueSettings,
+  reportAIQueueStage,
+  runAIJob,
+  runAIQueue,
+  setQueueConcurrency,
+  withAIQueue,
+  withWordQueueOwner,
+} from "../src/lib/ai/request-queue";
+import {
+  DIRECT_RECIPE,
+  REQUEST_PART,
+  REQUEST_RECIPE,
+  createRequestJob,
+  failInterruptedRequestJobs,
+  requestCheckpoints,
+  requestTelemetry,
+  saveRequestCheckpoint,
+} from "../src/lib/ai/request-jobs";
+import { readQueueDatabase } from "../src/lib/ai/usage-report-io";
+import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
+import { changeGenerationJob, renewLease, sweepJobs } from "../src/lib/generation/runner/jobs";
+import { createGenerationWorker } from "../src/lib/generation/runner/worker";
+import { jobListItems, type JobSnapshot } from "../src/lib/job-list";
+import type { AIQueueJob } from "../src/lib/ai/request-queue";
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+async function until(what: string, check: () => unknown | Promise<unknown>, ms = 15_000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await check()) return;
+    await sleep(20);
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+function held() {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  return { opened, open };
+}
+let names = 0;
+const post = (name = `r${++names}`, body: object = {}) =>
+  new Request(`http://127.0.0.1:3000/api/test/${name}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ provider: "test", ...body }),
+  });
+const job = async (label: string) => (await listAIQueueJobs()).find((item) => item.label === label);
+const statusOf = async (label: string) => (await job(label))?.status;
+const row = (id: string) => db.generationJob.findUniqueOrThrow({ where: { id } });
+const oldRows = () =>
+  db.practiceSession.count({ where: { kind: { in: ["ai_request_queue", "ai_queue_checkpoint"] } } });
+
+afterEach(async () => {
+  await changeAIQueue("delete");
+  await changeAIQueue("resume");
+  await setQueueConcurrency(3);
+  await db.generationJob.deleteMany();
+  await db.practiceSession.deleteMany({ where: { kind: { in: ["ai_request_queue", "ai_queue_checkpoint"] } } });
+});
+
+// ---- Done when: new work creates no old rows -------------------------------------------
+
+test("route work, a job with no route and a lone call all add no old queue rows", async () => {
+  const before = await oldRows();
+  const route = withAIQueue("Par une route", async () =>
+    Response.json({ result: await queuedGeneration("test", "route", {}, async () => "routed") }),
+  );
+  assert.equal((await route(post())).status, 200);
+  assert.equal(await runAIJob("Sans route", async () => queuedGeneration("test", "job", {}, async () => "in job")), "in job");
+  assert.equal(await queuedGeneration("test", "lone", {}, async () => "alone"), "alone");
+  assert.equal(await oldRows(), before, "no ai_request_queue or ai_queue_checkpoint rows");
+
+  const jobs = await db.generationJob.findMany({ include: { parts: true }, orderBy: { createdAt: "asc" } });
+  assert.equal(jobs.length, 3);
+  assert.deepEqual(jobs.map((item) => item.recipe), [REQUEST_RECIPE, DIRECT_RECIPE, DIRECT_RECIPE]);
+  for (const item of jobs) {
+    assert.deepEqual(item.parts.map((part) => part.key), [REQUEST_PART], "one part");
+    assert.equal(item.parts[0].status, "completed");
+    assert.equal(item.status, "completed");
+  }
+  assert.equal((await listAIQueueJobs()).length, 3, "the list reads them");
+});
+
+test("the caller gets the route's own reply, also when the route refuses", async () => {
+  const fine = withAIQueue("Accepté", async () => Response.json({ word: { id: "w1" } }));
+  const answer = await fine(post());
+  assert.equal(answer.status, 200);
+  assert.deepEqual(await answer.json(), { word: { id: "w1" } });
+
+  const refused = withAIQueue("Refusé", async () => Response.json({ error: "Texte trop long." }, { status: 422 }));
+  const reply = await refused(post());
+  assert.equal(reply.status, 422);
+  assert.deepEqual(await reply.json(), { error: "Texte trop long." });
+  const shown = (await job("Refusé"))!;
+  assert.equal(shown.status, "failed");
+  assert.equal(shown.error, "Texte trop long.");
+
+  const thrown = withAIQueue("Exception", async () => {
+    throw new Error("Panne interne.");
+  });
+  const failed = await thrown(post());
+  assert.equal(failed.status, 400);
+  assert.deepEqual(await failed.json(), { error: "Panne interne." });
+});
+
+test("the list never carries a request's text or its reply", async () => {
+  const route = withAIQueue("Privé", async () =>
+    Response.json({ result: await queuedGeneration("test", "PROMPT-SECRET", {}, async () => "REPLY-SECRET") }),
+  );
+  await route(post(undefined, { text: "BODY-SECRET" }));
+  const seen = JSON.stringify(await listAIQueueJobs());
+  assert.doesNotMatch(seen, /SECRET/u);
+});
+
+test("manual exchanges and saved reads stay immediate and make no job", async () => {
+  const route = withAIQueue("Immédiat", async () => Response.json({ ok: true }));
+  assert.equal((await route(post(undefined, { provider: "manual" }))).status, 200);
+  assert.equal((await route(post(undefined, { action: "save" }))).status, 200);
+  assert.equal(await db.generationJob.count(), 0);
+});
+
+test("a second identical request joins the one still running", async () => {
+  const gate = held();
+  let runs = 0;
+  const route = withAIQueue("Identique", async () => {
+    runs++;
+    await gate.opened;
+    return Response.json({ runs });
+  });
+  const first = route(post("same"));
+  await until("the first to start", () => runs === 1);
+  const second = route(post("same"));
+  await sleep(100);
+  gate.open();
+  await Promise.all([first, second]);
+  assert.equal(runs, 1);
+  assert.equal(await db.generationJob.count(), 1);
+});
+
+// ---- Stop ---------------------------------------------------------------------------
+
+test("Stop aborts the call, answers the caller, frees the slot and keeps the status", async () => {
+  await setQueueConcurrency(1);
+  let aborted = false;
+  let began = false;
+  const route = withAIQueue("Arrêtable", async () => {
+    await queuedGeneration("test", "stop", {}, (signal) =>
+      new Promise<string>((_, reject) => {
+        began = true;
+        signal!.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("aborted"));
+        });
+      }),
+    );
+    return Response.json({ late: true });
+  });
+  const pending = route(post());
+  await until("the call", () => began);
+  const waiting = withAIQueue("Suivant", async () => Response.json({ next: true }));
+  const next = waiting(post());
+  await until("the next one to wait", async () => (await statusOf("Suivant")) === "queued");
+  await changeAIQueue("stop", (await job("Arrêtable"))!.id);
+  assert.equal((await pending).status, 409);
+  await until("the abort", () => aborted);
+  assert.equal((await next).status, 200, "the freed slot goes to the next job at once");
+  await sleep(100);
+  assert.equal(await statusOf("Arrêtable"), "stopped", "a late end doesn't change it");
+});
+
+test("Stop reaches a job with no route, whose caller sees it fail", async () => {
+  let began = false;
+  const running = runAIJob("Sans route", () =>
+    queuedGeneration("test", "x", {}, (signal) =>
+      new Promise<string>((_, reject) => {
+        began = true;
+        signal!.addEventListener("abort", () => reject(new Error("Génération arrêtée.")));
+      }),
+    ),
+  );
+  await until("the call", () => began);
+  await changeAIQueue("stop", (await job("Sans route"))!.id);
+  await assert.rejects(running, /arrêtée/u);
+  assert.equal(await statusOf("Sans route"), "stopped", "the failure doesn't overwrite Stop");
+});
+
+test("a stop that arrives through the job's lease also reaches its running code", async () => {
+  let aborted = false;
+  let began = false;
+  const pending = withAIQueue("Arrêt moteur", async () => {
+    await queuedGeneration("test", "engine stop", {}, (signal) =>
+      new Promise<string>((_, reject) => {
+        began = true;
+        signal!.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("aborted"));
+        });
+      }),
+    );
+    return Response.json({});
+  })(post());
+  await until("the call", () => began);
+  // As a deadline or a lost lease does: only the runner knows, not the queue's own Stop.
+  await changeGenerationJob("stop", (await job("Arrêt moteur"))!.id);
+  assert.equal((await pending).status, 409);
+  await until("the abort", () => aborted, 3_000);
+});
+
+test("Stop all stops every kind of request job and counts for background loops", async () => {
+  const route = withAIQueue("Route", async () => {
+    await queuedGeneration("test", "a", {}, (signal) =>
+      new Promise<string>((_, reject) => signal!.addEventListener("abort", () => reject(new Error("aborted")))),
+    );
+    return Response.json({});
+  });
+  const pending = route(post());
+  const direct = runAIJob("Direct", () =>
+    queuedGeneration("test", "b", {}, (signal) =>
+      new Promise<string>((_, reject) => signal!.addEventListener("abort", () => reject(new Error("aborted")))),
+    ),
+  );
+  await until("both", async () => (await statusOf("Route")) === "processing" && (await statusOf("Direct")) === "processing");
+  // Attached now: it rejects while the route's answer is awaited below.
+  const directEnded = assert.rejects(direct);
+  await changeAIQueue("stop");
+  assert.equal((await pending).status, 409);
+  await directEnded;
+  assert.deepEqual((await listAIQueueJobs()).map((item) => item.status), ["stopped", "stopped"]);
+});
+
+// ---- Pause and resume ---------------------------------------------------------------
+
+test("pause lets the call under way finish, starts no other, and resume pays for neither again", async () => {
+  const gate = held();
+  const calls: string[] = [];
+  const route = withAIQueue("En pause", async () => {
+    const a = await queuedGeneration("test", "a", {}, async () => {
+      calls.push("a");
+      await gate.opened;
+      return "A";
+    });
+    const b = await queuedGeneration("test", "b", {}, async () => {
+      calls.push("b");
+      return "B";
+    });
+    return Response.json({ a, b });
+  });
+  const pending = route(post());
+  await until("the first call", () => calls.length === 1);
+  const { id } = (await job("En pause"))!;
+  await changeAIQueue("pause", id);
+  assert.equal((await row(id)).status, "pausing");
+  gate.open();
+  await until("the pause to take effect", async () => (await row(id)).status === "paused");
+  assert.equal((await requestCheckpoints(id)).length, 1, "the finished call is saved");
+  await sleep(300);
+  assert.deepEqual(calls, ["a"], "no call while paused");
+  assert.ok((await row(id)).leaseToken, "the job's code is still running, so it keeps the job");
+
+  await changeAIQueue("resume", id);
+  assert.deepEqual(await (await pending).json(), { a: "A", b: "B" });
+  assert.deepEqual(calls, ["a", "b"]);
+  assert.equal((await row(id)).status, "completed");
+});
+
+test("a job paused with its code running keeps its lease through a renewal", async () => {
+  const id = await createRequestJob({ path: "/api/x", method: "POST", body: "{}", contentType: "application/json" }, "Bail", {});
+  await db.generationJob.update({ where: { id }, data: { status: "paused", leaseToken: "mine", leaseUntil: new Date(Date.now() + 1000) } });
+  assert.equal(await renewLease(id, "mine", 30_000), true, "else the heartbeat would end the run while it waits");
+  assert.equal(await renewLease(id, "theirs", 30_000), false);
+  await db.generationJob.update({ where: { id }, data: { status: "paused", leaseToken: null, leaseUntil: null } });
+  assert.equal(await renewLease(id, "mine", 30_000), false, "a job that let go stays let go");
+});
+
+test("a paused queued job waits, and resume runs it", async () => {
+  await changeAIQueue("pause");
+  assert.equal((await queueSettings()).paused, true);
+  let ran = false;
+  const route = withAIQueue("En attente", async () => {
+    ran = true;
+    return Response.json({ ok: true });
+  });
+  const pending = route(post());
+  await until("the job", async () => (await statusOf("En attente")) === "queued");
+  await sleep(200);
+  assert.equal(ran, false, "the shared pause holds it");
+  await changeAIQueue("pause", (await job("En attente"))!.id);
+  assert.equal(await statusOf("En attente"), "paused");
+  await changeAIQueue("resume");
+  await runAIQueue("http://127.0.0.1:1");
+  assert.equal((await pending).status, 200);
+  assert.equal(ran, true);
+  assert.equal((await queueSettings()).paused, false);
+});
+
+test("pausing all holds a job's next call, and resuming all carries on", async () => {
+  const gate = held();
+  const calls: string[] = [];
+  const route = withAIQueue("Tout", async () => {
+    await queuedGeneration("test", "a", {}, async () => {
+      calls.push("a");
+      await gate.opened;
+      return "A";
+    });
+    await queuedGeneration("test", "b", {}, async () => {
+      calls.push("b");
+      return "B";
+    });
+    return Response.json({});
+  });
+  const pending = route(post());
+  await until("the call", () => calls.length === 1);
+  await changeAIQueue("pause");
+  gate.open();
+  await until("the hold", async () => (await statusOf("Tout")) === "paused");
+  await sleep(250);
+  assert.deepEqual(calls, ["a"]);
+  await changeAIQueue("resume");
+  assert.equal((await pending).status, 200);
+  assert.deepEqual(calls, ["a", "b"]);
+});
+
+test("a stage name reaches the list while a job runs", async () => {
+  const gate = held();
+  const route = withAIQueue("Étape", async () => {
+    await reportAIQueueStage("Étape · Vérifier");
+    await gate.opened;
+    return Response.json({});
+  });
+  const pending = route(post());
+  await until("the stage", async () => !!(await job("Étape · Vérifier")));
+  gate.open();
+  await pending;
+});
+
+// ---- Retry --------------------------------------------------------------------------
+
+test("retry keeps the paid replies, reruns the job and adds to its history", async () => {
+  let runs = 0;
+  let paid = 0;
+  const route = withAIQueue("À relancer", async () => {
+    const output = await queuedGeneration("test", "series", {}, async () => `reply ${++paid}`);
+    if (!runs++) return Response.json({ error: "Pas valable." }, { status: 400 });
+    return Response.json({ output });
+  });
+  assert.equal((await route(post("retry"))).status, 400);
+  const before = (await job("À relancer"))!;
+  assert.equal(before.status, "failed");
+  await changeAIQueue("retry", before.id);
+  const retried = (await job("À relancer"))!;
+  assert.equal(retried.status, "queued");
+  assert.equal(retried.error, undefined, "the old failure goes");
+  assert.equal(retried.attempts?.length, 1);
+  assert.equal(retried.attempts?.[0].error, "Pas valable.");
+  // A browser's retry reattaches to the route.
+  const again = await route(post("retry"));
+  assert.deepEqual(await again.json(), { output: "reply 1" });
+  assert.equal(paid, 1, "nothing is paid for twice");
+  assert.equal((await job("À relancer"))!.id, before.id, "the same job");
+});
+
+test("a retry that fails differently answers with the new failure, not the old reply", async () => {
+  let runs = 0;
+  const route = withAIQueue("Deux échecs", async () => {
+    if (!runs++) return Response.json({ error: "Première panne." }, { status: 422 });
+    throw new Error("Seconde panne.");
+  });
+  assert.equal((await route(post("twice"))).status, 422);
+  await changeAIQueue("retry", (await job("Deux échecs"))!.id);
+  const again = await route(post("twice"));
+  assert.equal(again.status, 400);
+  assert.deepEqual(await again.json(), { error: "Seconde panne." });
+});
+
+test("retry of a rejected block keeps the accepted stage and discards the block", async () => {
+  const id = await createRequestJob(
+    { path: "/api/grammar-lab/studio/lessons/generate", method: "POST", body: "{}", contentType: "application/json" },
+    "Studio",
+    {},
+  );
+  for (const [slot, group] of [[0, 0], [1, 1], [2, 1]])
+    await saveRequestCheckpoint(id, { id: `c${slot}`, hash: `h${slot}`, slot, output: `call ${slot}`, group });
+  await db.generationJob.update({
+    where: { id },
+    data: { status: "failed", telemetryJson: JSON.stringify({ ...requestTelemetry(await row(id)), error: { code: "x", message: "Série invalide après 2 essais" } }) },
+  });
+  await changeAIQueue("retry", id);
+  assert.deepEqual((await requestCheckpoints(id)).map((saved) => saved.id), ["c0"]);
+});
+
+test("retry only applies to a failed or stopped job", async () => {
+  const route = withAIQueue("Terminé", async () => Response.json({}));
+  await route(post());
+  const { id } = (await job("Terminé"))!;
+  await changeAIQueue("retry", id);
+  assert.equal((await row(id)).status, "completed");
+  assert.equal((await job("Terminé"))!.attempts, undefined);
+});
+
+test("retrying a lone call makes no new call without a saved reply, and finishes from one", async () => {
+  const block = process.env.FRENCHPREP_BLOCK_AI;
+  // The check in front of the provider is what's tested, so a stub stands in for it.
+  process.env.FRENCHPREP_BLOCK_AI = "0";
+  const adapter = GENERATION_PROVIDERS["codex-cli"];
+  const original = adapter.complete;
+  let paid = 0;
+  adapter.complete = async () => {
+    paid++;
+    throw new Error("A retry must not reach the provider.");
+  };
+  try {
+    const failing = (prompt: string) =>
+      queuedGeneration("codex-cli", prompt, { json: true }, async () => {
+        throw new Error("Le service IA a échoué.");
+      });
+    await assert.rejects(failing("lone"));
+    const lone = (await listAIQueueJobs())[0];
+    assert.equal(lone.status, "failed");
+    await changeAIQueue("retry", lone.id);
+    assert.equal((await row(lone.id)).recipe, REQUEST_RECIPE, "a worker has to pick it up now");
+    await runAIQueue("http://127.0.0.1:1");
+    const after = (await listAIQueueJobs())[0];
+    assert.equal(after.status, "failed");
+    assert.match(after.error!, /ne peut pas être relancée seule/u);
+    assert.equal(after.attempts?.length, 1);
+
+    await assert.rejects(failing("saved"));
+    const saved = (await listAIQueueJobs())[1];
+    const hash = createHash("sha256").update(JSON.stringify(["codex-cli", "saved", { json: true }])).digest("hex");
+    await saveRequestCheckpoint(saved.id, { id: "saved-reply", hash, slot: 0, output: "réponse enregistrée", group: null });
+    await changeAIQueue("retry", saved.id);
+    await runAIQueue("http://127.0.0.1:1");
+    assert.equal((await row(saved.id)).status, "completed");
+    assert.equal(JSON.parse(requestTelemetry(await row(saved.id)).response!).result, "réponse enregistrée");
+    assert.equal(paid, 0, "neither retry reached the provider");
+  } finally {
+    adapter.complete = original;
+    if (block === undefined) delete process.env.FRENCHPREP_BLOCK_AI;
+    else process.env.FRENCHPREP_BLOCK_AI = block;
+  }
+});
+
+test("a job with no route can't be rerun by itself", async () => {
+  await assert.rejects(runAIJob("Lot", async () => {
+    throw new Error("Panne.");
+  }));
+  const { id } = (await job("Lot"))!;
+  await changeAIQueue("retry", id);
+  await runAIQueue("http://127.0.0.1:1");
+  assert.match((await job("Lot"))!.error!, /ne peut pas être relancée seule/u);
+  await changeAIQueue("retry", id);
+  await runAIQueue("http://127.0.0.1:1");
+  const { attempts } = (await job("Lot"))!;
+  assert.equal(attempts?.length, 2, "each retry adds to the history");
+  assert.equal(attempts?.[0].error, "Panne.");
+});
+
+// ---- After a restart ----------------------------------------------------------------
+
+test("after a restart, running work fails for an explicit retry, which reaches the route and pays nothing", async () => {
+  let paid = 0;
+  const handler = withAIQueue("Reprise", async () =>
+    Response.json({ result: await queuedGeneration("test", "saved", {}, async () => `paid ${++paid}`) }),
+  );
+  const id = await createRequestJob(
+    { path: "/api/test/resume", method: "POST", body: JSON.stringify({ provider: "test" }), contentType: "application/json" },
+    "Reprise",
+    {},
+  );
+  // The server died with this running: a reply saved, no process behind it.
+  await db.generationJob.update({ where: { id }, data: { status: "processing" } });
+  await saveRequestCheckpoint(id, {
+    id: "saved-1",
+    hash: createHash("sha256").update(JSON.stringify(["test", "saved", {}])).digest("hex"),
+    slot: 0,
+    output: "the saved reply",
+    group: null,
+  });
+  await failInterruptedRequestJobs([]);
+  assert.equal((await row(id)).status, "failed");
+
+  await changeAIQueue("retry", id);
+  const server = createServer(async (incoming, outgoing) => {
+    let body = "";
+    for await (const chunk of incoming) body += chunk;
+    const reply = await handler(
+      new Request(`http://127.0.0.1${incoming.url}`, {
+        method: incoming.method,
+        headers: Object.fromEntries(
+          Object.entries(incoming.headers).filter(([name]) => name === "content-type" || name.startsWith("x-frenchprep-")),
+        ) as Record<string, string>,
+        body,
+      }),
+    );
+    outgoing.writeHead(reply.status, { "content-type": "application/json" });
+    outgoing.end(await reply.text());
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await runAIQueue(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+  assert.equal((await row(id)).status, "completed");
+  assert.equal(paid, 0);
+  assert.equal(JSON.parse(requestTelemetry(await row(id)).response!).result, "the saved reply");
+});
+
+test("the request worker leaves other workers' old jobs alone", async () => {
+  const old = new Date(Date.now() - 48 * 60 * 60_000);
+  const { id } = await db.generationJob.create({
+    data: { id: "job-engine-old", owner: "engine", recipe: "not-registered-yet", provider: "none", deadlineAt: new Date(Date.now() + 60_000) },
+  });
+  await db.$executeRaw`UPDATE GenerationJob SET updatedAt = ${old.getTime()} WHERE id = ${id}`;
+  await sweepJobs([REQUEST_RECIPE], { unknownRecipes: false });
+  assert.equal((await row(id)).status, "queued");
+  await sweepJobs([REQUEST_RECIPE]);
+  assert.equal((await row(id)).status, "failed", "the sweep it turned off does this");
+});
+
+test("wake checks at once, and a job ending checks again", async () => {
+  const ran: string[] = [];
+  const recipes = new Map([["wake-test", async (context: { jobId: string }) => { ran.push(context.jobId); }]]);
+  const worker = createGenerationWorker({ recipes, pollMs: 2 ** 31 - 1, wakeWhenFree: true, sweepUnknownRecipes: false });
+  await worker.wake();
+  const make = (id: string) =>
+    db.generationJob.create({ data: { id, owner: "t", recipe: "wake-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
+  await make("job-wake-1");
+  await worker.wake();
+  await until("the job to run with no timer", () => ran.length === 1, 3_000);
+  await worker.close();
+});
+
+// ---- The overall limit --------------------------------------------------------------
+
+for (const limit of [1, 2]) {
+  test(`maxConcurrent ${limit} holds route work to ${limit} at once, and the next starts when one ends`, async () => {
+    await setQueueConcurrency(limit);
+    let running = 0;
+    let peak = 0;
+    let ended = 0;
+    const gates: (() => void)[] = [];
+    const routes = Array.from({ length: limit + 2 }, (_, index) =>
+      withAIQueue(`Limite ${index}`, async () => {
+        running++;
+        peak = Math.max(peak, running);
+        await new Promise<void>((resolve) => gates.push(resolve));
+        running--;
+        ended++;
+        return Response.json({});
+      })(post()),
+    );
+    await until("the limit to fill", () => running === limit);
+    await sleep(200);
+    assert.equal(running, limit);
+    assert.equal(peak, limit, "no more than the limit");
+    // The next job starts a moment after one ends, so the count decides, not an empty list.
+    while (ended < routes.length) {
+      gates.splice(0).forEach((open) => open());
+      await sleep(30);
+    }
+    await Promise.all(routes);
+    assert.equal(peak, limit);
+    assert.equal((await queueSettings()).maxConcurrent, limit);
+  });
+}
+
+// ---- Clear --------------------------------------------------------------------------
+
+test("clearing hides a job and keeps what it was for the report", async () => {
+  const route = withAIQueue("À effacer", async () => Response.json({ error: "Non." }, { status: 400 }));
+  await route(post());
+  const { id } = (await job("À effacer"))!;
+  await changeAIQueue("delete", id);
+  const cleared = await row(id);
+  assert.equal(cleared.status, "deleted");
+  assert.equal(requestTelemetry(cleared).clearedFrom, "failed");
+  assert.ok(requestTelemetry(cleared).clearedAt);
+  assert.equal(await job("À effacer"), undefined);
+});
+
+test("clearing a job whose code ignores its stop still frees the slot", async () => {
+  await setQueueConcurrency(1);
+  let began = false;
+  const stuck = withAIQueue("Bloqué", async () => {
+    began = true;
+    await new Promise(() => {});
+    return Response.json({});
+  })(post());
+  await until("the job", () => began);
+  const next = withAIQueue("Après", async () => Response.json({ next: true }))(post());
+  await until("the next to wait", async () => (await statusOf("Après")) === "queued");
+  await changeAIQueue("delete", (await job("Bloqué"))!.id);
+  assert.equal((await stuck).status, 409);
+  await until("the next to run", async () => (await statusOf("Après")) === "completed", 5_000);
+  assert.equal((await next).status, 200);
+});
+
+test("clearing a running job stops it", async () => {
+  let aborted = false;
+  let began = false;
+  const pending = withAIQueue("Effacé en route", async () => {
+    await queuedGeneration("test", "c", {}, (signal) =>
+      new Promise<string>((_, reject) => {
+        began = true;
+        signal!.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("aborted"));
+        });
+      }),
+    );
+    return Response.json({});
+  })(post());
+  await until("the call", () => began);
+  await changeAIQueue("delete", (await job("Effacé en route"))!.id);
+  assert.equal((await pending).status, 409);
+  await until("the abort", () => aborted);
+});
+
+// ---- A word's requests --------------------------------------------------------------
+
+test("a word's request carries its owner, follows the word, and shows as the word", async () => {
+  const word = await db.practiceSession.create({
+    data: { id: "word-add-owner", kind: "word_add_queue", status: "processing", questionsJson: JSON.stringify({ query: "maison" }) },
+  });
+  const gate = held();
+  let began = false;
+  const pending = withWordQueueOwner(word.id, () =>
+    withAIQueue("Fiche", async () => {
+      began = true;
+      await gate.opened;
+      await queuedGeneration("test", "after", {}, async () => "x");
+      return Response.json({ word: { id: "w", french: "maison" } });
+    })(post()),
+  );
+  await until("the request", () => began);
+  const child = (await job("Fiche"))!;
+  assert.equal(child.owner, word.id);
+  await changeOwnerAIJobs(word.id, "pause");
+  assert.equal((await row(child.id)).status, "pausing");
+  await changeOwnerAIJobs(word.id, "resume");
+  assert.equal((await row(child.id)).status, "processing");
+  gate.open();
+  assert.equal((await pending).status, 200);
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+test("a word already stopped stops its new request at once", async () => {
+  const word = await db.practiceSession.create({
+    data: { id: "word-add-stopped", kind: "word_add_queue", status: "stopped", questionsJson: JSON.stringify({ query: "x" }) },
+  });
+  let ran = false;
+  const reply = await withWordQueueOwner(word.id, () =>
+    withAIQueue("Fiche arrêtée", async () => {
+      ran = true;
+      return Response.json({});
+    })(post()),
+  );
+  assert.equal(reply.status, 409);
+  assert.equal(ran, false);
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+// ---- Old rows -----------------------------------------------------------------------
+
+test("old rows stay readable beside new jobs, in time order, and keep their controls", async () => {
+  const old = await db.practiceSession.create({
+    data: {
+      kind: "ai_request_queue",
+      status: "failed",
+      createdAt: new Date(Date.now() - 60_000),
+      questionsJson: JSON.stringify({ path: "/api/grammar/generate", method: "POST", body: "{}", contentType: "application/json" }),
+      metaJson: JSON.stringify({ label: "Ancienne ligne", error: "Panne ancienne." }),
+    },
+  });
+  await withAIQueue("Nouveau travail", async () => Response.json({}))(post());
+  const list = await listAIQueueJobs();
+  assert.deepEqual(list.map((item) => item.label), ["Ancienne ligne", "Nouveau travail"]);
+  assert.equal(list[0].error, "Panne ancienne.");
+  await changeAIQueue("retry", old.id);
+  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "queued");
+  await changeAIQueue("delete", old.id);
+  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "deleted");
+  assert.equal(await job("Ancienne ligne"), undefined);
+});
+
+test("the usage report counts new jobs and their saved replies, with no text", async () => {
+  const route = withAIQueue("Pour le rapport", async () =>
+    Response.json({ result: await queuedGeneration("test", "PROMPT-SECRET", {}, async () => '{"a":"REPLY-SECRET"}') }),
+  );
+  await route(post());
+  const file = process.env.FRENCHPREP_TEST_DATABASE_URL!.replace("file:", "");
+  const source = readQueueDatabase(file);
+  assert.equal(source.rows.length, 1);
+  assert.equal(source.rows[0].outcome, "ok");
+  assert.equal(source.savedReplies, 1);
+  assert.equal(source.rows[0].savedCalls, 1);
+  assert.doesNotMatch(JSON.stringify(source), /SECRET/u);
+});
+
+// ---- One list -----------------------------------------------------------------------
+
+const ai = (over: Partial<AIQueueJob>): AIQueueJob => ({ id: "a", label: "L", status: "processing", createdAt: "2026-11-06T10:00:00Z", ...over });
+const snapshot = (over: Partial<JobSnapshot>): JobSnapshot => ({ jobs: [], words: [], settings: { paused: false, autoClose: false }, ...over });
+
+test("the one list has every kind of job, each with the control path it needs", () => {
+  const items = jobListItems(
+    snapshot({
+      jobs: [ai({ id: "request", label: "Leçon", href: "/grammar" })],
+      words: [{ id: "word", word: "maison", status: "queued", createdAt: "2026-11-06T09:00:00Z" }],
+      staged: [{
+        id: "stage",
+        recipe: "r",
+        title: "Activité",
+        status: "processing",
+        stages: [
+          { key: "a", label: "Texte", status: "done" },
+          { key: "b", label: "Questions", status: "running" },
+        ],
+        partial: {},
+        result: null,
+        error: null,
+        updatedAt: "2026-11-06T10:01:00Z",
+      }],
+    }),
+  );
+  assert.deepEqual(items.map((item) => [item.id, item.target]), [["word", "word"], ["request", "ai"], ["stage", "generation"]]);
+  assert.equal(items[2].progress, "Questions · 1 sur 2");
+  assert.equal(items[1].href, "/grammar");
+});
+
+test("a word's request isn't its own row, and lends the word its state and error", () => {
+  const items = jobListItems(
+    snapshot({
+      jobs: [
+        ai({ id: "child", owner: "word", status: "paused", error: "Panne." }),
+        ai({ id: "orphan", owner: "removed-word" }),
+      ],
+      words: [{ id: "word", word: "maison", status: "processing", createdAt: "2026-11-06T09:00:00Z" }],
+    }),
+  );
+  assert.deepEqual(items.map((item) => item.id), ["word"]);
+  assert.equal(items[0].status, "paused");
+  assert.equal(items[0].error, "Panne.");
+});
+
+test("an older reply with no staged jobs still gives a list", () => {
+  assert.deepEqual(jobListItems(snapshot({})), []);
+});
