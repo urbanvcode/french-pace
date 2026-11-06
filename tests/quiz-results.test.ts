@@ -288,3 +288,8 @@ test("each format's view is there, typed by the same data as the 11.1 page", () 
     assert.match(code, new RegExp(`^  ${kind}: \\w+,$`, "mu"), kind);
   assert.match(code, /type ReviewViews = \{ \[K in ReviewBodyKind\]/u);
 });
+
+test("the analyser link can open at one question, and escapes it", () => {
+  assert.equal(analysisHref({ source: "activity", id: "a b" }), "/analyser?source=activity&id=a%20b");
+  assert.equal(analysisHref({ source: "activity", id: "a" }, "q&1"), "/analyser?source=activity&id=a&question=q%261");
+});
