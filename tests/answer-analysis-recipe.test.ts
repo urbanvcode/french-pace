@@ -7,7 +7,7 @@ import { GET, POST } from "../src/app/api/practice/diagnosis/route";
 import { GET as analysisGET } from "../src/app/api/answer-analysis/route";
 import { isStrictSchema } from "../src/lib/generation/providers/codex-cli";
 import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
-import { ProviderRateLimitedError } from "../src/lib/generation/providers/errors";
+import { ProviderAuthError, ProviderRateLimitedError } from "../src/lib/generation/providers/errors";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { ANSWER_ANALYSIS_RECIPE, QUESTIONS_AT_ONCE } from "../src/lib/generation/recipes/answer-analysis";
@@ -27,6 +27,7 @@ import {
 import type { AnalysisDocument, AnalysisQuestion } from "../src/lib/quiz/answer-analysis";
 import { analyseItem } from "../src/lib/quiz/answer-analysis";
 import { fromActivityQuestion, type ActivityQuestion } from "../src/lib/quiz/activity-adapter";
+import { savedLearnerLevel } from "../src/lib/server/learner-level";
 import { analysisReference, closeAnswerAnalysisWorker, ensureAnswerAnalysisEngine, useAnswerAnalysisProvider } from "../src/lib/server/quiz-diagnosis";
 
 // Chunk 11.2: the analysis recipe. Fake provider only; the live sample is a separate script.
@@ -288,7 +289,7 @@ test("the saved address follows the question and the answer, and nothing else", 
   assert.notEqual(analysisReference(moved, documents), key, "another key");
   assert.deepEqual(questionRevisionMaterial(rotated, documents), questionRevisionMaterial(base, documents));
   assert.deepEqual(answerMaterial(rotated), answerMaterial(base));
-  assert.ok(ANSWER_ANALYSIS_VERSION.endsWith("v3"));
+  assert.ok(ANSWER_ANALYSIS_VERSION.endsWith("v4"));
 });
 
 // ---------- through the engine and the route ----------
@@ -794,3 +795,200 @@ test("today's diagnosis keeps its request shape and its queue path", () => {
   assert.match(handlerText, /export async function explainQuizResponse/u);
 });
 
+// ---------- Chunk 11.3: the heard sentence, the learner's level, how a job ends ----------
+
+const heardBlanks = (extra: Record<string, unknown> = {}) =>
+  analyseItem({
+    item: fromActivityQuestion({
+      id: "heard",
+      question: "Écoutez la phrase et remplissez les trous.",
+      options: [],
+      correctIndex: 0,
+      explanation: "Le subjonctif suit il faut que.",
+      responseType: "listening_gaps",
+      audioText: "Il faut que nous finissions ce projet.",
+      sentenceTemplate: "Il faut que nous {{b1}} ce {{b2}}.",
+      blanks: [
+        { id: "b1", expectedAnswer: "finissions" },
+        { id: "b2", expectedAnswer: "projet" },
+      ],
+      ...extra,
+    } as unknown as ActivityQuestion),
+    number: 1,
+    raw: { text: JSON.stringify([{ id: "b1", answer: "finissons" }, { id: "b2", answer: "projet" }]) },
+    graded: "incorrect",
+  });
+
+const read = async (source: string, id: string) => (await GET(new Request(`http://local/api/practice/diagnosis?source=${source}&id=${id}`))).json();
+
+test("an old heard-gaps question and a heard build keep their sentence; others have none", () => {
+  assert.equal(heardBlanks().heardText, "Il faut que nous finissions ce projet.");
+  const built = analyseItem({
+    item: fromActivityQuestion({
+      id: "b",
+      question: "Reconstruisez la phrase entendue.",
+      options: [],
+      correctIndex: 0,
+      explanation: "x",
+      responseType: "tiles",
+      practiceFormat: "listen_build",
+      tokens: ["Il", "part"],
+      expectedAnswer: "Il part",
+      audioText: "Il part",
+    } as unknown as ActivityQuestion),
+    number: 1,
+    raw: { text: "Il part" },
+    graded: "correct",
+  });
+  assert.equal(built.heardText, "Il part");
+  assert.equal(choice("Mardi").heardText, null);
+});
+
+test("the heard sentence reaches the prompt as data, is quotable, and changes the saved address", () => {
+  const question = heardBlanks();
+  const prompt = answerAnalysisPrompt(question, []);
+  assert.match(prompt, /"phraseEntendue":"Il faut que nous finissions ce projet\."/u);
+  assert.match(prompt, /elle fait foi pour juger sa réponse/u);
+  assert.doesNotMatch(answerAnalysisPrompt(choice("Mardi"), []), /elle fait foi/u);
+  const location = locateQuote("nous finissions ce projet", question, []);
+  assert.equal(location?.target, "heardText");
+  assert.notEqual(JSON.stringify(questionRevisionMaterial(question, [])), JSON.stringify(questionRevisionMaterial({ ...question, heardText: "Autre phrase." }, [])));
+});
+
+test("the prompt speaks at the level it's given, and at B1 only when there's none", () => {
+  assert.match(answerAnalysisPrompt(choice("Mardi"), [], null, "A2"), /compréhensibles au niveau A2/u);
+  assert.doesNotMatch(answerAnalysisPrompt(choice("Mardi"), [], null, "A2"), /niveau B1/u);
+  assert.match(answerAnalysisPrompt(choice("Mardi"), []), /compréhensibles au niveau B1/u);
+  assert.match(answerAnalysisPrompt(choice("Mardi"), [], null, null), /compréhensibles au niveau B1/u);
+});
+
+test("the learner's level is the active plan's, never a one-off activity's or an old plan's", async (t) => {
+  const made: string[] = [];
+  const schedule = async (track: string, currentLevel: string, active: boolean, createdAt: Date) => {
+    const row = await db.studySchedule.create({
+      data: { title: "Niveau", track, currentLevel, targetLevel: "C1", planMode: "pace", hoursPerDay: 1, startDate: "2026-11-01", endDate: "2026-12-01", profileJson: "{}", summaryJson: "{}", active, createdAt },
+    });
+    made.push(row.id);
+  };
+  t.after(() => db.studySchedule.deleteMany({ where: { id: { in: made } } }));
+  await db.studySchedule.updateMany({ where: { active: true }, data: { active: false } });
+  assert.equal(await savedLearnerLevel(), null);
+  await schedule("learning", "A2", false, new Date("2026-11-05"));
+  assert.equal(await savedLearnerLevel(), null, "an inactive plan");
+  await schedule("exam", "B2", true, new Date("2026-11-01"));
+  await schedule("on_demand", "A1", true, new Date("2026-11-04"));
+  assert.equal(await savedLearnerLevel(), "B2", "the on-demand schedule is newer and doesn't count");
+  await schedule("learning", "pas un niveau", true, new Date("2026-11-06"));
+  assert.equal(await savedLearnerLevel(), null, "a stored value that isn't a level");
+});
+
+test("a click sends the plan's level to the model, and saved results stay free when the level changes", async (t) => {
+  const made = await db.studySchedule.create({
+    data: { title: "Niveau", track: "exam", currentLevel: "A2", targetLevel: "B2", planMode: "pace", hoursPerDay: 1, startDate: "2026-11-01", endDate: "2026-12-01", profileJson: "{}", summaryJson: "{}", active: true },
+  });
+  t.after(() => db.studySchedule.delete({ where: { id: made.id } }));
+  const fake = fakeProvider((prompt) => replyFor(prompt));
+  startWorker(fake.provider);
+  const id = await practiceAttempt(["a"]);
+  await click("practice", id);
+  await settled("practice", id);
+  assert.match(fake.calls[0].prompt, /compréhensibles au niveau A2/u);
+  const job = await db.generationJob.findFirstOrThrow({ where: { recipe: ANSWER_ANALYSIS_RECIPE } });
+  assert.equal(JSON.parse(job.telemetryJson).input.learnerLevel, "A2");
+  await db.studySchedule.update({ where: { id: made.id }, data: { currentLevel: "B2" } });
+  const reopened = await settled("practice", id);
+  assert.equal(reopened.counts.ready, 1);
+  assert.equal(fake.calls.length, 1);
+});
+
+test("the reading says whether the flag is on", async () => {
+  const id = await practiceAttempt(["a"]);
+  assert.equal((await read("practice", id)).engineOn, true);
+  delete process.env[FLAG];
+  assert.equal((await read("practice", id)).engineOn, false);
+});
+
+test("a limit is said plainly and once, without the provider's words, and a later success clears it", async (t) => {
+  let limited = true;
+  const fake = fakeProvider((prompt) => (limited ? new ProviderRateLimitedError({ provider: "codex-cli", model: null }) : replyFor(prompt)));
+  const cooldown = setInterval(resetCallLimits, 20);
+  t.after(() => clearInterval(cooldown));
+  startWorker(fake.provider);
+  const id = await practiceAttempt(["a", "b"]);
+  await click("practice", id);
+  const view = await settled("practice", id);
+  assert.equal(view.ended?.kind, "limit");
+  assert.match(view.ended?.message ?? "", /limite d’utilisation/u);
+  assert.doesNotMatch(JSON.stringify(view), /Provider|quota|connection in IA/u);
+  assert.equal(view.questions[0].message, view.ended?.message);
+  limited = false;
+  await click("practice", id);
+  const after = await settled("practice", id);
+  assert.equal(after.ended, null);
+  assert.equal(after.counts.ready, 2);
+});
+
+test("a question that fails alone ends nothing: there's no job-wide message", async () => {
+  const fake = fakeProvider((prompt) => (prompt.includes("(a)") ? "pas du json" : replyFor(prompt)));
+  startWorker(fake.provider);
+  const id = await practiceAttempt(["a", "b"]);
+  await click("practice", id);
+  const view = await settled("practice", id);
+  assert.equal(view.counts.failed, 1);
+  assert.equal(view.ended, null);
+  assert.match(view.questions.find((question: { state: string }) => question.state === "failed")?.message ?? "", /Réessayez/u);
+});
+
+for (const [code, kind, words] of [
+  ["turn_wait_limit", "busy", /occupé trop longtemps/u],
+  ["deadline", "deadline", /dépassé le temps/u],
+] as const)
+  test(`a job ended by ${code} says so`, async () => {
+    const id = await practiceAttempt(["a"]);
+    const jobId = await enqueueGenerationJob({
+      owner: `answer-analysis:practice:${id}`,
+      recipe: ANSWER_ANALYSIS_RECIPE,
+      provider: "codex-cli",
+      input: { source: "practice", id, questionIds: ["a"] },
+    });
+    const row = await db.generationJob.findUniqueOrThrow({ where: { id: jobId } });
+    await db.generationJob.update({
+      where: { id: jobId },
+      data: { status: "failed", telemetryJson: JSON.stringify({ ...JSON.parse(row.telemetryJson), error: { code, message: "x" } }) },
+    });
+    const view = await read("practice", id);
+    assert.equal(view.ended?.kind, kind);
+    assert.match(view.ended?.message ?? "", words);
+    assert.equal(view.counts.failed, 1);
+  });
+
+test("a refused sign-in ends the job and says to reconnect, in French, spending nothing more", async () => {
+  const fake = fakeProvider(() => new ProviderAuthError("Sign in to Codex again; it refused this account.", { provider: "codex-cli", model: null }));
+  startWorker(fake.provider);
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const id = await practiceAttempt(ids, Object.fromEntries(ids.map((key) => [key, 1])));
+  await click("practice", id);
+  const view = await settled("practice", id);
+  assert.equal(view.ended?.kind, "sign_in");
+  assert.match(view.ended?.message ?? "", /Reconnectez-la dans IA et réglages/u);
+  assert.doesNotMatch(JSON.stringify(view), /Sign in/u);
+  assert.equal(view.counts.failed, 8);
+  assert.ok(fake.calls.length < 8, `${fake.calls.length} calls`);
+});
+
+test("a question still failed after a later job went fine doesn't bring back a job-wide limit", async (t) => {
+  let limited = true;
+  const fake = fakeProvider((prompt) => (limited ? new ProviderRateLimitedError({ provider: "codex-cli", model: null }) : replyFor(prompt)));
+  const cooldown = setInterval(resetCallLimits, 20);
+  t.after(() => clearInterval(cooldown));
+  startWorker(fake.provider);
+  const id = await practiceAttempt(["a", "b"]);
+  await click("practice", id);
+  assert.equal((await settled("practice", id)).ended?.kind, "limit");
+  limited = false;
+  await click("practice", id, { questionIds: ["a"] });
+  const view = await settled("practice", id);
+  assert.equal(view.counts.ready, 1);
+  assert.equal(view.counts.failed, 1);
+  assert.equal(view.ended, null);
+});

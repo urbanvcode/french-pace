@@ -65,6 +65,8 @@ export type AnalysisQuestion = {
   instruction: string | null;
   sourceText: string | null;
   errorRange: TextRange | null;
+  /** The sentence the learner heard, kept in the question's audio. It holds the answer, so it only comes after grading. */
+  heardText: string | null;
   section: string | null;
   verdict: AnalysisVerdict;
   body: AnalysisBody;
@@ -291,6 +293,14 @@ function bodyOf(item: QuizItem, raw: RawAnswer, verdict: AnalysisVerdict, stored
   }
 }
 
+/** A listening question that isn't a repeat: the sentence played to the learner. */
+function heardSentence(item: QuizItem) {
+  if (item.kind === "build") return clean(item.audioText);
+  if (item.kind !== "legacyTyped") return null;
+  const audio = item.source?.fields.audioText;
+  return typeof audio === "string" ? clean(audio) : null;
+}
+
 /** Finds each saved quote in the question's documents, starting with the turn it names. */
 export function locateEvidence(item: QuizItem, documents: AnalysisDocument[]): AnalysisEvidence[] {
   const label = (itemId: string | undefined) =>
@@ -366,6 +376,7 @@ export function analyseItem(input: {
     instruction: clean(item.prompt.instruction),
     sourceText,
     errorRange: sourceText && errorSpan ? findQuote(sourceText, errorSpan) : null,
+    heardText: heardSentence(item),
     section: clean(item.prompt.section),
     verdict,
     body,
@@ -385,6 +396,7 @@ export function unreadableQuestion(id: string, number: number): AnalysisQuestion
     instruction: null,
     sourceText: null,
     errorRange: null,
+    heardText: null,
     section: null,
     verdict: "ungraded",
     body: { kind: "unreadable" },

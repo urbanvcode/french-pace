@@ -82,6 +82,169 @@ if (dryRun) {
   process.exit(0);
 }
 
+// Chunk 11.3: what one real attempt does, end to end. Each scenario prints what it saw and saves it to --out.
+const scenarioAt = args.indexOf("--scenario");
+if (scenarioAt >= 0) {
+  const scenario = args[scenarioAt + 1];
+  const provider = "codex-cli";
+  const stamp = new Date().toISOString().replaceAll(":", "-").slice(0, 19);
+  const telemetryPath = path.join(process.env.FRENCHPREP_TEST_ROOT!, "data", "telemetry", "generation-calls.jsonl");
+  const calls = () =>
+    existsSync(telemetryPath)
+      ? readFileSync(telemetryPath, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>).filter((line) => line.feature === "recipe:answer-analysis")
+      : [];
+  const seconds = () => calls().map((line) => Number(line.totalMs ?? line.durationMs ?? 0) / 1000).filter(Boolean).sort((a, b) => a - b);
+  const startedAt = Date.now();
+  const log: unknown[] = [];
+  const note = (what: string, extra: unknown = {}) => {
+    const line = { at: Math.round((Date.now() - startedAt) / 1000), what, ...(extra as object) };
+    log.push(line);
+    console.log(JSON.stringify(line));
+  };
+  type View = Awaited<ReturnType<typeof server.readAttemptAnalysis>>;
+  const brief = (view: View) => ({ working: view.working, ended: view.ended, counts: view.counts, calls: calls().length });
+  const until = async (source: Source, id: string, done: (view: View) => boolean, capMs: number) => {
+    let last = "";
+    for (const begun = Date.now(); ; ) {
+      const view = await server.readAttemptAnalysis(source, id);
+      const now = JSON.stringify(view.counts);
+      if (now !== last) note("progress", brief(view));
+      last = now;
+      if (done(view) || Date.now() - begun > capMs) return view;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  };
+  const biggest = (source: Source) =>
+    opened
+      .filter((entry) => entry.source === source)
+      .sort((a, b) => b.attempt.questions.length - a.attempt.questions.length)[0];
+  const stats = (view: View) => {
+    const all = seconds();
+    return {
+      ...brief(view),
+      callSeconds: all.length ? { median: all[Math.floor(all.length / 2)], max: all.at(-1) } : null,
+      needsReview: view.questions.filter((question) => question.analysis?.status === "question_needs_review").length,
+      quotesShown: view.questions.reduce((sum, question) => sum + (question.analysis?.evidence.length ?? 0), 0),
+      quotesHeldBack: view.questions.reduce((sum, question) => sum + (question.analysis?.quotesHeldBack ?? 0), 0),
+    };
+  };
+  const out_ = { scenario, log } as Record<string, unknown>;
+  const reopen = async (source: Source, id: string) => {
+    const before = calls().length;
+    const begun = Date.now();
+    await server.readAttemptAnalysis(source, id);
+    return { ms: Date.now() - begun, newCalls: calls().length - before };
+  };
+
+  if (scenario === "exam") {
+    const { attempt, source } = biggest("reading_exam");
+    note("start", { questions: attempt.questions.length, attempt: attempt.id });
+    await server.startAttemptAnalysis(source, attempt.id, provider);
+    const view = await until(source, attempt.id, (current) => !current.working, 25 * 60_000);
+    out_.seconds = Math.round((Date.now() - startedAt) / 1000);
+    out_.stats = stats(view);
+    out_.reopen = await reopen(source, attempt.id);
+    out_.jobs = (await db.generationJob.findMany({ where: { recipe: "answer-analysis" }, select: { status: true, createdAt: true, updatedAt: true } })).map((job) => ({ status: job.status, ms: job.updatedAt.getTime() - job.createdAt.getTime() }));
+    out_.replies = view.questions;
+  } else if (scenario === "heard") {
+    // Every real question that keeps a heard sentence, at the plan's level, or at --level on the copy only.
+    const level = args.includes("--level") ? args[args.indexOf("--level") + 1] : null;
+    if (level) await db.studySchedule.updateMany({ where: { active: true, track: { not: "on_demand" } }, data: { currentLevel: level } });
+    const heard = pool.filter((entry) => entry.question.heardText);
+    const limitTo = value("--questions", heard.length);
+    const chosen = heard.slice(0, limitTo);
+    note("start", { questions: chosen.length, of: heard.length, level });
+    const attemptsOf = new Map(chosen.map((entry) => [entry.attempt.id, entry]));
+    for (const entry of attemptsOf.values())
+      await server.startAttemptAnalysis(entry.source, entry.attempt.id, provider, chosen.filter((other) => other.attempt.id === entry.attempt.id).map((other) => other.question.id));
+    const views: View[] = [];
+    for (const entry of attemptsOf.values()) views.push(await until(entry.source, entry.attempt.id, (current) => !current.working, 10 * 60_000));
+    const inputs = await db.generationJob.findMany({ where: { recipe: "answer-analysis" }, select: { telemetryJson: true } });
+    out_.levels = inputs.map((job) => (JSON.parse(job.telemetryJson) as { input?: { learnerLevel?: string } }).input?.learnerLevel ?? null);
+    out_.results = chosen.map((entry) => {
+      const state = views.find((view) => view.id === entry.attempt.id)?.questions.find((question) => question.questionId === entry.question.id);
+      return { kind: entry.question.body.kind, source: entry.source, responseType: entry.bucket, verdict: entry.question.verdict, heard: entry.question.heardText, state: state?.state, status: state?.analysis?.status ?? null, reviewReason: state?.analysis?.reviewReason ?? null, analysis: state?.analysis ?? null };
+    });
+    out_.seconds = Math.round((Date.now() - startedAt) / 1000);
+    out_.calls = calls().length;
+    out_.needsReview = (out_.results as { status: string | null }[]).filter((row) => row.status === "question_needs_review").length;
+  } else if (scenario === "stop") {
+    const { attempt, source } = biggest("activity");
+    const stopAfter = value("--stop-after", 3);
+    note("start", { questions: attempt.questions.length, stopAfter });
+    await server.startAttemptAnalysis(source, attempt.id, provider);
+    await until(source, attempt.id, (current) => current.counts.ready >= stopAfter || !current.working, 5 * 60_000);
+    const callsAtStop = calls().length;
+    const stopAt = Date.now();
+    const stopped = await server.stopAttemptAnalysis(source, attempt.id);
+    const answerMs = Date.now() - stopAt;
+    note("stop answered", { ms: answerMs, ...brief(stopped) });
+    const settled = await until(source, attempt.id, (current) => !current.working, 60_000);
+    note("not working", { ms: Date.now() - stopAt, ...brief(settled) });
+    await new Promise((resolve) => setTimeout(resolve, 45_000));
+    const later = await server.readAttemptAnalysis(source, attempt.id);
+    note("45 s after stop", brief(later));
+    out_.stop = { readyAtEnd: later.counts.ready, idleAtEnd: later.counts.idle, callsAtStop, callsLater: calls().length, answerMs };
+    // A second click pays only for what's left: one question here.
+    const one = later.questions.find((question) => question.state === "idle");
+    if (one) {
+      const before = calls().length;
+      await server.startAttemptAnalysis(source, attempt.id, provider, [one.questionId]);
+      const again = await until(source, attempt.id, (current) => !current.working, 3 * 60_000);
+      out_.again = { state: again.questions.find((question) => question.questionId === one.questionId)?.state, newCalls: calls().length - before, ready: again.counts.ready };
+    }
+  } else if (scenario === "die") {
+    // A real child process killed in mid-call, on one question of a real job (see codex-shim.js).
+    const entries = opened.filter((entry) => entry.source === "activity" && entry.attempt.documents.length).sort((a, b) => a.attempt.questions.length - b.attempt.questions.length);
+    const { attempt, source } = entries.find((entry) => entry.attempt.questions.length >= 5) ?? entries[0];
+    const asked = attempt.questions.filter((question) => !diagnosis.noAnalysisReason(question)).slice(0, 5);
+    const victim = asked[1];
+    process.env.SHIM_DIE_ON = victim.prompt.replace(/["\\]/gu, "").slice(0, 30);
+    note("start", { questions: asked.length, victim: victim.number });
+    await server.startAttemptAnalysis(source, attempt.id, provider, asked.map((question) => question.id));
+    const view = await until(source, attempt.id, (current) => !current.working, 8 * 60_000);
+    const failed = view.questions.filter((question) => question.state === "failed");
+    out_.first = { ...brief(view), failed: failed.map((question) => ({ number: question.number, message: question.message })), jobStatuses: (await db.generationJob.findMany({ where: { recipe: "answer-analysis" }, select: { status: true } })).map((job) => job.status) };
+    delete process.env.SHIM_DIE_ON;
+    const before = calls().length;
+    await server.startAttemptAnalysis(source, attempt.id, provider, asked.map((question) => question.id));
+    const after = await until(source, attempt.id, (current) => !current.working, 3 * 60_000);
+    out_.retry = { state: after.questions.find((question) => question.questionId === victim.id)?.state, newCalls: calls().length - before, counts: after.counts };
+  } else if (scenario === "limit") {
+    const { attempt, source } = biggest("activity");
+    process.env.SHIM_LIMIT_AFTER = String(value("--limit-after", 2));
+    note("start", { questions: attempt.questions.length, limitAfter: process.env.SHIM_LIMIT_AFTER });
+    await server.startAttemptAnalysis(source, attempt.id, provider);
+    const view = await until(source, attempt.id, (current) => !current.working, 8 * 60_000);
+    const job = (await db.generationJob.findMany({ where: { recipe: "answer-analysis" }, orderBy: { createdAt: "desc" }, select: { status: true, telemetryJson: true } }))[0];
+    out_.first = { seconds: Math.round((Date.now() - startedAt) / 1000), ...brief(view), jobStatus: job.status, jobError: (JSON.parse(job.telemetryJson) as { error?: unknown }).error, message: view.questions.find((question) => question.state === "failed")?.message };
+    // The account is still at its limit: a click.
+    const second = Date.now();
+    await server.startAttemptAnalysis(source, attempt.id, provider);
+    const again = await until(source, attempt.id, (current) => !current.working, 3 * 60_000);
+    out_.clickStillAtLimit = { seconds: Math.round((Date.now() - second) / 1000), ...brief(again) };
+    // The account has room again: one question comes through.
+    delete process.env.SHIM_LIMIT_AFTER;
+    const target = again.questions.find((question) => question.state === "failed");
+    if (target) {
+      const third = Date.now();
+      await server.startAttemptAnalysis(source, attempt.id, provider, [target.questionId]);
+      const recovered = await until(source, attempt.id, (current) => !current.working, 5 * 60_000);
+      out_.afterLimit = { seconds: Math.round((Date.now() - third) / 1000), state: recovered.questions.find((question) => question.questionId === target.questionId)?.state, ...brief(recovered) };
+    }
+  } else throw new Error(`Unknown scenario ${scenario}.`);
+  out_.allCalls = calls().length;
+  out_.models = [...new Set(calls().map((line) => String(line.model)))];
+  const file = path.join(out, `scenario-${scenario}-${stamp}.json`);
+  writeFileSync(file, JSON.stringify(out_, null, 2));
+  const { replies: _replies, results: _results, ...printed } = out_;
+  console.log(JSON.stringify({ ...printed, log: undefined }, null, 1));
+  console.log(file);
+  await server.closeAnswerAnalysisWorker();
+  await db.$disconnect();
+  process.exit(0);
+}
+
 // A spread: each format, right and wrong, each attempt once before any twice. Seeded by order, not chance.
 const buckets = new Map<string, typeof pool>();
 for (const entry of pool) buckets.set(entry.bucket, [...(buckets.get(entry.bucket) ?? []), entry]);

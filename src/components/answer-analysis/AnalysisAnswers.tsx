@@ -6,6 +6,7 @@ import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { answerWordDiff } from "@/lib/answer-diff";
 import type { AnalysisBody, AnalysisCompareRow, AnalysisOption } from "@/lib/quiz/answer-analysis";
 import { splitAtRanges } from "@/lib/text-ranges";
+import { MarkedField } from "./AnalysisEvidenceMarks";
 import s from "./AnswerAnalysis.module.css";
 
 type Tone = "right" | "wrong" | "plain";
@@ -37,7 +38,7 @@ function AnswerMap({ options, answered }: { options: AnalysisOption[]; answered:
               {toneIcon(tone) ?? index + 1}
             </span>
             <div className={s.mapText}>
-              <InteractiveText text={option.text} />
+              <MarkedField text={option.text} match={(location) => location.target === "option" && location.index === index} />
               {option.reason && (
                 <p className={s.mapReason}>
                   <InteractiveText text={option.reason} />
@@ -72,7 +73,14 @@ function Gaps({ body }: { body: Extract<AnalysisBody, { kind: "gaps" }> }) {
             {turn.speaker && <span className={s.speaker}>{turn.speaker}</span>}
             <span>
               {turn.parts.map((part, partIndex) => {
-                if ("text" in part) return <InteractiveText key={partIndex} text={part.text} />;
+                if ("text" in part)
+                  return (
+                    <MarkedField
+                      key={partIndex}
+                      text={part.text}
+                      match={(location) => location.target === "passage" && location.turn === turnIndex && location.part === partIndex}
+                    />
+                  );
                 const state = gapState(part.gapId);
                 return (
                   <span key={partIndex} className={s.gapSlot} data-tone={state.tone}>
@@ -117,7 +125,7 @@ function CompareRows({ rows, labelTitle }: { rows: AnalysisCompareRow[]; labelTi
         return (
           <li key={row.id} className={s.compareRow} data-tone={tone}>
             <div className={s.compareLabel}>
-              <InteractiveText text={row.label} />
+              <MarkedField text={row.label} match={(location) => location.target === "row" && location.rowId === row.id} />
             </div>
             <div className={s.compareCells} data-single={row.right === true || undefined}>
               <div className={s.compareCell} data-tone={tone}>
@@ -228,7 +236,7 @@ function OrderCompare({ body }: { body: Extract<AnalysisBody, { kind: "order" }>
             <li key={row.id} className={s.orderRow} data-tone="plain">
               <span className={s.orderKey}>{index + 1}</span>
               <span className={s.orderText}>
-                <InteractiveText text={row.text} />
+                <MarkedField text={row.text} match={(location) => location.target === "row" && location.rowId === row.id} />
               </span>
             </li>
           ))}
@@ -239,10 +247,10 @@ function OrderCompare({ body }: { body: Extract<AnalysisBody, { kind: "order" }>
 }
 
 /** Says plainly what wasn't kept. Nothing here guesses at what the learner did. */
-export function Notice({ children }: { children: ReactNode }) {
+export function Notice({ children, icon, ...rest }: { children: ReactNode; icon?: ReactNode; [data: `data-${string}`]: unknown }) {
   return (
-    <p className={s.notice}>
-      <NotRecordedIcon size={iconSize.md} aria-hidden="true" />
+    <p {...rest} className={s.notice}>
+      {icon ?? <NotRecordedIcon size={iconSize.md} aria-hidden="true" />}
       <span>{children}</span>
     </p>
   );
