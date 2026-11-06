@@ -32,6 +32,7 @@ import {
   Pill,
   Plane,
   Receipt,
+  Rocket,
   Route,
   Salad,
   Shirt,
@@ -39,7 +40,6 @@ import {
   ShoppingCart,
   Smartphone,
   Smile,
-  Sparkles,
   Sprout,
   Stethoscope,
   Sunset,
@@ -52,6 +52,8 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
+
+import { toneColour, type Tone } from "@/lib/tone-appearance";
 
 export type Situation = { category: string; label: string; icon: LucideIcon };
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -139,7 +141,7 @@ export const TOPICS: Situation[] = [
   {
     category: "Rencontres",
     label: "Parler de ses projets et de ses envies",
-    icon: Sparkles,
+    icon: Rocket,
   },
   {
     category: "Travail",
@@ -279,22 +281,22 @@ export const TOPICS: Situation[] = [
     icon: BellRing,
   },
 ];
-export const CATEGORIES: Record<string, { icon: LucideIcon; color: string }> = {
-  Logement: { icon: House, color: "#b58053" },
-  "Vie quotidienne": { icon: Building2, color: "#668db5" },
-  "Vie personnelle": { icon: Heart, color: "#9978b9" },
-  Rencontres: { icon: Users, color: "#b97e9f" },
-  Travail: { icon: BriefcaseBusiness, color: "#7c81bb" },
-  Études: { icon: GraduationCap, color: "#ae905b" },
-  Déplacements: { icon: Route, color: "#608fa5" },
-  Voyages: { icon: Compass, color: "#bd906b" },
-  Sorties: { icon: Coffee, color: "#a77e9b" },
-  Achats: { icon: ShoppingBag, color: "#bb8072" },
+export const CATEGORIES: Record<string, { icon: LucideIcon; tone: Tone }> = {
+  Logement: { icon: House, tone: "sand" },
+  "Vie quotidienne": { icon: Building2, tone: "sky" },
+  "Vie personnelle": { icon: Heart, tone: "violet" },
+  Rencontres: { icon: Users, tone: "orchid" },
+  Travail: { icon: BriefcaseBusiness, tone: "indigo" },
+  Études: { icon: GraduationCap, tone: "slate" },
+  Déplacements: { icon: Route, tone: "teal" },
+  Voyages: { icon: Compass, tone: "clay" },
+  Sorties: { icon: Coffee, tone: "orchid" },
+  Achats: { icon: ShoppingBag, tone: "clay" },
 };
 export const TOPIC_CATEGORIES = Object.keys(CATEGORIES);
 export function categoryStyle(category: string) {
   return {
-    "--scene-color": CATEGORIES[category]?.color || "#8a849d",
+    "--scene-color": toneColour(CATEGORIES[category]?.tone ?? "slate"),
   } as import("react").CSSProperties;
 }
 export function sceneIcon(topic: string, category: string) {

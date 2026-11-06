@@ -46,8 +46,7 @@
   border-radius: 26px;
   background: color-mix(in srgb, var(--paper) 95%, transparent);
   color: var(--ink);
-  box-shadow: 0 16px 55px #15152320;
-  backdrop-filter: blur(28px);
+  box-shadow: var(--shadow-2);
   overflow: hidden;
   outline: none;
   animation: panelIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;

@@ -3,25 +3,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   BookPlus,
-  Check,
   CheckCircle2,
   ChevronLeft,
   Flag,
-  Lightbulb,
   Link2,
-  LoaderCircle,
   MessageCircle,
   Quote,
-  RotateCcw,
   Send,
-  Sparkles,
   SpellCheck,
   WandSparkles,
 } from "lucide-react";
+import { AiIcon, BackIcon, ContinueIcon, CorrectIcon, HintIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
@@ -441,7 +435,7 @@ export default function DailyFrenchConversation({
               onClick={() => void chooseOption(optionIndex)}
             >
               {selectedAnswer === optionIndex ? (
-                <Check size={14} />
+                <CorrectIcon size={14} />
               ) : (
                 <Send size={14} />
               )}{" "}
@@ -469,7 +463,7 @@ export default function DailyFrenchConversation({
         >
           <nav className={c.nav} aria-label="Navigation de la scène">
             <Link href="/daily-french#historique" className={s.pillLink}>
-              <ArrowLeft size={14} /> Toutes les conversations
+              <BackIcon size={14} /> Toutes les conversations
             </Link>
             <ControlGroup aria-label="Réglages de la conversation">
               <ControlButton
@@ -478,7 +472,7 @@ export default function DailyFrenchConversation({
                 disabled={busy}
                 onClick={() => void startFresh()}
               >
-                <RotateCcw size={17} />
+                <RestartIcon size={17} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -523,7 +517,7 @@ export default function DailyFrenchConversation({
                 disabled={busy || !manualResponse.trim()}
                 onClick={() => void makeNewVersion(manualResponse)}
               >
-                <Sparkles size={15} /> Créer cette variante
+                <AiIcon size={15} /> Créer cette variante
               </ControlButton>
             </div>
           )}
@@ -538,7 +532,7 @@ export default function DailyFrenchConversation({
                     : "En conversation"}
                 </span>
                 <span className={c.saved}>
-                  <Check size={12} />{" "}
+                  <CorrectIcon size={12} />{" "}
                   {busy ? "Enregistrement…" : "Progression enregistrée"}
                 </span>
               </header>
@@ -565,7 +559,7 @@ export default function DailyFrenchConversation({
                     onClick={() => void startFresh()}
                   >
                     {busy ? (
-                      <LoaderCircle size={16} className="spin" />
+                      <LoadingIcon size={16} className="spin" />
                     ) : (
                       <MessageCircle size={16} />
                     )}{" "}
@@ -589,7 +583,7 @@ export default function DailyFrenchConversation({
                         disabled={busy}
                         onClick={() => void startFresh()}
                       >
-                        <RotateCcw size={15} /> Recommencer la conversation
+                        <RestartIcon size={15} /> Recommencer la conversation
                       </ControlButton>
                     </header>
                   )}
@@ -691,7 +685,7 @@ export default function DailyFrenchConversation({
                             <div className={c.learnerRow}>
                               <div className={c.learnerMessage}>
                                 <span className={c.sender}>
-                                  Vous <Check size={12} />
+                                  Vous <CorrectIcon size={12} />
                                 </span>
                                 <ConversationText
                                   key={answer.french}
@@ -735,7 +729,7 @@ export default function DailyFrenchConversation({
                               {selectedAnswer === turn.correctIndex ? (
                                 <CheckCircle2 size={18} />
                               ) : (
-                                <Lightbulb size={18} />
+                                <HintIcon size={18} />
                               )}
                             </span>
                             <div>
@@ -807,9 +801,9 @@ export default function DailyFrenchConversation({
                           }
                         >
                           {index === conversation.content.turns.length - 1 ? (
-                            <Check size={16} />
+                            <CorrectIcon size={16} />
                           ) : (
-                            <ArrowRight size={16} />
+                            <ContinueIcon size={16} />
                           )}
                           {index === conversation.content.turns.length - 1
                             ? "Terminer"
@@ -879,7 +873,7 @@ export default function DailyFrenchConversation({
               </section>
               <section className={c.coach} aria-label="Le coach de la scène">
                 <header>
-                  <Lightbulb size={17} />
+                  <HintIcon size={17} />
                   <h2>Un coup de pouce</h2>
                 </header>
                 {attempt && !attempt.completed && turn && activeNote ? (
@@ -981,7 +975,7 @@ export default function DailyFrenchConversation({
           </div>
           <footer className={c.foot}>
             <Link className={s.pillLink} href="/daily-french#historique">
-              <ArrowLeft size={14} /> Enregistrer et quitter
+              <BackIcon size={14} /> Enregistrer et quitter
             </Link>
             <span>
               Version {conversation.version} · Reprenez à votre rythme.
