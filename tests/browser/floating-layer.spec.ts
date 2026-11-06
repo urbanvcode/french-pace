@@ -119,13 +119,17 @@ async function allThreeAbove(page: Page) {
   expect(await reachable(page, "[data-tutor-launcher] button")).toBe("ok");
   expect(await reachable(page, ".global-audio-pill button")).toBe("ok");
 
-  // The open list moves the popup aside instead of sitting on it.
+  // The open list moves the popup aside instead of sitting on it, and it comes back afterwards.
+  const place = () => page.locator("dialog:modal").last().evaluate((popup) => popup.getBoundingClientRect().top);
+  await page.waitForTimeout(350);
+  const before = await place();
   await page.locator(summary).first().click();
   await expect(page.getByRole("button", { name: "Réduire la file", exact: true })).toBeVisible();
   await expect.poll(() => coveredControls(page)).toEqual([]);
   await page.locator(summary).first().click();
   await expect(page.getByRole("button", { name: "Afficher la file", exact: true })).toBeVisible();
   await expect.poll(() => coveredControls(page)).toEqual([]);
+  await expect.poll(place).toBeCloseTo(before, 0);
 }
 
 /** The shortcut only works once the page has loaded its scripts, so it may take a second try. */

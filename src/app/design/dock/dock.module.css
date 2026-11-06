@@ -3,7 +3,9 @@
 /* The real pieces stay out of the way on this page. */
 :global(body):has(.root) :global(.smart-tutor),
 :global(body):has(.root) :global(.ai-job-bar),
-:global(body):has(.root) :global(.global-audio-pill) {
+:global(body):has(.root) :global(.global-audio-pill),
+:global(body):has(.root) :global([data-tutor-launcher]),
+:global(body):has(.root) :global([data-tutor-dock]) {
   display: none !important;
 }
 
