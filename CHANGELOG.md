@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+34 — 2026-11-06 · Development
+
+- Leçons à partir d’un lien (derrière l’option link-lesson) : un seul champ pour un lien, un texte ou un fichier audio ; la leçon s’ouvre aussitôt et se remplit sous vos yeux, avec « Réessayer » pour chaque partie et « Arrêter ».
+- Les messages d’erreur YouTube sont en français.
+
 ## 1.7.13+33 — 2026-11-06 · Development
 
 - Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'.
