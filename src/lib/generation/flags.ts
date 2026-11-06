@@ -5,6 +5,9 @@ export const generationRecipes = [
   "reading",
   "writing",
   "speaking",
+  "lesson-reading",
+  "lesson-writing",
+  "lesson-speaking",
   "link-lesson",
   "quiz",
   "answer-analysis",
@@ -22,6 +25,9 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   reading: "legacy",
   writing: "legacy",
   speaking: "legacy",
+  "lesson-reading": "legacy",
+  "lesson-writing": "legacy",
+  "lesson-speaking": "legacy",
   "link-lesson": "legacy",
   quiz: "legacy",
   "answer-analysis": "legacy",
@@ -34,6 +40,9 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
 export const activityEngineSkills = ["reading", "writing", "speaking", "listening"] as const;
 export const anyActivityOnEngine = (env: Record<string, string | undefined> = process.env) =>
   activityEngineSkills.some((skill) => engineFor(skill, env) === "v2");
+
+/** `lesson-*` are the creator's own routes (6.7), apart from the activity flags above: moving one
+ * changes only what « Créer » makes for that skill. */
 
 /** FRENCHPREP_ENGINE_LINK_LESSON=v2 tries one recipe without changing the default. */
 export function engineFlagName(recipe: GenerationRecipe) {
