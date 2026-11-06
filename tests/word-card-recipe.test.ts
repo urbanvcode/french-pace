@@ -592,3 +592,8 @@ test("what the recipe ships goes through today's save path, and the card is stam
   const [row] = await db.$queryRaw<{ cardContentVersion: number }[]>`SELECT cardContentVersion FROM VocabularyItem WHERE id=${body.word.id}`;
   assert.equal(row.cardContentVersion, CARD_CONTENT_VERSION);
 });
+
+test("the notes accept an example with the noun's plural", () => {
+  const eye = wordDetailsSchema.parse({ ...card("un œil", "nom", { plural: "yeux" }), examples: [{ french: "Elle a les yeux verts.", english: "x" }, { french: "Il ferme les yeux.", english: "y" }] });
+  assert.deepEqual(cardNotes(eye), []);
+});
