@@ -185,9 +185,10 @@ async function translateBatch(
   };
   const first = input.sentences.findIndex((sentence) => sentence.id === batch[0].id);
   const before = input.sentences.slice(Math.max(0, first - 2), Math.max(0, first));
+  const { complete } = context;
   let reply: string;
   try {
-    ({ text: reply } = await context.complete({
+    ({ text: reply } = await complete({
       prompt: translationPrompt(input, batch, before, hints),
       responseFormat: { type: "json-schema", name: "link_translations", schema: translationsReplySchema },
       // A repair carries the engine's own, higher reasoning. A first try is a plain translation.
