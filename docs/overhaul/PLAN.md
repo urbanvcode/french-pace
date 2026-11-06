@@ -424,7 +424,7 @@ These come from [AUDIT.md](AUDIT.md) section 11. Recipes 6.1–6.5 and 6.6 also 
 
 **7.5 Transcriber adapter** · S · Std — replace Gemini-only `transcribeAudio` with a `Transcriber` adapter for audio-capable providers. If none is available, the lesson still completes with a friendly note, and optional timing follows the same rule.
 
-**7.6 One-action flow** · M · Std — one field for a link, file or text; the lesson opens at once and fills in place. Per-part "Réessayer". Remove `AnalysisPanel` and the English "Make this lesson yours" card from `/study`. Keep `/api/analyze` for old callers until 14.2. **Review gate: try real links (RFI, YouTube, article).**
+**7.6 One-action flow** · M · Std — one field for a link, file or text; the lesson opens at once and fills in place. Per-part "Réessayer". Remove `AnalysisPanel` and the English "Make this lesson yours" card from `/study`. Keep `/api/analyze` for old callers until 14.2. **From 7.5:** an upload with no text and no way to transcribe still ends in an error box with the dialog open, so give it a note on the opened empty lesson; the creator placeholder « Laissez vide pour la transcrire automatiquement » still promises transcription to learners who can't get it; and a YouTube video with no captions and no audio keeps an English message. **Review gate: try real links (RFI, YouTube, article).**
 
 Stage **done when**: all source fixtures pass, a link lesson with one failed part still has questions, and retrying that part doesn't touch the others.
 
