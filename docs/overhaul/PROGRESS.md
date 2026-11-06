@@ -1517,9 +1517,7 @@ First live firings of the remark path: 2 remarks, no repair, as intended. Both l
 
 **Tests.** `tests/listening-recipe.test.ts`, 30 tests, fake provider. Six deliberate breaks each made tests fail: no shift (1), edits ignored (2), `repeated_point` repairing again (2), no spoken check (1), no story check (1), a stop read as a missing source (1). No existing test changed.
 
-**Last commit, checks not finished (stopped for the night, 2026-11-06):** the live-only check has `tests/listening-recipe.test.ts` passing, 30 of 30, and typecheck was clean, but the full `npm test` runs, `check:design`, `check-green` and the build were stopped before they finished. They still need running on it. The numbers below are from the commit before.
-
-**Results on the final code.** `npm test` three times, each 1,386 tests: 1,383 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+**Results on the final code, `5fbf543b` merged with the overhaul branch at `95266d25` (merge commit `40bea899`, version left to the manager).** `npm test` twice, each 1,429 tests: 1,426 passed, 0 failed, 3 known TODOs, exit 0 both times. `npm run typecheck`: exit 0. `check:design`: exit 0, 0 violations. `check-green`: exit 0, 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. No live run was made for these checks. **The first-content miss still stands: 62–64 s against 45 s on repaired long documents.**
 
 **What flatters these numbers**
 - Prompts were tuned on the same 13 cases the full run used, and I wrote those cases. There are no held-back cases.
