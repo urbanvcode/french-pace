@@ -1785,3 +1785,84 @@ Cause found: the reader quotes a sorting key as JSON, `readReviewReply` could ne
 **What flatters these numbers.** One read per set instead of the old loop. No `recent` or real thread context, and `sameDay` empty. The old reviewer's sorted reading is mine. Luna reviewing Luna. Only 5 sourced jobs in the gate and 2 in timing. I wrote the 10 held cases. News depends on that day's feeds. The plan's activities were unread, but they come from one plan for one learner.
 
 **Not verified.** The audit's catch rate. Real audio or voices on these sets. Real activities (6.6). A real usage-limit stop: none occurred. Other providers. Reasons for the 2 source fetch failures. Browser: nothing visual changed.
+
+
+## Word card recipe: Chunk V.1 (2026-11-06, branch `claude/overhaul-v1-word-card`)
+
+**In plain language.** Word cards now have a new way to be made on the generation engine: the lexicon says what the typed word can be, one call writes the main card, one call each writes the family cards that aren't saved yet, and a last check needs no model. It is switched off: `word-card` stays on `legacy` in `flags.ts`, it isn't on the API allowlist, no worker registers it and no screen changed. No changelog entry, because nothing visible changed. Series and update jobs are V.2.
+
+**The result, stated first.** Timed run on quiet Luna, 16 held-back real requests, one at a time, both paths the same day on the same words.
+
+| Measure | Audit baseline | Old path today | Recipe | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s | 22.9 s (P90 52.7, max 61.1) | **15.9 s** (P90 20.4, max 23.5) | Better, but its calls are smaller, so see the next rows |
+| Whole word with family, P50 | not measured | 46.6 s (P90 76.0, max 98.9) | **31.0 s** (P90 38.4, max 43.2) | Better |
+| Main card ready, P50 | not measured | same call as the family | 15.1 s (max 20.5) | Nothing shows this yet |
+| Seconds per card written (word or family) | not measured | 19.0 s (38 cards in 720 s) | **13.3 s** (34 cards in 452 s) | Better, the fairest time figure |
+| Repairs, share of calls | 23% | 1 of 24 (4.2%), by my reading of its calls | **3 of 109 (2.8%)** on held-back words | Better than the baseline. Against today's old path the sample is too small to tell, and it didn't reproduce 23% |
+| Failed calls | 1.6% | 0 of 24 | **0 of 109** | **Not shown.** 95% upper limit about 3.3%, above 1.6% |
+| Usable cards | not stated | 16 of 16 | 46 of 46 (30 different words), lower limit about 92% | Code checks only, see below |
+| Calls per word | not stated | 1.5 (at most 3) | **2.2 (at most 5). Worse** | More calls, but much less text |
+| Prompt text, whole sample | not stated | 1,740,629 characters | 128,471 | About 14 times less |
+| Reply text, whole sample | not stated | 128,815 characters | 81,081 | Fewer family cards are part of this |
+
+The 109 are the quality run on all 30 held-back words (74 calls, 3 words at once, shared Luna, so its times don't count) and the timed run (35 calls). Queue wait in the timed run: 0.7 s in total. Reports: `data/eval-reports/word-card-*`, untracked.
+
+**What was built** (`src/lib/generation/recipes/word-card.ts`)
+- **`lookup`**, no call: the lemmas and categories the typed form can be, the category from the sentence, and which verbs the lexicon can conjugate.
+- **`core`**, one call: the main card under a strict reply schema. A rejected group of fields goes back alone through 5.7 (nine groups, such as `exemples` or `relations`), and the engine's merge means nothing else can move. The wrong word goes back whole.
+- **`family`**, one call per missing card, at the same time, with a per-card repair of only the bad fields. Saved cards are reused with no call. A card that can't be repaired is dropped with its relation, so it can't fail the word.
+- **`checks`**, an audit with no call: runs `validateComplete` on what would ship and records notes, which never start a repair. Assemble checks it again.
+- **Result:** `{ word, familyEntries, didYouMean, notes, reused }`, which a test sends through today's `saveWord` path; the saved card comes back stamped as current. The recipe writes nothing to the database.
+- **Shared code moved, not changed:** `validateCore`'s rules are now `coreIssues`, naming the field each one breaks, and `addLearningContext` and `withLookupForm` left the route for `src/lib/vocabulary-card-context.ts`. `engine/` is untouched. Traps from the other recipes: notes come only from the audit, and word and category are set by code on repairs and family cards before checks.
+- **Live run:** `node scripts/live-eval-word-card.mjs` with `--set tune|gate|edge`, `--cells`, `--jobs`, `--max-calls`, `--legacy`, `--dry-run`. Cells are real requests from the queue history in this checkout's database copy, split by a hash. Each cell's word and family leave a throwaway copy of the catalogue, so both paths see what a new word sees.
+
+**Why it's faster.** Today's prompt is about 100,000 characters because it carries the whole catalogue; code now finds saved cards instead. Today's single call writes up to four cards one after another; family cards now run side by side. The lexicon writes the five simple tenses, which the old path already overwrote after the model, so the model only writes the passé composé for a known verb. Across the 275 saved verbs the lexicon covers, the five simple tenses show no difference from today's saved tables, as expected since the same code wrote them. The passé composé did differ on 30 verbs, which is why the model keeps writing it: the lexicon's own table gives `inclu` and `sont parti`.
+
+**Differences from the old path (for whoever cuts this over)**
+1. The catalogue isn't in the prompts.
+2. A one-word family form the lexicon doesn't know in that category gets no card and no relation, with a note. This removed junk (`buander`, `choisissable`, `désignateur`) and will also remove real words missing from the lexicon (`covoiturer`).
+3. A form saved under another category keeps the saved card and loses the relation, with a note. The old path fails the whole request.
+4. A family card that can't be repaired is dropped. The old path fails the whole request.
+5. Participles the lexicon files as adjectives under the verb's infinitive no longer count as allowed answers, because they produced `transmettre (adjectif)`. A reflexive verb and `œ` spelling now match the lexicon's lemma.
+6. A true inflected form of the word gets no family call. A form that is another category's word still does (`une sortie` for sortir).
+7. Two new fallback texts can reach `familyNote`: « Aucun dérivé vérifié n’a été retenu pour ce sens. » and « Les mots de sa famille figurent dans les fiches liées. »
+8. Lexicon forms tagged `préposition` are removed. **The old path looks to have a latent fault here:** from reading the code it saves them, and `wordDetailsSchema` refuses them on read-back. It crashed the recipe on « grâce à » before the fix. I didn't reproduce it on the old path.
+9. The manual `response` path and the save, duplicate and link logic stay in the route, for the cut-over.
+
+**What I read** (one reader, 18 of the 30 held-back words with their family cards, about 40 cards, plus 6 of the same words on the old path; for 8 of the 18 I skipped the grammar and notes lines). Most cards are good: sense follows the sentence, examples are natural, translations faithful. **Real faults nothing catches, and French isn't machine-checked:**
+- `sûr`: « au féminin, sûr prend un e et un accent grave » is false (it is a circumflex).
+- `surtout`: a family link to `sûr` with a false etymology, and a quiz with a second defensible answer.
+- `fortement`: the quiz also accepts `fort`.
+- `faute`: lists an invented `fauteux`, only as a relation. A family card's own relations aren't checked.
+- `choix`: an invented mistake, « choixse ».
+- `retour`: `revenue` as a synonym. `retourner`: a garbled quiz option, « ont reven us ».
+- `carotte`: its only family card is slang `carotter`, for an A1 word.
+- « tirer parti » (a tuning word): links to `partir` and `partie`, not its family. The saved cards reused for them don't fit.
+
+The old path shows the same kind of fault in my smaller reading: `événement` linked to `apporter`, `compromettre` defined as accepting concessions, `fauter` compared with `falloir`. I saw no sign either path is better on French, and I didn't score it against a rubric.
+
+**The tuning.** Prompts and rules were tuned on 12 `tune` words and 10 `edge` words I chose. `gate` was not used for tuning. After reading it I changed only code for one note (`example_without_word`, which can't start a repair), and the timed run used this final logic. The timed words are the first 16 of the gate words, which I had already read. The merge of the overhaul came after the timed run, and no recipe code changed in it.
+
+**What flatters these numbers**
+- The recipe wrote 18 family cards to the old path's 22 (rule 2 above, plus model variance), so the whole-word time is partly less work. Seconds per card corrects for that, but a word's own card and a family card aren't equal work.
+- Per-call time isn't like for like: its calls are smaller and there are more of them (2.2 against 1.5).
+- 16 words, one run each, and the old path's speed depends on the size of this learner's catalogue (857 words here).
+- The "repair" figure on the old path is my reading of prompt sizes, which it doesn't label, and I don't know exactly how the 23% was counted. If its later calls all counted as repairs, the old path here would be 8 of 24. Recipe family calls aren't counted, because they are planned.
+- Strict schemas and short prompts make replies easy to accept. "Usable" means the code's rules passed, not that the French is right.
+- The cells' family words were removed from the catalogue, so reuse barely shows. Real use may reuse more on both paths.
+- Luna was reported quiet by the manager, and I didn't confirm it was alone. The recipe ran first and the old path straight after.
+
+**Against the recipe.** Times exclude saving, on both paths, and include up to 0.1 s of polling on the recipe. The learner sees nothing from this path yet, so 31 s is not a change anyone feels until a cut-over.
+
+**Tests.** New `tests/word-card-recipe.test.ts`, 32 tests, fake provider and a real test database. 22 deliberate breaks: 21 made tests fail. The 22nd, a repair trying to change other groups, passed because the engine's merge discards the change, so the guarantee holds at a lower level.
+
+**Results on the final code, after merging `claude/competences-overhaul` at `34a9030f`.** `npm test` three times, each 1,552 tests: 1,549 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations, exit 0. `check-green`: 0 violations, 64 preserved, exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. I didn't repeat the live run on the merged code. `next-env.d.ts` not committed. Version left alone.
+
+**Not verified.** Any real job through a registered worker in the app: the recipe has only run under my eval's worker. The real queue, Stop, Pause or Retry on this recipe. A real usage-limit stop: none occurred. Other providers, including Gemini, which ignores these schemas. Prompts with a learner's real saved family cards at scale. The quiz keys: no AI reads them, and 5.9's review isn't used, as the brief scoped. Browser: nothing visual changed.
+
+**Open.**
+1. No chunk clearly owns moving `/api/vocabulary/search` onto this recipe. V.2's wording covers series and update jobs, so V.2 should take it or say who does.
+2. Should the recipe use the 5.9 review on its quizzes? I saw second defensible answers, and it would add a call and about 13 s.
+3. Small and cheap, not done: ask for exactly 2 examples (2 of the 3 repairs were one example short); impersonal verbs like `falloir` always cost one repair, because the lexicon has only the third person; check family cards' own relations against the lexicon.
+4. Check the old path's `préposition` forms if the cut-over is far off.
