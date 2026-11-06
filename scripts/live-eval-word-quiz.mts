@@ -29,10 +29,11 @@ type Card = Record<string, any>;
 type Entry = { id: string; word: Card; family: Card[] };
 const entries = new Map<string, Entry>();
 for (const file of files) {
-  const report = JSON.parse(readFileSync(file, "utf8")) as { results: { id: string; word?: Card; family?: Card[]; reused?: string[] }[] };
-  for (const result of report.results) {
+  const report = JSON.parse(readFileSync(file, "utf8")) as { results?: { id: string; word?: Card; family?: Card[]; reused?: string[] }[]; outcomes?: { id: string; cards?: Card[] }[] };
+  const fromJobs = (report.outcomes ?? []).flatMap((job) => (job.cards ?? []).map((word) => ({ id: `${job.id}/${word.french}`, word, family: (word.familyPreviews ?? []).map((preview: Card) => preview.details), reused: [] as string[] })));
+  for (const result of [...(report.results ?? []), ...fromJobs]) {
     if (!result.word) continue;
-    const key = `${path.basename(file).slice(17, 36)}:${result.id}`;
+    const key = `${path.basename(file).replace(/^word-(card-recipe|series-engine)-/u, "").slice(0, 19)}:${result.id}`;
     entries.set(key, { id: key, word: result.word, family: (result.family ?? []).filter((card) => !result.reused?.includes(card.french)) });
   }
 }
@@ -40,7 +41,7 @@ for (const file of files) {
 const provider = providers.GENERATION_PROVIDERS["codex-cli"];
 let sent = 0;
 let stopReason = "";
-const part = questionReviewPart({ target: "quizzes", read: (output) => (output as { slots: Parameters<typeof cards.asQuizItem>[0][] }).slots.map(cards.asQuizItem), allowedKinds: () => ["choice"] });
+const part = questionReviewPart({ target: "quizzes", read: (output) => (output as { slots: Parameters<typeof cards.asQuizItem>[0][] }).slots.map(cards.asQuizItem), allowedKinds: () => ["choice"], ...(args.includes("--all-block") ? {} : { asNotes: cards.WORD_QUIZ_NOTES }) });
 const slotsOf = ({ word, family }: Entry): Parameters<typeof cards.asQuizItem>[0][] => [
   { id: "q1", cardId: normalizeWord(word.french), own: true, exercise: word.exercise },
   ...family.map((card, at) => ({ id: `q${at + 2}`, cardId: normalizeWord(card.french), own: false, exercise: card.exercise })),
@@ -146,7 +147,7 @@ const clean = seedOnly
 const seeded: { id: string; word: string; seed: string; caught: boolean; codes: string[]; finding: string; question: string; options: string[]; calls: number; ms: number }[] = [];
 const plan = clean.flatMap((id) => seeds.map((seed) => ({ id, seed })));
 // Each word carries one seed in turn, so seeds spread over the words and one word isn't read 5 times.
-const oneEach = clean.flatMap((id, at) => {
+const oneEach = args.includes("--no-seeds") ? [] : clean.flatMap((id, at) => {
   const seed = seeds[at % seeds.length];
   const entry = entries.get(id);
   if (!entry) return [];

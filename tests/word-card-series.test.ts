@@ -15,7 +15,8 @@ import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { changeWordAddJob, enqueueWordAdd, listWordAddJobs } from "../src/lib/server/word-add-queue";
 import { engineJobView, readEngineJob } from "../src/lib/server/word-engine-jobs";
-import { wordDetailsSchema } from "../src/lib/vocabulary";
+import { rawWordDetailsSchema, wordDetailsSchema } from "../src/lib/vocabulary";
+import { compactVocabularySchema } from "../src/lib/vocabulary-generation-schema";
 import { CARD_CONTENT_VERSION, validateComplete } from "../src/lib/vocabulary-cards";
 
 // Chunk V.2: series, updates, the word queue and search on the engine, and the review of quizzes.
@@ -649,7 +650,7 @@ test("a blocked quiz goes back alone: the card and family aren't written again, 
   assert.equal(fake.counts.quiz, 1);
   assert.equal(fake.counts.review, 2);
   const result = value as WordCardResult;
-  assert.equal(result.word.exercise.question, "Une meilleure question ?");
+  assert.equal(result.word.exercise!.question, "Une meilleure question ?");
   const recheck = fake.calls.filter((call) => call.kind === "review")[1].request.prompt;
   assert.ok(recheck.includes("Une meilleure question ?"));
   assert.equal(recheck.includes(`Que veut dire ${family} ?\n`), false, "only the changed quiz is read again");
@@ -695,7 +696,7 @@ test("the review's own answer differing from the key blocks with no second reade
     quiz: () => ({ question: "Autre question ?", options: ["un", "deux", "trois", "quatre"], correctIndex: 0, explanation: "Mieux." }),
   });
   const { value } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
-  assert.equal((value as WordCardResult).word.exercise.question, "Autre question ?");
+  assert.equal((value as WordCardResult).word.exercise!.question, "Autre question ?");
   assert.equal(fake.counts.secondLook ?? 0, 0);
 });
 
@@ -717,7 +718,7 @@ test("a family quiz that can't be fixed drops that card and its relation, and th
   assert.equal(fake.counts.quiz, 2, "two repairs, then it goes");
 });
 
-test("a word whose own quiz can't be fixed fails: nothing ships as reviewed unless it was", async (t) => {
+test("a word whose own quiz can't be fixed ships without one, with a note, and stays that way once saved", async (t) => {
   const stem = fresh("refuse");
   const fake = fakeProvider({
     core: () => card(stem),
@@ -725,9 +726,42 @@ test("a word whose own quiz can't be fixed fails: nothing ships as reviewed unle
     secondLook: () => ({ verdicts: [{ index: 0, confirmed: true, reason: "oui" }] }),
     quiz: () => ({ question: `Que veut dire ${stem} ?`, options: ["un", "deux", "trois", "quatre"], correctIndex: 0, explanation: "Encore." }),
   });
-  const { status, telemetry } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
-  assert.equal(status, "failed");
-  assert.match(telemetry, /QCM de cette fiche/u);
+  const { status, value } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
+  assert.equal(status, "completed");
+  const result = value as WordCardResult;
+  assert.equal(result.word.exercise, null);
+  assert.ok(result.notes.some((note) => note.code === "quiz_left_out"));
+  assert.doesNotThrow(() => validateComplete(result.word));
+  // Saved and read back: no quiz, and not the made-up one a missing quiz used to get.
+  const reply = await searchPOST(postJson("/api/vocabulary/search", { query: stem, provider: "manual", saveWord: result.word }));
+  assert.equal(reply.status, 200, await reply.clone().text());
+  const saved = (await reply.json()) as { word: { id: string; detailsJson: string } };
+  assert.equal(wordDetailsSchema.parse(JSON.parse(saved.word.detailsJson)).exercise, null);
+});
+
+test("only null means a card has no quiz", async () => {
+  const stem = fresh("sansqcm");
+  assert.equal(wordDetailsSchema.parse(card(stem, "nom", { exercise: null })).exercise, null);
+  assert.notEqual(wordDetailsSchema.parse({ ...card(stem), exercise: undefined }).exercise, null, "only null means left out");
+});
+
+test("the old path's prompt schema still asks for a quiz, never null", () => {
+  const schema = compactVocabularySchema(rawWordDetailsSchema) as { properties: { exercise: { type?: string; anyOf?: unknown } }; required: string[] };
+  assert.equal(schema.properties.exercise.type, "object");
+  assert.equal(schema.properties.exercise.anyOf, undefined);
+  assert.ok(schema.required.includes("exercise"));
+});
+
+test("a stem giving context is only a note on a word quiz: no repair, no second reading", async (t) => {
+  const stem = fresh("contexte");
+  const fake = fakeProvider({
+    core: () => card(stem),
+    review: (request) => ({ ...passingReview(request), findings: [{ id: "q1", code: "answer_leak", severity: "blocking", quote: `Que veut dire ${stem} ?`, reason: "L’énoncé paraphrase la réponse." }] }),
+  });
+  const { status, value } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
+  assert.equal(status, "completed");
+  assert.deepEqual(fake.kinds().sort(), ["core", "review"]);
+  assert.ok((value as WordCardResult).notes.some((note) => note.message.includes("answer_leak")));
 });
 
 test("an unreadable review isn't a pass: it tries again, then the job fails", async (t) => {
@@ -747,7 +781,7 @@ test("a repaired quiz with three options is sent back, not shipped", async (t) =
     quiz: (_request, call) => (call === 1 ? { question: "Courte ?", options: ["a", "b", "c"], correctIndex: 0, explanation: "x" } : { question: "Bonne ?", options: ["a", "b", "c", "d"], correctIndex: 0, explanation: "y" }),
   });
   const { value } = await runRecipe(t, fake.provider, WORD_CARD_RECIPE, { query: stem });
-  assert.equal((value as WordCardResult).word.exercise.question, "Bonne ?");
+  assert.equal((value as WordCardResult).word.exercise!.question, "Bonne ?");
 });
 
 test("engine jobs report progress the way the screens read it", async (t) => {

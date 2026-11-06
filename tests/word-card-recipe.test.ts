@@ -295,7 +295,7 @@ test("a field repair fixing one group of two keeps the other's defect for the ne
   assert.deepEqual(fake.kinds(), ["core", "fields", "fields"]);
   assert.deepEqual(Object.keys((fake.calls[2].request.responseFormat as unknown as { schema: { properties: object } }).schema.properties), ["exercise"]);
   assert.deepEqual(result!.word.collocations, ["ok"]);
-  assert.equal(result!.word.exercise.options[1], "deux");
+  assert.equal(result!.word.exercise!.options[1], "deux");
 });
 
 test("the wrong word goes back whole, naming what the lexicon allows, and the card must match", async (t) => {

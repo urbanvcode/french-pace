@@ -46,8 +46,11 @@ export function sanitizeWordInput(raw: any): any {
     });
   }
 
-  // Exercise: if missing or malformed, provide an accurate contextual question
-  if (
+  // Exercise: null means it was left out on purpose. If missing or malformed, provide an
+  // accurate contextual question.
+  if (w.exercise === null) {
+    /* A card whose quiz couldn't be fixed: no question is better than a made-up one. */
+  } else if (
     !w.exercise ||
     typeof w.exercise !== "object" ||
     !Array.isArray(w.exercise.options) ||
@@ -347,12 +350,14 @@ export const rawWordDetailsSchema = z
       )
       .max(6)
       .default([]),
-    exercise: z.object({
-      question: text,
-      options: z.array(text).length(4),
-      correctIndex: z.number().int().min(0).max(3),
-      explanation: text,
-    }),
+    exercise: z
+      .object({
+        question: text,
+        options: z.array(text).length(4),
+        correctIndex: z.number().int().min(0).max(3),
+        explanation: text,
+      })
+      .nullable(),
   })
   .superRefine((w, ctx) => {
     if (
@@ -382,7 +387,7 @@ export const rawWordDetailsSchema = z
           code: "custom",
           message: "Every conjugation table needs all six pronouns.",
         });
-    if (new Set(w.exercise.options.map((o) => o.toLowerCase())).size !== 4)
+    if (w.exercise && new Set(w.exercise.options.map((o) => o.toLowerCase())).size !== 4)
       ctx.addIssue({
         code: "custom",
         message: "Quiz options must be distinct.",

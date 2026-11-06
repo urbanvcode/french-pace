@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const writtenQuiz = (schema: any) => schema?.anyOf?.find((option: any) => option.type !== "null") ?? schema;
+
 /** AI supplies lexical content; the app supplies links and verified morphology. */
 export function compactVocabularySchema(schema: z.ZodType) {
   const localFields = new Set([
@@ -17,7 +19,8 @@ export function compactVocabularySchema(schema: z.ZodType) {
         result[key] = Object.fromEntries(
           Object.entries(item as object)
             .filter(([name]) => !localFields.has(name))
-            .map(([name, child]) => [name, compact(child)]),
+            // A saved card may have no quiz, but the model always writes one.
+            .map(([name, child]) => [name, compact(name === "exercise" ? writtenQuiz(child) : child)]),
         );
       else if (key === "required" && Array.isArray(item))
         result[key] = item.filter((name) => !localFields.has(name));

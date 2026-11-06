@@ -32,6 +32,8 @@ type ReviewOptions = {
   target?: string;
   read(output: unknown): unknown;
   allowedKinds(jobInput: unknown): readonly QuestionKind[];
+  /** Findings of these codes are kept as notes: they neither block nor cost a second reading. */
+  asNotes?: readonly string[];
   /** Only for measuring a lower setting on the seeded test. */
   reasoning?: CodexReasoning;
 };
@@ -46,7 +48,7 @@ const toDraft =
     message: quote ? `${reason} (passage : « ${quote} »)` : reason,
   });
 
-export const questionReviewPart = ({ target = "questions", read, allowedKinds, reasoning = REVIEW_REASONING }: ReviewOptions): RecipePart => ({
+export const questionReviewPart = ({ target = "questions", read, allowedKinds, asNotes = [], reasoning = REVIEW_REASONING }: ReviewOptions): RecipePart => ({
   key: REVIEW_PART,
   stage: "review",
   audit: true,
@@ -62,8 +64,12 @@ export const questionReviewPart = ({ target = "questions", read, allowedKinds, r
     const only = changed?.[target];
     const items = only ? parsed.data.filter((item) => only.includes(item.id)) : parsed.data;
     const kept = only ? parsed.data.filter((item) => !only.includes(item.id)) : [];
-    const coded = codedFindings(items, kinds, kept);
-    const blocked = new Set(coded.map((finding) => finding.id));
+    const soften = (finding: ReviewFinding): ReviewFinding =>
+      finding.severity === "blocking" && asNotes.includes(finding.code)
+        ? { ...finding, code: "note", severity: "note", reason: `Non bloquant ici (${finding.code}) : ${finding.reason}` }
+        : finding;
+    const coded = codedFindings(items, kinds, kept).map(soften);
+    const blocked = new Set(coded.filter((finding) => finding.severity === "blocking").map((finding) => finding.id));
     // A question code already found has to go back whatever else it says, so it isn't worth reading.
     const toRead = items.filter((item) => !blocked.has(item.id));
     if (!toRead.length) return coded.map(toDraft(target));
@@ -74,7 +80,8 @@ export const questionReviewPart = ({ target = "questions", read, allowedKinds, r
       reasoning,
     });
     try {
-      const verdict = readReviewReply({ reply: text, document, items: toRead, kept: [...kept, ...items.filter((item) => blocked.has(item.id))] });
+      const read_ = readReviewReply({ reply: text, document, items: toRead, kept: [...kept, ...items.filter((item) => blocked.has(item.id))] });
+      const verdict = { ...read_, findings: read_.findings.map(soften) };
       const doubtful = verdict.findings.filter((finding) => needsSecondLook(finding, verdict, parsed.data));
       if (!doubtful.length) return [...coded, ...verdict.findings].map(toDraft(target));
       const second = await complete({

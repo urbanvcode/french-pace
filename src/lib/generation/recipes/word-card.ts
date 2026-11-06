@@ -40,8 +40,9 @@ import { REVIEW_PART, questionReviewPart } from "./question-review";
  *
  * V.2 adds `quizzes` and the 5.9 `review`: one call reads every new quiz of the word, and a quiz
  * it rejects goes back alone, so neither the card nor its family is written again. Saved cards'
- * quizzes aren't read. A family card whose quiz can't be fixed is dropped with its relation; a
- * word whose own quiz can't be fixed fails, because nothing ships as reviewed unless it was.
+ * quizzes aren't read, and `answer_leak` is only a note here: a word quiz's stem is meant to give
+ * context. A family card whose quiz can't be fixed is dropped with its relation. A word whose own
+ * quiz can't be fixed ships without one, with a note: a learner looking up a word needs the word.
  *
  * Not on the API allowlist, and `word-card` stays on `legacy` in `flags.ts`. Series, update and
  * word-add jobs wrap this recipe: see `word-batch.ts`.
@@ -599,7 +600,7 @@ const foundOn = (item: FamilyCard): DefectDraft[] =>
 
 // ---------- quizzes and their review ----------
 
-type Exercise = WordDetails["exercise"];
+type Exercise = NonNullable<WordDetails["exercise"]>;
 /** One new quiz. The review's replies only name ids shaped like `q1`, as its prompt shows, so
  * `cardId` says whose it is. A finding on `q2` reaches that quiz alone. */
 export type QuizSlot = { id: string; cardId: string; own: boolean; exercise: Exercise };
@@ -611,6 +612,7 @@ const quizSchema = fieldSchemas.exercise as Record<string, unknown>;
 function quizDefects({ id, exercise }: QuizSlot): DefectDraft[] {
   const options = Array.isArray(exercise?.options) ? exercise.options : [];
   const fine =
+    !!exercise &&
     typeof exercise?.question === "string" &&
     !!exercise.question.trim() &&
     typeof exercise.explanation === "string" &&
@@ -675,6 +677,9 @@ const quizzesPart = ({ reasoning }: Options = {}): RecipePart => ({
   },
 });
 
+/** Measured on 242 quizzes: 6 of 7 false blocks, none of the real catches. */
+export const WORD_QUIZ_NOTES = ["answer_leak"];
+
 export const asQuizItem = ({ id, exercise }: QuizSlot) => ({
   v: 1 as const,
   id,
@@ -726,8 +731,6 @@ export type WordCardResult = {
   notes: { code: string; path: string; message: string }[];
   /** Family forms taken from saved cards, with no call. */
   reused: string[];
-  /** The review refused this word's own quiz through every repair. */
-  quizLost?: boolean;
 };
 
 /** Leaves out relations with no card, which `validateComplete` would refuse. Dropping one can
@@ -768,12 +771,13 @@ const withInflections = async <T extends { french: string; partOfSpeech?: string
 };
 
 /** The reviewed quizzes in their cards, and a family card that lost its quiz out of the family. */
-function withQuizzes(core: CoreTry, family: FamilyTry, quizzes?: QuizTry) {
+function withQuizzes(input: WordCardInput, core: CoreTry, family: FamilyTry, quizzes?: QuizTry) {
   if (!quizzes) return { core, family };
   const quizOf = (id: string) => quizzes.slots.find((slot) => slot.cardId === id)?.exercise;
-  const own = quizOf(normalizeWord(core.identity.french));
+  // Left out when it was dropped. A card built on a saved one keeps its own quiz.
+  const own = input.base ? undefined : (quizOf(normalizeWord(core.identity.french)) ?? null);
   return {
-    core: own ? { ...core, sections: core.sections.map((section) => (section.id === "exercice" ? { ...section, fields: { exercise: own } } : section)) } : core,
+    core: own !== undefined ? { ...core, sections: core.sections.map((section) => (section.id === "exercice" ? { ...section, fields: { exercise: own } } : section)) } : core,
     family: {
       ...family,
       cards: family.cards.flatMap((item) => {
@@ -830,8 +834,8 @@ export function cardNotes(card: WordDetails, path = ""): DefectDraft[] {
   if (ipa.test(card.pronunciationSimple)) add("pronunciation_ipa", `Symboles IPA dans l’approximation : ${card.pronunciationSimple}.`);
   if (!card.pronunciationSimple.trim()) add("pronunciation_empty", "L’approximation de prononciation est vide.");
   if (!card.commonMistakeEnglish.trim()) add("mistake_english_empty", "La traduction de l’erreur fréquente est vide.");
-  const answer = card.exercise.options[card.exercise.correctIndex] ?? "";
-  if (answer.length > 3 && lexicalKey(card.exercise.question).includes(lexicalKey(answer))) add("exercise_gives_answer", `La question contient la réponse : ${answer}.`);
+  const answer = card.exercise?.options[card.exercise.correctIndex] ?? "";
+  if (answer.length > 3 && lexicalKey(card.exercise?.question ?? "").includes(lexicalKey(answer))) add("exercise_gives_answer", `La question contient la réponse : ${answer}.`);
   return found;
 }
 
@@ -841,7 +845,7 @@ const checksPart = (needs: string[]): RecipePart => ({
   needs,
   async run({ deps, jobInput }) {
     const input = wordCardInputSchema.parse(jobInput);
-    const { core, family } = withQuizzes(deps.core as CoreTry, deps.family as FamilyTry, deps.quizzes as QuizTry | undefined);
+    const { core, family } = withQuizzes(input, deps.core as CoreTry, deps.family as FamilyTry, deps.quizzes as QuizTry | undefined);
     const { word, entries, left } = await finishCard(input, core, family);
     const found: DefectDraft[] = [];
     try {
@@ -870,7 +874,7 @@ export function wordCardRecipeOf({ review = true, ...options }: Options & { revi
     ? [
         documentPart(),
         quizzesPart(options),
-        questionReviewPart({ target: "quizzes", read: (output) => (output as QuizTry).slots.map(asQuizItem), allowedKinds: () => ["choice"] }),
+        questionReviewPart({ target: "quizzes", read: (output) => (output as QuizTry).slots.map(asQuizItem), allowedKinds: () => ["choice"], asNotes: WORD_QUIZ_NOTES }),
       ]
     : [];
   return {
@@ -880,21 +884,23 @@ export function wordCardRecipeOf({ review = true, ...options }: Options & { revi
       async run({ outputs, defects }) {
         const { input } = outputs.lookup as WordCardLookup;
         const quizzes = outputs.quizzes as QuizTry | undefined;
-        const { core, family } = withQuizzes(outputs.core as CoreTry, outputs.family as FamilyTry, quizzes);
+        const { core, family } = withQuizzes(input, outputs.core as CoreTry, outputs.family as FamilyTry, quizzes);
         const { word, entries } = await finishCard(input, core, family);
+        const quizLost = !!quizzes && !input.base && !quizzes.slots.some((slot) => slot.own);
         return {
-          quizLost: !!quizzes && !input.base && !quizzes.slots.some((slot) => slot.own),
           word,
           familyEntries: entries,
           didYouMean: core.didYouMean,
-          notes: defects.map(({ code, path, message }) => ({ code, path, message })),
+          notes: [
+            ...defects.map(({ code, path, message }) => ({ code, path, message })),
+            ...(quizLost ? [{ code: "quiz_left_out", path: "", message: "Le QCM de cette fiche a été refusé après réparation : la fiche part sans QCM." }] : []),
+          ],
           reused: family.cards.filter((card) => card.reused).map((card) => card.form),
         } satisfies WordCardResult;
       },
       // The same rule the old path's family step ends on, and what stamps a saved card current.
       check(result) {
-        const { word, familyEntries, quizLost } = result as WordCardResult;
-        if (quizLost) return [{ code: "quiz_blocked", severity: "critical", message: "Le QCM de cette fiche a été refusé après réparation. Réessayez." }];
+        const { word, familyEntries } = result as WordCardResult;
         try {
           validateComplete({ ...word, familyPreviews: previewsOf(familyEntries) });
           return [];
