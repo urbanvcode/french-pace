@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Bell,
   BookMarked,
   BookOpen,
   BookOpenText,
@@ -20,11 +21,14 @@ import {
   CircleDot,
   CornerDownRight,
   Dumbbell,
+  FastForward,
   Flag,
+  Gauge,
   ImagePlus,
   Languages,
   LayoutGrid,
   Link2,
+  ListStart,
   Maximize2,
   MessageSquareText,
   Minimize2,
@@ -32,6 +36,7 @@ import {
   PanelRight,
   PanelTop,
   Pencil,
+  Rewind,
   Save,
   ScanText,
   Scale,
@@ -39,6 +44,7 @@ import {
   SpellCheck,
   Unlink,
   StickyNote,
+  Target,
   Unplug,
 } from "lucide-react";
 
@@ -125,6 +131,13 @@ export const ReadingSheetIcon = PanelRight;
 export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */
 export const PremiumVoiceIcon = AudioLines;
+/* The sound player and the job list: seek, speed, karaoke, run a job next, a notice when done. */
+export const SeekBackIcon = Rewind;
+export const SeekForwardIcon = FastForward;
+export const SpeedIcon = Gauge;
+export const KaraokeIcon = Target;
+export const RunNextIcon = ListStart;
+export const NoticeIcon = Bell;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

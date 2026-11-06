@@ -1,0 +1,86 @@
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: var(--r-circle);
+  color: var(--ink);
+}
+.sm {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+.md {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+.lg {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.track,
+.arc {
+  fill: none;
+  stroke-width: 2.4;
+}
+.track {
+  stroke: var(--line-strong);
+}
+.queued .track {
+  stroke-dasharray: 0.06 0.065;
+}
+.arc {
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+.paused {
+  background: var(--surface-strong);
+}
+.done {
+  background: var(--action);
+  color: var(--on-action);
+}
+/* Goutte paints the whole mark itself, so it has no disc of its own. */
+.fresh {
+  background: transparent;
+  color: var(--ink);
+}
+.failed {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.levels {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+.bar {
+  flex: 1;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+.levels[data-sound-levels="paused"] .bar {
+  height: 25%;
+  opacity: 0.55;
+}
+.art,
+.art :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wave {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+}

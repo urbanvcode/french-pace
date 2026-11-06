@@ -184,6 +184,8 @@
   --motion-loop: 1600ms;
   --motion-spin: 900ms;
   --motion-ambient: 9s;
+  /* One slow pass of the sound levels. Slow on purpose: they can stay up for hours. */
+  --motion-level: 1800ms;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;
