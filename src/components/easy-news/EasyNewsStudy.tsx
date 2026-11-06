@@ -7,7 +7,6 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import s from "./EasyNews.module.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
   BookOpen,
   CheckCircle2,
   CircleHelp,
@@ -15,17 +14,12 @@ import {
   FileText,
   Headphones,
   Languages,
-  LoaderCircle,
   MessageCircle,
   Newspaper,
-  Pause,
-  Play,
-  Plus,
-  Sparkles,
   Tag,
-  Volume2,
   Workflow,
 } from "lucide-react";
+import { AddIcon, AiIcon, BackIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, SaveIcon } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { EasyNewsCategory } from "@/components/easy-news/EasyNewsCategory";
 import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
@@ -688,7 +682,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
   return formatQuotedNodes(
     <div className={`${s.studio} ${s.reader} easy-news-study-page`}>
       <Link href="/easy-news" className="easy-news-back">
-        <ArrowLeft size={15} /> Toutes les actualités
+        <BackIcon size={15} /> Toutes les actualités
       </Link>
       <div className={s.readerIntro}>
         <header className="easy-news-story-heading">
@@ -751,6 +745,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
             onClick={() => void loadSource()}
             disabled={loadingSource}
           >
+            {loadingSource ? (
+              <LoadingIcon size={15} className="spin" />
+            ) : (
+              <RefreshIcon size={15} />
+            )}
             {loadingSource ? "Chargement…" : "Réessayer"}
           </ControlButton>
         </div>
@@ -797,8 +796,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                           : "Écouter l’audio original"
                       }
                       type="button"
-                      className="easy-news-tts-button app-tooltip-trigger"
-
+                      className="easy-news-tts-button"
                       aria-label={
                         playingPublisherAudio
                           ? "Arrêter l’audio original"
@@ -823,8 +821,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                         : "Écouter le texte original"
                   }
                   type="button"
-                  className={`easy-news-tts-button app-tooltip-trigger${readerAudioMode === readerMode ? " active" : ""}`}
-
+                  className={`easy-news-tts-button${readerAudioMode === readerMode ? " active" : ""}`}
                   aria-label={
                     readerAudioMode === readerMode
                       ? readerAudioPaused
@@ -848,11 +845,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   }
                 >
                   {readerAudioMode === readerMode && !readerAudioPaused ? (
-                    <Pause size={17} fill="currentColor" />
+                    <PauseIcon size={17} fill="currentColor" />
                   ) : readerAudioMode === readerMode && readerAudioPaused ? (
-                    <Play size={17} fill="currentColor" />
+                    <PlayIcon size={17} fill="currentColor" />
                   ) : (
-                    <Volume2 size={17} />
+                    <ListenIcon size={17} />
                   )}
                 </ControlButton>
               </ControlGroup>
@@ -867,7 +864,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   className={readerMode === "easy" ? "active" : ""}
                   onClick={() => selectReaderMode("easy")}
                 >
-                  <Sparkles size={14} /> Français facile
+                  <AiIcon size={14} /> Français facile
                 </ControlButton>
                 <ControlButton
                   type="button"
@@ -921,6 +918,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   disabled={loadingExplanation || !manualExplanation.trim()}
                   onClick={() => void requestExplanation(manualExplanation)}
                 >
+                  {loadingExplanation ? (
+                    <LoadingIcon size={15} className="spin" />
+                  ) : (
+                    <SaveIcon size={15} />
+                  )}
                   {loadingExplanation
                     ? "Validation…"
                     : "Enregistrer l’explication"}
@@ -930,7 +932,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               <div className="easy-news-loading">
                 {loadingExplanation || loadingSource ? (
                   <>
-                    <LoaderCircle size={17} className="spin" /> L’article
+                    <LoadingIcon size={17} className="spin" /> L’article
                     complet est expliqué en français facile…
                   </>
                 ) : (
@@ -945,7 +947,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                         void requestExplanation();
                       }}
                     >
-                      <Sparkles size={14} /> Réessayer
+                      <AiIcon size={14} /> Réessayer
                     </ControlButton>
                   </>
                 )}
@@ -953,7 +955,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
             )
           ) : loadingSource && !sourceReady ? (
             <div className="easy-news-loading">
-              <LoaderCircle size={17} className="spin" /> Chargement du texte de
+              <LoadingIcon size={17} className="spin" /> Chargement du texte de
               la source…
             </div>
           ) : paragraphs.length ? (
@@ -997,6 +999,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                   void requestExplanation();
                 }}
               >
+                {loadingExplanation ? (
+                  <LoadingIcon size={15} className="spin" />
+                ) : (
+                  <RefreshIcon size={15} />
+                )}
                 {loadingExplanation
                   ? "Nouvel essai…"
                   : "Réessayer l’explication"}
@@ -1014,7 +1021,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
         <aside className="easy-news-coach easy-news-analysis panel">
           <div className="easy-news-coach-title">
             <span>
-              <Sparkles size={17} />
+              <AiIcon size={17} />
             </span>
             <div>
               <span className="eyebrow">VOTRE ANALYSE</span>
@@ -1034,9 +1041,9 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               </p>
               <div className="easy-news-analysis-status" aria-live="polite">
                 {loadingAnalysis || loadingSource ? (
-                  <LoaderCircle size={15} className="spin" />
+                  <LoadingIcon size={15} className="spin" />
                 ) : (
-                  <Sparkles size={15} />
+                  <AiIcon size={15} />
                 )}
                 {loadingSource
                   ? "Chargement du texte…"
@@ -1056,6 +1063,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                     disabled={!ready || loadingAnalysis}
                     onClick={() => void prepareAnalysis()}
                   >
+                    <RefreshIcon size={15} />
                     Réessayer
                   </ControlButton>
                 </div>
@@ -1077,6 +1085,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 disabled={loadingAnalysis || !manualAnalysis.trim()}
                 onClick={() => void prepareAnalysis(manualAnalysis)}
               >
+                {loadingAnalysis ? (
+                  <LoadingIcon size={15} className="spin" />
+                ) : (
+                  <SaveIcon size={15} />
+                )}
                 {loadingAnalysis ? "Validation…" : "Enregistrer l’analyse"}
               </ControlButton>
             </div>
@@ -1161,11 +1174,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                             onClick={() => void addVocabulary(item)}
                           >
                             {savingWord === item.french ? (
-                              <LoaderCircle size={14} className="spin" />
+                              <LoadingIcon size={14} className="spin" />
                             ) : savedNewsWords[item.french] ? (
                               <CheckCircle2 size={15} />
                             ) : (
-                              <Plus size={15} />
+                              <AddIcon size={15} />
                             )}
                           </ControlButton>
                         </article>
@@ -1206,6 +1219,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                         void addVocabulary(pendingWordCard, wordCardResponse)
                       }
                     >
+                      {savingWord && pendingWordCard?.french === savingWord ? (
+                        <LoadingIcon size={15} className="spin" />
+                      ) : (
+                        <SaveIcon size={15} />
+                      )}
                       {savingWord && pendingWordCard?.french === savingWord
                         ? "Création de la fiche…"
                         : "Enregistrer la fiche complète"}

@@ -4,21 +4,13 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   AudioLines,
-  Check,
   ChevronDown,
   Clapperboard,
   Coins,
   Headphones,
-  LoaderCircle,
-  Pause,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-  Volume2,
   TvMinimalPlay,
-  X,
 } from "lucide-react";
+import { AiIcon, CloseIcon, CorrectIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, RestartIcon } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { post } from "@/components/ui";
@@ -544,7 +536,7 @@ export default function NewsAudioStudio({
           aria-pressed={engine === "app"}
           onClick={() => chooseEngine("app")}
         >
-          <Volume2 size={16} />
+          <ListenIcon size={16} />
         </ControlButton>
         <ControlButton
           ref={elevenTrigger}
@@ -566,11 +558,11 @@ export default function NewsAudioStudio({
           onClick={() => void togglePlayback()}
         >
           {engine === "elevenlabs" && working ? (
-            <LoaderCircle size={16} className="spin" />
+            <LoadingIcon size={16} className="spin" />
           ) : playbackActive ? (
-            <Pause size={16} />
+            <PauseIcon size={16} />
           ) : (
-            <Play size={16} />
+            <PlayIcon size={16} />
           )}
         </ControlButton>
         <ControlButton
@@ -701,7 +693,7 @@ export default function NewsAudioStudio({
                 tooltip="Fermer le panneau audio"
                 onClick={() => closePanel()}
               >
-                <X size={17} />
+                <CloseIcon size={17} />
               </ControlButton>
             </header>
             <div className={s.eleven}>
@@ -728,7 +720,7 @@ export default function NewsAudioStudio({
                   disabled={accountLoading || !!busy}
                   onClick={() => void refresh()}
                 >
-                  <RefreshCw
+                  <RefreshIcon
                     size={16}
                     className={accountLoading ? "spin" : undefined}
                   />
@@ -785,9 +777,9 @@ export default function NewsAudioStudio({
                         onClick={() => void playPreview()}
                       >
                         {previewPlaying ? (
-                          <Pause size={16} />
+                          <PauseIcon size={16} />
                         ) : (
-                          <Play size={16} />
+                          <PlayIcon size={16} />
                         )}
                       </ControlButton>
                       <span>Eleven v4 · Français</span>
@@ -826,7 +818,7 @@ export default function NewsAudioStudio({
                           setScript(sourceScript);
                         }}
                       >
-                        <RotateCcw size={14} />
+                        <RestartIcon size={14} />
                       </ControlButton>
                     </div>
                     <textarea
@@ -922,7 +914,7 @@ export default function NewsAudioStudio({
                         </div>
                         {directed && (
                           <span>
-                            <Check size={13} /> Préparé
+                            <CorrectIcon size={13} /> Préparé
                           </span>
                         )}
                         <ChevronDown size={14} className={s.disclosure} />
@@ -950,9 +942,9 @@ export default function NewsAudioStudio({
                         onClick={() => void direct()}
                       >
                         {busy === "director" ? (
-                          <LoaderCircle size={15} className="spin" />
+                          <LoadingIcon size={15} className="spin" />
                         ) : (
-                          <Sparkles size={15} />
+                          <AiIcon size={15} />
                         )}
                         {busy === "director"
                           ? "Préparation de la mise en voix…"
@@ -1050,7 +1042,7 @@ export default function NewsAudioStudio({
                           onClick={() => void generate()}
                         >
                           {busy === "generate" ? (
-                            <LoaderCircle size={15} className="spin" />
+                            <LoadingIcon size={15} className="spin" />
                           ) : (
                             <AudioLines size={15} />
                           )}
@@ -1065,7 +1057,7 @@ export default function NewsAudioStudio({
               )}
               {working && (
                 <div className={s.progress} role="status">
-                  <LoaderCircle size={16} className="spin" />
+                  <LoadingIcon size={16} className="spin" />
                   <div>
                     <b>Le journal prend voix…</b>
                     <span>

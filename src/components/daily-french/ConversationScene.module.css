@@ -111,7 +111,7 @@
   border-radius: 26px;
   background: var(--paper);
   overflow: hidden;
-  box-shadow: 0 8px 40px #24243803;
+  box-shadow: var(--shadow-2);
 }
 .chatHeader {
   padding: 19px 25px;
@@ -291,7 +291,7 @@
 .suggestion:hover,
 .suggestion:focus-within {
   border-color: color-mix(in srgb, var(--daily-accent) 36%, var(--line));
-  box-shadow: 0 4px 18px #24243806;
+  box-shadow: var(--shadow-1);
   transform: translateY(-1px);
 }
 .suggestion .mediaText {

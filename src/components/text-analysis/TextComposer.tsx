@@ -4,12 +4,11 @@ import {
   BookOpen,
   CheckCheck,
   FileText,
-  LoaderCircle,
   PencilLine,
   ShieldCheck,
   SpellCheck,
-  X,
 } from "lucide-react";
+import { CloseIcon, LoadingIcon } from "@/components/ui/icons";
 import AccentKeyboard from "@/components/AccentKeyboard";
 import ControlButton from "@/components/ui/ControlButton";
 import { analysisWordCount } from "@/lib/text-analysis";
@@ -110,7 +109,7 @@ export default function TextComposer({
               disabled={!text || busy}
               onClick={() => onChange("")}
             >
-              <X size={15} />
+              <CloseIcon size={15} />
             </ControlButton>
             <ControlButton
               variant="primary"
@@ -119,7 +118,7 @@ export default function TextComposer({
               onClick={onSubmit}
             >
               {busy ? (
-                <LoaderCircle size={16} className="spin" />
+                <LoadingIcon size={16} className="spin" />
               ) : reading ? (
                 <BookOpen size={16} />
               ) : (

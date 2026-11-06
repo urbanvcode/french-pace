@@ -9,33 +9,22 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ArrowRight,
   BookPlus,
-  Check,
   ChevronLeft,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   ClipboardCopy,
-  History,
   Languages,
-  LoaderCircle,
-  Pencil,
-  Play,
-  Plus,
-  RefreshCw,
   ScanText,
-  Square,
-  Trash2,
   TextCursorInput,
-  Volume2,
-  X,
   BookOpen,
   SpellCheck,
   Link2,
   Quote,
   PanelLeftClose,
 } from "lucide-react";
+import { AddIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, EditIcon, HistoryIcon, ListenIcon, LoadingIcon, PlayIcon, RefreshIcon, StopIcon } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
@@ -803,7 +792,7 @@ export default function TextAnalysisWorkspace() {
               label="Écouter le paragraphe"
               onClick={() => void playFrenchAudio(source.text)}
             >
-              <Volume2 size={16} />
+              <ListenIcon size={16} />
             </Icon>
           </ControlGroup>
         </div>
@@ -1252,7 +1241,7 @@ export default function TextAnalysisWorkspace() {
         <span className={s.heroMark} aria-hidden="true">
           <BookOpen size={27} strokeWidth={1.25} />
           <span />
-          <Pencil size={25} strokeWidth={1.25} />
+          <EditIcon size={25} strokeWidth={1.25} />
         </span>
       </header>
       <div className={s.commandBar}>
@@ -1267,7 +1256,7 @@ export default function TextAnalysisWorkspace() {
             aria-pressed={workspaceMode === "writing"}
             onClick={() => selectMode("writing")}
           >
-            <Pencil size={16} /> Écriture libre
+            <EditIcon size={16} /> Écriture libre
           </ControlButton>
         </nav>
         <ControlGroup className={s.iconToolbar} aria-label="Actions du texte">
@@ -1280,14 +1269,14 @@ export default function TextAnalysisWorkspace() {
               setHistoryOpen(!historyOpen);
             }}
           >
-            <History size={17} />
+            <HistoryIcon size={17} />
           </Icon>
           <Icon
             label="Nouveau texte"
             disabled={generating || cardBusy || writingBusy}
             onClick={() => void newDocument()}
           >
-            <Plus size={18} />
+            <AddIcon size={18} />
           </Icon>
         </ControlGroup>
       </div>
@@ -1399,7 +1388,7 @@ export default function TextAnalysisWorkspace() {
                 label="Fermer le vocabulaire"
                 onClick={() => setVocabularyOpen(false)}
               >
-                <X size={15} />
+                <CloseIcon size={15} />
               </Icon>
             </div>
             <div className={s.compactVocabulary}>
@@ -1461,7 +1450,7 @@ export default function TextAnalysisWorkspace() {
                     void safe(() => addWords());
                   }}
                 >
-                  <Plus size={16} />
+                  <AddIcon size={16} />
                 </Icon>
               </div>
             </div>
@@ -1506,10 +1495,10 @@ export default function TextAnalysisWorkspace() {
                         autoFocus
                       />
                       <Icon label="Enregistrer le titre" type="submit">
-                        <Check size={16} />
+                        <CorrectIcon size={16} />
                       </Icon>
                       <Icon label="Annuler" onClick={() => setRenaming(false)}>
-                        <X size={16} />
+                        <CloseIcon size={16} />
                       </Icon>
                     </form>
                   ) : (
@@ -1535,7 +1524,7 @@ export default function TextAnalysisWorkspace() {
                       disabled={generating || writingBusy}
                       onClick={() => transferToWriting(record.source)}
                     >
-                      <Pencil size={15} /> Écrire à partir de ce texte
+                      <EditIcon size={15} /> Écrire à partir de ce texte
                     </ControlButton>
                     <ControlGroup
                       className={s.iconToolbar}
@@ -1566,13 +1555,13 @@ export default function TextAnalysisWorkspace() {
                         disabled={generating || cardBusy}
                         onClick={() => void create(record.source)}
                       >
-                        <RefreshCw size={16} />
+                        <RefreshIcon size={16} />
                       </Icon>
                       <Icon
                         label="Supprimer"
                         onClick={() => void remove(record.id)}
                       >
-                        <Trash2 size={16} />
+                        <DeleteIcon size={16} />
                       </Icon>
                     </ControlGroup>
                   </div>
@@ -1581,9 +1570,9 @@ export default function TextAnalysisWorkspace() {
                   <div className={s.progress} role="status">
                     <span>
                       {generating ? (
-                        <LoaderCircle size={15} className="spin" />
+                        <LoadingIcon size={15} className="spin" />
                       ) : (
-                        <Check size={15} />
+                        <CorrectIcon size={15} />
                       )}{" "}
                       <T
                         text={
@@ -1601,7 +1590,7 @@ export default function TextAnalysisWorkspace() {
                         label="Arrêter l’analyse"
                         onClick={() => void stop()}
                       >
-                        <Square size={16} />
+                        <StopIcon size={16} />
                       </Icon>
                     ) : (
                       record.status !== "complete" && (
@@ -1610,7 +1599,7 @@ export default function TextAnalysisWorkspace() {
                           disabled={cardBusy}
                           onClick={() => void advance(record)}
                         >
-                          <Play size={16} />
+                          <PlayIcon size={16} />
                         </Icon>
                       )
                     )}
@@ -1633,7 +1622,7 @@ export default function TextAnalysisWorkspace() {
                         void advance(record, manual);
                       }}
                     >
-                      <Check size={18} /> Valider l’analyse
+                      <CorrectIcon size={18} /> Valider l’analyse
                     </ControlButton>
                   </section>
                 )}
@@ -1746,7 +1735,7 @@ export default function TextAnalysisWorkspace() {
                     ) : (
                       <div className={s.detailEmpty}>
                         {generating ? (
-                          <LoaderCircle size={28} className="spin" />
+                          <LoadingIcon size={28} className="spin" />
                         ) : (
                           <ScanText size={28} />
                         )}
@@ -1776,7 +1765,7 @@ export default function TextAnalysisWorkspace() {
                             disabled={cardBusy}
                             onClick={() => void advance(record)}
                           >
-                            <Play size={18} />
+                            <PlayIcon size={18} />
                           </Icon>
                         )}
                       </div>
@@ -1797,7 +1786,7 @@ export default function TextAnalysisWorkspace() {
                             setCardBusy(false);
                           }}
                         >
-                          <Square size={16} />
+                          <StopIcon size={16} />
                         </Icon>
                       ) : (
                         !job.ready && (
@@ -1806,7 +1795,7 @@ export default function TextAnalysisWorkspace() {
                             disabled={busy}
                             onClick={() => void advanceCards(job, record.id)}
                           >
-                            <Play size={16} />
+                            <PlayIcon size={16} />
                           </Icon>
                         )
                       )}
@@ -1840,7 +1829,7 @@ export default function TextAnalysisWorkspace() {
                           })
                         }
                       >
-                        <RefreshCw size={17} />
+                        <RefreshIcon size={17} />
                       </Icon>
                     )}
                     {cardPrompt && (
@@ -1859,7 +1848,7 @@ export default function TextAnalysisWorkspace() {
                             void advanceCards(job, record.id, cardResponse);
                           }}
                         >
-                          <Check size={17} />
+                          <CorrectIcon size={17} />
                         </Icon>
                       </>
                     )}

@@ -1395,6 +1395,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Luna for tests (user, 2026-11-06):** up to 12 calls at once across live test runs; only up to 6 has been measured. Runs whose times count go with nothing else on Luna. The app's own cap stays at 6.
 
+## Screens onto the system, batch 5 round 1: Daily French, Actualités, Analyse de texte (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, version 1.7.13+7)
+
+**What moved.** `DailyFrench.module.css`, `ConversationScene.module.css`, `EasyNews.module.css`, `NewsBroadcast.module.css`, `NewsAudioStudio.module.css` and `TextAnalysisWorkspace.module.css` lost their own palettes, literal greys, shadows and `backdrop-filter`s for the tokens. `NewsDialog` and the text history dialog use the shared `material-dialog`. 14 files moved to the owned icons. Text-only action buttons got a leading icon. Colour literals 4,210 to 3,949, `backdrop-filter` 58 to 46, direct icons 507 to 445, AI marks 99 to 93; raw buttons, inline colours and skill hex unchanged.
+
+**Added to the system (needs the manager's eye).**
+- `--tone-*` (slate, sky, teal, indigo, violet, orchid, clay, sand), light and dark, with `src/lib/tone-appearance.ts`: category colours for news rubriques and Daily French situations (they had 10 and 11 hand-typed hexes) and the Analyse de texte highlight underlines.
+- `--stage-*` (deep, bg, paper, glow, soft, ink, muted, accent), theme-independent: the news broadcast is a studio that stays dark in both themes.
+- **Pinned test changed:** `tests/design-tokens.test.ts` "tokens stay under 40 colours" now leaves out `--tone-` and `--stage-` as it already leaves out `--aura-`, and two new tests pin the families at 8 and 8 colours with their dark rules. No other test changed.
+
+**Looks that changed.** The news photo badge is a theme pill (dark in dark mode). Shared dialog glass and scrim on the news and history dialogs (the page behind is lighter and the card is frosted). Tone colours are slightly stronger than the old muted hexes. The broadcast's backdrop is darker than the shared scrim on purpose.
+
+**Found and fixed.** Dark broadcast play button had no fill (a legacy dark rule won). Two reader buttons carried the old `app-tooltip-trigger` class under the shared tooltip.
+
+**Dead code noticed, left alone.** The `.answer*` (correct, incorrect, best) rules in `DailyFrench.module.css` are not used by any component; I moved their colours to tokens without making them live.
+
+**Left out (rule or scope).** `ListeningAvatar.tsx` (30 hardcoded SVG fills for the presenters, also used by listening activities), the Navbar's `--nav-color` and Spotlight's `--category-color` inline hexes, raw `<button>`s that are cards or rows (3 in `DailyFrenchHome`, the EN/FR toggle, the history row), text-only filter and option pills, the hover state of an active broadcast chapter (the « 01 » numeral is lavender on white, 1.7 : 1; it was already so), and everything named for later rounds. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5a/` (`before`, `before-m`, `after`, `after-b`).
+
 ## missionFit measure and three listening fixes (2026-11-06, branch `claude/overhaul-missionfit-measure`, version 1.7.13+2)
 
 **The result, stated first.** The live measure after 5.8 **missed its target**: missionFit rejected **20 of 38 checks** (limit under 5.59 at that size; the audit had 25 of 34). The target stays open and is measured again on the new listening recipe at the 6.3 gate. Report: `data/eval-reports/missionfit-measure-2026-11-05T17-55-25-983Z.json` (git-ignored). 22 activities, 16 finished, 6 failed on content (no provider error), 141 listening calls plus 16 plan calls, 89 minutes. Both counting sides agreed except one activity (an earlier acceptable draft shipped after the 4-minute deadline). Times after about 00:45 IST are not clean (Luna was shared).
