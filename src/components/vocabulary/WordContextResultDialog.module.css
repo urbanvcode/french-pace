@@ -6,14 +6,8 @@
   max-height: calc(100dvh - 32px);
   overflow: auto;
   padding: 0;
-  border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--paper);
   color: var(--ink);
-  box-shadow: var(--shadow-md);
-}
-.dialog::backdrop {
-  background: rgb(20 25 30 / 40%);
 }
 .content {
   padding: 24px;

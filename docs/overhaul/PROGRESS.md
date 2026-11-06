@@ -1412,6 +1412,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Left out (rule or scope).** `ListeningAvatar.tsx` (30 hardcoded SVG fills for the presenters, also used by listening activities), the Navbar's `--nav-color` and Spotlight's `--category-color` inline hexes, raw `<button>`s that are cards or rows (3 in `DailyFrenchHome`, the EN/FR toggle, the history row), text-only filter and option pills, the hover state of an active broadcast chapter (the « 01 » numeral is lavender on white, 1.7 : 1; it was already so), and everything named for later rounds. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5a/` (`before`, `before-m`, `after`, `after-b`).
 
+## Screens onto the system, batch 5 round 2: Search, audio pill, job bar and queue, word card, help panels, speaking home (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, no version set: the manager sets it on merge)
+
+**What moved.** `Spotlight.module.css` and `appearance.ts` (search), `GlobalAudioControl` (audio pill), `WordQueuePanel` and its css (the job bar's contents; the dock was already `material-frost`), `WordCardRefresh.css`, `WordCard.tsx`, `WordCardAura.tsx` (word card), `LearningHelp.module.css`, `LearningHelpPanel.tsx`, `WordContextResultDialog` (help panels), `SpeakingHome.module.css` and `speaking/page.tsx`. Local palettes and dark copies, literal greys, shadows and 7 `backdrop-filter`s went to tokens; the search palette, saved-explanation dialog and word card use `material-dialog` / `material-frost`; 3 stylesheets lost their own backdrops. Ratchet: colour literals 3,949 to 3,816, backdrop 46 to 39, raw buttons 946 to 911, direct icons 445 to 417, AI marks 93 to 85, inline colours 269 to 266.
+
+**Tooltips.** 24 `app-tooltip-trigger` buttons in `WordCard.tsx` became `TooltipButton`, 7 non-button triggers (status and difficulty labels, translation summaries, nuance, a link) are wrapped in `Tooltip`, the pill's 5 buttons and 6 queue buttons use `TooltipButton`. No test read `data-tooltip`.
+
+**Pinned test changed:** `word-card-refresh.spec.ts` expected the translation colour `rgb(119, 122, 132)`, the card's old own muted grey; the card now reads the shared token, so it expects `rgb(115, 115, 125)` (#73737d). No other test changed. I also added `tests/browser/design-9-1c-b5b.spec.ts` (capture only) and `capture-helpers.ts` is shared with round 1.
+
+**Looks that changed.** Word card accent neutral (it was teal on a light page and took the page's pink on the vocabulary page once the card's own palette was removed, so I pinned it neutral). Word card and search palette are shared frost (content area a touch whiter in light). Speaking home accent is `--skill-speaking`, stronger than the old muted orchid. Queue error icon and text are `--state-incorrect-ink`. Tag chips use the category tones.
+
+**Found, not fixed (outside round 2).**
+- Dark mode, the « Explorer un mot » preview dialog (`DictionaryLookup`, vocabulary): the primary « Ajouter à ma collection » is a pale pink fill with white text, 1.41 : 1, and the related-word links read 1.2 : 1. Same before and after.
+- `spotlight.spec.ts` « grammar, series and activity suggestions » fails on the merged base without my changes: the generation request carries `provider: "gemini-cli"` where the test expects `"gemini"`.
+- Vocabulary page paints `--skill-reading: #484850` inline on its root.
+
+**Left out.** Audio studio and speaking player (until after Saturday), `DictionaryLookup`, `WordOptionsMenu` and `SelectionTutorActions` (they still use the old `--glass-*` tokens, 12 uses), the search result rows, trigger and footer (raw buttons: option rows, a pill, a footer link), the queue's header and row buttons (raw buttons that are the panel's own list), 32 raw buttons in `WordCard.tsx` that are tabs, cards and rows, and `var(--serif)` in the card title. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5b/` (`before`, `after`).
+
 ## missionFit measure and three listening fixes (2026-11-06, branch `claude/overhaul-missionfit-measure`, version 1.7.13+2)
 
 **The result, stated first.** The live measure after 5.8 **missed its target**: missionFit rejected **20 of 38 checks** (limit under 5.59 at that size; the audit had 25 of 34). The target stays open and is measured again on the new listening recipe at the 6.3 gate. Report: `data/eval-reports/missionfit-measure-2026-11-05T17-55-25-983Z.json` (git-ignored). 22 activities, 16 finished, 6 failed on content (no provider error), 141 listening calls plus 16 plan calls, 89 minutes. Both counting sides agreed except one activity (an earlier acceptable draft shipped after the 4-minute deadline). Times after about 00:45 IST are not clean (Luna was shared).

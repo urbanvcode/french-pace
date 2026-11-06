@@ -592,6 +592,7 @@ test("Daily French message audio animates the persona and a failed send preserve
   await expect(
     session.getByRole("heading", { name: prompts[0] }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/attemptId=/);
   const attemptId = new URL(page.url()).searchParams.get("attemptId")!;
   const persona = page.getByRole("region", { name: "Personnage : Camille" });
   const appearance = await persona

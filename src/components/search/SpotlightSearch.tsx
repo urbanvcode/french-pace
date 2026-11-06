@@ -16,7 +16,6 @@ import {
   ArrowUpRight,
   BookOpen,
   BookText,
-  Check,
   ChevronRight,
   Compass,
   CornerDownLeft,
@@ -24,16 +23,13 @@ import {
   GraduationCap,
   Layers,
   List,
-  LoaderCircle,
   MessageCircle,
   Newspaper,
-  Plus,
   Search,
   Settings2,
-  Sparkles,
-  X,
   Delete,
 } from "lucide-react";
+import { AddIcon, AiIcon, CloseIcon, CorrectIcon, LoadingIcon } from "@/components/ui/icons";
 import {
   useExperiments,
   matchesSearchShortcut,
@@ -184,7 +180,7 @@ export default function SpotlightSearch() {
     const appearance = item.skill
       ? skillAppearance[item.skill]
       : categoryAppearance[item.kind];
-    const Icon = item.create ? Plus : appearance.icon;
+    const Icon = item.create ? AddIcon : appearance.icon;
     return (
       <button
         type="button"
@@ -245,7 +241,7 @@ export default function SpotlightSearch() {
       {createPortal(
         <dialog
           ref={dialog}
-          className={s.dialog}
+          className={`material-dialog ${s.dialog}`}
           aria-labelledby={`${id}-title`}
           onCancel={(event) => {
             event.preventDefault();
@@ -279,7 +275,7 @@ export default function SpotlightSearch() {
                 tooltip="Fermer la recherche · Échap"
                 onClick={close}
               >
-                <X size={18} />
+                <CloseIcon size={18} />
               </TooltipButton>
             </header>
             {creation ? (
@@ -426,7 +422,7 @@ export default function SpotlightSearch() {
                 <div className={s.body} aria-busy={busy}>
                   {busy && (
                     <div className={s.loading} role="status">
-                      <LoaderCircle size={20} className={s.spin} /> Recherche
+                      <LoadingIcon size={20} className={s.spin} /> Recherche
                       dans votre espace…
                     </div>
                   )}
@@ -482,7 +478,7 @@ export default function SpotlightSearch() {
                             className={s.creationCaption}
                             role="presentation"
                           >
-                            <Sparkles size={13} />
+                            <AiIcon size={13} />
                             <span>
                               {query
                                 ? "POUR ALLER PLUS LOIN"
