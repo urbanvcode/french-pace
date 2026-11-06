@@ -3854,9 +3854,9 @@ In plain words: the mini tutor now docks to the edge with the page moved aside, 
 
 **Tests.** `tests/tutor-open.test.ts` (5), `tests/browser/tutor-dock.spec.ts` (20 with the new tutor on, 3 with it off, one capture run), and `tests/tutor-page.test.ts`. `tutor-page.spec.ts` passes in both modes. Every sender has its own browser test, on a real lesson through the real page. With the new tutor on, only a good reply is mocked; with AI blocked, the analysis route answers with its own rule-based result.
 
-**Deliberate breaks: 37 one-line changes, all caught,** each with a time limit and a good copy of the file kept and restored. One more was dropped from the list: it made the dock's closing effect unconditional, and that effect only runs when its condition changes, so nothing differs. Some breaks ran before the quiz test passed, so I reran those two after it did.
+**Deliberate breaks: 36 one-line changes, all caught,** each with a time limit and a good copy of the file kept and restored. One more was dropped from the list: it made the dock's closing effect unconditional, and that effect only runs when its condition changes, so nothing differs. Some breaks ran before the quiz test passed, so I reran those two after it did.
 
-RESULTS_LINE
+**Results.** Typecheck clean, `check:design` 0, `check-green` 0. `npm test` twice: 2,293 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0 with the switch off, and exit 0 with it on. Browser specs for the tutor, every sender, the selection toolbar, the word menu, learning help and the job bar: with the switch off 54 passed and with it on 70 passed, after one selector fix in a renamed spec, which I then reran alone rather than running the set again.
 
 **Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. **Replies show as plain text, as T.3c isn't merged.** In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
 
