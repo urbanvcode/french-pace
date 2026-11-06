@@ -4,6 +4,7 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 
 import VisualSelect from "@/components/ui/VisualSelect";
+import PremiumVoiceSettings from "@/components/settings/PremiumVoiceSettings";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -377,6 +378,7 @@ export default function AudioSettingsPanel() {
       <Link href="/settings/audio-lab" className="button" style={{ alignSelf: "flex-start" }}>
         <Headphones size={18} />{t("Atelier de comparaison des voix", "Voice comparison lab")}
       </Link>
+      <PremiumVoiceSettings />
       {/* Sub-navigation Pills (Vocal vs Speaking vs Cache) */}
       <div className="audio-settings-subnav" role="tablist">
         <button

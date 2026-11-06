@@ -783,7 +783,7 @@ export default function NewsAudioStudio({
                           <PlayIcon size={16} />
                         )}
                       </ControlButton>
-                      <span>Eleven v4 · Français</span>
+                      <span>Voix premium · Français</span>
                     </div>
                     {settings.voiceId && (
                       <NewsIdentityPanel

@@ -379,7 +379,7 @@ test("real provider timing validation rejects other voices instead of estimating
         audioBase64: Buffer.alloc(48000).toString("base64"),
         voiceSegments: [],
       }),
-    /Repères/,
+    /repères de dialogue/,
   );
 });
 
@@ -433,5 +433,5 @@ test("provider tail rounding is clamped to actual audio duration within 120 mill
   };
   assert.equal(decodeElevenAudio(short, config, data).segments[0].end, 1);
   data.voiceSegments[0].endTimeSeconds = 1.5;
-  assert.throws(() => decodeElevenAudio(short, config, data), /Repères/);
+  assert.throws(() => decodeElevenAudio(short, config, data), /repères de dialogue/);
 });

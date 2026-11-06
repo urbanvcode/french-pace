@@ -618,7 +618,7 @@ test("old versions: readable as they were, and their kept replies are used inste
     version.completed = 1;
     version.chargedCredits = CREDITS_PER_BLOCK;
     version.requestIds = ["old-request"];
-    version.stage = "Eleven v4 · dialogue 2/5";
+    version.stage = "Voix premium · dialogue 2/5";
   });
   const [row] = await listActivityAudio(attemptId, resumeExercise);
   assert.equal(row.status, "failed");
@@ -849,14 +849,16 @@ test("the route pays again only on an explicit true, and tells the screen what a
     );
   const state = await post({ action: "resume-state" });
   assert.deepEqual(await state.json(), { received: 2, payAgain: "may-be-paid", total: BLOCK_COUNT });
+  // The learner has confirmed the cost (8.5): what is left to test here is the yes to paying again.
+  const confirmedCredits = (await readVersion(attemptId, id)).estimatedCredits;
   for (const payAgain of [undefined, false, "true", 1]) {
-    const refused = await post({ action: "generate", payAgain });
+    const refused = await post({ action: "generate", payAgain, confirmedCredits });
     assert.equal(refused.ok, false, `payAgain ${String(payAgain)} is not a yes`);
     assert.match((await refused.json()).error, /peut-être déjà été payée/);
     assert.equal((await readVersion(attemptId, id)).status, "failed");
   }
   // With a yes it goes on to send, and this test process has no key: refused before any request.
-  const agreed = await post({ action: "generate", payAgain: true });
+  const agreed = await post({ action: "generate", payAgain: true, confirmedCredits });
   assert.equal(agreed.ok, true);
   await waitForActivityAudioJobs();
   const version = await readVersion(attemptId, id);

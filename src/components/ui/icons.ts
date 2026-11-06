@@ -4,6 +4,7 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  AudioLines,
   ArrowDown,
   AppWindow,
   ArrowLeft,
@@ -122,6 +123,8 @@ export const ScreenIcon = AppWindow;
 export const TodayIcon = CalendarDays;
 export const ReadingSheetIcon = PanelRight;
 export const OfflineIcon = Unplug;
+/* The premium voice (paid, with credits), and the account it draws from. */
+export const PremiumVoiceIcon = AudioLines;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

@@ -4,11 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LessonAudioVersion } from "@/lib/activity-audio-versions";
 import { LESSON_APP_VOICE } from "@/lib/audio/config";
 import { LESSON_NARRATOR_ID } from "@/lib/audio/lesson-script";
+import {
+  PREMIUM_VOICE_NAME,
+  premiumRetryRequest,
+  premiumSpend,
+} from "@/lib/audio/premium-flow";
+import { useVoiceDefault } from "@/lib/use-voice-default";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import Chip from "@/components/ui/Chip";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
-import { ListenIcon, LoadingIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import {
+  ListenIcon,
+  LoadingIcon,
+  PremiumVoiceIcon,
+  RestartIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import Surface from "@/components/ui/Surface";
 import s from "./LessonVoice.module.css";
 
@@ -30,7 +43,7 @@ function saveChoice(lessonId: string, id: string) {
 }
 const voiceLabel = (version: LessonAudioVersion) =>
   version.provider === "elevenlabs"
-    ? "Voix premium"
+    ? PREMIUM_VOICE_NAME
     : `Voix ${version.voiceNames[LESSON_NARRATOR_ID] || ""}`.trim();
 const ORIGINAL = "original";
 
@@ -48,8 +61,9 @@ async function post(lessonId: string, body: object) {
 
 /**
  * What lets a lesson be heard in a voice: making one, following it, and choosing between it and
- * the lesson's real audio, which always stays. The premium voice, its cost and its confirmation
- * come with the premium flow; here a voice is the free one made on this machine.
+ * the lesson's real audio, which always stays. Two voices can be made: the free one, on this
+ * machine, and the premium one, which shows its cost and asks before anything is spent. Réglages
+ * says which one is offered first; the learner can pick the other on any lesson.
  */
 export default function LessonVoice({
   lessonId,
@@ -63,6 +77,9 @@ export default function LessonVoice({
   onSelect: (audio: ListeningAudio | null) => void;
 }) {
   const { provider } = useAIProvider();
+  const { confirm, confirmDialog } = useConfirmDialog();
+  const [voiceDefault] = useVoiceDefault();
+  const [estimating, setEstimating] = useState(false);
   const [versions, setVersions] = useState<LessonAudioVersion[] | null>(null);
   const [blocker, setBlocker] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -112,10 +129,13 @@ export default function LessonVoice({
   const working = versions?.find((item) =>
     ["queued", "running"].includes(item.status),
   );
-  // Going on with a paid recording can spend, so that waits for the premium flow and its confirmation.
   const latestFree = versions?.find((item) => item.provider !== "elevenlabs");
   const failed =
     !working && latestFree?.status === "failed" ? latestFree : undefined;
+  // Going on with a paid recording can spend, so it asks first (see `resumePremium`).
+  const latestPremium = versions?.find((item) => item.provider === "elevenlabs");
+  const premiumFailed =
+    !working && latestPremium?.status === "failed" ? latestPremium : undefined;
   useEffect(() => {
     if (!working) return;
     const timer = setInterval(() => {
@@ -157,15 +177,107 @@ export default function LessonVoice({
     });
   const resume = (id: string) =>
     act(() => post(lessonId, { action: "generate", id }));
+  /** The cost first, then the yes. A quote nobody confirmed is deleted so none are left behind. */
+  const createPremium = () =>
+    act(async () => {
+      setEstimating(true);
+      let quoted: { id: string; estimatedCredits: number };
+      let remaining: number | undefined;
+      try {
+        const answer = await post(lessonId, {
+          action: "quote",
+          aiProvider: provider,
+          narrator: "female",
+          choice: { provider: "elevenlabs", voices: {} },
+        });
+        quoted = answer.version;
+        remaining = answer.remaining;
+      } finally {
+        setEstimating(false);
+      }
+      const spend = premiumSpend({
+        credits: quoted.estimatedCredits,
+        remaining,
+        subject: "cette leçon",
+      });
+      const confirmed = "request" in spend && (await confirm(spend.request));
+      if (!confirmed) {
+        await post(lessonId, { action: "delete", id: quoted.id }).catch(() => {});
+        if ("blocked" in spend) throw new Error(spend.blocked);
+        return;
+      }
+      await post(lessonId, {
+        action: "generate",
+        id: quoted.id,
+        confirmedCredits: quoted.estimatedCredits,
+      });
+    });
+  /** A stopped premium recording: says what would be paid, and if a block may be paid twice. */
+  const resumePremium = (version: LessonAudioVersion) =>
+    act(async () => {
+      const state = await post(lessonId, { action: "resume-state", id: version.id });
+      const asked = await confirm(
+        premiumRetryRequest({
+          received: state.received,
+          total: state.total,
+          payAgain: state.payAgain,
+          estimatedCredits: version.estimatedCredits,
+        }),
+      );
+      if (!asked) return;
+      await post(lessonId, {
+        action: "generate",
+        id: version.id,
+        confirmedCredits: version.estimatedCredits,
+        ...(state.payAgain ? { payAgain: true } : {}),
+      });
+    });
 
   if (!versions)
     return problem ? <p className={s.problem}>{problem}</p> : null;
   const ready = versions.filter((item) => item.status === "ready");
   const canCreate = !blocker && !working && !ready.length;
+  const canCreatePremium =
+    !blocker &&
+    !working &&
+    !premiumFailed &&
+    !ready.some((item) => item.provider === "elevenlabs");
   const message = !hasMedia && !ready.length;
   const showChoices = ready.length > 0 && (hasMedia || ready.length > 1);
-  if (!message && !showChoices && !working && !failed && !canCreate && !problem)
+  if (
+    !message &&
+    !showChoices &&
+    !working &&
+    !failed &&
+    !premiumFailed &&
+    !canCreate &&
+    !canCreatePremium &&
+    !problem
+  )
     return null;
+  const premiumFirst = voiceDefault === "premium";
+  const freeButton = canCreate && !failed && (
+    <ControlButton
+      size="row"
+      variant={hasMedia || premiumFirst ? "secondary" : "primary"}
+      icon={<ListenIcon size={iconSize.sm} aria-hidden="true" />}
+      disabled={busy}
+      onClick={create}
+    >
+      Créer une voix
+    </ControlButton>
+  );
+  const premiumButton = canCreatePremium && (
+    <ControlButton
+      size="row"
+      variant={premiumFirst && !hasMedia ? "primary" : "secondary"}
+      icon={<PremiumVoiceIcon size={iconSize.sm} aria-hidden="true" />}
+      disabled={busy}
+      onClick={createPremium}
+    >
+      {PREMIUM_VOICE_NAME}
+    </ControlButton>
+  );
 
   return (
     <Surface
@@ -224,20 +336,29 @@ export default function LessonVoice({
             Reprendre la voix
           </ControlButton>
         )}
-        {canCreate && !failed && (
+        {premiumFailed && (
           <ControlButton
             size="row"
-            variant={hasMedia ? "secondary" : "primary"}
-            icon={<ListenIcon size={iconSize.sm} aria-hidden="true" />}
+            icon={<RestartIcon size={iconSize.sm} aria-hidden="true" />}
             disabled={busy}
-            onClick={create}
+            onClick={() => resumePremium(premiumFailed)}
           >
-            Créer une voix
+            Reprendre la voix premium
           </ControlButton>
+        )}
+        {premiumFirst ? premiumButton : freeButton}
+        {premiumFirst ? freeButton : premiumButton}
+        {estimating && (
+          <p className={s.status} role="status">
+            <LoadingIcon size={iconSize.sm} className={s.spin} aria-hidden="true" />
+            Calcul du coût de la voix premium…
+          </p>
         )}
       </div>
       {failed?.error && <p className={s.problem}>{failed.error}</p>}
+      {premiumFailed?.error && <p className={s.problem}>{premiumFailed.error}</p>}
       {problem && <p className={s.problem}>{problem}</p>}
+      {confirmDialog}
     </Surface>
   );
 }

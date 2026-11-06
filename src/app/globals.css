@@ -23459,6 +23459,8 @@ html[data-theme="dark"]
 .audio-settings-panel {
   --accent: var(--green-strong);
   --accent-soft: var(--soft);
+  /* A grid item sizes to its widest content unless told it may shrink; this one made the page scroll sideways on a phone. */
+  min-width: 0;
 }
 .audio-settings-heading h2 {
   display: flex;

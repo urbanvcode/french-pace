@@ -302,7 +302,7 @@ test("a paid reply reaches the caller before it is checked, so a bad one is kept
         order.push(paid.reply.audioBase64 ? "kept" : "empty");
       },
     }),
-    /Repères de dialogue/,
+    /repères de dialogue reçus de la voix premium/,
   );
   assert.deepEqual(order, ["kept"]);
   assert.equal(charged, 77);

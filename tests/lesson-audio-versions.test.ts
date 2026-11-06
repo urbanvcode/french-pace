@@ -711,14 +711,16 @@ test("route: agreeing to pay again is only ever an explicit true", async () => {
       payAgain: "may-be-paid",
       total: BLOCK_COUNT,
     });
+    // The learner has confirmed the cost (8.5): what is left to test here is the yes to paying again.
+    const confirmedCredits = (await readVersion(lessonId, id)).estimatedCredits;
     for (const payAgain of [undefined, false, "true", 1]) {
-      const refused = await post(lessonId, { action: "generate", id, payAgain });
+      const refused = await post(lessonId, { action: "generate", id, payAgain, confirmedCredits });
       assert.equal(refused.ok, false, `payAgain ${String(payAgain)} is not a yes`);
       assert.match((await refused.json()).error, /peut-être déjà été payée/);
       assert.equal((await readVersion(lessonId, id)).status, "failed");
     }
     // With a yes it goes on to send, and this test process has no key: refused before any request.
-    const agreed = await post(lessonId, { action: "generate", id, payAgain: true });
+    const agreed = await post(lessonId, { action: "generate", id, payAgain: true, confirmedCredits });
     assert.equal(agreed.ok, true);
     await waitForActivityAudioJobs();
     const version = await readVersion(lessonId, id);

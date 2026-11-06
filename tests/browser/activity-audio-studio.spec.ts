@@ -533,8 +533,8 @@ test("unpaid refinements survive refresh and reopen with their saved estimate an
     name: "Préparation audio",
     exact: true,
   });
-  await expect(panel.getByText("1 702", { exact: true })).toBeVisible();
-  await expect(panel.getByText("10 739", { exact: true })).toBeVisible();
+  await expect(panel.getByText("≈ 1 702", { exact: true })).toBeVisible();
+  await expect(panel).toContainText("Il vous restera environ 9 037 crédits.");
   await expect(
     panel.getByRole("button", {
       name: "Générer cette version audio",
@@ -542,10 +542,6 @@ test("unpaid refinements survive refresh and reopen with their saved estimate an
     }),
   ).toBeEnabled();
   await panel.screenshot({ path: info.outputPath("refinement-ready.png") });
-  await panel.getByText("Interprétation préparée", { exact: true }).click();
-  await panel.screenshot({
-    path: info.outputPath("refinement-directions.png"),
-  });
   await page.setViewportSize({ width: 390, height: 844 });
   await panel.screenshot({
     path: info.outputPath("refinement-ready-mobile.png"),
@@ -584,7 +580,7 @@ test("running dialogue uses a slim waiting indicator until real blocks finish", 
               audio: undefined,
               completed,
               total: 2,
-              stage: "Eleven v4 · dialogue 1/2",
+              stage: "Voix premium · dialogue 1/2",
             },
           ],
         },
