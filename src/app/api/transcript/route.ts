@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { transcribeAudio, cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
+import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
+import { transcribe } from "@/lib/ingestion/transcriber";
 import { failure, jsonBody } from "@/lib/http";
 export async function POST(req: Request) {
   try {
@@ -21,7 +22,16 @@ export async function POST(req: Request) {
       const localAudio = lesson.audioUrl.startsWith("/api/audio/")
         ? lesson.audioUrl
         : await cacheRfiAudio(lesson.audioUrl);
-      const t = await transcribeAudio(localAudio, lesson.rawText || undefined);
+      const t = await transcribe({
+        audioUrl: localAudio,
+        existingText: lesson.rawText || undefined,
+      });
+      if (t.status !== "ok") {
+        if (t.status === "failed") console.error("[transcript] transcription failed", t.error);
+        // Timing is optional: a lesson that already has its text keeps it, with a note.
+        if (lesson.rawText) return Response.json({ ok: true, timed: false, note: t.note });
+        throw new Error(t.note);
+      }
       await db.$transaction([
         db.sentence.deleteMany({ where: { lessonId: lesson.id } }),
         db.lesson.update({

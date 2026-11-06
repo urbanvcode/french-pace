@@ -24,12 +24,14 @@ export default function AnalysisPanel({
     setError("");
     try {
       if (action !== "analyze") {
-        await post("/api/transcript", {
+        const saved = await post("/api/transcript", {
           lessonId: id,
           text: action === "paste" ? text : undefined,
           transcribe: action === "transcribe",
         });
         router.refresh();
+        // Optional timing that couldn't be added leaves the lesson as it was, with a note.
+        if (saved.note) setError(saved.note);
       } else {
         const result = await post("/api/analyze", {
           lessonId: id,
