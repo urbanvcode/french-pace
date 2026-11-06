@@ -5,6 +5,7 @@ import {
   interactivePrompt,
   validateInteractiveQuestion,
   publicInteractiveFields,
+  clickPracticeFormats,
   matchesRequestedFormat,
   unbalancedRequestedFormats,
 } from "@/lib/interactive-practice";
@@ -384,7 +385,7 @@ async function generateQuizQuestions(input: {
   const prompt =
     aiQuestionPrompt(targets, input.vocabCount + input.grammarCount) +
     "\n" +
-    interactivePrompt(input.practiceFormat || "mixed", input.focus);
+    interactivePrompt(clickPracticeFormats(input.practiceFormat), input.focus);
   if (input.provider === "manual" && !input.response)
     return { prompt } as const;
   const generated = generatedQuestionsSchema.parse(

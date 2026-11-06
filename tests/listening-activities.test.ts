@@ -149,16 +149,18 @@ test("listening missions require their summary deliverable and dictation uses ex
         expectedAnswer: listeningExercise.turns[index].text,
       })),
   };
-  assert.equal(validateActivityExercise(dictation).format, "listening");
+  // A stored dictation still reads; a new draft can't be one, as its answers are typed.
+  assert.doesNotThrow(() => validateListeningExercise(dictation as never));
+  assert.throws(() => validateActivityExercise(dictation), /Réponses par clic uniquement/);
   assert.throws(
     () =>
-      validateActivityExercise({
+      validateListeningExercise({
         ...dictation,
         questions: dictation.questions.map((q) => ({
           ...q,
           expectedAnswer: "Une phrase inventée.",
         })),
-      }),
+      } as never),
     /extrait exact/,
   );
 });

@@ -4485,3 +4485,63 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 **Results.** Typecheck 0 errors, `check:design` 0, `check-green` 0. `npm test` twice: 2,442 tests, 2,441 passed, 0 failed, 1 known TODO, both runs. Build on its own: exit 0. `job-list-controls` and `word-add-feedback` browser specs: 13 passed, before the last test-only edit.
 
 **Not verified.** A real word added in a running app at that moment: the gap was only forced in tests. How often it happened in real use is unknown.
+
+### 10.5 follow-ups, chosen by the user (2026-11-07, branch `claude/overhaul-10-5-followups`, version left alone)
+
+**1. The stored score now matches the results.** A typed question with no answer stays out of the stored correction altogether: `feedback.answers`, the session's `metaJson`, `score`, `questionCount` and `practiceAnswer` rows. So the results' "1 sur 2" is what is stored, and a summary saying "1 sur 3" is put right by the existing check. The model is still asked about it, and any verdict it gives is dropped. This replaces 10.5's "wrong for the record".
+
+| What reads it | How it used the question | Now | Tested |
+|---|---|---|---|
+| Tutor's recent mistakes (`tutor-snapshot.ts`, `practiceAnswer.correct = false`) | Listed as a mistake | Not listed | Yes, real snapshot |
+| The mistakes a next activity builds on (`learnerErrors`) | Sent to the prompt as an error | Not sent | Yes |
+| Progress report (`reportRevision`, the summary) | Counted in the total | Left out | Yes |
+| `practiceSession.score` and `questionCount` | Counted | Left out. No screen reads these for an activity: the dashboard's `score/questionCount` is for revision sessions only | Yes, stored values |
+| The 11.1 page | "Non enregistré" | The same | Yes |
+| Dashboard's completion count, plan, streak | Read completion and `day.completed`, not the score | Unchanged; the activity still counts as done | Yes, completion stored |
+| `practicedFrom` verdicts (depth ladder) | Only speaking's verdicts are used | Unaffected | By reading |
+| Data statistics | Counts `practiceAnswer` rows | One fewer row, which is right | By reading |
+
+**Old finished attempts are untouched, as asked.** On a new read-only backup: of 54 finished attempts, none holds a verdict on a blank answer, so there is nothing to rewrite. One row does disagree, for a different reason: `cmvr4qxwm000sk6gorykw8931`, question `formes-demenagement`, a match with `[]` stored and the verdict "incorrect". Its results say "Non enregistré" and its stored session says 3 of 6. I left it. 4 open attempts hold a typed question and will take the new path.
+
+**2. Generation offers click formats only.** Old stored questions still open: `readExercise` doesn't use these lists. A sorting task stays allowed, because it is clicked and only stored as `typed_gap`.
+
+| Where | Line | What |
+|---|---|---|
+| `lib/schedule/activity-content.ts` | 261 | Interactive prompt names click formats only |
+| | 344 | Reading: `choice` only (this was `typed_gap` too) |
+| | 356 | Activity draft list: click formats, or a question with a task |
+| `lib/schedule/grammar-activity-workflow.ts` | 102 | `SUPPORTED_FORMATS` |
+| `lib/interactive-practice.ts` | 4, 14, 47 | `practiceFormats`, `typedPracticeFormats`, `clickPracticeFormats` |
+| | 493 | The practice prompt, and its per-format wording above it |
+| | 500 | `matchesRequestedFormat` refuses a typed result |
+| `lib/generated-content.ts` | 476 and the mixed wording | The lesson's quiz prompt |
+| `lib/grammar-lab/studio-quiz-formats.ts` | 12 | Studio's mixed list |
+| Routes | | `api/grammar/[id]/exercises`, `api/grammar-lab/studio/exercises/generate`, `lib/revision.ts`: an old saved choice is cleaned with `clickPracticeFormats`. `api/vocabulary/exercise` refuses a typed type |
+| Pickers | | `StudioPractice`, `GrammarPracticeStudio`, `ExerciseStudio`: typed tiles gone. Labels stay, for old sets in history |
+
+**6.5c.** No file overlaps with `claude/overhaul-6-5c-listening-fix` at `0cd0c714`: none of its source files is changed here, including the shared `question-prompt.ts`, `review.ts` and the recipes. The new engine's recipes already allow only `choice`, `order` and `classify`.
+
+**Left as they were, on purpose.**
+- `validateListeningExercise` and the stored mode in `quiz/checks.ts` still accept a typed answer, because they also check stored listening rows. New listening drafts are refused by `activity-content.ts:356` and by `listening-quality.ts`.
+- The grammar prompt's appended JSON schema still lists typed names, because that schema also reads stored rows. The words around it forbid them, and the check refuses them. Nothing typed came back in the sample.
+- **Grammar Lab lessons:** `grammar-lab/schema.ts:405` allows `gap`, `transform` and `repair` checks, which the learner types into on `LabPractice`. The stored lessons use the same schema, so this belongs with 10.10. **Not closed yet.**
+
+**Exam generators, unchanged, for Stage 13.** Reading exam: four options A to D only (`reading-exam.ts`). Competency exam, listening: four options only (`competency-exam.ts`). Competency writing and speaking are production tasks: the learner writes or records, as the real exam asks. Neither generator has a typed short-answer format.
+
+**Live sample, on Luna (`codex-cli`, no API key), one job at a time, connection shared with other sessions, so every time is busy, not clean.** The prompt and the check only, on real activities: not the whole pipeline with its review, and not the grammar workflow in parts or listening.
+
+| Job | Asked | Got | Typed | Calls | Time |
+|---|---|---|---|---|---|
+| Reading | 6 to 8 | 7, all choice | 0 | 1 | 36 s |
+| Reading | 6 to 8 | 7, all choice | 0 | 1 | 38 s |
+| Vocabulary practice | floor to 10 | 8, all choice | 0 | 1 | 35 s |
+| Lesson quiz, mixed | exactly 6 | 6: 2 choice, build, match, gap text, repeat | 0 | 2 | 110 s |
+| Lesson quiz, mixed | exactly 6 | 6: 3 choice, build, match, gap text | 0 | 1 | 60 s |
+
+So the count held in all 5, on small numbers. The one extra call was a choice question with bad options, not a format refusal. Vocabulary practice came back all choice, which is allowed but less varied than a set with matches and builds: one job can't say whether that's a trend, so it's worth watching.
+
+**Tests.** `tests/activity-quiz-server.test.ts` (10 on real server code) and new cases in `tests/activity-quiz.test.ts`. Fourteen older tests that assumed typed generation were moved: ten unit tests and four browser tests, which now pick click formats and check that typed ones are refused. On the finished source: typecheck clean, `check:design` and `check-green` 0, `npm test` twice with 2,272 passed and 0 failed, the same `todo` as before, the build passes. Browser, retries off: the screen's specs plus those that pick formats, 112 passed and 5 skipped. The full browser suite wasn't rerun for these follow-ups.
+
+**Deliberate breaks.** 18 of 18 caught, with the good copy put back each time. A first run of 11 of them was not valid: the command I'd used failed on good code, because it lacked the isolated runner. I noticed by checking the command on good code, fixed it, and reran those 11. All 18 commands now pass on good code.
+
+**Draft changelog, for the manager.** "A typed answer that wasn't kept no longer counts against your scores or shows as a mistake. New activities and quizzes only ask questions you answer by clicking."

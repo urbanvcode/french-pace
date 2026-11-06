@@ -338,7 +338,7 @@ test("new-series failure preserves the quiz; saved series support replay, histor
     "**/api/grammar-lab/studio/exercises/generate",
     async (route) => {
       const request = route.request().postDataJSON();
-      expect(request.format).toBe("choice,typed_gap");
+      expect(request.format).toBe("choice,sentence_builder");
       expect(request.provider).toBe("codex-cli");
       expect(request.count).toBe(4);
       calls++;
@@ -379,12 +379,12 @@ test("new-series failure preserves the quiz; saved series support replay, histor
       name: "Choisir un format",
       exact: true,
     });
-    await formats.getByRole("button", { name: /Compléter Retrouver/ }).click();
+    await formats.getByRole("button", { name: /Assembler/ }).click();
     await expect(
       formats.getByRole("button", { name: /Choisir Reconnaître/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(
-      formats.getByRole("button", { name: /Compléter Retrouver/ }),
+      formats.getByRole("button", { name: /Assembler/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await page
       .getByRole("group", { name: "Nombre de questions", exact: true })
