@@ -9,7 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Languages, LoaderCircle, Square, Volume2 } from "lucide-react";
+import {
+  Languages,
+} from "lucide-react";
+import { ListenIcon, LoadingIcon, RestartIcon, StopIcon } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { post } from "@/components/ui";
@@ -239,12 +242,12 @@ export default function ConversationText({
           >
             {active ? (
               value.playback.audio?.playing ? (
-                <Square size={13} />
+                <StopIcon size={13} />
               ) : (
-                <LoaderCircle size={15} className="spin" />
+                <LoadingIcon size={15} className="spin" />
               )
             ) : (
-              <Volume2 size={15} />
+              <ListenIcon size={15} />
             )}
           </ControlButton>
           {showTranslate && (
@@ -275,6 +278,7 @@ export default function ConversationText({
                   setOpen(false);
                 }}
               >
+                <RestartIcon size={15} />
                 Fermer et réessayer
               </ControlButton>
             </span>

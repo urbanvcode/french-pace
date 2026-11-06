@@ -1,6 +1,6 @@
 # Overhaul progress
 
-**Current chunk: 6.1, 6.2 and 6.4 in separate folders; the live missionFit measure and the 60+ clean-set test for 5.9 next** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
+**Current chunk: 6.1, 6.3 and 6.5 to finish, 9.1c batch 5; paused overnight on 6 Nov** (see PLAN.md section 7a and [AUDIT.md](AUDIT.md))
 **Plan:** [PLAN.md](PLAN.md). Read only the current chunk there.
 **Order:** follow section 7a of the plan, most valuable first, not the stage numbers.
 **Standing rule (user, 2026-11-04):** before starting any new chunk, stage or task, put open decisions to the user in the question dialog (AskUserQuestion) and wait for answers. Prose or buttons aren't enough.
@@ -1395,6 +1395,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Luna for tests (user, 2026-11-06):** up to 12 calls at once across live test runs; only up to 6 has been measured. Runs whose times count go with nothing else on Luna. The app's own cap stays at 6.
 
+## Screens onto the system, batch 5 round 1: Daily French, Actualités, Analyse de texte (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, version 1.7.13+7)
+
+**What moved.** `DailyFrench.module.css`, `ConversationScene.module.css`, `EasyNews.module.css`, `NewsBroadcast.module.css`, `NewsAudioStudio.module.css` and `TextAnalysisWorkspace.module.css` lost their own palettes, literal greys, shadows and `backdrop-filter`s for the tokens. `NewsDialog` and the text history dialog use the shared `material-dialog`. 14 files moved to the owned icons. Text-only action buttons got a leading icon. Colour literals 4,210 to 3,949, `backdrop-filter` 58 to 46, direct icons 507 to 445, AI marks 99 to 93; raw buttons, inline colours and skill hex unchanged.
+
+**Added to the system (needs the manager's eye).**
+- `--tone-*` (slate, sky, teal, indigo, violet, orchid, clay, sand), light and dark, with `src/lib/tone-appearance.ts`: category colours for news rubriques and Daily French situations (they had 10 and 11 hand-typed hexes) and the Analyse de texte highlight underlines.
+- `--stage-*` (deep, bg, paper, glow, soft, ink, muted, accent), theme-independent: the news broadcast is a studio that stays dark in both themes.
+- **Pinned test changed:** `tests/design-tokens.test.ts` "tokens stay under 40 colours" now leaves out `--tone-` and `--stage-` as it already leaves out `--aura-`, and two new tests pin the families at 8 and 8 colours with their dark rules. No other test changed.
+
+**Looks that changed.** The news photo badge is a theme pill (dark in dark mode). Shared dialog glass and scrim on the news and history dialogs (the page behind is lighter and the card is frosted). Tone colours are slightly stronger than the old muted hexes. The broadcast's backdrop is darker than the shared scrim on purpose.
+
+**Found and fixed.** Dark broadcast play button had no fill (a legacy dark rule won). Two reader buttons carried the old `app-tooltip-trigger` class under the shared tooltip.
+
+**Dead code noticed, left alone.** The `.answer*` (correct, incorrect, best) rules in `DailyFrench.module.css` are not used by any component; I moved their colours to tokens without making them live.
+
+**Left out (rule or scope).** `ListeningAvatar.tsx` (30 hardcoded SVG fills for the presenters, also used by listening activities), the Navbar's `--nav-color` and Spotlight's `--category-color` inline hexes, raw `<button>`s that are cards or rows (3 in `DailyFrenchHome`, the EN/FR toggle, the history row), text-only filter and option pills, the hover state of an active broadcast chapter (the « 01 » numeral is lavender on white, 1.7 : 1; it was already so), and everything named for later rounds. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5a/` (`before`, `before-m`, `after`, `after-b`).
+
 ## missionFit measure and three listening fixes (2026-11-06, branch `claude/overhaul-missionfit-measure`, version 1.7.13+2)
 
 **The result, stated first.** The live measure after 5.8 **missed its target**: missionFit rejected **20 of 38 checks** (limit under 5.59 at that size; the audit had 25 of 34). The target stays open and is measured again on the new listening recipe at the 6.3 gate. Report: `data/eval-reports/missionfit-measure-2026-11-05T17-55-25-983Z.json` (git-ignored). 22 activities, 16 finished, 6 failed on content (no provider error), 141 listening calls plus 16 plan calls, 89 minutes. Both counting sides agreed except one activity (an earlier acceptable draft shipped after the 4-minute deadline). Times after about 00:45 IST are not clean (Luna was shared).
@@ -1496,7 +1513,9 @@ Baseline for comparison, not like for like because it includes questions and rev
 
 ## Speaking recipe: Chunk 6.5 (2026-11-06, branch `claude/overhaul-6-5-speaking`, version 1.7.13+6)
 
-**In plain language.** Speaking now has a recipe on the new engine: the scene first, then the moments, with the notes written alongside them. It stays a workshop with no recording and no AI judging of speech. Nothing uses it yet: `speaking` stays on `legacy` and it isn't on the API allowlist, so no screen or real flow changes. On the gate it met the reliability count by code checks and the call and repair targets, and the time targets on a separate sample, but my read of the French missed the 90% bar. No changelog entry, because nothing visible changed.
+**In plain language.** Speaking now has a recipe on the new engine: the scene first, then the moments, with the notes written alongside them. It stays a workshop with no recording and no AI judging of speech. Nothing uses it yet: `speaking` stays on `legacy` and it isn't on the API allowlist, so no screen or real flow changes. No changelog entry, because nothing visible changed.
+
+**Results, stated plainly.** Timing met on 6 of 6 cells; TEF A took 88 s against 90 s, so there is no margin for a review call. Gate: 24 of 24 by code, 20 of 24 by my reading (83%, a miss on the 90% bar).
 
 **Built** (`recipes/speaking.ts`, `eval/speaking-cells.ts`, `scripts/live-eval-speaking.*`, `tests/speaking-recipe.test.ts`):
 - `task` (no call, catalogue fixes mode and moment count), `situation` (scene and plan), `turns` (one item per moment, with follow-ups) and `notes` (phrase bank and checklist, from the scene and plan, beside `turns`). The user confirmed notes beside turns, which departs from the plan's strict order. It saves about 10 s, since notes takes 9-11 s. Phrase-bank overlap with the real lines fell, 127 of 185 (69%) in the gate against 18 of 23 (78%) in the first pilot under the strict order; the samples aren't comparable, and the bank's shape is good (no scene-bound entries by my measure).
@@ -1542,3 +1561,43 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 **Proposals, not built (in the report to the manager):** gender as one profile setting; what a speaking review would have to catch.
 
 **Not verified:** any real screen or flow (none uses this), 6.6's wiring, `speakingInputOf` on a real saved plan, the time target with Luna truly alone, a second reader, other providers.
+
+## Writing recipe: Chunk 6.4 (2026-11-05, branch `claude/overhaul-6-4-writing`, version 1.7.12+32)
+
+**In plain language.** Writing exercises now have a new way to be made, built on the generation engine: pick the exam format from the existing catalogue, write the documents the learner reads (only 4 of the 8 formats have any), then write the consigne from the documents that ship. There is no quiz. It is switched off: `writing` stays on `legacy` in `flags.ts`, the API can't start it, and no screen changed. 6.6 does the cut-over. No changelog entry, because nothing visible changed.
+
+**The result, stated first.** On a live run of 24 cells on `codex-cli` (gpt-6-luna): **24 of 24 usable, 0 failed calls, 1.6 calls per cell (at most 3), 3 repair rows in 24 cells.** The same 8 cells through the old path: 8 of 8 usable, 2 calls each. **Times are not clean** (up to 12 Luna calls from other sessions at once), so they are not compared with the targets or the baseline: recipe complete P50 10.2 s, P90 20.9 s, max 25.4 s; first content P50 7.7 s, P90 9.4 s, max 10.7 s; old path P50 12.5 s, P90 14.9 s. A clean timing rerun is still to do. 24 of 24 is a lower bound of about 86% at 95% confidence, so it supports "probably high", not "at least 98%".
+
+**What was built**
+- `src/lib/generation/recipes/writing.ts`. Parts: `task` (no model call), `documents` (one call, replaced by id if one is bad, using 5.7), `consigne` (one call). The shipped result is checked against the same `activityExerciseSchema` the saved activity is read back with, so 6.6 can plug it in. A task with no document makes one model call; one with documents makes two.
+- Replies are held to a strict JSON schema, which Codex honours. No reply was unreadable in the 39 recipe calls.
+- Code checks only: document count and length (critical outside 75%–130% of the range, a note just outside), documents too alike or on the same position, a document that is really a task, consigne not announcing the length, consigne copying a document, quiz-shaped text, missing English, day's words missing (soft, one repair), repeat of a recent practice. Style slips (jargon, one hint, a long consigne) are notes.
+- The old 6-round loop and `activityRepairPrompt` are not used. Budget is the engine's: none, low, high per part, so at most 2 repairs per part. Measured: at most 3 calls per cell.
+- Live-run tooling, kept apart from the shared launcher: `scripts/live-eval-writing.mjs`/`.mts` and `src/lib/generation/eval/writing-cells.ts` (24 cells: every catalogue task at three levels, a third with day's words). `--legacy` runs the same cells through the old path.
+
+**Decision on 5.9.** The question review does not apply. Its closed list (wrong key, second answer, no support, bad explanation, answer leak) is about items with a key, and its reader and `auditedBy` are tied to quiz questions. `french_error` and `forbidden_format` have analogues, but a new reviewer would add about 13 s and its own wrong-block risk against a 45 s target. So there is no AI review: code checks plus a person's read. **French errors in writing aren't machine-checked.** The manager accepted this.
+
+**Found by reading, and fixed**
+- The announced length showed in quotation marks in 5 of 24 cells (« 60 à 120 mots »): my prompt put it in quotes and the model copied it. The prompt no longer does, and quotes around a length are stripped from the shipped text (with a test). **Not yet confirmed live.** If this counts as a quality warning, 19 of 24 (79%) were clean before the fix.
+- 6.5's finding was true: a "note" from a part's own `check` starts a paid soft repair (the engine skips notes only in the audit loop). I reproduced it with a fake provider (2 extra calls). Notes now stay in the part's saved output and the assemble step reports them as `result.notes`. No change to `engine/`. The 3 live repairs were all consigne repairs on cells with day's words, so most likely the intended rule, but the database was thrown away, so I can't prove it.
+
+**What I read in the 24 shipped results.** Documents in range (70–83 words where 60–90, 146–157 where 120–180), two-document tasks really took opposite positions (cooking at home, train or plane, remote work), start-of-article documents stop before the outcome, English translations are faithful, hints don't give the answer. Minor: names repeat across cells (Karim twice, Claire Martin twice, Martin three times); one document says « son installation » without saying whose; my day's words don't fit most topics, so a few consignes force an odd link (a recent move in a library email), which makes the cells harder than real use; one English translation leaves the French day's words in place and another translates them. The old path in the 8 cells: one asks to reuse "les mots du jour" when none were given, one document (114 words) is under its 120-word range, and a hint says "si la mission en propose".
+
+**What flatters, or limits, these numbers**
+- The recipe has no review call and the old path has one (its second call), so calls and time are not like for like. The recipe is not "better" at the same work.
+- Times are shared-Luna times and not clean. One run, 24 cells; the old path only 8.
+- The same Luna writes and I read it; I am one reader and only looked, I didn't score French errors against a rubric. Code checks can't see grammar, an unnatural phrase or a document that is plausible but wrong.
+- A critical defect count of 0 means my code checks found none, not that none exist.
+- Test inputs: eval topics and day's words I chose; all B-level and A2/C1 spread but no real planned activity, no course thread, no recent-practice list in the live run (the repeat check is unit-tested only).
+
+**Tests.** New `tests/writing-recipe.test.ts` (15, fake provider). Three deliberate breaks (length check off, item repair off, copy check off) each failed the matching tests. `npm test` three times, each 1,372 tests: 1,369 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `next-env.d.ts` not committed.
+
+**Rerun to confirm the fixes (same 24 cells, shared Luna, quality only).** 24 of 24 usable again, 0 failed calls, 1.6 calls per cell (at most 3), 2 repair rows, both on cells with day's words. **The length in quotation marks: 0 of 24 (was 5).** A new fault turned up by reading: in 3 of 24 cells (`tcf/task3/C1`, `tcf/task3/A2`, `general/opinion/B2`) the English help text said "120 à 180 mots" in French, because the prompt told the model to write the length as it is. Fixed (prompt, plus a code step that puts the length into English), with a test; **not confirmed live**. If every such slip counts, the rerun was 21 of 24 (88%) clean before that fix, still under the 90% bar. Other things I saw: the length sometimes ends the consigne as a bare fragment ("… 120 à 150 mots") instead of a sentence (prompt now asks for a sentence starting with a verb); recipient names repeat (Claire Martin in all three `opinion` cells, 6 mentions in 24); in `tcf/task3/A2` the two documents contradict each other on a fact about the same company, not just an opinion. The rerun's checks on the code with these changes: `npm test` three times, each 1,373 tests, 1,370 passed, 0 failed, 3 known TODOs; typecheck, `check:design`, `check-green` and the build all exit 0. Version 1.7.12+32. 
+
+**Timing sample (8 cells, one per catalogue task, run one at a time with about 5 Luna calls at once across the four recipe samples; so close to clean, not alone).** I did not merge `claude/competences-overhaul` for the stall fix (25 commits, version conflicts), so queue wait is reported apart: **total queue wait 0.14 s for 12 calls, no call waited over 25 ms**, so it plays no part in these times. 8 of 8 usable, 0 failed calls, 1.5 calls per cell (at most 2), 0 repairs. Complete time: P50 12.0 s, P90 16.3 s, max 16.3 s (target 45 s). First content: P50 7.6 s, P90 12.3 s, max 12.3 s (target 30 s). Call time per cell P50 11.6 s, max 15.7 s. No target was missed, with room to spare, but the sample is small (8, no cell with day's words, so none of the repair calls that rule costs), and the 24-cell run's slowest cells (about 25 s, with a repair) are the better guide to the tail. The English length was in English in all 8 and the length was a sentence in all 8, so the last two prompt fixes held in this sample; the earlier 3-in-24 rate is too low to call that proven.
+
+**Not verified.** The notes fix on live Luna (the rerun's two repairs both sat on day's-words cells, but the database is gone). Timing on Luna truly alone: the sample above had about 5 calls at once across sessions. Another provider (`gemini-cli`, API providers). Real activities: planned, new version, custom, prepare-ahead and the manual path are 6.6's. The recipe's output wasn't saved through `WritingPrompt`/`PracticeSession` (6.6). A person's read beyond mine.
+
+**6.4 merged by the manager (2026-11-06), still behind its flag.** Timing sample, 8 cells, about 5 Luna calls at once across samples, close to clean but not alone: complete P50 12.0 s, max 16.3 s against 45 s; first content P50 7.6 s, max 12.3 s against 30 s; queue wait 0.14 s in total. 32 of 32 usable across runs (lower bound about 89%), so 98% isn't shown. French isn't machine-checked. One model only. Version `1.7.13+6`.
+
+**Paused for the night (2026-11-06, about 02:30):** the user shut the computer down. Next: merge 9.1c batch 5 round 1 (approved), read and merge 6.1 and 6.5, renew 6.2's follow-up, and send 6.3 its go for run C. 39 of 106 merged, version `1.7.13+6`.
