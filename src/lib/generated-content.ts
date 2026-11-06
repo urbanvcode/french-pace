@@ -7,7 +7,7 @@ import {
   validateInteractiveQuestion,
 } from "@/lib/interactive-practice";
 import { z } from "zod";
-import { analysisSchema, cefr } from "./schemas";
+import { cefr, legacyAnalysisSchema } from "./schemas";
 const short = z.string().trim().min(1).max(2000);
 const grammarHighlights = z
   .array(z.string().trim().min(1).max(200))
@@ -507,7 +507,7 @@ export const generatedReadingSchema = z.object({
   titleFrench: z.string().trim().min(3).max(220),
   passage: z.string().trim().min(1200).max(12000),
   tags: z.array(z.string().trim().min(1).max(40)).min(2).max(8),
-  analysis: analysisSchema,
+  analysis: legacyAnalysisSchema,
 });
 export function readingGenerationPrompt(input: {
   level: string;

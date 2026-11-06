@@ -6,7 +6,8 @@
 export const lessonParts = ["questions", "translations", "vocabulary", "connectors"] as const;
 export type LessonPartName = (typeof lessonParts)[number];
 
-export const lessonPartStatuses = ["pending", "done", "failed"] as const;
+/** `too_short`: the source can't support questions. Nothing failed and nothing is coming. */
+export const lessonPartStatuses = ["pending", "done", "failed", "too_short"] as const;
 export type LessonPartStatus = (typeof lessonPartStatuses)[number];
 
 /**
@@ -14,12 +15,13 @@ export type LessonPartStatus = (typeof lessonPartStatuses)[number];
  * none done is `pending`. A lesson already `ready` stays so, and old lessons have no part rows.
  */
 export function statusFromParts(parts: { part: string; status: string }[]) {
-  const done = lessonParts.filter((name) => parts.some((p) => p.part === name && p.status === "done"));
-  return done.length === lessonParts.length ? "ready" : done.length ? "partial" : "pending";
+  const has = (name: string, ...statuses: string[]) => parts.some((p) => p.part === name && statuses.includes(p.status));
+  if (lessonParts.every((name) => has(name, "done", "too_short"))) return "ready";
+  return lessonParts.some((name) => has(name, "done")) ? "partial" : "pending";
 }
 
 export function missingLessonParts(parts: { part: string; status: string }[]): LessonPartName[] {
-  return lessonParts.filter((name) => !parts.some((p) => p.part === name && p.status === "done"));
+  return lessonParts.filter((name) => !parts.some((p) => p.part === name && (p.status === "done" || p.status === "too_short")));
 }
 
 const partNames: Record<LessonPartName, string> = {
@@ -28,6 +30,14 @@ const partNames: Record<LessonPartName, string> = {
   vocabulary: "le vocabulaire",
   connectors: "les connecteurs",
 };
+
+/** Under this a source gets no questions at all: nothing is asked of a model. */
+export const MIN_SOURCE_WORDS = 40;
+
+export const isTooShortForQuestions = (rawText: string) => rawText.trim().split(/\s+/).filter(Boolean).length < MIN_SOURCE_WORDS;
+
+/** What the learner reads on a lesson whose source was too short for questions. */
+export const QUESTIONS_TOO_SHORT_NOTE = "Ce document est trop court pour des questions de compréhension.";
 
 /** What the learner reads on a lesson with some parts missing. */
 export function partialLessonNote(missing: LessonPartName[]) {

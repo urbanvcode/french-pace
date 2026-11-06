@@ -1,4 +1,4 @@
-import { withAIQueue } from "@/lib/ai/request-queue";
+import { aiQueueSignal, withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
@@ -8,12 +8,24 @@ import {
   alignAnalysisToSource,
   alignQuizEvidence,
   analysisSchema,
+  legacyAnalysisSchema,
   normalizeAnalysisInput,
 } from "@/lib/schemas";
-import { saveAnalysis, saveAnalysisByParts } from "@/lib/lessons";
+import { failLessonPart, saveAnalysis, saveAnalysisByParts } from "@/lib/lessons";
+import { makeLessonQuestions } from "@/lib/lesson-questions";
+import { missingLessonParts, type LessonPartName } from "@/lib/lesson-parts";
 import { engineFor } from "@/lib/generation/flags";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
+
+/** What the analysis call fills once the questions have their own part. */
+const ENRICHMENT_PARTS: LessonPartName[] = ["translations", "vocabulary", "connectors"];
+
+async function lessonOutcome(id: string) {
+  const lesson = await db.lesson.findUniqueOrThrow({ where: { id }, include: { parts: true } });
+  return { id, status: lesson.analysisStatus, missing: missingLessonParts(lesson.parts) };
+}
+
 async function queuedPOST(req: Request) {
   try {
     const b = z
@@ -51,9 +63,40 @@ async function queuedPOST(req: Request) {
         );
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
-    const response =
-      b.response ??
-      (await generate(b.provider, prompt, { feature: "link-analysis", task: "study-content" }));
+    // With link-lesson on v2 a bad part fails alone; on legacy the whole analysis does.
+    const byParts = engineFor("link-lesson") === "v2";
+    // A pasted analysis has its own questions, and there is no connection to ask for others.
+    const questionsFirst = byParts && !b.response && b.provider !== "manual";
+    if (questionsFirst) {
+      if (lesson.analysisStatus === "ready") return Response.json(await lessonOutcome(b.lessonId));
+      await makeLessonQuestions({
+        lessonId: b.lessonId,
+        provider: b.provider,
+        targetQuestionCount: b.targetQuestionCount,
+        exam: b.exam,
+      });
+      const outcome = await lessonOutcome(b.lessonId);
+      if (!outcome.missing.some((part) => ENRICHMENT_PARTS.includes(part)))
+        return Response.json(outcome);
+    }
+    const schema = questionsFirst
+      ? analysisSchema.omit({ quizQuestions: true })
+      : byParts
+        ? analysisSchema
+        : legacyAnalysisSchema;
+    let response: string;
+    try {
+      response =
+        b.response ??
+        (await generate(b.provider, prompt, { feature: "link-analysis", task: "study-content" }));
+    } catch (error) {
+      // The questions are safe whatever happens now: the other parts wait for a retry.
+      if (!questionsFirst || aiQueueSignal()?.aborted) throw error;
+      for (const part of ENRICHMENT_PARTS) await failLessonPart(b.lessonId, part, error);
+      const outcome = await lessonOutcome(b.lessonId);
+      if (outcome.status === "pending") throw error;
+      return Response.json(outcome);
+    }
     let candidate: unknown;
     let jsonError: unknown;
     try {
@@ -65,18 +108,16 @@ async function queuedPOST(req: Request) {
           "La réponse fournie n’est pas un JSON valide. Copiez la réponse JSON complète générée à partir de la consigne.",
         );
     }
-    // With link-lesson on v2 a bad part fails alone; on legacy the whole analysis does.
-    const byParts = engineFor("link-lesson") === "v2";
-    let parsed = analysisSchema.safeParse(candidate);
+    let parsed = schema.safeParse(candidate);
     if (!parsed.success && b.provider !== "manual") {
-      const repairPrompt = `Répare cette analyse de leçon. Retourne uniquement le JSON complet conforme au schéma. Ne change jamais le texte source ni les limites des segments. Chaque question exige quatre options, un targetSkill parmi main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence ou claim_evidence, une citation exacte dans evidence et quatre distractorNotes. Erreur JSON éventuelle : ${String(jsonError ?? "aucune")}. Erreurs de schéma : ${JSON.stringify(parsed.error.issues)}\nConsigne initiale (y compris le format d’examen) : ${prompt}\nSchéma : ${JSON.stringify(z.toJSONSchema(analysisSchema))}\nTexte source : ${JSON.stringify(lesson.rawText)}\nRéponse à réparer : ${JSON.stringify(candidate ?? response)}`;
+      const repairPrompt = `Répare cette analyse de leçon. Retourne uniquement le JSON complet conforme au schéma. Ne change jamais le texte source ni les limites des segments. Chaque question exige quatre options, un targetSkill parmi main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence ou claim_evidence, une citation exacte dans evidence et quatre distractorNotes. Erreur JSON éventuelle : ${String(jsonError ?? "aucune")}. Erreurs de schéma : ${JSON.stringify(parsed.error.issues)}\nConsigne initiale (y compris le format d’examen) : ${prompt}\nSchéma : ${JSON.stringify(z.toJSONSchema(schema))}\nTexte source : ${JSON.stringify(lesson.rawText)}\nRéponse à réparer : ${JSON.stringify(candidate ?? response)}`;
       try {
         candidate = normalizeAnalysisInput(
           parseJson(
             await generate(b.provider, repairPrompt, { feature: "link-analysis", task: "study-content" }),
           ),
         );
-        parsed = analysisSchema.safeParse(candidate);
+        parsed = schema.safeParse(candidate);
       } catch {
         if (!byParts || !candidate)
           throw new Error(
@@ -85,7 +126,11 @@ async function queuedPOST(req: Request) {
       }
     }
     if (byParts) {
-      const saved = await saveAnalysisByParts(b.lessonId, parsed.success ? parsed.data : candidate);
+      const saved = await saveAnalysisByParts(
+        b.lessonId,
+        parsed.success ? parsed.data : candidate,
+        questionsFirst ? ENRICHMENT_PARTS : undefined,
+      );
       if (saved.status === "pending")
         throw new Error(
           "L’analyse générée était incomplète. Relancez la création ; la source importée est conservée.",
@@ -106,7 +151,7 @@ async function queuedPOST(req: Request) {
           .split(/\n\s*\n+/)
           .filter(Boolean)
           .map((frenchText) => ({ frenchText }));
-    const aligned = analysisSchema.parse(
+    const aligned = legacyAnalysisSchema.parse(
       alignQuizEvidence(
         alignAnalysisToSource(parsed.data, sourceSegments),
         lesson.rawText,
