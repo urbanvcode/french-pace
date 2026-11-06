@@ -36,6 +36,7 @@ import {
   createQuizSession,
   type QuizGradeBase,
   type QuizMode,
+  type QuizPhase,
   type QuizQuestionBase,
   type QuizSession,
   type QuizSessionConfig,
@@ -69,6 +70,9 @@ export type QuizResultsContext<Q, A, G, R> = {
   setResultsView: (view: string) => void;
 };
 
+/** Where the learner is, for what a screen draws around the quiz, such as a passage. */
+export type QuizViewChange = { phase: QuizPhase; index: number };
+
 export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   /** Names the quiz for screen readers. */
   label: string;
@@ -80,6 +84,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   renderResults: (context: QuizResultsContext<Q, A, G, R>) => ReactNode;
   /** What pressing a number means here. Leave it out for formats where numbers mean nothing. */
   keyAnswer?: (question: Q, number: number, answer: A | undefined) => A | undefined;
+  /** In a quiz of mixed formats, whether numbers mean anything for this question. */
+  numbersApply?: (question: Q) => boolean;
   /** More round utilities for the capsule, such as a hint, and anything like a timer. */
   tools?: ReactNode;
   onExit?: () => void;
@@ -88,6 +94,7 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   keyboard?: boolean;
   /** Words on the button that ends the attempt, when the default doesn't fit. */
   finishLabel?: string;
+  onViewChange?: (view: QuizViewChange) => void;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -121,6 +128,10 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     void session.load();
   }, [session]);
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getInitialState);
+  const { onViewChange } = props;
+  useEffect(() => {
+    onViewChange?.({ phase: state.phase, index: state.index });
+  }, [onViewChange, state.phase, state.index]);
 
   const root = useRef<HTMLElement>(null);
   const questionBox = useRef<HTMLDivElement>(null);
@@ -326,7 +337,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     ? ""
     : reviewing
       ? "Flèches pour changer de question"
-      : props.keyAnswer
+      : props.keyAnswer && (props.numbersApply?.(question) ?? true)
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
 

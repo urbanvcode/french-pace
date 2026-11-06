@@ -354,6 +354,12 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
     );
     assert.equal(evaluated.attempt.status, "completed");
     assert.deepEqual(evaluated.attempt.responses, responses);
+    // Keys and the review arrive with the correction, and only then.
+    assert.equal(interactive.attempt.results, null);
+    assert.equal(evaluated.attempt.results?.review.length, 3);
+    assert.equal(evaluated.attempt.results?.review[0].verdict, "correct");
+    assert.equal((evaluated.attempt.results?.grades.q0 as { expectedAnswer?: string }).expectedAnswer, questions[0].expectedAnswer);
+
     await service.evaluateActivityAttempt(
       interactive.attempt.id,
       "gemini",
