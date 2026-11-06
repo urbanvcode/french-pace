@@ -13,7 +13,7 @@ export default function GrammarQuestionPrompt({
     errorSpan?: string;
   };
 }) {
-  const { instruction, source, speaker, context } = quizPromptLayout(question);
+  const { instruction, source, speaker, context, ask } = quizPromptLayout(question);
   const index = question.errorSpan ? source.indexOf(question.errorSpan) : -1;
   // Never promise a highlight if the saved question has no locatable target.
   const label =
@@ -60,6 +60,7 @@ export default function GrammarQuestionPrompt({
         </div>
       )}
       {speaker && <p className={s.interpretation}><QuizQuestionText text={label} /></p>}
+      {ask && <p className={s.interpretation}><QuizQuestionText text={ask} /></p>}
     </div>
   );
 }

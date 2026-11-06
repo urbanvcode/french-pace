@@ -2982,3 +2982,44 @@ Everything but the questions finished early (translations median 89 s); the ques
 6. `check:design` reports one count below its baseline; I did not lower the baseline.
 
 **Tools kept.** `scripts/live-eval-link-lesson.mjs` and `.mts` (`--fake` runs it with no network and no AI, through `scripts/link-lesson-fake.mts`), `scripts/link-lesson-urls.mts`. The break script, copies, capture runs and shots are in `fp-work\7.6-data` and `fp-work\7.6-shots` (`before`, `after`, `best`). `fp-work\7.6-base` is a detached worktree of `49918d5f` with a junction for `node_modules`; remove the junction first, as the memory note says, before removing the worktree.
+
+## Choice renderer: Chunk 10.2 (2026-11-06, branch `claude/overhaul-10-2-choice-renderer`, cut from `49918d5f`, merged up to `6784221a`, version left alone)
+
+**Results.** On the merged code: `npm test` once, 1,958 tests, 1,957 passed, 0 failed, 1 todo. Typecheck exit 0. `check:design` 0 violations. `check-green` 0 violations. `tests/browser/design-quiz-choice.spec.ts`: 34 passed. `tests/browser/design-quiz.spec.ts`: 30 passed, the capture runs left out, retries off. Before the merge: `npm test` twice (1,869 tests, 1,868 passed, 0 failed, 1 todo) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0; one CSS line that did nothing was removed after those runs. The build wasn't rerun after the merge.
+
+**In plain language.** Choice questions now have their real layout on the shell: the question, a situation box only when there is a real situation, then full-width answers. Each answer has its own sound button and, where a translation exists, its own translate button. After a correction, a wrong answer also shows the right one. No real screen uses this yet; 10.5 and later move them over. The user approved the screenshots as shown on 2026-11-06, after asking for the buttons on each row in place of a first version's shared capsule.
+
+**What exists now (`src/components/quiz-system/`).**
+- **`choice.ts`:** the types, with no answer key in the question type. `toChoiceQuestion` makes the public question from a 5.1 `QuizItem`. `choiceRowState` holds every row rule, and takes the right answer only from the grade. A grade with no `correctIndex` reveals nothing, which is how another try keeps the answer hidden.
+- **`ChoiceQuestion.tsx`:** `ChoiceQuestion` for `renderQuestion`, `ChoiceFeedback` for `renderFeedback`, and `choiceKeyAnswer` for `keyAnswer`. Props `assist` (false in exams: no translation, hint or answer sound) and `englishAtStart` (for the learner's translation preference; 10.5 and later must pass it).
+- **`choicePromptLayout` in `quiz-question-text.ts`:** the one layout: situation, heading, quieter consigne, speaker, sentence, error passage.
+
+**The `quiz-question-text.ts:71-73` fix.** The old rule called anything left over "La situation", so "Quelle forme complète la phrase ?" got the box. `splitSituation` keeps only scene-setting sentences. This reaches one live screen: `quizPromptLayout` now also returns `ask`, and `GrammarQuestionPrompt` shows it as plain text. That change hasn't been checked on the real screen.
+
+**Changes to shared parts.**
+- **`AnswerRow`:** new `checked` and `moving` props, so being the learner's answer no longer depends on the motion, and rereading doesn't replay it. On a phone the note gets its own line.
+- **`quiz-keyboard.ts`:** Enter on the chosen row now does the main action, as the "puis Entrée" hint says. On another row it still chooses.
+- **`QuizShell.module.css`:** `overflow-x: clip`, because a question's slide widened a 390 px page by 6 px while it ran.
+- **`InteractiveText` and `GrammarInteractiveText`:** new `wordTabStops`, default on. The renderer turns it off.
+- **`icons.ts`:** `TranslateIcon`, as a plain const, since 33 screens still import `Languages` directly.
+
+**Decisions.**
+- **Help buttons sit over the rows, outside them.** Rows and buttons share one grid, and the radio group uses `display: contents`, so the group holds only radios and a press on a button can't pick the answer. Approved by the user.
+- **Tab order:** the question's buttons, one stop on the answers (the chosen one, or the first), then each row's buttons from top to bottom.
+- **Arrows:** up and down move and pick. Left and right still change question, as approved in 10.1, which departs from standard radio behaviour.
+- **Words in a question aren't tab stops,** so a long question doesn't put dozens of stops before its answers. The word menu still opens by click, but not by keyboard, inside this renderer.
+- **Listen and choose:** one "Écouter la phrase" pill, and no answer sound or question sound, as hearing the answers would give it away. The sentence isn't written out.
+- **The question keeps its own translate and hint buttons** beside its sound; the user asked only for its sound, and these had nowhere else to go.
+- **Sample only:** another try (`&retry=1`) sends no key with a wrong answer. Each mount decides this in its own `grade`.
+
+**Real data.** On a SQLite-backup copy of the overhaul database, read-only, in `E:\Generation\fp-work\10.2-data\`: 1,326 distinct stored choice questions through `choicePromptLayout`: no question word lost, no guillemets left, 171 real situations, 317 sentences, 6 reported speech. The one-off script isn't committed. 25 real shapes are in `src/app/design/quiz/choice-samples.json` (questions only, no learner answers), and all of them were checked in the browser at 390 px in both themes with translations open, for overflow, contrast, buttons over text and visible marks. The sample page takes `&set=real`, `&only=a,b` and `&english=1`.
+
+**Tests.** `tests/choice-renderer.test.ts` (unit) and `tests/browser/design-quiz-choice.spec.ts` (34 behaviour tests, 4 capture runs only with `FRENCHPREP_CHOICE_SHOTS_DIR`). In the 10.1 spec: the failed-save test had a race, now fixed (15 of 15 repeats, then full runs), and the Tab test presses 16 times instead of 9, as the buttons add stops. Deliberate breaks: 16 unit breaks on the first version, and browser breaks in both versions, all caught in the end. A miss either strengthened a test or showed code that did nothing, which was removed. The unit breaks and first-round browser breaks weren't repeated on the final version for code it left alone.
+
+**Evidence.** `E:\Generation\fp-work\10.2-shots\`: 84 viewport shots after the page settles (21 states, 1440 and 390 px, light and dark), plus 5 copies named `BEST-…`. They're from before the merge and the removal of that CSS line, which only touched a hover rule the shared styles already cover.
+
+**Not verified.** Any real screen. Real audio playback: sound was tested through the request and its failure message. A real screen reader, Firefox and Safari; older Safari handled `display: contents` badly for screen readers. The schedule-style answer layout has no real data behind it, only a unit test on made-up text. The reduced-motion test got no deliberate break.
+
+**For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
+
+**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."

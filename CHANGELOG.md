@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+33 — 2026-11-06 · Development
+
+- Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'.
+
 ## 1.7.13+32 — 2026-11-06 · Development
 
 - Réglages : une question indique si vos phrases d’oral sont au féminin, au masculin ou sans préciser.

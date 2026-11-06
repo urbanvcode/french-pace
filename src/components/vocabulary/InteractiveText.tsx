@@ -110,6 +110,8 @@ interface InteractiveTextProps {
   ) => boolean | void;
   onAddToVocabulary?: (word: string) => Promise<void>;
   clickToOpen?: boolean;
+  /** Each word a tab stop when it opens on click. Off where the keyboard must reach the answers quickly. */
+  wordTabStops?: boolean;
   showVocabularyLink?: boolean;
   className?: string;
   connectors?: ConnectorItemProp[];
@@ -205,6 +207,7 @@ export default function InteractiveText({
   onAnalysisClick,
   onAddToVocabulary,
   clickToOpen = true,
+  wordTabStops = true,
   showVocabularyLink = true,
   className = "",
   connectors = [],
@@ -1453,7 +1456,7 @@ export default function InteractiveText({
               handleMouseEnterWord(e, cleaned, contextText || text)
             }
             onMouseLeave={handleMouseLeaveWord}
-            tabIndex={clickToOpen ? 0 : undefined}
+            tabIndex={clickToOpen && wordTabStops ? 0 : undefined}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 if (!clickToOpen) return;
@@ -1545,7 +1548,7 @@ export default function InteractiveText({
               : "word-highlight"
           }
           role={clickToOpen ? "button" : undefined}
-          tabIndex={clickToOpen ? 0 : undefined}
+          tabIndex={clickToOpen && wordTabStops ? 0 : undefined}
           onClick={(event) => {
             if (!clickToOpen) return;
             if (ignoreClickForTextSelection(event)) return;

@@ -376,7 +376,7 @@ test.describe("focus", () => {
     await open(page, "practice-batch");
     await page.keyboard.press("ArrowRight");
     const reached: string[] = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 16; i++) {
       await page.keyboard.press("Tab");
       reached.push(
         await page.evaluate(() => {
@@ -486,6 +486,15 @@ test.describe("saving", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(row(page, 3)).toHaveAttribute("data-state", "picked");
 
+    // Moving tries the save again. Let those tries fail first, or one succeeds and there's nothing to retry.
+    await expect
+      .poll(async () => {
+        const before = (await calls(page)).save.length;
+        await page.waitForTimeout(250);
+        const state = await shell(page).getAttribute("data-quiz-save");
+        return state === "failed" && (await calls(page)).save.length === before;
+      })
+      .toBe(true);
     await clearFault(page, "save");
     await alert.getByRole("button", { name: "Réessayer" }).click();
     await expect(alert).toHaveCount(0);
