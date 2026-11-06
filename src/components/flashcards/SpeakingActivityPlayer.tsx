@@ -4,16 +4,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   BookOpenText,
-  LoaderCircle,
-  Sparkles,
-  Volume2,
-  Check,
-  Clock3,
-  Copy,
-  Mic,
   UserRound,
 } from "lucide-react";
+import {
+  LoadingIcon,
+  PlayIcon,
+  RefreshIcon,
+  AiIcon,
+  ListenIcon,
+  CorrectIcon,
+  DurationIcon,
+  CopyIcon,
+  RecordIcon,
+} from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import QuotedText from "@/components/ui/QuotedText";
 import ConversationText, {
   ConversationContext,
@@ -522,13 +527,13 @@ export default function SpeakingActivityPlayer({
         <header className={s.top}>
           <div className={s.heading}>
             <div className={s.chips}>
-              <Mic size={14} aria-hidden="true" />
+              <RecordIcon size={14} aria-hidden="true" />
               <span>
                 {spec.examLabel} · {spec.label}
               </span>
               <span className={s.chip}>{attempt.activity.cefrLevel || "B1"}</span>
               <span className={s.chip}>
-                <Clock3 size={10} aria-hidden="true" /> {duration(spec.timeSec)}{" "}
+                <DurationIcon size={10} aria-hidden="true" /> {duration(spec.timeSec)}{" "}
                 de parole
               </span>
             </div>
@@ -546,8 +551,7 @@ export default function SpeakingActivityPlayer({
               const done = progress.stagesDone.includes(step.id);
               return (
                 <li key={step.id}>
-                  <button
-                    type="button"
+                  <SurfaceButton
                     aria-current={view === step.id ? "step" : undefined}
                     disabled={step.id !== "build" && !built && !completed}
                     onClick={() => {
@@ -557,28 +561,27 @@ export default function SpeakingActivityPlayer({
                   >
                     <span className={`${s.stepNumber} ${done ? s.stepDone : ""}`}>
                       {done && view !== step.id ? (
-                        <Check size={12} aria-label="terminé" />
+                        <CorrectIcon size={12} aria-label="terminé" />
                       ) : (
                         index + 1
                       )}
                     </span>
                     {step.label}
-                  </button>
+                  </SurfaceButton>
                 </li>
               );
             })}
             {completed && (
               <li>
-                <button
-                  type="button"
+                <SurfaceButton
                   aria-current={view === "summary" ? "step" : undefined}
                   onClick={() => open("summary")}
                 >
                   <span className={s.stepNumber}>
-                    <Check size={12} aria-hidden="true" />
+                    <CorrectIcon size={12} aria-hidden="true" />
                   </span>
                   Bilan
-                </button>
+                </SurfaceButton>
               </li>
             )}
           </ol>
@@ -595,6 +598,7 @@ export default function SpeakingActivityPlayer({
           <p role="alert" className={s.error}>
             {error}
             <ControlButton
+              icon={<RefreshIcon size={14} />}
               disabled={saving}
               onClick={() => void save(progressRef.current).catch(() => {})}
             >
@@ -607,7 +611,7 @@ export default function SpeakingActivityPlayer({
           <div className={s.card}>
             <div className={s.cardHead}>
               <span>
-                <Mic size={15} aria-hidden="true" /> {stageTitle}
+                <RecordIcon size={15} aria-hidden="true" /> {stageTitle}
               </span>
               <div className={s.headTools}>
                 <small role="status">
@@ -646,7 +650,7 @@ export default function SpeakingActivityPlayer({
                     aria-pressed={voice === "app"}
                     onClick={() => chooseVoice("app")}
                   >
-                    <Volume2 size={16} />
+                    <ListenIcon size={16} />
                   </ControlButton>
                   <ControlButton
                     variant="icon"
@@ -655,7 +659,7 @@ export default function SpeakingActivityPlayer({
                     aria-pressed={voice === "eleven"}
                     onClick={() => chooseVoice("eleven")}
                   >
-                    <Sparkles size={16} />
+                    <AiIcon size={16} />
                   </ControlButton>
                   {/* The studio keeps its slot and slides open, so nothing jumps. */}
                   <span
@@ -694,7 +698,7 @@ export default function SpeakingActivityPlayer({
                   disabled={recording}
                   onClick={() => void recordMissing()}
                 >
-                  {recording ? <LoaderCircle size={14} className="spin" /> : <AudioLines size={14} />}
+                  {recording ? <LoadingIcon size={14} className="motion-turn" /> : <AudioLines size={14} />}
                   {recording
                     ? "Enregistrement…"
                     : `Les enregistrer · ≈ ${missingCharacters} crédits`}
@@ -882,7 +886,7 @@ export default function SpeakingActivityPlayer({
                           .catch(() => setCopied(false));
                       }}
                     >
-                      {copied ? <Check size={15} /> : <Copy size={15} />}
+                      {copied ? <CorrectIcon size={15} /> : <CopyIcon size={15} />}
                       {copied ? "Script copié" : "Copier mon script"}
                     </ControlButton>
                   </div>
@@ -925,7 +929,10 @@ export default function SpeakingActivityPlayer({
                 </div>
                 <div className={s.foot}>
                   <span>Rejouez la scène quand vous voulez.</span>
-                  <ControlButton onClick={() => open("roleplay")}>
+                  <ControlButton
+                    icon={<PlayIcon size={14} />}
+                    onClick={() => open("roleplay")}
+                  >
                     Jouer la scène
                   </ControlButton>
                 </div>
@@ -952,7 +959,7 @@ export default function SpeakingActivityPlayer({
                     }
                   />
                 ) : (
-                  <Mic aria-hidden="true" />
+                  <RecordIcon aria-hidden="true" />
                 )}
               </div>
               <div className={s.personaText}>

@@ -3,19 +3,21 @@
 import { useState, type CSSProperties } from "react";
 import {
   AlignLeft,
-  ArrowRight,
   Highlighter,
   Hourglass,
-  Lightbulb,
   Snail,
-  VolumeX,
   Eye,
   EyeOff,
-  Pause,
-  Play,
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import {
+  ContinueIcon,
+  HintIcon,
+  MuteIcon,
+  PauseIcon,
+  PlayIcon,
+} from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import ConversationText, {
   FrenchWords,
@@ -31,7 +33,7 @@ import s from "./Speaking.module.css";
 const fadeLevels = [
   { id: 0, label: "Texte complet", Icon: AlignLeft },
   { id: 1, label: "Mots clés", Icon: Highlighter },
-  { id: 2, label: "Intention seule", Icon: Lightbulb },
+  { id: 2, label: "Intention seule", Icon: HintIcon },
   { id: 3, label: "Sans texte", Icon: EyeOff },
 ] as const;
 
@@ -121,7 +123,7 @@ export default function RepeatStage({
               tooltip={running ? "Pause" : line ? "Reprendre" : "Écouter et répéter"}
               onClick={() => (running ? audio.stop() : void start())}
             >
-              {running ? <Pause size={17} /> : <Play size={17} />}
+              {running ? <PauseIcon size={17} /> : <PlayIcon size={17} />}
             </ControlButton>
             <ControlButton
               variant="icon"
@@ -162,7 +164,7 @@ export default function RepeatStage({
                 audio.stop();
               }}
             >
-              <VolumeX size={16} />
+              <MuteIcon size={16} />
             </ControlButton>
           </ControlGroup>
           <ControlGroup className={s.toggles} aria-label="Aide à la lecture">
@@ -314,7 +316,7 @@ export default function RepeatStage({
             : "Écoutez une ligne, puis redites-la pendant la pause."}
         </span>
         <ControlButton variant="primary" onClick={onDone}>
-          Jouer la scène <ArrowRight size={16} />
+          Jouer la scène <ContinueIcon size={16} />
         </ControlButton>
       </div>
     </>
