@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Chip from "@/components/ui/Chip";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
-import { ArchiveIcon, DeleteIcon, NoteIcon, SearchIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
+import { ArchiveIcon, DeleteIcon, NoteIcon, SearchIcon, TutorNavIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
 import QuotedText from "@/components/ui/QuotedText";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -108,14 +108,19 @@ export default function HistoryPanel({
         value={tab}
         onChange={setTab}
         items={[
-          { id: "talks", label: "Conversations" },
-          { id: "notes", label: "Notes" },
+          { id: "talks", label: "Conversations", icon: <TutorNavIcon size={iconSize.sm} /> },
+          { id: "notes", label: "Notes", icon: <NoteIcon size={iconSize.sm} /> },
         ]}
       />
       <div className={s.historyList}>
         {tab === "talks" && (
           <div>
-            <Chip selected={archived} onClick={() => setArchived((now) => !now)} data-archived-filter>
+            <Chip
+              selected={archived}
+              icon={<ArchiveIcon size={iconSize.sm} />}
+              onClick={() => setArchived((now) => !now)}
+              data-archived-filter
+            >
               Archivées
             </Chip>
           </div>

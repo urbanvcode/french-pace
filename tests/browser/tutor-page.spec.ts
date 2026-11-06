@@ -144,9 +144,11 @@ test("a turn sends version 2, Enter sends, Shift+Enter doesn't, and the reply ap
 test("a starter sends itself", async ({ page }) => {
   const { bodies, release } = await holdTurns(page);
   await open(page);
-  await page.locator("[data-starters] button").first().click();
+  const first = page.locator("[data-starters] button").first();
+  const offered = await first.innerText();
+  await first.click();
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0].text).toMatch(/^Expliquez-moi/);
+  expect(offered).toContain(bodies[0].text.replace(/[«»]\s?|\s?[«»]/gu, ""));
   release();
   await expect(page.locator("[data-empty]")).toHaveCount(0);
 });
