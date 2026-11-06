@@ -1010,3 +1010,18 @@ test("a plan with the wrong listening type is set right by code: no repair that 
   assert.equal(counts.listening_plan, 1);
   assert.equal((await resultOf(id)).exercise.listeningType, "inference");
 });
+
+test("a question with no id or a numeric id costs no repair: code names it", async (t) => {
+  const named = choices().map((item, at) => {
+    if (at !== 1) return item;
+    const { id: _id, ...rest } = item;
+    return rest;
+  });
+  const { provider, counts } = fakeProvider({ questions: () => JSON.stringify(named) });
+  const id = await runJob(t, recipeWith(provider), input());
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 1);
+  assert.deepEqual((await resultOf(id)).exercise.questions.map((question) => question.id).sort(), ["q1", "q2", "q3", "q4"]);
+  const read = JSON.parse(tidyReply(JSON.stringify([{ v: 1, kind: "choice" }, { v: 1, id: "q1", kind: "choice" }, { v: 1, id: 3, kind: "choice" }]), "texte"));
+  assert.deepEqual(read.map((item: { id: string }) => item.id), ["q2", "q1", "3"], "the first free name, and a real id stays");
+});

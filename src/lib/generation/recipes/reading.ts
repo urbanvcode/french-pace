@@ -5,7 +5,7 @@ import { quizItemsToExercise, toExerciseQuestion } from "@/lib/quiz/activity-ada
 import { quoteInDocument } from "@/lib/quiz/checks";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt";
-import { settleReplyVersion } from "@/lib/quiz/reply-version";
+import { settleReplyIds, settleReplyVersion } from "@/lib/quiz/reply-version";
 import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { validateQuizQuality } from "@/lib/quiz-quality";
 import { activityEditorialGuidance } from "@/lib/schedule/activity-editorial";
@@ -335,6 +335,7 @@ export function tidyReply(reply: string, document: string) {
       entry.quote = snapped;
     }
   }
+  settleReplyIds(list);
   return JSON.stringify(parsed);
 }
 

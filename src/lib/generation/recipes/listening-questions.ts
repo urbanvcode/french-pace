@@ -4,7 +4,7 @@ import { checkListeningExercise } from "@/lib/quiz/checks";
 import { toExerciseQuestion } from "@/lib/quiz/activity-adapter";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import type { QuestionDocument, QuestionKind } from "@/lib/quiz/question-prompt";
-import { settleReplyVersion } from "@/lib/quiz/reply-version";
+import { settleReplyIds, settleReplyVersion } from "@/lib/quiz/reply-version";
 import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { listeningGroundingGuidance } from "@/lib/schedule/listening-grounding";
 import { listeningExerciseSchema, listeningTypes, type ListeningExercise } from "@/lib/schedule/listening-content";
@@ -231,6 +231,7 @@ export function tidyVersion(reply: string) {
   const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
   if (!list) return reply;
   for (const item of list as ({ v?: unknown; id?: unknown; versionFrom?: unknown } | null)[]) if (item && typeof item === "object") settleReplyVersion(item);
+  settleReplyIds(list);
   return JSON.stringify(parsed);
 }
 

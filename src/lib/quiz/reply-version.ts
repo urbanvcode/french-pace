@@ -13,3 +13,21 @@ export function settleReplyVersion(item: { v?: unknown; id?: unknown; versionFro
   item.versionFrom = item.v ?? "missing";
   item.v = quizItemVersion;
 }
+
+/**
+ * An `id` is only a name, and a missing one sent a whole set back for repair (« Question mal formée :
+ * id », 5 times in 84 jobs in 6.5c). A number becomes its text. A question with none takes the first
+ * free `q` number. This runs on a list the model sent; a repair's replies are lined up by the engine.
+ */
+export function settleReplyIds(list: unknown[]) {
+  const items = list.filter((item): item is { id?: unknown } => !!item && typeof item === "object");
+  for (const item of items) if (typeof item.id === "number") item.id = String(item.id);
+  const taken = new Set(items.map((item) => item.id));
+  let next = 1;
+  for (const item of items) {
+    if (typeof item.id === "string" && item.id) continue;
+    while (taken.has(`q${next}`)) next += 1;
+    item.id = `q${next}`;
+    taken.add(item.id);
+  }
+}
