@@ -1,3 +1,4 @@
+import type { ContextPack } from "./context";
 import { readTutorFailure, TUTOR_ERRORS, type TutorErrorBody, type TutorErrorCode } from "./errors";
 import { LEGACY_HISTORY_KEY, LEGACY_IMPORTED_KEY } from "./legacy-history";
 import type { StoredMessage, TutorTurnReply } from "./request";
@@ -15,6 +16,7 @@ export type TurnRequest = {
   turnId: string;
   text: string;
   exclude: readonly string[];
+  context?: ContextPack;
 };
 
 export type TurnResult = { ok: true; reply: TutorTurnReply } | { ok: false; failure: TutorFailure };

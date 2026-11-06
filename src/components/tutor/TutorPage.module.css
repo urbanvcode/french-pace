@@ -26,10 +26,14 @@
 
 .root {
   --tutor-top: 80px;
-  display: flex;
   height: calc(100dvh - var(--tutor-top));
   min-height: 0;
   color: var(--ink);
+}
+.surface {
+  display: flex;
+  height: 100%;
+  min-height: 0;
 }
 .main {
   display: flex;
@@ -457,7 +461,7 @@
     flex: 1;
     border: 0;
   }
-  .root[data-history-open] .main {
+  .surface[data-history-open] .main {
     display: none;
   }
   .head {
@@ -485,5 +489,116 @@
   }
   .firstTitle {
     font-size: var(--type-2xl);
+  }
+}
+
+/* The launcher: where the mini form opens from. Low on the right, under the job bar. */
+.launcher {
+  position: fixed;
+  z-index: 180;
+  right: 22px;
+  bottom: 22px;
+}
+
+/* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
+:global(body):has(.panel) {
+  --tutor-dock-w: clamp(360px, 34vw, 460px);
+}
+:global(body):has(.panel) :global(.main) {
+  margin-right: var(--tutor-dock-w);
+}
+:global(body):has(.panel) :global(.ai-job-bar) {
+  right: calc(var(--tutor-dock-w) + 22px);
+}
+.panel {
+  position: fixed;
+  z-index: 180;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--tutor-dock-w);
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.panel .head {
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3) var(--space-2) 18px;
+  border-bottom: 1px solid var(--line);
+}
+.panel .scroller {
+  padding: var(--space-4);
+}
+.panel .dock {
+  max-width: none;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.panel .me {
+  max-width: 88%;
+}
+.panel .replyBody {
+  font-size: var(--type-base);
+}
+.panel .firstTitle {
+  font-size: var(--type-2xl);
+}
+.panel .attached {
+  flex-wrap: nowrap;
+}
+.panelHistory {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-3) 14px;
+}
+.moreAttached {
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+.moreAttached:hover {
+  background: var(--surface-soft);
+}
+.moreAttached:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+:global(html[data-theme="dark"]) .moreAttached {
+  background: var(--surface-card) !important;
+  color: var(--ink) !important;
+}
+.attachedPopover {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: var(--space-1);
+}
+@media (max-width: 900px) {
+  /* On a phone the panel is the screen, and the page behind it doesn't move. */
+  :global(body):has(.panel) {
+    --tutor-dock-w: 100vw;
+  }
+  :global(body):has(.panel) :global(.main) {
+    margin-right: 0;
+  }
+  :global(body):has(.panel) :global(.ai-job-bar) {
+    top: 70px;
+    right: 10px;
+    bottom: auto;
+  }
+  .panel {
+    border: 0;
+    box-shadow: none;
+  }
+  .launcher {
+    right: 12px;
+    bottom: 12px;
   }
 }

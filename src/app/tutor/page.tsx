@@ -1,12 +1,14 @@
 import TutorChatView from "@/components/tutor/TutorChatView";
+import NewTutorPage from "@/components/tutor/TutorPage";
+import { newTutorLive } from "@/lib/tutor/live";
 
 export const metadata = {
-  title: "Tuteur IA Personnel · FrenchPrep",
-  description:
-    "Votre entraîneur d'élite pour la conversation, la correction et la préparation aux examens de français.",
+  title: "Tuteur IA · FrenchPrep",
+  description: "Votre tuteur pour la conversation, la correction et la préparation aux examens de français.",
 };
 
 export default function TutorPage() {
+  if (newTutorLive()) return <NewTutorPage />;
   return (
     <>
       <div className="page-heading">

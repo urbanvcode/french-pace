@@ -12,14 +12,15 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { AiIcon } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { contextTitle, openTutor } from "@/lib/tutor/open";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import { sessionAIKey, withSessionAI } from "@/lib/session-ai-cache";
 import { post } from "@/components/ui";
-import s from "./SelectionTutorActions.module.css";
+import s from "./SelectionToolbar.module.css";
 import LearningHelpPanel from "./learning/LearningHelpPanel";
 import type { LearningHelpAction } from "@/lib/learning-help";
 
@@ -31,7 +32,7 @@ type SelectionState = {
   insideTutor: boolean;
   host: HTMLElement;
 };
-export default function SelectionTutorActions() {
+export default function SelectionToolbar() {
   const [selection, setSelection] = useState<SelectionState | null>(null);
   const readingStyle = useWordHoverStyle();
   const [translation, setTranslation] = useState("");
@@ -144,7 +145,7 @@ export default function SelectionTutorActions() {
           ? (node as Element)
           : node.parentElement;
       const origin = range ? elementFor(range.commonAncestorContainer) : null;
-      const insideTutor = !!origin?.closest(".tutor-container");
+      const insideTutor = !!origin?.closest(".tutor-container, [data-tutor-surface]");
       const transcript = range
         ? elementFor(range.startContainer)?.closest(".transcript")
         : null;
@@ -335,19 +336,22 @@ export default function SelectionTutorActions() {
             Copier
           </button>
           {!selection.insideTutor && (
-            <Link
-              href="/tutor"
+            <SurfaceButton
               onClick={() => {
-                localStorage.setItem(
-                  "frenchprep:tutor-draft",
-                  `Explique ce passage : « ${selection.text} »`,
-                );
+                openTutor({
+                  context: {
+                    kind: "selection",
+                    title: contextTitle("Passage", selection.text),
+                    text: selection.text,
+                  },
+                  draft: "Expliquez-moi ce passage.",
+                });
                 dismiss();
               }}
             >
-              <ExternalLink size={14} />
-              Tuteur complet
-            </Link>
+              <AiIcon size={14} />
+              Demander au tuteur
+            </SurfaceButton>
           )}
         </div>
       )}

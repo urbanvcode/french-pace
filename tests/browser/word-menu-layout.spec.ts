@@ -52,10 +52,10 @@ test("word menu fits short and mobile viewports after content grows", async ({
       )
       .toBe(true);
     await menu
-      .getByRole("link", { name: "Tuteur complet", exact: true })
+      .getByRole("button", { name: "Demander au tuteur", exact: true })
       .scrollIntoViewIfNeeded();
     await expect(
-      menu.getByRole("link", { name: "Tuteur complet", exact: true }),
+      menu.getByRole("button", { name: "Demander au tuteur", exact: true }),
     ).toBeInViewport();
     await page.screenshot({
       path: `test-results/word-menu-${viewport.width}-${viewport.height}.png`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import { contextTitle, openTutor } from "@/lib/tutor/open";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -411,13 +412,17 @@ export default function QuizPlayer({
     correction: QuizQuestion,
     userChoice: string,
   ) {
-    window.dispatchEvent(
-      new CustomEvent("frenchprep:ask-tutor", {
-        detail: {
-          prompt: `Dans cette question de compréhension : « ${question.questionFrench} », j'ai choisi l'option ${userChoice} (« ${question[`option${userChoice as "A" | "B" | "C" | "D"}`]} »), alors que la bonne réponse est l'option ${correction.correctOption} (« ${question[`option${correction.correctOption as "A" | "B" | "C" | "D"}`]} »). Peux-tu m'expliquer la nuance dans le passage pour le TCF/TEF ?`,
-        },
-      }),
-    );
+    const option = (letter: string) => question[`option${letter as "A" | "B" | "C" | "D"}`];
+    openTutor({
+      context: {
+        kind: "quiz-question",
+        title: contextTitle("Question", question.questionFrench),
+        text: question.questionFrench,
+        learnerAnswer: `${userChoice} : ${option(userChoice)}`,
+        rightAnswer: `${correction.correctOption} : ${option(correction.correctOption)}`,
+      },
+      draft: "Pouvez-vous m’expliquer la nuance dans le passage ?",
+    });
   }
 
   function questionCard(question: PublicQuestion, number: number) {

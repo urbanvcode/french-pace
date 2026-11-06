@@ -35,6 +35,16 @@ import WordHoverFocus from "./WordHoverFocus";
 import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
 import Link from "next/link";
+import { AiIcon } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { openTutor } from "@/lib/tutor/open";
+
+/** Opens the tutor beside the page with this word attached, instead of leaving the page. */
+const askTutorAboutWord = (word: string, sentence?: string) =>
+  openTutor({
+    context: { kind: "word", title: `Mot : ${word}`, text: sentence || undefined },
+    draft: `Expliquez-moi « ${word} » en détail.`,
+  });
 import {
   BookOpen,
   BookPlus,
@@ -2420,35 +2430,23 @@ export default function InteractiveText({
                           Consulter la fiche
                         </Link>
                       ) : (
-                        <Link
+                        <SurfaceButton
                           data-word-action="secondary"
-                          href="/tutor"
-                          onClick={() =>
-                            localStorage.setItem(
-                              "frenchprep:tutor-draft",
-                              `Explique-moi « ${menu.word} » en détail.`,
-                            )
-                          }
+                          onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
-                          <ExternalLink size={14} />
-                          Tuteur complet
-                        </Link>
+                          <AiIcon size={14} />
+                          Demander au tuteur
+                        </SurfaceButton>
                       )}
                       {showVocabularyLink && (
-                        <Link
+                        <SurfaceButton
                           className="word-menu-full-span"
                           data-word-action="secondary"
-                          href="/tutor"
-                          onClick={() =>
-                            localStorage.setItem(
-                              "frenchprep:tutor-draft",
-                              `Explique-moi « ${menu.word} » en détail.`,
-                            )
-                          }
+                          onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
-                          <ExternalLink size={14} />
-                          Tuteur complet
-                        </Link>
+                          <AiIcon size={14} />
+                          Demander au tuteur
+                        </SurfaceButton>
                       )}
                     </>
                   ) : (
@@ -2483,19 +2481,13 @@ export default function InteractiveText({
                           onSaved={showSavedWord}
                         />
                       )}
-                      <Link
+                      <SurfaceButton
                         data-word-action="secondary"
-                        href="/tutor"
-                        onClick={() =>
-                          localStorage.setItem(
-                            "frenchprep:tutor-draft",
-                            `Explique-moi « ${menu.word} » en détail.`,
-                          )
-                        }
+                        onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                       >
-                        <ExternalLink size={14} />
-                        Tuteur complet
-                      </Link>
+                        <AiIcon size={14} />
+                        Demander au tuteur
+                      </SurfaceButton>
                     </>
                   )}
                 </div>

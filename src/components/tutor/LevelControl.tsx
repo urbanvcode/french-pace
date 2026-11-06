@@ -52,7 +52,9 @@ export default function LevelControl({
   onLevel,
   frenchOnly,
   onFrenchOnly,
+  compact = false,
 }: {
+  compact?: boolean;
   level: string;
   onLevel: (next: string) => void;
   frenchOnly: boolean;
@@ -70,7 +72,7 @@ export default function LevelControl({
           className={s.levelButton}
         >
           {level}
-          {frenchOnly ? " · Français" : ""}
+          {frenchOnly && !compact ? " · Français" : ""}
         </ControlButton>
       )}
     >
