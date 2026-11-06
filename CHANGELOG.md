@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+38 — 2026-11-06 · Development
+
+- Analyser mes réponses, behind its option and not yet on any screen: an AI analysis of each question, saved so reopening it is instant and free.
+
 ## 1.7.13+37 — 2026-11-06 · Development
 
 - Quiz sample: the other question formats on the shared quiz frame: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, message or text, build a sentence from words, and say a sentence aloud.
