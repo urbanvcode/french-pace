@@ -2030,3 +2030,20 @@ In plain words: the five shared building blocks of a competence screen now exist
 **Noticed, not touched.** On the real data a stopped "Analyse de leçon" job's bar covers the word-save button on `sample-city` at Playwright's default window size, so a real click is blocked.
 
 **Tools kept.** `tests/browser/old-lessons-capture.spec.ts` is off unless `FRENCHPREP_LESSON_CAPTURE_OUT` is set. The run scripts, copies and shots are in `fp-work\7-2-data`, which holds copies of real data and can be removed once this is reviewed.
+
+## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
+
+**The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
+
+**What the user chose, and what changed.**
+- `AIJobBar.tsx`: no self-reopening. After a reload the bar is a collapsed pill. The learner's own open or close choice is kept for the browser session (`sessionStorage`, key `frenchprep:job-bar-open`, try/catch on every read and write, so it also works when storage is blocked). When nothing is left to show, the bar collapses and stores that. The model line is untouched (5.6 / Q.1).
+- `WordQueuePanel.tsx` and `.module.css`: the pill keeps the purpose of `7f16d971`, so a reload still shows running or failed work. Running: « N en cours ou en attente ». Failed: alert icon and « 1 n’a pas abouti » / « N n’ont pas abouti » in the existing error ink; running and failed together show both. A job the learner stopped keeps « N à reprendre ». The section carries `data-queue-state` (failed, running, stopped, idle). One click opens the list, where Stop and Retry are.
+- Measured after: with a failed job after a reload, at 1280 and 1440 px, the first save button is the top element at its centre (`elementFromPoint`).
+
+**Tests.** New `tests/browser/job-bar-collapse.spec.ts` (7): never opens by itself (running, failed); pill wording and failed colour, Stop and Retry one click away; choice kept across reloads; storage blocked on the bar's own key; first save button clickable at 1280 and 1440. Each failed under a deliberate break (auto-open back, no persistence, uncaught storage errors, old pill wording). Changed: `word-add-feedback` (the failed/running/nothing-running reload cases now assert a collapsed pill with its text and one click to Réessayer/Arrêter; the main test asserts the queue is as the learner left it) and `ai-generation-queue` (two reload steps assert the kept open choice; the pill test no longer collapses first). The old tests proved "reopens"; the new ones prove "never opens, still announced".
+
+**Screens approved.** The user saw the before and after shots and approved them as shown. Shots: `fp-work\job-bar-shots` (viewport, settled; 1280 and 390 px, light and dark).
+
+**Not done.**
+- Scrolling past the pill can still briefly overlap save buttons. Idea, not built: hide the pill while the page scrolls.
+- With storage fully blocked the app crashes elsewhere: `GlobalAudioControl` → `getAudioSettings` reads `localStorage` with no try/catch. Left alone; my storage test blocks only the bar's own key.

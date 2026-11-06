@@ -145,19 +145,16 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   const queue = page.getByRole("region", {
     name: "File des générations IA",
   });
-  // After a reload the queue reopens by itself only while work is running or has failed;
-  // with nothing running it stays closed.
-  const running = () =>
-    jobs.some((job) => ["queued", "processing", "failed"].includes(job.status));
-  const expectQueueAfterReload = async () => {
-    const reopened = running();
+  // After a reload the queue is as the learner left it: it never opens by itself, whatever is
+  // running or has failed, and keeps a choice they made (kept for the browser session).
+  const expectQueueAfterReload = async (leftOpen: boolean) => {
     await expect(queue.getByRole("button", { name: "Réduire la file" })).toHaveCount(
-      reopened ? 1 : 0,
+      leftOpen ? 1 : 0,
     );
     await expect(queue.getByRole("button", { name: "Afficher la file" })).toHaveCount(
-      reopened ? 0 : 1,
+      leftOpen ? 0 : 1,
     );
-    if (!reopened) await queue.getByRole("button", { name: "Afficher la file" }).click();
+    if (!leftOpen) await queue.getByRole("button", { name: "Afficher la file" }).click();
   };
   await queue.getByRole("button", { name: "Afficher la file" }).click();
   await expect(queue.getByText("Moteur IA", { exact: true })).toHaveCount(0);
@@ -205,7 +202,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   ).toHaveAttribute("href", /open=saved-judge/);
   await page.reload();
   await expect(queue).toBeVisible();
-  await expectQueueAfterReload();
+  await expectQueueAfterReload(true);
   await expect(queue).toContainText("visite");
   await expect(queue).toContainText("juger");
   await queue
@@ -228,7 +225,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(queue).toBeVisible();
-  await expectQueueAfterReload();
+  await expectQueueAfterReload(true);
   await expect(autoClose).toHaveAttribute("aria-pressed", "true");
   await autoClose.click();
   await queue.screenshot({
@@ -258,12 +255,12 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await expect(queue).toHaveCount(0);
 });
 
-for (const [state, status, reopens] of [
-  ["running work", "processing", true],
-  ["failed work", "failed", true],
-  ["nothing running", "completed", false],
+for (const [state, status, pill, reachable] of [
+  ["running work", "processing", "1 en cours ou en attente", "Mettre en pause juge"],
+  ["failed work", "failed", "1 n’a pas abouti", "Réessayer juge"],
+  ["nothing running", "completed", "1 prête", "Ouvrir juger"],
 ] as const) {
-  test(`word queue after reload: ${state} ${reopens ? "reopens it" : "leaves it closed"}`, async ({
+  test(`word queue after reload: ${state} stays a collapsed pill that says so, one click opens it`, async ({
     page,
   }) => {
     await page.route("**/api/ai/queue", (route) =>
@@ -287,6 +284,22 @@ for (const [state, status, reopens] of [
     await page.goto("/");
     const queue = page.getByRole("region", { name: "File des générations IA" });
     await expect(queue).toBeVisible();
-    await expect(queue).toHaveAttribute("data-expanded", String(reopens));
+    await expect(queue).toHaveAttribute("data-expanded", "false");
+    // Work that is running or has failed is still announced by the pill itself.
+    await expect(queue).toContainText(pill);
+    await queue.getByRole("button", { name: "Afficher la file", exact: true }).click();
+    await expect(queue).toHaveAttribute("data-expanded", "true");
+    // Stop and Retry (or the finished card) are reachable once it is open.
+    if (status === "completed") {
+      const finished = queue.locator("summary").filter({ hasText: "Terminées" });
+      await finished.click();
+    }
+    if (status === "processing") {
+      await queue.getByRole("button", { name: "Actions pour juge", exact: true }).click();
+      await expect(queue.getByRole("button", { name: "Arrêter juge", exact: true })).toBeVisible();
+    }
+    await expect(
+      queue.getByRole(status === "completed" ? "link" : "button", { name: reachable, exact: true }),
+    ).toBeVisible();
   });
 }
