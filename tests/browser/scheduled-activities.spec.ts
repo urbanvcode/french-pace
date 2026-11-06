@@ -491,9 +491,9 @@ test("reading correction separates the chosen and correct answers", async ({ pag
   const correctedOption = page.getByRole("radio", { name: /Demander un devis/ });
   await expect(correctedOption).toContainText("Bonne réponse");
   await expect(page.getByRole("radio", { name: /Installer soi-même/ })).toContainText("Votre réponse");
-  // The row is locked, but its words still open their menu.
-  await correctedOption.locator(".interactive-word", { hasText: "devis" }).click({ force: true });
-  await expect(page.getByRole("dialog", { name: "Actions pour devis" })).toBeVisible();
+  // The row is locked, but its words still explain themselves.
+  await correctedOption.locator(".interactive-word", { hasText: "devis" }).hover();
+  await expect(page.locator(".interactive-word-hover-box")).toBeVisible();
   await expect(correctedOption).toHaveAttribute("aria-checked", "false");
 });
 test("reading activity keeps its current question and unsaved answer after an immediate refresh", async ({ page }) => {

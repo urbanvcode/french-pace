@@ -32,7 +32,7 @@ import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/sk
 import ActivityQuiz from "./ActivityQuiz";
 import { activityDraftKey } from "./activity-quiz";
 import type { QuizViewChange } from "@/components/quiz-system";
-import { AddIcon, AiIcon, BackIcon, CloseIcon, CorrectIcon, DeleteIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, BackIcon, CorrectIcon, DeleteIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
   BookOpenText,
@@ -41,12 +41,11 @@ import {
   Languages,
   ListRestart,
   SpellCheck,
-  Send,
   Headphones,
   PenLine,
   Mic,
 } from "lucide-react";
-import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { ErrorMessage, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -134,12 +133,7 @@ export default function ScheduledActivities({
     href: string;
     title: string;
   } | null>(null);
-  const [help, setHelp] = useState(false),
-    [manual, setManual] = useState(""),
-    [response, setResponse] = useState(""),
-    [manualAction, setManualAction] = useState<"generate" | "evaluate">(
-      "generate",
-    );
+  const [help, setHelp] = useState(false);
   const [saveStatus, setSaveStatus] = useState(""),
     [historyOpen, setHistoryOpen] = useState(false),
     [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
@@ -151,7 +145,6 @@ export default function ScheduledActivities({
     historyMenuRef = useRef<HTMLDivElement | null>(null),
     studioRef = useRef<HTMLElement | null>(null),
     quizFlush = useRef<(() => Promise<void>) | null>(null),
-    pendingCorrection = useRef<{ resolve: (value: Attempt) => void; reject: (cause: Error) => void } | null>(null),
     inFlight = useRef(false),
     autoStarted = useRef(false),
     requestId = useRef("");
@@ -290,7 +283,7 @@ export default function ScheduledActivities({
     void poll();
     return () => { controller.abort(); clearTimeout(timer); };
   }, [busy, loadingTitle, preparationRequest]);
-  async function generateAttempt(fresh = false, manualResponse?: string) {
+  async function generateAttempt(fresh = false) {
     if (inFlight.current || !ready || !detail?.task) return;
     inFlight.current = true;
     setLoadingTitle("Préparation de votre activité");
@@ -303,25 +296,18 @@ export default function ScheduledActivities({
       await writingSave.current?.();
       if (fresh || !requestId.current) requestId.current = crypto.randomUUID();
       setPreparationRequest(requestId.current);
-      const result = await post<{ attempt: Attempt; prompt?: string }>(
-        endpoint,
-        {
-          action: "generate",
-          scheduleId,
-          activityId,
-          requestId: requestId.current,
-          provider,
-          response: manualResponse || undefined,
-        },
-      );
+      const result = await post<{ attempt: Attempt }>(endpoint, {
+        action: "generate",
+        scheduleId,
+        activityId,
+        requestId: requestId.current,
+        provider,
+      });
       if (recall && help) {
         await post(endpoint, { action: "help", attemptId: result.attempt.id });
         result.attempt.helpUsed = true;
       }
       install(result.attempt);
-      setResponse("");
-      setManual(result.prompt || "");
-      setManualAction("generate");
       await refreshHistory();
     } catch (cause) {
       setError((cause as Error).message);
@@ -374,23 +360,9 @@ export default function ScheduledActivities({
     // Generation starts once per activity; user actions handle retries and new practices.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, loading, detail]);
-  /** The quiz's way to correct: it waits for this, through a manual AI reply if the provider needs one. */
-  function correctAttempt() {
-    return new Promise<Attempt>((resolve, reject) => {
-      pendingCorrection.current = { resolve, reject };
-      void evaluate();
-    });
-  }
-  function settleCorrection(settle: (pending: NonNullable<typeof pendingCorrection.current>) => void) {
-    const pending = pendingCorrection.current;
-    pendingCorrection.current = null;
-    if (pending) settle(pending);
-  }
-  async function evaluate(manualResponse?: string) {
-    if (inFlight.current || !attempt) {
-      settleCorrection((pending) => pending.reject(new Error("Une autre action est en cours.")));
-      return;
-    }
+  /** The quiz's way to correct. A failure comes back to it, and it keeps every answer. */
+  async function correctAttempt(): Promise<Attempt> {
+    if (inFlight.current || !attempt) throw new Error("Une autre action est en cours.");
     inFlight.current = true;
     setLoadingTitle("Correction de vos réponses");
     setBusy(true);
@@ -398,35 +370,25 @@ export default function ScheduledActivities({
     try {
       // The connection as it is now: a Correct pressed as the page opens mustn't go out on a stale one.
       const connection = await readyAIProvider();
-      const result = await post<{ attempt: Attempt; prompt?: string }>(
-        endpoint,
-        {
-          action: "evaluate",
-          attemptId: attempt.id,
-          provider: connection.provider,
-          response: manualResponse || undefined,
-        },
-      );
-      setManual(result.prompt || "");
-      setManualAction("evaluate");
-      setResponse("");
-      if (!result.prompt) {
-        if (result.attempt.feedback) {
-          // The quiz is already on its way to these results.
-          attemptRef.current = result.attempt;
-          setAttempt(result.attempt);
-          setSaveStatus("");
-          settleCorrection((pending) => pending.resolve(result.attempt));
-        } else {
-          // Corrected elsewhere and still running: the wait below brings the attempt back.
-          settleCorrection((pending) => pending.reject(new Error("Correction en cours.")));
-          install(result.attempt);
-        }
-        await refreshHistory();
+      const result = await post<{ attempt: Attempt }>(endpoint, {
+        action: "evaluate",
+        attemptId: attempt.id,
+        provider: connection.provider,
+      });
+      if (!result.attempt.feedback) {
+        // Being corrected elsewhere: the wait for it brings the attempt back, and the quiz starts again from it.
+        install(result.attempt);
+        throw new Error("Correction en cours.");
       }
+      // The quiz is already on its way to these results, so it carries on rather than starting again.
+      attemptRef.current = result.attempt;
+      setAttempt(result.attempt);
+      setSaveStatus("");
+      void refreshHistory().catch((cause) => setError((cause as Error).message));
+      return result.attempt;
     } catch (cause) {
       setError((cause as Error).message);
-      settleCorrection((pending) => pending.reject(cause as Error));
+      throw cause;
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -517,7 +479,6 @@ export default function ScheduledActivities({
       install(
         (await get<{ attempt: Attempt }>(`${endpoint}?attempt=${id}`)).attempt,
       );
-      setManual("");
       setHistoryOpen(false);
     } catch (cause) {
       setError((cause as Error).message);
@@ -1025,42 +986,6 @@ export default function ScheduledActivities({
             )}
           </div>
         </PlannerDialog>
-      )}
-      {manual && (
-        <div className={s.card}>
-          <ManualExchange
-            prompt={manual}
-            response={response}
-            setResponse={setResponse}
-          />
-          {manualAction === "evaluate" && (
-            <TooltipButton
-              className={s.icon}
-              tooltip="Annuler la correction"
-              aria-label="Annuler la correction"
-              disabled={busy}
-              onClick={() => {
-                setManual("");
-                settleCorrection((pending) => pending.reject(new Error("Correction annulée.")));
-              }}
-            >
-              <CloseIcon size={20} />
-            </TooltipButton>
-          )}
-          <TooltipButton
-            className={`${s.icon} ${s.primaryIcon}`}
-            tooltip="Utiliser la réponse IA"
-            aria-label="Utiliser la réponse IA"
-            disabled={busy || !response.trim()}
-            onClick={() =>
-              void (manualAction === "generate"
-                ? generateAttempt(false, response)
-                : evaluate(response))
-            }
-          >
-            <Send size={20} />
-          </TooltipButton>
-        </div>
       )}
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>

@@ -151,7 +151,11 @@ const nextQuestion = (page: Page) => page.getByRole("button", { name: "Question 
 const primary = (page: Page, action: string) => page.locator(`[data-quiz-primary="${action}"]`);
 const stored = async (id: string) =>
   JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).responseJson) as Record<string, string>;
-const saved = (page: Page) => expect(shell(page)).toHaveAttribute("data-quiz-save", "saved");
+/** The last save has come back. Called right after a change, whose save has already started. */
+const saved = async (page: Page) => {
+  await expect(shell(page)).not.toHaveAttribute("data-quiz-save", "saving");
+  await expect(shell(page)).toHaveAttribute("data-quiz-save", "saved");
+};
 const radio = (page: Page, text: string) => page.getByRole("radio").filter({ has: page.locator("[data-choice-option-text]").filter({ hasText: text }) });
 
 /** Picks an option by its stored text, right or wrong, whichever the question needs. */
@@ -188,11 +192,11 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   await page.reload();
   await expect(count(page)).toHaveText(`Question 2 sur ${questions.length}`);
   await expect(page.getByRole("radio").nth(await optionIndex(page, questions[1].options[questions[1].correctIndex]))).toHaveAttribute("aria-checked", "true");
-  for (let index = 1; index < questions.length; index++) {
+  for (let index = 2; index < questions.length; index++) {
+    await nextQuestion(page);
     await expect(count(page)).toHaveText(`Question ${index + 1} sur ${questions.length}`);
     await chooseRight(page, questions[index]);
     await saved(page);
-    if (index < questions.length - 1) await nextQuestion(page);
   }
   await expect(primary(page, "finish")).toHaveText(/Corriger mon quiz/);
   // A double press corrects once.
@@ -249,9 +253,11 @@ test("a listening activity: order, classify and choice by clicking, and an old t
   await nextQuestion(page);
   const groups = page.locator('[data-format="classify"] [data-statement]');
   await expect(groups.first()).toBeVisible();
-  for (let index = 0; index < (await groups.count()); index++) await groups.nth(index).getByRole("button").first().click();
-  await saved(page);
-  expect(Object.keys(JSON.parse((await stored(id))[questions[1].id]).categories)).toHaveLength((questions[1].task as { items: unknown[] }).items.length);
+  for (let index = 0; index < (await groups.count()); index++) {
+    await groups.nth(index).locator("button[aria-pressed]").first().click();
+    for (let earlier = 0; earlier <= index; earlier++) await expect(groups.nth(earlier).locator("button[aria-pressed]").first()).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect.poll(async () => Object.keys(JSON.parse((await stored(id))[questions[1].id] || "{}").categories ?? {}).length).toBe((questions[1].task as { items: unknown[] }).items.length);
   await nextQuestion(page);
   await chooseRight(page, questions[2]);
   await nextQuestion(page);
@@ -295,18 +301,19 @@ test("match, build and a gap text save the old strings and come back from them",
   const tiles = questions.findIndex((question) => question.responseType === "tiles");
   for (let index = 0; index < tiles; index++) await nextQuestion(page);
   const pool = page.locator("[data-build-pool]");
-  await pool.getByRole("button").first().click();
-  await pool.getByRole("button").first().click();
-  await saved(page);
-  const sentence = (await stored(id))[questions[tiles].id];
-  expect(sentence.split(" ").length).toBeGreaterThanOrEqual(2);
+  await pool.locator('button:not([aria-disabled="true"])').first().click();
+  await pool.locator('button:not([aria-disabled="true"])').first().click();
+  await expect.poll(async () => ((await stored(id))[questions[tiles].id] ?? "").split(" ").length).toBeGreaterThanOrEqual(2);
   await page.reload();
   await expect(page.locator("[data-build-sentence]").getByRole("button")).toHaveCount(2);
 
   const other = fixtures.gaps;
-  const gapId = other.exercise.questions.find((question) => question.responseType === "conversation")!;
-  const second = await seed(other, { exercise: { ...other.exercise, questions: [gapId] } });
+  const gapAt = other.exercise.questions.findIndex((question) => question.responseType === "conversation");
+  const gapId = other.exercise.questions[gapAt];
+  const second = await seed(other);
   await page.goto(second.url);
+  await expect(count(page)).toContainText("Question 1");
+  for (let index = 0; index < gapAt; index++) await nextQuestion(page);
   const gaps = page.locator('[data-format="gapText"]');
   await expect(gaps).toBeVisible();
   await page.locator("[data-gap-panel]").getByRole("radio").first().click();
@@ -320,7 +327,8 @@ test("match, build and a gap text save the old strings and come back from them",
 test("a repeated sentence is a press of a button, and nothing judges the speech", async ({ page }) => {
   const fixture = fixtures.interactive;
   const repeat = { ...fixture.exercise.questions[1], id: "repeter", question: "Écoutez puis répétez la phrase.", responseType: "repeat", practiceFormat: "listen_repeat", options: [], audioText: "La bibliothèque reste ouverte le soir." };
-  const { id, url } = await seed(fixture, { exercise: { ...fixture.exercise, questions: [repeat as never] } });
+  // No stored question has this format yet, so it takes one's place in a real exercise.
+  const { id, url } = await seed(fixture, { exercise: { ...fixture.exercise, questions: [repeat as never, ...fixture.exercise.questions.slice(1)] } });
   await realRoutes(page, id);
   await page.goto(url);
   const form = page.locator('[data-format="repeat"]');
@@ -399,40 +407,48 @@ test("an old attempt with a typed answer reopens, read-only, beside the right on
   await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
 });
 
-test("a correction the provider asks to paste waits for the reply, and can be called off", async ({ page }) => {
-  const fixture = fixtures.reading;
-  const question = fixture.exercise.questions[0];
-  const one = { ...fixture.exercise, questions: [question] };
-  const { id, url } = await seed(fixture, { exercise: one });
-  await page.addInitScript(() => {
-    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green" }));
-  });
-  await page.route("**/api/ai/queue", (route) => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
+test("a correction that fails keeps every answer, and its retry corrects once", async ({ page }) => {
+  const fixture = fixtures.readingTyped;
+  const { id, url } = await seed(fixture);
+  const evaluations: string[] = [];
+  await realRoutes(page, id, evaluations);
+  let refuse = true;
   await page.route("**/api/scheduled-activities", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    const body = route.request().postDataJSON();
-    // Nothing here reaches a provider: with a response the reply is used as given, without one the route asks for it.
-    if (body.action === "evaluate") return route.continue({ postData: JSON.stringify({ ...body, provider: "manual" }) });
-    return route.continue();
+    if (refuse && route.request().method() === "POST" && route.request().postDataJSON().action === "evaluate")
+      return route.fulfill({ status: 503, json: { error: "Service indisponible." } });
+    return route.fallback();
   });
   await page.goto(url);
-  await chooseRight(page, question);
-  await saved(page);
+  const [first] = fixture.exercise.questions;
+  for (const each of fixture.exercise.questions.slice(0, 3)) {
+    await chooseRight(page, each);
+    await saved(page);
+    await nextQuestion(page);
+  }
   await primary(page, "finish").click();
-  const send = page.getByRole("button", { name: "Utiliser la réponse IA", exact: true });
-  await expect(send).toBeVisible();
-  await expect(shell(page)).toHaveAttribute("data-quiz-phase", "finishing");
-  await page.getByRole("button", { name: "Annuler la correction", exact: true }).click();
-  await expect(shell(page)).toHaveAttribute("data-quiz-phase", "active");
   await expect(page.locator('[data-quiz-alert="finish"]')).toBeVisible();
-  await expect(page.getByRole("radio").nth(await optionIndex(page, question.options[question.correctIndex]))).toHaveAttribute("aria-checked", "true");
-
-  await primary(page, "finish").click();
-  await expect(send).toBeVisible();
-  await page.locator("textarea").last().fill(JSON.stringify(await correction(id)));
-  await send.click();
-  await expect(page.locator("[data-results-score]")).toContainText("1 sur 1");
+  await expect(shell(page)).toHaveAttribute("data-quiz-phase", "active");
+  await page.getByRole("button", { name: "Revenir à l’activité" }).click();
+  expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("in_progress");
+  await expect.poll(async () => (await stored(id))[first.id]).toBe(first.options[first.correctIndex]);
+  refuse = false;
+  await page.locator('[data-quiz-alert="finish"]').getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator("[data-results-score]")).toContainText("3 sur 3");
+  expect(evaluations).toHaveLength(1);
   expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
+});
+
+test("a correction running when the attempt opens waits for it, then shows its results", async ({ page }) => {
+  const fixture = fixtures.readingTyped;
+  const { id, url } = await seed(fixture);
+  const responses = Object.fromEntries(fixture.exercise.questions.slice(0, 3).map((question) => [question.id, question.options[question.correctIndex]]));
+  await db.scheduledActivityAttempt.update({ where: { id }, data: { status: "evaluating", leaseUntil: new Date(Date.now() + 60_000), leaseToken: "another-job", responseJson: JSON.stringify(responses) } });
+  await realRoutes(page, id);
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Votre bilan prend forme" })).toBeVisible();
+  await expect(shell(page)).toHaveCount(0);
+  await db.scheduledActivityAttempt.update({ where: { id }, data: { status: "completed", leaseUntil: null, leaseToken: null, completedAt: new Date(), feedbackJson: JSON.stringify(await correction(id)) } });
+  await expect(page.locator("[data-results-score]")).toContainText("3 sur 3", { timeout: 10_000 });
 });
 
 test("the screen's rows hold one height, and nothing runs off a phone", async ({ page }) => {
@@ -518,7 +534,7 @@ test.describe("screenshots", () => {
         await shoot("format-order");
         await nextQuestion(page);
         const groups = page.locator('[data-format="classify"] [data-statement]');
-        for (let index = 0; index < (await groups.count()); index++) await groups.nth(index).getByRole("button").first().click();
+        for (let index = 0; index < (await groups.count()); index++) await groups.nth(index).locator("button[aria-pressed]").first().click();
         await saved(page);
         await shoot("format-classify");
         await nextQuestion(page);
@@ -542,9 +558,10 @@ test.describe("screenshots", () => {
         await shoot("format-build");
 
         // A gap text.
-        const gap = fixtures.gaps.exercise.questions.find((question) => question.responseType === "conversation")!;
-        const gaps = await seed(fixtures.gaps, { exercise: { ...fixtures.gaps.exercise, questions: [gap] } });
+        const gapAt = fixtures.gaps.exercise.questions.findIndex((question) => question.responseType === "conversation");
+        const gaps = await seed(fixtures.gaps);
         await open(gaps);
+        for (let index = 0; index < gapAt; index++) await nextQuestion(page);
         await page.locator("[data-gap-panel]").getByRole("radio").first().click();
         await saved(page);
         await shoot("format-gaps");
