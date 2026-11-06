@@ -10,7 +10,6 @@ import {
   FlagIcon,
   HintIcon,
   LoadingIcon,
-  RefreshIcon,
   RuleIcon,
   SearchIcon,
   TrapIcon,
@@ -293,7 +292,7 @@ export default function QuestionAnalysisPanel({
         <div className={s.failure} data-analysis-state="failed" role="status">
           <Notice icon={<WarningIcon size={iconSize.md} aria-hidden="true" />}>{state.message}</Notice>
           <ControlButton variant="icon" tooltip={`Réessayer la question ${question.number}`} onClick={onRetry} data-analysis-retry={question.id}>
-            <RefreshIcon size={iconSize.md} />
+            <AiIcon size={iconSize.md} />
           </ControlButton>
         </div>
       );

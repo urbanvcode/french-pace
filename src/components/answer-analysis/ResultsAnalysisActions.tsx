@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import { AnalyseIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, AnalyseIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { analysisHref } from "@/components/quiz-system/results";
 import type { AnalysisSource } from "@/lib/quiz/answer-analysis";
 import type { AttemptAnalysis } from "@/lib/server/quiz-diagnosis";
@@ -21,14 +21,13 @@ export function ResultsAnalyseAction({ attempt, saved }: { attempt: Attempt; sav
   const router = useRouter();
   const { provider } = useAIProvider();
   const [starting, setStarting] = useState(false);
-  const icon = <AnalyseIcon size={iconSize.md} aria-hidden="true" />;
   if (!saved?.engineOn || !unanalysed(saved).length)
-    return <ControlLink href={analysisHref(attempt)} icon={icon}>Analyser mes réponses</ControlLink>;
+    return <ControlLink href={analysisHref(attempt)} icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}>Analyser mes réponses</ControlLink>;
   return (
     <ControlButton
       size="row"
       disabled={starting}
-      icon={starting ? <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" /> : icon}
+      icon={starting ? <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" /> : <AiIcon size={iconSize.md} aria-hidden="true" />}
       data-results-analyse
       onClick={async () => {
         setStarting(true);
@@ -74,7 +73,13 @@ export function ResultsQuestionAction({
         router.push(href);
       }}
     >
-      {starting ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AnalyseIcon size={iconSize.md} />}
+      {starting ? (
+        <LoadingIcon size={iconSize.md} className="motion-turn" />
+      ) : pays ? (
+        <AiIcon size={iconSize.md} />
+      ) : (
+        <AnalyseIcon size={iconSize.md} />
+      )}
     </ControlButton>
   );
 }

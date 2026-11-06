@@ -632,6 +632,48 @@ test.describe("on the results screen", () => {
   });
 });
 
+test.describe("the AI mark says the click calls the AI", () => {
+  const AI = "svg.lucide-sparkles";
+  test("page: starting, one question and a retry all wear it", async ({ page }) => {
+    await withEngine(page, (view) => setStates(view, { r5: { state: "failed", message: "x y z", analysis: null } }));
+    await open(page, ids.reading);
+    await expect(page.locator("[data-analysis-start]").locator(AI)).toHaveCount(1);
+    await expect(card(page, "r4").locator("[data-analyse-question]").locator(AI)).toHaveCount(1);
+    await expect(card(page, "r5").locator("[data-analysis-retry]").locator(AI)).toHaveCount(1);
+  });
+  test("results, flag on: the two buttons that pay wear it, and one only opening saved work doesn't", async ({ page }) => {
+    await page.goto("/design/quiz?mode=practice-batch&results=mixed");
+    const rows = page.locator("[data-quiz-result-question]");
+    await rows.first().waitFor();
+    const ids = await rows.evaluateAll((list) => list.map((row) => row.getAttribute("data-quiz-result-question")!));
+    await page.route(DIAGNOSIS, (route) =>
+      route.fulfill({
+        json: {
+          source: "activity",
+          id: "exemple-mixed",
+          engineOn: true,
+          working: false,
+          ended: null,
+          counts: {},
+          questions: ids.map((questionId, index) => ({ questionId, number: index + 1, state: index ? "idle" : "ready", message: null, analysis: null })),
+        },
+      }),
+    );
+    await page.goto("/design/quiz?mode=practice-batch&results=mixed");
+    await expect(page.locator("[data-results-analyse]").locator(AI)).toHaveCount(1);
+    await expect(page.locator(`[data-results-question-analyse="${ids[1]}"]`).locator(AI)).toHaveCount(1);
+    await expect(page.locator(`[data-results-question-analyse="${ids[0]}"]`).locator(AI)).toHaveCount(0);
+  });
+  test("flag on legacy: nothing wears it on either button", async ({ page }) => {
+    await page.goto("/design/quiz?mode=practice-batch&results=mixed");
+    await page.locator("[data-quiz-result-question]").first().waitFor();
+    await expect(page.locator("[data-results-analysis] a svg")).toHaveCount(1);
+    await expect(page.locator("[data-results-analysis]").locator(AI)).toHaveCount(0);
+    await expect(page.locator("[data-results-question-analyse]").first().locator("svg")).toHaveCount(1);
+    await expect(page.locator("[data-results-question-analyse]").locator(AI)).toHaveCount(0);
+  });
+});
+
 for (const theme of ["light", "dark"] as const)
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }])
     test(`readable, with no sideways scroll, every state, ${theme} ${size.width}`, async ({ page }) => {
