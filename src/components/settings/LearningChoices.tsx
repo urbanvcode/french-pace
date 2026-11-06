@@ -8,18 +8,21 @@ export default function LearningChoices({
   options,
   onChange,
   size = false,
+  columns,
 }: {
   label: string;
   value: string;
   options: Array<{ value: string; label: string; description: string }>;
   onChange: (value: string) => void;
   size?: boolean;
+  /** Three tiles side by side, for a short question. */
+  columns?: 3;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={size ? s.sizes : s.levels}
+      className={columns === 3 ? s.threeTiles : size ? s.sizes : s.levels}
     >
       {options.map((option, index) => (
         <button

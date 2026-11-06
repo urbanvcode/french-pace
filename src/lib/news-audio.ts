@@ -1,11 +1,17 @@
 import { z } from "zod";
 import type { LabScenario } from "./audio-lab";
+import { PREMIUM_STABILITY } from "./audio/config";
 import type { NewsTimedWord, NewsBroadcastSource } from "./news-broadcast";
 import type { EasyNewsDailyDigest } from "./easy-news-digest";
 
 export const newsAudioSettingsSchema = z.object({
   voiceId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
-  stability: z.union([z.literal(0.5), z.literal(1)]).default(1),
+  stability: z
+    .union([
+      z.literal(PREMIUM_STABILITY.natural),
+      z.literal(PREMIUM_STABILITY.steady),
+    ])
+    .default(PREMIUM_STABILITY.steady),
   delivery: z.enum(["measured", "natural"]).default("measured"),
   maxCredits: z.number().int().min(1).max(50000).default(5000),
 });

@@ -30,6 +30,11 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   "word-card": "legacy",
 };
 
+/** The skills whose activities have a recipe. Grammar and vocabulary have their own paths. */
+export const activityEngineSkills = ["reading", "writing", "speaking", "listening"] as const;
+export const anyActivityOnEngine = (env: Record<string, string | undefined> = process.env) =>
+  activityEngineSkills.some((skill) => engineFor(skill, env) === "v2");
+
 /** FRENCHPREP_ENGINE_LINK_LESSON=v2 tries one recipe without changing the default. */
 export function engineFlagName(recipe: GenerationRecipe) {
   return `FRENCHPREP_ENGINE_${recipe.toUpperCase().replaceAll("-", "_")}`;

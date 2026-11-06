@@ -1,4 +1,4 @@
-import { readExercise, requireExercise, EXERCISE_SCHEMA_VERSION, unreadableExerciseMessage } from "@/lib/schedule/read-exercise";
+import { readExercise, requireExercise, unreadableExerciseMessage } from "@/lib/schedule/read-exercise";
 import {
   checkedSpeakingProgress,
   chosenOption,
@@ -7,7 +7,6 @@ import {
   speakingMomentReady,
   normalizeSpeakingTaskMetadata,
   scoreSpeakingExercise,
-  validateSpeakingExercise,
   type SpeakingProgress,
   type PublicSpeakingExercise,
 } from "@/lib/schedule/speaking-content";
@@ -80,12 +79,9 @@ import {
   checkListeningContinuation,
   listeningContinuationGuidance,
 } from "@/lib/schedule/listening-continuation";
-import {
-  activityWritingTask,
-  writingTaskFormatReminder,
-  writingTaskSpec,
-} from "@/lib/schedule/writing-task";
-import { composeWritingInstructions } from "@/lib/writing/documents";
+import { writingTaskFormatReminder } from "@/lib/schedule/writing-task";
+import { checkExerciseFitsActivity, saveGeneratedExercise, writingPromptData } from "./activity-attempt-save";
+import { activityEngineOn, generateOnEngine } from "./activity-engine";
 import {
   publicListeningTask,
   listeningAnswerComplete,
@@ -99,7 +95,6 @@ import {
   documentOf,
   comprehensionFollowUp,
   threadContextPrompt,
-  validateBriefExercise,
   type ThreadSource,
 } from "@/lib/schedule/thread-context";
 
@@ -820,6 +815,8 @@ export async function generateActivityAttempt(
   });
   const sameDayExercises = sameDayPracticed.map((item) => item.exercise);
   const activityForPrompt: Activity = JSON.parse(attempt.activityJson);
+  // The recipes look up their own source, plan their own parts and save from inside the job.
+  const onEngine = activityEngineOn(activityForPrompt, input.provider, input.response, generator);
   const threadPrompt = await threadContextFor(input.scheduleId, activityForPrompt);
   const availableScenes =
     activityForPrompt.skill === "listening"
@@ -832,6 +829,7 @@ export async function generateActivityAttempt(
   // Planned opinion pieces and explainers are local, fictional voices like the
   // dialogues; only news needs a real, checked source.
   if (
+    !onEngine &&
     activityForPrompt.skill === "listening" &&
     activityForPrompt.listeningPresentation &&
     activityForPrompt.listeningPresentation !== "dialogue" &&
@@ -910,6 +908,23 @@ export async function generateActivityAttempt(
           exercise.format === "listening" ? [exercise] : [],
         )
       : [];
+  if (onEngine) {
+    await generateOnEngine({
+      attempt,
+      activity: activityForPrompt,
+      provider: input.provider,
+      gathered: {
+        threadContext: threadPrompt,
+        recent: recentExercises,
+        worked: workedVersions,
+        storyVersions,
+        sameDay: sameDayExercises,
+        availableScenes,
+        preferredScenes: preferredListeningScenes(recentExercises, availableScenes, input.requestId),
+      },
+    });
+    return { attempt: await activityAttemptView(attempt.id) };
+  }
   const grammarPlan = grammarSectionPlan(
     activityForPrompt,
     workedVersions.length,
@@ -981,50 +996,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         ),
         activity.readingPassageCount || 2,
       );
-      validateBriefExercise(activity, exercise);
-      if ((activity.skill === "speaking") !== (exercise.format === "speaking")) throw new Error("Cette mission orale exige le format speaking.");
-      if (exercise.format === "speaking") validateSpeakingExercise(exercise, activity);
-      if (activity.customTopic !== undefined && !exercise.activityMission)
-        throw new Error("editorialQuality : fournissez activityMission, une mission concrète en français liée au contenu final, ainsi qu’un titre français original.");
-      if (
-        activity.requestedFormat &&
-        exercise.format !== activity.requestedFormat
-      )
-        throw new Error(
-          `Le format demandé est ${activity.requestedFormat}. Respectez ce choix.`,
-        );
-      if (activity.skill === "writing") {
-        const task = writingTaskSpec(activityWritingTask(activity));
-        if (exercise.format !== "writing")
-          throw new Error(`missionFit : cette activité est une production écrite (${task.examLabel} · ${task.label}). Utilisez le format writing.`);
-        if (exercise.documents.length !== task.documents)
-          throw new Error(
-            task.documents
-              ? `missionFit : ${task.label} exige exactement ${task.documents} document${task.documents > 1 ? "s" : ""} dans documents, séparé${task.documents > 1 ? "s" : ""} de la consigne. Ne les recopiez pas dans instructions.`
-              : `missionFit : ${task.label} n’a aucun document à lire. Laissez documents vide et gardez toute la situation dans instructions.`,
-          );
-      }
-      if (activity.skill === "reading" && exercise.format !== "reading")
-        throw new Error(
-          "Cette mission de lecture exige un texte ou deux textes selon le choix demandé, avec un quiz de compréhension.",
-        );
-      if (activity.skill !== "reading" && exercise.format === "reading")
-        throw new Error("Ce quiz de lecture ne correspond pas à la mission.");
-      if (
-        (activity.skill === "listening") !==
-        (exercise.format === "listening")
-      )
-        throw new Error(
-          "Cette mission d’écoute exige le format listening et un document sonore adapté à son objectif.",
-        );
-      if (
-        exercise.format === "listening" &&
-        activity.listeningType &&
-        exercise.listeningType !== activity.listeningType
-      )
-        throw new Error(
-          `Le type d’écoute demandé est ${activity.listeningType}. Respectez ce choix.`,
-        );
+      checkExerciseFitsActivity(activity, exercise);
       if (exercise.format === "listening") {
         const prior = recentExercises
           .filter(
@@ -1238,59 +1210,8 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
               },
           validateFreshExercise,
         );
-    const presentedActivity: Activity = activity.customTopic !== undefined
-      ? { ...activity, title: exercise.title, objective: exercise.activityMission! }
-      : activity;
     updateActivityPreparation(input.requestId, { stage: "saving" });
-    await db.$transaction(async (tx) => {
-      const claimed = await tx.scheduledActivityAttempt.updateMany({
-        where: { id: attempt!.id, leaseToken: token },
-        data: {
-          generatedJson: JSON.stringify(exercise),
-          schemaVersion: EXERCISE_SCHEMA_VERSION,
-          activityJson: JSON.stringify(presentedActivity),
-          format: exercise.format,
-          status: "in_progress",
-          leaseToken: null,
-          leaseUntil: null,
-        },
-      });
-      if (!claimed.count) throw new Error("La préparation a été interrompue.");
-      if (activity.customTopic !== undefined) {
-        const days = await tx.scheduleDay.findMany({ where: { scheduleId: attempt!.scheduleId } });
-        const day = days.find((row) => activitiesFor(row).some((item) => item.id === activity.id));
-        if (day) {
-          const items = activitiesFor(day).map((item) => item.id === activity.id
-            ? { ...item, title: exercise.title, objective: exercise.activityMission! }
-            : item);
-          await tx.scheduleDay.update({ where: { id: day.id }, data: { activitiesJson: JSON.stringify(items) } });
-        }
-      }
-      if (exercise.format === "writing") {
-        const activity: Activity = JSON.parse(attempt!.activityJson);
-        const writing = await tx.writingPrompt.create({
-          data: writingPromptData(exercise, activity),
-        });
-        await tx.scheduledActivityAttempt.update({
-          where: { id: attempt!.id },
-          data: { writingPromptId: writing.id },
-        });
-      } else {
-        const session = await tx.practiceSession.create({
-          data: {
-            kind: "scheduled_activity",
-            reference: attempt!.id,
-            status: "in_progress",
-            questionsJson: JSON.stringify(exercise.format === "speaking" ? exercise.turns : exercise.questions),
-            questionCount: exercise.format === "speaking" ? exercise.turns.length * 2 : exercise.questions.length,
-          },
-        });
-        await tx.scheduledActivityAttempt.update({
-          where: { id: attempt!.id },
-          data: { practiceSessionId: session.id },
-        });
-      }
-    });
+    await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: token }, activity, exercise });
     // Audio starts only from the explicit player generation action.
     updateActivityPreparation(input.requestId, { stage: "ready" });
     return { attempt: await activityAttemptView(attempt.id) };
@@ -1302,28 +1223,6 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
     await attemptFailure(attempt.id, token, error, "failed");
     throw error;
   }
-}
-
-/** The writing prompt behind a writing exercise. An écrit activity keeps its
- * exam format so correction and AI help follow that task's rubric. */
-function writingPromptData(
-  exercise: Extract<ReturnType<typeof validateActivityExercise>, { format: "writing" }>,
-  activity: Activity,
-) {
-  const task =
-    activity.skill === "writing" ? writingTaskSpec(activityWritingTask(activity)) : null;
-  return {
-    title: exercise.title,
-    instructions: composeWritingInstructions(exercise.instructions, exercise.documents),
-    englishInstructions: exercise.instructionsEnglish || null,
-    promptType: task ? task.id : "scheduled_activity",
-    examType: task ? task.exam : "general",
-    minWords: task?.bounds.min ?? null,
-    maxWords: task?.bounds.max ?? null,
-    suggestedWords: exercise.suggestedWords,
-    targetCefr: activity.cefrLevel || "B1",
-    generated: false,
-  };
 }
 
 export async function repeatActivityAttempt(input: {

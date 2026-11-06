@@ -6,9 +6,12 @@
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BookMarked,
   BookOpen,
+  CircleDashed,
   CircleDot,
+  CornerDownRight,
   Flag,
   Languages,
   LayoutGrid,
@@ -69,6 +72,10 @@ export const QuestionsIcon = LayoutGrid;
 export const PartialIcon = CircleDot;
 /* Showing a translation. */
 export const TranslateIcon = Languages;
+/* Analyser mes réponses: a choice that wasn't kept, going to a place in the source, and back. */
+export const NotRecordedIcon = CircleDashed;
+export const JumpIcon = CornerDownRight;
+export const ReturnIcon = ArrowUp;
 /* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */
 export const WordIcon = BookOpen;
 export const ExpressionIcon = MessageSquareText;

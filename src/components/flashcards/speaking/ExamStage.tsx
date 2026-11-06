@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Check,
-  CheckCircle2,
-  Circle,
-  Copy,
-  Pause,
-  Play,
-  RotateCcw,
   Users,
 } from "lucide-react";
+import {
+  CorrectIcon,
+  CopyIcon,
+  PauseIcon,
+  PlayIcon,
+  RestartIcon,
+} from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import ConversationText from "@/components/daily-french/ConversationText";
 import QuotedText from "@/components/ui/QuotedText";
 import type {
@@ -139,7 +140,7 @@ export default function ExamStage({
                 disabled={phase === "done"}
                 onClick={() => setRunning(!running)}
               >
-                {running ? <Pause size={15} /> : <Play size={15} />}
+                {running ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
                 {running
                   ? "Pause"
                   : left < total
@@ -153,7 +154,7 @@ export default function ExamStage({
                 tooltip="Remettre le minuteur à zéro"
                 onClick={reset}
               >
-                <RotateCcw size={15} />
+                <RestartIcon size={15} />
               </ControlButton>
             </div>
           </div>
@@ -210,7 +211,7 @@ export default function ExamStage({
                   .catch(() => setCopied(false));
               }}
             >
-              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? <CorrectIcon size={15} /> : <CopyIcon size={15} />}
               {copied ? "Fiche copiée" : "Copier la fiche du partenaire"}
             </ControlButton>
           </div>
@@ -221,21 +222,22 @@ export default function ExamStage({
           <p>Cochez ce que vous avez réussi. Ce bilan n’est pas noté.</p>
           <div className={s.checks}>
             {exercise.checklist.map((item, index) => (
-              <button
-                type="button"
+              <SurfaceButton
                 key={index}
                 className={s.check}
                 aria-pressed={checks[index]}
                 disabled={locked}
                 onClick={() => onCheck(index)}
               >
-                {checks[index] ? (
-                  <CheckCircle2 size={18} aria-hidden="true" />
-                ) : (
-                  <Circle size={18} aria-hidden="true" />
-                )}
+                <span
+                  className={s.checkMark}
+                  data-on={checks[index] || undefined}
+                  aria-hidden="true"
+                >
+                  {checks[index] && <CorrectIcon size={12} />}
+                </span>
                 <QuotedText text={item} />
-              </button>
+              </SurfaceButton>
             ))}
           </div>
         </div>
@@ -247,7 +249,7 @@ export default function ExamStage({
           disabled={busy || locked}
           onClick={onFinish}
         >
-          <Check size={15} /> {busy ? "Validation…" : "Terminer l’activité"}
+          <CorrectIcon size={15} /> {busy ? "Validation…" : "Terminer l’activité"}
         </ControlButton>
       </div>
     </>

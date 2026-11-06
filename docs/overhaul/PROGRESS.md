@@ -2032,9 +2032,28 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 **What decides whether this flag ever moves. None of these is a pass.**
 - **The review catches few real faults.** It caught about 6 of at least 20 on one reading, and it is weak on second answers, the fault that prompted the user's decision. Read 6 times each, the same quizzes gave: `surtout` 0 of 6, `fortement` 0 of 6, `don`/`cadeau` 1 of 6, « ont reven us » 5 of 6. So V.1's three named faults being caught on the first reading was partly luck.
 - **Calls per word got worse:** 3.8 to 4.2 against V.1's 2.2.
-- **Whole-word time is likely a miss:** 57.4 s on a shared Luna against V.1's 31 s plus the expected 13 s. Not yet shown on a clean sample either way.
+- **Whole-word time:** my earlier "likely a miss" was wrong on quiet Luna. 43.5 s P50, against V.1's 31.0 s plus the expected 13 s, is inside the allowance by 0.5 s, on 8 words. It is still 12.5 s slower than V.1's recipe, and the 57.4 s on shared Luna shows what the learner gets when other work is running.
 
-**The result, stated first.** Quality runs on a shared Luna, so **every time figure below is not yet shown on a clean sample**. The timed run waits for a quiet window. The gate ran before the two later decisions below, which remove some repairs and second readings, so its call and repair figures aren't from the final code. Only the review was replayed on the final code.
+**Timed run, 6 Nov (quiet window from the manager, final code, `a0dc20bf`, one word at a time).** The first 8 held words, with the review and then without, the same day.
+
+| Measure | Target | With review | Without review | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s | **14.0 s** (P90 18.3, max 21.7) | 15.6 s (P90 20.5, max 24.1) | **Met.** With the review, the quick review calls pull the figure down: its other calls are 15.6 s |
+| Whole word with family, P50 | V.1's 31.0 s + 13 s = 44 s | **43.5 s** (P90 53.0, max 53.0) | 33.7 s (P90 46.6, max 46.6) | **Just met, on P50 only.** V.1's P90 was 38.4, so P90 is 14.6 s slower. Old path's P50 from V.1 was 46.6 |
+| Review's added calls | about +1 | **+1.0** (8 reviews in 8 words, no second reading, no block) | | **Met**, but no quiz was blocked here, so a blocked quiz's cost isn't in this sample |
+| Review's added time | about 13 s | **The call itself: P50 11.4 s, max 13.4.** Whole sample: 72 s more over 8 words, 9.0 s a word | | **Met.** Word by word it ranges from -0.1 to +25.5 s, because each run also writes different family cards (13 against 12) |
+| Seconds per card written | V.1's 13.3 s | **16.9 s** (21 cards in 355 s) | 14.1 s (20 in 282 s) | 3.6 s slower than V.1, which had no review |
+| Calls per word | V.1's 2.2 | **3.75** | 2.75 | **Worse. Still a miss** |
+| Repairs, share of calls | 23% | 1 of 30 (3.3%) | 2 of 22 | Better |
+| Failed calls | 1.6% | 0 of 30 | 0 of 22 | 0 of 309 over all live card runs, upper limit about 1% |
+| Usable | | 8 of 8 | 8 of 8 | Code's rules only |
+
+Queue wait: 0.8 s and 0.6 s in total. Reports: `data/eval-reports/word-card-recipe-2026-11-06T13-02-36-151Z` and `T13-07-29-382Z`, untracked.
+
+**What flatters the timed run.** 8 words, one run each per path. They are held words the gate had already run, and I had read them, though nothing changed because of them. The review ran first and the plain path straight after. Luna was reported quiet by the manager, and I didn't confirm it was alone. No quiz was blocked, so no repair or second reading is in the time. V.1's figures came from different words on another day, so the 0.5 s margin means little.
+
+
+**The result of the quality runs.** On a shared Luna, so their time figures don't count: the timed run above does. The gate ran before the two later decisions below, which remove some repairs and second readings, so its call and repair figures aren't from the final code. Only the review was replayed on the final code.
 
 | Measure | V.1's target | Measured | Verdict |
 |---|---|---|---|
@@ -2043,9 +2062,9 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 | Usable words, updates | none stated | **20 of 20**, meaning kept in the 8 I read | Good |
 | Failed calls | 1.6% | **0 of 257** (held 111, series 101, updates 45) | **Not shown.** 95% upper limit about 1.2%, so this one is now under target, on shared Luna. The separate review replay had 1 timeout at 300 s in about 114 calls |
 | Repairs, share of calls | 23% | 5.4% held (6 of 111), 12.9% series (13 of 101), about 2% updates (1 of 45) | Better, but 5 of the 19 repairs in held and series runs came from false blocks |
-| Time per call, P50 | 19 s | 15.5 s held, 13.6 s series, 13.1 s update | **Not yet shown on a clean sample.** Calls include quick review calls: non-review calls are 16.7 s held, 15.9 s series |
-| Whole word with family | V.1 recipe 31.0 s timed | 57.4 s held (P90 79.6), with 428 s of queue wait across the run | **Not yet shown on a clean sample.** Likely a miss against V.1's 31 s by more than the 13 s expected |
-| Added by the review | about +1 call, 13 s | 1.24 review calls a word held (36 in 29), 1.46 series (35 in 24). Each review call P50 10.2 s held, 8.1 s series, max 125.6 s | Calls: **slightly over +1**. Time: **not yet shown** |
+| Time per call, P50 | 19 s | 15.5 s held, 13.6 s series, 13.1 s update | Shared Luna. **Met on the timed run above: 14.0 s.** Calls include quick review calls: non-review calls are 16.7 s held, 15.9 s series |
+| Whole word with family | V.1 recipe 31.0 s timed | 57.4 s held (P90 79.6), with 428 s of queue wait across the run | Shared Luna. **Timed run above: 43.5 s, just inside 31 + 13 s** |
+| Added by the review | about +1 call, 13 s | 1.24 review calls a word held (36 in 29), 1.46 series (35 in 24). Each review call P50 10.2 s held, 8.1 s series, max 125.6 s | Before `answer_leak` became a note: **slightly over +1**. Timed run above: +1.0 call, 11.4 s |
 | Calls per word | V.1 recipe 2.2 | **3.8 held, 4.2 series** (old path series 0.9, because one call writes 4 words). 2.3 on updates, which reuse saved family | **Worse in calls.** Series prompts 549 k characters against the old path's 392 k, for 35 family cards against 18 |
 
 **Series against the old path, same 6 requests, same shared Luna.** 26.8 s a word against 31.7 s, both 24 of 24 and 6 of 6 jobs finished. The engine wrote nearly twice the family cards, at 101 calls against 22. Update jobs: 13.8 s a word and 12 of 12 saved, against 78.7 s and 6 of 12. **The old path's 6 failures all say « La fiche a changé »; I didn't find why**, and my eval built those old rows by hand, so it may be the eval.
@@ -2110,9 +2129,7 @@ So it is good at wrong keys and false explanations, and **weak on the second ans
 
 **Results on the final code, after merging `claude/competences-overhaul`.** `npm test` twice, each 1,747 tests: 1,744 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations, exit 0. `check-green`: 0 violations, 64 preserved, exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier full run failed 2 of my new tests (the race above and a job left over between tests); both are fixed. `next-env.d.ts` not committed. Version left alone. Reports: `data/eval-reports/word-*`, untracked.
 
-**Not verified.** Any time figure on a quiet Luna. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
-
-**Smallest timed sample that answers the time question:** 8 held words, one at a time, with and without the review: about 60 calls and 8 minutes of quiet. That gives per-call time, whole-word time and the review's added seconds against V.1. Series and the old path can stay on shared-Luna figures.
+**Not verified.** Series, update and old-path time on a quiet Luna: the timed run only covers single words on the recipe. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
 
 **Draft changelog line, for when the flag is switched on (none today):** « Les séries, l’actualisation des fiches et l’ajout de mots passent par le nouveau moteur : un mot en échec ne bloque plus la série, et les QCM des fiches sont relus. »
 
@@ -2475,6 +2492,21 @@ No target was lowered. Total 114 calls. No usage limit, no failed job, one quest
 
 **Checks on `3cf0a46d`.** `npm test` three times, each 1,743 tests. The first had 1,739 passed and 2 failed, `ai-gateway.test.ts` (« a learner call keeps its place in line… ») and `ai-request-queue.test.ts` (« universal queue persists… »), both database errors under load (« Unable to open the database file », a socket timeout), in files this chunk touches only with a one-line export. The next two: each 1,741 passed, 0 failed, 2 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, `link-questions` and `lesson-parts`: 13 passed, 2 skipped (shot-only tests). The user approved the round 2 shots, and those files are committed at `f2d4c760`. The merge's only conflict was this file, where both sides added sections; both were kept.
 
+**Timed sample, code `49918d5f` (overhaul with 7.4 merged), one job at a time, 6 sources in no earlier run.** The window wasn't fully quiet: another live run started at 12:35 UTC, so **only the first 2 sources are clean**. A clean rerun of the other 4 goes to the next manager.
+
+| Source | Words | Start (UTC) | End (UTC) | Questions made | Calls | Repairs | Clean? |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `t-l44` listening | 591 | 12:28:46 | 12:30:21 | 95.2 s | 2 | 0 | Clean |
+| `t-l25` listening | 823 | 12:30:21 | 12:31:52 | 91.2 s | 2 | 0 | Clean |
+| `t-l00` listening | 1,444 | 12:31:52 | 12:35:09 | 197.6 s | 4 | 1 | Not clean (its last 9 s) |
+| `t-r1` reading | 527 | 12:35:10 | 12:37:02 | 112.2 s | 2 | 0 | Not clean |
+| `t-r0` reading | 422 | 12:37:02 | 12:38:18 | 75.9 s | 2 | 0 | Not clean |
+| `t-r2` reading | 1,021 | 12:38:18 | 12:41:00 | 162.2 s | 3 | 0 | Not clean |
+
+- **Clean sources only:** 2 sources, median 93.2 s, slowest 95.2 s. Both are short listening sources with no repair, so they flatter the time. No reading source and no long source ran clean.
+- **All 6, for information:** median 103.7 s, slowest 197.6 s.
+- **Verdicts:** complete within 3 minutes: **not shown.** These times cover the questions part only, the other parts come on top, and 2 clean sources can't show it. The one over 3 minutes on questions alone, `t-l00`, ran clean for all but its last 9 s, so that is a miss on questions alone for a long source that needed a repair. First content: every fetch was 1.1 s or less against 10 s, but only 6 fetches, with some possibly served from a nearby cache, and no YouTube. Calls: 2.5 on average, all 6 at most 4, met here. Repairs: all at most 2, met here. Usable: 6/6 (54–100%), can't show 98%. Longest keys: 14/61, 23% (13–35%), near chance, on a few questions.
+
 ## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
 
 **The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
@@ -2605,6 +2637,119 @@ Wording rules: no provider name and no status code on learner screens; the setti
 
 **For 10.2.** The shell's header already shows the competence once, so the renderer shouldn't. Rows that lock should stay focusable with `aria-disabled`. Handling arrows inside the radio group needs only `preventDefault`. A right answer the learner didn't pick isn't shown yet, because the sample's grade carries no key; 10.2 needs that from the grade. **For 10.4.** `renderResults` receives `result`, `questions`, `answers`, `grades` and `startReview`.
 
+## Activity cut-over: Chunk 6.6 (2026-11-06, branch `claude/overhaul-6-6-cutover`, cut from `a617dfbf`, version left for the manager)
+
+**In plain language.** Reading, writing, speaking and listening activities can now be made on the new engine, each behind its own flag, and the job saves the result itself. All four flags still default to `legacy`, so nothing changes in the app until a flag moves. Old attempts read exactly as they did. The Réglages question on how the learner is addressed is built but held uncommitted until the user has seen the shots.
+
+**Results first, on real planned activities with the day's real thread, on a database copy.** Usable and calls come from the 32-job run on shared Luna, 3 at once, plus writing's re-run after its fixes. Times come from the separate timed samples, one job at a time. Ranges are 95%.
+
+| Skill | Usable (target ≥98%) | Calls: median, most, over 4 (target ≤4) | Repairs: most, over 2 (target ≤2) | First content, timed | Complete, timed |
+|---|---:|---:|---:|---:|---:|
+| Reading | 8 of 8 (68–100), **not shown** | 3, 7, **1 of 8 over** | 2, 0 | ≤40 s **met**: 15.8–20.5 s | ≤100 s **missed on 3 of 4**: 83.6, 101.3, 101.6, 108.6 s |
+| Listening | 8 of 8 (68–100), **not shown** | 4, 9, **3 of 8 over** | 4, **1 of 8 over** | ≤45 s met: 30.6–40.1 s, n=3 | ≤2 min met, on the line: 93.5, 107.7, 120.0 s, n=3 |
+| Writing, before the fixes | 7 of 8 (53–98), **missed** | 2, 4, 0 | 2, 0 | met under load: 8.3–11.5 s | not timed |
+| Writing, after the fixes | 8 of 8 (68–100), **not shown** | 1, 3, 0 | 2, 0 | ≤30 s met: 8.7–14.7 s | ≤45 s **missed on 1 of 8**: 199.8 s (below); the others 9.1–38.9 s |
+| Speaking | 8 of 8 (68–100), **not shown** | 3, 3, 0 | 0, 0 | ≤40 s met: 12.1–16.0 s, n=3 | ≤90 s met: 57.0–66.9 s, n=3 |
+
+Under load, in the 32-job run: reading complete 80.6–127.9 s, 2 of 8 over 100 s. Listening complete 89–213.6 s, 4 of 8 over 2 min; first content 29–49.6 s, 3 of 8 over 45 s. Speaking 51.7–72 s. These aren't clean times, but they are what a learner would get with work running beside them.
+
+**`missionFit`, the measure the user kept: 7 of 7 readable replies rejected, 1 unreadable, on the 8 saved listening sets. Target is under 5 of 34 (15%). Missed.** `answerSupport` 4, `levelFit` 3, `deliveryFit` 5. One reader on one read of each set. Most notes I read are "c’est du repérage, pas une inférence", as in 6.3, but some are real: `2026-11-03` went off its mission (below). So real thread context doesn't help this measure, and listening's flag staying on `legacy` is right.
+
+**Missed, none lowered.**
+- Reading's 100 s: 3 of 4 over in the quiet sample, median 101.3 s, no repairs in any of them. The questions call is still the slow one.
+- 4 calls: reading 1 of 8 over (7 calls, an answer leak that took 2 repairs). Listening 3 of 8 over (6, 6, 9).
+- 2 repairs: listening 1 of 8 (4, on the new version `2026-11-03`).
+- Writing's 45 s: one consigne call took 190.9 s where the others took 9–19 s. Cause unknown; my own unit tests were running on the machine then. It counts as a miss. There was no retry and nothing failed.
+- Usable ≥98% can't be shown by 8 jobs a skill.
+- `missionFit`, above.
+
+**Writing before and after the three fixes (the manager's yes, same 8 cells, same thread and earlier versions).**
+
+| Same cells | Before | After |
+|---|---:|---:|
+| Usable | 7 of 8 | 8 of 8 |
+| Calls, total and median | 18, 2 | 14, 1 |
+| Repairs, total | 8 | 4 |
+| `words_missing` fired, on jobs | 6 of 8 | 2 of 8 |
+| New version off the plan's situation | 1 of 3 (`2026-11-04`: lunch instead of sugar), and 1 of 3 failed | 0 of 3 |
+| Prompt wording shown to the learner | 1 of 7 | 0 of 8, and code now stops it |
+
+Before ran 3 at once and after one at a time, so the times aren't compared.
+- `words_missing` looked for "unefacture". It now finds a term by its own words. A consigne that says only "mots du jour" without naming them still pays its repair, on purpose. I didn't read the first drafts behind the 2 that remain.
+- `repeats_recent` now blocks only a run of 12 of the same words. Word overlap can't tell a copy from a new version: real rewrites of one mission scored 0.75–0.92. The rest is a remark, `close_to_recent`, seen on 2 of 3. The prompt also told planned tasks to change the situation, and now says to keep it. **It can still catch the plan's own wording:** `2026-11-02` fired twice, because its mission sentence is long, and cost 2 repairs.
+- The leak: the prompt no longer offers that sentence, code takes it out, and `prompt_wording` refuses other wordings at the cost of a repair. It hasn't fired live.
+
+**What I read.** Reading: all 8 sets, 54 questions, plus 1 set from a smoke run. Listening: 6 of 8 sets, 34 choice questions; the 2 sorting questions' solutions not checked. Writing: all 15 consignes, and the documents of 2. Speaking: 2 of 8 whole. One reader, the person who built this.
+
+**Second defensible answers, and what the 5.9 review passed.** It raised 3 critical findings in the 16 quiz sets, each followed by a repair. Of the 88 choice questions I read in that run, it passed:
+- **Clear second answer, 1:** reading `2026-11-18` q3. The text says the narrator didn't check the weight, so « Le poids de l’appareil et le bruit signalé dans des avis » is as true as the key.
+- **Arguable second answer, 2:** reading `2026-11-04` q6 (« prendre sa bouteille » beside « remplir sa bouteille », and a stem saying the difficulty "restait présente", which the text doesn't). Listening `2026-10-30` q6 (« la confirmation que la valve est la cause » beside « le résultat de la visite »).
+- **Leak between questions, 1:** reading `2026-11-04` q3's key gives q7's answer. The review flagged q7, and q7 still shipped after the repair.
+- **Weak, 3:** reading `2026-11-10` q4 (the key says more than the text), `2026-11-12` q4 (all four options say « Elle » for a plural stem), `2026-10-29` q2 (two wrong options nearly the same).
+- **Outside the 88:** in the smoke run, reading `2026-10-29` q1 asks which costs can be compared "directly", and a shortened key drops « charges comprises » on one side: a clear fault, and a sign that 6.5a's short keys can lose what the question turns on.
+- **No plainly wrong key in the 88.** So about 3 in 88 (range about 1–10%) had a second answer the review passed. V.2 already showed the review is unstable from read to read, and this is one read of each.
+
+**Keys and length, on the real sets.** Longest: reading 13 of 54 (24%, range 15–37), listening 12 of 45 (27%, 16–41). Shortest: 14 of 54 and 14 of 45. Chance is about 25%, so 6.5a holds on real activities.
+
+**What real thread context did.**
+- **It works.** Writing and speaking now build on what the learner studied that day: the appointment with Dr Martin on Thursday at 10 from the day's reading reaches writing `2026-11-06`, and the lentils from the day's listening reach speaking `2026-11-03`. The new listening version continues its story with its people. Reading's new versions get the ladder's next step in their prompts. Context ran 5,600–17,400 characters and was never empty, so prompts are much longer than in the gates. Reading's and listening's times above already include that.
+- **Faults it brings or leaves:**
+  - Listening `2026-11-03` went off its mission: the plan asks about menus and their reasons, and the new version is about firm pears and medical notes. The old reviewer is right about this one. The same document has Sara say « madame Roussel » to Mme Diallo, and nothing checks names.
+  - Day's words forced into places they don't fit: « une ordonnance » in a canteen talk, « La source indiquée est donc un téléphone » (`2026-11-09`), an allergy in a talk on sport (`2026-11-05`).
+  - « Ben, le message précise » in a read-aloud notice, for the oral-marker check.
+  - Speaking `2026-11-13` says "l’échange entendu" after a one-voice talk, because the plan's mission says exchange.
+  - Writing `2026-11-18` gives the learner the reading's story as their own worst purchase. It's close to what a learner might expect, but the plan asks for their own.
+  - **Gender, unset:** 1 of 8 speaking sets has a marked model line (« Quand j’étais petit »), and `role` says « le candidat ».
+  - Names repeat: Nadia in 2 of 7 consignes.
+
+**Saved work, on copies of a backup made with SQLite's routine, source opened read-only (`E:\Generation\french-prep-competences\prisma\dev.db`; the study app's database wasn't opened).**
+- 112 saved attempts. **Saved bytes identical on all 112** against the code before this chunk. Views byte-identical on 103. The other 9 are click activities whose tiles shuffle on every read on any code (`publicQuestion`); I didn't compare those 9 against the old code with a fixed shuffle, because that baseline was taken without one.
+- With a fixed shuffle, all 112 views are identical on `legacy` and `v2` flags, and again after 32 new attempts were made beside them.
+- 78 manual prompts for real planned activities: identical before and after, on both flags. History and the task list too. This is the "exactly as now on `legacy`" proof, with `tests/activity-cutover.test.ts` and the existing suite, where one assertion changed (below).
+- **New attempts:** all 31 saved in the 32-job run reopened with their side record. 24 of 24 quiz and speaking sets kept their answers, went through correction and could be done again; 7 of 7 writing sets opened with their `WritingPrompt` and could be done again. Correction used a scripted reply, with no AI.
+
+**What was built.**
+- `activity-engine.ts`: the flag check, the job's input per skill, the job, and following it from the request. **The job saves the exercise as its own last step,** so a run that outlives its request or resumes after a restart still ends on the attempt. Before saving it runs the old path's last rules. A job's `owner` names its attempt, so there is no new column.
+- `activity-attempt-save.ts`: the fit check and the save with its side records, moved out of the old path and now used by both.
+- `activity-jobs.ts`: the link and « Stop all », which the queue can load cheaply.
+- **Stop, pause, retry:** Stop and pause on the queue row reach the job from the waiting request. Retry goes on from the finished parts at no cost. A job that failed on its finished result starts afresh, because a retry would fail the same way. A second request follows the job already running. « Stop all » also reaches a job nobody follows, and keeps the next activities from starting (audit bug 6).
+- **Failures:** the attempt says failed, with a fixed sentence and no raw error. The plan and other attempts aren't touched. A usage limit is named.
+- **Prepare-ahead:** each activity is one background job with a saved outcome and a queue row, so the job bar shows it. Before, failures lived only in an in-memory report.
+- **Gender:** `learnerAddress` in a database setting, passed to the speaking recipe with no extra call. Unset keeps today's sentence, word for word.
+- Writing's input gains `context` and `writingInputOf`, and its mission limit rises to 20,000 characters. The old path's prompts are unchanged, by the comparison above.
+- `scripts/activity-cutover.mjs`: `read`, `reopen`, `measure`, `live`.
+
+**Decisions to review.**
+- **The manual path stays on the old code on any flag.** One pasted reply has no parts to run. It gets the same prompt and the same checks, and makes no job. So recipe-only checks don't apply to a pasted reply.
+- `generator`, a test seam, also means the old path. No app code passes one.
+- `validateBriefExercise` stays in the last checks. On the real plan it never applies to these four skills: their roles are input, output and simulation.
+- An old-path run holding an attempt keeps it: the engine won't take it until its lease ends.
+
+**Tests.** New `tests/activity-cutover.test.ts`, 34 tests, fake provider: planned for each skill, custom for each skill, new versions, the thread in each recipe's prompts, manual, prepare-ahead, Stop, pause, retry, double request, second request, a job with nobody waiting, a stale job, failure, usage limit, « Stop all », old attempts, gender and the writing fixes. **55 deliberate breaks, all failing tests in the end.** 41 in the first round: 34 failed tests, 2 hung the test run, which counts as a failure, and **5 got past** (save ignoring who holds the attempt, reading's thread, listening's story, writing's earlier versions, the claim). Each of those 5 got a test and then failed. The 14 for the writing fixes all failed. One real bug came from the tests: a stopped run ending late could fail an attempt already taken up again. It now names its lease. One existing assertion changed: `tests/writing-recipe.test.ts` pinned the leaking sentence.
+
+**Checks.** With the held Réglages question in the working tree: `npm test` twice, each 1,856 tests: 1,854 passed, 0 failed, 2 known TODOs, exit 0. `tests/word-card-recipe.test.ts:347` didn't fail. Typecheck: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier build stopped on a locked Prisma file while my live script was running, and passed once it had ended. Browser specs for activities, listening, speaking, the Planifier and AI settings: 106 passed, 1 skipped, **1 failed:** `on-demand-layout.spec.ts:7` at 390 px, which also fails alone. It's the one the manager's note of 13:20 calls expected, and I didn't touch that screen. After the last code change the `read` proof ran again: 112 of 112 saved attempts and views, and 78 of 78 prompts, unchanged. The unit runs and build came before the last script-only commit.
+
+**What flatters these numbers.**
+- 8 jobs a skill, one plan, one learner. Quiet samples of 3 and 4.
+- **No sourced job:** this plan has no planned news in the cells I took, and custom one-voice jobs weren't run live. Sourced listening took 8–9 calls in 6.3, so listening's calls here look better than a sourced job would.
+- 9 of 32 are new versions; the other 23 are first versions. The jobs with the most repairs in reading and listening were both new versions, so a learner who asks for new versions will see worse than these medians.
+- Future days' thread came from the same run's fresh input documents, not from a learner's answers, so `learnerErrors` was empty for those.
+- Writing's fixes were written after seeing these 8 cells, and re-measured on the same 8.
+- The old reviewer's measure is one reply per set, the most favourable way to count, and it still rejected 7 of 7.
+- Luna reviewing Luna; Luna only. My reading is one reader's, and I built this.
+
+**Not verified.**
+- Live: custom, prepare-ahead, Stop, pause, a restart, and a usage limit. Tests only.
+- Sourced listening on this path, and real audio on these sets.
+- The app's real server with a flag on: the browser specs run on `legacy`, so no browser run has gone through the engine path.
+- Gender live: no set was generated with a choice, so whether the model holds to it is unknown. The Réglages question has no effect until speaking's flag moves, because the old path keeps its avoidance rule.
+- A second reader, other providers.
+
+**Follow-ups, none done.**
+1. **Reading's answers are graded by the model's reply, not by the app, on both paths.** Only `interactive` and `listening` are checked by code in `evaluateActivityAttempt`. A wrong verdict on a reading click would stand. Not new, and it reaches real learners today.
+2. After a restart the queue row shows failed even though the job finishes and saves. Q.1 removes the two lists.
+3. Vocabulary still uses the 6-round loop, and grammar its own workflow, as planned.
+4. A check on names against the cast, and a softer rule for forced day's words, for 6.5c or later.
 ## Enrichment parts: Chunk 7.4 (2026-11-06, branch `claude/overhaul-7-4-enrichment`, cut from `49e08797`, version left alone)
 
 **Results.** Three live runs of real pages through `enrichLesson` and Luna (`codex-cli`), one lesson at a time, on a busy shared connection, so every time below is **busy connection, not clean**. Nothing was lowered.
@@ -2650,3 +2795,132 @@ Wording rules: no provider name and no status code on learner screens; the setti
 2. Three jobs per lesson means three rows in the generations list. If 7.6 wants one row, the three recipes can be folded into one job with the same parts; the cost is that a failing part would then fail the job.
 3. Sentences that stay untranslated leave `translations` as `failed`, with a count in `LessonPart.error`; 7.6's per-part "Réessayer" then asks only for those sentences.
 4. The time target still needs the clean sample of about 6 lessons.
+
+## Answer analysis, no AI: Chunk 11.1 (2026-11-06, branch `claude/overhaul-11-1-analyser-visual`, cut from `49918d5f`, version left for the manager)
+
+**Status.** Endpoint and its tests committed. Views built and shown as screenshots, not committed until the user approves them.
+
+**In plain language.** A finished attempt can now be opened on a page showing each question with what you chose, what was right, any reason already saved, and where the answer sits in the text or dialogue. Nothing is generated and no AI is called. If your choice wasn't kept, the page says so. Before correction the page opens nothing. No screen links to it yet: the button is 11.3's.
+
+**Real attempts.** Every attempt from a read-only backup copy of the `french-prep-competences` database went through the real endpoint in the isolated database.
+
+| Attempts | Total | Open | Doesn't open, and why |
+|---|---|---|---|
+| Activities finished: reading, listening, exercises | 12, 6, 36 | all 54 | |
+| Activities finished: writing | 12 | 0 | Nothing to analyse here: own correction screen |
+| Grammar sessions finished | 5 | 5 | |
+| Reading exam finished | 1 | 1 | |
+| Listening or writing exams finished | 4 | 1 | 3 writing exams hold no choices |
+| Old quiz rows | 3 | 1, as its exam | 2 old rows with no questions anywhere (`no_questions`) |
+| Not finished or failed, all kinds | 52 | 0 | Refused as intended, 11 of them as writing |
+
+| Questions in opened attempts | Total | Choice recorded | Evidence quotes found / stored |
+|---|---|---|---|
+| Activities: choice | 332 | 332 | 34 / 34 |
+| Activities: sentence (tiles and old typed) | 42 | 42 | 3 / 3 |
+| Activities: matching | 17 | 16 | none stored |
+| Activities: order | 1 | 1 | 5 / 5 |
+| Activities: gap text | 10 | 10 (at least one gap each) | none stored |
+| Activities: classification | 0 | no finished attempt has one | |
+| Grammar: choice, sentence, gaps, repeat, pairs | 19, 19, 3, 2, 3 | all 46 | none stored |
+| Reading exam | 39 | 39 | 39 / 39 |
+| Listening exam | 39 | 1 (the learner answered one) | 38 / 39 |
+
+The old quiz row that opens is the same 39 questions as the reading exam, so it isn't counted again. On the 401 activity answers with a recorded choice, the verdict shown and the saved verdict agree. All 82 finished reading activity questions and all exercise questions store no evidence, and the page says so. Per-option reasons exist only in exams: no activity question stores `feedbackRules`.
+
+**Decisions.**
+- **Verdict:** the app's grader where it has one, else the correction's saved verdict.
+- **The correction's comment** is left out if its verdict differs from the one shown, or if the choice wasn't recorded, because it would discuss an answer we can't show.
+- **A reason sits on an option only** when saved for that exact option. Question-level text stays under "Explication".
+- **Old activities** show options in the rotated positions the learner saw.
+- **Quotes** must be found in the saved document, as whole words, or nothing is highlighted and the page says so. A wrong turn number follows the quote.
+- **Interrupted quizzes** open only the answered questions, as the quiz can be taken again.
+- **A word comparison** isn't shown on a right answer in other words, or one sharing under 30% of the model's words: word errors would mislead there.
+- **Internal gap names** in saved text (`g1`) read as "la lacune 1".
+
+**What exists.** `GET /api/answer-analysis?source=&id=`, with `src/lib/server/answer-analysis.ts` (the five stored shapes and the correction gate), `src/lib/quiz/answer-analysis.ts` (the views' data, no database), `src/lib/text-ranges.ts` (highlight ranges moved out of `ActivityWritingEvaluation.tsx`, plus quote finding). The page is `/analyser?source=&id=` on `src/components/answer-analysis/`. Added: 3 icons in `icons.ts`, and the new stylesheet on the soft-green readers list in `tests/design-tokens.test.ts`, as it shows right answers.
+
+**Tests.** `tests/answer-analysis.test.ts` (34) and `tests/browser/answer-analysis.spec.ts` (18 plus a capture run). Deliberate breaks: 45 one-line breaks (30 unit, 15 browser): first pass 42 of 45 caught. The 3 missed (status ignored when a correction is present, on activities and reading exams; a quiz row only mentioned in an exam's data) showed real test gaps; tests were added and those 3 are now caught; the other 42 weren't rerun after that.
+
+**Results.** `npm test` twice: 1,886 tests, 1,885 passed, 0 failed, 1 TODO. Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser spec 19 of 19 with retries off.
+
+**Evidence.** `E:\Generation\fp-work\11.1-shots\`: 68 viewport shots after settling, 17 views at 1440 and 390 px, light and dark. Names starting `made-up` use invented data, as do `locked`. The measuring script and logs are in `E:\Generation\fp-work\11.1-data\`, not committed.
+
+**Not verified or left out.**
+- **Classification on real data:** no finished attempt has one, so it's tested on made-up data only. Same for per-option reasons in activities. How many real answers match no option wasn't counted.
+- **Lesson quizzes with their own questions, vocabulary and revision sessions:** no real rows; tests only. Firefox, Safari and a real screen reader not tried. Full browser suite not run, only the new spec.
+- **The turn jump** moves to the turn in the transcript; it doesn't play the audio from there.
+- **Reading exam charts** aren't shown in the source panel; no stored unit has one.
+- **Other stores** (Grammar Lab, Daily French, Actualités faciles) aren't read: outside the PLAN's list.
+- **Stored wording stays as saved:** one old comment still says `g4`, a gap that doesn't exist in its question; old rows cite terms in straight single quotes, which aren't styled as cited terms. One listening exam quote spans two turns, so it shows as not found.
+- **Gaps partly answered:** a gap text with one gap kept counts as recorded; its missing gaps each say "Non enregistré".
+- **For 11.3:** add the links. `check:design` reports one count below baseline; which file wasn't checked, and the baseline wasn't updated.
+
+## Audio provider registry: Chunk 8.1 (2026-11-06, branch `claude/overhaul-8-1-audio-registry`, cut from `49918d5f`, version left alone)
+
+**Results.** Every paid audio request now goes through one file, `src/lib/audio/elevenlabs-provider.ts`, and the activity code picks its engine from a registry instead of branching on it. **Nothing changed for existing audio:** a capture of 23 scenarios taken on the untouched code (`tests/fixtures/audio-registry-golden.json`, every request body, saved field, file name and audio-byte hash) matches the new code exactly. Two captures on the old code were identical, so the comparison is repeatable. **No real ElevenLabs call was made and nothing was spent:** all fakes go through the real SDK client with a replaced `fetch`. Full `npm test` twice: 1,873 tests, 1,872 passed, 0 failed, 1 known TODO, both runs. `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser specs `activity-audio-studio`, `easy-news-studio`, `audio-lab`: 22 of 22 passed, one on its retry (the news edition's "Voir plus d'articles" count, 10 where 13 was expected, on first load; a pagination check, no audio code on that path). **Deliberate breaks: 32 of 32 caught**, after two early misses showed real gaps and got their own tests (credit rounding, the settings wording on a failed trial). No visible change, so no shots.
+
+**What exists now** (`src/lib/audio/`):
+| File | What it does |
+|---|---|
+| `config.ts` | Model name, language, format, similarity, the two stability values, script and block limits, recommended voices, permitted paid uses, app voice settings. Safe to import from a screen |
+| `types.ts` | `AudioProvider`: `quote`, `synthesizeBlock`, `listVoices`, plus `currentCost` (free recheck before a start), `planBlocks`, `blockStage` |
+| `registry.ts` | `audioProvider(id, { client })`. Making one opens no key and sends nothing. An unknown id is refused |
+| `elevenlabs-provider.ts` | The paid voice, through 8.3's `callEleven` and its error kinds, which are unchanged. The repeat rule stays: only 503, "system busy" and a connection that never left the machine |
+| `app-voice-provider.ts` | `local-natural`, `local-design`, `standard`: no account, no credits |
+| `blocks.ts` | `dialogueBlocks` (moved, still exported from the old file) and `blocksCredits` |
+
+**For 8.2.** `synthesizeBlock` is one provider request with `onPaidReply`, awaited before the reply is checked. A wrapper can save after each block and retry from the first missing one; a test sends five blocks, fails the third, and resends only three to five. Nothing resumable was built.
+
+**The user's rules.**
+- `quote`, `listVoices` and `currentCost` only read the account. Tests count paid requests at 0, and a break that makes `quote` or `listVoices` spend is caught.
+- The paid request (`textToDialogue`) now exists in exactly one source file; a test scans all of `src` for it.
+- `synthesizeBlock` takes a required `purpose` and refuses, before sending, anything but `activity-conversation`, `news-topic`, `settings-trial`, `speaking-chosen-line`. A test pins that list, so a new use can't be added quietly. Options, expressions, single words and instructions are refused by name in a test. **But see the first finding below: the guard can't see what is inside a block.**
+
+**Saved audio on real data.** SQLite backup of `E:\Generation\french-prep-competences\prisma\dev.db`, opened read-only, in `E:\Generation\fp-work\8.1-audio-proof` (`data/audio` there is a real folder, not a link to the study app). File names only: no audio was read or copied, and the JSON beside it wasn't opened. Recomputed from real records with the refactored code:
+| Key | Real names on disk | Found from real records |
+|---|---|---|
+| Version folder, hash of the attempt id | 16 | 15; the other has no readable attempt in the copy (6 of 112 attempts don't read) |
+| Recording, hash of attempt and version id, `.wav` and `.json` | 19 version files | 18; the other version has no recording, probably quoted or failed, **not confirmed** |
+| Learner-chosen line, hash of version, speaker and text | | 2 |
+| News signature (`news-identities/`) | 0 | none to check; its hash is pinned by the capture |
+
+`tests/fixtures/audio-real-keys.json` holds those 18 recordings and 2 lines. `tests/audio-registry.test.ts` lays them out under their real names and shows the real code lists them, records to the real name and deletes by the real name.
+
+**Content-hash lookup for listening audio: files not changed, but no real file matched.** `listening-audio.ts`, `listening-session-audio.ts`, `listening-audio` and `audio-lab` (`src/lib`) have no diff from `49918d5f`, and a test pins one content id and one session file name. However, **41 of the 61 real `.wav` files, and the 1 session file, could not be tied to any current attempt** from names, with no voices chosen or the default voices, on the parsed or stored exercise. This comes from code that 8.1 didn't touch, so the old code gives the same answer. Older hash versions, chosen voices or deleted attempts would explain it, but I couldn't check without opening the JSON. Also, no option clip of the real speaking versions matched its name (18 tries), so those versions may predate option clips.
+
+**Hard-coded branches.** Gone: both in `activity-audio-versions.ts` (quote and start), and every `eleven_v4`, stability and similarity value outside `config.ts` (a test scans `src`). Left, with reasons:
+| Where | Why it stays |
+|---|---|
+| `activity-audio-versions.ts`, `recordActivityAudioLines`: `provider !== "elevenlabs"` | A chosen line can only be added to a paid version. It is the one branch that test allows |
+| `news-audio.ts` quote | News is paid-only and doesn't use `provider.quote`: one voice, its own wording, and a blocker it shows instead of throwing. Merging would change its messages. It does use `synthesizeBlock`, the model lookup and the credit sum. 8.4 can revisit |
+| `audio-lab.ts`: `profile.id === "elevenlabs-v4"` (3) | The settings trial picks a lab profile, not a learner's engine. Sends through `synthesizeBlock` |
+| `ActivityAudioStudio`, `NewsAudioStudio`, `NewsBroadcast`, `useNewsProgramme`, `SpeakingActivityPlayer`, `AudioLab`, `APIKeyVault` | Labels and panels on screen; 8.5 rebuilds these |
+| `api/settings/keys/route.ts`, `audio-lab.ts` catalogue, `synthesizeListeningTurn`'s engine switch | The name of a stored key, a voice list, and the inner workings of the app voices |
+| `NEWS_IDENTITY_MODEL_KEY` in `config.ts` | **Frozen on purpose.** That word is inside the hash finding saved news signatures, so it must not follow the model setting |
+
+`listVoices` has no production caller for the paid voice yet (the voice browser searches the shared library, a different request); 8.5 is its first user. App voices use it in their tests only, and `quote` reads the same pool directly.
+
+**Findings, nothing changed (byte-for-byte was the instruction).**
+1. **The paid voice already speaks answer options, against the user's rule.** A speaking activity's paid script includes its options: `activityAudioExercise` appends them as turns, so they are charged in the same blocks, and the capture shows the option clips. `recordActivityAudioLines` also pays for one chosen line, on a click that shows the cost. Both existed before 8.1 and the registry doesn't widen them. **A decision is needed;** stopping it changes what saved speaking versions contain.
+2. The activity studio opens with the paid voice preselected (`ActivityAudioStudio.tsx:89`), and "générer" has no confirm dialog. Nothing is spent without a click; 8.5 is the place to change it. Estimating with the paid voice also runs the voice director, which is an AI call.
+3. Some learner messages still name the service, which 8.3's scan can't see: « Repères de dialogue ElevenLabs invalides » and « Audio ElevenLabs invalide » from `decodeElevenAudio`, and the stage « Eleven v4 · dialogue ».
+4. The 41 unmatched recordings above.
+
+**Not verified.** Real service behaviour (no real call allowed). `exerciseHash` against real saved versions: it sits inside the JSON, which I didn't open, so it is shown by the unchanged code and the capture, not by real files. App voices with the real speech worker: rendering is faked, and capabilities are set to available. Dark mode and screenshots: nothing visible changed, so none were taken.
+
+## Screens onto the system, last two: audio studio and speaking player (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-last-screens`, no version set: the manager sets it on merge)
+
+In plain words: the audio studio and the speaking player now use the shared tokens, materials, motion and components. Look only; features and behaviour are as before. Approved by the user from the screenshots.
+
+**What moved.** `ActivityAudioStudio` (tsx and css), `SpeakingActivityPlayer`, the four speaking stages, `SideCard` and `Speaking.module.css`. Colour literals, `backdrop-filter`s, raw buttons, direct icons and AI marks in these 8 files are all 0 now (baseline lowered). `src/lib/audio/` and `activity-audio-versions.ts` untouched (8.1).
+- **Audio studio.** Panels carry `material-frost` and the shared `motion-enter`/`motion-exit`; the local `--as-*` palette and its dark copy became aliases of tokens (tints by `color-mix`). The waiting panel is the shared `GeneratingState` (same title text). The indeterminate bar's gradient sweep is a soft pulse. Menu rows, engine cards and saved takes are `SurfaceButton`; icon buttons are `ControlButton` with tooltips; voice tools sit in a `ControlGroup` capsule. « Plus tard » and « Examiner » got a leading icon. `Cpu` became `Laptop` (it is an AI mark in `check:design`). « Voix premium », « Local · Naturel » and « Local · Voix décrites » are unchanged.
+- **Speaking.** Orchid, trap and word marks come from `--skill-speaking`, `--state-incorrect` and `--skill-vocabulary` (orchid is stronger than the old muted one, as on the speaking home); shadows, radii, type sizes and durations from tokens; the persona backdrop gradient is a tint. Stepper, exam checklist and the mark switch are `SurfaceButton`; the checklist draws its own circle and tick (it used the retired `CheckCircle2`). Text-only buttons got icons. Reduced motion: entrances keep the shared short fade; loops and the countdown stop. Locked stepper steps are opacity .62 (was .45, 1.81:1).
+
+**Race found and fixed.** In `ActivityAudioStudio`, « Nouvelle version » could be clicked before the voice account and the saved versions had loaded. Their arrival changed the voices, which bumped `requestRevision` and dropped the quote in flight: the panel closed with no quote and no error. The button, the retry and `estimate()` now wait for both first loads (`loaded` state, set in `finally` so a failed load doesn't lock it).
+
+**Spec changes.** `activity-audio-studio.spec.ts`: the slim-bar height check reads `offsetHeight` (the panel now enters with the shared scale-and-fade, so the drawn box was 2.96 px against 3 mid-animation); one new test for the race. Capture-only: `design-9-1c-last.spec.ts` and `last-screens-mocks.ts` (copies of the two specs' mocks).
+
+**Left out.** Forward buttons keep their arrow at the end. The disabled « Moment suivant » in dark is 2.3:1 (shared `ControlButton` disabled state). `ElevenVoicePreview` and `ElevenVoiceBrowser` (settings) untouched. The legacy dark workaround blocks stay, with token colours. At 390 px the stepper still scrolls sideways. Speaking's before-contrast numbers weren't saved. Evidence: `E:\Generation\fp-work\9.1c-last-shots\` (`before`, `after`, `best`).
+
+**Results (before the merge of `claude/competences-overhaul`).** `npm test` twice: 1,852 tests, 1,851 pass, 0 fail, 1 todo. Typecheck, `check:design`, `check-green` 0 violations; build with `FRENCHPREP_BLOCK_AI=1` passed. Browser: `activity-audio-studio`, `speaking-activity`, `listening-player` 32 passed.

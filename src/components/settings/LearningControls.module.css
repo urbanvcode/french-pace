@@ -146,6 +146,24 @@
   right: 10px;
   top: 12px;
 }
+.question {
+  margin-top: 18px;
+}
+.question h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.questionError {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+.threeTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
 .sizes {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -226,6 +244,9 @@
   }
   .levels {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .threeTiles {
+    grid-template-columns: 1fr;
   }
   .typeGrid .toggle {
     flex-wrap: nowrap;

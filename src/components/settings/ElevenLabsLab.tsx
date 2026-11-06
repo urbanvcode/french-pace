@@ -1,5 +1,6 @@
 "use client";
 
+import { PREMIUM_STABILITY, PREMIUM_VOICE } from "@/lib/audio/config";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
@@ -61,14 +62,14 @@ export default function ElevenLabsLab({
     [error, setError] = useState("");
   const [voices, setVoices] = useState<Record<string, string>>({}),
     [search, setSearch] = useState("");
-  const [stability, setStability] = useState<0.5 | 1>(0.5),
+  const [stability, setStability] = useState<ElevenLabConfig["stability"]>(PREMIUM_STABILITY.natural),
     [maxCredits, setMaxCredits] = useState(1000);
   const [quote, setQuote] = useState<ElevenLabQuote | null>(null);
   const [browsing, setBrowsing] = useState<string | null>(null);
   const quoteRequest = useRef(0);
   useEffect(() => setBrowsing(null), [scenario.id]);
   const config = useMemo<ElevenLabConfig>(
-    () => ({ modelId: "eleven_v4", voices, stability, maxCredits }),
+    () => ({ modelId: PREMIUM_VOICE.modelId, voices, stability, maxCredits }),
     [voices, stability, maxCredits],
   );
   const refresh = useCallback(async () => {
@@ -195,7 +196,7 @@ export default function ElevenLabsLab({
       setBusy(false);
     }
   }
-  const hasV4 = account.models?.some((model) => model.id === "eleven_v4");
+  const hasV4 = account.models?.some((model) => model.id === PREMIUM_VOICE.modelId);
   return (
     <section className={s.section} aria-label="Connexion ElevenLabs">
       <div className={s.sectionHeading}>
@@ -426,8 +427,8 @@ export default function ElevenLabsLab({
               <div className={s.iconRow}>
                 {(
                   [
-                    { value: 0.5, label: "Naturelle" },
-                    { value: 1, label: "Stable" },
+                    { value: PREMIUM_STABILITY.natural, label: "Naturelle" },
+                    { value: PREMIUM_STABILITY.steady, label: "Stable" },
                   ] as const
                 ).map((option) => (
                   <button

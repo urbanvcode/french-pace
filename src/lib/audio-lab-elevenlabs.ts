@@ -1,13 +1,19 @@
 import { z } from "zod";
 import type { LabScenario } from "./audio-lab";
+import { PREMIUM_STABILITY, PREMIUM_VOICE } from "./audio/config";
 
 export const elevenLabConfigSchema = z.object({
-  modelId: z.literal("eleven_v4"),
+  modelId: z.literal(PREMIUM_VOICE.modelId),
   voices: z.record(
     z.string().max(50),
     z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
   ),
-  stability: z.union([z.literal(0.5), z.literal(1)]).default(0.5),
+  stability: z
+    .union([
+      z.literal(PREMIUM_STABILITY.natural),
+      z.literal(PREMIUM_STABILITY.steady),
+    ])
+    .default(PREMIUM_STABILITY.natural),
   maxCredits: z.number().int().min(1).max(2000).default(1000),
 });
 export type ElevenLabConfig = z.infer<typeof elevenLabConfigSchema>;

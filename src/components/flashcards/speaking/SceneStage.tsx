@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   Eye,
-  Mic,
-  Play,
-  RotateCcw,
-  Volume2,
 } from "lucide-react";
+import {
+  BackIcon,
+  ContinueIcon,
+  RecordIcon,
+  PlayIcon,
+  RestartIcon,
+  ListenIcon,
+} from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import ConversationText from "@/components/daily-french/ConversationText";
 import QuotedText from "@/components/ui/QuotedText";
@@ -175,7 +177,7 @@ export default function SceneStage({
                 : "Vous voyez seulement l’intention de chaque partie : dites-la à voix haute, puis comparez avec votre script."}
             </p>
             <ControlButton variant="primary" onClick={() => void begin(0)}>
-              <Play size={15} /> Commencer la scène
+              <PlayIcon size={15} /> Commencer la scène
             </ControlButton>
           </div>
         ) : (
@@ -209,7 +211,7 @@ export default function SceneStage({
             {phase === "speak" && mine && (
               <div className={s.yourTurn} key={`speak-${moment}`}>
                 <span className={s.eyebrow}>
-                  <Mic size={12} aria-hidden="true" /> À vous
+                  <RecordIcon size={12} aria-hidden="true" /> À vous
                 </span>
                 <h3>
                   <QuotedText text={mine.intent} />
@@ -231,7 +233,7 @@ export default function SceneStage({
                       tooltip={`Réécouter ${partnerName}`}
                       onClick={() => void audio.playOne(partnerLine).catch(() => {})}
                     >
-                      <Volume2 size={15} />
+                      <ListenIcon size={15} />
                     </ControlButton>
                   )}
                 </div>
@@ -273,7 +275,7 @@ export default function SceneStage({
             {phase === "follow" && followUp && (
               <div className={s.yourTurn} key={`follow-turn-${moment}`}>
                 <span className={s.eyebrow}>
-                  <Mic size={12} aria-hidden="true" /> Relance imprévue
+                  <RecordIcon size={12} aria-hidden="true" /> Relance imprévue
                 </span>
                 <h3>Répondez librement</h3>
                 <p>Comme à l’examen, la question n’était pas prévue : répondez avec vos mots.</p>
@@ -311,7 +313,7 @@ export default function SceneStage({
           disabled={phase === "ready" || moment === 0}
           onClick={() => go(moment - 1)}
         >
-          <ArrowLeft size={16} />
+          <BackIcon size={16} />
         </ControlButton>
         <ControlButton
           variant="icon"
@@ -319,16 +321,16 @@ export default function SceneStage({
           disabled={phase === "ready"}
           onClick={() => go(moment)}
         >
-          <RotateCcw size={15} />
+          <RestartIcon size={15} />
         </ControlButton>
         <span>Dites votre réplique avant de la voir.</span>
         {phase === "compare" && followUp ? (
           <ControlButton variant="primary" onClick={() => void askFollowUp()}>
-            {partnerName} relance <ArrowRight size={16} />
+            {partnerName} relance <ContinueIcon size={16} />
           </ControlButton>
         ) : (phase === "compare" || phase === "followDone") && last ? (
           <ControlButton variant="primary" onClick={onDone}>
-            Passer à la simulation <ArrowRight size={16} />
+            Passer à la simulation <ContinueIcon size={16} />
           </ControlButton>
         ) : (
           <ControlButton
@@ -336,7 +338,7 @@ export default function SceneStage({
             disabled={phase !== "compare" && phase !== "followDone"}
             onClick={() => go(moment + 1)}
           >
-            Moment suivant <ArrowRight size={16} />
+            Moment suivant <ContinueIcon size={16} />
           </ControlButton>
         )}
       </div>
