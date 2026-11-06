@@ -3182,3 +3182,89 @@ The links are in `real-links-data\urls-run1.json`. "Usable" is the 7.6 measure: 
 - **Build data:** three stored builds put the answer in their question text. That is a content check for the generator, not for this renderer.
 
 **Draft changelog, for the manager.** "Quiz sample: the other question formats on the shared quiz frame: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, message or text, build a sentence from words, and say a sentence aloud. Old typed answers can be read next to the right ones. Everything is click and choose: no typing and no dragging."
+## AI analysis recipe: Chunk 11.2 (2026-11-06, branch `claude/overhaul-11-2-analysis`, cut from `51168e43`, version left for the manager)
+
+**In plain language.** The back end of "Analyser mes réponses" exists, for every kind of attempt 11.1 opens. One click starts one job, each question gets its own analysis, and each is saved the moment it's made. Reopening reads what's saved, with no AI. A question that fails says so and the others carry on. A question whose choice wasn't kept says so and costs nothing. No screen uses it yet (11.3), and it's off behind the `answer-analysis` flag, which stays on `legacy`. Today's "Comprendre ma réponse" is unchanged.
+
+**The result, stated first.** Live on Luna, on real attempts, frozen code, 30 questions from 21 attempts, connection busy with other sessions: 30 of 30 analysed, 61 of 64 quotes (95%) matched the source on the first try, 62 shown and 2 held back after the one retry, 1.1 calls per question, median call 8.5 s, slowest 18.5 s, longest wait for a turn 11.5 s. Reopening: 230 ms for all 21 attempts, 0 calls. I read every reply: no wrong rule of French in the 52 different questions of both runs, with the small slips listed below. That's one reader's judgement, not checked by anyone else.
+
+| Live runs, Luna, busy | Questions | Quotes found on first try | With a source text | Shown / held back | Calls per question | Median, slowest call | Whole run |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1, first prompt, used for tuning | 30 | 35 of 75 (47%) | 20 of 20 | 48 / 18 | 1.6 | 8.8 s, 15.6 s | 100 s |
+| **2, after the changes** (8 questions also in run 1) | 30 | **61 of 64 (95%)** | 23 of 23 | 62 / 2 | **1.1** | 8.5 s, 18.5 s | 66 s |
+
+Run 1's misses were all on questions with no source text: Luna quoted the saved explanation, the options, the rows to match, or gap text with its placeholder in it. So the prompt now says what's quotable on such a question, and options and rows can be highlighted. Run 2's 3 misses all quoted the expected answer of a word-order question, which isn't a source, so holding them back is right. 95% ranges: 61/64 is 87-99%; 43/43 with a source text is 92-100%. These are few questions; "busy" means the times aren't clean. The race fix below came after run 2 and only changes the order of two reads.
+
+**Real attempts, no AI.** Every finished attempt in a backup copy of `french-prep-competences`: 54 activities, 5 grammar sessions, 1 reading exam, 1 listening exam, and the 1 old quiz row that opens as that reading exam. All 526 questions were read with no call.
+
+| Questions | Can be analysed | Choice not recorded | Nothing to analyse |
+|---|---:|---:|---:|
+| Activities: choice, sentence, pairs, order, gaps | 332, 42, 16, 1, 10 | 1 (pairs) | |
+| Grammar: choice, sentence, gaps, pairs | 19, 19, 3, 3 | | |
+| Grammar: repeat | | | 2 |
+| Reading exam | 39 | | |
+| Listening exam | 1 | 38 | |
+| **Total** | **485** | **39** | **2** |
+
+Average prompt 5,600 characters. Both live runs drew from all of these formats, right and wrong where both exist. Classification has no real attempts, so it's on made-up data only.
+
+**Reading of the replies.**
+- **A real fault found:** "Si tu [calculeras] les dépenses…, tu prévoiras" has a key that's wrong French. Luna refused to force a fault and marked it `question_needs_review`.
+- **A debatable flag:** "augmentaient / pouvait" with "je pourrais": Luna calls the imparfait defensible. I couldn't settle it from what I read.
+- **A false flag, in both runs:** an old "Écoutez la phrase" question (`listening_gaps`). The sentence heard isn't in what 11.1 gives me, so Luna can't check it and says so. It's honest, but says "to review" when the question is fine. Seen on 1 question; how many others wasn't counted.
+- **Small slips:** "le soleil annoncé" where the rain is what's announced; a dubious remark that « mais » can't follow a comma, on text I didn't see; in run 1, "remplacez le u par un r" for arouse/arrose, which is wrong (the prompt now forbids letter-by-letter descriptions, not otherwise checked).
+- **Weak but not false:** the "tempting" line on junk answers ("test", "je ne comprends pas"), a few general traps on easy questions, and one trap that felt invented (location "forcément gratuite").
+- **Wrongly wide changes in run 1:** 2 of 6 minimal changes rewrote the whole sentence. These are now refused, and run 2's 3 are all a word or two.
+
+**Decisions.**
+- **An engine job, not one queue row per question.** A 39-question exam would be 39 rows. It's one job with a row prefix per question, like the word jobs, with 3 questions at once and the gateway's limits on top. Calls are named `recipe:answer-analysis`, stage `analysis`, medium reasoning, strict reply schema.
+- **Key:** `learning_help` row, `reference` = `answer-analysis:` + hash of version, question revision and answer. Provider and attempt aren't in it, so the same question and answer in another attempt is free, also when an old activity rotated its options. The revision covers the stem, sentence, explanation, options and key, and the source documents.
+- **Quotes** use 11.1's `findQuote`: same words in the same order, whole words; capitals, apostrophe style, spacing and closing punctuation don't count. **That's looser than byte-for-byte, the same rule 11.1 uses.** Locations are worked out when reading, never saved. A quote not found isn't sent to the page at all, only counted in `quotesHeldBack`.
+- **A bad quote or minimal change** gets one retry at most, then is dropped; the rest of the analysis stands. A bad shape is a repair, then that question fails.
+- **`status: question_needs_review`** is saved and shown; the verdict never moves. Unlike today's diagnosis, it isn't added to `quizReviewFlags`: 11.2 has no list to show it in.
+- **Repeat questions** get "nothing to analyse". So does an answer with no verdict or a choice question whose key is gone. No AI.
+- **Language is B1 for everyone** in clear short sentences, and the grammar lesson's context isn't sent, only the question's saved explanation. Not in the key, so changing them later needs a version bump. How the learner speaks of themselves is sent.
+
+**Found on the way.** A real race, caught by a flaky test: reading saved rows before job state could report "finished, nothing saved" if a job ended between the two reads, so 11.3 would have stopped polling too early. Job state is now read first. That file failed about 1 run in 4 before the fix and 0 of 10 after. There's no dedicated test: nothing can force the timing.
+
+**For 11.3: the API.** All on `/api/practice/diagnosis`. `source` is `activity`, `practice`, `reading_exam`, `competency_exam` or `quiz`, as in 11.1.
+- `GET ?source=&id=`: free, never starts anything. Safe on page open and for polling.
+- `POST { action: "analyse", source, id, provider, questionIds? }`: **only on the learner's click.** Answers at once with the same shape. `questionIds` left out means all. Saved, running and unavailable ones are skipped, so a second click is free and a click on a failed one pays only for it.
+- `POST { action: "stop", source, id }`: saved results stay, the rest return to `idle`.
+- A body with no `action` is today's diagnosis, through the queue.
+- Refusals: 409 `analysis_off` (flag), and 11.1's `not_graded` 409, `not_found` 404, `no_questions` and `unreadable` 422, with no content.
+
+```ts
+{ source, id, working: boolean,                 // poll while true. An old quiz row answers with its exam's source and id.
+  counts: Record<State, number>,
+  questions: { questionId, number, state, message: string | null, analysis: View | null }[] }
+// state: ready | idle | queued | running | failed | not_recorded | unavailable. message is a French sentence for the last three.
+// View: { status, reviewReason, path: { clue, rule, conclusion },
+//   ifWrong: { tempting, failsHere, rightWorks } | null,    // wrong or partial answers
+//   ifRight: { reasoningHolds, trapAvoided } | null,        // right answers. Either can be null on question_needs_review.
+//   minimalChange: { before, after, reason } | null,
+//   evidence: { quote, supports, location }[], quotesHeldBack: number }
+// supports: clue | rule | conclusion | tempting | fails | right | trap, for joining a highlight to its step.
+// location, with start and end in that text as stored:
+//   { target: "document", documentId, blockId, turnNumber }   // 11.1's documents
+//   { target: "sourceText" | "prompt" | "instruction" }
+//   { target: "passage", turn, part }                         // body.passage[turn].parts[part] of a gap question
+//   { target: "option", index } | { target: "row", rowId }    // body.options[index], or the row or order item
+```
+Types: `QuestionAnalysis`, `AttemptAnalysis` in `src/lib/server/quiz-diagnosis.ts`, `AnswerAnalysisView`, `EvidenceLocation` in `src/lib/quiz-diagnosis.ts`. Text may hold « » terms, so use the shared quoted-text helper. **To try it:** `FRENCHPREP_ENGINE_ANSWER_ANALYSIS=v2`. A job doesn't show in the AI job bar: the page shows its own progress, one question at a time.
+
+**What exists.** `src/lib/generation/recipes/answer-analysis.ts` (one question's recipe, and the job), `src/lib/quiz-diagnosis.ts` (reply, prompt, quotes, key material; `quiz-diagnosis-v2` kept), `src/lib/server/quiz-diagnosis.ts` (saved rows, click, stop, reading), the route, one line in `src/instrumentation.ts` so an unfinished job resumes after a restart when the flag is on. `scripts/live-eval-answer-analysis.mjs` reruns the measure: `--db <dev.db> --out <folder>`, with `--dry-run` for no AI.
+
+**Tests.** `tests/answer-analysis-recipe.test.ts` (38), fake provider. **Deliberate breaks:** 64 one-line breaks on the code. First pass 55 of 64 caught, on a file that was still flaky, so some of those may have been caught by the flake. The 9 misses were weak tests or a guard hidden by another (limit errors, a question failing early, the job's own limit under the gateway's), and all 9 got tests. Second full pass, on the final code, after checking the unbroken code passes: 63 of 64. The one miss (the job paying again for an answer saved meanwhile) had only looked caught the first time; it got a test and now fails it, rerun alone.
+
+**Results.** `npm test` twice, one at a time: 2,016 tests, 2,015 passed, 0 failed, 1 TODO. One test added after those, run with its file only (38 of 38). Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0; run beside `npm test` it failed once with EPERM on Prisma's engine file, so run them apart. No named test flaked in the full runs. Browser suite not run: no screen changed.
+
+**Not verified.**
+- A question really failing live: all 60 live questions succeeded, so a failure alone, a limit error and Stop are tested on a fake provider only.
+- A whole 39-question exam in one job, for time or for the 20-minute deadline. At 3 at once and about 9 s it should take around 2 minutes, but that's a sum, not a measure. The live sample ran 19-21 small jobs at once.
+- Classification on real data. Providers other than Codex.
+- Vocabulary and revision sessions, lesson quizzes with their own questions: no real rows, as in 11.1.
+- A restart mid-job with the real worker.
+- The engine's `check` repairs at low reasoning weren't compared with other settings.
+
+**Evidence.** `E:\Generation\fp-work\11.2-data\`: both `report-*.json` with every reply, logs, `breaks.mjs` and its logs. Not committed.
