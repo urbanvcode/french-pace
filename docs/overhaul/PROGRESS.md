@@ -2224,6 +2224,24 @@ No target was lowered. Total 114 calls. No usage limit, no failed job, one quest
 **Noticed, not touched.** Real article imports keep page furniture such as « Publié le… » as lesson rows. A shared check crashes on a stored-style typed question that carries a `source` field; a model's reply wouldn't have one, so it only fails the part.
 
 **Tools kept.** `scripts/link-questions-sources.mts` and `scripts/live-eval-link-questions.mts` (`--link-questions` in `live-eval.mjs`). Publisher texts, the split, logs and edit scripts are in `fp-work\7.3-data`, outside the repository; the gate's report is `data/eval-reports/link-questions-gate-2026-11-06T10-46-32-445Z.json`.
+**After merging `claude/competences-overhaul` (6.5a, 8.3, 10.1 and others), a small sample on shared Luna.** 10 real sources used in no earlier run (5 reading, 5 listening), merged code `3cf0a46d`. It's a sample, not a re-gate.
+
+| Measure | Gate, before 6.5a (40 sources) | After 6.5a (10 sources) | Verdict |
+|---|---:|---:|---|
+| Keys that are the longest option; chance is about 25% | 237/411, 58% (53–62%) | **30/104, 29% (20–39%)**; reading 17/49, 35% (22–50%); listening 13/55, 24% (13–37%) | Far below before; the range includes chance |
+| Usable | 40/40 | 10/10 (69–100%) | No failure; can't show 98% |
+| Calls, average | 2.85 | 3.8 | Target of 4 met, but higher |
+| Calls, at most 4 per lesson | 36/40 | 5/10 (19–81%) | **Missed**, and looks worse |
+| Repairs, average; at most 2 per lesson | 0.3; 40/40 | 0.7; 9/10 | **One miss:** `l40` took 3 repairs and 8 calls |
+| Questions made | P50 109 s, slowest 233 s | P50 135 s, slowest 302 s | Not yet shown on a clean sample |
+| Proofs in a real row; English on questions | 411/411; before the fix | 104/104; 104/104 | Met |
+
+**What may be costing those calls.** Blocking findings of `second_answer` appeared 4 times in 3 of these 10 sets, against 0 in the 40 of the gate. So the fix may be adding options that can also be defended, or the sets may simply differ: 10 sets can't tell. The review did catch them and they were repaired. Worth watching in 6.5c. The other cost in `l40` was a model slip: 5 of its 9 questions came back with no `id`, which sent the whole set back. No code here was changed for either.
+
+**Read:** 8 questions of `l40` against the source: no wrong key; one weak (a stem about what's mentioned before what).
+
+**Checks on `3cf0a46d`.** `npm test` three times, each 1,743 tests. The first had 1,739 passed and 2 failed, `ai-gateway.test.ts` (« a learner call keeps its place in line… ») and `ai-request-queue.test.ts` (« universal queue persists… »), both database errors under load (« Unable to open the database file », a socket timeout), in files this chunk touches only with a one-line export. The next two: each 1,741 passed, 0 failed, 2 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, `link-questions` and `lesson-parts`: 13 passed, 2 skipped (shot-only tests). The user approved the round 2 shots, and those files are committed at `f2d4c760`. The merge's only conflict was this file, where both sides added sections; both were kept.
+
 ## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
 
 **The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
