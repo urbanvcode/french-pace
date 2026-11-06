@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+21 — 2026-11-07 · Development
+
+- The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive.
+- Pictures can be sent on connections that accept them.
+- Backups include the tutor, and newer backups can be restored from the browser again.
+- Reading size has a third, larger step that reaches reading text across the app.
+
 ## 1.7.14+20 — 2026-11-07 · Development
 
 - Create an activity on a phone: the small step title no longer shows at heading size and pushes the first step out of its space.
