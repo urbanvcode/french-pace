@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
 import { fillLessonFromSource, lessonTags } from "@/lib/ingestion/lesson-from-source";
 import { saveTranscription } from "@/lib/ingestion/lesson-transcript";
+import { askModel, needsPunctuation, punctuateSegments, type Asker, type PunctuationReport } from "@/lib/ingestion/punctuate";
 import { resolveSource } from "@/lib/ingestion/sources";
 import { lessonSourceType } from "@/lib/ingestion/classify-source";
 import { transcribe } from "@/lib/ingestion/transcriber";
@@ -68,6 +69,15 @@ async function testHold(signal: AbortSignal) {
   });
 }
 
+/** Test seam: punctuates with another model call. Pass null to go back to the real one. */
+let asker: ((provider: string) => Asker) | null = null;
+export function usePunctuationAsker(next: ((provider: string) => Asker) | null) {
+  asker = next;
+}
+/** What the punctuation pass did for this lesson's latest build, for the gate's report. */
+const lastPunctuation = new Map<string, PunctuationReport>();
+export const punctuationOfLastBuild = (lessonId: string) => lastPunctuation.get(lessonId) ?? null;
+
 /** The jobs of this lesson's latest build, kept for the gate's report. Newest 200 lessons only. */
 const lastJobs = new Map<string, string[]>();
 export const jobsOfLastBuild = (lessonId: string) => lastJobs.get(lessonId) ?? [];
@@ -89,7 +99,7 @@ const examFromTags = (tagsJson: string): "tcf" | "tef" | "general" =>
 const GENERIC_NO_TEXT = "Cette leçon n’a pas encore de texte. Collez le texte de la leçon pour continuer.";
 
 /** Reads the source, or transcribes the audio. True when the lesson has its text afterwards. */
-async function sourceStage(lessonId: string, signal: AbortSignal) {
+async function sourceStage(lessonId: string, signal: AbortSignal, options: BuildOptions) {
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id: lessonId } });
   await setSource(lessonId, "pending");
   if (lesson.rawText.trim()) {
@@ -102,6 +112,15 @@ async function sourceStage(lessonId: string, signal: AbortSignal) {
       const source = await resolver({ kind, url: lesson.sourceUrl }, { signal });
       if (signal.aborted) return false;
       await fillLessonFromSource(lessonId, source);
+      // The text is there for the learner now. Captions with almost no punctuation are then given
+      // sentences before the parts start; a pass that fails leaves the rows as they are.
+      if (source.kind === "youtube" && source.timingSource === "captions" && options.provider !== "manual" && needsPunctuation(source.segments)) {
+        const punctuated = await punctuateSegments(source.segments, (asker ?? askModel)(options.provider), signal);
+        lastPunctuation.set(lessonId, punctuated.report);
+        if (signal.aborted) return false;
+        if (punctuated.report.applied)
+          await fillLessonFromSource(lessonId, { ...source, segments: punctuated.segments, text: punctuated.segments.map((s) => s.text).join(" ") });
+      }
       await setSource(lessonId, "done");
       return true;
     }
@@ -156,7 +175,7 @@ async function run(lessonId: string, entry: Entry, only: BuildStage[] | undefine
       entry.queued.delete("source");
       entry.running.add("source");
       await testHold(signal);
-      const ok = await sourceStage(lessonId, signal).finally(() => entry.running.delete("source"));
+      const ok = await sourceStage(lessonId, signal, options).finally(() => entry.running.delete("source"));
       if (!ok || signal.aborted) return;
     }
     await testHold(signal);

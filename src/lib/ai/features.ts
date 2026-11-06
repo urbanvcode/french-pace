@@ -16,6 +16,7 @@ export const AI_FEATURES = {
   "news-voice-director": "Préparation de la voix de l’actualité",
   // Lessons
   "link-analysis": "Analyse d’un lien",
+  "link-punctuation": "Ponctuation d’une transcription",
   "lesson-deep-analysis": "Analyse approfondie d’une leçon",
   "lesson-themes": "Thèmes d’une leçon",
   "lesson-creator-reading": "Création d’une leçon de lecture",
@@ -64,6 +65,7 @@ export const AI_FEATURES = {
   tutor: "Tuteur IA",
   "mini-tutor": "Mini tuteur",
   "tutor-quiz-check": "Vérification d’un quiz du tuteur",
+  "tutor-quiz-rewrite": "Réécriture d’un quiz du tuteur",
   "tutor-suggestions": "Suggestions du tuteur",
   "learning-help": "Aide à l’apprentissage",
   // Writing

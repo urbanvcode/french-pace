@@ -148,7 +148,7 @@ export default function FormatsSample({
               </section>
             ))}
             <div className={s.controlRow}>
-              <ControlButton variant="primary" size="comfortable" icon={<OpenIcon size={16} />} onClick={startReview}>
+              <ControlButton variant="primary" size="comfortable" icon={<OpenIcon size={16} />} onClick={() => startReview()}>
                 Revoir les questions
               </ControlButton>
               <ControlButton size="comfortable" icon={<RestartIcon size={16} />} onClick={restart}>

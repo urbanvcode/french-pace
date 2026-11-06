@@ -14,7 +14,7 @@ const noExtra = args.includes("--no-extra");
 const parallel = Number(option("--parallel") ?? 3);
 const out = process.env.FRENCHPREP_EVAL_OUT!;
 
-const [{ generate, codexModelFor }, { checkReplyQuizzes, readQuizCheck }, { runTutorTurn }, config, { parseGeneratedJson }] = await Promise.all([
+const [{ generate, codexModelFor }, { checkReplyQuizzes, quizCheckPrompt, readQuizCheck }, { runTutorTurn, QUIZ_CALLS }, config, { parseGeneratedJson }] = await Promise.all([
   import("../src/lib/ai/client"),
   import("../src/lib/tutor/quiz-check"),
   import("../src/lib/server/tutor-turn"),
@@ -25,14 +25,18 @@ const provider = "codex-cli" as const;
 const model = String(typeof codexModelFor === "function" ? codexModelFor("assessment") : config.PROVIDER_DEFAULTS["codex-cli"].base.model);
 if (!/luna/iu.test(model)) throw new Error(`Luna only; this run would use ${model}.`);
 
-const check = (prompt: string) => generate(provider, prompt, { feature: "tutor-quiz-check", json: true, task: "assessment" });
+const checkTask = (option("--task") ?? "assessment") as "assessment";
+const check = (prompt: string) => generate(provider, prompt, { feature: "tutor-quiz-check", json: true, task: checkTask });
 type Reply = { id: string; expected: ("clean" | "fault")[]; kind: string[]; quizzes: Quiz[]; out: unknown; stats: unknown; ms: number; verdicts: string[]; raw: string; error?: string };
 
 async function runReply(id: string, quizzes: Quiz[], expected: Reply["expected"], kind: string[]): Promise<Reply> {
   const started = Date.now();
   let raw = "";
   try {
-    const { parts, stats } = await checkReplyQuizzes(quizzes, async (prompt) => (raw = await check(prompt)), "B1");
+    // The first check alone: this set measures the check, and the wild set measures the rewrite.
+    const { parts, stats } = await checkReplyQuizzes(quizzes, async (prompt) => (raw = await check(prompt)), "B1", {
+      limits: { total: 300_000, check: 300_000, rewriteNeeds: Infinity },
+    });
     // What the code decided, guards included, not only what the model said.
     let verdicts = quizzes.map(() => "unchecked");
     try {
@@ -60,17 +64,41 @@ async function pool<T, R>(items: T[], run: (item: T) => Promise<R>) {
 }
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-if (set === "wild") {
+if (set === "replay") {
+  // Rewrites from earlier real runs, reread on another setting, to compare what each one passes.
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const task = (option("--task") ?? "assessment") as "assessment";
+  const repeats = Number(option("--repeats") ?? 3);
+  const seen = new Map<string, Quiz>();
+  for (const name of readdirSync(out).filter((file) => file.startsWith("report-wild-") && file.endsWith(".json"))) {
+    for (const row of JSON.parse(readFileSync(path.join(out, name), "utf8")).rows ?? []) {
+      const written = row.captured?.find((call: { purpose: string }) => call.purpose === "rewrite");
+      try {
+        for (const quiz of JSON.parse(written?.raw ?? "{}").quizzes ?? []) if (quiz.options) seen.set(JSON.stringify([quiz.sentence, quiz.options]), { kind: "quiz", ...quiz });
+      } catch {}
+    }
+  }
+  const items = [...seen.values()].flatMap((quiz) => Array.from({ length: repeats }, () => quiz));
+  const rows = await pool(items, async (quiz) => {
+    const at = Date.now();
+    const raw = await generate(provider, quizCheckPrompt([quiz], "B1"), { feature: "tutor-quiz-check", json: true, task });
+    return { quiz, ms: Date.now() - at, verdict: readQuizCheck(parseGeneratedJson(raw), [quiz])[0]!.verdict };
+  });
+  const table = new Map<string, string[]>();
+  for (const row of rows) table.set(`${row.quiz.sentence} ${JSON.stringify(row.quiz.options)} ${row.quiz.answer}`, [...(table.get(`${row.quiz.sentence} ${JSON.stringify(row.quiz.options)} ${row.quiz.answer}`) ?? []), row.verdict]);
+  for (const [key, verdicts] of table) console.log(verdicts.join(","), "|", key);
+  console.log(JSON.stringify({ task, quizzes: seen.size, medianMs: median(rows.map((row) => row.ms)), slowestMs: Math.max(...rows.map((row) => row.ms)) }));
+} else if (set === "wild") {
   const started = Date.now();
   const rows = await pool(wild, async (item) => {
     const captured: { purpose: string; ms: number; raw: string; prompt: string }[] = [];
     try {
       const reply = await runTutorTurn(
         { provider, form: "full", level: item.level, frenchOnly: true, turnId: crypto.randomUUID(), text: item.text, exclude: [] } as never,
-        async (prompt, _input, purpose = "reply") => {
+        async (prompt, _input, purpose = "reply", limit) => {
           const at = Date.now();
-          const raw = await generate(provider, prompt, purpose === "check" ? { feature: "tutor-quiz-check", json: true, task: "assessment" } : { feature: "tutor", json: true, task: "tutor" });
-          captured.push({ purpose, ms: Date.now() - at, raw, prompt: purpose === "check" ? prompt.slice(prompt.indexOf("<donnees>")) : "" });
+          const raw = await generate(provider, prompt, purpose === "reply" ? { feature: "tutor", json: true, task: "tutor", signal: limit } : { ...QUIZ_CALLS[purpose], signal: limit });
+          captured.push({ purpose, ms: Date.now() - at, raw, prompt: purpose === "reply" ? "" : prompt.slice(prompt.indexOf("<donnees>")) });
           return raw;
         },
       );
@@ -81,7 +109,9 @@ if (set === "wild") {
   });
   const replies = rows.flatMap((row) => row.captured.filter((call) => call.purpose === "reply").map((call) => call.ms));
   const checks = rows.flatMap((row) => row.captured.filter((call) => call.purpose === "check").map((call) => call.ms));
-  const summary = { set, model, replies: rows.length, withCheck: checks.length, medianReply: median(replies), medianCheck: median(checks), slowestCheck: Math.max(0, ...checks), wholeMs: Date.now() - started, failures: rows.filter((row) => "error" in row).length };
+  const quizWork = rows.flatMap((row) => { const qc = (row as { reply?: { stats?: { quizCheck?: { ms: number; calls: number } | null } | null } }).reply?.stats?.quizCheck; return qc ? [qc] : []; });
+  const tally = (key: string) => rows.reduce((sum, row) => sum + (((row as { reply?: { stats?: { quizCheck?: Record<string, number> | null } | null } }).reply?.stats?.quizCheck?.[key]) ?? 0), 0);
+  const summary = { set, model, replies: rows.length, withCheck: quizWork.length, quizzes: tally("quizzes"), kept: tally("kept"), rewriteTried: tally("rewriteTried"), rewritten: tally("rewritten"), dropped: tally("dropped"), medianReply: median(replies), medianCheck: median(checks), slowestCheck: Math.max(0, ...checks), medianQuizWork: median(quizWork.map((item) => item.ms)), medianQuizWorkWithRewrite: median(quizWork.filter((item) => item.calls > 1).map((item) => item.ms)), slowestQuizWork: Math.max(0, ...quizWork.map((item) => item.ms)), wholeMs: Date.now() - started, failures: rows.filter((row) => "error" in row).length };
   writeFileSync(path.join(out, `report-wild-${Date.now()}.json`), JSON.stringify({ summary, rows }, null, 1));
   console.log(JSON.stringify(summary, null, 1));
 } else {
@@ -121,6 +151,7 @@ if (set === "wild") {
   const times = rows.map((row) => row.ms);
   const summary = {
     set,
+    task: checkTask,
     model,
     faultsCaught: `${count(faults, (item) => !passed(item))}/${faults.length}`,
     cleanBlocked: `${count(cleans, (item) => !passed(item))}/${cleans.length}`,

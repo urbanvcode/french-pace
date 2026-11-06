@@ -14,10 +14,12 @@ import { TRANSCRIPTION_NOTES, useTranscribers } from "../src/lib/ingestion/trans
 import {
   addLessonText,
   isBuilding,
+  punctuationOfLastBuild,
   readLessonBuild,
   startBuild,
   startLessonBuild,
   stopBuild,
+  usePunctuationAsker,
   useSourceResolver,
   waitForLessonBuild,
 } from "../src/lib/lesson-build";
@@ -32,6 +34,7 @@ import { linkAnalysis } from "./generation/fixtures";
 const created: string[] = [];
 after(async () => {
   useSourceResolver(null);
+  usePunctuationAsker(null);
   useTranscribers(null);
   await closeLessonEnrichmentWorker();
   await closeLessonQuestionsWorker();
@@ -223,7 +226,11 @@ test("a link lesson opens before its source is read, and the text arrives in pla
   const view = (await readLessonBuild(id))!;
   assert.equal(view.building, true);
   assert.equal(view.hasText, false);
-  assert.deepEqual(await stateOf(id), { source: "running", questions: "waiting", translations: "waiting", vocabulary: "waiting", connectors: "waiting" });
+  // The build marks the source as running after its own first database read, so a read made right
+  // after the start can come back first, and say « waiting », when the database is slow.
+  let state = await stateOf(id);
+  for (const end = Date.now() + 3000; state.source !== "running" && Date.now() < end; state = await stateOf(id)) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(state, { source: "running", questions: "waiting", translations: "waiting", vocabulary: "waiting", connectors: "waiting" });
 
   release(source());
   const lesson = await finish(id);
@@ -404,4 +411,112 @@ test("a lesson already ready is never touched by a retry", async () => {
   const after = await db.lesson.findUniqueOrThrow({ where: { id: lesson.id }, include: { sentences: true, parts: true } });
   assert.equal(after.analysisStatus, "ready");
   assert.equal(after.sentences[0].englishText, "Old.");
+});
+
+// ---------- unpunctuated captions (7.1 follow-up) ----------
+
+// The same eight sentences as the other tests (so the fake questions' proof is a real row), as automatic captions
+// would give them: no punctuation, no capitals, cut by length into three rows.
+const CAPTION_SENTENCES = SENTENCES;
+const plain = SENTENCES.map((text) => text.toLowerCase().replace(/[.,!?]/gu, "")).join(" ").split(" ");
+const CAPTION_ROWS = [0, 1, 2].map((i) => ({
+  text: plain.slice(Math.floor((plain.length * i) / 3), Math.floor((plain.length * (i + 1)) / 3)).join(" "),
+  startTimeMs: i * 20000,
+  endTimeMs: (i + 1) * 20000,
+}));
+const video = (over: Partial<ResolvedSource> = {}) =>
+  source({ kind: "youtube", sourceType: "youtube", sourceUrl: "https://www.youtube.com/watch?v=abcdefghijk", text: CAPTION_ROWS.map((r) => r.text).join(" "), segments: CAPTION_ROWS, timingSource: "captions", ...over });
+
+test("captions with no punctuation are given sentences after the text is shown, with one extra call, and the parts work on the sentences", async () => {
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => (release = resolve));
+  let calls = 0;
+  usePunctuationAsker(() => async () => {
+    calls += 1;
+    await hold;
+    return JSON.stringify({ sentences: CAPTION_SENTENCES });
+  });
+  useSourceResolver(async () => video());
+  const fake = install();
+  const id = track(await startLessonBuild({ kind: "link", source: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, { level: "B1", skill: "listening" }, options));
+  // The learner has the text first, as rows cut by length, while the pass runs.
+  await waitFor("the text", async () => (await db.lesson.findUniqueOrThrow({ where: { id } })).rawText.trim().length > 0);
+  assert.equal((await db.sentence.count({ where: { lessonId: id } })), CAPTION_ROWS.length);
+  assert.equal((await stateOf(id)).source, "running");
+  assert.equal(fake.counts.questions, 0, "no part starts before the sentences are made");
+  release();
+  const lesson = await finish(id);
+  assert.equal(calls, 1);
+  assert.equal(lesson.analysisStatus, "ready");
+  assert.ok(lesson.sentences.length >= 6);
+  assert.ok(lesson.sentences.every((s) => /[.!?…]$/u.test(s.frenchText)), "every row ends at a sentence end");
+  assert.equal(lesson.rawText, lesson.sentences.map((s) => s.frenchText).join(" "));
+  assert.ok(lesson.sentences.every((s) => s.englishText), "translated sentence by sentence");
+  assert.deepEqual(fake.asked.translations.flat(), lesson.sentences.map((s) => s.frenchText), "translations were asked for the punctuated rows");
+  const times = lesson.sentences.map((s) => [s.startTimeMs!, s.endTimeMs!]);
+  times.forEach(([start, end], i) => assert.ok(end >= start && (i === 0 || start >= times[i - 1][1] - 1)));
+  assert.deepEqual(punctuationOfLastBuild(id), { calls: 1, windows: 1, applied: 1, kept: 0, reasons: [] });
+  usePunctuationAsker(null);
+});
+
+test("punctuated captions, an RFI page and an article cost no punctuation call", async () => {
+  let calls = 0;
+  usePunctuationAsker(() => async () => {
+    calls += 1;
+    return "{}";
+  });
+  install();
+  const punctuated = CAPTION_SENTENCES.map((text, i) => ({ text, startTimeMs: i * 1000, endTimeMs: i * 1000 + 900 }));
+  const all = [...punctuated, ...punctuated, ...punctuated];
+  for (const src of [
+    video({ text: all.map((s) => s.text).join(" "), segments: all }),
+    source({ kind: "rfi", sourceType: "rfi", text: TEXT }),
+    source(),
+    // Only caption rows from a video are punctuated: not other timed sources, not a transcript an AI made.
+    source({ segments: CAPTION_ROWS, timingSource: "captions", text: CAPTION_ROWS.map((r) => r.text).join(" ") }),
+    video({ timingSource: "ai-estimated" }),
+  ]) {
+    useSourceResolver(async () => src);
+    const id = track(await startLessonBuild({ kind: "link", source: src.kind === "article" ? "article" : (src.kind as "rfi" | "youtube"), url: "https://exemple.fr/x" }, { level: "B1", skill: "listening" }, options));
+    await finish(id);
+    assert.equal(punctuationOfLastBuild(id), null);
+  }
+  assert.equal(calls, 0);
+  usePunctuationAsker(null);
+});
+
+test("a manual connection makes no punctuation call", async () => {
+  let calls = 0;
+  usePunctuationAsker(() => async () => {
+    calls += 1;
+    return "{}";
+  });
+  useSourceResolver(async () => video());
+  install();
+  const id = track(await startLessonBuild({ kind: "link", source: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, { level: "B1", skill: "listening" }, { provider: "manual" }));
+  await finish(id);
+  assert.equal(calls, 0);
+  usePunctuationAsker(null);
+});
+
+test("a punctuation call that fails or changes a word never fails the lesson: it keeps the rows it had", async () => {
+  for (const reply of [
+    async () => {
+      throw new Error("network down");
+    },
+    async () => JSON.stringify({ sentences: CAPTION_SENTENCES.map((s) => s.split(" ").reverse().join(" ")) }),
+  ]) {
+    usePunctuationAsker(() => reply);
+    useSourceResolver(async () => video());
+    install();
+    const id = track(await startLessonBuild({ kind: "link", source: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, { level: "B1", skill: "listening" }, options));
+    const lesson = await finish(id);
+    // The fake questions prove a sentence that only exists punctuated, so the lesson may end partial; the pass is not why.
+    for (const part of ["source", "translations", "vocabulary", "connectors"]) assert.equal(lesson.parts.find((p) => p.part === part)?.status, "done", part);
+    assert.deepEqual(lesson.sentences.map((s) => s.frenchText), CAPTION_ROWS.map((r) => r.text));
+    assert.equal(lesson.parts.find((p) => p.part === "source")?.status, "done");
+    assert.equal(punctuationOfLastBuild(id)?.kept, 1);
+    assert.equal(punctuationOfLastBuild(id)?.applied, 0);
+  }
+  usePunctuationAsker(null);
 });

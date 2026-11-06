@@ -1,6 +1,8 @@
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  // Waits up to 15 s for SQLite's write lock, not Prisma's 5 s: losing that wait fails the write.
+  // Still well under a job's 30 s lease, so a stuck renewal can fail and try again in time.
+  url      = "file:./dev.db?socket_timeout=15"
 }
 
 generator client {

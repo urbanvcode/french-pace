@@ -53,29 +53,33 @@ function Line({ mark, label, children, right }: { mark: ItemMark; label?: ReactN
       </span>
       <div className={s.reviewBody}>
         {label && <span className={s.reviewLabel}>{label}</span>}
-        <span className={s.reviewAnswer}>
-          <span className={s.reviewWho}>Votre réponse</span>
-          {children}
-        </span>
-        {right && (
-          <span className={s.reviewRight}>
-            <span className={s.reviewWho}>Bonne réponse</span>
-            {right}
+        <div className={s.reviewPair} data-single={!right || undefined}>
+          <span className={s.reviewAnswer} data-review-answer>
+            <span className={s.reviewWho}>Votre réponse</span>
+            {children}
           </span>
-        )}
+          {right && (
+            <span className={s.reviewRight} data-review-right>
+              <span className={s.reviewWho}>Bonne réponse</span>
+              {right}
+            </span>
+          )}
+        </div>
       </div>
     </li>
   );
 }
 
-const None = () => <span className={s.reviewNone}>Sans réponse</span>;
+/** How a missing answer is worded. A results screen also has answers that weren't kept, which are not blank ones. */
+type EmptyLabel = { emptyLabel?: string };
+const None = ({ label = "Sans réponse" }: { label?: string }) => <span className={s.reviewNone}>{label}</span>;
 const fr = (text: string, context?: string) => (
   <span lang="fr">
     <French text={text} context={context} />
   </span>
 );
 
-export function OrderReview({ question, answer, grade }: { question: OrderQuestionData; answer: OrderAnswer | undefined; grade: OrderGrade | null }) {
+export function OrderReview({ question, answer, grade, emptyLabel }: { question: OrderQuestionData; answer: OrderAnswer | undefined; grade: OrderGrade | null } & EmptyLabel) {
   const text = new Map(question.items.map((item) => [item.id, item.text]));
   const marks = orderMarks(answer, grade?.correctOrder);
   return (
@@ -85,8 +89,8 @@ export function OrderReview({ question, answer, grade }: { question: OrderQuesti
         const right = grade?.correctOrder?.[index];
         const mark = marks[index] ?? "none";
         return (
-          <Line key={index} mark={answer ? mark : "none"} label={`Position ${index + 1}`} right={mark === "wrong" && right ? fr(text.get(right) ?? "") : undefined}>
-            {id ? fr(text.get(id) ?? "") : <None />}
+          <Line key={index} mark={answer ? mark : "none"} label={`Position ${index + 1}`} right={mark !== "right" && right ? fr(text.get(right) ?? "") : undefined}>
+            {id ? fr(text.get(id) ?? "") : <None label={emptyLabel} />}
           </Line>
         );
       })}
@@ -94,15 +98,15 @@ export function OrderReview({ question, answer, grade }: { question: OrderQuesti
   );
 }
 
-export function ClassifyReview({ question, answer, grade }: { question: ClassifyQuestionData; answer: ClassifyAnswer | undefined; grade: ClassifyGrade | null }) {
+export function ClassifyReview({ question, answer, grade, emptyLabel }: { question: ClassifyQuestionData; answer: ClassifyAnswer | undefined; grade: ClassifyGrade | null } & EmptyLabel) {
   const label = (id: string | undefined) => question.categories.find((category) => category.id === id)?.label;
   return (
     <ul className={s.reviewList} data-review="classify">
       {question.items.map((item) => {
         const mark = classifyMark(item.id, answer, grade?.correctCategories);
         return (
-          <Line key={item.id} mark={mark} label={fr(item.text)} right={mark === "wrong" ? label(grade?.correctCategories?.[item.id]) : undefined}>
-            {answer?.[item.id] ? label(answer[item.id]) : <None />}
+          <Line key={item.id} mark={mark} label={fr(item.text)} right={mark !== "right" ? label(grade?.correctCategories?.[item.id]) : undefined}>
+            {answer?.[item.id] ? label(answer[item.id]) : <None label={emptyLabel} />}
           </Line>
         );
       })}
@@ -110,7 +114,7 @@ export function ClassifyReview({ question, answer, grade }: { question: Classify
   );
 }
 
-export function MatchReview({ question, answer, grade }: { question: MatchQuestionData; answer: MatchAnswer | undefined; grade: MatchGrade | null }) {
+export function MatchReview({ question, answer, grade, emptyLabel }: { question: MatchQuestionData; answer: MatchAnswer | undefined; grade: MatchGrade | null } & EmptyLabel) {
   const french = (side: "fr" | "en", text: string) => (side === "fr" ? fr(text) : text);
   return (
     <ul className={s.reviewList} data-review="match">
@@ -118,8 +122,8 @@ export function MatchReview({ question, answer, grade }: { question: MatchQuesti
         const mark = matchMark(left, answer, grade?.pairs);
         const expected = grade?.pairs?.find((pair) => pair.left === left)?.right;
         return (
-          <Line key={left} mark={mark} label={french(question.leftLanguage, left)} right={mark === "wrong" && expected ? french(question.rightLanguage, expected) : undefined}>
-            {answer?.[left] ? french(question.rightLanguage, answer[left]) : <None />}
+          <Line key={left} mark={mark} label={french(question.leftLanguage, left)} right={mark !== "right" && expected ? french(question.rightLanguage, expected) : undefined}>
+            {answer?.[left] ? french(question.rightLanguage, answer[left]) : <None label={emptyLabel} />}
           </Line>
         );
       })}
@@ -127,15 +131,15 @@ export function MatchReview({ question, answer, grade }: { question: MatchQuesti
   );
 }
 
-export function GapTextReview({ question, answer, grade }: { question: GapTextQuestionData; answer: GapTextAnswer | undefined; grade: GapTextGrade | null }) {
+export function GapTextReview({ question, answer, grade, emptyLabel }: { question: GapTextQuestionData; answer: GapTextAnswer | undefined; grade: GapTextGrade | null } & EmptyLabel) {
   return (
     <ul className={s.reviewList} data-review="gapText">
       {question.gaps.map((gap, index) => {
         const mark = gapMark(gap.id, answer, grade?.correct);
         const right = grade?.correct?.[gap.id];
         return (
-          <Line key={gap.id} mark={mark} label={`Lacune ${index + 1}`} right={mark === "wrong" && right !== undefined ? fr(gap.options[right]) : undefined}>
-            {answer?.[gap.id] !== undefined ? fr(gap.options[answer[gap.id]]) : <None />}
+          <Line key={gap.id} mark={mark} label={`Lacune ${index + 1}`} right={mark !== "right" && right !== undefined ? fr(gap.options[right]) : undefined}>
+            {answer?.[gap.id] !== undefined ? fr(gap.options[answer[gap.id]]) : <None label={emptyLabel} />}
           </Line>
         );
       })}
@@ -143,34 +147,46 @@ export function GapTextReview({ question, answer, grade }: { question: GapTextQu
   );
 }
 
-export function BuildReview({ question, answer, grade }: { question: BuildQuestionData; answer: BuildAnswer | undefined; grade: BuildGrade | null }) {
-  const text = answer?.length ? toStoredBuild(question, answer) : "";
-  const wrong = grade?.verdict && grade.verdict !== "correct" && grade.answer;
+export function BuildReview({ question, answer, grade, emptyLabel }: { question: BuildQuestionData; answer: BuildAnswer | undefined; grade: BuildGrade | null } & EmptyLabel) {
+  const text = answer?.length ? readableSentence(toStoredBuild(question, answer)) : "";
+  const expected = grade?.verdict && grade.verdict !== "correct" && grade.answer;
   return (
     <ul className={s.reviewList} data-review="build">
-      <Line mark={!grade || !text ? "none" : grade.verdict === "correct" ? "right" : "wrong"} right={wrong ? fr(grade.answer!) : undefined}>
+      <Line mark={!grade || !text ? "none" : grade.verdict === "correct" ? "right" : grade.verdict === "incorrect" ? "wrong" : "none"} right={expected ? fr(expected) : undefined}>
         {text ? (
-          <span lang="fr">{readableSentence(text)}</span>
+          <span lang="fr">{text}</span>
         ) : (
-          <None />
+          <None label={emptyLabel} />
         )}
       </Line>
     </ul>
   );
 }
 
-export function RepeatReview({ question, answer }: { question: RepeatQuestionData; answer: RepeatAnswer | undefined; grade?: RepeatGrade | null }) {
+export function RepeatReview({ question, answer, emptyLabel }: { question: RepeatQuestionData; answer: RepeatAnswer | undefined; grade?: RepeatGrade | null } & EmptyLabel) {
   return (
     <ul className={s.reviewList} data-review="repeat">
       <Line mark={answer ? "right" : "none"} label={fr(question.audioText)}>
-        {answer ? "Phrase répétée à voix haute" : <None />}
+        {answer ? "Phrase répétée à voix haute" : <None label={emptyLabel} />}
       </Line>
     </ul>
   );
 }
 
 /** The old typed answer, readable: the learner's words, with the right ones beside them if known. */
-export function LegacyTypedReview({ question, answer, grade }: { question: LegacyTypedQuestionData; answer: LegacyTypedAnswer | undefined; grade: LegacyTypedGrade | null }) {
+export function LegacyTypedReview({
+  question,
+  answer,
+  grade,
+  emptyLabel,
+  compare = true,
+}: {
+  question: LegacyTypedQuestionData;
+  answer: LegacyTypedAnswer | undefined;
+  grade: LegacyTypedGrade | null;
+  /** Leave off when the two sentences have too little in common for a word-by-word mark to mean anything. */
+  compare?: boolean;
+} & EmptyLabel) {
   const typed = answer ?? "";
   if (question.sentenceTemplate && question.blankIds?.length) {
     const given = legacyBlankAnswers(typed);
@@ -180,11 +196,11 @@ export function LegacyTypedReview({ question, answer, grade }: { question: Legac
           const expected = grade?.blanks?.find((blank) => blank.id === id)?.expectedAnswer;
           const mark: ItemMark = expected === undefined || !given[id] ? "none" : given[id].trim() === expected ? "right" : "wrong";
           return (
-            <Line key={id} mark={mark} label={`Lacune ${index + 1}`} right={mark === "wrong" ? fr(expected!) : undefined}>
+            <Line key={id} mark={mark} label={`Lacune ${index + 1}`} right={mark !== "right" && expected !== undefined ? fr(expected) : undefined}>
               {given[id] ? (
                 <span lang="fr">{mark === "wrong" ? <PracticeAnswerDiff submitted={given[id]} corrected={expected!} side="submitted" /> : given[id]}</span>
               ) : (
-                <None />
+                <None label={emptyLabel} />
               )}
             </Line>
           );
@@ -196,13 +212,13 @@ export function LegacyTypedReview({ question, answer, grade }: { question: Legac
   const mark: ItemMark = !grade || !typed.trim() ? "none" : grade.verdict === "correct" ? "right" : grade.verdict === "incorrect" ? "wrong" : "none";
   return (
     <ul className={s.reviewList} data-review="legacyTyped">
-      <Line mark={mark} right={mark === "wrong" && expected ? fr(expected) : undefined}>
+      <Line mark={mark} right={mark !== "right" && expected ? fr(expected) : undefined}>
         {typed.trim() ? (
           <span lang="fr" className={s.typedText}>
-            {mark === "wrong" && expected ? <PracticeAnswerDiff submitted={typed} corrected={expected} side="submitted" /> : typed}
+            {compare && mark !== "right" && expected ? <PracticeAnswerDiff submitted={typed} corrected={expected} side="submitted" /> : typed}
           </span>
         ) : (
-          <None />
+          <None label={emptyLabel} />
         )}
       </Line>
     </ul>

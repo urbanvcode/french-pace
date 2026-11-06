@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { retryDbWrite } from "./db-retry";
 
 /** How long a lease lasts without a heartbeat. A crashed worker's job waits this long. */
 export const LEASE_MS = 30_000;
@@ -168,10 +169,12 @@ export async function claimNextJob(
   leaseMs = LEASE_MS,
   /** Jobs the caller is already running, which it must never claim again. */
   excludeIds: string[] = [],
+  /** Off for work that must not rerun by itself: only a queued job can be claimed. */
+  { takeOver = true }: { takeOver?: boolean } = {},
 ) {
   const now = new Date();
   const candidates = await db.generationJob.findMany({
-    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, ...claimable(now) },
+    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, ...(takeOver ? claimable(now) : { status: "queued" }) },
     orderBy: { createdAt: "asc" },
     select: { id: true, status: true, leaseUntil: true, telemetryJson: true },
     take: 10,
@@ -196,19 +199,33 @@ export async function claimNextJob(
       },
     });
     if (!claim.count) continue;
-    // Parts a crashed worker left running have no owner now.
-    await db.generationPart.updateMany({
-      where: { jobId: id, status: "running" },
-      data: { status: "pending" },
+    // It's claimed now, so an error here would leave it held with nothing running it.
+    return retryDbWrite(async () => {
+      // Parts a crashed worker left running have no owner now.
+      await db.generationPart.updateMany({
+        where: { jobId: id, status: "running" },
+        data: { status: "pending" },
+      });
+      return db.generationJob.findUniqueOrThrow({ where: { id } });
     });
-    return db.generationJob.findUniqueOrThrow({ where: { id } });
   }
   return null;
 }
 
 /** Tidy up after dead workers: an unfinished pause, and jobs past their deadline. A worker
  * with `unknownRecipes` off leaves other workers' jobs alone. */
-export async function sweepJobs(recipes: string[], { unknownRecipes = true }: { unknownRecipes?: boolean } = {}) {
+export async function sweepJobs(
+  recipes: string[],
+  {
+    unknownRecipes = true,
+    failOrphans,
+  }: {
+    unknownRecipes?: boolean;
+    /** For a worker that doesn't take jobs over. Lists the jobs it is running: any other
+     * job left processing has lost its run, and nothing else would ever end it. */
+    failOrphans?: string[];
+  } = {},
+) {
   const now = new Date();
   await db.generationJob.updateMany({
     where: {
@@ -224,6 +241,11 @@ export async function sweepJobs(recipes: string[], { unknownRecipes = true }: { 
     select: { id: true },
   });
   for (const { id } of expired) await failJobWhere(id, late, deadlineError);
+  if (failOrphans) {
+    const lost = { recipe: { in: recipes }, id: { notIn: failOrphans }, ...orphaned(now) };
+    const orphans = await db.generationJob.findMany({ where: lost, select: { id: true } });
+    for (const { id } of orphans) await failJobWhere(id, lost, leaseLostError);
+  }
   if (!unknownRecipes) return;
   const abandoned = {
     recipe: { notIn: recipes },
@@ -234,6 +256,10 @@ export async function sweepJobs(recipes: string[], { unknownRecipes = true }: { 
   for (const { id } of unknown) await failJobWhere(id, abandoned, unknownRecipeError);
 }
 
+export const leaseLostError: JobError = {
+  code: "lease_lost",
+  message: "La génération s’est interrompue. Réessayez : les réponses déjà reçues sont conservées.",
+};
 export const deadlineError: JobError = { code: "deadline", message: "Délai de génération dépassé." };
 export const waitLimitError: JobError = {
   code: "turn_wait_limit",

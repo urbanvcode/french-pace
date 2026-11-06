@@ -13,7 +13,8 @@ import { aiFeatureLabel, displayedQueueLabel, isAIFeature } from "./features";
 import { isAutomaticProvider } from "./automatic-providers";
 import { savedAIProvider } from "../server/ai-provider-setting";
 import { stopActivityJobs } from "../server/activity-jobs";
-import { MAX_TIMER_MS } from "../generation/runner/jobs";
+import { isTransientDbError } from "../generation/runner/db-retry";
+import { MAX_TIMER_MS, RunnerInterrupt } from "../generation/runner/jobs";
 import {
   createGenerationWorker,
   type GenerationJobContext,
@@ -21,6 +22,7 @@ import {
   type GenerationWorker,
 } from "../generation/runner/worker";
 import {
+  EARLIER_RUN_WAIT_MS,
   REQUEST_PART,
   REQUEST_RECIPE,
   REQUEST_RECIPES,
@@ -29,6 +31,7 @@ import {
   createRequestJob,
   failInterruptedRequestJobs,
   isRequestJob,
+  mayStartRequestCall,
   patchRequestJob,
   requestCheckpoints,
   requestSeed,
@@ -82,6 +85,8 @@ type Scope = {
   written?: Set<string>;
   /** Only saved replies may be used: a call with none fails instead of reaching the provider. */
   replayOnly?: boolean;
+  /** This run's claim on its job. A job with no worker behind it has none. */
+  lease?: string;
 };
 type Runtime = {
   token: string;
@@ -98,6 +103,11 @@ type Runtime = {
   origin?: string;
   worker?: Promise<GenerationWorker>;
   recipes?: GenerationRecipes;
+  leases?: Map<string, string>;
+  /** Calls sent and not yet answered, by job and request. A stopped call may still answer. */
+  callsOut?: Map<string, Set<{ scope: Scope; done: Promise<void> }>>;
+  /** Each job's route code still running, even after its run was stopped. */
+  routeRuns?: Map<string, Promise<void>>;
 };
 const globalQueue = globalThis as typeof globalThis & {
   frenchprepAIQueue?: Runtime;
@@ -124,6 +134,9 @@ runtime.token ??= randomUUID();
 runtime.initialized ??= false;
 runtime.stopAllCount ??= 0;
 runtime.recipes ??= new Map();
+runtime.leases ??= new Map();
+runtime.callsOut ??= new Map();
+runtime.routeRuns ??= new Map();
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 const parse = <T>(value: string | null): T => JSON.parse(value || "{}");
@@ -149,10 +162,10 @@ export async function aiQueueRowHeld() {
 async function jobState(id: string) {
   if (isRequestJob(id)) {
     const job = await db.generationJob.findUnique({ where: { id } });
-    return job && { status: job.status, owner: requestSeed(job).owner };
+    return job && { status: job.status, owner: requestSeed(job).owner, leaseToken: job.leaseToken };
   }
   const row = await db.practiceSession.findUnique({ where: { id } });
-  return row && { status: row.status, owner: parse<Seed>(row.questionsJson).owner };
+  return row && { status: row.status, owner: parse<Seed>(row.questionsJson).owner, leaseToken: null };
 }
 function settlePause(id: string) {
   const where = { id, status: "pausing" };
@@ -408,7 +421,9 @@ async function gate(scope: Scope, onHold?: () => void) {
     if (
       !row ||
       ["stopped", "deleted", "failed"].includes(row.status) ||
-      scope.controller.signal.aborted
+      scope.controller.signal.aborted ||
+      // Another run holds the job now, as after a Retry.
+      (scope.lease && row.leaseToken !== scope.lease)
     )
       throw abortError();
     const config = await queueSettings();
@@ -468,6 +483,7 @@ export async function queuedGeneration<T extends string>(
   const occurrence: number = seen.get(hash) ?? 0;
   seen.set(hash, occurrence + 1);
   await gate(scope);
+  await earlierCallAnswered(scope, hash);
   const checkpoint = `${scope.id}-call-${slot}-${hash}`;
   const written = (scope.written ??= new Set());
   const saved = await savedCheckpoint(scope.id, hash, occurrence, written);
@@ -479,6 +495,9 @@ export async function queuedGeneration<T extends string>(
       { background: !!scope.background, beforeTry: (onHold) => gate(scope, onHold) },
       async (markStarted) => {
         hadTurn = true;
+        // The turn may have been a long wait, and this is the last moment before paying.
+        if (scope.controller.signal.aborted || (isRequestJob(scope.id) && !(await mayStartRequestCall(scope.id, scope.lease))))
+          throw abortError();
         markStarted();
         const { pending, engine } = withGenerationTracking(() => {
           const pending = execute(scope.controller.signal);
@@ -486,6 +505,8 @@ export async function queuedGeneration<T extends string>(
         });
         // It may reject during the database writes below, before it's awaited.
         pending.catch(() => {});
+        const settled = trackCallOut(scope, hash);
+        try {
         await saveCallDetails(scope.id, {
           provider,
           model:
@@ -499,17 +520,46 @@ export async function queuedGeneration<T extends string>(
               ? codexReasoningFor((options as { task?: GenerationTask }).task)
               : undefined),
           startedAt: engine.startedAt || Date.now(),
-        });
+        }, scope.lease);
         const output = await pending;
         await saveCheckpoint(scope, checkpoint, slot, hash, output);
         written.add(checkpoint);
         return output;
+        } finally {
+          settled();
+        }
       },
     );
   } finally {
     // Pausing during a call takes effect here, with its turn already given back.
     if (hadTurn) await gate(scope);
   }
+}
+/** A call that was sent can't be taken back, and a stopped one may still answer and be paid
+ * for. So a later run of the job waits for the same call to end, and uses its saved reply. One
+ * still out after that fails this run, rather than paying for the same call twice. */
+async function earlierCallAnswered(scope: Scope, hash: string) {
+  if (!isRequestJob(scope.id)) return;
+  const key = `${scope.id}:${hash}`;
+  const earlier = () => [...(runtime.callsOut!.get(key) ?? [])].filter((call) => call.scope !== scope);
+  if (!earlier().length) return;
+  await Promise.race([Promise.all(earlier().map((call) => call.done)), sleep(EARLIER_RUN_WAIT_MS)]);
+  if (earlier().length)
+    throw new Error("Une réponse de l’IA est encore attendue pour cette génération. Réessayez dans un instant.");
+}
+/** Ends once the call's reply is saved, so a later run finds it. */
+function trackCallOut(scope: Scope, hash: string) {
+  if (!isRequestJob(scope.id)) return () => {};
+  const key = `${scope.id}:${hash}`;
+  let end!: () => void;
+  const call = { scope, done: new Promise<void>((resolve) => (end = resolve)) };
+  const calls = runtime.callsOut!.get(key) ?? new Set();
+  runtime.callsOut!.set(key, calls.add(call));
+  return () => {
+    calls.delete(call);
+    if (!calls.size && runtime.callsOut!.get(key) === calls) runtime.callsOut!.delete(key);
+    end();
+  };
 }
 /** Matches on the request, not the slot: a replay may reach its calls in another
  * order, and a slot mismatch would pay for a call that already succeeded. */
@@ -552,8 +602,8 @@ async function saveCheckpoint(scope: Scope, id: string, slot: number, hash: stri
     update: {},
   });
 }
-async function saveCallDetails(id: string, details: Partial<RequestMeta>) {
-  if (isRequestJob(id)) return patchRequestJob(id, details);
+async function saveCallDetails(id: string, details: Partial<RequestMeta>, lease?: string) {
+  if (isRequestJob(id)) return patchRequestJob(id, details, lease);
   const row = await db.practiceSession.findUniqueOrThrow({ where: { id } });
   await db.practiceSession.update({
     where: { id },
@@ -661,7 +711,7 @@ export async function reportAIQueueStage(label: string) {
   if (!scope) return;
   if (isRequestJob(scope.id)) {
     const job = await jobState(scope.id);
-    if (job && !terminal.includes(job.status)) await patchRequestJob(scope.id, { label });
+    if (job && !terminal.includes(job.status)) await patchRequestJob(scope.id, { label }, scope.lease);
     return;
   }
   const row = await db.practiceSession.findUnique({ where: { id: scope.id } });
@@ -705,6 +755,9 @@ function requestWorker() {
         pollMs: MAX_TIMER_MS,
         wakeWhenFree: true,
         sweepUnknownRecipes: false,
+        // A request can make paid calls and writes no saved part can stand in for, so it only
+        // ever reruns when the learner asks.
+        takeOver: false,
       }),
     )
     .catch((error) => {
@@ -722,27 +775,47 @@ async function runRequestJob(context: GenerationJobContext) {
     if (signal.aborted) stop();
     else signal.addEventListener("abort", stop, { once: true });
     runtime.controllers.set(jobId, controller);
+    runtime.leases!.set(jobId, context.leaseToken);
+    // A handler left from a run that was stopped must not be taken for this run's.
+    const handler = runtime.handlers.get(jobId);
+    let routeEnded!: () => void;
+    const thisRoute = new Promise<void>((resolve) => (routeEnded = resolve));
+    const earlierRoute = runtime.routeRuns!.get(jobId);
+    runtime.routeRuns!.set(jobId, thisRoute);
     try {
-      const response = await requestResponse(jobId, seed, controller);
+      // After a Retry, the stopped run's code may still be finishing its own writes.
+      if (earlierRoute) await Promise.race([earlierRoute, sleep(EARLIER_RUN_WAIT_MS)]);
+      signal.throwIfAborted();
+      const response = await requestResponse(jobId, seed, controller, context.leaseToken);
       const body = await response.text();
       signal.throwIfAborted();
       const { href, error } = readReply(seed, response, body);
-      await patchRequestJob(jobId, {
-        response: body,
-        responseStatus: response.status,
-        href,
-        finishedAt: new Date().toISOString(),
-      });
+      const saved = await patchRequestJob(
+        jobId,
+        {
+          response: body,
+          responseStatus: response.status,
+          href,
+          finishedAt: new Date().toISOString(),
+        },
+        context.leaseToken,
+      );
+      if (!saved) throw new RunnerInterrupt("lease-lost");
       if (!response.ok) throw new Error(error || "Génération interrompue.");
       return { status: response.status };
     } finally {
       signal.removeEventListener("abort", stop);
-      if (runtime.controllers.get(jobId) === controller) runtime.controllers.delete(jobId);
-      runtime.handlers.delete(jobId);
+      if (runtime.controllers.get(jobId) === controller) {
+        runtime.controllers.delete(jobId);
+        runtime.leases!.delete(jobId);
+      }
+      if (handler && runtime.handlers.get(jobId) === handler) runtime.handlers.delete(jobId);
+      if (runtime.routeRuns!.get(jobId) === thisRoute) runtime.routeRuns!.delete(jobId);
+      routeEnded();
     }
   });
 }
-async function requestResponse(id: string, seed: Seed, controller: AbortController) {
+async function requestResponse(id: string, seed: Seed, controller: AbortController, lease: string) {
   if (seed.method === "DIRECT") {
     const input = JSON.parse(seed.body);
     const job = await db.generationJob.findUniqueOrThrow({ where: { id } });
@@ -751,7 +824,7 @@ async function requestResponse(id: string, seed: Seed, controller: AbortControll
     if (typeof input.prompt !== "string") throw noSavedReply();
     const { generate } = await import("./client");
     const output = await runtime.scopes.run(
-      { id, cursor: 0, controller, background: true, replayOnly },
+      { id, cursor: 0, controller, background: true, replayOnly, lease },
       () =>
         generate(input.provider, input.prompt, {
           ...input.options,
@@ -763,7 +836,7 @@ async function requestResponse(id: string, seed: Seed, controller: AbortControll
   }
   const handler = runtime.handlers.get(id);
   if (handler)
-    return runtime.scopes.run({ id, cursor: 0, controller }, async () => {
+    return runtime.scopes.run({ id, cursor: 0, controller, lease }, async () => {
       await gate(runtime.scopes.getStore()!);
       return handler();
     });
@@ -884,7 +957,7 @@ export function withAIQueue<A extends unknown[]>(
       const controller = runtime.controllers.get(id);
       if (!controller || controller.signal.aborted)
         return Response.json({ error: "Génération arrêtée." }, { status: 409 });
-      return runtime.scopes.run({ id, cursor: 0, controller }, async () => {
+      return runtime.scopes.run({ id, cursor: 0, controller, lease: runtime.leases!.get(id) }, async () => {
         try {
           await gate(runtime.scopes.getStore()!);
           return await handler(request, ...args);
@@ -954,10 +1027,22 @@ export function withAIQueue<A extends unknown[]>(
     void requestWorker()
       .then((worker) => worker.wake())
       .catch(console.error);
-    while (true) {
-      const row = await db.generationJob.findUniqueOrThrow({
-        where: { id: jobId },
+    for (let polls = 1; ; polls++) {
+      // The worker has no timer, and a check that failed isn't repeated by itself. This
+      // request is what someone is waiting on, so it asks again every few seconds.
+      if (polls % 20 === 0)
+        void requestWorker()
+          .then((worker) => worker.wake())
+          .catch(console.error);
+      // A read that lost its wait for the lock says nothing about the job.
+      const row = await db.generationJob.findUniqueOrThrow({ where: { id: jobId } }).catch((error) => {
+        if (isTransientDbError(error)) return null;
+        throw error;
       });
+      if (!row) {
+        await sleep(250);
+        continue;
+      }
       const telemetry = requestTelemetry(row);
       if (["stopped", "deleted"].includes(row.status))
         return Response.json({ error: "Génération arrêtée." }, { status: 409 });

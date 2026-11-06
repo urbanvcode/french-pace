@@ -82,6 +82,7 @@ export function appVoiceProvider(id: AppVoiceId): AudioProvider {
       ]),
     blockStage: (index, total) =>
       `Création de la voix · ${index + 1}/${total}`,
+    blockSettings: () => ({ settings, delivery: APP_VOICE_DELIVERY }),
     async synthesizeBlock(request) {
       const [input] = request.inputs;
       const index = request.firstTurn ?? 0;

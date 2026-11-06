@@ -158,6 +158,16 @@
   --icon-xl: 28px;
   --icon-stroke: 1.7;
 
+  /* Controls in one row share one height: a capsule (ControlGroup) is its icon, twice its
+     padding and its border, and a pill or round icon beside it takes size="row" to match. */
+  --control-capsule-icon: 34px;
+  --control-capsule-pad: 5px;
+  --control-capsule-border: 1px;
+  --control-row-h: calc(
+    var(--control-capsule-icon) + 2 * var(--control-capsule-pad) + 2 *
+      var(--control-capsule-border)
+  );
+
   /* Motion */
   --motion-fast: 120ms;
   --motion-base: 160ms;

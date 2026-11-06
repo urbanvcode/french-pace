@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import type {
   ButtonHTMLAttributes,
+  ComponentProps,
   HTMLAttributes,
   ReactNode,
   Ref,
@@ -18,7 +20,7 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         /** Icon-only: the tooltip is its name. Put the icon in children. */
         variant: "icon";
         tooltip: string;
-        size?: "default" | "comfortable";
+        size?: "default" | "comfortable" | "row";
         icon?: never;
         /** Charcoal, for the one main action of a small area, such as sending. */
         emphasis?: boolean;
@@ -29,7 +31,12 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
          * from icons.ts. Filter pills and tabs are Chip and Tabs, where text alone is fine.
          */
         variant?: LabelVariant;
-        size: "comfortable";
+        /**
+         * "row" is comfortable at the height of a ControlGroup capsule: use it for a pill (or
+         * an icon-only control) that sits in one row with a capsule, since controls in one row
+         * share one height.
+         */
+        size: "comfortable" | "row";
         icon: ReactNode;
         tooltip?: string;
         emphasis?: never;
@@ -43,6 +50,16 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         emphasis?: never;
       }
   );
+
+/** The classes of a control, shared by ControlButton and ControlLink so a link looks the same. */
+function controlClass(
+  variant: LabelVariant | "icon",
+  size: "default" | "comfortable" | "row",
+  emphasis: boolean,
+  className: string,
+) {
+  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${emphasis ? s.iconPrimary : ""} ${className}`;
+}
 
 /** Shared Activities/Planner control language for the app redesign. */
 export default function ControlButton({
@@ -62,7 +79,7 @@ export default function ControlButton({
     type: props.type || ("button" as const),
     "aria-label":
       props["aria-label"] || (variant === "icon" ? tooltip : undefined),
-    className: `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${emphasis ? s.iconPrimary : ""} ${className}`,
+    className: controlClass(variant, size, emphasis, className),
   };
   return tooltip ? (
     <TooltipButton tooltip={tooltip} {...controlProps}>
@@ -91,5 +108,29 @@ export function ControlGroup({
       {...props}
       className={`${s.group} ${bare ? s.bare : ""} ${className}`}
     />
+  );
+}
+
+/**
+ * A control that navigates: the same pill as ControlButton, as a link. Use it instead of a
+ * hand-styled pill link, so a link in a row has the same height as the controls beside it.
+ */
+export function ControlLink({
+  variant = "secondary",
+  size = "row",
+  icon,
+  className = "",
+  children,
+  ...props
+}: ComponentProps<typeof Link> & {
+  variant?: LabelVariant;
+  size?: "comfortable" | "row";
+  icon: ReactNode;
+}) {
+  return (
+    <Link {...props} className={controlClass(variant, size, false, className)}>
+      {icon}
+      {children}
+    </Link>
   );
 }

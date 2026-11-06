@@ -5,6 +5,7 @@ import { requireExercise, EXERCISE_SCHEMA_VERSION } from "@/lib/schedule/read-ex
 import { generate, providers } from "@/lib/ai/client";
 import { activityAudioChoice } from "@/lib/activity-audio-versions";
 import {
+  activityAudioResumeState,
   activityAudioView,
   deleteActivityAudio,
   inheritedActivityVoices,
@@ -173,9 +174,20 @@ export async function POST(request: Request) {
             attemptId,
             exercise,
             z.string().uuid().parse(body.id),
+            undefined,
+            // Agreeing to pay again for one block is never assumed: only an explicit true counts.
+            { payAgain: body.payAgain === true },
           ),
         ),
       });
+    if (body.action === "resume-state")
+      return Response.json(
+        await activityAudioResumeState(
+          attemptId,
+          exercise,
+          z.string().uuid().parse(body.id),
+        ),
+      );
     if (body.action === "record-lines") {
       // Only the learner's own chosen lines of an oral activity.
       if (exercise.format !== "speaking")

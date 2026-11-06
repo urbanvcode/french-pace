@@ -1247,16 +1247,20 @@ export default function TextAnalysisWorkspace() {
       <div className={s.commandBar}>
         <nav className={s.modeTabs} aria-label="Mode de texte">
           <ControlButton
+            size="row"
+            icon={<BookOpen size={16} />}
             aria-pressed={workspaceMode === "reading"}
             onClick={() => selectMode("reading")}
           >
-            <BookOpen size={16} /> Comprendre un texte
+            Comprendre un texte
           </ControlButton>
           <ControlButton
+            size="row"
+            icon={<EditIcon size={16} />}
             aria-pressed={workspaceMode === "writing"}
             onClick={() => selectMode("writing")}
           >
-            <EditIcon size={16} /> Écriture libre
+            Écriture libre
           </ControlButton>
         </nav>
         <ControlGroup className={s.iconToolbar} aria-label="Actions du texte">
@@ -1521,10 +1525,12 @@ export default function TextAnalysisWorkspace() {
                   )}
                   <div className={s.recordActions}>
                     <ControlButton
+                      size="row"
+                      icon={<EditIcon size={15} />}
                       disabled={generating || writingBusy}
                       onClick={() => transferToWriting(record.source)}
                     >
-                      <EditIcon size={15} /> Écrire à partir de ce texte
+                      Écrire à partir de ce texte
                     </ControlButton>
                     <ControlGroup
                       className={s.iconToolbar}

@@ -129,6 +129,8 @@ export const LEGACY_TASKS = {
   "schedule-analysis": { stage: "analysis", reasoning: "high" },
   // Checks and repairs of generated activities.
   assessment: { stage: "review" },
+  // The last word on a rewritten quiz: measured at this setting, it caught what "assessment" passed.
+  "tutor-quiz-recheck": { stage: "review", reasoning: "high" },
   // Grading the learner's own answers: never measured, so it stays high.
   "answer-grading": { stage: "review", reasoning: "high" },
   "lesson-analysis": { stage: "analysis", reasoning: "high" },

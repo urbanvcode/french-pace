@@ -245,11 +245,8 @@
   color: var(--ink) !important;
 }
 
-/* The small level and language control */
-.levelButton.levelButton {
-  min-height: 38px;
-  padding: 4px 12px;
-  font-size: var(--type-xs);
+/* The level and language control: size="row" gives it the height of the capsule beside it. */
+.levelButton {
   white-space: nowrap;
 }
 .levelPopover {

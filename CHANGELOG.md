@@ -2,6 +2,59 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+6 — 2026-11-07 · Development
+
+- A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it.
+- Text following, jumping to a sentence and repeating all follow the chosen audio.
+- On a phone, the tools panel no longer covers the lesson.
+
+## 1.7.14+5 — 2026-11-07 · Development
+
+- Fewer false stops on click-only questions: words like « raconte » and « explique en » used as plain verbs no longer block a question.
+- A second request for the same activity can no longer start a second paid call.
+
+## 1.7.14+4 — 2026-11-07 · Development
+
+- Job bar: only the new tutor's own turn is hidden from the bar; other jobs stay visible and clear of Cancel and the writing area.
+
+## 1.7.14+3 — 2026-11-07 · Development
+
+- Quiz results: in match, order and classify questions, your answer now sits beside the right one on a computer, so long questions take less room.
+
+## 1.7.14+2 — 2026-11-07 · Development
+
+- Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, errors that keep your question, and history search.
+
+## 1.7.14+1 — 2026-11-07 · Development
+
+- Quiz generators: Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson can now run on the shared question pipeline, behind a switch that is off, so nothing changes yet.
+
+## 1.7.13+48 — 2026-11-06 · Development
+
+- Quiz sample: new results screen with one score, right, partial and wrong told apart, and a breakdown by part.
+- Quiz sample: your answer beside the right one in every format, with À revoir and Tout filters.
+- Quiz sample: a plain note where a choice wasn't recorded.
+
+## 1.7.13+47 — 2026-11-06 · Development
+
+- Generations are safer when the database is busy: a request is no longer repeated by itself.
+- A Retry won't pay twice for a reply still on its way.
+- Jobs no longer get stuck after a slow save.
+
+## 1.7.13+46 — 2026-11-06 · Development
+
+- Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing.
+- When a block may already have been paid for, the retry asks first.
+
+## 1.7.13+45 — 2026-11-06 · Development
+
+- YouTube lessons: videos whose automatic captions have almost no punctuation now get proper sentences before the lesson is built (one extra AI step), so rows, translations and quoted proofs follow real sentences.
+- A video with no French captions now says so first.
+
+## 1.7.13+44 — 2026-11-06 · Development
+
+- Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis.
+
 ## 1.7.13+43 — 2026-11-06 · Development
 
 - Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor.

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "rfi-jff",
+    "kind": "rfi",
+    "url": "https://francaisfacile.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/20261103-%C3%A9tats-unis-%C3%A9lections-de-mi-mandat-europe-cyberattaques-dans-les-supermarch%C3%A9s-litt%C3%A9rature-le-prix-goncourt-attribu%C3%A9-%C3%A0-philippe-jaenada",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-tedx-human-9m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=Cpa1i82J23s",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-arte-auto-5m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=ybYE0YOcAfo",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-easyfrench-auto-9m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=YCuU4SjcS2A",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-hugo-auto-10m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=21UWjNUi3GQ",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-notabene-human-21m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=z48YvaoP5dY",
+    "skill": "listening"
+  },
+  {
+    "id": "yt-innerfrench-auto-28m",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/watch?v=MHoDEP-rF4c",
+    "skill": "listening"
+  }
+]

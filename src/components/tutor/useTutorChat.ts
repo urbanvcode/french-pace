@@ -1,0 +1,225 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  cancelTutorTurn,
+  fetchConversation,
+  fetchTurnStage,
+  importLegacyHistoryOnce,
+  sendTutorTurn,
+  type TurnStage,
+  type TutorFailure,
+} from "@/lib/tutor/client";
+import type { StoredMessage } from "@/lib/tutor/request";
+
+const ACTIVE_KEY = "frenchprep:tutor-active-v2";
+const STAGE_POLL_MS = 1500;
+
+export type TurnPhase = "idle" | "sending" | "cancelled" | "failed";
+
+type Settings = { provider: string; level: string; frenchOnly: boolean; exclude: readonly string[] };
+
+const newTurnId = () => (crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+function remember(id: string | null) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_KEY, id);
+    else localStorage.removeItem(ACTIVE_KEY);
+  } catch {
+    // Only a convenience: the conversation itself is on the server.
+  }
+}
+
+/**
+ * One conversation and its one turn in flight. A question shows while it is on its way; if it fails or
+ * is cancelled it goes back in the writing area and was never part of the conversation.
+ */
+export function useTutorChat(settings: Settings) {
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [messages, setMessages] = useState<StoredMessage[]>([]);
+  const [pending, setPending] = useState("");
+  const [phase, setPhase] = useState<TurnPhase>("idle");
+  const [stage, setStage] = useState<TurnStage | null>(null);
+  const [failure, setFailure] = useState<TutorFailure | null>(null);
+  const [draft, setDraft] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [openFailed, setOpenFailed] = useState(false);
+  const inFlight = useRef<{ turnId: string; controller: AbortController } | null>(null);
+  /** Kept so that « Réessayer » is the same turn: if it did save, no second call is spent. */
+  const failedTurn = useRef<{ turnId: string; text: string } | null>(null);
+
+  const open = useCallback(async (id: string) => {
+    setOpenFailed(false);
+    try {
+      const conversation = await fetchConversation(id);
+      if (!conversation) {
+        remember(null);
+        return false;
+      }
+      if (inFlight.current) return false;
+      setConversationId(conversation.id);
+      setTitle(conversation.title);
+      setMessages(conversation.messages);
+      setPhase("idle");
+      setFailure(null);
+      setPending("");
+      remember(conversation.id);
+      return true;
+    } catch {
+      setOpenFailed(true);
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      let active: string | null = null;
+      try {
+        await importLegacyHistoryOnce(localStorage);
+        active = localStorage.getItem(ACTIVE_KEY);
+      } catch {
+        // No storage, or the import failed: it tries again next time.
+      }
+      if (active && live) await open(active);
+      if (live) setLoaded(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [open]);
+
+  const startNew = useCallback(() => {
+    // Leaving a turn behind stops it too: its reply would be saved into a conversation left behind.
+    const leaving = inFlight.current;
+    if (leaving) {
+      leaving.controller.abort();
+      void cancelTutorTurn(leaving.turnId);
+    }
+    inFlight.current = null;
+    failedTurn.current = null;
+    setConversationId(null);
+    setTitle("");
+    setMessages([]);
+    setPending("");
+    setPhase("idle");
+    setFailure(null);
+    setDraft("");
+    remember(null);
+  }, []);
+
+  const run = useCallback(
+    async (text: string, turnId: string) => {
+      const controller = new AbortController();
+      inFlight.current = { turnId, controller };
+      setPending(text);
+      setDraft("");
+      setPhase("sending");
+      setFailure(null);
+      setStage(null);
+      const asking = setInterval(() => {
+        void fetchTurnStage(turnId).then((now) => {
+          if (inFlight.current?.turnId === turnId) setStage(now);
+        });
+      }, STAGE_POLL_MS);
+      const result = await sendTutorTurn(
+        {
+          provider: settings.provider,
+          form: "full",
+          level: settings.level,
+          frenchOnly: settings.frenchOnly,
+          conversationId: conversationId ?? undefined,
+          turnId,
+          text,
+          exclude: settings.exclude,
+        },
+        controller.signal,
+      ).finally(() => clearInterval(asking));
+      setStage(null);
+      // Cancelled here, or moved on to another conversation: this answer is no longer wanted.
+      if (inFlight.current?.turnId !== turnId) return;
+      inFlight.current = null;
+      setPending("");
+      if (result.ok) {
+        failedTurn.current = null;
+        const { reply } = result;
+        setConversationId(reply.conversationId);
+        setTitle(reply.title);
+        setMessages((now) => [...now, reply.learner, reply.tutor]);
+        setPhase("idle");
+        remember(reply.conversationId);
+        return;
+      }
+      setDraft(text);
+      if (result.failure.code === "stopped") {
+        // Stopped from the job list, not from this screen. It reads the same.
+        failedTurn.current = null;
+        setPhase("cancelled");
+        return;
+      }
+      failedTurn.current = { turnId, text };
+      setFailure(result.failure);
+      setPhase("failed");
+      if (result.failure.code === "not_found") {
+        setConversationId(null);
+        setMessages([]);
+        setTitle("");
+        remember(null);
+      }
+    },
+    [conversationId, settings],
+  );
+
+  const send = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || inFlight.current) return;
+      // Same words after a failure: the same turn. Different words: a new one.
+      const turnId = failedTurn.current?.text === text ? failedTurn.current.turnId : newTurnId();
+      void run(text, turnId);
+    },
+    [run],
+  );
+
+  const retry = useCallback(() => {
+    const failed = failedTurn.current;
+    if (failed && !inFlight.current) void run(failed.text, failed.turnId);
+  }, [run]);
+
+  const cancel = useCallback(() => {
+    const current = inFlight.current;
+    if (!current) return;
+    inFlight.current = null;
+    current.controller.abort();
+    setDraft(pending);
+    setPending("");
+    setPhase("cancelled");
+    void cancelTutorTurn(current.turnId);
+  }, [pending]);
+
+  const clearNotice = useCallback(() => {
+    setPhase((now) => (now === "sending" ? now : "idle"));
+    setFailure(null);
+  }, []);
+
+  return {
+    conversationId,
+    title,
+    messages,
+    pending,
+    phase,
+    stage,
+    failure,
+    draft,
+    setDraft,
+    loaded,
+    openFailed,
+    open,
+    startNew,
+    send,
+    retry,
+    cancel,
+    clearNotice,
+  };
+}
