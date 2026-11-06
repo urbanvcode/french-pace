@@ -30,7 +30,7 @@ const [{ db }, { compileGenerationRecipe, readGenerationResult }, { enqueueGener
   ]);
 
 type Exercise = import("../src/lib/schedule/activity-content").ActivityExercise;
-const calls: { stage?: string; part?: string; durationMs?: number; ok?: boolean }[] = [];
+const calls: { stage?: string; part?: string; durationMs?: number; queueWaitMs?: number; ok?: boolean }[] = [];
 onGenerationCall((call) => calls.push(call as (typeof calls)[number]));
 const worker = createGenerationWorker({
   recipes: new Map([[recipes.READING_RECIPE, compileGenerationRecipe(recipes.readingRecipe)]]),
@@ -118,6 +118,14 @@ for (const cell of chosen) {
         ),
       );
     });
+  // Every schema version the recipe corrected, on every try.
+  const versionsFixed = rows
+    .filter((row) => /^questions/u.test(row.key) && row.outputJson)
+    .flatMap((row) =>
+      ((JSON.parse(row.outputJson!)?.value?.items ?? []) as { id: string; versionFrom?: unknown }[]).flatMap((item) =>
+        item.versionFrom === undefined ? [] : [{ row: row.key, id: item.id, from: item.versionFrom }],
+      ),
+    );
   const result = await readGenerationResult(id);
   const value = result?.value as { exercise: Exercise; reviewed: boolean; positions: number[] } | undefined;
   const criticalDefects: string[] = [];
@@ -145,6 +153,7 @@ for (const cell of chosen) {
     reviewCalls: made.filter((call) => call.stage === "review").length,
     dropped: tries.filter((t) => /~drop$/u.test(t.key)).length,
     snapped,
+    versionsFixed,
     questionCount: exercise?.questions.length ?? 0,
     questionsWithEnglish: exercise?.questions.filter((question) => question.questionEnglish).length ?? 0,
     positions: value?.positions,
@@ -189,6 +198,9 @@ const summary = {
   dropped: ran.reduce((sum, row) => sum + row.dropped, 0),
   // By chance a key is the longest option about one time in four.
   snappedQuotes: ran.reduce((sum, row) => sum + new Set(row.snapped.map((entry) => `${entry.id}:${entry.from}`)).size, 0),
+  versionsFixed: ran.reduce((sum, row) => sum + row.versionsFixed.length, 0),
+  cellsWithVersionsFixed: ran.filter((row) => row.versionsFixed.length).length,
+  queueWaitMs: ran.reduce((sum, row) => sum + row.generationCalls.reduce((total, call) => total + (call.queueWaitMs ?? 0), 0), 0),
   questions: choices.length,
   keysLongest: choices.filter((question) => question.options[question.correctIndex].length > Math.max(...question.options.filter((_, index) => index !== question.correctIndex).map((option) => option.length))).length,
   totalCalls: calls.length,

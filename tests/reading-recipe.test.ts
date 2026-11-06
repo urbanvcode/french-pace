@@ -14,7 +14,7 @@ import {
   readingQuestionsPart,
   readingRecipe,
   snapQuote,
-  snapReplyQuotes,
+  tidyReply,
   type ReadingInput,
   type ReadingResult,
 } from "../src/lib/generation/recipes/reading";
@@ -431,8 +431,8 @@ test("a quote tidied while copying becomes the document's own words, and nothing
 });
 
 test("a reply that can't be read is left for the stage to reject", () => {
-  assert.equal(snapReplyQuotes("{pas du json", FIRST), "{pas du json");
-  assert.equal(snapReplyQuotes('{"autre":1}', FIRST), '{"autre":1}');
+  assert.equal(tidyReply("{pas du json", FIRST), "{pas du json");
+  assert.equal(tidyReply('{"autre":1}', FIRST), '{"autre":1}');
 });
 
 test("a tidied quote costs no repair call", async (t) => {
@@ -447,4 +447,37 @@ test("a tidied quote costs no repair call", async (t) => {
   const row = await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: id, key: "questions" } } });
   assert.match(row.outputJson ?? "", /"snappedFrom":"Madame Nadia, infirmière/u);
   assert.doesNotMatch(JSON.stringify((await shipped(id)).exercise), /snappedFrom/u);
+});
+
+// The fault seen live: the first reply numbers `v` like a question, and its repairs leave `v` out.
+test("a misnumbered schema version can't fail a question or send it to repair", async (t) => {
+  const numbered = (JSON.parse(questionsReply()) as ReturnType<typeof question>[]).map((item, index) => ({ ...item, v: index + 1 }));
+  const fake = fakeProvider({ questions: () => JSON.stringify(numbered) });
+  const id = await runJob(t, withProvider(fake.provider), { activity: activity() });
+  assert.deepEqual(fake.order, ["document", "questions", "review"]);
+  const reading = asReading((await shipped(id)).exercise);
+  assert.equal(reading.questions.length, 7);
+  // The saved row says what was corrected, and what ships doesn't.
+  const row = await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: id, key: "questions" } } });
+  assert.match(row.outputJson ?? "", /"versionFrom":2/u);
+  assert.doesNotMatch(JSON.stringify((await shipped(id)).exercise), /versionFrom/u);
+});
+
+test("a repair that leaves the schema version out still replaces the question", async (t) => {
+  const { v: _version, ...withoutVersion } = question(2, "q2", "Nouvelle");
+  const fake = fakeProvider({
+    questions: (_request, call) => (call === 1 ? questionsReply() : JSON.stringify([withoutVersion])),
+    review: (request, call) => (call === 1 ? blocking(request.prompt, "q2") : clean(request.prompt)),
+  });
+  const id = await runJob(t, withProvider(fake.provider), { activity: activity() });
+  assert.deepEqual(fake.order, ["document", "questions", "review", "second", "questions", "review"]);
+  const reading = asReading((await shipped(id)).exercise);
+  assert.ok(reading.questions.some((q) => q.question.startsWith("Nouvelle")));
+});
+
+test("a repair that returns one question alone gets the same care", () => {
+  const { v: _version, ...alone } = question(2, "q2");
+  const [tidied] = [JSON.parse(tidyReply(JSON.stringify({ ...alone, kind: "choice" }), FIRST)) as { v: unknown; versionFrom: unknown }];
+  assert.equal(tidied.v, 1);
+  assert.equal(tidied.versionFrom, "missing");
 });

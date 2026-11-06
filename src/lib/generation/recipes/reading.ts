@@ -5,7 +5,7 @@ import { quizItemsToExercise, toExerciseQuestion } from "@/lib/quiz/activity-ada
 import { quoteInDocument } from "@/lib/quiz/checks";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt";
-import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
+import { quizItemSchema, quizItemVersion, type QuizItem } from "@/lib/quiz/schema";
 import { validateQuizQuality } from "@/lib/quiz-quality";
 import { activityEditorialGuidance } from "@/lib/schedule/activity-editorial";
 import {
@@ -297,20 +297,34 @@ export function snapQuote(quote: string, document: string) {
   return document.slice(found[best.at].index, last.index + last[0].length);
 }
 
-/** The reply with its quotes snapped. A reply that can't be read goes on as it was, for the stage
- * to reject. A snapped entry keeps the model's words in `snappedFrom`, so every replacement can be
- * counted from the saved rows; the question schema leaves that field out of what ships. */
-export function snapReplyQuotes(reply: string, document: string) {
+/**
+ * The reply as the stage should read it. A reply that can't be read goes on as it was, for the
+ * stage to reject.
+ * - `v` is our schema version, not the model's to choose: models number it like a question (2, 3, 4…)
+ *   and leave it out of a repair, and either would fail the question for nothing it could fix.
+ * - Quotes are snapped (see `snapQuote`).
+ * What changed stays in `versionFrom` and `snappedFrom`, so it can be counted from the saved rows;
+ * the question schema leaves those fields out of what ships.
+ */
+export function tidyReply(reply: string, document: string) {
   let parsed: unknown;
   try {
     parsed = parseGeneratedJson(reply);
   } catch {
     return reply;
   }
-  const list = Array.isArray(parsed) ? parsed : (parsed as { questions?: unknown } | null)?.questions;
-  if (!Array.isArray(list)) return reply;
-  for (const item of list as { rationale?: { evidence?: { quote?: unknown; snappedFrom?: string }[] } }[]) {
-    const evidence = item?.rationale?.evidence;
+  const record = parsed as { questions?: unknown; kind?: unknown } | null;
+  // A repair of one question may come back as the question alone.
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
+  if (!list) return reply;
+  type Reply = { v?: unknown; versionFrom?: unknown; rationale?: { evidence?: { quote?: unknown; snappedFrom?: string }[] } };
+  for (const item of list as (Reply | null)[]) {
+    if (!item || typeof item !== "object") continue;
+    if (item.v !== quizItemVersion) {
+      item.versionFrom = item.v ?? "missing";
+      item.v = quizItemVersion;
+    }
+    const evidence = item.rationale?.evidence;
     if (!Array.isArray(evidence)) continue;
     for (const entry of evidence) {
       if (typeof entry?.quote !== "string") continue;
@@ -367,7 +381,7 @@ export const readingQuestionsPart = (): RecipePart => ({
       },
       complete: async (request) => {
         const result = await complete({ ...request, prompt: request.prompt + readingQuestionRules(job.passageCount, !context.repair?.targets) });
-        return { ...result, text: snapReplyQuotes(result.text, documentText(document)) };
+        return { ...result, text: tidyReply(result.text, documentText(document)) };
       },
     })) as QuestionsOutput;
     return {
