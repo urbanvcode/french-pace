@@ -600,7 +600,8 @@ test("running dialogue uses a slim waiting indicator until real blocks finish", 
     .getByRole("progressbar");
   await expect(bar).toHaveCount(1);
   await expect(bar).not.toHaveAttribute("value");
-  expect(await bar.evaluate((el) => el.getBoundingClientRect().height)).toBe(3);
+  // Layout height: the panel now enters with the shared scale-and-fade, which shrinks the drawn box for a moment.
+  expect(await bar.evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(3);
   await page
     .getByRole("region", { name: "Versions audio conservées", exact: true })
     .screenshot({ path: info.outputPath("running-dialogue.png") });
@@ -687,4 +688,60 @@ test("cast stays centered with stable appearances and only the active speaker ta
         groups.every((g) => getComputedStyle(g).animationName === "none"),
       ),
   ).toBe(true);
+});
+
+test("a new version waits for the voice account, so its quote is not dropped when the voices arrive", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  state.release();
+  let releaseAccount!: () => void;
+  const accountReady = new Promise<void>((resolve) => {
+    releaseAccount = resolve;
+  });
+  await page.route("**/api/audio-lab/elevenlabs", async (route) => {
+    await accountReady;
+    return route.fulfill({
+      json: {
+        configured: true,
+        remaining: 10739,
+        voices: [
+          { id: "v-aurore", name: "Aurore", gender: "female", preview: "" },
+          { id: "v-steve", name: "Steve", gender: "male", preview: "" },
+        ],
+      },
+    });
+  });
+  const quotes: Array<Record<string, string>> = [];
+  await page.route(
+    /\/api\/scheduled-activities\/audio\/versions(?:\?|$)/,
+    (route) => {
+      if (route.request().method() === "GET")
+        return route.fulfill({ json: { versions: [] } });
+      const input = route.request().postDataJSON();
+      quotes.push(input.choice.voices);
+      return route.fulfill({
+        json: { version: { ...cachedVersion("quoted"), status: "quoted" } },
+      });
+    },
+  );
+  await page.goto(url);
+  await page.getByRole("button", { name: "Studio audio", exact: true }).click();
+  const create = page.getByRole("button", {
+    name: "Nouvelle version audio",
+    exact: true,
+  });
+  // Before the account answers, the action is not available and nothing is sent.
+  await expect(create).toBeDisabled();
+  expect(quotes).toEqual([]);
+  releaseAccount();
+  await expect(create).toBeEnabled();
+  await create.click();
+  const panel = page.getByRole("region", {
+    name: "Préparation audio",
+    exact: true,
+  });
+  await expect(panel.getByText("Votre version est prête")).toBeVisible();
+  // One quote, sent after the account loaded, and it is the one that is shown.
+  expect(quotes).toHaveLength(1);
 });
