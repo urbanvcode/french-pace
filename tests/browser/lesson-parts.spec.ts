@@ -33,6 +33,14 @@ function without(...keys: ("connectors" | "vocabularies" | "quizQuestions" | "se
   return analysis;
 }
 const NOTE = /Cette leçon est prête en partie/;
+// With link-lesson on v2 a lesson with parts missing shows the card that offers a retry, not the note.
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
+async function expectMissing(page: import("@playwright/test").Page, legacyNote: string, ...labels: string[]) {
+  if (!v2) return expect(page.getByText(legacyNote)).toBeVisible();
+  const card = page.locator("[data-partial-state]");
+  await expect(card).toBeVisible();
+  for (const label of labels) await expect(card.getByRole("button", { name: `Réessayer : ${label}` })).toBeVisible();
+}
 const shots = process.env.FRENCHPREP_PARTS_SHOTS;
 
 test("shots for review", async ({ page }) => {
@@ -63,7 +71,7 @@ test("a lesson missing its connectors shows what it has and says what's missing"
   await saveAnalysisByParts(id, without("connectors"));
   const sentenceIds = (await db.sentence.findMany({ where: { lessonId: id }, orderBy: { orderIndex: "asc" } })).map((s) => s.id);
   await page.goto(`/study/${id}?mode=reading`);
-  await expect(page.getByText("Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
+  await expectMissing(page, "Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Connecteurs");
   // No analysis card on a partial lesson.
   await expect(page.getByText("MAKE THIS LESSON YOURS")).toHaveCount(0);
   // The sentences render on their saved IDs, the questions and word list are there.
@@ -78,7 +86,7 @@ test("a lesson missing translations and words says so in the panel and under eac
   const id = await lesson();
   await saveAnalysisByParts(id, without("sentences", "vocabularies"));
   await page.goto(`/study/${id}?mode=reading`);
-  await expect(page.getByText("Les traductions et le vocabulaire ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
+  await expectMissing(page, "Les traductions et le vocabulaire ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Traductions", "Vocabulaire");
   await expect(page.getByText(/^Le vocabulaire n’est pas encore disponible\. Survolez/)).toBeVisible();
   await page.getByRole("button", { name: /Afficher la traduction/ }).first().click();
   await expect(page.locator(".translation").first()).toHaveText("Traduction pas encore disponible.");
@@ -89,7 +97,7 @@ test("a lesson missing its questions has no quiz, and the rest reads", async ({ 
   const id = await lesson();
   await saveAnalysisByParts(id, without("quizQuestions"));
   await page.goto(`/study/${id}?mode=reading`);
-  await expect(page.getByText("Les questions ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
+  await expectMissing(page, "Les questions ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Questions de compréhension");
   await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
 });
@@ -111,7 +119,8 @@ test("finishing the missing part removes the note and keeps the sentences", asyn
   await saveAnalysisByParts(id, without("connectors"));
   const before = await db.sentence.findMany({ where: { lessonId: id }, orderBy: { orderIndex: "asc" } });
   await page.goto(`/study/${id}?mode=reading`);
-  await expect(page.getByText(NOTE)).toBeVisible();
+  if (v2) await expect(page.locator("[data-partial-state]")).toBeVisible();
+  else await expect(page.getByText(NOTE)).toBeVisible();
   await saveAnalysisByParts(id, sampleAnalysis);
   await page.reload();
   await expect(page.locator(`#sentence-${before[0].id}`)).toBeVisible();
@@ -129,10 +138,12 @@ test("lessons saved the old way, ready or waiting, show no note and read as befo
 
   const waiting = await lesson();
   await page.goto(`/study/${waiting}?mode=reading`);
-  await expect(page.getByText("MAKE THIS LESSON YOURS")).toBeVisible();
+  // On v2 the English card is gone and the card that offers to fill the lesson in takes its place.
+  if (v2) await expect(page.locator("[data-partial-state]")).toBeVisible();
+  else await expect(page.getByText("MAKE THIS LESSON YOURS")).toBeVisible();
   await expect(page.getByText(NOTE)).toHaveCount(0);
   await page.getByRole("button", { name: /Afficher la traduction/ }).first().click();
-  await expect(page.locator(".translation").first()).toHaveText("Analysez cette leçon pour ajouter la traduction.");
+  await expect(page.locator(".translation").first()).toHaveText(v2 ? "Traduction pas encore disponible." : "Analysez cette leçon pour ajouter la traduction.");
 });
 
 test("the library says a partial lesson is ready in part", async ({ page }) => {

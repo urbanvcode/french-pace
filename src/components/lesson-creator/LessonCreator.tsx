@@ -42,6 +42,9 @@ import {
   taskLabels,
 } from "@/lib/reading-exam";
 import CreationSummary, { type SummaryChoice } from "./CreationSummary";
+import SourceField, { sourceFieldReady } from "./SourceField";
+import { classifySourceInput } from "@/lib/ingestion/classify-source";
+import { lessonDepthKey } from "@/lib/lesson-build-view";
 import { useExamGeneration } from "@/components/exams/use-exam-generation";
 import WritingTaskOptions from "./WritingTaskOptions";
 import {
@@ -555,6 +558,10 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     };
   }, [open, busy]);
 
+  // With link-lesson on v2 every link, file or text goes through one field, and the lesson opens
+  // at once. A manual exchange can't fill a lesson by itself, so it keeps the older steps.
+  const oneAction = questionsAlways && provider !== "manual" && (skill === "listening" || skill === "reading");
+  const oneField = oneAction && source !== "ai";
   const sourceReady = useMemo(() => {
     if (
       exam !== "general" &&
@@ -573,9 +580,11 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     if (source === "ai") return !useTheme || theme.trim().length >= 2;
     if (source === "rfi" || source === "youtube" || source === "website")
       return url.trim().length > 5;
+    if (oneField) return sourceFieldReady(source === "text" ? text : source === "upload" ? text : url, file);
     if (source === "upload") return !!file;
     return text.trim().length > 20;
   }, [
+    oneField,
     source,
     theme,
     url,
@@ -589,7 +598,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     exam,
   ]);
 
-  const sources: {
+  const baseSources: {
     id: Source;
     title: string;
     detail: string;
@@ -666,6 +675,52 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                 icon: Sparkles,
               },
             ];
+
+  const sources: {
+    id: Source | "link";
+    title: string;
+    detail: string;
+    icon: typeof Headphones;
+  }[] = oneAction
+    ? [
+        ...baseSources.filter((item) => item.id === "ai"),
+        {
+          id: "link",
+          title: "Lien, fichier ou texte",
+          detail: "Article, RFI, YouTube, audio ou texte collé",
+          icon: Link2,
+        },
+      ]
+    : baseSources;
+  // What the one field holds decides the kind of source, so everything after it reads as before.
+  function sourceFor(value: string, chosen: File | null): Source {
+    if (chosen) return "upload";
+    const guess = classifySourceInput(value);
+    return guess.kind === "link" ? (guess.source === "article" ? "website" : guess.source) : "text";
+  }
+  function changeField(value: string) {
+    if (file) {
+      setText(value);
+      return;
+    }
+    const next = sourceFor(value, null);
+    setSource(next);
+    setUrl(next === "text" ? "" : value.trim());
+    setText(next === "text" ? value : "");
+  }
+  function changeFile(next: File | null) {
+    setFile(next);
+    if (next) {
+      // A link gives way to the file; a text typed beforehand becomes the file's transcript.
+      if (source !== "upload" && source !== "text") {
+        setUrl("");
+        setText("");
+      }
+      setSource("upload");
+    } else {
+      setSource(sourceFor(text, null));
+    }
+  }
 
   function selectSkill(next: LessonSkill) {
     if (next === skill) return;
@@ -800,6 +855,41 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     setGenerationStage("Préparation de la leçon…");
     try {
       let id: string | null;
+      if (oneField && !(skill === "listening" && source === "rfi" && useSourceClip && exam !== "general")) {
+        // One action: the lesson is made and opened at once, and fills in from the server.
+        setGenerationStage("Ouverture de la leçon…");
+        const questionCount = quizDepth === "compact" ? 5 : quizDepth === "full" ? 15 : undefined;
+        let response: Response;
+        if (source === "upload") {
+          if (!file) throw new Error("Choisissez un fichier audio.");
+          const form = new FormData();
+          form.set("audio", file);
+          form.set("title", file.name);
+          form.set("text", text);
+          form.set("level", level);
+          form.set("skill", skill);
+          form.set("exam", exam);
+          form.set("provider", provider);
+          if (questionCount) form.set("questionCount", String(questionCount));
+          response = await fetch("/api/lessons/start", { method: "POST", body: form });
+        } else {
+          response = await fetch("/api/lessons/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ value: source === "text" ? text : url, level, skill, exam, provider, questionCount }),
+          });
+        }
+        const started = await response.json();
+        if (!response.ok) throw new Error(started.error || "La création a échoué.");
+        try {
+          if (questionCount) localStorage.setItem(lessonDepthKey(started.id), String(questionCount));
+        } catch {}
+        rememberTheme();
+        setOpen(false);
+        openCreated(`/study/${started.id}?mode=${skill}`);
+        router.refresh();
+        return;
+      }
       if (
         skill === "listening" &&
         source === "rfi" &&
@@ -1037,6 +1127,8 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     source === "rfi" &&
     useSourceClip &&
     exam !== "general";
+  // The one field is the whole of the content step: nothing is left to check before creating.
+  const lastStep = oneField && !isSourceClip ? 2 : 3;
   const writingTaskLabel =
     exam === "tcf"
       ? (
@@ -1387,7 +1479,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                   detail: "Vérifier et lancer",
                   icon: Sparkles,
                 },
-              ].map(({ title: stepTitle, detail, icon: Icon }, index) => (
+              ].filter((_, index) => lastStep === 3 || index < 2).map(({ title: stepTitle, detail, icon: Icon }, index) => (
                 <button
                   type="button"
                   key={stepTitle}
@@ -1452,16 +1544,16 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                     ({ id, title: sourceTitle, detail, icon: Icon }) => (
                       <button
                         key={id}
-                        aria-pressed={source === id}
-                        className={source === id ? "active" : ""}
-                        onClick={() => setSource(id)}
+                        aria-pressed={id === "link" ? source !== "ai" : source === id}
+                        className={(id === "link" ? source !== "ai" : source === id) ? "active" : ""}
+                        onClick={() => setSource(id === "link" ? (source === "ai" ? sourceFor(url || text, file) : source) : id)}
                       >
                         <Icon size={19} />
                         <span>
                           <b>{sourceTitle}</b>
                           <small>{detail}</small>
                         </span>
-                        {source === id && <Check size={15} />}
+                        {(id === "link" ? source !== "ai" : source === id) && <Check size={15} />}
                       </button>
                     ),
                   )}
@@ -2042,7 +2134,16 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                       )}
                     </section>
                   )}
-                {(source === "rfi" ||
+                {oneField && (
+                  <SourceField
+                    value={source === "rfi" || source === "youtube" || source === "website" ? url : text}
+                    onValue={changeField}
+                    file={file}
+                    onFile={changeFile}
+                  />
+                )}
+                {!oneField &&
+                  (source === "rfi" ||
                   source === "youtube" ||
                   source === "website") && (
                   <label className="field source-url-field">
@@ -2073,7 +2174,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                     </small>
                   </label>
                 )}
-                {source === "upload" && (
+                {!oneField && source === "upload" && (
                   <>
                     <label className={`audio-drop ${file ? "ready" : ""}`}>
                       <FileAudio size={25} />
@@ -2102,7 +2203,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                     </label>
                   </>
                 )}
-                {source === "text" && (
+                {!oneField && source === "text" && (
                   <>
                     <label className="field">
                       Titre <em>facultatif</em>
@@ -2240,7 +2341,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
         <footer className="lesson-creator-footer">
           <span className={wizardStyles.footerContext}>
             <SkillIcon size={16} /> {labels[skill].title}
-            <small>{step}/3</small>
+            <small>{step}/{lastStep}</small>
           </span>
           <button
             className="button"
@@ -2250,7 +2351,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
             {step > 1 && <ChevronLeft size={16} />}{" "}
             {step === 1 ? "Annuler" : "Retour"}
           </button>
-          {step < 3 ? (
+          {step < lastStep ? (
             <button
               className="button primary"
               disabled={step === 2 && !sourceReady}
@@ -2262,7 +2363,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
             <button
               className="button primary"
               disabled={
-                busy || !ready || (!!manualPrompt && !manualResponse.trim())
+                busy || !ready || (!!manualPrompt && !manualResponse.trim()) || (lastStep === 2 && !sourceReady)
               }
               onClick={create}
             >

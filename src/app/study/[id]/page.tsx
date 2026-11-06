@@ -4,6 +4,10 @@ import { db } from "@/lib/db";
 import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
 import AnalysisPanel from "@/components/AnalysisPanel";
+import LessonBuildStatus from "@/components/study/LessonBuildStatus";
+import { engineFor } from "@/lib/generation/flags";
+import { readLessonBuild } from "@/lib/lesson-build";
+import { stagesToDo } from "@/lib/lesson-build-view";
 import ReadingExamPlayer from "@/components/reading/ReadingExamPlayer";
 import Surface from "@/components/ui/Surface";
 import { isTooShortForQuestions, missingLessonParts, partialLessonNote, QUESTIONS_TOO_SHORT_NOTE } from "@/lib/lesson-parts";
@@ -78,9 +82,13 @@ export default async function Study({
       </>
     );
   }
+  // With link-lesson on v2 a lesson that isn't ready fills in on this page, and its state is read live.
+  const filling = engineFor("link-lesson") === "v2" && lesson.analysisStatus !== "ready";
+  const build = filling ? await readLessonBuild(id) : null;
+  const buildShown = !!build && (build.building || stagesToDo(build).length > 0);
   // Only a partial lesson has parts to read; ready and pending lessons load exactly as before.
   const missingParts =
-    lesson.analysisStatus === "partial"
+    lesson.analysisStatus === "partial" || filling
       ? missingLessonParts(await db.lessonPart.findMany({ where: { lessonId: id } }))
       : [];
   // A finished lesson's questions are never missing unless its source was too short for any.
@@ -137,7 +145,13 @@ export default async function Study({
       </div>
       <div className="stack">
         {notice && <p className="notice">{notice}</p>}
-        {missingParts.length > 0 && (
+        {buildShown && build && (
+          <LessonBuildStatus
+            initial={build}
+            canRetrySource={!!lesson.audioUrl || (!!lesson.sourceUrl && lesson.sourceType !== "upload")}
+          />
+        )}
+        {!filling && missingParts.length > 0 && (
           <Surface as="p" material="sunken" padding="compact" className="small">
             {partialLessonNote(missingParts)}
           </Surface>
@@ -147,13 +161,14 @@ export default async function Study({
             {QUESTIONS_TOO_SHORT_NOTE}
           </Surface>
         )}
-        {lesson.analysisStatus !== "ready" && lesson.analysisStatus !== "partial" && (
+        {!filling && lesson.analysisStatus !== "ready" && lesson.analysisStatus !== "partial" && (
           <AnalysisPanel
             id={id}
             hasText={!!lesson.rawText}
             audio={!!lesson.audioUrl}
           />
         )}
+        {(!filling || lesson.rawText.trim()) && (
         <StudyDesk
           key={mode}
           mode={mode}
@@ -180,6 +195,7 @@ export default async function Study({
           connectors={lesson.connectors}
           missingParts={missingParts}
         />
+        )}
         {lesson.quizQuestions.length > 0 && (
           <QuizPlayer
             lessonId={id}
