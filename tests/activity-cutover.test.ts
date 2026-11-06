@@ -9,10 +9,11 @@ import type { CompletionRequest, GenerationProvider } from "../src/lib/generatio
 import { listeningRecipeFor, type SourceLoader } from "../src/lib/generation/recipes/listening";
 import { readingRecipe } from "../src/lib/generation/recipes/reading";
 import { speakingRecipe } from "../src/lib/generation/recipes/speaking";
-import { writingRecipe } from "../src/lib/generation/recipes/writing";
+import { termFound, writingRecipe } from "../src/lib/generation/recipes/writing";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import type { GenerationRecipe } from "../src/lib/generation/engine";
 import { activityJobInput, activityEngineOn, closeActivityEngine, ensureActivityEngine, useActivityRecipe } from "../src/lib/server/activity-engine";
+import { saveGeneratedExercise } from "../src/lib/server/activity-attempt-save";
 import { ownerOfAttempt } from "../src/lib/server/activity-jobs";
 import { saveLearnerAddress, savedLearnerAddress } from "../src/lib/server/learner-address-setting";
 import { prepareUpcomingActivities } from "../src/lib/server/prepare-ahead";
@@ -468,6 +469,10 @@ test("the day's real content reaches each recipe's prompts", async () => {
     assert.match(all, /ÉTAPE DE LA JOURNÉE/u, `${skill} sees the day's rules`);
   }
   // Reading and listening on a day whose other steps exist: what was already practised today.
+  await generateActivityAttempt(request(schedule.id, planned.reading));
+  const read = fakes.reading.calls.find((call) => call.kind === "reading_document")!.prompt;
+  assert.match(read, /ÉTAPE DE LA JOURNÉE/u, "reading sees the day's rules");
+  assert.match(read, /DÉJÀ PRATIQUÉ AUJOURD’HUI/u, "and what was practised today");
   await generateActivityAttempt(request(schedule.id, planned.listening));
   const prompts = fakes.listening.calls.map((call) => call.prompt).join("\n");
   assert.match(prompts, /ÉTAPE DE LA JOURNÉE/u);
@@ -486,7 +491,9 @@ test("a new version knows the earlier ones: recent, the ladder and the story, an
   assert.notEqual(attempt.id, old.id);
   const first = fakes.reading.calls.find((call) => call.kind === "reading_document")!.prompt;
   assert.match(first, /PRATIQUES RÉCENTES À NE PAS RÉPÉTER : \[\{"title":"Ancienne lecture"/u);
-  assert.match(first, /NOUVELLE PRATIQUE|ÉTAPE|profondeur|version/iu);
+  assert.match(first, /APPROFONDIR/u, "the ladder's next step");
+  const writes = fakes.reading.calls.find((call) => call.kind === "questions")!.prompt;
+  assert.match(writes, /moins de repérage littéral/u, "and its question lines");
   assert.deepEqual(await activityAttemptView(old.id), before, "the earlier attempt reads the same");
   assert.deepEqual((await activityHistory(schedule.id, planned.reading.id)).map((row) => row.id), [attempt.id, old.id]);
 
@@ -501,7 +508,116 @@ test("a new version knows the earlier ones: recent, the ladder and the story, an
     return undefined;
   };
   await generateActivityAttempt(request(schedule.id, planned.listening));
-  assert.match(fakes.listening.calls.map((call) => call.prompt).join("\n"), /Inès/u, "the earlier version's people are named");
+  assert.match(fakes.listening.calls.map((call) => call.prompt).join("\n"), /SUITE DE L’HISTOIRE/u, "the story goes on from the worked version");
+});
+
+test("a new version of a planned writing keeps the plan's situation, and only a near-copy is refused", async () => {
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("writing-version");
+  const earlier = "Votre collègue Léa vous demande ce qui change au marché du quartier le jeudi. Écrivez-lui un message pour raconter le changement, ses raisons et votre avis. Écrivez un message de 120 à 150 mots.";
+  await oldAttempt(schedule.id, planned.writing, { format: "writing", title: "Le marché du jeudi", instructions: earlier, documents: [], suggestedWords: 130, hints: ["Saluez Léa."] }, { format: "writing" });
+
+  // The same situation in other words: shares most of its words, costs no repair and ships.
+  const same = "Votre collègue Léa veut savoir ce qui change au marché du quartier. Racontez-lui le changement du jeudi, les raisons et votre avis dans un message. Écrivez un message de 120 à 150 mots.";
+  fakes.writing.on = (kind) => (kind === "consigne" ? JSON.stringify({ ...JSON.parse(consigne()), instructions: same }) : undefined);
+  const kept = await generateActivityAttempt(request(schedule.id, planned.writing));
+  const asked = fakes.writing.calls.filter((call) => call.kind === "consigne");
+  assert.equal(asked.length, 1, "no repair");
+  assert.match(asked[0].prompt, /VERSIONS PRÉCÉDENTES DE CETTE TÂCHE/u);
+  assert.match(asked[0].prompt, /Le marché du jeudi/u, "the earlier version is named");
+  assert.match(asked[0].prompt, /La mission impose la situation : garde-la/u);
+  assert.doesNotMatch(asked[0].prompt, /ni la situation/u, "nothing tells the model to leave the plan");
+  assert.equal((kept.attempt.exercise as { instructions: string }).instructions, same);
+
+  // A near-copy is another matter.
+  fakes.writing.calls.length = 0;
+  fakes.writing.on = (kind) => {
+    if (kind !== "consigne") return undefined;
+    const copying = fakes.writing.calls.filter((call) => call.kind === "consigne").length === 1;
+    return copying ? JSON.stringify({ ...JSON.parse(consigne()), instructions: earlier }) : undefined;
+  };
+  fakes.writing.variant = " une autre fois";
+  const next = await generateActivityAttempt(request(schedule.id, planned.writing));
+  const repairs = fakes.writing.calls.filter((call) => call.kind === "consigne");
+  assert.equal(repairs.length, 2, "one repair");
+  assert.match(repairs[1].prompt, /repeats_recent/u);
+  assert.notEqual((next.attempt.exercise as { instructions: string }).instructions, earlier);
+});
+
+test("a custom writing still leaves a recent situation behind", async () => {
+  flagsOn();
+  const fakes = installFakes();
+  const activity = customOf(`custom-recent-${++counter}`, "writing");
+  const schedule = await planWith([activity]);
+  await oldAttempt(schedule.id, activity, { format: "writing", title: "Un autre sujet", instructions: "Écrivez à un ami pour raconter votre dernier voyage en train dans le sud. Écrivez 120 à 150 mots.", documents: [], suggestedWords: 130, hints: ["Saluez."] }, { format: "writing" });
+  await generateActivityAttempt(request(schedule.id, activity));
+  assert.match(fakes.writing.calls.find((call) => call.kind === "consigne")!.prompt, /À NE PAS RÉPÉTER \(ni la situation/u);
+});
+
+test("the day's words are found with their articles, and what isn't there still costs its repair", async () => {
+  const body = ["vous", "demandez", "remboursement", "facture", "mot", "de", "passe", "consultez"];
+  for (const word of ["une facture", "un remboursement", "consulter", "un mot de passe", "les factures"]) assert.equal(termFound(word, body), true, word);
+  for (const word of ["une garantie", "un mot de pluie", "l’ordonnance", "les soins"]) assert.equal(termFound(word, [...body, "soir"]), false, word);
+  flagsOn();
+  const fakes = installFakes();
+  const words = plannedOf(`words-${++counter}`).writing;
+  words.brief = { ...words.brief!, targets: { ...words.brief!.targets, words: ["une facture", "un remboursement", "la garantie"] } };
+  const schedule = await planWith([words]);
+  const asking = (text: string) => JSON.stringify({ ...JSON.parse(consigne()), instructions: `Écrivez au service client de la boutique. ${text} Écrivez un message de 120 à 150 mots.` });
+  fakes.writing.on = (kind) => (kind === "consigne" ? asking("Réemployez une facture et un remboursement.") : undefined);
+  await generateActivityAttempt(request(schedule.id, words));
+  assert.equal(fakes.writing.calls.filter((call) => call.kind === "consigne").length, 1, "named words cost no repair");
+
+  fakes.writing.calls.length = 0;
+  fakes.writing.on = (kind) => {
+    if (kind !== "consigne") return undefined;
+    const second = fakes.writing.calls.filter((call) => call.kind === "consigne").length > 1;
+    return asking(`Racontez ce qui s’est passé dans votre ville${second ? " et réemployez une facture et la garantie" : ""}.`);
+  };
+  await generateActivityAttempt(request(schedule.id, words));
+  const asks = fakes.writing.calls.filter((call) => call.kind === "consigne");
+  assert.equal(asks.length, 2, "missing words cost one repair");
+  assert.match(asks[1].prompt, /words_missing/u);
+});
+
+test("the prompt's own wording can't reach a consigne", async () => {
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("wording");
+  // What really shipped once, and the same in English: taken out by code, at no cost.
+  fakes.writing.on = (kind) =>
+    kind === "consigne"
+      ? JSON.stringify({
+          ...JSON.parse(consigne()),
+          instructions: "Vous écrivez à votre collègue Léa pour raconter ce qui change au marché. Écrivez 120 à 150 mots, dans une phrase complète qui commence par un verbe.",
+          instructionsEnglish: "You are writing to your colleague Léa about the market. Write 120 to 150 words, in a complete sentence that starts with a verb.",
+        })
+      : undefined;
+  const { attempt } = await generateActivityAttempt(request(schedule.id, planned.writing));
+  const shipped = attempt.exercise as { instructions: string; instructionsEnglish: string };
+  assert.equal(shipped.instructions, "Vous écrivez à votre collègue Léa pour raconter ce qui change au marché. Écrivez 120 à 150 mots.");
+  assert.equal(shipped.instructionsEnglish, "You are writing to your colleague Léa about the market. Write 120 to 150 words.");
+  assert.equal(fakes.writing.calls.filter((call) => call.kind === "consigne").length, 1);
+
+  // Worded any other way, the check refuses it, and it goes back for a repair.
+  fakes.writing.calls.length = 0;
+  fakes.writing.on = (kind) => {
+    if (kind !== "consigne") return undefined;
+    const first = fakes.writing.calls.filter((call) => call.kind === "consigne").length === 1;
+    return JSON.stringify({
+      ...JSON.parse(consigne(" suite")),
+      instructions: "Racontez à Léa ce que vous pensez de la nouvelle heure du marché du jeudi. Écrivez 120 à 150 mots.",
+      ...(first ? { hints: ["Votre phrase commence par un verbe.", "Racontez dans l’ordre."] } : {}),
+    });
+  };
+  const again = await generateActivityAttempt(request(schedule.id, planned.writing));
+  const asks = fakes.writing.calls.filter((call) => call.kind === "consigne");
+  assert.equal(asks.length, 2);
+  assert.match(asks[1].prompt, /prompt_wording/u);
+  assert.doesNotMatch(JSON.stringify(again.attempt.exercise), /commence par un verbe/u);
+  // The prompt itself no longer offers the sentence to copy.
+  assert.doesNotMatch(asks[0].prompt, /phrase complète qui commence/u);
 });
 
 // ---------- custom ----------
@@ -764,6 +880,32 @@ test("pause on the queue row holds the job with no further call, and resume fini
   await changeAIQueue("resume", row.id);
   const { attempt } = await running;
   assert.equal(attempt.status, "in_progress");
+});
+
+test("an attempt another run holds is left alone, with no job and no call", async () => {
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("held");
+  const asked = request(schedule.id, planned.writing);
+  const row = await db.scheduledActivityAttempt.create({
+    data: { requestId: asked.requestId, scheduleId: schedule.id, activityId: planned.writing.id, activityJson: JSON.stringify(planned.writing), provider: "gemini", status: "generating", leaseToken: "the-old-path", leaseUntil: new Date(Date.now() + 60_000) },
+  });
+  await assert.rejects(generateActivityAttempt(asked), /déjà en préparation/u);
+  assert.equal((await jobsOf(row.id)).length, 0);
+  assert.equal(fakes.writing.calls.length, 0);
+  assert.equal((await attemptOf(asked.requestId)).leaseToken, "the-old-path");
+});
+
+test("a run that lost the attempt saves nothing: no exercise and no side record", async () => {
+  const { schedule, planned } = await plan("lost");
+  const row = await db.scheduledActivityAttempt.create({
+    data: { requestId: crypto.randomUUID(), scheduleId: schedule.id, activityId: planned.reading.id, activityJson: JSON.stringify(planned.reading), provider: "gemini", status: "failed" },
+  });
+  const before = await db.practiceSession.count({ where: { reference: row.id } });
+  await assert.rejects(saveGeneratedExercise({ attemptId: row.id, claim: { status: "generating" }, activity: planned.reading, exercise: oldReading as never }), /interrompue/u);
+  await assert.rejects(saveGeneratedExercise({ attemptId: row.id, claim: { leaseToken: "someone-else" }, activity: planned.reading, exercise: oldReading as never }), /interrompue/u);
+  assert.equal((await attemptOf(row.requestId)).generatedJson, "");
+  assert.equal(await db.practiceSession.count({ where: { reference: row.id } }), before);
 });
 
 test("a double request makes one attempt and one job, and pays once", async () => {

@@ -129,7 +129,7 @@ test("a task with no document makes one model call and ships what the saved acti
   assert.equal("questions" in exercise, false);
   const [prompt] = fake.calls.map((call) => call.prompt);
   assert.match(prompt, /TCF Canada · Tâche 1/u);
-  assert.match(prompt, /EXACTEMENT AINSI : 60 à 120 mots, dans une phrase complète qui commence par un verbe/u);
+  assert.match(prompt, /une phrase comme « Écrivez 60 à 120 mots\. »/u);
   assert.match(prompt, /aucun document à lire/u);
   assert.match(prompt, /un week-end/u);
   assert.equal(fake.calls[0].responseFormat?.type, "json-schema");

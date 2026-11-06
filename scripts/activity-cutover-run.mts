@@ -212,7 +212,7 @@ async function live() {
     firstContentS: number | null;
     completeS: number;
     contextChars: number;
-    measure?: { pass?: boolean; issues?: Record<string, unknown>; unreadable?: boolean };
+    measure?: { pass?: boolean; keysFalse?: string[]; issues?: string[]; unreadable?: boolean };
     exercise: { questions?: { options?: string[]; correctIndex?: number }[] } | null;
     [key: string]: unknown;
   };
@@ -235,8 +235,11 @@ async function live() {
     const job = await db.generationJob.findFirst({ where: { owner: `activity-attempt:${attempt.id}` }, orderBy: { createdAt: "desc" } });
     const parts = job ? await db.generationPart.findMany({ where: { jobId: job.id } }) : [];
     const own = calls.filter((call) => call.job === job?.id);
+    // A writing task with no document makes no call for them: its consigne is what comes first.
+    const noDocuments = cell.skill === "writing" && !own.some((call) => call.part?.startsWith("documents"));
+    const firstPart = noDocuments ? /^consigne/u : FIRST_PART[cell.skill];
     const firstDone = parts
-      .filter((part) => FIRST_PART[cell.skill].test(part.key) && part.status === "completed")
+      .filter((part) => firstPart.test(part.key) && part.status === "completed")
       .map((part) => part.updatedAt.getTime() - (job?.createdAt.getTime() ?? startedAt));
     const telemetry = job ? JSON.parse(job.telemetryJson) : {};
     const input = telemetry.input ?? {};
@@ -259,7 +262,7 @@ async function live() {
         // A rejection throws. The replies are what is counted.
       }
       const verdict = replies.map(readReview).find((item) => item.readable);
-      measure = verdict?.readable ? { pass: verdict.pass, issues: verdict.issues as unknown as Record<string, unknown> } : { unreadable: true };
+      measure = verdict?.readable ? { pass: verdict.pass, keysFalse: verdict.keysFalse, issues: verdict.issues as unknown as string[] } : { unreadable: true };
     }
     const row: Row = {
       id: cell.id,
@@ -325,7 +328,7 @@ async function live() {
           complete: { median: median(completes), most: Math.max(0, ...completes), overTarget: completes.filter((value) => value * 1000 > TARGETS[skill].completeMs).length, targetS: TARGETS[skill].completeMs / 1000 },
           contextChars: { median: median(own.map((row) => row.contextChars)), empty: own.filter((row) => !row.contextChars).length },
           keyLength: keyLengthCounts(done.flatMap((row) => (row.exercise?.questions ?? []).flatMap((question) => (question.options?.length === 4 && question.correctIndex !== undefined ? [{ options: question.options, correctIndex: question.correctIndex }] : [])))),
-          ...(skill === "listening" ? { missionFitRejected: done.filter((row) => row.measure?.issues && "missionFit" in row.measure.issues).length, measured: done.filter((row) => row.measure).length } : {}),
+          ...(skill === "listening" ? { missionFitRejected: done.filter((row) => row.measure?.keysFalse?.includes("missionFit")).length, measured: done.filter((row) => row.measure).length } : {}),
         },
       ];
     }),
