@@ -261,6 +261,7 @@ test("the paid voice's permitted uses are exactly these, and it refuses any othe
       "news-topic",
       "settings-trial",
       "speaking-chosen-line",
+      "lesson-text",
     ],
   );
   const fake = fakeEleven();

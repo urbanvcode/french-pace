@@ -178,7 +178,7 @@ test("The bar reads one answer: staged jobs arrive with the rest, and their Stop
   expect(asked.some((line) => line === "GET /api/ai/queue")).toBe(true);
 });
 
-test("An old queue row stays readable beside new jobs, and its controls still answer", async ({ page }) => {
+test("An old queue row stays readable beside new jobs, offers no retry, and can be cleared", async ({ page }) => {
   const old = await db.practiceSession.create({
     data: {
       kind: "ai_request_queue",
@@ -193,7 +193,9 @@ test("An old queue row stays readable beside new jobs, and its controls still an
   const queue = queueOf(page);
   await open(page);
   await expect(queue).toContainText("Ancienne génération");
+  await expect(queue).toContainText("Panne d’avant.");
   await expect(queue).toContainText("Nouvelle génération");
+  await expect(queue.getByRole("button", { name: "Réessayer Ancienne génération", exact: true })).toHaveCount(0);
   await queue.getByRole("button", { name: "Actions pour Ancienne génération", exact: true }).click();
   await queue.getByRole("button", { name: "Retirer Ancienne génération", exact: true }).click();
   await expect(queue).not.toContainText("Ancienne génération");

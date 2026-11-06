@@ -8,12 +8,11 @@ import { expectControlRowsMatch } from "./control-rows";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * T.3d: the docked mini form and every way into it. Most tests need the new tutor on:
- *   FRENCHPREP_TUTOR_V2=1 node scripts/run-isolated-tests.mjs browser tests/browser/tutor-dock.spec.ts
- * With it off (the default until T.3c merges) the last tests check the senders reach the old mini.
+ * T.3d: the docked mini form and every way into it. With FRENCHPREP_TUTOR_V2=0 the old tutor is
+ * back, and only the last tests run: they check the senders reach the old mini.
  * Screenshots run only when FRENCHPREP_TUTOR_DOCK_SHOTS_DIR is also set.
  */
-const live = process.env.FRENCHPREP_TUTOR_V2 === "1";
+const live = process.env.FRENCHPREP_TUTOR_V2 !== "0";
 const dir = process.env.FRENCHPREP_TUTOR_DOCK_SHOTS_DIR;
 
 const dock = (page: Page) => page.locator("[data-tutor-dock]");
@@ -129,7 +128,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("with the new tutor on", () => {
-  test.skip(!live, "Needs FRENCHPREP_TUTOR_V2=1.");
+  test.skip(!live, "The new tutor is off.");
 
   test("there is one tutor: the launcher, no old mini, and /tutor is the new page", async ({ page }) => {
     await openLesson(page);
@@ -518,7 +517,7 @@ test.describe("with the new tutor on", () => {
 });
 
 test.describe("with the switch off: the old tutor is still the live one", () => {
-  test.skip(live, "Only while FRENCHPREP_TUTOR_V2 is off.");
+  test.skip(live, "Only with FRENCHPREP_TUTOR_V2=0.");
 
   test("/tutor is the old page, and no launcher or dock appears", async ({ page }) => {
     await page.goto("/tutor");

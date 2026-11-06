@@ -97,7 +97,7 @@ test("first open: empty, with starters, and the old floating tutor out of the wa
 });
 
 test("today's tutor is untouched: /tutor is still the old page", async ({ page }) => {
-  test.skip(process.env.FRENCHPREP_TUTOR_V2 === "1", "Only while the old tutor is the live one.");
+  test.skip(process.env.FRENCHPREP_TUTOR_V2 !== "0", "Only with FRENCHPREP_TUTOR_V2=0.");
   await page.goto("/tutor");
   await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toBeVisible();
   await expect(page.locator("[data-tutor-page]")).toHaveCount(0);

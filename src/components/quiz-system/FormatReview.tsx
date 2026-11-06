@@ -53,16 +53,18 @@ function Line({ mark, label, children, right }: { mark: ItemMark; label?: ReactN
       </span>
       <div className={s.reviewBody}>
         {label && <span className={s.reviewLabel}>{label}</span>}
-        <span className={s.reviewAnswer}>
-          <span className={s.reviewWho}>Votre réponse</span>
-          {children}
-        </span>
-        {right && (
-          <span className={s.reviewRight}>
-            <span className={s.reviewWho}>Bonne réponse</span>
-            {right}
+        <div className={s.reviewPair} data-single={!right || undefined}>
+          <span className={s.reviewAnswer} data-review-answer>
+            <span className={s.reviewWho}>Votre réponse</span>
+            {children}
           </span>
-        )}
+          {right && (
+            <span className={s.reviewRight} data-review-right>
+              <span className={s.reviewWho}>Bonne réponse</span>
+              {right}
+            </span>
+          )}
+        </div>
       </div>
     </li>
   );

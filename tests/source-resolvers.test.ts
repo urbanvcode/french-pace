@@ -80,6 +80,9 @@ function fakeYtDlp(
   } = {},
 ) {
   const calls: { kind: "meta" | "captions" | "audio"; start: number; end: number; signal?: AbortSignal; args: string[] }[] = [];
+  /** Where it saved audio, so a test checks those files and not the shared folder, which other
+   * test files in the same run write to as well. */
+  const audioFiles: string[] = [];
   const runner: YtDlpRunner = async (args, { signal }) => {
     const kind = args.includes("--dump-single-json") ? "meta" : args.includes("--write-subs") ? "captions" : "audio";
     const call = { kind, start: Date.now(), end: 0, signal, args } as (typeof calls)[number];
@@ -96,13 +99,15 @@ function fakeYtDlp(
         return { stdout: "" };
       }
       if (options.audio === "fail") throw Object.assign(new Error("ffmpeg failed"), { stderr: "ERROR: ffmpeg not found" });
-      await writeFile(out.replace("%(ext)s", "mp3"), Buffer.from("ID3audio"));
+      const saved = out.replace("%(ext)s", "mp3");
+      await writeFile(saved, Buffer.from("ID3audio"));
+      audioFiles.push(saved);
       return { stdout: "" };
     } finally {
       call.end = Date.now();
     }
   };
-  return { runner, calls };
+  return { runner, calls, audioFiles };
 }
 
 // ---------- sentences from captions ----------
@@ -329,19 +334,19 @@ test("YouTube: a video over 30 minutes, no captions and no audio, or a missing y
     useYtDlpRunner(null);
   }
   // Captions refused after the audio was already saved: that audio must not stay behind.
+  const audioKept = fakeYtDlp();
   const refused: YtDlpRunner = async (args, options) => {
     if (args.includes("--write-subs")) throw Object.assign(new Error("blocked"), { stderr: "HTTP Error 429" });
-    return fakeYtDlp().runner(args, options);
+    return audioKept.runner(args, options);
   };
-  const before = existsSync(audioDir) ? (await import("node:fs")).readdirSync(audioDir).length : 0;
   useYtDlpRunner(refused);
   try {
     await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /Cette vidéo YouTube n’a pas pu être importée/u);
   } finally {
     useYtDlpRunner(null);
   }
-  const after = existsSync(audioDir) ? (await import("node:fs")).readdirSync(audioDir).length : 0;
-  assert.equal(after, before, "no orphan audio file");
+  assert.equal(audioKept.audioFiles.length, 1, "the audio was saved before the captions were refused");
+  assert.ok(!existsSync(audioKept.audioFiles[0]), "no orphan audio file");
   useYtDlpRunner(async () => {
     throw Object.assign(new Error("spawn yt-dlp ENOENT"), { code: "ENOENT" });
   });

@@ -2,6 +2,39 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+9 — 2026-11-07 · Development
+
+- Old AI queue removed: earlier requests stay visible and can be cleared, but can no longer be retried; any left unfinished now show as failed.
+
+## 1.7.14+8 — 2026-11-07 · Development
+
+- A request that arrives just after an activity was saved no longer starts a second paid call or replaces the saved exercise.
+
+## 1.7.14+7 — 2026-11-07 · Development
+
+- Tutor (not visible yet): every reply part rendered in the chosen design.
+- Tutor (not visible yet): start an activity, open a lesson, add a task to the plan and save a note, each only on the learner's click.
+- Tutor (not visible yet): each quiz reread by AI first, and removed with a short note if it fails.
+
+## 1.7.14+6 — 2026-11-07 · Development
+
+- A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it.
+- Text following, jumping to a sentence and repeating all follow the chosen audio.
+- On a phone, the tools panel no longer covers the lesson.
+
+## 1.7.14+5 — 2026-11-07 · Development
+
+- Fewer false stops on click-only questions: words like « raconte » and « explique en » used as plain verbs no longer block a question.
+- A second request for the same activity can no longer start a second paid call.
+
+## 1.7.14+4 — 2026-11-07 · Development
+
+- Job bar: only the new tutor's own turn is hidden from the bar; other jobs stay visible and clear of Cancel and the writing area.
+
+## 1.7.14+3 — 2026-11-07 · Development
+
+- Quiz results: in match, order and classify questions, your answer now sits beside the right one on a computer, so long questions take less room.
+
 ## 1.7.14+2 — 2026-11-07 · Development
 
 - Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, errors that keep your question, and history search.

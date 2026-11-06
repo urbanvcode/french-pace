@@ -5,14 +5,20 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { db } from "../src/lib/db";
 import {
+  aiQueueStopAllCount,
+  aiQueueStopSignal,
   changeAIQueue,
   changeOwnerAIJobs,
+  checkpointGroup,
+  endedOwnedAIRequests,
+  enqueueAIRequest,
   listAIQueueJobs,
   queuedGeneration,
   queueSettings,
   reportAIQueueStage,
   runAIJob,
   runAIQueue,
+  setQueueAutoClose,
   setQueueConcurrency,
   withAIQueue,
   withWordQueueOwner,
@@ -23,11 +29,14 @@ import {
   REQUEST_RECIPE,
   createRequestJob,
   failInterruptedRequestJobs,
+  patchRequestJob,
   requestCheckpoints,
   requestTelemetry,
   saveRequestCheckpoint,
 } from "../src/lib/ai/request-jobs";
+import { AI_FEATURES } from "../src/lib/ai/features";
 import { readQueueDatabase } from "../src/lib/ai/usage-report-io";
+import { listWordAddJobs } from "../src/lib/server/word-add-queue";
 import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
 import { changeGenerationJob, renewLease, sweepJobs } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
@@ -683,27 +692,249 @@ test("a word already stopped stops its new request at once", async () => {
   await db.practiceSession.delete({ where: { id: word.id } });
 });
 
+test("a word already paused holds its new request until it is resumed", async () => {
+  const word = await db.practiceSession.create({
+    data: { id: "word-add-paused", kind: "word_add_queue", status: "paused", questionsJson: JSON.stringify({ query: "x" }) },
+  });
+  let ran = false;
+  const route = withWordQueueOwner(word.id, () =>
+    withAIQueue("Fiche en pause", async () => {
+      ran = true;
+      return Response.json({});
+    })(post()),
+  );
+  await until("the job", () => job("Fiche en pause"));
+  await sleep(300);
+  assert.equal(ran, false);
+  assert.equal(await statusOf("Fiche en pause"), "paused");
+  await changeAIQueue("stop", (await job("Fiche en pause"))!.id);
+  await route;
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+// ---- What the way in keeps ---------------------------------------------------------------
+
+test("Stop all is counted for background loops, and stopping one job isn't", async () => {
+  const before = aiQueueStopAllCount();
+  await changeAIQueue("stop", (await createRequestJob({ path: "/api/x", method: "POST", body: "{}", contentType: "application/json" }, "Seul", {})));
+  assert.equal(aiQueueStopAllCount(), before);
+  await changeAIQueue("stop");
+  assert.equal(aiQueueStopAllCount(), before + 1);
+});
+
+test("two identical requests at the same moment make one job", async () => {
+  const seed = { path: "/api/x", method: "POST", body: '{"same":true}', contentType: "application/json" };
+  const [first, second] = await Promise.all([enqueueAIRequest(seed, "Même"), enqueueAIRequest(seed, "Même")]);
+  assert.equal(first, second);
+  assert.equal(await db.generationJob.count(), 1);
+});
+
+test("a request past the size limit is refused and makes no job", async () => {
+  let ran = false;
+  const reply = await withAIQueue("Trop long", async () => {
+    ran = true;
+    return Response.json({});
+  })(post(undefined, { text: "x".repeat(2_000_001) }));
+  assert.equal(reply.status, 413);
+  assert.equal(ran, false);
+  assert.equal(await db.generationJob.count(), 0);
+});
+
+test("a route called from inside a job runs in that job, not in a new one", async () => {
+  const inner = withAIQueue("Intérieur", async () => Response.json({ inner: true }));
+  const outer = withAIQueue("Extérieur", async () => inner(post()));
+  assert.deepEqual(await (await outer(post())).json(), { inner: true });
+  assert.deepEqual((await listAIQueueJobs()).map((item) => item.label), ["Extérieur"]);
+});
+
+test("a finished context explanation opens in place, and other results keep their link", async () => {
+  const help = { construction: "ajouter", role: "Verbe.", meaning: "to add", explanation: "Elle ajoute." };
+  const body = JSON.stringify({ word: "ajoute", sentence: "Elle ajoute une idée." });
+  const finished = async (path: string, label: string) => {
+    const id = await createRequestJob({ path, method: "POST", body, contentType: "application/json" }, label, {});
+    await patchRequestJob(id, { href: "/vocabulary", response: JSON.stringify({ help }) });
+    await db.generationJob.update({ where: { id }, data: { status: "completed" } });
+  };
+  await finished("/api/vocabulary/context", "Dans cette phrase");
+  await finished("/api/vocabulary/search", "Fiche");
+  const context = (await job("Dans cette phrase"))!;
+  assert.equal(context.href, undefined);
+  assert.deepEqual(context.contextResult, { word: "ajoute", sentence: "Elle ajoute une idée.", help });
+  assert.equal((await job("Fiche"))!.href, "/vocabulary");
+});
+
+test("a setting changed keeps the other settings", async () => {
+  await setQueueAutoClose(true);
+  await setQueueConcurrency(2);
+  await changeAIQueue("pause");
+  const settings = await queueSettings();
+  assert.deepEqual([settings.autoClose, settings.maxConcurrent, settings.paused], [true, 2, true]);
+  await setQueueAutoClose(false);
+});
+
+test("a stop reaches code that waits on something else, through the job's stop signal", async () => {
+  let signal: AbortSignal | undefined;
+  const pending = withAIQueue("Attente", async () => {
+    signal = aiQueueStopSignal();
+    await new Promise<void>((resolve) => signal!.addEventListener("abort", () => resolve(), { once: true }));
+    return Response.json({});
+  })(post());
+  await until("the route", () => signal);
+  assert.equal(signal!.aborted, false);
+  await changeAIQueue("stop", (await job("Attente"))!.id);
+  await pending;
+  assert.equal(signal!.aborted, true);
+  assert.equal(aiQueueStopSignal(), undefined, "and outside a job there is none");
+});
+
+test("a pause during a call holds the route's own code after the call", async () => {
+  let open!: () => void;
+  const answer = new Promise<void>((resolve) => (open = resolve));
+  let began = false;
+  let after = false;
+  const pending = withAIQueue("Suite en pause", async () => {
+    await queuedGeneration("test", "held after", {}, async () => {
+      began = true;
+      await answer;
+      return "ok";
+    });
+    after = true;
+    return Response.json({});
+  })(post());
+  await until("the call", () => began);
+  const { id } = (await job("Suite en pause"))!;
+  await changeAIQueue("pause", id);
+  open();
+  await until("the pause to settle", async () => (await statusOf("Suite en pause")) === "paused");
+  await sleep(300);
+  assert.equal(after, false, "the code after the call waits");
+  await changeAIQueue("resume", id);
+  assert.equal((await pending).status, 200);
+  assert.equal(after, true);
+});
+
+test("the calls of a validated block are saved as one block, and others as none", async () => {
+  const pending = withAIQueue("Blocs", async () => {
+    await queuedGeneration("test", "plan", {}, async () => "plan");
+    await checkpointGroup(async () => {
+      await queuedGeneration("test", "draft", {}, async () => "draft");
+      await checkpointGroup(() => queuedGeneration("test", "repair", {}, async () => "repair"));
+    });
+    await queuedGeneration("test", "after", {}, async () => "after");
+    return Response.json({});
+  })(post());
+  assert.equal((await pending).status, 200);
+  const { id } = (await db.generationJob.findFirstOrThrow({ where: { recipe: REQUEST_RECIPE } }));
+  assert.deepEqual(
+    (await requestCheckpoints(id)).sort((a, b) => a.slot - b.slot).map((saved) => [saved.output, saved.group]),
+    [["plan", null], ["draft", 1], ["repair", 1], ["after", null]],
+  );
+});
+
 // ---- Old rows -----------------------------------------------------------------------
 
-test("old rows stay readable beside new jobs, in time order, and keep their controls", async () => {
-  const old = await db.practiceSession.create({
+const oldRow = (status: string, label: string, meta: object = {}, seed: object = {}) =>
+  db.practiceSession.create({
     data: {
       kind: "ai_request_queue",
-      status: "failed",
+      status,
       createdAt: new Date(Date.now() - 60_000),
-      questionsJson: JSON.stringify({ path: "/api/grammar/generate", method: "POST", body: "{}", contentType: "application/json" }),
-      metaJson: JSON.stringify({ label: "Ancienne ligne", error: "Panne ancienne." }),
+      questionsJson: JSON.stringify({ path: "/api/grammar/generate", method: "POST", body: "{}", contentType: "application/json", ...seed }),
+      metaJson: JSON.stringify({ label, ...meta }),
     },
   });
+const stored = (id: string) => db.practiceSession.findUniqueOrThrow({ where: { id } });
+
+test("old rows stay readable beside new jobs, in time order, and can be cleared", async () => {
+  const old = await oldRow("failed", "Ancienne ligne", { error: "Panne ancienne.", attempts: [{ at: "2026-01-01", status: "failed" }] });
   await withAIQueue("Nouveau travail", async () => Response.json({}))(post());
   const list = await listAIQueueJobs();
   assert.deepEqual(list.map((item) => item.label), ["Ancienne ligne", "Nouveau travail"]);
   assert.equal(list[0].error, "Panne ancienne.");
-  await changeAIQueue("retry", old.id);
-  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "queued");
+  assert.equal(list[0].archived, true);
+  assert.equal(list[1].archived, undefined, "a new job can still run");
   await changeAIQueue("delete", old.id);
-  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: old.id } })).status, "deleted");
+  const cleared = await stored(old.id);
+  assert.equal(cleared.status, "deleted");
+  const meta = JSON.parse(cleared.metaJson!);
+  assert.equal(meta.clearedFrom, "failed");
+  assert.ok(meta.clearedAt);
+  assert.equal(meta.attempts.length, 1, "clearing keeps the history");
   assert.equal(await job("Ancienne ligne"), undefined);
+});
+
+test("old rows can't be run or changed: retry, stop, pause and resume leave them as they are", async () => {
+  const rows = await Promise.all([oldRow("failed", "A"), oldRow("stopped", "B"), oldRow("queued", "C"), oldRow("paused", "D")]);
+  const before = await Promise.all(rows.map((item) => stored(item.id)));
+  for (const action of ["retry", "stop", "pause", "resume"] as const) {
+    for (const item of rows) await changeAIQueue(action, item.id);
+    await changeAIQueue(action);
+  }
+  await changeAIQueue("resume");
+  await runAIQueue("http://127.0.0.1:1");
+  assert.deepEqual(await Promise.all(rows.map((item) => stored(item.id))), before);
+});
+
+test("an old row caught mid-way reads as failed, without being rewritten, and clearing all hides it", async () => {
+  for (const status of ["queued", "processing", "pausing", "paused"]) await oldRow(status, `Ligne ${status}`);
+  const failedAlready = await oldRow("processing", "Avec erreur", { error: "Sa propre erreur." });
+  const list = await listAIQueueJobs();
+  assert.equal(list.length, 5);
+  for (const item of list) {
+    assert.equal(item.status, "failed", item.label);
+    assert.ok(item.error, item.label);
+  }
+  assert.equal(list.find((item) => item.id === failedAlready.id)?.error, "Sa propre erreur.");
+  assert.equal((await stored(failedAlready.id)).status, "processing", "the row itself is as it was");
+  await changeAIQueue("delete");
+  assert.equal((await listAIQueueJobs()).length, 0);
+  const meta = JSON.parse((await stored(failedAlready.id)).metaJson!);
+  assert.equal(meta.clearedFrom, "processing");
+});
+
+test("old rows keep their finished reading: a saved context result, and the plain name of an unnamed row", async () => {
+  const help = { construction: "ajouter", role: "Verbe.", meaning: "to add", explanation: "Elle ajoute." };
+  const context = await oldRow(
+    "completed",
+    "Dans cette phrase",
+    { href: "/vocabulary", response: JSON.stringify({ help }) },
+    { path: "/api/vocabulary/context", body: JSON.stringify({ word: "ajoute", sentence: "Elle ajoute une idée." }) },
+  );
+  const unnamed = await oldRow("completed", "Génération IA");
+  const list = await listAIQueueJobs();
+  const read = list.find((item) => item.id === context.id)!;
+  assert.equal(read.href, undefined);
+  assert.deepEqual(read.contextResult, { word: "ajoute", sentence: "Elle ajoute une idée.", help });
+  assert.equal(JSON.stringify(read).includes("response"), false, "the list has no reply text");
+  assert.equal(list.find((item) => item.id === unnamed.id)?.label, AI_FEATURES["unnamed-saved-call"]);
+});
+
+test("a word still waiting on an old row ends with it, instead of waiting for good", async () => {
+  const word = await db.practiceSession.create({
+    data: { kind: "word_add_queue", status: "processing", questionsJson: JSON.stringify({ query: "maison" }), metaJson: "{}" },
+  });
+  await oldRow("queued", "Fiche", {}, { owner: word.id });
+  const ended = await endedOwnedAIRequests([word.id]);
+  assert.equal(ended.find((item) => item.owner === word.id)?.status, "failed");
+  const words = await listWordAddJobs();
+  assert.equal(words.find((item) => item.id === word.id)?.status, "failed");
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+test("an old row's word retry starts the word and leaves the old row alone", async () => {
+  const word = await db.practiceSession.create({
+    data: { kind: "word_add_queue", status: "failed", questionsJson: JSON.stringify({ query: "maison" }), metaJson: "{}" },
+  });
+  const child = await oldRow("failed", "Fiche", {}, { owner: word.id });
+  await changeOwnerAIJobs(word.id, "retry");
+  assert.equal((await stored(child.id)).status, "failed");
+  await db.practiceSession.delete({ where: { id: word.id } });
+});
+
+test("the list hands on that an old row can only be read", () => {
+  const items = jobListItems(snapshot({ jobs: [ai({ id: "old", status: "failed", archived: true }), ai({ id: "new", status: "failed" })] }));
+  assert.equal(items.find((item) => item.id === "old")?.archived, true);
+  assert.equal(items.find((item) => item.id === "new")?.archived, undefined);
 });
 
 test("the usage report counts new jobs and their saved replies, with no text", async () => {

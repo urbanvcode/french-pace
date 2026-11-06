@@ -2,19 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { queuedGeneration } from "../src/lib/ai/request-queue";
+import { createRequestJob, REQUEST_PART } from "../src/lib/ai/request-jobs";
 
 // Two identical calls run in parallel in one job. The first is slow to read its saved
 // result and only gets the answer after the second has finished and saved its own.
 
 test("a parallel identical call doesn't take the result another call of this run just saved", async (t) => {
-  const job = await db.practiceSession.create({
-    data: {
-      kind: "ai_request_queue",
-      status: "processing",
-      questionsJson: JSON.stringify({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }),
-      metaJson: "{}",
-    },
-  });
+  const job = {
+    id: await createRequestJob({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }, "Course", { direct: true }),
+  };
   const { scopes } = (globalThis as unknown as {
     frenchprepAIQueue: { scopes: { run: <T>(scope: unknown, run: () => T) => T } };
   }).frenchprepAIQueue;
@@ -23,19 +19,19 @@ test("a parallel identical call doesn't take the result another call of this run
   let secondSaved!: () => void;
   const saved = new Promise<void>((resolve) => (secondSaved = resolve));
   // Only the first checkpoint read waits, and it waits for the second call's saved row.
-  const client = db as unknown as { practiceSession: { findMany: (args: { where: { kind?: string } }) => Promise<unknown[]> } };
-  const delegate = db.practiceSession;
+  const client = db as unknown as { generationPart: { findUnique: (args: { where: { jobId_key?: { key: string } } }) => Promise<unknown> } };
+  const delegate = db.generationPart;
   let reads = 0;
-  client.practiceSession = new Proxy(delegate, {
+  client.generationPart = new Proxy(delegate, {
     get(target, key, receiver) {
-      if (key !== "findMany") return Reflect.get(target, key, receiver);
-      return async (args: { where: { kind?: string } }) => {
-        if (args.where.kind === "ai_queue_checkpoint" && reads++ === 0) await saved;
-        return target.findMany(args as never);
+      if (key !== "findUnique") return Reflect.get(target, key, receiver);
+      return async (args: { where: { jobId_key?: { key: string } } }) => {
+        if (args.where.jobId_key?.key === REQUEST_PART && reads++ === 0) await saved;
+        return target.findUnique(args as never);
       };
     },
   }) as never;
-  t.after(() => void (client.practiceSession = delegate as never));
+  t.after(() => void (client.generationPart = delegate as never));
 
   const run = (prompt: string) => queuedGeneration("gemini", prompt, {}, async () => `${prompt}:${++paid}`);
   const results = await scopes.run({ id: job.id, cursor: 0, controller: new AbortController() }, () => {

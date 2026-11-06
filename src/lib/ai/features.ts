@@ -64,6 +64,7 @@ export const AI_FEATURES = {
   // Conversation and help
   tutor: "Tuteur IA",
   "mini-tutor": "Mini tuteur",
+  "tutor-quiz-check": "Vérification d’un quiz du tuteur",
   "tutor-suggestions": "Suggestions du tuteur",
   "learning-help": "Aide à l’apprentissage",
   // Writing

@@ -22,7 +22,7 @@ async function open(page: Page, mode: string, only: string | string[] = "", extr
   await page.goto(`/design/quiz?mode=${mode}&set=real${shapes ? `&only=${shapes}` : ""}${extra}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-quiz-mode]")).not.toHaveAttribute("data-quiz-phase", "loading");
 }
 const group = (page: Page) => page.getByRole("radiogroup");

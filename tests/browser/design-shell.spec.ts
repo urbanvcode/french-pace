@@ -26,7 +26,7 @@ async function open(page: Page, theme: string, url = "/design/shell") {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);
-  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
 }
 
 const rgb = (hex: string) => {

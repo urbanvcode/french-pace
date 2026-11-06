@@ -24,7 +24,7 @@ async function open(page: Page, query: string, theme = "light") {
   await page.goto(`/design/quiz?${query}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-quiz-mode]")).not.toHaveAttribute("data-quiz-phase", "loading");
 }
 const openResults = (page: Page, state: string, theme = "light") =>
@@ -494,6 +494,43 @@ test.describe("going to a question and back", () => {
     await open(page, "mode=review&n=3");
     await expect(page.locator("[data-quiz-count]")).toHaveText("Question 1 sur 3");
     await expect(page.locator("[data-quiz-back-to-results]")).toHaveCount(0);
+  });
+});
+
+test.describe("a format's rows", () => {
+  const sides = async (page: Page, id: string, index: number) => {
+    const [answer, right] = await Promise.all(
+      ["[data-review-answer]", "[data-review-right]"].map((part) => line(page, id, index).locator(part).boundingBox()),
+    );
+    return { answer: answer!, right: right! };
+  };
+
+  for (const [id, index] of [["paires", 1], ["ordre", 0], ["classement", 1]] as const) {
+    test(`${id}: your answer beside the right one on a desktop, stacked on a phone`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openResults(page, "formats");
+      await showAll(page);
+      const wide = await sides(page, id, index);
+      expect(wide.right.y).toBeCloseTo(wide.answer.y, 0);
+      expect(wide.right.x).toBeGreaterThanOrEqual(wide.answer.x + wide.answer.width);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const narrow = await sides(page, id, index);
+      expect(narrow.right.y).toBeGreaterThanOrEqual(narrow.answer.y + narrow.answer.height);
+      expect(narrow.right.x).toBeCloseTo(narrow.answer.x, 0);
+      expect(await spilling(page)).toEqual([]);
+    });
+  }
+
+  test("a row with nothing to correct takes the whole width", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openResults(page, "formats");
+    await showAll(page);
+    const row = await line(page, "paires", 0).boundingBox();
+    const answer = await line(page, "paires", 0).locator("[data-review-answer]").boundingBox();
+    expect(answer!.width).toBeGreaterThan(row!.width * 0.8);
   });
 });
 

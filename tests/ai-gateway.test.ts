@@ -8,6 +8,7 @@ import { generate } from "../src/lib/ai/client";
 import { callAI, AIFeatureRequiredError, type TurnControls } from "../src/lib/ai/gateway";
 import { AI_FEATURES } from "../src/lib/ai/features";
 import { changeAIQueue, listAIQueueJobs, runAIQueue } from "../src/lib/ai/request-queue";
+import { createRequestJob, saveRequestCheckpoint } from "../src/lib/ai/request-jobs";
 import { onGenerationCall, type GenerationCallRecord } from "../src/lib/ai/telemetry";
 import { compileGenerationRecipe } from "../src/lib/generation/engine";
 import { GENERATION_PROVIDERS, ProviderRateLimitedError } from "../src/lib/generation/providers";
@@ -419,14 +420,9 @@ test("naming a call doesn't change the hash its saved reply is found by", async 
   const { scopes } = (globalThis as unknown as {
     frenchprepAIQueue: { scopes: { run: <T>(scope: unknown, run: () => T) => T } };
   }).frenchprepAIQueue;
-  const row = await db.practiceSession.create({
-    data: {
-      kind: "ai_request_queue",
-      status: "processing",
-      questionsJson: JSON.stringify({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }),
-      metaJson: "{}",
-    },
-  });
+  const row = {
+    id: await createRequestJob({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }, "Reprise", { direct: true }),
+  };
   // The two option shapes saved before this chunk: no options at all, and a task.
   const saved = [
     { prompt: "no options", options: { json: true } },
@@ -434,16 +430,7 @@ test("naming a call doesn't change the hash its saved reply is found by", async 
   ];
   for (const { prompt, options } of saved) {
     const hash = createHash("sha256").update(JSON.stringify(["codex-cli", prompt, options])).digest("hex");
-    await db.practiceSession.create({
-      data: {
-        id: `${row.id}-call-0-${hash}`,
-        kind: "ai_queue_checkpoint",
-        reference: row.id,
-        questionsJson: "{}",
-        metaJson: JSON.stringify({ output: `saved ${prompt}`, group: null }),
-        status: "completed",
-      },
-    });
+    await saveRequestCheckpoint(row.id, { id: `${row.id}-call-0-${hash}`, hash, slot: 0, output: `saved ${prompt}`, group: null });
   }
   const replay = await scopes.run({ id: row.id, cursor: 0, controller: new AbortController() }, () =>
     Promise.all([
@@ -460,27 +447,23 @@ test("naming a call doesn't change the hash its saved reply is found by", async 
   ]);
 });
 
-test("a row saved before calls were named still runs, shows a plain name and is counted", async () => {
-  const row = await db.practiceSession.create({
-    data: {
-      kind: "ai_request_queue",
-      status: "queued",
-      reference: "old-direct-row",
-      questionsJson: JSON.stringify({
-        path: "",
-        method: "DIRECT",
-        body: JSON.stringify({ provider: "codex-cli", prompt: "old row", options: { json: true } }),
-        contentType: "application/json",
-      }),
-      metaJson: JSON.stringify({ label: "Génération IA", provider: "codex-cli" }),
+test("a job saved before its call was named still runs, shows a plain name and is counted", async () => {
+  const id = await createRequestJob(
+    {
+      path: "",
+      method: "DIRECT",
+      body: JSON.stringify({ provider: "codex-cli", prompt: "old job", options: { json: true } }),
+      contentType: "application/json",
     },
-  });
-  assert.equal((await listAIQueueJobs()).find((job) => job.id === row.id)?.label, AI_FEATURES["unnamed-saved-call"]);
+    "Génération IA",
+    {},
+  );
+  assert.equal((await listAIQueueJobs()).find((job) => job.id === id)?.label, AI_FEATURES["unnamed-saved-call"]);
   await runAIQueue("http://127.0.0.1:1");
-  assert.deepEqual(prompts(), ["old row"]);
+  assert.deepEqual(prompts(), ["old job"]);
   assert.equal(records[0].feature, "unnamed-saved-call");
-  assert.equal(records[0].job, row.id);
-  assert.equal((await listAIQueueJobs()).find((job) => job.id === row.id)?.status, "completed");
+  assert.equal(records[0].job, id);
+  assert.equal((await listAIQueueJobs()).find((job) => job.id === id)?.status, "completed");
 });
 
 test("the app can only reach a provider through the gateway", () => {
@@ -501,11 +484,12 @@ test("the app can only reach a provider through the gateway", () => {
   );
   assert.deepEqual(
     users(/\bqueuedGeneration\(/u),
-    ["src/app/api/settings/ai-provider/test/route.ts", "src/lib/ai/client.ts", "src/lib/ai/request-queue.ts"],
+    ["src/app/api/settings/ai-provider/test/route.ts", "src/lib/ai/client.ts", "src/lib/ai/request-calls.ts"],
     "only entered with a pass from callAI",
   );
   assert.deepEqual(users(/\bmeasureGenerationCall\(/u), ["src/lib/ai/gateway.ts"]);
   assert.deepEqual(users(/\bacquireCall\(/u), ["src/lib/ai/gateway.ts", "src/lib/generation/providers/call-limits.ts"]);
   // Other screens may say this as ordinary wording; only the queue's own label is banned.
-  assert.doesNotMatch(readFileSync("src/lib/ai/request-queue.ts", "utf8"), /Génération IA/u);
+  for (const file of ["request-queue", "request-calls", "request-worker", "request-jobs"])
+    assert.doesNotMatch(readFileSync(`src/lib/ai/${file}.ts`, "utf8"), /Génération IA/u);
 });

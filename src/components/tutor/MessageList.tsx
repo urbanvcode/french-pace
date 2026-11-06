@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import QuotedText from "@/components/ui/QuotedText";
-import type { TutorAction } from "@/lib/tutor/parts";
+import type { OnTutorAction } from "./parts/ReplyParts";
 import type { StoredMessage } from "@/lib/tutor/request";
 import ReplyContainer from "./ReplyContainer";
 import s from "./TutorPage.module.css";
@@ -15,7 +15,7 @@ export default function MessageList({
 }: {
   messages: readonly StoredMessage[];
   pending: string;
-  onAction: (action: TutorAction) => void | Promise<void>;
+  onAction: OnTutorAction;
   copyText: (message: StoredMessage) => string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);

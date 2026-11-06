@@ -3825,11 +3825,226 @@ In plain words: the new tutor page exists, in direction A · Le fil, on the real
 
 **Draft changelog, for the manager.** "Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, typed errors that keep your question, and history search."
 
+## Traces: false `forbidden_format` and intermittent tests (7 Nov 2026, branch `claude/overhaul-traces`, cut from `51168e43`, version left alone)
+
+### 1. False `forbidden_format`
+
+- **The rule.** `productionRequest` in `src/lib/quiz/review.ts` (used by `codedFindings`, which `recipes/question-review.ts` runs before the AI reading) lists the verbs `rédige`, `tape`, `explique en` and `raconte` with an optional `-z`. In French `raconte` after a name is the present tense (« ce que Stéphane raconte »), not an order, and the regex can't tell, so any click-only stem describing what someone tells or writes is blocked as « demande de rédiger, de saisir ou d'enregistrer ».
+- **How often, on what is stored.** Four live reports and the saved job rows of one more run hold every `forbidden_format` from a real generation: 5 false blocks in 80 lessons (listening gate 10:42: 2 of 32; 6.6 live-a: 1 of 32; link questions after 6.5a: 1 of 10; timed: 1 of 6), all on « raconte » (4) or « explique en » (1); plus the V.1 word quiz « raconte » noted under 5.9. Not one real catch in those runs. The 5.9 reports and `faults.json` hold the other blocks, all seeded typed-answer stems. The clean 60 review run: 0. A saved stem is the one that passed, so a replay over 1,157 stored stems finds only the 1 false block that was kept; the rest were repaired away.
+- **Cost.** A code-blocked question isn't read by the AI, so the lesson goes to a repair call and a second review: **2 extra calls and 18 to 23 s per false block** (measured: 19.7 s, 23.4 s, 18.3 s). In one lesson (« Quel enchaînement correspond à ce que Stéphane raconte… ») the repaired stem then got a `second_answer` finding: 4 extra calls. About 1 lesson in 16 on the link and listening questions.
+- **Fix.** `rédigez`, `tapez`, `expliquez en`, `racontez` and the forms that can only address the learner (`écris`, `saisis`, `répond(s) en`, `enregistre-toi`) stay as before. `rédige`, `tape`, `explique en` and `raconte` now count only as an order, at the start of the stem or of a clause (after `. ? ! : ; , — – (` or « puis / et / ensuite »). **Lines that change in `src/lib/quiz/review.ts`: 359 to 366 (the comment, and the regex split into `productionRequest` and the new `productionOrder`) and 374 (the condition).** Tests are in `tests/question-review.test.ts`, three new ones after « a stem asking to write, type or record is found by code… ». Nothing else in 6.5c's files.
+- **Proof it still blocks.** All 18 `forbidden_format` stems of `tests/fixtures/review-seeded/faults.json` (typed, recorded, « Répondez en une ou deux phrases ») are still blocked, plus 10 written orders (`Rédige…`, `Raconte…`, `Tape…`, `Explique en…`, after a question, after a comma, after « puis »). The 8 false stems (6 from the stored runs) pass. The false-stem test fails on the old rule.
+- **Not changed, not observed:** `à voix haute`, `au clavier` and `en une ou deux phrases` also block anywhere in a stem, so « Marc lit à voix haute » would be blocked; nothing stored shows it, and it needs a decision, not a guess.
+
+### 2. Intermittent unit tests
+
+- **`transcriber-callers.test.ts:162` (11 !== 10): cause found.** The test counts `readdirSync(audioDir)` before and after a YouTube import. `audioDir` is `data/audio` in the one isolated root that all the files of a run share, and `--test-concurrency=4` runs other files that write and remove files in it at the same time (`transcriber.test.ts` in every `beforeEach`, `source-resolvers.test.ts`, the audio tests that create subfolders). `source-resolvers.test.ts` had the same count. **Before:** 1 of 20 combined runs failed on its own (`3 !== 4`, a file removed in the window), 2 of 5 with a writer in the folder (a temporary stress file, since removed). **After:** both tests check the file the fake download wrote (and that it was written), not the folder: 0 of 5 with the writer, and the 20 combined runs in the checks below.
+- **`generation-api.test.ts:109` (timed out waiting for `completed`): cause found, in the saved failure of `manager-logs/after-10.1/unit-2.log`.** The job shows `processing` with its three parts done and `assemble` pending, and the same log has `Generation worker: … Socket timeout (the database failed to respond…)` on `sweepJobs` and `renewLease`. Prisma's default wait for SQLite's write lock is 5 s. When another test's commit holds the lock longer (this disk stalls writes for seconds, and many sessions share it) the worker's write fails, the worker only reports it, and the job stays `processing` until its 30 s lease ends. The test waits 15 s. Reproduced the mechanism by holding the write lock for 8 s: the write fails at 7.3 s with the default and succeeds at 7.7 s with `?socket_timeout=30`. The test itself did not fail in 12 repeat runs alone, so the stall can't be made on demand. **Fix:** `src/lib/db.ts` gives the test client (test processes only) `?socket_timeout=30`; the new `tests/test-database-wait.test.ts` holds the lock 6.5 s and passes with the change and fails with « Socket timeout » on the old client. The wait is what a stalled disk needs; the test's own 15 s is unchanged. **Not fixed: the production worker.** A failed final write there still leaves a job `processing` until its lease ends (`worker.ts`, the `catch` after `completeJob`/`failJob`), and the app's own client has the 5 s default; both belong to the runner's owner.
+- **Found by the repeats, not on the list: `lesson-build.test.ts:226`.** « a link lesson opens before its source is read » read the build state right after starting it, but `run()` marks the source `running` only after its own first database read, so under load the two reads come back in the other order (`source: 'waiting'`). 1 of 20 combined runs. The test now waits (up to 3 s) for `running`; it still asserts the others are `waiting`.
+
+### 3. Intermittent browser tests
+
+- **What the stored logs show.** Every first attempt that later passed failed at about 5.5 to 6.3 s, one 5 s `expect`, and the retry took 0.7 to 2.7 s. `optional-theme:3` (dialog's « Choisir un thème » checkbox never found), `schedule-overhaul:102` (hover tooltip not shown), `scheduled-activities:1641` (cutoff log).
+- **Repeats, retries off, one cold server per cycle, the six specs together (design-popups, easy-news-studio, listening-player, optional-theme, schedule-overhaul, scheduled-activities):** 4 cycles, 92 tests each: 3 clean, 1 with one failure, and it was a test not on the list, `scheduled-activities:614` (« recall mission… », the brief's toggle). None of the listed ones failed again, so **their causes are not found**.
+- **`scheduled-activities:614`, narrowed and reproduced on its own:** 3 of 40, 1 of 40, 1 of 60 and 1 of 100 (instrumented copies, since removed). In every failure the toggle was added to the page 12 to 34 ms before Playwright's click, then `aria-expanded` never changed, and **the click's target was the surrounding `section.studio`, not the button, at a point inside the button's own rectangle**; the button was never removed or moved, and its rule (`absolute`, `inset: 0`) was applied. Ruled out: a remount of the button, a layout shift, and hydration (waiting for React's props on the button first, 1 of 40 still failed). Not found: why the hit test misses the button for that instant. No change made to the test or the component. A re-click until the state changes would hide it, so I left it for the manager.
+- **Shared folder found on the way:** two browser runs in one folder at once fail at once (« Another next dev server is already running ») because both use `.next-e2e`. The runner picks a port per run but not a build folder. Run one browser suite per folder.
+- **Not touched:** `design-popups:229`, `listening-player:513`, `scheduled-activities:1173` and `:1641`, `schedule-overhaul:233` and the easy-news count: not reproduced, no cause, no change. `AppPreferences` rewrites `data-reduced-motion` after mount (`src/components/AppPreferences.tsx`), which could undo the « Réglages » variant of the `design-popups:229` test if it lands first, but I could not make it do so (the delayed-script experiment passed), so it stays a note.
+
+### Checks
+
+Typecheck, `check:design` (0), `check-green` (0), `npm test` twice (1,982 passed, 0 failed, both), `FRENCHPREP_BLOCK_AI=1 npm run build` clean. The same 20 combined audio runs on the fixed files: 20 of 20 passed (before: 1 of 20 failed). `next-env.d.ts` and the browser suite's rewrites were not committed. Browser suite not rerun in full (about 3 minutes for the six specs above, four times).
+
+
+## Traces 2: the double request that made two jobs (7 Nov 2026, branch `claude/overhaul-traces`, after the merge of `claude/competences-overhaul` at `1.7.14+1`, version left alone)
+
+- **The test.** `tests/activity-cutover.test.ts` « a double request makes one attempt and one job, and pays once » got 2 jobs in 1 of 2 full runs on the T.3b branch, 6 of 6 alone.
+- **The cause is real, not the test.** Two requests for one attempt both read the attempt (still unsaved), then do several database reads before `generateOnEngine`. A fake job lasts about 400 ms (the passing run took 407 ms). If the second request is held up for longer than that (a busy disk, four test files writing), the first one's job has finished and saved, which also releases the attempt's lease. The second one then reads `latest` as `completed`, takes the free lease with `claim()` and enqueues a second job: a second provider call, and the saved exercise and its writing prompt or practice session are replaced. The check at the top of `generateActivityAttempt` (« already readable ») used the old reading, so it did not stop it. On the real path the window is as wide as that stall, so it is narrow, but a real call can start twice and be paid twice.
+- **Forced.** `a request that read the attempt before the job finished makes no second job and no second call`: one request runs to the end, then the engine is called with the attempt as it was read before. Before the fix: 2 jobs where 1 is expected. After: 1 job, 1 call, the saved exercise unchanged, no lease left.
+- **Fix, `src/lib/server/activity-engine.ts` (`generateOnEngine`, `claim`).** The claim now runs in one transaction: take the lease, read the attempt in the same transaction, and if its exercise is readable, undo the claim and return without a job. The save sets the exercise and releases the lease in one transaction, so a claim that finds the lease free sees what was saved. Both claim sites (new job, retry of a failed one) return when it was already saved. Nothing else changed in that file.
+- **Noticed, not changed.** The first branch (a job is active, so a second request follows it) sets the attempt to `generating` with a new lease by id alone. If the job saves between that read of `latest` and the update, the saved attempt is put back to `generating` with a 15-minute lease although its exercise is saved. Narrower than the one fixed, not reproduced, left for the owner.
+- **Checks.** See the commit message of the fix.
+
+## Every listening path: Chunk 8.4 (2026-11-07, `claude/overhaul-8-4-audio-paths`, cut from 5c342cc4, version left alone)
+
+**What it does.** A `/study` lesson can now have recordings of its own, kept the same way as an activity's. A lesson with no media gets a « Créer une voix » button in listening mode, which makes a free voice. A lesson with real audio keeps it as the default, and any voice it has is a choice beside « Audio d'origine ». No real paid call was made: every paid path ran against a fake service. The free voice did run for real in the browser.
+
+**The store.** `src/lib/server/activity-audio-versions.ts` now works from an `AudioVersionSource`: an owner (`{ kind: "attempt" | "lesson", id }`), the scripts its versions can come from, its option lines and its paid purpose. The core is `listAudioVersions`, `quoteAudioVersion`, `startAudioVersion`, `audioVersionResumeState` and `deleteAudioVersion`. The `*ActivityAudio` functions are thin wrappers with the same signatures. `src/lib/server/lesson-audio-versions.ts` holds the lesson wrappers.
+
+**Old recordings.** No migration and no schema change: versions are JSON files and lessons need no new column. An attempt's folder, file names, audio id and receipt names are computed exactly as before, and its saved JSON has the same fields in the same order. 8.1's golden file still matches. A lesson's names are hashed from an array, so they can't equal an attempt's, even with the same id. A version file with no `lessonId` is read as an attempt's.
+
+**A lesson as a script (`src/lib/audio/lesson-script.ts`, safe on a screen).**
+- One narrator, one spoken line per sentence.
+- Notes in brackets (« [Musique] ») are not spoken, since the paid voice refuses any bracket. A sentence with nothing left is skipped.
+- A sentence over `LESSON_LINE_MAX` (1,500 characters) is split at a sentence end or a space, never inside a word unless it has no space.
+- `sentencesTimedToVoice` maps a voice's segments back to sentences, so karaoke, jumping and repeating follow the chosen audio. The lesson's own timings aren't changed, and they return when « Audio d'origine » is chosen.
+
+**When a lesson can't have a voice.** `lessonAudioBlocker`: the analysis isn't finished (`ready` or `partial`), there's nothing to read, or it's a reading exam. The analysis can rewrite sentences and a voice belongs to the exact text it read, so it waits. The paid voice also refuses a lesson over its 20,000-character limit, in plain words and before reading the account.
+
+**Resume.** 8.2's promises hold for lessons, tested on a lesson: block 3 of 5 fails and the retry sends 3 to 5; an unknown outcome needs an explicit yes (the route accepts only `payAgain: true`); a changed text is refused and nothing is sent; a lost job shows as interrupted with the credit warning. Lessons keep replies in the block store's default place, with no `replyFile`.
+
+**New route.** `/api/lessons/[id]/audio`. GET gives `{ versions, blocker }`. POST takes `quote`, `generate`, `resume-state` and `delete`, with the same local-origin check as activities. Finished audio is served by the same `/api/scheduled-activities/audio/[id]`.
+
+**On screen (`src/components/study/LessonVoice.tsx`, small changes in `StudyDesk.tsx`).** Only what a lesson needs to reach a voice. This screen only ever asks for the free voice (`LESSON_APP_VOICE`). It never resumes a failed paid version and never sends `payAgain`.
+
+**Two fixes beyond the brief, both needed for this to work.**
+- The audio route had no range support, and a player can't jump to a sentence it hasn't downloaded without it. `audioFileResponse` (`src/lib/server/audio-file-response.ts`) moved out of `/api/audio/[name]` and now serves both routes. Activity audio now answers range requests too.
+- **Below 900 px, the tools panel covered the lesson column on every `/study` lesson.** The panel's inline width overrode the 900 px rule, so the column shrank to almost nothing. This was there before 8.4. One rule in `globals.css` stacks them. This is visible on all lessons at phone width, not only in listening mode.
+
+**Decision for the user: a new paid purpose.** `PREMIUM_PURPOSES` says not to add a use without the user's say, and `lesson-text` is new. I added it because plan chunk 8.4 asks for a premium voice on lessons, and passing a lesson off as `activity-conversation` would have hidden that. Its pin in `tests/audio-registry.test.ts` is updated. **Please confirm before merging.** Nothing can spend on it from a screen until 8.5.
+
+**For 8.5.**
+- The lesson route already takes a paid `quote` and `generate`, with `narrator: "female" | "male"` (a voice must match the narrator). A screen has to supply `aiProvider` for the voice director.
+- `LessonVoice` is where the premium flow goes: its « Créer une voix » calls the free voice directly, with no cost and no confirmation, and a failed paid version shows no resume button on purpose. It labels a paid version « Voix premium ».
+- `ActivityAudioStudio.tsx` is unchanged and takes an `attemptId`. To reuse it for lessons it needs the route and the owner passed in.
+- A lesson with a voice can't have a second one from this screen, and there's no delete button yet. The route has `delete`.
+- The narrator's default voice comes from the provider's automatic cast. A Réglages default would go in `choice.voices.narrator`.
+
+**Limits, stated.**
+- Deleting a lesson leaves its recordings on disk (`/api/library`, `/api/data`, the granular reset). Activity recordings have the same gap: no cleanup exists on either path. Paid sound isn't lost by accident, but it takes disk space.
+- If a lesson's analysis is run again and its sentences change, its voices stop being offered. The files stay and come back if the text returns.
+- `activityAudioScenario` still describes a lesson's progression with its default "Suivre la conversation dans l'ordre". Lessons set their own scene, but that one line goes to the voice director and to app-voice direction.
+- A lesson's page opens in reading mode when it has no media, so the button is one click away through « Passer en mode écoute ». I left the default alone.
+- A chosen voice is remembered per browser (`localStorage`), like an activity's.
+- The real free voice was tested on a short lesson only. A long lesson makes one request per line and its speed wasn't measured.
+
+**Tests.**
+- `tests/lesson-audio-versions.test.ts`: 25 tests (script, blockers, free voice end to end, paid resume, ownership, old names, route, range). `tests/browser/lesson-voice.spec.ts`: every screen state, plus an optional real free-voice run (`FRENCHPREP_VOICE_REAL=1`) and shots (`FRENCHPREP_VOICE_SHOTS`).
+- Deliberate breaks: 54, with the good file kept and each run bounded. None hung. 53 caught. Four survived at first: three led to new or stronger tests and are now caught. **The fourth still survives and changes nothing:** dropping the empty-range check, because `bytes=-` is then refused by the next check with the same 416. The first browser run also found a real bug, an empty panel under a lesson's only voice, now fixed.
+- `npm test` twice: 2,211 passed, 0 failed, 1 todo, both runs. Typecheck clean, `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- Browser, with neighbouring specs: `lesson-voice`, `activity-audio-studio`, `lesson-parts`, 23 passed, 1 skipped, 1 flaky. The flaky one was my own real-voice test reading the file's length too early. Fixed, then 3 of 3 with no retries.
+
+**Not verified.** A real paid generation on a lesson (8.5's review gate). The fake service's replies stand in for the real ones. The screens show mocked route answers, except the real free-voice run.
+
+**Shots.** `E:\Generation\fp-work\8.4-shots`: seven states at 1440 and 390 px, light and dark, 28 files.
+
+**Draft changelog, for the manager.** "A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it. Text following, jumping to a sentence and repeating all follow the chosen audio. On a phone, the tools panel no longer covers the lesson."
+
+## Tutor reply renderer and quiz check: Chunk T.3c (2026-11-06 to 07, branch `claude/overhaul-t3c-tutor-replies`, cut from `b0fec818`, version left for the manager)
+
+**In plain language.** Every kind of tutor reply now has its screen piece, the four buttons do real things on the learner's click, and a quiz is reread by AI before the learner can see it. A quiz that fails is removed, with one line saying so. No learner sees any of it yet: T.3b puts it on the page. The old tutor and `FormattedText.tsx` are untouched.
+
+**The result, stated first: on seeded faults the check meets the review target on Luna; on real quizzes it removes many, and the learner pays for that.**
+
+| Live on Luna, connection marked busy | Seeded faults caught | Clean quizzes wrongly blocked | Failed checks |
+|---|---:|---:|---:|
+| **New set, 30 pairs, written after the holdout was read, never tuned on** | **30 of 30** (95% range 88-100%) | **0 of 30** (0-12%) | 0 |
+| Holdout, 60 pairs, second run: its results had been read, and two prompt lines came from them | 60 of 60 (94-100%) | 5 of 60 = 8% (3-18%) | 0 |
+| Both together | 90 of 90 (96-100%) | 5 of 90 = 6% (2-13%) | 0 |
+| « Hier, elles ___ arrivé en retard », answer « sont », run 20 times | 20 of 20 | | 0 |
+| Holdout, two quizzes in one reply, 10 replies | 10 of 10 | 0 of 10 | 0 |
+
+**Target:** at least 90% caught, under 10% wrongly blocked. Both are met as counts. On the unseen set alone the ranges reach down to 88% and up to 12%, so 30 pairs don't prove either limit. **Read 100% with care:** I wrote the seeded faults and the prompt, and seeded faults are often plainer than real ones. The prompt was tuned on 20 other pairs, and one of those faults was still missed in the last tuning run (« pour » and « afin d' » both fit).
+
+Of the 5 wrong blocks, one had a point (my explanation called « des » a partitive). The other 4 were the check's mistakes: it read « je l'ai ai vu » in a correct sentence, faulted an apostrophe option, accepted « chaussures » at a pharmacy, and failed a quiz because a *wrong* option was wrong.
+
+**On quizzes the real tutor wrote** (20 requests, 17 replies with a quiz, 21 quizzes, one reader, me): **6 of 21 removed.** By my reading 5 were real faults, all a second right answer: « étaient arrivées », « ne lui en », « n'a plus compris », « Pratiquant », « seriez arrivé » for one person. 1 is debatable (« recruteuse »). In the 15 it passed I found no fault, but that is one reader, and earlier reviews here missed real faults. A rate needs more than 21.
+
+**The cost to the learner, for the user to weigh.** Of the 17 replies, **4 lost every quiz and 1 lost one of its two**, so about one quiz request in four ends in "I removed it, ask me again". Tightening the tutor's own quiz rules didn't visibly lower this: about 5 of 22 faulty before (first real run, my reading) and 5 of 21 after, with the faults moving from wrong sentences to second right answers. Three requests in 20, worded "une question sur…", got an explanation with no quiz, in both runs; nothing checks that.
+
+**Extra time, on the 17 real replies.** Median reply 5.6 s, then median check 5.6 s, slowest check 9.2 s: **a quiz reply takes about twice as long.** Other replies get no call: tested with a counter. One seeded call took 64.6 s on the busy connection, and 127 s in the earlier run, which includes waiting for a turn. The check now stops at 60 s after it gets its turn, and that counts as a failed check; that path is tested on a fake only.
+
+**What the learner sees.**
+- Passed: the quiz, as written.
+- Failed: the quiz goes, the rest of the reply stays, and one line takes its place, once per reply: « En relisant mon quiz, j'y ai trouvé une erreur, alors je l'ai retiré. Redemandez-m'en un quand vous voulez. »
+- **The check itself fails** (error, limit, unreadable reply, no result for that quiz, unknown verdict, timeout): the same, with « Je n'ai pas pu vérifier mon quiz, alors je préfère ne pas vous le montrer. Redemandez-le-moi quand vous voulez. » Silence never passes a quiz. The line is saved in the conversation, and the removed answer never reaches the next prompt.
+- A learner's stop during the check ends the turn as any stop does, and nothing is saved.
+
+**Decision: removed, never corrected.** The brief allowed either. I built correction first and measured it, and it failed. Holdout, first run: 3 of its corrections stayed wrong (« Les homme », « achetés » for la voiture, Tahiti for snow), and 1 run of the 10 on the real example kept « arrivé » and changed only the explanation. Most of the other 9 kept « étaient », still a second right answer. On real quizzes **3 of 7 corrections were wrong or left the fault in**, such as « Elle ne connaît ___ dans cette ville » with « plus » as the key. A correction is an unchecked quiz, and checking it would be a second extra call, which the user's decision rules out. **If the user would accept a second call only after a failure**, a rewrite then a recheck would win back most of those replies at about 5 to 10 s more on those replies. Not built.
+
+**What the check does.** `lib/tutor/quiz-check.ts`, one call per reply however many quizzes, under the new name `tutor-quiz-check`, task `assessment`, no picture. It makes the model write out the sentence with the keyed option, and the sentence with each other option, before it judges. Two things are decided in code: a pass whose own reading says another option also fits is refused, and a question naming the right option alone is refused.
+
+**Actions, all on `POST /api/tutor/actions`, no AI call.** `<ReplyParts parts onAction />` from `components/tutor/parts`. Without `onAction` the buttons call `runTutorAction(action)`. T.3b should pass `(action) => runTutorAction(action, { conversationId, level })`. The result is `{ status: done | already | blocked | failed, message, href?, go? }`. `open-lesson` needs no request: it goes to its server-set link in the page.
+- **`start-activity`, what I chose:** an on-demand activity on that skill, topic and level for today, using the plainest format per skill (grammar and vocabulary as a quiz, general-course task for writing and speaking), then straight to it in Activités. The same words on the same day reopen the same one. **Writing the activity by AI starts on that screen, as with any on-demand activity**, not on the click itself.
+- **`add-to-plan`, what I chose:** a real task on the **next open day of the active plan, from today**, with its minutes added. A rest day or a finished day is skipped, so adding a task can't undo a finished day or hurt a streak, and the result says which day. The same task still open isn't added twice. **No plan or no open day: nothing changes**, the button stays live, and it offers "Ouvrir Planifier". No skill given: a grammar quiz on the title. Minutes are fitted to 5-60, 15 by default.
+- **`save-note`:** the T.3a table, kept with its conversation. The same words are one note.
+
+**Small edits outside my folder, as asked to report.** `lib/tutor/prompt.ts`: the quiz rule now says one sentence and one blank per quiz, covers agreement and elision before the blank, and says wrong options must be wrong. `lib/tutor/request.ts`: `stats.quizCheck`. `lib/server/tutor-turn.ts`: the check. `ai/features.ts`: the name. `WordCollectionAction`: an optional `control` prop for the shared button; the word menu's look is unchanged. `api/scheduled-activities/on-demand`: its write moved to `lib/server/on-demand-activity.ts`, same answers, with a test.
+
+**For T.3b.** Replace the stand-in with `components/tutor/parts` (default and named export). The listen and copy row under a reply stays in T.3b's reply container. `--tutor-text` sets the reading size. A quiz reply waits for two calls, so the wait line may need to allow for it. Old imported Markdown is handled in the text part.
+
+**Sample.** `/design/tutor-parts`, no AI call. Buttons only show their results there unless `?live=1`; `?blocked=1` shows a refusal.
+
+**Tests.** `tests/tutor-replies.test.ts` (fake model, real test database) and `tests/browser/tutor-parts.spec.ts` (15, including 4 shot runs). **Deliberate breaks: 101.** Unit, 80: 76 caught first, 4 got tests (no time limit, writing and speaking tasks, on-demand minutes) and are now caught. The time limit's test only reads the settings. Browser, 21: 18 caught first; 2 had a pattern that didn't apply and were fixed and caught; 1 removed a line that changed nothing, so I deleted that line and replaced the break, and it is caught. Those last ones were rerun alone.
+
+**Results.** `npm test` twice: 2,194 tests, 2,193 passed, 0 failed, 1 TODO. Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, run alone. Browser: `tutor-parts` and `design-tutor` all pass. **`on-demand-layout.spec.ts:7` fails**, the same test Q.1 found failing on its base. It fails on a layout wait in the creation screen, which I didn't change, but I didn't rerun it on this base. Full browser suite not run.
+
+**Not verified.**
+- The parts on the real tutor page, real audio playing, and a real plan task opened and generated: the task is shown in the Activités list, and it carries the same fields an on-demand one does.
+- The plan's own screen showing an added task.
+- A check timing out live, a check failing live in the final shape (0 of 227 calls; one unreadable reply in 43 in an earlier shape, and it withdrew the quiz as designed), and any connection but Luna.
+- `word` cards for a word already saved: the button doesn't look it up first, so it can say "Fiche en préparation" for one. Word cards, examples and rules aren't checked by AI at all, by the user's decision.
+- A screen reader, Firefox, Safari.
+
+**Evidence.** `E:\Generation\fp-work\t3c-shots\` (24 viewport shots: 6 groups, 1440 and 390 px, light and dark). `E:\Generation\fp-work\t3c-data\`: every report with raw replies, logs, `breaks.mjs`. Not committed. `scripts/live-eval-tutor-quiz-check.mjs --out <folder> --set tune|holdout|fresh|wild` reruns the measure, with `FRENCHPREP_LIVE_EVAL=1`.
+
+**Draft changelog, for the manager.** "Tutor (not visible yet): every reply part rendered in the chosen design; start an activity, open a lesson, add a task to the plan and save a note on the learner's click; and each quiz reread by AI first, removed with a short note if it fails."
+
+## Traces 3: the wait test's own lock, and the follow branch (7 Nov 2026, branch `claude/overhaul-traces-2`, cut from `claude/competences-overhaul` at `1.7.14+6`, version left alone)
+
+- **`tests/test-database-wait.test.ts` « a write that has to wait several seconds… » threw `database is locked` from its own timer.** Cause, reproduced: the helper that holds the write lock is a plain `DatabaseSync` client with no wait. In SQLite's default journal mode its `COMMIT` needs every reader out of the file at that instant (the app's workers poll it), and with no wait it fails at once. A scratch copy with a second process holding a read for 2.5 s around the commit failed the same way, `database is locked`, after 6.5 s. **Fix:** the holder opens with `timeout: 30_000`, and the timer records a failed commit instead of throwing, which the test asserts on after the write. The same scratch copy then passes (8.2 s). A real fault still fails: with `?socket_timeout=30` removed from `src/lib/db.ts` the test fails at 5.5 s (« Socket timeout »), checked and restored.
+- **Follow branch of `generateOnEngine`.** When a job was already active, the request set the attempt to `generating` with a new lease by id alone. If the job had saved the exercise between the read of `latest` and that write, the saved attempt went back to `generating`; worse than the 15-minute lease, the job (still on the queue or finishing) then saw `generating` and ran, a second paid call that replaced the saved exercise. Forced by `a request that follows a running job after it saved leaves the saved attempt alone`: a saved attempt, a queued job, a request holding the old reading. Before: the saved exercise was replaced by a second generation. After: nothing touched, no call, the job fails at once as « n'attend plus de génération ».
+- **Fix, `src/lib/server/activity-engine.ts`.** The transaction that took the lease for a new job (`claim`, `143f4523`'s sibling commit `9ee3f261`) is now one helper, `hold(free, data)`: write the lease, read the attempt in the same transaction, undo the write and return false if its exercise is readable. `claim` and the follow branch both use it; the follow branch returns when it was already saved.
+
+## Old queue removed: Chunk Q.2 (2026-11-07, branch `claude/overhaul-q2-old-queue`, cut from `dc6f20ee`, version left for the manager)
+
+**In plain language.** Nothing runs the old queue's rows any more. They still show in the job bar and the usage report still reads them, but they can only be read or cleared. The dead CLI code is gone from `local-cli.ts`. No route was edited, and there is no schema change or migration.
+
+**Line counts.**
+
+| File | Before | After |
+|---|---|---|
+| `request-queue.ts` | 1,066 | 177 |
+| `request-jobs.ts` | 309 | 354 |
+| `request-calls.ts` (new) | | 253 |
+| `request-worker.ts` (new) | | 209 |
+| `request-scope.ts` (new) | | 79 |
+| `request-settings.ts` (new) | | 37 |
+| `old-queue-rows.ts` (new) | | 89 |
+| Queue total | 1,375 | 1,198 |
+| `local-cli.ts` | 366 | 201 |
+
+So the under-200 target comes mostly from moving code: 177 lines of the queue were deleted outright, and the rest now lives in files with one job each, as the Q.1 notes proposed. All of `request-queue.ts`'s old exports still come from it, so no importer changed.
+
+**Removed.** `runOldRows`, `finish`, `fail`, `discardRejectedBlock`, and the old-row half of `jobState`, `settlePause`, `savedCheckpoint`, `saveCheckpoint`, `saveCallDetails`, `reportAIQueueStage` and `changeAIQueue`. Nothing writes or deletes `ai_queue_checkpoint` rows now. In `local-cli.ts`: `generateWithCli` and `extractCliResponse`. The two Codex spike scripts used the second one, so they now use a small `scripts/codex-answer.ts`, which reads output with the app's own `readCodexEvents`.
+
+**Old rows, what changes for the learner. The manager or user may want to look at these.**
+- **No Retry.** The bar hides it on old rows through a new `archived` field, the one line changed in `WordQueuePanel.tsx`. Its look is otherwise untouched. Stop, pause, resume and retry on an old row do nothing. « Retirer » still hides one and keeps what it was.
+- **A row caught mid-way reads as failed.** An old row left queued, processing, pausing or paused can never go on, so the list shows it as failed with « Cette ancienne requête ne s’est pas terminée. Relancez l’opération qui l’a créée. » The row itself isn't rewritten. Before, the app would have run a queued one and failed a processing one at start-up.
+- **A word waiting on such a row now fails too,** instead of waiting for good.
+- **An old row's saved replies can't be reused any more.** Rerunning that work means starting it again, and pays again.
+
+**Kept as it was.** `withAIQueue`'s signature, `abortError`, `aiQueueRowHeld`, `aiQueueSignal`, `aiQueueStopSignal`, `aiQueueStopAllCount`, `mayStartRequestCall`, `earlierCallAnswered`, `trackCallOut`, the route's 5 s wait, retried final writes and the settings row. The bodies moved without change, apart from dropping their old-row branches.
+
+**Tests.** 21 new, in `ai-job-list` and `job-safety`. Moved from old rows onto jobs: `ai-queue-checkpoint-race`, the hash and unnamed-call tests in `ai-gateway`, and the replay in `ai-request-queue`. Dropped because the same case already runs on jobs in `ai-job-list`: the old-row retry tests in `bug-batch-5-6` and `ai-request-queue`, and the timeout test in `generation-config`, which `generation-cli-providers` covers. `local-cli` and `generation-policy` now use the real CLI providers. The browser spec checks that an old row offers no Retry.
+
+**Deliberate breaks: 61 run, 60 caught, 1 changes no result.** Each changed one thing and ran its targeted tests, with a 200 s limit and the file restored afterwards. None hung.
+- 19 unit breaks got through at first. They were gaps in tests of behaviour that moved here, not new faults: the last check before a call, the call's own 5 s wait, fenced call details and replies, the route gate and token, block marking, a pause holding code after a call, the stop signal, settings merging, nested routes, a paused word, the Stop all count, concurrent joining, the size limit, context results and parallel status. All but one now have a test, and each is caught.
+- **The one not caught** removes `if (!saved) throw new RunnerInterrupt("lease-lost")`. The runner's part write is fenced by the lease as well, so the job ends the same way. I left the line in.
+- The browser break, showing Retry on an old row, was caught.
+
+**Results.**
+- `npm run typecheck`: 0 errors. `check:design`: 0 violations. It also reports 1 count below its baseline, which I didn't lock in. `check-green`: 0 violations.
+- `npm test` twice on the code as committed: 2,232 tests, 2,231 passed, 0 failed, 1 known TODO, both runs.
+- `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0.
+- Job-list browser specs (`job-list-controls`, `generation-job-progress`): 11 passed.
+- Full browser suite: 655 passed, 2 failed, 189 skipped, with no source change after it, only unit tests.
+  - **`on-demand-layout.spec.ts:7`:** the known failure.
+  - **`spotlight.spec.ts:542`:** not from this chunk. Run alone it also fails on the base `dc6f20ee` and on the overhaul branch's tip `c26c5634`, the same way: the search dialog's box never appears after Control+K on `/settings?tab=experimental`. Someone should look at it.
+  - **Skipped:** I didn't look into the 189 or compare them with the base.
+
+**Not verified.**
+- A real provider or any paid call: all fake or blocked.
+- The two Codex spike scripts: they make real calls, so they only typecheck, and `codexAnswer` has its own test.
+- A copy of the real database with its old rows: rows here are built by the tests.
+- A real `next dev` reload with a job running. A hot-reload object from before the split is only simulated by `ai-request-queue`.
+
+**Left.** `scripts/replay-studio-drafts.ts` still reads old checkpoints directly, and they're still there. `isRequestJob` stays, to tell old rows from jobs in `changeAIQueue`. The stale `/api/generation/jobs` mock in `design-9-1c-b5b.spec.ts` is another chunk's.
+
 ## Tutor mini form and entry points: Chunk T.3d (2026-11-07, branch `claude/overhaul-t3d-tutor-mini`, version left alone)
 
-In plain words: the mini tutor now docks to the edge with the page moved aside, it shares one conversation with the full page, and every "ask the tutor" button goes through one call. **The switch is built but off: the old tutor stays the live one, because T.3c's reply cards aren't merged.** Turning it on is one line, in `src/lib/tutor/live.ts`. **This is a review gate.**
+In plain words: the mini tutor now docks to the edge with the page moved aside, it shares one conversation with the full page, and every "ask the tutor" button goes through one call. **T.3c merged while this chunk ran, so the switch is on: the new tutor is now the only tutor on the overhaul branch**, at `/tutor` and docked on every other page. **This is a review gate.**
 
-**The switch.** `newTutorLive()` reads `FRENCHPREP_TUTOR_V2`, and it decides two things: the layout mounts `TutorDock` or `SmartTutor`, and `/tutor` is the new page or `TutorChatView`. With it off, learners see no change except that the senders below open the old mini with their context written out as text, and the links called "Tuteur complet" become buttons called "Demander au tuteur", which open the mini instead of leaving the page. To go live once T.3c is in: change the line to `!== "0"`, or remove the check. **The new page and dock have only ever been tested with this setting on, in tests.**
+**The switch.** `newTutorLive()` in `src/lib/tutor/live.ts` decides two things: the layout mounts `TutorDock` or `SmartTutor`, and `/tutor` is the new page or `TutorChatView`. It's on unless `FRENCHPREP_TUTOR_V2=0`, which brings the old tutor back until T.3f removes it. With it on, the senders below open the docked form. With it off they open the old mini, with their context written out as text.
 
 **What exists now.**
 - **`lib/tutor/open.ts`:** `openTutor({ context, draft })`, the one way in, which replaces `ask-tutor` and the "Tuteur complet" links. It fits a context to what the route accepts, and drops a link leaving the app. Nothing is sent until the learner sends it.
@@ -3850,15 +4065,15 @@ In plain words: the mini tutor now docks to the edge with the page moved aside, 
 - **What the learner is typing is never overwritten** by a new `openTutor`; the context still changes.
 - **`FULL_PAGES`** includes `/design/tutor/live`, kept until T.3f so the T.3b spec still has a page with the switch off.
 
-**For T.3f.** Remove `newTutorLive`, `legacyPrompt`, `/design/tutor/live`, the `tutor-draft` readers and `SmartTutor`'s listener. About 10 capture specs hide `.smart-tutor` by name; once the switch is on, the launcher will show in their shots, so they need `[data-tutor-launcher]` too.
+**For T.3f.** Remove `newTutorLive`, `legacyPrompt`, `/design/tutor/live`, the `tutor-draft` readers, `SmartTutor` and `TutorChatView`. The capture specs that hide `.smart-tutor` now hide `[data-tutor-launcher]` too; drop the old name then.
 
-**Tests.** `tests/tutor-open.test.ts` (5), `tests/browser/tutor-dock.spec.ts` (20 with the new tutor on, 3 with it off, one capture run), and `tests/tutor-page.test.ts`. `tutor-page.spec.ts` passes in both modes. Every sender has its own browser test, on a real lesson through the real page. With the new tutor on, only a good reply is mocked; with AI blocked, the analysis route answers with its own rule-based result.
+**Tests.** `tests/tutor-open.test.ts` (5), `tests/browser/tutor-dock.spec.ts` (20 with the new tutor on, 3 with `FRENCHPREP_TUTOR_V2=0`, one capture run), and `tests/tutor-page.test.ts`. `tutor-page.spec.ts` passes in both modes. Every sender has its own browser test, on a real lesson through the real page. With the new tutor on, only a good reply is mocked; with AI blocked, the analysis route answers with its own rule-based result.
 
 **Deliberate breaks: 36 one-line changes, all caught,** each with a time limit and a good copy of the file kept and restored. One more was dropped from the list: it made the dock's closing effect unconditional, and that effect only runs when its condition changes, so nothing differs. Some breaks ran before the quiz test passed, so I reran those two after it did.
 
 **Results.** Typecheck clean, `check:design` 0, `check-green` 0. `npm test` twice: 2,293 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0 with the switch off, and exit 0 with it on. Browser specs for the tutor, every sender, the selection toolbar, the word menu, learning help and the job bar: with the switch off 54 passed and with it on 70 passed, after one selector fix in a renamed spec, which I then reran alone rather than running the set again.
 
-**Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. **Replies show as plain text, as T.3c isn't merged.** In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
+**Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. Replies in the shots are mocked short text answers, drawn by T.3c's renderer. In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
 
 **Not verified.**
 - Anything with a real reply in the mini form. The live check of the route was in T.3b.

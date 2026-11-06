@@ -1,7 +1,8 @@
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
-import { onDemandSchema, onDemandActivity } from "@/lib/schedule/on-demand";
+import { onDemandSchema } from "@/lib/schedule/on-demand";
 import { activitiesFor } from "@/lib/schedule/planner";
+import { addOnDemandActivity } from "@/lib/server/on-demand-activity";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -9,57 +10,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     const input = onDemandSchema.parse(await jsonBody(request));
-    const scheduleId = `on-demand-${input.dateKey}`;
-    const activity = onDemandActivity(input);
-    await db.$transaction(async (tx) => {
-      await tx.studySchedule.upsert({
-        where: { id: scheduleId },
-        update: {},
-        create: {
-          id: scheduleId,
-          title: "Pratique à la demande",
-          track: "on_demand",
-          active: false,
-          currentLevel: input.level,
-          targetLevel: input.level,
-          planMode: "pace",
-          hoursPerDay: 0,
-          startDate: input.dateKey,
-          endDate: input.dateKey,
-          profileJson: JSON.stringify({ onDemand: true }),
-          summaryJson: "{}",
-        },
-      });
-      const day = await tx.scheduleDay.findUnique({
-        where: { scheduleId_dateKey: { scheduleId, dateKey: input.dateKey } },
-      });
-      if (day) {
-        const activities = activitiesFor(day);
-        if (activities.some((item) => item.id === activity.id)) return;
-        await tx.scheduleDay.update({
-          where: { id: day.id },
-          data: {
-            activitiesJson: JSON.stringify([...activities, activity]),
-            totalMinutes: day.totalMinutes + input.minutes,
-            isRestDay: false,
-            completed: false,
-            completedAt: null,
-          },
-        });
-      } else {
-        await tx.scheduleDay.create({
-          data: {
-            scheduleId,
-            dateKey: input.dateKey,
-            weekNumber: 1,
-            dayLabel: "Pratique à la demande",
-            totalMinutes: input.minutes,
-            activitiesJson: JSON.stringify([activity]),
-          },
-        });
-      }
-    });
-    return Response.json({ scheduleId, activityId: activity.id });
+    const { scheduleId, activityId } = await addOnDemandActivity(input);
+    return Response.json({ scheduleId, activityId });
   } catch (error) {
     return failure(error);
   }

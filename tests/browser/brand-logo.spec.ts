@@ -339,7 +339,7 @@ test.describe("screenshots", () => {
   };
   const settle = async (page: Page) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+    await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
     await page.waitForTimeout(500);
   };
   const openSidebar = async (page: Page) => {

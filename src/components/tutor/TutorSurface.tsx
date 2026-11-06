@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
-import { replyToText, type TutorAction } from "@/lib/tutor/parts";
+import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
+import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
@@ -14,17 +15,6 @@ import MessageList from "./MessageList";
 import { TurnNotice } from "./TurnNotice";
 import { useTutor } from "./TutorProvider";
 import s from "./TutorPage.module.css";
-
-/** Only the two actions that need nothing new are wired here. T.3c owns the buttons and adds the rest. */
-async function runAction(action: TutorAction, conversationId: string | null) {
-  if (action.type === "open-lesson" && action.href) window.location.assign(action.href);
-  if (action.type === "save-note")
-    await fetch("/api/tutor/notes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: action.text, conversationId: conversationId ?? undefined }),
-    });
-}
 
 /** The tutor itself, in either form. The form sets the width and how much sits in the header. */
 export default function TutorSurface({
@@ -141,7 +131,12 @@ export default function TutorSurface({
               <MessageList
                 messages={chat.messages}
                 pending={chat.pending}
-                onAction={(action) => runAction(action, chat.conversationId)}
+                onAction={(action) =>
+                  runTutorAction(action, {
+                    conversationId: chat.conversationId ?? undefined,
+                    level: session.level as TutorActionContext["level"],
+                  })
+                }
                 copyText={(message) => replyToText(message.parts)}
               />
             )}
