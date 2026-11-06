@@ -231,6 +231,15 @@ const news: Activity = { ...activity, listeningPresentation: "news", brief: { th
 
 // ---- The job, whole ----------------------------------------------------------------------------
 
+test("a misnumbered schema version costs no repair and doesn't fail the job (6.5b)", async (t) => {
+  const numbered = choices().map((item, index) => ({ ...item, v: index + 2 }));
+  const { provider, counts } = fakeProvider({ questions: () => JSON.stringify(numbered) });
+  const id = await runJob(t, recipeWith(provider), input());
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 1, "no repair for it");
+  assert.doesNotMatch(JSON.stringify((await resultOf(id)).exercise), /versionFrom/u);
+});
+
 test("a clean dialogue is 4 calls: plan, document, questions, review; no audit without a source", async (t) => {
   const { provider, counts } = fakeProvider();
   const id = await runJob(t, recipeWith(provider), input());
