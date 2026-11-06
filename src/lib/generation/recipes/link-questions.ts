@@ -213,11 +213,60 @@ export const linkQuestionsPart = (): RecipePart => ({
   },
 });
 
-export const linkReviewPart = (): RecipePart =>
-  questionReviewPart({
-    read: (output) => (output as QuestionsOutput).items,
-    allowedKinds: () => ["choice"],
-  });
+type WrittenQuestion = { id?: unknown; prompt?: { text?: unknown }; options?: unknown; rationale?: { whyCorrect?: unknown; perOption?: { why?: unknown }[] } };
+
+/** What the model wrote itself in a question. Its proof isn't in here: that is the source's words. */
+function writtenByModel(item: WrittenQuestion | undefined) {
+  const texts = [item?.prompt?.text, ...(Array.isArray(item?.options) ? item.options : []), item?.rationale?.whyCorrect, ...(item?.rationale?.perOption ?? []).map((entry) => entry?.why)];
+  return texts.filter((text): text is string => typeof text === "string").map((text) => folded(collapsed(text)));
+}
+
+/**
+ * A learner's real source can't be corrected, so a French fault in its own words is a note and
+ * costs nothing. A fault in anything the model wrote blocks as usual, even if the model copied the
+ * source's words into it. This reads the reply before the review does, so a note needs no second look.
+ */
+export function sourceFrenchAsNotes(reply: string, items: unknown, sentences: readonly { id: string; text: string }[]) {
+  let parsed: { findings?: { id?: unknown; code?: unknown; severity?: unknown; quote?: unknown; reason?: unknown }[] } | null;
+  try {
+    parsed = parseGeneratedJson(reply) as typeof parsed;
+  } catch {
+    return reply;
+  }
+  if (!Array.isArray(parsed?.findings)) return reply;
+  const questions = (Array.isArray(items) ? items : []) as WrittenQuestion[];
+  for (const finding of parsed.findings) {
+    if (finding?.code !== "french_error" || finding.severity !== "blocking" || typeof finding.quote !== "string") continue;
+    if (!locateEvidence(finding.quote, sentences)) continue;
+    const wanted = folded(collapsed(finding.quote)).replace(/[\s.,;:!?…»"')\]]+$/u, "");
+    if (writtenByModel(questions.find((item) => item?.id === finding.id)).some((text) => text.includes(wanted))) continue;
+    finding.severity = "note";
+    finding.reason = `Texte de la source, qui ne se corrige pas : ${String(finding.reason ?? "")}`;
+  }
+  return JSON.stringify(parsed);
+}
+
+const baseReview = questionReviewPart({
+  read: (output) => (output as QuestionsOutput).items,
+  allowedKinds: () => ["choice"],
+});
+
+export const linkReviewPart = (): RecipePart => ({
+  ...baseReview,
+  run(context: PartRunContext) {
+    const { complete } = context;
+    const { sentences } = linkQuestionsInputSchema.parse(context.jobInput);
+    const items = (context.deps.questions as QuestionsOutput).items;
+    return baseReview.run({
+      ...context,
+      complete: async (request) => {
+        const result = await complete(request);
+        const format = request.responseFormat;
+        return format?.type === "json-schema" && format.name === "question_review" ? { ...result, text: sourceFrenchAsNotes(result.text, items, sentences) } : result;
+      },
+    });
+  },
+});
 
 const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const LETTERS = ["A", "B", "C", "D"] as const;

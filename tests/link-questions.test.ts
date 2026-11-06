@@ -8,6 +8,7 @@ import type { CompletionRequest, GenerationProvider } from "../src/lib/generatio
 import {
   createLinkQuestionsRecipe,
   locateEvidence,
+  sourceFrenchAsNotes,
   QUESTION_FLOOR,
   questionCountFor,
   tidyLinkReply,
@@ -382,6 +383,73 @@ test("the review's confirmed fault is repaired, and that question alone", async 
   assert.ok(stems.includes("Question revue sur la pétition ?"));
   assert.ok(!stems.includes("Question 2 sur un point précis du document ?"));
   assert.ok(stems.includes("Question 1 sur un point précis du document ?"));
+});
+
+// French faults on a real source. The source's own slip, as a real interview has them.
+const SLIP = "le projet qui va permettre à ce qu'on réduise les délais du chantier";
+const slipParagraphs = [...PARAGRAPHS.slice(0, 7), `Le directeur parle d'« ${SLIP} » devant les élus de la ville.`];
+const frenchFinding = (prompt: string, id: string, quote: string) =>
+  JSON.stringify({
+    solved: asked(prompt).map((qid) => ({ id: qid, answer: 0, quote: "phrase" })),
+    findings: [{ id, code: "french_error", severity: "blocking", quote, reason: "La tournure est incorrecte." }],
+  });
+
+test("a French fault in the source's own words is a note: no second look, no repair, nothing lost", async () => {
+  const id = await newLesson({ text: slipParagraphs.join("\n\n") });
+  const { requests, writes } = fake(
+    () => {
+      const items = set(5);
+      items[0].rationale.evidence = [{ quote: SLIP }];
+      return items;
+    },
+    (request) => (isReview(request) ? frenchFinding(request.prompt, "q1", SLIP) : null),
+  );
+  const { jobId } = await run(id, { targetQuestionCount: 5 });
+  assert.equal(writes().length, 1, "no repair");
+  assert.equal(requests.filter(isSecondLook).length, 0, "no second look");
+  assert.equal(requests.filter(isReview).length, 1);
+  assert.equal((await snapshot(id)).quizQuestions.length, 5);
+  const { readGenerationResult } = await import("../src/lib/generation/engine");
+  const defects = (await readGenerationResult(jobId!))?.defects as { severity: string; message: string; path?: string }[];
+  assert.ok(defects.some((d) => d.severity === "note" && d.path === "q1" && /Texte de la source/u.test(d.message)), "kept, as a note");
+});
+
+test("a French fault in what the model wrote still blocks, and is repaired", async () => {
+  const id = await newLesson();
+  let flagged = false;
+  const fault = "Les voyageur pourrait prendre le tramway";
+  const { requests, writes } = fake(
+    (request) => {
+      if (isRepair(request)) return [question(1, PARAGRAPHS[6])];
+      const items = set(5);
+      items[0].options[0] = fault;
+      items[0].rationale.perOption[0].answer = fault;
+      return items;
+    },
+    (request) => {
+      if (isSecondLook(request)) return JSON.stringify({ verdicts: [{ index: 0, confirmed: true, reason: "Confirmé." }] });
+      if (flagged) return null;
+      flagged = true;
+      return frenchFinding(request.prompt, "q1", fault);
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 5 })).status, "done");
+  assert.equal(requests.filter(isSecondLook).length, 1);
+  assert.ok(writes().some(isRepair));
+  assert.ok(!(await snapshot(id)).quizQuestions.some((row) => row.optionA === fault || row.optionB === fault || row.optionC === fault || row.optionD === fault));
+});
+
+test("the model copying the source's slip into its own option still blocks", () => {
+  const sentences = slipParagraphs.map((text, index) => ({ id: `s${index}`, text }));
+  const item = { ...question(1, SLIP), options: [SLIP, "B", "C", "D"] };
+  const read = (items: unknown, quote = SLIP) => JSON.parse(sourceFrenchAsNotes(frenchFinding("", "q1", quote), items, sentences)).findings[0];
+  assert.equal(read([item]).severity, "blocking");
+  assert.equal(read([question(1, SLIP)]).severity, "note", "in its proof only, it's the source's");
+  assert.equal(read([question(1, SLIP)], "une tournure que la source n'a pas").severity, "blocking");
+  // Only French, only blocking, and a reply it can't read goes on as it came.
+  const other = JSON.stringify({ findings: [{ id: "q1", code: "wrong_key", severity: "blocking", quote: SLIP, reason: "x" }] });
+  assert.equal(JSON.parse(sourceFrenchAsNotes(other, [question(1, SLIP)], sentences)).findings[0].severity, "blocking");
+  assert.equal(sourceFrenchAsNotes("pas du JSON", [], sentences), "pas du JSON");
 });
 
 test("a review that can't run fails the part: nothing ships as reviewed", async () => {
