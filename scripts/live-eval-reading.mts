@@ -38,7 +38,7 @@ const worker = createGenerationWorker({
   pollMs: 200,
 });
 
-const chosen = (set === "held" ? cells.readingHeldCells : cells.readingTuningCells).filter((cell) => !only || cell.id === only);
+const chosen = (set === "fresh" ? cells.readingFreshCells : set === "held" ? cells.readingHeldCells : cells.readingTuningCells).filter((cell) => !only || only.split(",").includes(cell.id));
 const done = new Map<string, Exercise>();
 /** A chain's versions, oldest first, each with the first two questions marked wrong. */
 function versionsOf(id: string | undefined): { exercise: Exercise; verdicts: Record<string, string> }[] {

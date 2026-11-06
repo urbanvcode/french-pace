@@ -47,6 +47,13 @@ export const readingHeldCells: ReadingCell[] = [
   { id: "h-next-a2-1", mode: "new-version", level: "A2", passages: 1, topic: "Une panne d’ascenseur dans la résidence", follows: "h-custom-a2-1b" },
 ];
 
+/** Chunk 6.5b: one small run on new topics, for its document checks. */
+export const readingFreshCells: ReadingCell[] = [
+  { id: "f-custom-a2-1", mode: "custom", level: "A2", passages: 1, topic: "Adopter un chat au refuge" },
+  { id: "f-custom-b1-2", mode: "custom", level: "B1", passages: 2, topic: "Louer sa place de parking à un voisin" },
+  { id: "f-planned-c1-1", mode: "planned", level: "C1", passages: 1, topic: "Les horaires décalés dans les bibliothèques", words: ["fréquentation", "décalé"] },
+];
+
 /** The saved activity a cell stands for, shaped as the app saves it. */
 export function readingActivity(cell: ReadingCell) {
   const base = {

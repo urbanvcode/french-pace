@@ -4,7 +4,7 @@ import { checkListeningExercise } from "@/lib/quiz/checks";
 import { toExerciseQuestion } from "@/lib/quiz/activity-adapter";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import type { QuestionDocument, QuestionKind } from "@/lib/quiz/question-prompt";
-import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
+import { quizItemSchema, quizItemVersion, type QuizItem } from "@/lib/quiz/schema";
 import { listeningGroundingGuidance } from "@/lib/schedule/listening-grounding";
 import { listeningExerciseSchema, listeningTypes, type ListeningExercise } from "@/lib/schedule/listening-content";
 import type { Activity } from "@/lib/schedule/planner";
@@ -211,6 +211,32 @@ type SourceOutput = { activity: Activity };
 
 const baseQuestions = questionsPart();
 
+/**
+ * The model sometimes numbers `v` (2, 3, 4…) or leaves it out, and its repairs repeat that, which
+ * failed whole jobs (« Question mal formée : v. ») in reading and here. It carries no meaning, so
+ * it is set by code, as reading's `tidyReply` does. What it found stays in `versionFrom`, in the
+ * saved row only: the question schema leaves that field out of what ships. Unlike reading, quotes
+ * aren't touched here.
+ */
+export function tidyVersion(reply: string) {
+  let parsed: unknown;
+  try {
+    parsed = parseGeneratedJson(reply);
+  } catch {
+    return reply;
+  }
+  const record = parsed as { questions?: unknown; kind?: unknown } | null;
+  // A repair of one question may come back as the question alone.
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
+  if (!list) return reply;
+  for (const item of list as ({ v?: unknown; versionFrom?: unknown } | null)[]) {
+    if (!item || typeof item !== "object" || item.v === quizItemVersion) continue;
+    item.versionFrom = item.v ?? "missing";
+    item.v = quizItemVersion;
+  }
+  return JSON.stringify(parsed);
+}
+
 export const listeningQuestionsPart = (): RecipePart => ({
   ...baseQuestions,
   needs: ["source", "document"],
@@ -245,7 +271,7 @@ export const listeningQuestionsPart = (): RecipePart => ({
       },
       complete: async (request) => {
         const result = await complete({ ...request, prompt: request.prompt + listeningQuestionRules(activity, !targeted) });
-        return { ...result, text: linkEvidence(result.text, document) };
+        return { ...result, text: linkEvidence(tidyVersion(result.text), document) };
       },
     })) as QuestionsOutput;
     // On a repair of single questions the list holds only those, so set rules wait for `fit`.
