@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+47 — 2026-11-06 · Development
+
+- Generations are safer when the database is busy: a request is no longer repeated by itself.
+- A Retry won't pay twice for a reply still on its way.
+- Jobs no longer get stuck after a slow save.
+
 ## 1.7.13+46 — 2026-11-06 · Development
 
 - Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing.
