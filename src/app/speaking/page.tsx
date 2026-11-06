@@ -7,15 +7,13 @@ import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
 import {
   Mic,
   MessageSquare,
-  Sparkles,
   Award,
   Layers,
-  ArrowRight,
   Headphones,
   Flame,
   Clock,
-  ArrowLeft,
 } from "lucide-react";
+import { AiIcon, BackIcon, ContinueIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import FreeFlowConversation from "@/components/speaking/FreeFlowConversation";
 import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
@@ -198,7 +196,7 @@ export default async function SpeakingPage({
               fontWeight: 500,
             }}
           >
-            <ArrowLeft size={15} /> Retour à l&apos;accueil Expression Orale
+            <BackIcon size={15} /> Retour à l&apos;accueil Expression Orale
           </Link>
           {activeMode !== "conversation" && <SpeakingAudioMenu />}
         </div>
@@ -290,7 +288,7 @@ export default async function SpeakingPage({
                   href="/new?skill=speaking&exam=tcf&step=2"
                   className="button primary"
                 >
-                  <Sparkles size={16} /> Créer une leçon
+                  <AiIcon size={16} /> Créer une leçon
                 </Link>
               </header>
               <div className="speaking-exam-library-list">
@@ -315,14 +313,14 @@ export default async function SpeakingPage({
                         </small>
                       </span>
                       <span className="speaking-exam-library-arrow">
-                        <ArrowRight size={18} />
+                        <ContinueIcon size={18} />
                       </span>
                     </Link>
                   ))
                 ) : (
                   <div className="speaking-exam-empty">
                     <span>
-                      <Sparkles size={20} />
+                      <AiIcon size={20} />
                     </span>
                     <h2>Votre première leçon vous attend</h2>
                     <p>
@@ -400,7 +398,7 @@ export default async function SpeakingPage({
                   </span>
                   <span className={home.modeFoot}>
                     {mode.action}
-                    <ArrowRight size={16} />
+                    <ContinueIcon size={16} />
                   </span>
                 </Link>
               ))}

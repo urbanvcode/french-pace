@@ -6,21 +6,17 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock3,
-  RotateCcw,
-  Trash2,
   MessageSquareText,
-  Square,
-  Pause,
-  Play,
   PanelBottomClose,
   Ellipsis,
   CircleAlert,
 } from "lucide-react";
+import { DeleteIcon, DurationIcon, PauseIcon, PlayIcon, RestartIcon, StopIcon } from "@/components/ui/icons";
 import { ManualExchange } from "@/components/ui";
 import { serviceError } from "@/lib/service-error";
 import s from "./WordQueuePanel.module.css";
 import GenerationSparkles from "./GenerationSparkles";
+import TooltipButton from "@/components/ui/TooltipButton";
 export type QueueItem = {
   id: string;
   target: "word" | "ai" | "generation";
@@ -235,7 +231,7 @@ export default function WordQueuePanel({
           ) : interrupted ? (
             <CircleAlert size={22} />
           ) : settings.paused ? (
-            <Pause size={22} />
+            <PauseIcon size={22} />
           ) : (
             <CheckCircle2 size={22} />
           )}
@@ -259,9 +255,9 @@ export default function WordQueuePanel({
         </button>
         {expanded && (
           <>
-            <button
+            <TooltipButton
               type="button"
-              title="Fermer automatiquement une fois terminé"
+              tooltip="Fermer automatiquement une fois terminé"
               aria-label="Fermer automatiquement une fois terminé"
               aria-pressed={settings.autoClose}
               className={settings.autoClose ? s.selected : undefined}
@@ -269,12 +265,12 @@ export default function WordQueuePanel({
               onClick={() => void change("auto_close")}
             >
               <PanelBottomClose size={16} />
-            </button>
-            <button
+            </TooltipButton>
+            <TooltipButton
               type="button"
               data-queue-menu="all"
               aria-label="Actions de la file"
-              title="Actions de la file"
+              tooltip="Actions de la file"
               aria-expanded={menu === "all"}
               onClick={() => {
                 if (!expanded) onExpand();
@@ -282,7 +278,7 @@ export default function WordQueuePanel({
               }}
             >
               <Ellipsis size={17} />
-            </button>
+            </TooltipButton>
           </>
         )}
       </header>
@@ -311,7 +307,7 @@ export default function WordQueuePanel({
                   void change(settings.paused ? "resume" : "pause")
                 }
               >
-                {settings.paused ? <Play size={14} /> : <Pause size={14} />}
+                {settings.paused ? <PlayIcon size={14} /> : <PauseIcon size={14} />}
                 {settings.paused ? "Tout reprendre" : "Tout mettre en pause"}
               </button>
               <button
@@ -320,7 +316,7 @@ export default function WordQueuePanel({
                 disabled={!!busy || !pending}
                 onClick={() => void change("stop")}
               >
-                <Square size={12} />
+                <StopIcon size={12} />
                 Tout arrêter
               </button>
               <button
@@ -329,7 +325,7 @@ export default function WordQueuePanel({
                 disabled={!!busy}
                 onClick={() => void change("delete")}
               >
-                <Trash2 size={14} />
+                <DeleteIcon size={14} />
                 Tout retirer
               </button>
             </div>
@@ -358,9 +354,9 @@ export default function WordQueuePanel({
                         ) : job.status === "failed" ? (
                           <CircleAlert size={17} />
                         ) : job.status === "paused" ? (
-                          <Pause size={17} />
+                          <PauseIcon size={17} />
                         ) : (
-                          <Clock3 size={17} />
+                          <DurationIcon size={17} />
                         )}
                       </span>
                       <span className={s.copy}>
@@ -392,10 +388,10 @@ export default function WordQueuePanel({
                         {["queued", "processing", "paused", "pausing"].includes(
                           job.status,
                         ) ? (
-                          <button
+                          <TooltipButton
                             type="button"
                             disabled={!!busy || job.status === "pausing"}
-                            title={
+                            tooltip={
                               job.status === "paused"
                                 ? "Reprendre"
                                 : "Mettre en pause"
@@ -409,21 +405,21 @@ export default function WordQueuePanel({
                             }
                           >
                             {job.status === "paused" ? (
-                              <Play size={15} />
+                              <PlayIcon size={15} />
                             ) : (
-                              <Pause size={15} />
+                              <PauseIcon size={15} />
                             )}
-                          </button>
+                          </TooltipButton>
                         ) : ["failed", "stopped"].includes(job.status) ? (
-                          <button
+                          <TooltipButton
                             type="button"
                             disabled={!!busy}
-                            title="Réessayer"
+                            tooltip="Réessayer"
                             aria-label={`Réessayer ${job.title}`}
                             onClick={() => void change("retry", job)}
                           >
-                            <RotateCcw size={16} />
-                          </button>
+                            <RestartIcon size={16} />
+                          </TooltipButton>
                         ) : job.status === "waiting_input" ? (
                           <button
                             type="button"
@@ -436,14 +432,14 @@ export default function WordQueuePanel({
                             <MessageSquareText size={15} />
                           </button>
                         ) : job.onOpen ? (
-                          <button
+                          <TooltipButton
                             type="button"
-                            title="Ouvrir"
+                            tooltip="Ouvrir"
                             aria-label={`Ouvrir ${job.title}`}
                             onClick={job.onOpen}
                           >
                             <BookOpen size={16} />
-                          </button>
+                          </TooltipButton>
                         ) : job.href ? (
                           <Link
                             href={job.href}
@@ -453,9 +449,9 @@ export default function WordQueuePanel({
                             <BookOpen size={16} />
                           </Link>
                         ) : null}
-                        <button
+                        <TooltipButton
                           type="button"
-                          title="Autres actions"
+                          tooltip="Autres actions"
                           data-queue-menu={job.id}
                           aria-label={`Actions pour ${job.title}`}
                           aria-expanded={menu === job.id}
@@ -464,7 +460,7 @@ export default function WordQueuePanel({
                           }
                         >
                           <Ellipsis size={17} />
-                        </button>
+                        </TooltipButton>
                       </div>
                       {menu === job.id && (
                         <div
@@ -482,7 +478,7 @@ export default function WordQueuePanel({
                               aria-label={`Arrêter ${job.title}`}
                               onClick={() => void change("stop", job)}
                             >
-                              <Square size={12} />
+                              <StopIcon size={12} />
                               Arrêter
                             </button>
                           )}
@@ -493,7 +489,7 @@ export default function WordQueuePanel({
                               aria-label={`Retirer ${job.title}`}
                               onClick={() => void change("delete", job)}
                             >
-                              <Trash2 size={14} />
+                              <DeleteIcon size={14} />
                               Retirer de la file
                             </button>
                           )}

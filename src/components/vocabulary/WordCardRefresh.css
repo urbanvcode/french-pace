@@ -1,27 +1,17 @@
 /* The production card has its own design scope. Legacy vocabulary rules must not
    define its layout, state colours, word emphasis, or button geometry. */
+/* Colours come from src/styles/tokens.css through the old --paper/--ink/--muted/--line names.
+   The card keeps its accent neutral wherever it opens, so the page it sits on (the vocabulary
+   page paints its own competence colour) does not leak into it. */
 .word-tile-modern,
 .word-card-modern,
 .word-list-floating {
-  --paper: #fff;
-  --ink: #282930;
-  --muted: #777a84;
-  --line: #e8e9ee;
-  --soft: #f3f4f6;
-  --soft-strong: #e8ecf1;
-  --green: #477e92;
-  --green-strong: #356779;
-}
-html[data-theme="dark"]
-  :is(.word-tile-modern, .word-card-modern, .word-list-floating) {
-  --paper: #26272d;
-  --ink: #f0f1f4;
-  --muted: #a6a9b4;
-  --line: #3b3d47;
-  --soft: #31333b;
-  --soft-strong: #3b404b;
-  --green: #9bc9d7;
-  --green-strong: #b1d8e2;
+  --paper: var(--surface-card);
+  --muted: var(--ink-muted);
+  --soft: var(--surface-soft);
+  --soft-strong: var(--surface-strong);
+  --green: var(--action-tone);
+  --green-strong: var(--action);
 }
 html body .word-tile.word-tile-modern {
   display: flex;
@@ -34,7 +24,7 @@ html body .word-tile.word-tile-modern {
   border-radius: 22px !important;
   background: var(--paper) !important;
   color: var(--ink) !important;
-  box-shadow: 0 3px 12px #252b3c04;
+  box-shadow: var(--shadow-control);
   transform: none;
   transition:
     transform 500ms cubic-bezier(0.2, 0.85, 0.25, 1.1),
@@ -70,7 +60,7 @@ html
 @media (hover: hover) and (pointer: fine) {
   html body .word-tile.word-tile-modern:hover {
     transform: translateY(-4px) scale(1.004) !important;
-    box-shadow: 0 15px 35px #252b3c12 !important;
+    box-shadow: var(--shadow-2) !important;
     border-color: color-mix(in srgb, var(--line) 65%, var(--muted)) !important;
   }
 }
@@ -244,7 +234,7 @@ html body .word-tile-modern .word-tile-tag-count {
 }
 html body :is(.word-tile-modern, .word-card-modern) .word-tag-chip {
   color: var(--muted) !important;
-  background: #dce9f17a !important;
+  background: color-mix(in srgb, var(--tone-sky) var(--tint-share), transparent) !important;
   border: 0 !important;
   border-radius: 20px !important;
   font-size: 10px;
@@ -257,31 +247,31 @@ html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n + 2) {
-  background: #f0dde87a !important;
+  background: color-mix(in srgb, var(--tone-orchid) var(--tint-share), transparent) !important;
 }
 html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n + 3) {
-  background: #eee2ca7a !important;
+  background: color-mix(in srgb, var(--tone-sand) var(--tint-share), transparent) !important;
 }
 html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n + 4) {
-  background: #e8e8e87a !important;
+  background: color-mix(in srgb, var(--tone-slate) var(--tint-share), transparent) !important;
 }
 html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n + 5) {
-  background: #e2e2f07a !important;
+  background: color-mix(in srgb, var(--tone-indigo) var(--tint-share), transparent) !important;
 }
 html
   body
   :is(.word-tile-modern, .word-card-modern)
   .word-tag-chip:nth-child(6n) {
-  background: #f0dfd57a !important;
+  background: color-mix(in srgb, var(--tone-clay) var(--tint-share), transparent) !important;
 }
 html[data-theme="dark"]
   body
@@ -302,7 +292,7 @@ html
   color: inherit !important;
 }
 html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
-  background: #dedee4 !important;
+  background: var(--surface-strong) !important;
   color: var(--ink) !important;
   border: 0 !important;
   border-radius: 5px !important;
@@ -311,23 +301,14 @@ html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
   text-decoration: none !important;
   box-shadow: none !important;
 }
-html[data-theme="dark"]
-  body
-  :is(.word-card-modern, .word-tile-modern)
-  mark.word-highlight {
-  background: #52525e !important;
-}
 html body .lexical-modal.word-card-modern {
   position: relative;
   display: flex;
   flex-direction: column;
   width: min(1180px, calc(100vw - 48px));
   max-height: min(940px, calc(100dvh - 48px));
-  border: 1px solid var(--line) !important;
   border-radius: 28px;
-  background: var(--paper) !important;
   color: var(--ink) !important;
-  box-shadow: 0 28px 90px #11182735;
   container: expanded-word-card / inline-size;
   overflow: hidden;
   animation: word-card-arrive 300ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -350,10 +331,14 @@ html body .word-card-modern .lexical-head {
   background:
     radial-gradient(
       ellipse at var(--word-light-x, 25%) var(--word-light-y, 20%),
-      #c7dfed35,
+      color-mix(in srgb, var(--tone-sky) 20%, transparent),
       transparent 55%
     ),
-    radial-gradient(ellipse at 80% 80%, #edc8d925, transparent 65%),
+    radial-gradient(
+      ellipse at 80% 80%,
+      color-mix(in srgb, var(--tone-orchid) 14%, transparent),
+      transparent 65%
+    ),
     var(--paper) !important;
   flex-shrink: 0;
   position: relative;
@@ -883,7 +868,7 @@ html body .word-card-modern .word-relation-browser {
 .word-relation-browser button[aria-pressed="true"] {
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 1px 4px #0001;
+  box-shadow: var(--shadow-control);
 }
 .word-relation-browser > span {
   font-size: 12px;
@@ -989,7 +974,7 @@ html body .word-card-modern .conjugation-mood-tabs button.active {
   border-radius: 19px;
   background: var(--paper) !important;
   color: var(--ink);
-  box-shadow: 0 16px 55px #20233324;
+  box-shadow: var(--shadow-3);
   animation: word-card-content-in 200ms ease-out;
 }
 .word-list-floating:not(:popover-open) {
@@ -1285,16 +1270,6 @@ html[data-theme="dark"]
   color: var(--ink) !important;
   border-color: transparent !important;
 }
-html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
-  background:
-    radial-gradient(
-      ellipse at var(--word-light-x, 25%) var(--word-light-y, 20%),
-      #394b5b35,
-      transparent 55%
-    ),
-    radial-gradient(ellipse at 80% 80%, #523c4a25, transparent 65%),
-    var(--paper) !important;
-}
 html
   body
   .lexical-modal.word-card-modern
@@ -1322,7 +1297,7 @@ html[data-theme="dark"]
   .word-tile.word-tile-modern
   .word-tile-example
   mark.word-highlight {
-  background: #52525e !important;
+  background: var(--surface-strong) !important;
   color: var(--ink) !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1433,11 +1408,6 @@ html body .word-card-modern .word-frequency-scale i[data-active="true"] {
   background: var(--muted);
 }
 .word-frequency-explanation[popover] {
-  --paper: #fff;
-  --ink: #282930;
-  --muted: #777a84;
-  --line: #e8e9ee;
-  --soft: #f3f4f6;
   position: fixed;
   inset: auto;
   margin: 0;
@@ -1448,7 +1418,7 @@ html body .word-card-modern .word-frequency-scale i[data-active="true"] {
   border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 12px 40px #20233324;
+  box-shadow: var(--shadow-2);
   font-family: inherit;
   font-size: 12px;
   line-height: 1.6;
@@ -1474,26 +1444,9 @@ html body .word-card-modern .word-frequency-scale i[data-active="true"] {
   background: var(--soft);
   color: var(--muted);
 }
-html[data-theme="dark"] .word-frequency-explanation[popover] {
-  --paper: #26272d;
-  --ink: #f0f1f4;
-  --muted: #a6a9b4;
-  --line: #3b3d47;
-  --soft: #31333b;
-}
 /* Glass word card: a translucent frosted surface. The header carries skill-
    colour smoke (WordCardAura) that a frosted pane diffuses, so it reads as
    colour moving behind glass and never competes with the text. */
-html body .lexical-modal.word-card-modern {
-  background: color-mix(in srgb, var(--paper) 66%, transparent) !important;
-  border-color: color-mix(in srgb, #fff 70%, var(--line)) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(170%);
-  backdrop-filter: blur(34px) saturate(170%);
-  box-shadow:
-    0 28px 90px #11182733,
-    inset 0 1px 0 #ffffffb3,
-    inset 0 0 0 1px #ffffff40;
-}
 html
   body
   .word-card-modern
@@ -1521,8 +1474,8 @@ html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
   width: 124%;
   height: 124%;
   filter: blur(26px) saturate(1.25);
-  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
-  mask-image: linear-gradient(180deg, #000 50%, transparent 92%);
+  -webkit-mask-image: linear-gradient(180deg, var(--ink) 50%, transparent 92%);
+  mask-image: linear-gradient(180deg, var(--ink) 50%, transparent 92%);
 }
 /* The frosted pane: blurs the smoke a second time and lays a pale wash over it
    so muted labels keep their contrast. */
@@ -1530,31 +1483,31 @@ html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, #eef0ff4d, #eef0ff0d 48%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--on-image) 30%, transparent),
+      color-mix(in srgb, var(--on-image) 5%, transparent) 48%
+    ),
     color-mix(in srgb, var(--paper) 30%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(1.1);
-  backdrop-filter: blur(22px) saturate(1.1);
 }
 /* Muted header text sits over colour; give it more weight than on paper. */
 html body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 84%, #fff);
+  --muted: color-mix(in srgb, var(--ink) 84%, var(--surface-card));
 }
 html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 88%, #000);
+  --muted: color-mix(in srgb, var(--ink) 88%, var(--surface-page));
 }
 html[data-theme="dark"] .word-card-aura-field {
   opacity: 0.8;
 }
 html[data-theme="dark"] .word-card-aura-glass {
   background:
-    linear-gradient(180deg, #e6eaff0d, #e6eaff00 40%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--on-image) 5%, transparent),
+      transparent 40%
+    ),
     color-mix(in srgb, var(--paper) 40%, transparent);
-}
-html[data-theme="dark"] body .lexical-modal.word-card-modern {
-  border-color: #ffffff1f !important;
-  box-shadow:
-    0 28px 90px #00000066,
-    inset 0 1px 0 #ffffff1a;
 }
 html body .word-card-modern .lexical-learning-tools {
   align-self: center;

@@ -1,4 +1,4 @@
-import { Check, Sparkles } from "lucide-react";
+import { AiIcon, CorrectIcon } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import QuotedText, { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { exampleTargetParts } from "@/lib/example-target";
@@ -143,7 +143,7 @@ export default function LearningHelpContent({
           <div className={s.points}>
             {help.points.map((point, index) => (
               <article key={index}>
-                <Sparkles size={13} aria-hidden="true" />
+                <AiIcon size={13} aria-hidden="true" />
                 <div>
                   <strong>
                     <QuotedText text={point.term} />
@@ -158,7 +158,7 @@ export default function LearningHelpContent({
         </>
       )}
       <footer className={s.saved}>
-        <Check size={12} aria-hidden="true" />
+        <CorrectIcon size={12} aria-hidden="true" />
         Résultat conservé · réutilisable
       </footer>
     </div>
