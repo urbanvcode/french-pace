@@ -517,6 +517,8 @@ test("no learner message in the news and activity audio code names the provider"
   for (const file of [
     "src/lib/server/news-audio.ts",
     "src/lib/server/activity-audio-versions.ts",
+    "src/lib/audio/elevenlabs-provider.ts",
+    "src/lib/audio/app-voice-provider.ts",
   ]) {
     const lines = (await readFile(file, "utf8")).split(String.fromCharCode(10));
     // Imports, types and the SDK client name are code; any other line with the name is a sentence.

@@ -1,5 +1,4 @@
 import { writeFileAtomic } from "./atomic-file";
-import { allowedElevenVoice } from "../elevenlabs-voice-policy";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -19,7 +18,6 @@ import {
   validateRefinedPerformance,
 } from "../voice-direction";
 export { validateRefinedPerformance } from "../voice-direction";
-import { activityVoiceCast } from "../activity-voice-cast";
 import { parseGeneratedJson } from "../ai/validated-json";
 import { generate, type Provider } from "../ai/client";
 import {
@@ -27,29 +25,17 @@ import {
   type ActivityAudioChoice,
   type ActivityAudioVersion,
 } from "../activity-audio-versions";
-import { labProfiles, labTurnDirection, type LabScenario } from "../audio-lab";
-import { elevenDialogue, type ElevenLabConfig } from "../audio-lab-elevenlabs";
-import {
-  elevenAccount,
-  elevenClient,
-  decodeElevenAudio,
-} from "./elevenlabs-lab";
-import {
-  ElevenAudioError,
-  callEleven,
-  elevenMessage,
-} from "./elevenlabs-errors";
-import {
-  listeningAudioDir,
-  listeningWav,
-  readListeningPcm,
-  synthesizeListeningTurn,
-} from "./listening-audio";
+import type { LabScenario } from "../audio-lab";
+import { audioProvider } from "../audio/registry";
+import { elevenLabsProvider } from "../audio/elevenlabs-provider";
+import { APP_VOICE_DEFAULT_PAUSE_MS } from "../audio/config";
+export { dialogueBlocks } from "../audio/blocks";
+import { elevenAccount, elevenClient } from "./elevenlabs-lab";
+import { ElevenAudioError, elevenMessage } from "./elevenlabs-errors";
+import { listeningAudioDir, listeningWav } from "./listening-audio";
 import { savedSessionListeningAudio } from "./listening-session-audio";
-import { listeningVoices } from "../listening-audio";
 import { applyListeningEffect } from "./listening-effects";
 import { listeningChannel } from "../listening-scene";
-import { labCapabilities } from "./audio-lab";
 
 type Exercise = ReturnType<typeof activityAudioExercise>;
 type Stored = ActivityAudioVersion & {
@@ -119,27 +105,6 @@ export function activityAudioScenario(inputExercise: AudioExercise): LabScenario
       audioCues: turn.audioCues,
     })),
   };
-}
-export function dialogueBlocks(inputs: { text: string; voiceId: string }[]) {
-  const blocks: (typeof inputs)[] = [];
-  let block: typeof inputs = [],
-    length = 0;
-  for (const input of inputs) {
-    const size = [...input.text].length;
-    if (size > 2000)
-      throw new Error(
-        "Une réplique dépasse la limite audio. Raccourcissez ce passage avant la synthèse.",
-      );
-    if (length + size > 1900 && block.length) {
-      blocks.push(block);
-      block = [];
-      length = 0;
-    }
-    block.push(input);
-    length += size;
-  }
-  if (block.length) blocks.push(block);
-  return blocks;
 }
 /** Voices chosen for the same people in earlier versions of an activity, so
  * a character who returns in the story keeps the voice the learner knows. */
@@ -259,13 +224,8 @@ export async function quoteActivityAudio(
   const exercise = activityAudioExercise(inputExercise);
   const choice = activityAudioChoice.parse(input);
   let scenario = activityAudioScenario(exercise);
-  const voiceNames: Record<string, string> = {};
-  let inputs: Stored["inputs"] = [],
-    estimatedCredits = 0,
-    cues: ActivityAudioVersion["cues"] = [],
-    remaining: number | undefined;
-  const cast: Record<string, string> = {};
-  if (choice.provider === "elevenlabs") {
+  const engine = audioProvider(choice.provider, { client: injectedClient });
+  if (engine.directed) {
     const optionCount = speakingAudioOptions(inputExercise).length;
     const dialogueTurnCount = scenario.turns.length - optionCount;
     const dialogue = await refineActivityAudioScenario(
@@ -277,117 +237,16 @@ export async function quoteActivityAudio(
       ...dialogue,
       turns: [...dialogue.turns, ...scenario.turns.slice(dialogueTurnCount)],
     };
-    const client = injectedClient || (await elevenClient()),
-      account = await elevenAccount(client);
-    remaining = account.remaining;
-    const model = account.models?.find((model) => model.id === "eleven_v4");
-    if (!model?.rate)
-      throw new Error("La voix premium ou son tarif est indisponible.");
-    const automatic = activityVoiceCast(
-      exercise.speakers,
-      account.voices || [],
-      {},
-      exercise.dialoguePlan?.speakerGoals,
-      attemptId,
-    );
-    for (const speaker of exercise.speakers) {
-      const id = choice.voices[speaker.id] || automatic[speaker.id];
-      let voice = account.voices?.find((voice) => voice.id === id);
-      if (!voice && id) {
-        try {
-          const selected = await client.voices.get(id);
-          voice = {
-            id: selected.voiceId,
-            name: selected.name || id,
-            gender: selected.labels?.gender || "",
-            language: selected.labels?.language || "",
-            accent: selected.labels?.accent || "",
-          };
-        } catch {
-          throw new Error(
-            `Ajoutez la voix de ${speaker.name} à votre compte de voix premium.`,
-          );
-        }
-      }
-      if (voice && !allowedElevenVoice(voice))
-        throw new Error(
-          "La voix Gaëlle est exclue. Choisissez une autre voix.",
-        );
-      if (!voice || voice.language !== "fr" || voice.gender !== speaker.gender)
-        throw new Error(
-          `Choisissez une voix française adaptée à ${speaker.name}.`,
-        );
-      cast[speaker.id] = voice.id;
-      voiceNames[speaker.id] = voice.name;
-    }
-    const config: ElevenLabConfig = {
-      modelId: "eleven_v4",
-      voices: cast,
-      stability: 0.5,
-      maxCredits: choice.maxCredits,
-    };
-    const compiled = elevenDialogue(scenario, config, 20000);
-    cues = compiled.cues.map((cue) => ({
-      ...cue,
-      before:
-        scenario.turns[cue.turn].audioCues?.find(
-          (item) => item.tag === cue.tag && item.reason === cue.reason,
-        )?.before || scenario.turns[cue.turn].text,
-    }));
-    inputs = dialogueBlocks(compiled.inputs);
-    estimatedCredits = inputs.reduce(
-      (sum, block) =>
-        sum +
-        Math.ceil(
-          block.reduce((count, line) => count + [...line.text].length, 0) *
-            model.rate!,
-        ),
-      0,
-    );
-    if (estimatedCredits > choice.maxCredits)
-      throw new Error(
-        `Estimation : ${estimatedCredits} crédits. Votre plafond est ${choice.maxCredits}.`,
-      );
-    if (estimatedCredits > remaining!)
-      throw new Error("Crédits insuffisants. Aucun audio n’a été généré.");
-  } else {
-    const profile =
-      choice.provider === "local-natural"
-        ? "qwen-custom-natural"
-        : choice.provider === "local-design"
-          ? "qwen-design"
-          : "edge";
-    const capability = (await labCapabilities()).find(
-      (item) => item.id === profile,
-    );
-    if (!capability?.available)
-      throw new Error(capability?.reason || "Ce moteur est indisponible.");
-    const used = new Set<string>();
-    for (const speaker of exercise.speakers) {
-      const pool =
-        choice.provider === "local-natural"
-          ? labProfiles.find((item) => item.id === profile)!.voices
-          : listeningVoices.filter((voice) =>
-              choice.provider === "local-design"
-                ? voice.id.startsWith("qwen-design-")
-                : voice.engine === "edge",
-            );
-      const selected = pool.find(
-        (voice) =>
-          voice.gender === speaker.gender &&
-          !used.has(voice.id) &&
-          (!choice.voices[speaker.id] ||
-            voice.id === choice.voices[speaker.id]),
-      );
-      if (!selected)
-        throw new Error(
-          `Pas assez de voix distinctes pour ce groupe. Essayez VoiceDesign ou choisissez d’autres voix.`,
-        );
-      cast[speaker.id] = selected.id;
-      voiceNames[speaker.id] = selected.name;
-      used.add(selected.id);
-    }
   }
+  const quote = await engine.quote({
+    castSeed: attemptId,
+    speakers: exercise.speakers,
+    speakerGoals: exercise.dialoguePlan?.speakerGoals,
+    scenario,
+    voices: choice.voices,
+    maxCredits: choice.maxCredits,
+  });
+  const { cast, voiceNames, cues, estimatedCredits, remaining } = quote;
   if (new Set(Object.values(cast)).size !== exercise.speakers.length)
     throw new Error("Chaque personnage doit avoir une voix distincte.");
   const version: Stored = {
@@ -398,15 +257,14 @@ export async function quoteActivityAudio(
     createdAt: new Date().toISOString(),
     stage: "Prêt à générer · action requise",
     completed: 0,
-    total:
-      choice.provider === "elevenlabs" ? inputs.length : exercise.turns.length,
+    total: quote.total,
     estimatedCredits,
     voiceNames,
     cues,
     choice: { ...choice, voices: cast },
     exerciseHash: identity(exercise),
     scenario,
-    inputs,
+    inputs: quote.blocks,
   };
   await save(version);
   return { version: activityAudioView(version), remaining };
@@ -474,157 +332,80 @@ export async function startActivityAudio(
           segments: NonNullable<ActivityAudioVersion["audio"]>["segments"] = [];
         let duration = 0,
           offset = 0;
-        if (version.provider === "elevenlabs") {
-          const client = injectedClient || (await elevenClient()),
-            account = await elevenAccount(client);
-          const model = account.models?.find(
-            (model) => model.id === "eleven_v4",
+        const engine = audioProvider(version.provider, {
+          client: injectedClient,
+        });
+        const current = await engine.currentCost(version.inputs);
+        if (
+          current.credits > version.estimatedCredits ||
+          current.credits > version.choice.maxCredits ||
+          current.credits > current.remaining!
+        )
+          throw new Error(
+            "Le tarif ou le solde a changé. Revérifiez l’estimation avant de générer.",
           );
-          const currentEstimate = model?.rate
-            ? version.inputs.reduce(
-                (sum, block) =>
-                  sum +
-                  Math.ceil(
-                    block.reduce((n, line) => n + [...line.text].length, 0) *
-                      model.rate!,
-                  ),
-                0,
-              )
-            : Infinity;
-          if (
-            currentEstimate > version.estimatedCredits ||
-            currentEstimate > version.choice.maxCredits ||
-            currentEstimate > account.remaining!
-          )
-            throw new Error(
-              "Le tarif ou le solde a changé. Revérifiez l’estimation avant de générer.",
-            );
-          for (const [index, block] of version.inputs.entries()) {
-            version.stage = `Eleven v4 · dialogue ${index + 1}/${version.inputs.length}`;
-            await save(version);
-            // Only this one request is repeated, and only after it failed: a block that
-            // returned is never requested again (its receipt is saved below).
-            const response = await callEleven(() =>
-              client.textToDialogue
-                .convertWithTimestamps({
-                  modelId: "eleven_v4",
-                  languageCode: "fr",
-                  outputFormat: "pcm_24000",
-                  inputs: block,
-                  settings: { stability: 0.5, similarity: 0.8 },
-                })
-                .withRawResponse(),
-            );
+        const blocks = engine.planBlocks({
+          saved: version.inputs,
+          turns: exercise.turns,
+          voices: version.choice.voices,
+        });
+        for (const [index, block] of blocks.entries()) {
+          version.stage = engine.blockStage(index, blocks.length);
+          await save(version);
+          // Only this one request is repeated, and only after it failed: a block that
+          // returned is never requested again (its receipt is saved below).
+          const made = await engine.synthesizeBlock({
+            purpose: "activity-conversation",
+            inputs: block,
+            scenario: version.scenario,
+            firstTurn: offset,
+            voices: version.choice.voices,
+            workingDirectory: path.join(directory(attemptId), "working"),
             // Durable paid response before decoding: never automatically request a second take.
-            await atomic(
-              path.join(directory(attemptId), `${id}-receipt-${index}.json`),
-              JSON.stringify(response.data),
-            );
-            version.requestIds ??= [];
-            version.requestIds.push(
-              response.rawResponse.headers.get("request-id") || "",
-            );
-            const cost = response.rawResponse.headers.get("character-cost");
-            if (cost !== null && Number.isFinite(Number(cost)))
-              version.chargedCredits =
-                (version.chargedCredits || 0) + Number(cost);
-            await save(version);
-            const partScenario = {
-              ...version.scenario,
-              turns: version.scenario.turns.slice(
-                offset,
-                offset + block.length,
-              ),
-            };
-            const decoded = decodeElevenAudio(
-              partScenario,
-              {
-                modelId: "eleven_v4",
-                voices: version.choice.voices,
-                stability: 0.5,
-                maxCredits: version.choice.maxCredits,
-              },
-              response.data,
-            );
-            const pcm = Buffer.from(decoded.pcm);
-            for (const segment of decoded.segments) {
-              const turnIndex = offset + segment.turnIndex,
-                turn = exercise.turns[turnIndex],
-                speaker = exercise.speakers.find(
-                  (s) => s.id === turn.speakerId,
-                )!;
-              const start = Math.round(segment.start * 24000) * 2,
-                end = Math.round(segment.end * 24000) * 2;
-              applyListeningEffect(
-                pcm.subarray(start, end),
-                listeningChannel(speaker, turn),
-              ).copy(pcm, start);
-              segments.push({
-                ...segment,
-                turnIndex,
-                start: duration + segment.start,
-                end: duration + segment.end,
-              });
-            }
-            chunks.push(pcm);
-            duration += decoded.duration;
-            offset += block.length;
-            version.completed++;
-            await save(version);
-          }
-        } else {
-          for (const [index, turn] of exercise.turns.entries()) {
-            const voiceId = version.choice.voices[turn.speakerId],
-              voice =
-                listeningVoices.find((voice) => voice.id === voiceId) ||
-                labProfiles
-                  .flatMap((profile) => profile.voices)
-                  .find((voice) => voice.id === voiceId)!;
-            version.stage = `Création de la voix · ${index + 1}/${exercise.turns.length}`;
-            await save(version);
-            const wav = await synthesizeListeningTurn(
-              turn.text,
-              voice,
-              {
-                pitch: 0,
-                rate: 1,
-                exaggeration: 0.4,
-                instruction: labTurnDirection(version.scenario, index, true),
-              },
-              undefined,
-              {
-                directory: path.join(directory(attemptId), "working"),
-                ...(version.provider === "local-natural"
-                  ? {
-                      scope: "lab" as const,
-                      labControl: { steady: true, take: 0 },
-                    }
-                  : {}),
-              },
-            );
-            const speaker = exercise.speakers.find(
-              (s) => s.id === turn.speakerId,
-            )!;
-            const pcm = applyListeningEffect(
-              readListeningPcm(wav),
+            onPaidReply: async (paid) => {
+              await atomic(
+                path.join(directory(attemptId), `${id}-receipt-${index}.json`),
+                JSON.stringify(paid.reply),
+              );
+              version.requestIds ??= [];
+              version.requestIds.push(paid.requestId);
+              if (paid.chargedCredits !== undefined)
+                version.chargedCredits =
+                  (version.chargedCredits || 0) + paid.chargedCredits;
+              await save(version);
+            },
+          });
+          const pcm = made.pcm;
+          for (const segment of made.segments) {
+            const turnIndex = offset + segment.turnIndex,
+              turn = exercise.turns[turnIndex],
+              speaker = exercise.speakers.find(
+                (s) => s.id === turn.speakerId,
+              )!;
+            const start = Math.round(segment.start * 24000) * 2,
+              end = Math.round(segment.end * 24000) * 2;
+            applyListeningEffect(
+              pcm.subarray(start, end),
               listeningChannel(speaker, turn),
-            );
+            ).copy(pcm, start);
             segments.push({
-              turnIndex: index,
-              speakerId: turn.speakerId,
-              start: duration,
-              end: duration + pcm.length / 48000,
+              ...segment,
+              turnIndex,
+              start: duration + segment.start,
+              end: duration + segment.end,
             });
-            chunks.push(pcm);
-            duration += pcm.length / 48000;
-            if (index < exercise.turns.length - 1) {
-              const gap = turn.pauseAfterMs ?? 260;
-              chunks.push(Buffer.alloc(gap * 48));
-              duration += gap / 1000;
-            }
-            version.completed++;
-            await save(version);
           }
+          chunks.push(pcm);
+          duration += made.duration;
+          if (engine.pausesBetweenBlocks && index < blocks.length - 1) {
+            const gap =
+              exercise.turns[offset].pauseAfterMs ?? APP_VOICE_DEFAULT_PAUSE_MS;
+            chunks.push(Buffer.alloc(gap * 48));
+            duration += gap / 1000;
+          }
+          offset += block.length;
+          version.completed++;
+          await save(version);
         }
         version.stage = "Enregistrement durable de l’audio et des repères";
         await save(version);
@@ -784,6 +565,7 @@ export async function recordActivityAudioLines(
     .slice(0, 10);
   if (!wanted.length) return activityAudioView(version);
   const client = injectedClient || (await elevenClient());
+  const premium = elevenLabsProvider(client);
   const account = await elevenAccount(client);
   const characters = wanted.reduce((sum, line) => sum + line.text.length, 0);
   if (account.configured && account.remaining !== undefined && account.remaining < characters)
@@ -791,24 +573,12 @@ export async function recordActivityAudioLines(
   for (const line of wanted) {
     const voiceId = version.choice.voices[line.speakerId];
     if (!voiceId) throw new Error("Aucune voix choisie pour cette personne.");
-    const response = await callEleven(() =>
-      client.textToDialogue
-        .convertWithTimestamps({
-          modelId: "eleven_v4",
-          languageCode: "fr",
-          outputFormat: "pcm_24000",
-          inputs: [{ text: line.text, voiceId }],
-          settings: { stability: 0.5, similarity: 0.8 },
-        })
-        .withRawResponse(),
-    );
-    const cost = response.rawResponse.headers.get("character-cost");
-    if (cost !== null && Number.isFinite(Number(cost)))
-      version.chargedCredits = (version.chargedCredits || 0) + Number(cost);
-    const pcm = Buffer.from(
-      (response.data as { audioBase64: string }).audioBase64,
-      "base64",
-    );
+    const { pcm, chargedCredits } = await premium.synthesizeBlock({
+      purpose: "speaking-chosen-line",
+      inputs: [{ text: line.text, voiceId }],
+    });
+    if (chargedCredits !== undefined)
+      version.chargedCredits = (version.chargedCredits || 0) + chargedCredits;
     const hash = createHash("sha256")
       .update(`${version.id}:${line.speakerId}:${line.text}`)
       .digest("hex");
