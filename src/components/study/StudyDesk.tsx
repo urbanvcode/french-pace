@@ -39,6 +39,9 @@ import FullAnalysisView from "./FullAnalysisView";
 import { DeepAnalysisResult } from "@/app/api/lesson-deep-analysis/route";
 import { mergeConnectors, normalizeForSearch } from "@/lib/connectors";
 import { computeWordIndexAtTime, playFrenchAudio } from "@/lib/audioSettings";
+import { sentencesTimedToVoice } from "@/lib/audio/lesson-script";
+import type { ListeningAudio } from "@/lib/listening-audio";
+import LessonVoice from "./LessonVoice";
 import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import type { LessonPartName } from "@/lib/lesson-parts";
@@ -81,11 +84,11 @@ const categories = [
   "but",
 ];
 export default function StudyDesk({
-  audioUrl,
-  sentences,
+  audioUrl: lessonAudioUrl,
+  sentences: lessonSentences,
   words,
   connectors,
-  timingSource,
+  timingSource: lessonTimingSource,
   mode = "reading",
   videoId,
   missingParts = [],
@@ -102,6 +105,17 @@ export default function StudyDesk({
 }) {
   const { provider } = useAIProvider();
   const audio = useRef<HTMLAudioElement>(null);
+  // A voice replaces the lesson's audio and its timings only while it is the one chosen.
+  const [voice, setVoice] = useState<ListeningAudio | null>(null);
+  const audioUrl = voice?.url ?? lessonAudioUrl;
+  const timingSource = voice ? "voice" : lessonTimingSource;
+  const sentences = useMemo(
+    () =>
+      voice
+        ? sentencesTimedToVoice(lessonSentences, voice.segments)
+        : lessonSentences,
+    [lessonSentences, voice],
+  );
   const deepAnalysisRequest = useRef(false);
   const lastFollowedSentence = useRef<string | null>(null);
   const explainSelectionRef = useRef<(range: Range) => void>(() => {});
@@ -669,7 +683,20 @@ export default function StudyDesk({
               </p>
             </div>
           )}
-          {mode === "listening" && !audioUrl && !videoId && (
+          {mode === "listening" && lessonSentences.length > 0 && (
+            <LessonVoice
+              lessonId={lessonId}
+              hasMedia={!!lessonAudioUrl || !!videoId}
+              onSelect={(next) => {
+                loop.current = null;
+                setLooping(null);
+                setTime(0);
+                setAudioPlaying(false);
+                setVoice(next);
+              }}
+            />
+          )}
+          {mode === "listening" && !audioUrl && !videoId && !lessonSentences.length && (
             <p className="notice">
               Cette leçon ne contient aucun média lisible.
             </p>
@@ -728,6 +755,10 @@ export default function StudyDesk({
                 controls
                 preload="metadata"
                 src={audioUrl}
+                onLoadedMetadata={(event) => {
+                  // A new source starts at normal speed; the learner's choice stays.
+                  event.currentTarget.playbackRate = Number(speed);
+                }}
                 onPlay={() => setAudioPlaying(true)}
                 onPause={() => setAudioPlaying(false)}
                 onEnded={() => setAudioPlaying(false)}
@@ -757,7 +788,9 @@ export default function StudyDesk({
               )}
               <p className="small muted study-timing-note">
                 <AudioLines size={14} aria-hidden="true" />
-                {timingSource === "none"
+                {timingSource === "voice"
+                  ? "Minutage issu de la voix."
+                  : timingSource === "none"
                   ? "Cette source ne fournit pas de minutage vérifié."
                   : timingSource === "ai-estimated"
                     ? "Minutage estimé par IA : vérifiez-le avec l’audio."
