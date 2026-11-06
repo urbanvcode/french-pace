@@ -56,7 +56,11 @@ test("parallel Codex requests keep their own status and cancellation", async () 
       return promise;
     });
     const cancelled = assert.rejects(first, /annul|cancel/i);
-    const second = withGenerationTracking(() => ask("codex-cli", "keep me"));
+    const second = withGenerationTracking(() => {
+      const promise = GENERATION_PROVIDERS["codex-cli"].complete({ prompt: "keep me", task: "translation" }).then((reply) => reply.text);
+      assert.equal(localGenerationStatus().reasoning, "low", "a call sees its own status, not the first one's");
+      return promise;
+    });
     assert.equal(localGenerationStatus().activeCount, 2);
     controller.abort();
     await cancelled;

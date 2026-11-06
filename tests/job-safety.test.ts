@@ -274,6 +274,108 @@ test("the last check before a paid call answers for the run that asks", async ()
   assert.equal(await mayStartRequestCall(id), false);
 });
 
+const runtimeOf = () =>
+  (globalThis as unknown as {
+    frenchprepAIQueue: {
+      token: string;
+      controllers: Map<string, AbortController>;
+      scopes: { run: <T>(scope: unknown, run: () => T) => T };
+    };
+  }).frenchprepAIQueue;
+const directJob = (label: string) =>
+  createRequestJob({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }, label, { direct: true });
+
+test("a call past its gate still stops at the last check, and pays nothing", async () => {
+  const id = await directJob("Hors cours");
+  // The gate lets this through, as it only refuses an ended job. The last check needs one running.
+  await db.generationJob.update({ where: { id }, data: { status: "queued" } });
+  let paid = 0;
+  await assert.rejects(
+    runtimeOf().scopes.run({ id, cursor: 0, controller: new AbortController() }, () =>
+      queuedGeneration("test", "not running", {}, async () => `paid ${++paid}`),
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(paid, 0);
+});
+
+test("a run that loses its job as its call starts doesn't write the call's details", async () => {
+  const id = await directJob("Détails");
+  await db.generationJob.update({ where: { id }, data: { leaseToken: "mine" } });
+  // Lost in the moment after the last check, which is when nothing else can stop the write.
+  const client = db as unknown as Record<string, unknown>;
+  const delegate = client.generationJob as Record<string, (args: unknown) => Promise<unknown>>;
+  client.generationJob = new Proxy(delegate, {
+    get(target, key, receiver) {
+      if (key !== "updateMany") return Reflect.get(target, key, receiver);
+      return async (args: { where: { status?: unknown } }) => {
+        const result = await target.updateMany(args);
+        if (args.where.status) await target.update({ where: { id }, data: { leaseToken: "another-run" } });
+        return result;
+      };
+    },
+  });
+  restores.push(() => void (client.generationJob = delegate));
+  await assert.rejects(
+    runtimeOf().scopes.run({ id, cursor: 0, controller: new AbortController(), lease: "mine" }, () =>
+      queuedGeneration("test", "lost now", {}, async () => "paid for"),
+    ),
+    { name: "AbortError" },
+    "the run stops at its next gate",
+  );
+  assert.equal(requestTelemetry(await row(id)).startedAt, undefined, "no details from a run that lost the job");
+  assert.equal((await requestCheckpoints(id)).length, 1, "but the reply was paid for, so it is kept");
+});
+
+test("a route that lost its job while finishing saves no reply", async () => {
+  let finished = false;
+  const pending = withAIQueue("Fin perdue", async () => {
+    const { id } = (await job("Fin perdue"))!;
+    await db.generationJob.update({ where: { id }, data: { leaseToken: "another-run" } });
+    finished = true;
+    return Response.json({ late: true });
+  })(post());
+  await until("the route", () => finished);
+  const { id } = (await job("Fin perdue"))!;
+  await sleep(300);
+  assert.equal(requestTelemetry(await row(id)).response, undefined);
+  assert.notEqual((await db.generationPart.findFirstOrThrow({ where: { jobId: id } })).status, "completed");
+  await changeAIQueue("stop", id);
+  await pending;
+});
+
+test("a route reached with its job's token runs only if its job may go on", async () => {
+  const id = await directJob("Rejoué");
+  await db.generationJob.update({ where: { id }, data: { status: "stopped" } });
+  const { controllers, token } = runtimeOf();
+  controllers.set(id, new AbortController());
+  let ran = 0;
+  const route = withAIQueue("Rejoué", async () => {
+    ran++;
+    return Response.json({});
+  });
+  const reached = (name: string, jobToken: string) =>
+    route(
+      new Request(`http://127.0.0.1:3000/api/test/${name}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-frenchprep-ai-job": id, "x-frenchprep-ai-token": jobToken },
+        body: JSON.stringify({ provider: "test", name }),
+      }),
+    );
+  try {
+    assert.equal((await reached("stopped", token)).status, 409);
+    assert.equal(ran, 0, "the gate holds a route on a stopped job");
+    // Someone else's token gets no way into the job: it is a request like any other.
+    assert.equal((await reached("wrong-token", "not-the-token")).status, 200);
+    assert.equal(ran, 1);
+    assert.equal((await row(id)).status, "stopped");
+  } finally {
+    controllers.delete(id);
+  }
+  assert.equal((await reached("no-run", token)).status, 409, "no run to join");
+  assert.equal(ran, 1);
+});
+
 // ---- A call already sent ---------------------------------------------------------------
 
 /** A provider that ignores its abort, so its call stays out after Stop. */
@@ -330,6 +432,22 @@ test("a call still out after the wait fails the new run instead of paying twice,
   await until("the late reply to be saved", async () => (await requestCheckpoints(id)).length === 1);
   await changeAIQueue("retry", id);
   assert.deepEqual(await (await call.route(post("silent"))).json(), { result: "reply 1" });
+  assert.equal(call.paid(), 1);
+});
+
+test("a new run gets its own 5 s for a call still out, past the wait for the route", async () => {
+  const call = stubbornRoute("Deux attentes");
+  const first = call.route(post("two-waits"));
+  await until("the call", call.began);
+  const { id } = (await job("Deux attentes"))!;
+  await changeAIQueue("stop", id);
+  await first;
+  await changeAIQueue("retry", id);
+  const second = call.route(post("two-waits"));
+  // The route's wait takes 5 s. This answer comes during the call's own wait after that.
+  await sleep(6_500);
+  call.answer.open();
+  assert.deepEqual(await (await second).json(), { result: "reply 1" });
   assert.equal(call.paid(), 1);
 });
 
