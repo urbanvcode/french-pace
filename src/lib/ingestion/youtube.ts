@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { audioDir } from "./audio-uploader";
-import { transcribeAudio } from "./transcriber";
+import { transcribe } from "./transcriber";
 import { mergeCaptionSegments } from "./sources/segments";
 import { dataPath } from "@/lib/runtime-paths";
 const exec = promisify(execFile);
@@ -145,7 +145,11 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
         "Audio download was unavailable. Use the source video alongside the transcript, or upload an audio file.";
     let timingSource = segments.length ? "captions" : "none";
     if (!rawText && audioUrl) {
-      const t = await transcribeAudio(audioUrl);
+      const t = await transcribe({ audioUrl, signal: options.signal });
+      if (t.status !== "ok") {
+        if (t.status === "failed") console.error("[youtube] audio transcription failed", t.error);
+        throw new Error(t.note);
+      }
       rawText = t.rawText;
       segments = t.segments;
       timingSource = t.timingSource;
