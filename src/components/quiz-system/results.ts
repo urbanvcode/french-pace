@@ -118,5 +118,5 @@ export function sectionBreakdown(items: ReviewItem[]) {
 }
 
 /** The 11.1 page for a finished attempt. */
-export const analysisHref = (attempt: { source: AnalysisSource; id: string }) =>
-  `/analyser?source=${attempt.source}&id=${encodeURIComponent(attempt.id)}`;
+export const analysisHref = (attempt: { source: AnalysisSource; id: string }, questionId?: string) =>
+  `/analyser?source=${attempt.source}&id=${encodeURIComponent(attempt.id)}${questionId ? `&question=${encodeURIComponent(questionId)}` : ""}`;

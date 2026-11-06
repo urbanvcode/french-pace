@@ -3,9 +3,10 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import Badge from "@/components/ui/Badge";
 import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
+import { ResultsAnalyseAction, ResultsQuestionAction } from "@/components/answer-analysis/ResultsAnalysisActions";
+import { useSavedAnalysis } from "@/components/answer-analysis/useAttemptAnalysis";
 import {
-  AnalyseIcon,
   CorrectIcon,
   HintIcon,
   NotRecordedIcon,
@@ -21,7 +22,6 @@ import { French, Sentence } from "./ChoiceQuestion";
 import type { QuizResultsContext } from "./QuizShell";
 import type { QuizGradeBase, QuizQuestionBase } from "./quiz-session";
 import {
-  analysisHref,
   headline,
   lookOf,
   scoreCaption,
@@ -206,17 +206,14 @@ export default function QuizResults({
   const sections = sectionBreakdown(items);
   const toReview = items.filter(needsReview).length;
   const allViews = { ...reviewViews, ...views };
+  const saved = useSavedAnalysis(analysisAttempt);
   const choose = (next: ResultsFilter) => {
     setFilter(next);
     controls.setResultsView(next);
   };
   const analysis =
     analysisAction ??
-    (analysisAttempt && (
-      <ControlLink href={analysisHref(analysisAttempt)} icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}>
-        Analyser mes réponses
-      </ControlLink>
-    ));
+    (analysisAttempt && <ResultsAnalyseAction attempt={analysisAttempt} saved={saved} />);
 
   return (
     <section className={s.results} aria-labelledby="quiz-results-title">
@@ -328,7 +325,12 @@ export default function QuizResults({
                   key={item.id}
                   item={item}
                   views={allViews}
-                  actions={itemActions?.(item)}
+                  actions={
+                    itemActions?.(item) ??
+                    (analysisAttempt && item.verdict !== "not_recorded" && (
+                      <ResultsQuestionAction attempt={analysisAttempt} questionId={item.id} number={item.number} saved={saved} />
+                    ))
+                  }
                   onOpen={
                     controls.questions.some((question) => question.id === item.id)
                       ? () => controls.startReview(item.id)
