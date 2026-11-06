@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+21 — 2026-11-06 · Development
+
+- The app no longer shows an error page when browser storage is blocked; the tutor falls back to its default level.
+
 ## 1.7.13+20 — 2026-11-06 · Development
 
 - The generations bar no longer reopens over the page after a reload; it stays a small pill that says « N en cours ou en attente » or, in red, « N n’a pas abouti », and remembers if you open or collapse it.
