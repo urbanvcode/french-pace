@@ -24,7 +24,7 @@ function random(seed: number) {
 }
 
 /** Options that point at other options only make sense in their written order. */
-const pointsAtOptions = (options: string[]) =>
+export const pointsAtOptions = (options: string[]) =>
   options.some(
     (option) =>
       /(?:^|\s)[A-D] (?:et|ou) [A-D](?:\s|$)/u.test(option) ||
@@ -38,17 +38,12 @@ const movable = (item: QuizItem) =>
   item.correctIndex < 4 &&
   !pointsAtOptions(item.options);
 
-/**
- * Moves each four-option choice's correct answer to a seeded target position.
- * Targets come in shuffled blocks of four, so over N questions no position
- * appears more than once more than another, and the sequence has no fixed
- * pattern. Options rotate rather than shuffle, which keeps sequences in order.
- * Rationale is keyed by answer text, so it needs no change.
- */
-export function balanceAnswerPositions(items: QuizItem[], seed: string) {
+/** A seeded sequence of 0 to 3 in shuffled blocks of four: over N draws no value comes up more
+ * than once more than another, and there is no fixed pattern. */
+export function shuffledBlocks(seed: string) {
   const next = random(hash(seed));
   let block: number[] = [];
-  const target = () => {
+  return () => {
     if (!block.length) {
       block = [0, 1, 2, 3];
       for (let i = 3; i > 0; i--) {
@@ -58,6 +53,17 @@ export function balanceAnswerPositions(items: QuizItem[], seed: string) {
     }
     return block.pop()!;
   };
+}
+
+/**
+ * Moves each four-option choice's correct answer to a seeded target position.
+ * Targets come in shuffled blocks of four, so over N questions no position
+ * appears more than once more than another, and the sequence has no fixed
+ * pattern. Options rotate rather than shuffle, which keeps sequences in order.
+ * Rationale is keyed by answer text, so it needs no change.
+ */
+export function balanceAnswerPositions(items: QuizItem[], seed: string) {
+  const target = shuffledBlocks(seed);
   return items.map((item) => {
     if (!movable(item) || item.kind !== "choice") return item;
     const to = target();
