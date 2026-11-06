@@ -239,7 +239,7 @@ export default async function Lessons() {
         generated ? "Créée avec l’IA" : lesson.sourceType,
         ...parseArray(lesson.tagsJson),
       ].slice(0, 4),
-      summary: `${kind === "listening" ? "Support audio" : kind === "writing" ? "Support d’expression écrite" : "Texte de compréhension écrite"}${lesson.analysisStatus !== "ready" ? " · Analyse en préparation" : ""}`,
+      summary: `${kind === "listening" ? "Support audio" : kind === "writing" ? "Support d’expression écrite" : "Texte de compréhension écrite"}${lesson.analysisStatus === "partial" ? " · Prête en partie" : lesson.analysisStatus !== "ready" ? " · Analyse en préparation" : ""}`,
       activity: attemptsForLesson
         ? `${attemptsForLesson.count} quiz · meilleur résultat ${attemptsForLesson.best} %`
         : lesson._count.quizQuestions
