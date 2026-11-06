@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+17 — 2026-11-07 · Development
+
+- Tutor: the wait line now says what the tutor is really doing, checking or rewriting its quiz.
+
 ## 1.7.14+16 — 2026-11-07 · Development
 
 - Samples for the queue, sound popup and tutor entry on a review page, with one shared way to stay usable above popups.
