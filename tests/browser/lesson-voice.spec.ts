@@ -249,6 +249,32 @@ test("reading mode shows none of this", async ({ page }) => {
   await expect(page.locator("audio")).toHaveCount(0);
 });
 
+test("the real free voice, from the button to jumping to a sentence", async ({ page }) => {
+  test.skip(!process.env.FRENCHPREP_VOICE_REAL, "Needs the free voice engine and a connection.");
+  test.setTimeout(180000);
+  const id = await lesson();
+  await open(page, id);
+  await panel(page).getByRole("button", { name: "Créer une voix" }).click();
+  const audio = page.locator("audio");
+  await expect(audio).toHaveAttribute("src", /scheduled-activities\/audio/, { timeout: 150000 });
+  await page.getByRole("button", { name: "Afficher le texte" }).click();
+  await page.getByRole("button", { name: "Repeat sentence 3" }).click();
+  await expect
+    .poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime), { timeout: 15000 })
+    .toBeGreaterThan(1);
+  // The jump can land before the file's length is known; it comes as the file loads.
+  await expect
+    .poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration || 0), { timeout: 15000 })
+    .toBeGreaterThan(2);
+  await expect
+    .poll(() =>
+      audio.evaluate((element: HTMLAudioElement) =>
+        element.seekable.length ? element.seekable.end(0) : 0,
+      ),
+    )
+    .toBeGreaterThan(2);
+});
+
 const shots = process.env.FRENCHPREP_VOICE_SHOTS;
 test("shots for review", async ({ page }) => {
   test.skip(!shots, "Only when FRENCHPREP_VOICE_SHOTS names a folder.");
