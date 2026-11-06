@@ -2030,3 +2030,92 @@ In plain words: the five shared building blocks of a competence screen now exist
 **Noticed, not touched.** On the real data a stopped "Analyse de leçon" job's bar covers the word-save button on `sample-city` at Playwright's default window size, so a real click is blocked.
 
 **Tools kept.** `tests/browser/old-lessons-capture.spec.ts` is off unless `FRENCHPREP_LESSON_CAPTURE_OUT` is set. The run scripts, copies and shots are in `fp-work\7-2-data`, which holds copies of real data and can be removed once this is reviewed.
+
+## Questions first: Chunk 7.3 (2026-11-06, branch `claude/overhaul-7-3-questions-first`, cut from `01942ab7`, version left alone)
+
+**Results.** Gate on 40 real sources not used for tuning (20 reading, 20 listening), frozen code `363b32a7`, shared Luna, up to 3 jobs at once. Ranges are 95% (Clopper-Pearson).
+
+| Measure | Target | All 40 | Reading 20 | Listening 20 | Verdict |
+|---|---|---:|---:|---:|---|
+| Usable | ≥98% | 40/40 (91–100%) | 20/20 (83–100%) | 20/20 (83–100%) | No failure, but the range can't show 98% |
+| Asked number of questions reached | none | 36/40 (76–97%) | 18/20 | 18/20 | For information |
+| Calls, average | ≤4 | 2.85 | 2.9 | 2.8 | Met |
+| Calls, at most 4 per lesson (the strict reading) | ≤4 | 36/40 (76–97%), most 9 | 18/20 | 18/20 | **Missed** on 4 of 40 |
+| Repairs per lesson | ≤2 | 40/40 at most 2 (91–100%), average 0.3 | 20/20 | 20/20 | Met |
+| First content (the source) | ≤10 s; YouTube ≤60 s | slowest 1.9 s of 92 real fetches | | | **Not yet shown on a clean sample**; no YouTube |
+| Questions made | not its own target; lesson ≤3 min | P50 109 s, P90 159 s, slowest 233 s; 38/40 within 3 min (83–99%) | P50 100 s, slowest 199 s | P50 112 s, slowest 233 s | **Not yet shown on a clean sample**, and the lesson's other parts come on top |
+| Keys that are the longest option | chance is about 25% | 237/411, **58%** (53–62%) | 118/188, 63% (55–70%) | 119/223, 53% (47–60%) | **Missed**, measured before 6.5a; re-measure once 6.5a is merged |
+| Proofs found in a saved sentence row | all | 411/411 | | | Met |
+| Sentence rows changed | none | 0 | | | Met |
+
+No target was lowered. Total 114 calls. No usage limit, no failed job, one question dropped (see below).
+
+**In plain language.** With `FRENCHPREP_ENGINE_LINK_LESSON=v2`, a link lesson's first part makes click-only questions from its own sentence rows, through the shared stage and the required 5.9 review, and saves them alone. Then the old analysis call fills translations, vocabulary and connectors, and it can no longer touch the questions. A saved "no questions" choice can't skip them any more. `link-lesson` stays on `legacy`, and on `legacy` nothing changes. No schema change.
+
+**Too-short sources.**
+- **The rule:** under 40 words (`MIN_SOURCE_WORDS`) a source gets no questions and no model call.
+- **What's saved:** the `questions` part row gets a new status value, `too_short` (the column is already text). It doesn't fail anything and retries don't change it. The other parts can still finish the lesson as `ready`.
+- **What the learner sees:** a neutral note above the study desk, « Ce document est trop court pour des questions de compréhension. », and no question block. The study page works this out from the lesson's text, so `ready` lessons still don't read the parts table.
+
+**When a part fails.**
+- **Questions fail:** nothing is saved for them, the part is `failed`, and the analysis call still runs. The lesson opens `partial` with 7.2's note. The analysis call's own unreviewed questions are never used to fill the gap.
+- **The analysis call fails:** the questions stay, the other three parts are `failed`, and the route answers `partial` instead of an error.
+- **Retrying:** only what's missing runs. Questions already done aren't made again, and if only the questions are missing there is no analysis call.
+- **Stop:** the job stops, and the part isn't marked failed.
+
+**Questions from the source, and the count.**
+- **Proofs:** every quote is matched to one sentence row (case, spaces and typography may differ, the words may not) and replaced by the row's own words, so the save's strict check passes. A proof no row holds goes back to repair, and is then dropped by the engine's existing rule. The sentence ID is in the job's saved result (`evidence[].sentenceId`). The lesson's question row has no column for it, and none was added: the quote finds its row again through `locateEvidence`, since a row's French never changes.
+- **Count:** the setting stays (compact 5, full 15, automatic by length, the same table as before), now with one more limit: at most one question per 20 words of source. So 15 asked of 120 words gives at most 6. Fewer written than asked is kept at no extra call if at least 2 stand up (`QUESTION_FLOOR`), which is what the old `expectedFailure("7.3")` asked for; that marker is gone. Fewer than 2 fails the part.
+- **Legacy:** `analysisSchema` now takes 1 question or more for saving by parts. A new `legacyAnalysisSchema` keeps the minimum of 3 for every old path. The old analysis prompt came out byte for byte the same on 8 sample inputs, compared once against `01942ab7`.
+
+**Human read, a sample.** 32 of the 411 questions, 4 whole sets (`r28`, `r05`, `l42`, `l16`), read against their sources, plus repaired `r27` q and the option notes of 3 `r05` questions.
+- **Wrong keys:** none.
+- **One real fault, past the review (1 of 32; range about 0–16%):** `r28` q5 keys « Netflix pourrait devoir payer 5 milliards », but the text says only that Netflix « a inclus une clause de rupture (frais de 5 milliards de dollars) », not who pays. The option « Netflix pourrait recevoir » can't be ruled out from the text.
+- **Weak but not wrong:** `r28` q6 tests 82 against 82.7 billion, which is petty. `r28` q4 gives a reason the text only sets next to the quote. `l42` q5's proof supports the idea but not the quoted phrase. `l16` q7's wrong options are too easy.
+- **Page furniture:** real article rows hold lines like « Publié le… », « À lire aussi » and the newsletter line. None of the 411 proofs quotes them (checked by search).
+- **Skill tags:** 301 of 411 are tagged `detail`; the old prompt asked for variety. Reading's rule asks for inference and justification, and only some sets show it.
+
+**Found on real text.**
+- **The review blocks on the source's own French.** All 5 blocking `french_error` findings in the gate were about words the source wrote: `l15` « un couple assez conservatrice », `r27` « Le USS Iwo Jima », and `r24` « lors ces pandémie H1N1 » three times. Those sets paid extra calls, and `r24` q11, the only question dropped in the gate, was lost for it (`r24` took 9 calls, the most). 7 more findings like these ended as notes, not blocks. The review was reused as it is, so this stands. Decision for the manager: on a real source, should a French finding on quoted source text only be a note?
+- **Quotes can carry half a pair of guillemets** (`r28` q4 ends « cauchemar anti-monopole with no closing mark), because a trailing mark is trimmed. Cosmetic, and the second reader flagged it twice.
+
+**Tuning (8 sources, kept apart by a fixed shuffle before any run).** Run 1: reading 4 of 4, listening 0 of 4. RFI transcript paragraphs hold line breaks, and quotes were tidied onto text the shared check didn't see that way. Fixed by giving the stage the rows with plain spacing; the saved rows don't change. Run 2 showed 2 of 4 as failed, because my report script read the first « of an explanation instead of the last; that was the script, not the questions.
+
+**One change after the gate.** The gate showed all 223 listening questions without English, since the shared listening rules don't ask for it (`bf1d9c84`). Fixed in the recipe with one prompt line. Checked untimed on 4 fresh listening sources: 40 of 40 questions have English, 4 of 4 usable, 15 calls. **So the gate's listening figures are from just before this line.** Those 4 aren't counted above.
+
+**Tests.** `tests/link-questions.test.ts`, 32 tests, fake provider. `tests/browser/link-questions.spec.ts`, 5 tests plus one that only takes shots, run with the flag off and with it on. Deliberate one-line breaks: 43 in all, each run alone. 39 of the first 42 were caught. The 3 missed were real gaps in the route tests, so I added tests, and all 3 are now caught; the 43rd (listening English) was caught too. No test weakened. The `todo` markers go from 3 to 2 (7.4 and 7.1 remain).
+
+**Checks.** On the tree with the held screen changes, code at `bf1d9c84`: `npm test` twice, each 1,664 tests, 1,662 passed, 0 failed, 2 known TODOs, exit 0. `word-card-recipe.test.ts:347` didn't fail. Typecheck exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0, 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, flag as it is: `link-questions`, `lesson-parts`, `link-lesson-sources`, `lesson-wizard` and `reading-creation`: 19 passed, 2 skipped (shot-only tests), 0 failed.
+
+**Screens, held uncommitted until the user has seen them.** `src/app/layout.tsx`, `src/app/study/[id]/page.tsx`, `src/components/lesson-creator/LessonCreator.tsx`, `tests/browser/link-questions.spec.ts`; a copy of the three screen files' changes is `fp-work\7.3-data\visible.patch`. All of it shows only with the flag on `v2`, or on a lesson that only `v2` can make. Before and after shots: `fp-work\7.3-shots\before` and `after`, light and dark, viewport after settling.
+- Creator: the « Analyse et quiz complets » switch is gone on `v2`; « Profondeur du quiz » stays. The creator's summary no longer says « Sans analyse ni quiz » on a saved "no" choice.
+- Study page: the too-short note, above.
+
+**What flatters these numbers**
+- The sources are one publisher's style for listening (RFI's transcribed shows, 1 of the 20 a clip of a journal's opening) and mostly RFI news for reading, with 3 of 20 from Wikinews. All of it is clean edited text. Real YouTube captions, with almost no punctuation, will be harder on "one proof in one row".
+- I read tuning output from the same recipe and the same publisher before the gate. No code changed between the freeze and the end of the gate.
+- "Usable" means reviewed, saved, every proof in a row. It doesn't mean the question is good; that's the human read, on 32 of 411.
+- My sample was mostly short sets. Option notes were read on 3 questions only.
+- The Luna connection was shared, so times could be better or worse when quiet.
+- The floor counts a set of 2 as usable. No set in the gate came close: the fewest was 6.
+
+**Not verified.**
+- A real YouTube link; `yt-dlp` isn't installed here, and nothing else was installed.
+- Audio; only transcripts were used.
+- Whether questions on a transcript suit what a learner actually hears.
+- Times on quiet Luna, or the whole lesson against 3 minutes.
+- The analysis call under real AI on this path (fake connection only).
+- A learner's Stop through the old queue's signal (the job's own stop is tested; the queue's signal isn't).
+- `v2` through the creator's whole flow with real AI.
+- The new code on a copy of real lessons. No schema changed and old paths are pinned by tests, but 7.2's old-lesson comparison wasn't rerun.
+- Other providers than Luna.
+- Whether the flag reaches the creator on a page built ahead of time: `layout.tsx` reads it at render, which was tested in the dev server only. If stale, the switch stays visible on `v2`.
+
+**Known gaps, left for later.**
+- The analysis call still asks for its own questions and they're thrown away, which costs time until 7.4 replaces it. Its prompt must stay as it is for `legacy`.
+- A pasted (manual) analysis keeps its own unreviewed questions, even on `v2`.
+- On `v2` "no questions" no longer exists, so a learner can't skip the analysis call either; 7.6 settles this.
+
+**Noticed, not touched.** The « Profondeur du quiz » control looks unstyled in the creator's shot (text buttons running together). That code is unchanged here. Real article imports keep page furniture such as « Publié le… » as lesson rows. A shared check crashes on a stored-style typed question that carries a `source` field; a model's reply wouldn't have one, so it only fails the part.
+
+**Tools kept.** `scripts/link-questions-sources.mts` and `scripts/live-eval-link-questions.mts` (`--link-questions` in `live-eval.mjs`). Publisher texts, the split, logs and edit scripts are in `fp-work\7.3-data`, outside the repository; the gate's report is `data/eval-reports/link-questions-gate-2026-11-06T10-46-32-445Z.json`.
