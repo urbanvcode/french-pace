@@ -261,6 +261,8 @@ test.describe("design 9.1c", () => {
       });
 
       test("tutor panel open", async ({ page }) => {
+        // The old mini's own contrast. The docked form has its check in tutor-dock.spec.ts.
+        test.skip(process.env.FRENCHPREP_TUTOR_V2 !== "0", "The old mini isn't live.");
         await page.goto("/");
         await expect(page.locator(".home-dashboard")).toBeVisible();
         await page.getByRole("button", { name: "Demander au tuteur" }).click();

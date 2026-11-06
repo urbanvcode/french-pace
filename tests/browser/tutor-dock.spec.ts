@@ -93,7 +93,11 @@ const firstReply = (body: { turnId: string; text: string; conversationId?: strin
     id: `${body.turnId}-t`,
     role: "tutor",
     text: "Avec plaisir.",
-    parts: [{ kind: "text", text: `Réponse à : ${body.text}` }],
+    parts: [
+      { kind: "text", text: `Réponse à : ${body.text}` },
+      { kind: "word", word: "néanmoins", grammar: "adverbe", meaning: "Malgré cela, et pourtant.", register: "soutenu", near: ["pourtant", "toutefois"] },
+      { kind: "example", french: "Le projet est risqué ; néanmoins, il mérite d’être tenté.", note: "Souvent après un point-virgule." },
+    ],
     attached: [],
     hadImage: false,
     createdAt: new Date().toISOString(),
