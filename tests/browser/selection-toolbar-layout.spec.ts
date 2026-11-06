@@ -142,7 +142,7 @@ test("selection toolbar preserves native selection, fits the screen and retains 
       page.getByRole("button", { name: "Grammaire", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Demander au tuteur", exact: true }),
+      popover.getByRole("button", { name: "Demander au tuteur", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Copier", exact: true }).click();
     await expect(toolbar).toHaveCount(0);

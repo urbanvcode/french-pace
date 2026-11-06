@@ -3858,13 +3858,14 @@ In plain words: the mini tutor now docks to the edge with the page moved aside, 
 
 RESULTS_LINE
 
-**Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. **Replies show as plain text, as T.3c isn't merged.** In the selection and quiz shots, the panel is opened by sending the same event the button sends; the buttons themselves are in the browser tests.
+**Evidence.** `E:\Generation\fp-work\t3d-shots\`: 24 viewport shots after the page settles (lesson closed, docked first open, docked conversation, expanded same conversation, from a selection, from a quiz; 1440 and 390 px; light and dark). All read. **Replies show as plain text, as T.3c isn't merged.** In the selection and quiz shots, the panel is opened by sending the same event the button sends, with sample text; the buttons themselves are in the browser tests.
 
 **Not verified.**
 - Anything with a real reply in the mini form. The live check of the route was in T.3b.
 - The switch on in a production build, beyond one `next build` with it on.
 - The whole browser suite with the switch on: I ran the tutor, selection and word-menu specs.
 - A screen reader, Firefox and Safari. Keyboard: Escape and focus are tested; a full tab walk isn't.
+- The old quiz button's own path: still unreachable, so it was only typechecked.
 - `screen` context on every page: tested on a lesson and on the lessons list. A page with no `h1` attaches nothing.
 - The panel on widths between 901 and 1,100 px, where the page keeps little room.
 
