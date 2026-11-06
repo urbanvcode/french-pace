@@ -105,12 +105,12 @@
   font-size: 11px;
   line-height: 1.45;
 }
-:global(html[data-text-size="large"]) .copy small,
-:global(html[data-text-size="large"]) .footer small,
-:global(html[data-text-size="large"]) .heading strong small {
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy small,
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .footer small,
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .heading strong small {
   font-size: 12px;
 }
-:global(html[data-text-size="large"]) .copy strong {
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy strong {
   font-size: 13px;
 }
 .search {

@@ -223,10 +223,10 @@
   outline: 2px solid var(--skill, var(--skill-vocabulary));
   outline-offset: -2px;
 }
-:global(html[data-text-size="large"]) .preview .word strong {
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .preview .word strong {
   font-size: 15px;
 }
-:global(html[data-text-size="large"]) .preview :is(.meaning, .details p) {
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .preview :is(.meaning, .details p) {
   font-size: 13px;
 }
 @media (max-width: 600px) {
