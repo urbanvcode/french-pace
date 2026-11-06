@@ -62,6 +62,14 @@
 :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-theme-control) {
   flex: 1;
   padding: 0 var(--space-1);
+  white-space: nowrap;
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-theme-label) > svg {
+  display: none;
+}
+:global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-bottom) > :global(.nav-link) {
+  flex: none;
+  white-space: nowrap;
 }
 :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) :global(.sidebar-bottom) > :global(.nav-link) > svg:last-child {
   display: none;
@@ -961,7 +969,7 @@
     padding: var(--space-1);
   }
   .frozen > * {
-    zoom: 0.62;
+    zoom: 0.7;
   }
   .frozen .segClip {
     max-width: 96px;

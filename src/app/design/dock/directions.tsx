@@ -25,6 +25,8 @@ export type JobPiece = {
   progress: number;
   label: string;
   fresh?: boolean;
+  /** Hold one frame of its animation, for the frozen moments. */
+  frame?: number;
   count?: number;
   expanded?: boolean;
   /** A panel is open: no words beside the rail, as they would sit on it. */
@@ -35,6 +37,7 @@ export type SoundPiece = {
   playing: boolean;
   expanded?: boolean;
   quiet?: boolean;
+  frame?: number;
   onToggle?: () => void;
   onPlayPause?: () => void;
 };
@@ -68,7 +71,7 @@ function IslandTutor({ hover, open, onOpen }: TutorPiece) {
   );
 }
 
-function IslandJob({ state, progress, label, fresh, count, expanded, onToggle }: JobPiece) {
+function IslandJob({ state, progress, label, fresh, frame, count, expanded, onToggle }: JobPiece) {
   return (
     <SurfaceButton
       className={s.seg}
@@ -77,7 +80,7 @@ function IslandJob({ state, progress, label, fresh, count, expanded, onToggle }:
       data-job-entry
       onClick={onToggle}
     >
-      <JobMark state={state} progress={progress} />
+      <JobMark state={state} progress={progress} fresh={fresh} frame={frame} />
       <span className={`${s.segLabel} ${fresh ? "motion-unfold" : ""}`} data-keep-wide>
         {label}
       </span>
@@ -86,7 +89,7 @@ function IslandJob({ state, progress, label, fresh, count, expanded, onToggle }:
   );
 }
 
-function IslandSound({ playing, expanded, onToggle, onPlayPause }: SoundPiece) {
+function IslandSound({ playing, frame, expanded, onToggle, onPlayPause }: SoundPiece) {
   return (
     <span className={s.segGroup}>
       <SurfaceButton
@@ -96,7 +99,7 @@ function IslandSound({ playing, expanded, onToggle, onPlayPause }: SoundPiece) {
         data-sound-entry
         onClick={onToggle}
       >
-        <SoundLevels playing={playing} />
+        <SoundLevels playing={playing} frame={frame} />
         <span className={`${s.segLabel} ${s.segClip}`} data-keep-wide>
           {sound.title}
         </span>
@@ -127,6 +130,7 @@ function Island({ dock }: { dock: Dock }) {
             <span className={s.segRule} />
             <IslandJob
               {...jobs}
+              fresh={dock.notice}
               count={undefined}
               expanded={dock.panel === "jobs"}
               onToggle={() => dock.toggle("jobs")}
@@ -172,7 +176,7 @@ function RailTutor({ hover, open, onOpen }: TutorPiece) {
   );
 }
 
-function RailJob({ state, progress, label, fresh, count, expanded, quiet, onToggle }: JobPiece) {
+function RailJob({ state, progress, label, fresh, frame, count, expanded, quiet, onToggle }: JobPiece) {
   const idle = !label;
   return (
     <span className={s.railItem}>
@@ -192,14 +196,14 @@ function RailJob({ state, progress, label, fresh, count, expanded, quiet, onTogg
         onClick={onToggle}
         data-job-entry
       >
-        {idle ? <AiIcon size={iconSize.md} /> : <JobMark state={state} progress={progress} />}
+        {idle ? <AiIcon size={iconSize.md} /> : <JobMark state={state} progress={progress} fresh={fresh} frame={frame} />}
       </ControlButton>
       {!!count && <span className={s.railCount}>{count}</span>}
     </span>
   );
 }
 
-function RailSound({ playing, expanded, quiet, onToggle, onPlayPause }: SoundPiece) {
+function RailSound({ playing, frame, expanded, quiet, onToggle, onPlayPause }: SoundPiece) {
   return (
     <span className={s.railItem}>
       {!quiet && (
@@ -222,7 +226,7 @@ function RailSound({ playing, expanded, quiet, onToggle, onPlayPause }: SoundPie
         onClick={onToggle}
         data-sound-entry
       >
-        <SoundLevels playing={playing} />
+        <SoundLevels playing={playing} frame={frame} />
       </ControlButton>
     </span>
   );
@@ -258,6 +262,7 @@ function Rail({ dock }: { dock: Dock }) {
         <ControlGroup aria-label="Travaux et lecture" className={s.rail}>
           <RailJob
             {...jobs}
+            fresh={dock.notice}
             count={jobs.count}
             expanded={dock.panel === "jobs"}
             quiet={!!dock.panel || dock.mini || dock.notice}
@@ -301,7 +306,7 @@ function ShelfTutor({ hover, open, onOpen }: TutorPiece) {
   );
 }
 
-function ShelfJob({ state, progress, label, fresh, expanded, onToggle }: JobPiece) {
+function ShelfJob({ state, progress, label, fresh, frame, expanded, onToggle }: JobPiece) {
   return (
     <SurfaceButton
       className={s.shelfRow}
@@ -310,7 +315,7 @@ function ShelfJob({ state, progress, label, fresh, expanded, onToggle }: JobPiec
       onClick={onToggle}
     >
       {label ? (
-        <JobMark state={state} progress={progress} />
+        <JobMark state={state} progress={progress} fresh={fresh} frame={frame} />
       ) : (
         <AiIcon size={iconSize.md} className={s.shelfQuiet} />
       )}
@@ -325,6 +330,7 @@ function ShelfJob({ state, progress, label, fresh, expanded, onToggle }: JobPiec
 function ShelfSound({
   dock,
   playing,
+  frame,
   expanded,
   onToggle,
   onPlayPause,
@@ -339,7 +345,7 @@ function ShelfSound({
           onClick={onToggle}
           data-sound-entry
         >
-          <SoundLevels playing={playing} />
+          <SoundLevels playing={playing} frame={frame} />
           <span className={`${s.rowTitle} ${s.segClip}`}>{sound.title}</span>
         </SurfaceButton>
         <ControlButton
@@ -376,7 +382,7 @@ function ShelfStrip({ dock }: { dock: Dock }) {
             data-job-entry
           >
             {jobs.label ? (
-              <JobMark state={jobs.state} progress={jobs.progress} />
+              <JobMark state={jobs.state} progress={jobs.progress} fresh={dock.notice} />
             ) : (
               <AiIcon size={iconSize.md} />
             )}
@@ -422,7 +428,7 @@ function ShelfFolded({ dock }: { dock: Dock }) {
           onClick={() => dock.toggle("jobs")}
           data-job-entry
         >
-          <JobMark state={jobs.state} progress={jobs.progress} />
+          <JobMark state={jobs.state} progress={jobs.progress} fresh={dock.notice} />
         </ControlButton>
         {!!jobs.count && <span className={s.railCount}>{jobs.count}</span>}
       </span>
@@ -465,6 +471,7 @@ function Shelf({ dock, folded }: { dock: Dock; folded: boolean }) {
           )}
           <ShelfJob
             {...jobs}
+            fresh={dock.notice}
             expanded={dock.panel === "jobs"}
             onToggle={() => dock.toggle("jobs")}
           />

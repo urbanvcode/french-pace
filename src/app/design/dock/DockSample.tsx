@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { MarkLook, type MarkLookName } from "@/components/ui/ActivityMarks";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Dialog from "@/components/ui/Dialog";
@@ -134,45 +135,58 @@ function MomentRow({ title, note, children }: { title: string; note: string; chi
 /** Motion as frozen moments: each frame is the real animation, paused at the time under it. */
 function Moments({ direction }: { direction: Direction }) {
   const { Tutor, Job, Sound } = pieces[direction];
+  const lottie = useContext(MarkLook) === "lottie";
   const job = { state: "running", progress: 0.5, label: "Rédaction · 2 sur 4" } as const;
   return (
     <div className={s.moments} data-moments>
       <MomentRow
         title="Un travail arrive"
-        note="Il monte un peu et apparaît, 240 ms. Il n’ouvre jamais rien par-dessus la page."
+        note={
+          lottie
+            ? "Il monte un peu et apparaît, 240 ms, avec Perles. Il n’ouvre jamais rien par-dessus la page."
+            : "Il monte un peu et apparaît, 240 ms. L’anneau montre les étapes et respire lentement. Il n’ouvre jamais rien par-dessus la page."
+        }
       >
         {["0 ms", "60 ms", "120 ms", "240 ms"].map((at) => (
           <Frame key={at} at={at} freeze={`-${parseInt(at, 10)}ms`}>
             <div className="motion-enter">
-              <Job {...job} />
+              <Job {...job} frame={30} />
             </div>
           </Frame>
         ))}
       </MomentRow>
       <MomentRow
         title="Un travail se termine"
-        note="L’anneau se ferme, une coche neutre se pose une seule fois, puis « Prêt ». Ensuite plus rien ne bouge."
+        note={
+          lottie
+            ? "Goutte se joue une seule fois, puis « Prêt » s’ouvre à côté. Ensuite plus rien ne bouge."
+            : "L’anneau se ferme, une coche neutre se pose une seule fois, puis « Prêt ». Ensuite plus rien ne bouge."
+        }
       >
         <Frame at="Dernière étape">
-          <Job state="running" progress={0.75} label="Audio · 4 sur 4" />
+          <Job state="running" progress={0.75} label="Audio · 4 sur 4" frame={70} />
         </Frame>
-        <Frame at="0 ms" freeze="0ms">
-          <Job state="done" progress={1} label="Prêt" fresh />
+        <Frame at={lottie ? "0,3 s" : "0 ms"} freeze="0ms">
+          <Job state="done" progress={1} label="Prêt" fresh frame={9} />
         </Frame>
-        <Frame at="140 ms" freeze="-140ms">
-          <Job state="done" progress={1} label="Prêt" fresh />
+        <Frame at={lottie ? "1 s" : "140 ms"} freeze="-140ms">
+          <Job state="done" progress={1} label="Prêt" fresh frame={30} />
         </Frame>
-        <Frame at="420 ms, au repos" freeze="-420ms">
-          <Job state="done" progress={1} label="Prêt" fresh />
+        <Frame at={lottie ? "2,2 s, au repos" : "420 ms, au repos"} freeze="-420ms">
+          <Job state="done" progress={1} label="Prêt" fresh frame={65} />
         </Frame>
       </MomentRow>
       <MomentRow
         title="La lecture"
-        note="Quatre barres lentes, 1,8 s par passage, jamais ensemble. En pause elles se couchent. Mouvement réduit : immobiles."
+        note={
+          lottie
+            ? "Onde, la même animation de voix qu’aujourd’hui. En pause, ou en mouvement réduit, elle reste sur son image fixe."
+            : "Quatre barres lentes, 1,8 s par passage, jamais ensemble. En pause elles se couchent. Mouvement réduit : immobiles."
+        }
       >
-        {["0 s", "0,4 s", "0,9 s"].map((at, index) => (
+        {(lottie ? ["0 s", "1,5 s", "3 s"] : ["0 s", "0,4 s", "0,9 s"]).map((at, index) => (
           <Frame key={at} at={at} freeze={`-${[0, 400, 900][index]}ms`}>
-            <Sound playing />
+            <Sound playing frame={[0, 45, 90][index]} />
           </Frame>
         ))}
         <Frame at="En pause">
@@ -204,11 +218,13 @@ function Direction({
   direction,
   scene,
   bare,
+  marks,
   picker,
 }: {
   direction: Direction;
   scene: Scene;
   bare: boolean;
+  marks: MarkLookName;
   picker: ReactNode;
 }) {
   const dock = useDock(scene);
@@ -225,9 +241,11 @@ function Direction({
   }, [folded]);
 
   return (
+    <MarkLook.Provider value={marks}>
     <div
       className={s.root}
       data-sample-root
+      data-marks={marks}
       data-direction={direction}
       data-scene={scene}
       data-bare={bare || undefined}
@@ -274,20 +292,24 @@ function Direction({
         </FloatingLayer>
       )}
     </div>
+    </MarkLook.Provider>
   );
 }
 
 export default function DockSample({
   direction: firstDirection,
   scene: firstScene,
+  marks: firstMarks,
   bare,
 }: {
   direction: Direction;
   scene: Scene;
+  marks: MarkLookName;
   bare: boolean;
 }) {
   const [direction, setDirection] = useState(firstDirection);
   const [scene, setScene] = useState(firstScene);
+  const [marks, setMarks] = useState(firstMarks);
   const picker = !bare && (
     <div className={s.picker}>
       <ChipRow label="Direction" className={s.pickerRow}>
@@ -300,6 +322,14 @@ export default function DockSample({
             {item.label}
           </Chip>
         ))}
+      </ChipRow>
+      <ChipRow label="Animations" className={s.pickerRow}>
+        <Chip selected={marks === "drawn"} onClick={() => setMarks("drawn")}>
+          Anneau et barres
+        </Chip>
+        <Chip selected={marks === "lottie"} onClick={() => setMarks("lottie")}>
+          Perles, Goutte et Onde
+        </Chip>
       </ChipRow>
       <ChipRow label="Moment" className={s.pickerRow}>
         {scenes.map((item) => (
@@ -317,6 +347,7 @@ export default function DockSample({
       direction={direction}
       scene={scene}
       bare={bare}
+      marks={marks}
       picker={picker}
     />
   );

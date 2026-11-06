@@ -41,9 +41,9 @@ async function prepare(page: Page, theme = "light") {
   );
 }
 
-async function open(page: Page, direction: string, scene: string, theme = "light") {
+async function open(page: Page, direction: string, scene: string, theme = "light", marks = "drawn") {
   await prepare(page, theme);
-  await page.goto(`/design/dock?bare=1&d=${direction}&scene=${scene}`);
+  await page.goto(`/design/dock?bare=1&d=${direction}&scene=${scene}&marks=${marks}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.locator(`[data-sample-root][data-scene="${scene}"]`)).toBeVisible();
 }
@@ -86,6 +86,16 @@ const covered = (page: Page) =>
       }
     return touching;
   });
+
+/** Whether the sound panel's Lottie wave draws something different a moment later. */
+async function waveMoves(page: Page) {
+  const art = page.locator("[data-panel=sound] [data-sound-levels] svg").first();
+  await expect(art).toBeVisible();
+  await page.waitForTimeout(250);
+  const before = await art.innerHTML();
+  await page.waitForTimeout(400);
+  return before !== (await art.innerHTML());
+}
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -255,6 +265,37 @@ for (const direction of directions) {
       await expect(panel.locator(".motion-level")).toHaveCount(0);
     });
 
+    test("the other look: Onde plays and rests, Perles runs and Goutte finishes", async ({ page }) => {
+      const files: string[] = [];
+      page.on("request", (request) => files.push(request.url()));
+      await open(page, direction, "audio", "light", "lottie");
+      expect(await waveMoves(page)).toBe(true);
+      expect(files.some((url) => url.endsWith("/animations/speaking-onde.json"))).toBe(true);
+      await page.locator("[data-panel=sound] [data-play-pause]").click();
+      expect(await waveMoves(page)).toBe(false);
+      await open(page, direction, "one", "light", "lottie");
+      await expect(page.locator('[data-job-mark="running"] svg').first()).toBeVisible();
+      expect(files.some((url) => url.endsWith("/animations/queue-perles.json"))).toBe(true);
+      await open(page, direction, "notice", "light", "lottie");
+      await expect(page.locator('[data-notice] [data-job-mark="done"] svg').first()).toBeVisible();
+      expect(files.some((url) => url.endsWith("/animations/ready-goutte.json"))).toBe(true);
+    });
+
+    test("the other look under reduced motion: Onde stays still", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, direction, "audio", "light", "lottie");
+      expect(await waveMoves(page)).toBe(false);
+    });
+
+    test("both looks cover nothing on a phone", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const scene of ["one", "notice", "audio", "popup", "mini"]) {
+        await open(page, direction, scene, "light", "lottie");
+        expect(await overflow(page), scene).toBeLessThanOrEqual(0);
+        expect(await covered(page), scene).toEqual([]);
+      }
+    });
+
     test("names, icons, row heights and contrast in both themes", async ({ page }) => {
       for (const theme of ["light", "dark"]) {
         for (const scene of ["several", "audio", "popup", "settings"]) {
@@ -327,6 +368,14 @@ test("shots", async ({ page }) => {
           await open(page, direction, scene, theme);
           await settle(page, theme);
           await page.screenshot({ path: path.join(dir!, `${name}.png`) });
+          // The other look, for the moments it changes.
+          if (["one", "notice", "audio", "popup", "moments"].includes(scene)) {
+            await open(page, direction, scene, theme, "lottie");
+            await settle(page, theme);
+            await page.screenshot({ path: path.join(dir!, `lottie-${name}.png`) });
+            await open(page, direction, scene, theme);
+            await settle(page, theme);
+          }
           // The frames don't all fit in a phone's viewport, so a second shot from further down.
           if (scene === "moments" && size.width < 500) {
             await page.locator("[data-moments] section").nth(2).scrollIntoViewIfNeeded();

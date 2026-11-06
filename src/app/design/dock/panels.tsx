@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JobMark, SoundLevels, type JobMarkState } from "@/components/ui/ActivityMarks";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
@@ -186,8 +186,15 @@ const markFor = (job: Job): JobMarkState =>
   job.status === "done" ? "done" : job.status;
 
 function JobDetails({ job, dock }: { job: Job; dock: Dock }) {
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A failure's reason and Retry should be in view as soon as it opens, even in a long list.
+    if (job.status === "failed") place.current?.scrollIntoView({ block: "nearest" });
+    // Once, when the details open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div className={`${s.details} motion-fade-in`} data-job-details={job.id}>
+    <div ref={place} className={`${s.details} motion-fade-in`} data-job-details={job.id}>
       {job.steps.length > 0 && (
         <ol className={s.steps} aria-label="Étapes">
           {job.steps.map((step) => (
@@ -644,7 +651,7 @@ export function SoundPanel({ dock }: { dock: Dock }) {
 export function DoneNotice({ dock }: { dock: Dock }) {
   return (
     <div className={`${s.notice} material-frost motion-enter`} role="status" data-notice>
-      <JobMark state="done" />
+      <JobMark state="done" fresh />
       <span className={s.rowText}>
         <span className={s.rowTitle}>Le subjonctif présent est prêt</span>
         <span className={s.rowLine}>Leçon · 3 min 05 s</span>
