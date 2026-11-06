@@ -1,4 +1,4 @@
-import { withAIQueue } from "@/lib/ai/request-queue";
+import { aiQueueStopSignal, withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
@@ -12,7 +12,7 @@ async function queuedPOST(request: Request) {
     const raw: unknown = await jsonBody(request);
     // The new contract (T.3a). Without this field a request is today's tutor, untouched.
     if ((raw as { version?: unknown } | null)?.version === TUTOR_CONTRACT_VERSION)
-      return await tutorTurnResponse(raw, request.signal);
+      return await tutorTurnResponse(raw, aiQueueStopSignal() ?? request.signal);
     const body = z
       .object({
         provider: z.enum(providers),
