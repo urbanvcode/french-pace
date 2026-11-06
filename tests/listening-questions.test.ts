@@ -872,6 +872,8 @@ test("a clean sorting set costs no call for the blind solve: still 4", async (t)
   const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
   assert.equal(await statusOf(id), "completed");
   assert.equal(requests.length, 4);
+  const review = requests.find((request) => request.responseFormat?.type === "json-schema" && request.responseFormat.name === "question_review")!;
+  assert.match(JSON.stringify(review.responseFormat), /"order"/u, "the part asks for the solution");
 });
 
 test("a wrong sorting key found blind costs no second reader, and its repair replaces that question alone", async (t) => {
@@ -954,7 +956,7 @@ test("carried proofs: only for an item with the same words, and what the repair 
   const carried = JSON.parse(carrySortingEvidence(JSON.stringify([changedWords]), before))[0];
   const proofs = carried.rationale.evidence as { itemId: string; quote: string }[];
   assert.equal(proofs.find((entry) => entry.itemId === "a"), undefined, "new words need their own proof");
-  assert.equal(proofs.find((entry) => entry.itemId === "b")!.quote, "neuve");
+  assert.deepEqual(proofs.filter((entry) => entry.itemId === "b").map((entry) => entry.quote), ["neuve"], "what the repair wrote stands alone");
   assert.equal(proofs.find((entry) => entry.itemId === "c")!.quote, "je m’en occupe demain matin");
   // A choice, a reply that can't be read, or no earlier try: left alone.
   assert.equal(carrySortingEvidence("pas du json", before), "pas du json");
@@ -998,4 +1000,13 @@ test("the day's words: a missing one is a remark, at no call and no repair", asy
   const remark = (await resultOf(id)).remarks.find((entry) => entry.code === "day_word_missing");
   assert.match(remark!.message, /une piste cyclable/u);
   assert.doesNotMatch(remark!.message, /collecte|compter/u);
+});
+
+test("a plan with the wrong listening type is set right by code: no repair that could undo another fix", async (t) => {
+  const asked: Activity = { ...activity, listeningType: "inference" };
+  const { provider, counts } = fakeProvider();
+  const id = await runJob(t, recipeWith({ ...provider, complete: (request) => provider.complete({ ...request, prompt: request.prompt.replace(/TYPE CHOISI : \w+/u, "TYPE CHOISI : details") }) }), input({ activity: asked }));
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.listening_plan, 1);
+  assert.equal((await resultOf(id)).exercise.listeningType, "inference");
 });

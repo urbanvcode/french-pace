@@ -580,7 +580,11 @@ export const listeningPlanPart = (reasoning: ListeningReasoning = {}): RecipePar
     });
     const parsed = planSchema.safeParse(parseReply(reply));
     if (!parsed.success) throw shapeDefect("plan_shape", parsed.error);
-    const { plan, cleaned } = cleanPlanText(parsed.data);
+    // A label code can simply set. As a repair it could flip with another fault: a repair fixed the
+    // speakers and changed the type, the next fixed the type and undid the speakers (6.5c, a failed job).
+    const wantedType = context.activity.listeningType;
+    const typed = wantedType && parsed.data.listeningType !== wantedType ? { ...parsed.data, listeningType: wantedType } : parsed.data;
+    const { plan, cleaned } = cleanPlanText(typed);
     return {
       ...plan,
       cleaned,

@@ -375,8 +375,8 @@ test("a short key can't lose the opening every option shares, so it never stands
   const mixed = { options: ["Les résultats permettront de choisir un lieu.", "Le maire a déjà choisi.", "Parce que les habitants refusent.", "Parce que la salle est petite."] };
   assert.deepEqual(record("Ils permettront de choisir un lieu.", mixed).refused, []);
   // By case or accent the opening is the same.
-  const lower = { options: ["Pour éviter un long trajet en voiture.", "POUR payer moins cher.", "Pour voir ses amis.", "Pour gagner du temps."] };
-  assert.deepEqual(record("pour éviter un long trajet.", lower).refused, []);
+  const lower = { options: ["Pour éviter un long trajet en voiture.", "Pour payer moins cher.", "Pour voir ses amis.", "Pour gagner du temps."] };
+  assert.deepEqual(record("POUR éviter un long trajet.", lower).refused, []);
 });
 
 test("the eval counts a key alone in its opening, and only that", () => {
@@ -384,6 +384,7 @@ test("the eval counts a key alone in its opening, and only that", () => {
   assert.equal(alone.keyAloneInOpening, 1);
   assert.equal(keyLengthCounts([{ options: ["Parce que x.", "Parce que a.", "Parce que b.", "Parce que c."], correctIndex: 0 }]).keyAloneInOpening, 0);
   assert.equal(keyLengthCounts([{ options: ["Le x.", "Parce que a.", "Le b.", "Parce que c."], correctIndex: 0 }]).keyAloneInOpening, 0);
+  assert.equal(keyLengthCounts([{ options: ["Ils x.", "Parce que a.", "Le b.", "Parce que c."], correctIndex: 0 }]).keyAloneInOpening, 0, "the wrong options must agree");
 });
 
 test("the record says what a spare replaced, for the with-and-without comparison", () => {
