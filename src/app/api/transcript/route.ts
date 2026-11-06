@@ -14,7 +14,8 @@ export async function POST(req: Request) {
     const lesson = await db.lesson.findUniqueOrThrow({
       where: { id: b.lessonId },
     });
-    if (lesson.analysisStatus === "ready")
+    // Replacing the transcript removes its sentences, which finished parts are written on.
+    if (lesson.analysisStatus === "ready" || lesson.analysisStatus === "partial")
       throw new Error("Create a new lesson to replace an analyzed transcript.");
     if (b.transcribe) {
       if (!lesson.audioUrl) throw new Error("This lesson has no audio.");

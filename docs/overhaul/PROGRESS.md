@@ -1927,3 +1927,46 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 - Clean-up of folders, test runs and finished chats comes after the switch decision, with the exact list for a final yes.
 
 **Running.** Cut-off check on `caffea79` in `fp-work\5.7-repair`, chosen by the manager as proposed; results in `fp-work\manager-logs\cutoff-caffea79`. 6.5a in `fp-work\5.8-mission`.
+
+## Lesson parts and stable IDs: Chunk 7.2 (2026-11-06, branch `claude/overhaul-7-2-lesson-parts`, cut from `c190144a`, version left alone)
+
+**Results.** Every saved lesson reads exactly as before, on a backup copy of the real database: 11 of 11 recorded files identical between the old code and the new code, across all 6 lessons (4 saved exams with their attempts, 1 analysed text, 1 waiting RFI lesson), the three library pages and a word saved and reloaded. `npm test` twice: 1,594 tests, 1,591 passed, 0 failed, 3 known TODOs, exit 0 each. New: `tests/lesson-parts.test.ts` (18) and `tests/browser/lesson-parts.spec.ts` (7, plus one that only takes shots). 35 deliberate one-line breaks (26 storage, 9 screens): all 35 caught, none missed. `npm run typecheck` exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0, 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, the new spec plus `app`, `reading-creation`, `lesson-wizard`, `link-lesson-sources`, `optional-theme`, `selection-toolbar`, `selection-tutor` and `listening-player`: 41 passed, 1 flaky (`listening-player:513`, passed on retry, one of the four the 6 Nov note lists; that spec doesn't open `/study`). No real AI, no paid audio.
+
+**In plain language.** With `FRENCHPREP_ENGINE_LINK_LESSON=v2`, a link analysis is saved one part at a time: questions, translations, vocabulary, connectors. A bad part fails alone, the finished parts stay, and the lesson opens as `partial`. Running it again fills only what's missing. Sentence rows are never deleted on this path, so their IDs, French and timing stay the same. With the flag on `legacy` (the default) saving behaves as it did.
+
+**Schema.** Additive, one new table and nothing else: `LessonPart` (`lessonId`, `part`, `status` default `pending`, `error`, `updatedAt`; key on lesson and part; removed with its lesson). No column changes: `analysisStatus` is already text, so `partial` is only a new value. `prisma db push` on the copy: no prompt, no reset, 45 to 46 tables, all 7,371 rows identical table by table, `integrity_check` ok.
+
+**Old code on the new database: yes, it runs.** The untouched `c190144a` on the database with the new table: 11 of 11 files identical. A lesson written the old way gets `pending`, and deleting it removes its part rows. On a `partial` lesson old code shows the old English card and "Prêt pour l'analyse", the card's analysis replaces the whole lesson, and its transcript route doesn't refuse (shots in `before`). **New code on a database without the table:** old lessons read the same (11 of 11), because the study page only asks for part rows on a `partial` lesson. Saving by parts does need the table.
+
+**What the learner sees on a `partial` lesson.** A neutral note above the study desk: « Cette leçon est prête en partie. Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié. », naming only what's missing. The finished parts work as usual, words included. No question block if the questions are missing. Under a sentence with no translation: « Traduction pas encore disponible. ». Empty word panel: « Le vocabulaire n'est pas encore disponible. Survolez le texte pour enregistrer des expressions. » Empty connectors panel: « Les connecteurs de ce document ne sont pas encore disponibles. Consultez « Tout le référentiel » pour explorer. » Library: « Prêt en partie » or « Prête en partie ». The English "Make this lesson yours" card doesn't show on a `partial` lesson. Lessons that are `ready` or `pending` show none of this.
+
+**Real lesson on a copy, new path.** `scripts/lesson-parts-check.mts` on the waiting RFI lesson (30 sentences) with made-up rows: connectors failed, lesson `partial`; retried, lesson `ready`; sentence IDs, French and timing unchanged through both; the questions untouched by the retry; the other 5 lessons unchanged, none given part rows. The same check at the unit level covers a retry with different content: only the missing part takes anything from it.
+
+**Built**
+- `src/lib/lesson-parts.ts`: part names, status from parts, the French note. No database, so screens can import it.
+- `src/lib/lessons.ts`: `saveLessonPart` (one part, all or nothing, invalid rows throw before any write), `failLessonPart` (a part already done stays done), `ensureLessonSentences`, `saveAnalysisByParts`. A lesson already `ready` stays `ready` and `saveAnalysisByParts` leaves it untouched, which protects every old lesson.
+- Translations are written by sentence ID within the lesson and can't change the French; a translation naming another lesson's sentence saves nothing. They count as done once no sentence is blank, so 7.4 can send batches.
+- Retrying vocabulary keeps saved words and words in a list, and doesn't list them twice.
+
+**What changes on old paths (all behaviour-preserving except the last, which only affects the new status).**
+- `saveAnalysis` keeps its delete-and-create, moved only its question mapping to a helper. It isn't removed: `/api/analyze` on legacy, reading generation, MCP and the seed still use it, so **the PLAN's "replace" holds only behind the flag**.
+- `validateAnalysis`: the quiz checks moved to `checkQuizQuestions`, same order and messages.
+- `/api/analyze`: only branches when the flag is `v2`; a unit test pins legacy as all-or-nothing, including its changing sentence IDs.
+- `/api/transcript`: now also refuses a `partial` lesson, because replacing the transcript removes the sentences its parts are written on.
+
+**Held back, not committed, until the user has seen them.** The screen changes: `src/app/study/[id]/page.tsx`, `StudyDesk.tsx`, `reading`, `listening` and `lessons` pages, and `tests/browser/lesson-parts.spec.ts`. They're in the working tree of `fp-work\browser-tests` and in `fp-work\7-2-data\visible.patch` (the spec isn't in the patch). All results above ran with them in place. Shots: `fp-work\7-2-data\shots\before` and `after`, three screens in light and dark. "Before" is the old screens with a partial lesson.
+
+**What flatters these numbers**
+- Six lessons is a small sample, and only one was analysed on the old path, the seeded `sample-city`. Saved exams have no sentences or word lists on the study desk, so for them the comparison covers the exam player.
+- The word save ran only on `sample-city`; the RFI lesson has no word list. On exam lessons, words were only hovered.
+- The comparison reads page text, sentence IDs, word counts and hover results, not pixels. Old lessons' looks are covered by unchanged code, not by image comparison.
+- Rows on the new path are the sample analysis and made-up rows, no real model output.
+- The recording tool sends the word-save click straight to the button, because the stopped job's bar covers it (see below).
+
+**Not verified.** Real AI on the v2 path; two saves of one lesson at the same moment; the commit without the held screen files on its own (they only add imports of it); `v2` through the lesson creator's screen (routes and study page only); the full browser suite (only the specs above).
+
+**Known gaps, left for later chunks.** No way for the learner to finish a `partial` lesson yet: per-part "Réessayer" is 7.6, and only the flag can produce such a lesson until then. Saving a part that's already done directly replaces its rows, and question IDs change as on the old path, so 7.6's retry should only offer parts that aren't done. `LessonCard.tsx` is imported nowhere, so it wasn't updated.
+
+**Noticed, not touched.** On the real data a stopped "Analyse de leçon" job's bar covers the word-save button on `sample-city` at Playwright's default window size, so a real click is blocked.
+
+**Tools kept.** `tests/browser/old-lessons-capture.spec.ts` is off unless `FRENCHPREP_LESSON_CAPTURE_OUT` is set. The run scripts, copies and shots are in `fp-work\7-2-data`, which holds copies of real data and can be removed once this is reviewed.
