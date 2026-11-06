@@ -143,6 +143,7 @@ export default function TutorSurface({
             <div className={s.dock}>
               <TurnNotice
                 phase={chat.phase}
+                stage={chat.stage}
                 failure={chat.failure}
                 offline={noConnection}
                 openFailed={chat.openFailed}
