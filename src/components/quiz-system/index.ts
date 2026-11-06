@@ -21,3 +21,24 @@ export { reviewViews } from "./ReviewViews";
 export type { ReviewBodyKind, ReviewViewProps, ReviewViews } from "./ReviewViews";
 export { analysisHref, asLeftBlank, sectionBreakdown, summarize, toReviewItem, visibleItems } from "./results";
 export type { ResultsFilter, ReviewItem } from "./results";
+export { default as OrderQuestion, OrderFeedback } from "./OrderQuestion";
+export { default as ClassifyQuestion, ClassifyFeedback } from "./ClassifyQuestion";
+export { default as MatchQuestion, MatchFeedback } from "./MatchQuestion";
+export { default as GapTextQuestion, GapTextFeedback } from "./GapTextQuestion";
+export { default as BuildQuestion, BuildFeedback } from "./BuildQuestion";
+export { default as RepeatQuestion, RepeatFeedback } from "./RepeatQuestion";
+export {
+  BuildReview,
+  ClassifyReview,
+  FormatReview,
+  GapTextReview,
+  LegacyTypedFeedback,
+  LegacyTypedQuestion,
+  LegacyTypedReview,
+  MatchReview,
+  OrderReview,
+  RepeatReview,
+} from "./FormatReview";
+export type { FormatReviewInput } from "./FormatReview";
+export * from "./formats";
+export { default as FormatQuestionView, FormatFeedbackView } from "./FormatQuestionView";

@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { contextPackSchema, SNAPSHOT_KEYS, type TutorAttachment } from "./context";
+import type { TutorErrorBody } from "./errors";
+import type { TutorPart } from "./parts";
+import { CEFR_LEVELS } from "./prompt";
+
+/**
+ * A request with `version: 2` gets typed parts and is saved on the server. Anything else is today's
+ * tutor, unchanged, until T.3d switches the screens over and T.3f removes the old path.
+ */
+export const TUTOR_CONTRACT_VERSION = 2;
+
+const fields = {
+  version: z.literal(TUTOR_CONTRACT_VERSION),
+  form: z.enum(["full", "mini"]).default("full"),
+  level: z.enum(CEFR_LEVELS).default("B1"),
+  frenchOnly: z.boolean().default(true),
+  conversationId: z.string().trim().min(1).max(60).optional(),
+  /** Made by the client for each send. A replayed request returns the saved turn. */
+  turnId: z.string().trim().min(8).max(60),
+  text: z.string().trim().min(1).max(8000),
+  context: contextPackSchema.optional(),
+  /** Parts of the study snapshot the learner took off. */
+  exclude: z.array(z.enum(SNAPSHOT_KEYS)).max(SNAPSHOT_KEYS.length).default([]),
+  image: z.object({ mimeType: z.string().trim().min(3), base64: z.string().min(1) }).optional(),
+};
+export const tutorTurnFields = fields;
+
+export type StoredMessage = {
+  id: string;
+  role: "learner" | "tutor";
+  text: string;
+  parts: TutorPart[];
+  attached: TutorAttachment[];
+  hadImage: boolean;
+  createdAt: string;
+};
+
+export type TutorTurnReply = {
+  version: 2;
+  conversationId: string;
+  title: string;
+  learner: StoredMessage;
+  tutor: StoredMessage;
+  /** True when this turn had already been saved and no model call was made. */
+  replayed: boolean;
+  stats: { promptChars: number; calls: number; droppedParts: number; plainFallback: boolean; ms: number } | null;
+};
+
+export type TutorTurnResponse = TutorTurnReply | TutorErrorBody;
+
+/** The title is the first message, cut on a word. No AI call, no guessing at groups. */
+export function conversationTitle(firstMessage: string) {
+  const clean = firstMessage.replace(/\s+/gu, " ").trim();
+  if (clean.length <= 60) return clean;
+  const cut = clean.slice(0, 59);
+  const space = cut.lastIndexOf(" ");
+  return `${space > 30 ? cut.slice(0, space) : cut}…`;
+}

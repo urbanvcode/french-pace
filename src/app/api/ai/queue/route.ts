@@ -14,6 +14,7 @@ import {
   runWordAddQueue,
 } from "@/lib/server/word-add-queue";
 import { failure, jsonBody } from "@/lib/http";
+import { JobApiError, actOnJob, listJobs, type JobAction } from "@/lib/generation/api/jobs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -38,8 +39,19 @@ async function snapshot() {
   return {
     jobs: await listAIQueueJobs(),
     words: await listWordAddJobs(),
+    // Staged generations, so the bar reads every kind of job from this one answer.
+    staged: await listJobs(),
     settings: await queueSettings(),
   };
+}
+/** « Tout arrêter » and « Tout retirer » stop them, as they have no clear action. The shared
+ * pause already reaches them, so only one paused by itself needs its own resume. */
+async function changeAllStaged(action: string) {
+  for (const job of await listJobs()) {
+    if (["stop", "delete"].includes(action) && ["queued", "processing", "pausing", "paused"].includes(job.status))
+      await actOnJob(job.id, "stop");
+    else if (action === "resume" && job.status === "paused") await actOnJob(job.id, "resume");
+  }
 }
 export async function GET(request: Request) {
   try {
@@ -63,7 +75,7 @@ export async function PATCH(request: Request) {
           "concurrency",
         ]),
         id: z.string().optional(),
-        target: z.enum(["word", "ai"]).optional(),
+        target: z.enum(["word", "ai", "generation"]).optional(),
         enabled: z.boolean().optional(),
         maxConcurrent: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
       })
@@ -75,11 +87,15 @@ export async function PATCH(request: Request) {
     } else if (input.action === "auto_close")
       await setQueueAutoClose(input.enabled ?? false);
     else if (input.id) {
-      if (input.target === "word")
+      if (input.target === "generation") {
+        if (input.action === "delete") throw new JobApiError(409, "Cette génération ne peut pas être retirée de la file.");
+        await actOnJob(input.id, input.action as JobAction);
+      } else if (input.target === "word")
         await changeWordAddJob(input.id, input.action);
       else await changeAIQueue(input.action, input.id);
     } else {
       await changeAIQueue(input.action);
+      await changeAllStaged(input.action);
       const words = await listWordAddJobs();
       for (const job of words) {
         if (
@@ -96,6 +112,8 @@ export async function PATCH(request: Request) {
     start(request);
     return Response.json(await snapshot());
   } catch (error) {
+    if (error instanceof JobApiError)
+      return Response.json({ error: error.message }, { status: error.status });
     return failure(error);
   }
 }

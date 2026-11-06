@@ -11,6 +11,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { BackIcon, ContinueIcon, CorrectIcon, PauseIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
+import Brand from "@/components/ui/Brand";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import {
@@ -312,7 +313,8 @@ export default function NewsBroadcast({
         <div className={s.brand}>
           <Radio size={19} />
           <span>
-            FrenchPrep<span>LE JOURNAL</span>
+            <Brand variant="logo" size="sm" tone="dark" />
+            <span>LE JOURNAL</span>
           </span>
           <b>FR</b>
         </div>

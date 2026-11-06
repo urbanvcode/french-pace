@@ -21,6 +21,8 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         tooltip: string;
         size?: "default" | "comfortable";
         icon?: never;
+        /** Charcoal, for the one main action of a small area, such as sending. */
+        emphasis?: boolean;
       }
     | {
         /**
@@ -31,6 +33,7 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         size: "comfortable";
         icon: ReactNode;
         tooltip?: string;
+        emphasis?: never;
       }
     | {
         /** Screens not yet moved. 9.1c moves them to the size above, which requires an icon. */
@@ -38,6 +41,7 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         size?: "default";
         icon?: ReactNode;
         tooltip?: string;
+        emphasis?: never;
       }
   );
 
@@ -47,6 +51,7 @@ export default function ControlButton({
   tooltip,
   size = "default",
   icon,
+  emphasis = false,
   className = "",
   ref,
   children,
@@ -58,7 +63,7 @@ export default function ControlButton({
     type: props.type || ("button" as const),
     "aria-label":
       props["aria-label"] || (variant === "icon" ? tooltip : undefined),
-    className: `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${className}`,
+    className: `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${emphasis ? s.iconPrimary : ""} ${className}`,
   };
   return tooltip ? (
     <TooltipButton tooltip={tooltip} {...controlProps}>

@@ -5,70 +5,16 @@ import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { parseJson, cefr } from "@/lib/schemas";
 import { failure, jsonBody } from "@/lib/http";
-
-const replyTagSchema = z.enum([
-  "reponse_directe",
-  "exemple_concret",
-  "opinion_nuancee",
-  "question_precise",
-  "question_relance",
-  "argument",
-  "repondre_objection",
-  "transition",
-  "detail",
-  "conclusion",
-  "cloture_politesse",
-]);
-
-const generatedSpeakingCoreSchema = z.object({
-  title: z.string().trim().min(3),
-  scenario: z.string().trim().min(10),
-  context: z.string().trim().optional(),
-  level: cefr,
-  prepMinutes: z.number().int().min(0).max(10).default(1),
-  speakMinutes: z.number().min(1).max(10).default(3),
-  tips: z.array(z.string().trim()).min(2),
-  continuationTopics: z.array(z.string().trim().min(8).max(220)).length(3),
-  coachActions: z
-    .array(
-      z.object({
-        label: z.string().trim().min(2).max(52),
-        intent: z.string().trim().min(8).max(240),
-      }),
-    )
-    .length(5),
-  responseStructure: z
-    .array(
-      z.object({
-        step: z.string().trim().min(2).max(80),
-        purpose: z.string().trim().min(8).max(220),
-      }),
-    )
-    .max(5)
-    .default([])
-    // This is optional coaching metadata. A malformed model outline must not
-    // prevent a complete speaking lesson from being saved; the client supplies
-    // a task-aware fallback when this field is empty.
-    .catch([]),
-  tags: z.array(z.string().trim()).default([]),
-});
-
-const generatedOpeningPracticeSchema = z.object({
-  openingSuggestions: z
-    .array(
-      z.object({
-        french: z.string().trim().min(20).max(700),
-        english: z.string().trim().min(10).max(900).optional(),
-        tags: z.array(replyTagSchema).min(1).max(3),
-      }),
-    )
-    .length(3),
-  openingLine: z.string().trim().min(20).max(450),
-});
-
-const generatedSpeakingSchema = generatedSpeakingCoreSchema.extend(
-  generatedOpeningPracticeSchema.shape,
-);
+import { randomUUID } from "node:crypto";
+import {
+  generatedOpeningPracticeSchema,
+  generatedSpeakingCoreSchema,
+  generatedSpeakingSchema,
+} from "@/lib/generated-speaking";
+import { speakingFromRecipe, speakingInputFromRequest } from "@/lib/lesson-creator-adapters";
+import type { SpeakingResult } from "@/lib/generation/recipes/speaking";
+import { lessonCreatorEngineOn, runLessonJob } from "@/lib/server/lesson-creator-engine";
+import { saveGeneratedSpeaking, saveOpeningPractice } from "@/lib/server/lesson-creator-save";
 
 async function queuedPOST(req: Request) {
   try {
@@ -100,6 +46,25 @@ async function queuedPOST(req: Request) {
           : ["dialogue", "opinion"];
     if (!allowed.includes(b.task))
       throw new Error("Cette tâche ne correspond pas au parcours choisi.");
+
+    // The recipes (6.7), when this skill's flag is on and the task has a recipe task. A pasted
+    // reply, and the general « opinion » monologue, which has none, keep the path below.
+    if (lessonCreatorEngineOn("speaking", b.provider, b.response)) {
+      const source = b.lessonId ? await db.lesson.findUnique({ where: { id: b.lessonId } }) : null;
+      const input = speakingInputFromRequest(b, source ? { title: source.title, text: source.rawText } : null, randomUUID());
+      if (input) {
+        const { result: made } = await runLessonJob<SpeakingResult>({ skill: "speaking", provider: b.provider, input });
+        const { lesson, opening } = speakingFromRecipe(made, { exam: b.exam, task: b.task, level: b.level });
+        const { saved, lesson: stored } = await saveGeneratedSpeaking({
+          exam: b.exam,
+          task: b.task,
+          lessonId: b.lessonId,
+          result: lesson,
+          openingPractice: opening ?? undefined,
+        });
+        return Response.json({ id: saved.id, prompt: { ...stored, ...(opening ?? {}) } });
+      }
+    }
 
     const prompt = `Tu es un concepteur pédagogique d'expression orale pour ${b.exam === "tcf" ? "le TCF Canada" : b.exam === "tef" ? "le TEF Canada" : "le français général"}.
 Génère une séance orale complète, réaliste et calibrée précisément au niveau demandé. Respecte le format sélectionné sans le mélanger avec celui d'un autre examen.
@@ -195,52 +160,21 @@ Réponds uniquement en JSON valide sous la forme {"openingLine":"...","openingSu
       }
     }
 
-    const timings =
-      b.exam === "tcf"
-        ? b.task === "task1"
-          ? [0, 2]
-          : b.task === "task2"
-            ? [2, 3.5]
-            : [0, 4.5]
-        : b.exam === "tef"
-          ? [0, b.task === "sectionA" ? 5 : 10]
-          : [1, b.task === "dialogue" ? 3 : 4];
-    result.prepMinutes = timings[0];
-    result.speakMinutes = timings[1];
-    const coachPack = {
-      tips: result.tips,
-      continuationTopics: result.continuationTopics,
-      coachActions: result.coachActions,
-      responseStructure: result.responseStructure,
-    };
-
-    const saved = await db.speakingPrompt.create({
-      data: {
-        lessonId: b.lessonId || null,
-        promptType: `${b.exam}_${b.task}`,
-        title: result.title,
-        scenario: result.context
-          ? `${result.context}\n\n${result.scenario}`
-          : result.scenario,
-        targetCefr: result.level,
-        prepMinutes: result.prepMinutes,
-        speakMinutes: result.speakMinutes,
-        tipsJson: JSON.stringify({ ...coachPack, ...(openingPractice ?? {}) }),
-        generated: true,
-      },
+    const { saved, lesson } = await saveGeneratedSpeaking({
+      exam: b.exam,
+      task: b.task,
+      lessonId: b.lessonId,
+      result,
+      openingPractice,
     });
+    result = lesson;
 
     if (generateOpeningAfterSave) {
       try {
         openingPractice = generatedOpeningPracticeSchema.parse(
           parseJson(await generate(b.provider, openingPrompt(result), { feature: "lesson-creator-speaking" })),
         );
-        await db.speakingPrompt.update({
-          where: { id: saved.id },
-          data: {
-            tipsJson: JSON.stringify({ ...coachPack, ...openingPractice }),
-          },
-        });
+        await saveOpeningPractice(saved.id, result, openingPractice);
       } catch (openingError) {
         openingPractice = undefined;
         console.warn(

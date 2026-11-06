@@ -29,7 +29,6 @@ const ALLOWED_AREAS = [
  * Each one still has leaks today; they are fixed when the screen is rebuilt, and the reason is the contract.
  */
 export const SKIPPED: Record<string, string> = {
-  "src/components/AIJobBar.tsx": "runtime: 5.6 changes it, display work waits for Q.1; its model line is built from job data, not literals",
   "src/components/speaking/FreeFlowConversation.tsx": "5.6 bug 3 (free conversation), rebuilt in 12.7",
   "src/app/api/speaking/conversation/route.ts": "5.6 bug 3",
   "src/components/speaking/VoiceRecorder.tsx": "rebuilt in 12.8",

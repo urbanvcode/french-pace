@@ -591,10 +591,12 @@ test("search with the flag on previews without saving, and a saved card makes no
     assert.equal(preview.preview!.french, query);
     assert.equal(await db.vocabularyItem.count({ where: { french: query } }), 0);
     const saved = await saveCard(fresh("deja"));
-    const jobs = await db.generationJob.count();
+    // The request itself is a job since Q.1. No card job is what counts here.
+    const cardJobs = () => db.generationJob.count({ where: { recipe: { notIn: ["ai-request", "ai-direct"] } } });
+    const jobs = await cardJobs();
     const found = (await (await searchPOST(postJson("/api/vocabulary/search", { query: saved.french, provider: "codex-cli" }))).json()) as { existing: boolean };
     assert.equal(found.existing, true);
-    assert.equal(await db.generationJob.count(), jobs);
+    assert.equal(await cardJobs(), jobs);
   });
 });
 

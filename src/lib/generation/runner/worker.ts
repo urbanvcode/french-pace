@@ -103,6 +103,8 @@ export function createGenerationWorker({
   renew = renewLease,
   providerCallWaitMs = PROVIDER_CALL_WAIT_MS,
   turnWaitLimitMs = MAX_TURN_WAIT_MS,
+  wakeWhenFree = false,
+  sweepUnknownRecipes = true,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
@@ -114,6 +116,10 @@ export function createGenerationWorker({
   providerCallWaitMs?: number;
   /** Test seam; production uses `MAX_TURN_WAIT_MS`. */
   turnWaitLimitMs?: number;
+  /** Checks for the next job as soon as one ends, for work someone is waiting on. */
+  wakeWhenFree?: boolean;
+  /** Off for a worker that runs only some of the app's recipes. */
+  sweepUnknownRecipes?: boolean;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -367,7 +373,7 @@ export function createGenerationWorker({
     if (closed || !names.length) return;
     const settings = await sharedQueueSettings();
     if (settings.paused) return;
-    await sweepJobs(names);
+    await sweepJobs(names, { unknownRecipes: sweepUnknownRecipes });
     while (!closed && running.size < settings.maxConcurrent) {
       const token = randomUUID();
       const job = await claimNextJob(names, token, leaseMs, [...running.keys()]);
@@ -376,14 +382,35 @@ export function createGenerationWorker({
         .catch(report)
         .finally(() => {
           if (running.get(job.id) === task) running.delete(job.id);
+          if (wakeWhenFree) void wake();
         });
       running.set(job.id, task);
     }
   }
 
+  /** One check at a time. A request during one runs another right after it, and the
+   * promise covers that second check too. */
+  let checking: Promise<void> | null = null;
+  let again = false;
+  function wake() {
+    if (checking) {
+      again = true;
+      return checking;
+    }
+    checking = (async () => {
+      do {
+        again = false;
+        await poll();
+      } while (again && !closed);
+    })().finally(() => {
+      checking = null;
+    });
+    return checking;
+  }
+
   const schedule = () => {
     timer = setTimeout(() => {
-      void poll().finally(() => {
+      void wake().finally(() => {
         if (!closed) schedule();
       });
     }, pollMs);
@@ -391,12 +418,14 @@ export function createGenerationWorker({
     timer.unref?.();
   };
   // The first check runs straight away, which is what resumes jobs on boot.
-  void poll().finally(() => {
+  void wake().finally(() => {
     if (!closed) schedule();
   });
 
   return {
     running,
+    /** Checks for work now, without waiting for the next poll. */
+    wake,
     /** Lets go of running jobs so another worker can take them at once. */
     async close() {
       closed = true;

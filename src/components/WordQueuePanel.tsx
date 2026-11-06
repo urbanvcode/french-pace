@@ -14,23 +14,11 @@ import {
 import { DeleteIcon, DurationIcon, PauseIcon, PlayIcon, RestartIcon, StopIcon } from "@/components/ui/icons";
 import { ManualExchange } from "@/components/ui";
 import { serviceError } from "@/lib/service-error";
+import type { JobListItem } from "@/lib/job-list";
 import s from "./WordQueuePanel.module.css";
 import GenerationSparkles from "./GenerationSparkles";
 import TooltipButton from "@/components/ui/TooltipButton";
-export type QueueItem = {
-  id: string;
-  target: "word" | "ai" | "generation";
-  /** Stage summary for a staged generation, such as « Rédaction · 2 sur 4 ». */
-  progress?: string;
-  title: string;
-  status: string;
-  detail?: string;
-  error?: string;
-  href?: string;
-  onOpen?: () => void;
-  prompt?: string;
-  createdAt?: string;
-};
+export type QueueItem = JobListItem & { onOpen?: () => void };
 const active = (status: string) =>
   ["queued", "processing", "paused", "pausing", "waiting_input"].includes(
     status,
@@ -114,20 +102,6 @@ export default function WordQueuePanel({
     setBusy(job?.id || action);
     setError("");
     try {
-      if (job?.target === "generation") {
-        // Staged generations have their own API; the shared pause still reaches them.
-        const result = await fetch(
-          `/api/generation/jobs/${encodeURIComponent(job.id)}/${action}`,
-          { method: "POST" },
-        );
-        if (!result.ok)
-          throw new Error(
-            (await result.json().catch(() => null))?.error ||
-              "La génération n’a pas pu être mise à jour.",
-          );
-        await onChange();
-        return;
-      }
       const result = await fetch("/api/ai/queue", {
         method: "PATCH",
         headers: { "content-type": "application/json" },

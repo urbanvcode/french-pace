@@ -84,14 +84,6 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.signature b {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
-.signature b > span {
-  padding-left: 1px;
-}
 .signature > span {
   font-size: 10px;
   color: var(--chrome-muted);

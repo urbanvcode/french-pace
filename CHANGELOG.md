@@ -2,6 +2,49 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+43 — 2026-11-06 · Development
+
+- Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor.
+
+## 1.7.13+42 — 2026-11-06 · Development
+
+- AI requests now run as jobs in one list: the generations bar reads everything from one place.
+- Stop, Retry and Pause work the same for every kind of job, including « Tout arrêter » for staged generations.
+
+## 1.7.13+41 — 2026-11-06 · Development
+
+- Tutor samples: three directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit.
+
+## 1.7.13+40 — 2026-11-06 · Development
+
+- Create a lesson: reading, writing and speaking exercises can now be made on the new generator, one switch for each. Every switch is off, so nothing changes yet.
+
+## 1.7.13+39 — 2026-11-06 · Development
+
+- Quiz sample: a wrong built sentence now shows your words plainly, in the order you placed them, next to the expected sentence.
+
+## 1.7.13+38 — 2026-11-06 · Development
+
+- Analyser mes réponses, behind its option and not yet on any screen: an AI analysis of each question, saved so reopening it is instant and free.
+
+## 1.7.13+37 — 2026-11-06 · Development
+
+- Quiz sample: the other question formats on the shared quiz frame: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, message or text, build a sentence from words, and say a sentence aloud.
+- Quiz sample: old typed answers can be read next to the right ones.
+
+## 1.7.13+36 — 2026-11-06 · Development
+
+- YouTube links: videos whose captions failed because of extra translated caption tracks now import.
+- A machine-translated French track is no longer used as the video's French.
+- Sound notes such as [Musique] no longer appear in the text.
+- A video over 30 minutes now says so in French.
+
+## 1.7.13+35 — 2026-11-06 · Development
+
+- New FrenchPrep logo in the sidebar, the footer, the news broadcast, the browser tab and a phone's home screen.
+- The logo plays a short animation the first time you open the app in a session, and none under reduced motion.
+- A matching loading animation for short waits.
+
 ## 1.7.13+34 — 2026-11-06 · Development
 
 - Leçons à partir d’un lien (derrière l’option link-lesson) : un seul champ pour un lien, un texte ou un fichier audio ; la leçon s’ouvre aussitôt et se remplit sous vos yeux, avec « Réessayer » pour chaque partie et « Arrêter ».

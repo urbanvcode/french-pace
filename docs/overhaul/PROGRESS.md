@@ -3031,3 +3031,450 @@ Everything but the questions finished early (translations median 89 s); the ques
 60 of 109 merged at `1.7.13+34`, nothing pushed, `main` at `f9e89410`. **Saturday's switch is dropped by the user**: finish the full update fast without compromising quality. `SWITCH.md` describes the old `caffea79` cut-off, so a later switch needs a fresh cut-off and rehearsal.
 
 Final checks on `fe3a5ef4`: type, design, green, build clean. Unit: one run 1,978 passed 0 failed; the other 1 failed, `transcriber-callers.test.ts:162` (11 !== 10 audio files), intermittent, cause not found. Full browser: 498 passed, 169 skipped, 1 failed (on-demand at 390 px, expected), 2 flaky (optional-theme:3, schedule-overhaul:102). All four activity flags stay on `legacy`; each move goes to the user with its numbers, listed in the chunks' sections, most importantly 6.6 and 6.5a. Next: 6.5c, tutor T.2's questions, logo integration, a real YouTube test, then 10.3, 10.4, 8.2, 8.4, 8.5, 6.7, 6.8, 11.2, 11.3, Q.1.
+
+## Logo integration (2026-11-06, branch `claude/overhaul-logo-integration`, cut from `51168e43`, version left alone, review gate: nothing merged)
+
+In plain words: the FrenchPrep logo the user chose is now in the app: the sidebar, the browser tab, the phone home screen, the footer, the news broadcast header and the plain loading states. It plays its reveal once per browser session and then stays as the still logo. Look and brand only; no behaviour changed.
+
+**Files.** The French set (minus `app-mark-glass-*`) is in `public/brand/`, copied unchanged and flat, so a later language replaces files and nothing in `src/` names a language. The other three languages, `build-logos.py` and a README are in `docs/brand/` (382 KB, so copied whole; the glass marks are in those copies only because the sets were copied as they are, and the README says so). `scripts/brand-icons.mjs` makes the PNGs with sharp: `app-icon-light/dark` at 180, 192 and 512 px, plus `favicon-32.png` for browsers that don't take SVG icons. **I added a web manifest**, `public/brand/manifest.webmanifest` (the app had none): name, standalone, the brand's black tile colour, the 192 and 512 icons (512 also as maskable).
+
+**One component.** `src/components/ui/Brand.tsx`, with `Brand.module.css` and `brand-session.ts`. `variant` is `logo`, `mark` or `loader`; `size` is `sm`, `md` or `lg` from new `--brand-logo-*` and `--brand-mark-*` tokens; `tone` (`auto`, `light`, `dark`) is for a surface with its own look.
+- **Light or dark follows `html[data-theme]`,** the app's own choice, not the device's; a test shows a dark device with a light app gets the light logo. The files are CSS backgrounds, so only the one in use is fetched.
+- **Reveal.** `Brand reveal` in the sidebar. The reveal files are taller (room above the word for the bouncing dot), so the reveal image is laid over the logo box by their viewBoxes (`logo-*`: `0 -72.73 547.44 93.18`; `logo-reveal-*`: `-4 -122 555.44 146`). The word lands on the same pixels: left edge and baseline within 0.5 px, scale within 0.2%. The header gets no extra height. A unit test fails if a future language's files change those frames.
+- **Once per session, decided before the first paint.** A short script in the layout `<head>` puts `data-brand-reveal="done"` on `<html>` when the reveal already ran this session (`sessionStorage`) or motion is reduced (device setting, or Réglages read from storage). Until the component starts the reveal, the logo area stays empty at its final size, so a reload in the same session shows the still logo at first paint and never a ghost that replays. The page is never held: the script takes microseconds and the reveal is an `<img>` that loads on its own. `<html>` got `suppressHydrationWarning` for the attribute.
+- **No half-played reveal.** The reveal's last frame is the still logo, so there is no half state to leave behind. The timer starts when the image has loaded (reveal length plus slack, from `--brand-reveal` and `--brand-reveal-slack`), not when the page does, so a slow start isn't cut short; a file that never loads, or errors, falls back to the still logo (after three times the length for a silent failure). The reveal then fades out over the still logo in `--motion-exit` instead of cutting, because the two are drawn on slightly different pixels (largest edge difference measured: 27 of 255, about a third of a pixel).
+- **Phones.** The sidebar is closed at load, so the reveal waits (`active={placed && !hidden}`) and plays when the sidebar first opens, instead of running unseen.
+- **Reduced motion** (device or Réglages): the finished logo, no animation. The loader rests as `app-mark-*` (the same tile with the dots still, same frame).
+- **Loader.** `LoadingRow` in `ui/Progress.tsx` is the one plain loading component and shows the typing loader (`md`). It replaced the page-level plain waits: `grammar-lab/loading.tsx` and the three « Ouverture du créateur de leçon… » fallbacks (`/new`, `/import`, `OpenLessonCreator`). `Spinner` (inside buttons and steps) is unchanged. **Lottie stays the AI generating animation; `GeneratingState` and `AIJobBar` are untouched.**
+
+**Where the brand shows now.** Sidebar (`Navbar`): logo with the reveal, linking to the dashboard, named « FrenchPrep, accueil ». Footer (`layout.tsx`): still logo. News broadcast header: still logo on its fixed dark stage (`tone="dark"`, since the stage ignores the app theme), « LE JOURNAL » under it. Tab and phone: `metadata.icons`, `manifest`, `appleWebApp`. Plain sentences that say FrenchPrep (Réglages, landings, page titles) are unchanged; Réglages and the landings show no logo.
+
+**Old brand code removed.** `.brand`, `.brand-icon` and `.brand i` in `globals.css` and `Navbar.css` (one of them gave the new logo a `-9px` margin, found by measuring), and `.signature b` in `ShellChrome.module.css`. The caption under the logo moved from 40 px to 5 px to line up with it.
+
+**Tests.** `tests/browser/brand-logo.spec.ts`: 16 behaviour tests and 9 capture runs (only with `FRENCHPREP_LOGO_SHOTS_DIR`). The reveal plays once and doesn't block navigation; a reload shows the still logo from first paint and never replays; no jump (geometry, and a pixel comparison of the reveal's last frame against the still logo); dark; the logo follows the app theme, not the device's; a phone waits for the sidebar; reduced motion from the device and from Réglages; the loader in both themes and at rest; tab, phone and manifest files are served at their declared sizes; footer; accessible name. `tests/brand-assets.test.ts` (6 unit tests): only French is served and no glass file; viewBoxes match the stylesheet; the manifest's files exist; the layout script's decisions, run against a fake page, and that it never throws when storage is blocked. In another spec: `easy-news-studio.spec.ts` counted images in the broadcast and now ignores the logo (`storyImages`).
+
+**Two things I got wrong and caught.** The layout script first used `JSON.parse`, which tripped `learner-copy-leaks.test.ts` (it reads every quoted string in `src/` for « JSON »); it now uses a regular expression. And `grammar-lab/loading.tsx` was first saved in the wrong encoding, which only the production build caught (the type-check and browser runs never open that page).
+
+**Results.** Type-check clean; `check:design` 0 violations (one count is below its baseline; I did not lock it in); `check-green` 0; `FRENCHPREP_BLOCK_AI=1 npm run build` passed. `npm test` three times: 1,985 tests, 1,983 pass, 1 todo, and 1 failing each of the last two runs, a different one each time and neither near this change: `generation-turn-deadline.test.ts` « a hung call runs into the deadline » (9 of 9 on two runs alone) and `lesson-build-routes.test.ts:96` « a link makes the lesson and answers at once » (`'waiting'` where `'running'` was expected; failed once in three runs alone, so it is flaky on its own). The first run's one failure was mine (above) and is fixed. Browser: `brand-logo` 25 passed with no retries; the 11 existing specs that use the sidebar or the changed pages (`app`, `dashboard`, `design-shell`, `design-system`, `design-foundation`, `motion-runs`, `grammar-lab`, `grammar-entry`, `easy-news-studio`, `confirmation-dialog`, `green-sweep`) 95 passed, 5 skipped, 1 failed, and that one is the `easy-news-studio` fix above, which passes now. The full browser suite was not run (other sessions share the machine).
+
+**Not verified.** Firefox and Safari: only Chromium (real Chrome) is installed for Playwright and nothing was installed, so neither was run. SVG animation in `<img>` and in a CSS background is standard in both, but the reveal's timing, the fade over the still logo and the loader's rest frame are untested there. A phone: the home-screen icon and manifest were checked only as served files with the right sizes, not installed. The first paint in dark mode starts light until the page hydrates, as the whole app does; the logo follows. The frozen reveal shots are the real file paused at a moment with a negative `animation-delay`; the live timing is covered by the swap test, not by eye.
+
+**For the manager.** Draft changelog line: « New FrenchPrep logo in the sidebar (with a short animation the first time you open the app in a session, none under reduced motion), the footer, the news broadcast, the browser tab and a phone's home screen, with a matching loading animation for short waits. » Evidence: `E:\Generation\fp-work\logo-shots\`. Left for later: `logo-reveal-loop-*` is copied but unused; Spanish, German and English are ready in `docs/brand/`; the `Chargement…` lines inside panels (owned by other chunks) still have no loader.
+## Real link tests: RFI and YouTube (2026-11-06, branch `claude/overhaul-real-link-tests`, cut from `51168e43`, version left alone)
+
+**In plain language.** The link-lesson flow was run on one real RFI show and six real YouTube videos, plus three links that should fail, through the real build code (`startLessonBuild`, the functions the routes call) on a SQLite-backup copy of the overhaul database. YouTube had never been tried. It worked after one fix: the first video (human French captions) failed to import, because the caption request also asked for machine-translated tracks and YouTube answered those with 429. No target was lowered; every activity flag and `link-lesson` stay on `legacy`.
+
+**Setup.** `yt-dlp` 2026.10.26 and FFmpeg 9.0.2 (gyan.dev essentials build, the one linked from ffmpeg.org) are in `E:\Generation\fp-work\tools\`, with URLs, versions and SHA-256 checks (both match the publishers') in `TOOLS.md` there. They are used only through `YT_DLP_PATH` and `FFMPEG_PATH` set on the command; nothing else was installed and nothing is on PATH. yt-dlp warns that no JavaScript runtime (deno) is installed and that "some formats may be missing"; captions and audio downloaded for every video anyway. No cookies, no account. The run's database was a copy of `french-prep-competences\prisma\dev.db` (SQLite backup API, source opened read-only), brought to this schema. Provider `codex-cli` (Luna), `FRENCHPREP_LIVE_EVAL=1`, flag `v2` in that process only, one lesson at a time, 70 AI calls in all. **Timings are busy:** other sessions may have been using Luna and I didn't check. Data: `E:\Generation\fp-work\real-links-data` (`report-real1.json`, `lessons\` with each saved lesson, `probe1` before the fix, `probe2` after, `RESULTS.md`). Nothing downloaded is committed.
+
+**Per link.** "Content" is first content (the text is saved on the lesson); "Total" is every part done.
+
+| Link | Source result | Content | Total | Calls / repairs | Questions | Usable |
+|---|---|---:|---:|---|---:|---|
+| RFI Journal en français facile, 3 Nov (1,509 words) | 35 rows (RFI paragraphs, up to 1,356 characters), no timing, audio | 0.4 s | 149 s | 8 / 1 | 15 | yes |
+| YouTube TEDx, human `fr`, 9 min | 107 timed sentences, audio | 8.2 s | 130 s | 7 / 0 | 14 | yes |
+| YouTube ARTE Info, auto only, 5 min | 56 timed sentences, punctuated | 7.7 s | 180 s | 8 / 1 | 14 | yes |
+| YouTube Easy French street interview, auto only, 9 min | 37 timed rows, **no punctuation** | 8.1 s | 320 s | 11 / 4 | 10 | yes, weaker (below) |
+| YouTube HugoDécrypte news, auto only, 10 min | 111 timed sentences, punctuated | 11.5 s | 234 s | 12 / 1 | 13 | yes |
+| YouTube Nota Bene, human `fr`, 21 min | 206 timed sentences | 15.9 s | 205 s | 12 / 1 | 14 | yes |
+| YouTube innerFrench podcast, auto only, 28 min | 109 timed rows, **no punctuation** | 15.9 s | 402 s | 12 / 2 | 13 | yes, weaker (below) |
+| YouTube Satie piano, no captions | fails: audio can't be transcribed here | n/a | 7 s | 0 / 0 | 0 | fails clearly |
+| YouTube English cooking video, whose only French is a machine translation | fails the same way (see Fixes) | n/a | 7 s | 0 / 0 | 0 | fails clearly |
+| YouTube Lumni lesson, 30.3 min | fails: over 30 minutes | n/a | 3 s | 0 / 0 | 0 | fails clearly |
+
+The links are in `real-links-data\urls-run1.json`. "Usable" is the 7.6 measure: source, questions with every proof in a saved row, every row translated, words, connectors, lesson `ready`. 7 of 7 sources that could be read met it on the first run; no part failed, so no retry was exercised.
+
+**Verdicts, with sample sizes (small samples; 7 can't show a high share).**
+
+| Target | Result | Verdict |
+|---|---|---|
+| First content ≤60 s for YouTube | 6 of 6 videos: 7.7–15.9 s (median 8.2 s): yt-dlp's metadata, then captions and audio together | Met on this sample |
+| First content ≤10 s otherwise | RFI 0.4 s (1 of 1) | Met on 1 link (7.6: 17 of 17) |
+| Complete within 3 minutes | **3 of 7** (RFI 149 s, TEDx 130 s, ARTE 180 s); median 205 s, slowest 402 s. The questions part decides it, as in 7.6 | **Missed**, busy connection |
+| Usable ≥98% | 7 of 7 after the fix (6 of 7 before it: the TEDx video failed) | Not shown: 7 can't show 98% |
+| Repairs ≤2 per lesson | 6 of 7 (Easy French had 4) | Not met on every lesson |
+| Calls per lesson | average 10.0 (7–12); 0 of 7 at ≤4. 7.6's 17 articles averaged 6.0 | Missed against ≤4; higher than 7.6 on these longer sources |
+| Failures in the learner's words | 3 of 3 in French, each saying what to do (below) | Met, with the note below |
+
+**Reading the lessons.**
+- **Punctuated captions (TEDx, ARTE, Hugo, Nota Bene): sentence rows are good.** 94–100% of rows end with a punctuation mark, 78–131 characters on average; timings are in order with no overlap, no backwards start and no gap over 3 s; translations are whole-sentence; proof rows fall where the quote is. Questions read as normal 7.3 questions: key spread across A–D, key the longest in 2–4 of 13–14.
+- **Unpunctuated captions (Easy French and innerFrench: automatic captions with almost no punctuation in about 4,770 words) are the weak case that 7.1's notes feared.** None of the 146 rows ends at a sentence end: only the 240-character and 20-second limits cut them (« …pourquoi est-ce » | « qu'ils ont décidé… »), with no capitals. The translation therefore breaks mid-clause too (« …Why is Professor Stephen » | « Krashen so important? »), and a saved proof quote can stop mid-sentence (« …la façon dont on »). The lessons are usable and the questions are sound, but the rows are chunks, not sentences. Easy French cost 4 repairs and ended with 10 questions where the others had 13–15; **one of its 10 has two defensible answers** (« Une offre culturelle riche et beaucoup d'activités… » against « La richesse de l'offre culturelle et les nombreuses activités. »), about 1 of the 23 questions I read on the two. Street interviews with several speakers also give questions about « une personne ». Speech-recognition errors stay in the rows (« kotong », « crashen »). The fix is bigger than this chunk: a punctuation-and-segmentation pass for captions with almost no punctuation, checked like 7.5's transcription (the words must come back unchanged), one more call per such lesson.
+- **Timing and jumps.** Row times come from the caption cues, and where a lesson has them a question's proof row has a start time, so the jump to that moment has somewhere to land. I checked the numbers (in order, inside the video), **not by listening to the audio at those times.** RFI rows carry no timing, so no jump is possible there.
+- **RFI.** 35 rows, which are RFI's own paragraphs: the longest is 1,356 characters. The text has doubled spaces between words from the page markup (« Bonjour  à  toutes »); the screen collapses them, so I left it.
+- **Caption noise.** Automatic captions carry sound cues (« [Musique] ») in 3 of the 4 automatic-caption lessons (fixed below). Two of ARTE's and Hugo's captions read « la fin des ? » and « laisser la parole aux ! » in YouTube's own file, not made here; it reaches the translation (« to the ! »).
+
+**Failures in the learner's words (read).**
+- **No captions (Satie):** « Votre connexion actuelle ne peut pas écouter un fichier audio : la transcription automatique n'est donc pas possible. Collez le texte de la leçon pour continuer. » True here (no Gemini) and it says what to do, but it never says why: the learner isn't told that the video has no French captions. It is the 7.5 wording the user approved and tests compare it exactly, so I left it; a short first sentence from the YouTube path (« Cette vidéo n'a pas de sous-titres français. ») would fix it.
+- **English video:** the same message. With a connection that can hear (Gemini) it would transcribe, which is unverified (no key allowed here).
+- **Over 30 minutes:** the old English « Please choose a video shorter than 30 minutes. » would have reached the learner as the generic « Cette source n'a pas pu être lue. Vérifiez le lien ou collez le texte » (read in `learnerSourceMessage`; I didn't run the old code), which is wrong advice. Now: « Cette vidéo dure plus de 30 minutes. Choisissez une vidéo plus courte, ou collez le texte de la leçon. »
+
+**YouTube and rate limits, exactly.** YouTube never blocked yt-dlp on metadata, captions or audio for the six videos. It answered **HTTP 429 on subtitle downloads of translated tracks**: with the old argument `--sub-langs "fr.*,fr"` the TEDx video asked for `fr`, `fr-ar`, `fr-fr` and `fr-es`, got `fr`, then 429 on `fr-ar`, and yt-dlp's error made the whole import fail although the good file was on disk. One manual run on the English video's automatic `fr` (a translation) got 429 on the only track asked for; I stopped there for that video and did not retry it. No cookies, no account, no workaround.
+
+**Fixes made (all in `src/lib/ingestion/youtube.ts`; 4 new tests in `tests/source-resolvers.test.ts`, 28 in the file; 10 deliberate breaks, each caught).**
+1. **One caption track, chosen from the video's own list.** `pickCaptionTrack`: a person's `fr` (or `fr-CA`…) first, else `fr-orig` (YouTube's recognition of the French speech), else plain automatic `fr` only if the video's language is French or unknown, else none (and then no caption request is made). `chooseCaptionFile` reads that track. A failure on another track after the wanted file arrived no longer loses it. This fixed the TEDx import, and an English video's machine-translated French is no longer made into a French lesson. The old code took the first `.json3` file in the folder with no preference for a person's captions over automatic ones. For the one French video where I compared them, automatic `fr` and `fr-orig` were byte-identical.
+2. **Sound cues and music notes** (« [Musique] », « ♪ ») are removed from caption text.
+3. **The 30-minute message is French.**
+
+**Results on this tree.** `npm test` once: 1,983 tests, 1,982 passed, 0 failed, 1 known TODO, exit 0. `npm run typecheck` exit 0. `check:design` 0 violations. Not run: `check-green`, the build and the browser suite (no screen changed).
+
+**Tools kept.** `scripts/probe-sources.mjs` (the resolvers alone on real links: no AI, no lesson), and the 7.6 gate script `scripts/live-eval-link-lesson.mjs` now takes `FRENCHPREP_EVAL_DB_COPY` (start from a database copy) and `FRENCHPREP_EVAL_DUMP_DIR` (save each lesson, as read above).
+
+**Not verified.** Audio transcription (Gemini only; no key allowed), so a video with no captions can't become a lesson here. The learner's screens and the creator in a browser with these links: the run used the build functions, not the routes or pages, and no shots were taken. Whether row timings match the audio by ear. Human `fr-CA` tracks beyond the unit test. More than six videos; clean timings.
+
+**Decisions for the user (numbers, nothing moved).**
+1. The 3-minute target is missed again (3 of 7); the questions part decides it. Same options as 7.6: a clean run, more concurrency, or accept the questions arriving last while the lesson is readable at 8–16 s.
+2. Unpunctuated automatic captions give mid-sentence rows. Worth one extra call per such lesson (punctuation and segmentation pass), or accept for now?
+3. Put « Cette vidéo n'a pas de sous-titres français. » before the 7.5 note on the YouTube path? It changes an approved sentence.
+4. `link-lesson` stays on `legacy`; nothing here moves it.
+## Other question renderers: Chunk 10.3 (2026-11-06, branch `claude/overhaul-10-3-renderers`, cut from `51168e43`, version left alone)
+
+**Results.** `npm test` twice: 1,995 tests, 1,994 passed, 0 failed, 1 todo, both runs. Typecheck exit 0. `check:design` 0 violations. `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0 (run before the last edits, which touched only tests). `tests/browser/design-quiz-formats-behaviour.spec.ts`: 71 passed, retries off. Old screens: `design-quiz.spec.ts` (10.1), `design-quiz-choice.spec.ts` (10.2) and `interactive-practice.spec.ts` (an old screen that uses `InteractivePracticeAnswer`): 71 passed together. Not run: the full browser suite. 26 deliberate one-line breaks (13 unit, 13 browser): all 26 caught in the end; two more browser breaks showed code that did nothing (below). No flaky test seen in my runs.
+
+**In plain language.** The other click-and-choose formats now have their real layout on the quiz shell, as the choice question has: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, a message or a text, build a sentence from words, and say a sentence aloud. Old questions that were answered by typing can be read, with the typed words next to the right ones. Nobody types anywhere, and nothing can be dragged: every move is a click or a key. No real screen uses these yet; 10.5 and later move them over. The sample is at `/design/quiz/formats`.
+
+**What exists now (`src/components/quiz-system/`).**
+- **`formats.ts`:** the types and the rules, with no React. One question type per format with no answer key in it (a test reads each type and fails if it names one). `toOrderQuestion`, `toClassifyQuestion`, `toMatchQuestion`, `toGapTextQuestion`, `toBuildQuestion`, `toRepeatQuestion` and `toLegacyTypedQuestion` make the public question from a 5.1 `QuizItem`. `*Complete` says when an answer is finished, `formatIsAnswered` does it for any format (pass it as the shell's `isAnswered`). `orderMarks`, `classifyMark`, `matchMark` and `gapMark` hold the mark rules and say "none" when the grade brings no key. `toStored…` and `fromStored…` turn an answer into today's stored string and back, so a screen that moves over reads its old rows. `mixItems` mixes the way `publicListeningTask` does, by the question's id.
+- **One renderer per format,** each with its own `…Feedback`: `OrderQuestion`, `ClassifyQuestion`, `MatchQuestion`, `GapTextQuestion`, `BuildQuestion`, `RepeatQuestion`. Same props as `ChoiceQuestion` (`assist`, `englishAtStart`). **`FormatQuestionView` and `FormatFeedbackView`** pick the renderer by `kind`, for a quiz that mixes formats.
+- **`FormatReview.tsx`, for 10.4:** a small read-only view per format, `OrderReview`, `ClassifyReview`, `MatchReview`, `GapTextReview`, `BuildReview`, `RepeatReview`, `LegacyTypedReview`, and `FormatReview` for any of them. Each takes `{ question, answer, grade }`: the learner's answer with its mark beside the right one from the grade. The old typed display is `LegacyTypedQuestion` (the question and the typed words, read only) with `LegacyTypedFeedback`.
+- **`FormatStem.tsx`, `quiz-sound.tsx`, `FormatQuestion.module.css`:** the shared top of every question (situation box only when real, the question, the consigne, the translation button, French with its word hover), one sound at a time, and the styles.
+
+**How each one works, by mouse and keyboard.**
+- **Order:** two round buttons per step to move it up or down. The moved step keeps the keyboard's place, and at an end the focus goes to the step's other button. The order shown at first counts as an answer only once a step moves or "Garder cet ordre" is pressed. After the correction each step says "Bonne place" or "Mauvaise place" and the right order is written under the list.
+- **Classify:** each statement has its own row of group names (the shared `Chip`). Choosing another changes the choice. A wrong statement says "Bonne catégorie : …".
+- **Match:** choose a clue, then its word, and the work moves to the next clue by itself. The pair shows on both cards as a number and a letter, so colour never carries it. A word used again moves to the new clue, and a round button takes a pair apart. Sound only on French cards. One column on a phone.
+- **Gap text:** the gaps are named buttons in the text; the one being worked on shows its choices below as numbered rows, and 1 to 4 choose inside them. After a choice the work and the keyboard go to the next gap. A filled gap can be changed. One translation button opens the question's English and every line's, with "(2)" where each gap is. Conversation, message and text layouts are kept. After the correction each gap is listed with the right option.
+- **Build:** choose words to place them, choose a placed word to take it back. After a word is placed the keyboard goes to the next free word; Backspace takes back the last. A used word stays but goes quiet. A wrong sentence shows its slips (the shared word diff) with the right sentence under it. A listening build has one "Écouter la phrase" button and doesn't write the sentence out.
+- **Repeat:** one toggle, "J'ai répété la phrase". Their voice isn't judged and the page says so.
+- **Old typed:** read only. The question, the typed words with the slip marked, the right words from the grade. No field exists to type in.
+
+**Choices that weren't obvious.**
+- **Dragging is left out.** The brief says click and choose only. Old screens keep their dragging (`ListeningTaskAnswer`, `MatchingPracticeAnswer`); the new renderers use buttons for it.
+- **No `keyAnswer` for these formats.** Digits mean nothing for an order or a match, and for gap text the renderer takes 1 to 4 itself inside the choices, so a digit pressed on a gap button does nothing.
+- **Answers are small plain values,** not the stored strings: order `string[]` of ids, classify `Record<id, category>`, match `Record<clue, word>`, gap text `Record<gapId, optionIndex>`, build `number[]` of tile indexes, repeat `boolean`. The `toStored…` and `fromStored…` functions are the bridge, tested against the app's own graders.
+- **The consigne of a list stays whole.** The older question shape puts a sentence after a colon, and the shared layout drew the words after "Classez chaque élément selon ce que Léa et Yanis en disent :" as a sentence box. Order, classify, match and gap text keep it as one heading; build and old typed keep the box.
+- **Reduced motion.** A wrong step sways through the shared motion rules, as before. The 10.2 way of testing reduced motion, reading the running animations afterwards, can't see a finished one, so a break could not fail it. The new test samples where the step sits frame by frame, and a second test proves the sampler sees the movement with motion on.
+- **Two guards removed because the shell already refuses.** The shell ignores an answer while a question is locked, so the same check inside `RepeatQuestion` and `ClassifyQuestion` did nothing; breaks proved it, and I removed both.
+
+**Changes to shared parts.**
+- **`icons.ts`:** `MoveUpIcon`, `MoveDownIcon`, `LinkIcon`, `UnlinkIcon`, added as plain consts like 10.2's `TranslateIcon`.
+- **`InteractivePracticeAnswer.tsx`:** its private `restoreTiles` moved into `quiz-system/formats.ts` and is imported back. Nothing else changed; `ListeningTaskAnswer.tsx` is untouched. That is the whole extension: the old screens keep every behaviour, and share the one tile reader with the new renderers.
+- **`index.ts`:** added lines only. `QuizShell.tsx` and `ChoiceQuestion.tsx` are untouched. The renderers copy `ChoiceQuestion`'s sound hook and its `French` text into `quiz-sound.tsx` and `FormatStem.tsx`; `ChoiceQuestion` could import them later.
+- **Two existing test files, three assertions,** edited the way 10.2 did for `choice.ts`: `quiz-system.test.ts` lets `formats.ts` and `FormatReview.tsx` name an expected answer (they only hold the grade's shape) and lets `FormatQuestion.module.css` read the soft green for right answers; `design-tokens.test.ts` adds that one file to the list of files that may read `--state-correct`. `tests/format-renderers.test.ts` holds the rules for these files.
+- **Dark mode:** the cards, gaps and tiles repeat their states under `html[data-theme="dark"]`, as `AnswerRow` and `Chip` do, because a legacy rule repaints every button. Remove with theirs when 9.1c's rule goes.
+
+**Real data.** On a SQLite-backup copy of the overhaul database, read-only, in `E:\Generation\fp-work\10.3-data\copy.db` (from 112 schedule attempts and 4,562 practice sessions): distinct stored questions by format: order 6, classify 1, match 21, gap text 17, build 44, repeat 2, old typed 27 (one of them a listening gap fill). 19 real shapes are in `src/app/design/quiz/formats/format-samples.json`, stored questions copied unchanged, no learner answers (the sample's fake server holds their keys). Findings: all 44 stored builds can be rebuilt tile by tile through the app's own grader, 41 of them letter for letter, and the grader ignores punctuation, so the marks can go in any order; **3 of the 44 builds write the right sentence in their own question text** (one is a sample, `build-punctuation`); only one classify question and two repeats exist, so those shapes are thin; no match has a repeated word. A listening gap fill's `audioText` holds the typed answers, so the old typed question doesn't carry it at all.
+
+**Tests.** `tests/format-renderers.test.ts` (16 unit tests): every real sample becomes a public question with no key in it; mixes are stable and never the right order, including with two items, where a turn and a reversal can come back to the right order; an order is mixed as `publicListeningTask` mixes it; answers read back in today's stored shapes and grade the same through `assessListeningTask` and `assessInteractiveAnswer`; completeness; marks; static rules (no field, no raw button or icon import, no colour literal, no key in a question type, no grader in a renderer). `tests/browser/design-quiz-formats-behaviour.spec.ts` (71): no key before the correction, in every format, in an exam and on another try; each format's moves by mouse and key, with focus; translation, sound and hover on French only; results views; Tab reaches every control; reduced motion; phone width, light and dark, on every real shape, answering and reviewing (overflow, contrast, targets of 28 px or more); saving and restoring. `design-quiz-formats.spec.ts` takes the shots with `FRENCHPREP_FORMATS_SHOTS_DIR`. Breaks: `E:\Generation\fp-work\10.3-data\breaks.mjs` (not committed).
+
+**Evidence.** `E:\Generation\fp-work\10.3-shots\`: 92 viewport shots after the page settles (23 states, 1440 and 390 px, light and dark), and 6 copies named `BEST-…`. I read the final capture as contact sheets (both phone sheets, one desktop sheet) and about 20 shots at full size, from the drafts and the final capture. Capture again with `FRENCHPREP_FORMATS_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-quiz-formats.spec.ts`.
+
+**Not verified.** Any real screen: the sample's server is fake, though its grading is the app's own. Real audio: sound was tested only as buttons and names. A real screen reader, Firefox and Safari. A touch device (the phone shots are a 390 px window, not touch). The full browser suite. The old screens beyond `interactive-practice.spec.ts`. Order with more than five steps and classify with more than two groups on real data (none stored): they run on the same code and the made-up data in the unit tests. On a long conversation the choices sit below the whole text, so a learner scrolls to them after pressing a gap; the keyboard goes there by itself. `check:design` says one count is below its baseline; I didn't lock it, as it may be another session's.
+
+### Notes for 10.5 and the chunks after it
+
+- **Make the questions with** `fromActivityQuestion` and the `to…Question` functions. They mix an order, a classify and a match by the question's id, so a question with no stored id (as in 10.2: most older ones) needs one from the adapter, or a restored attempt shows a different mix. Where the old screen already sends a mixed public question (`matchLeft` and `matchRight`, or a `publicListeningTask`), build `MatchQuestionData` and `OrderQuestionData` from those instead, so the order doesn't change under the learner.
+- **A grade carries the key,** as in 10.2: `correctOrder`, `correctCategories`, `pairs`, `correct` (gap id to option index), `answer` (the right sentence), and `why` and `whyEnglish`. Leave them out when the learner may try again; the renderers then show the verdict and nothing else. The old grade returns only `correction` text, so the adapter builds the key from the stored task, pairs, gaps or `expectedAnswer`.
+- **Reading and writing stored rows:** `fromStored…` and `toStored…`. Gap answers are stored as the option's text, not its index.
+- **A mixed quiz** passes `isAnswered={formatIsAnswered}`, `renderQuestion` as `FormatQuestionView` and `renderFeedback` as `FormatFeedbackView`; a choice question in the same quiz is its own case (they share nothing but the shell), so the mount switches on `kind`.
+- **Typed answers:** `PracticeRunner`, `ScheduledActivities` and the others still let a learner type for `text` and `listening_gaps` questions. These renderers only read old ones. 10.5 decides what the screen does with a question that can only be typed (`legacyTyped` has no answer to give).
+- **Sound text:** `audioText` of a build or a repeat is in the question the browser gets, because hearing it is the task, as on today's screens. An exam-style secrecy would need a sound address in its place.
+- **10.4:** `FormatReviewInput` is the union its results screen can pass to `FormatReview`; the sample page's results stand-in shows each view.
+- **The sample** is `/design/quiz/formats`, a separate route from `/design/quiz`, so results changes to `QuizSample.tsx` don't touch it. It takes `?mode=`, `&set=click|legacy|all`, `&only=<keys>`, `&kind=`, `&retry=1`, `&english=1`, `&delay=` and `&fail=`.
+- **Build data:** three stored builds put the answer in their question text. That is a content check for the generator, not for this renderer.
+
+**Draft changelog, for the manager.** "Quiz sample: the other question formats on the shared quiz frame: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, message or text, build a sentence from words, and say a sentence aloud. Old typed answers can be read next to the right ones. Everything is click and choose: no typing and no dragging."
+## AI analysis recipe: Chunk 11.2 (2026-11-06, branch `claude/overhaul-11-2-analysis`, cut from `51168e43`, version left for the manager)
+
+**In plain language.** The back end of "Analyser mes réponses" exists, for every kind of attempt 11.1 opens. One click starts one job, each question gets its own analysis, and each is saved the moment it's made. Reopening reads what's saved, with no AI. A question that fails says so and the others carry on. A question whose choice wasn't kept says so and costs nothing. No screen uses it yet (11.3), and it's off behind the `answer-analysis` flag, which stays on `legacy`. Today's "Comprendre ma réponse" is unchanged.
+
+**The result, stated first.** Live on Luna, on real attempts, frozen code, 30 questions from 21 attempts, connection busy with other sessions: 30 of 30 analysed, 61 of 64 quotes (95%) matched the source on the first try, 62 shown and 2 held back after the one retry, 1.1 calls per question, median call 8.5 s, slowest 18.5 s, longest wait for a turn 11.5 s. Reopening: 230 ms for all 21 attempts, 0 calls. I read every reply: no wrong rule of French in the 52 different questions of both runs, with the small slips listed below. That's one reader's judgement, not checked by anyone else.
+
+| Live runs, Luna, busy | Questions | Quotes found on first try | With a source text | Shown / held back | Calls per question | Median, slowest call | Whole run |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1, first prompt, used for tuning | 30 | 35 of 75 (47%) | 20 of 20 | 48 / 18 | 1.6 | 8.8 s, 15.6 s | 100 s |
+| **2, after the changes** (8 questions also in run 1) | 30 | **61 of 64 (95%)** | 23 of 23 | 62 / 2 | **1.1** | 8.5 s, 18.5 s | 66 s |
+
+Run 1's misses were all on questions with no source text: Luna quoted the saved explanation, the options, the rows to match, or gap text with its placeholder in it. So the prompt now says what's quotable on such a question, and options and rows can be highlighted. Run 2's 3 misses all quoted the expected answer of a word-order question, which isn't a source, so holding them back is right. 95% ranges: 61/64 is 87-99%; 43/43 with a source text is 92-100%. These are few questions; "busy" means the times aren't clean. The race fix below came after run 2 and only changes the order of two reads.
+
+**Real attempts, no AI.** Every finished attempt in a backup copy of `french-prep-competences`: 54 activities, 5 grammar sessions, 1 reading exam, 1 listening exam, and the 1 old quiz row that opens as that reading exam. All 526 questions were read with no call.
+
+| Questions | Can be analysed | Choice not recorded | Nothing to analyse |
+|---|---:|---:|---:|
+| Activities: choice, sentence, pairs, order, gaps | 332, 42, 16, 1, 10 | 1 (pairs) | |
+| Grammar: choice, sentence, gaps, pairs | 19, 19, 3, 3 | | |
+| Grammar: repeat | | | 2 |
+| Reading exam | 39 | | |
+| Listening exam | 1 | 38 | |
+| **Total** | **485** | **39** | **2** |
+
+Average prompt 5,600 characters. Both live runs drew from all of these formats, right and wrong where both exist. Classification has no real attempts, so it's on made-up data only.
+
+**Reading of the replies.**
+- **A real fault found:** "Si tu [calculeras] les dépenses…, tu prévoiras" has a key that's wrong French. Luna refused to force a fault and marked it `question_needs_review`.
+- **A debatable flag:** "augmentaient / pouvait" with "je pourrais": Luna calls the imparfait defensible. I couldn't settle it from what I read.
+- **A false flag, in both runs:** an old "Écoutez la phrase" question (`listening_gaps`). The sentence heard isn't in what 11.1 gives me, so Luna can't check it and says so. It's honest, but says "to review" when the question is fine. Seen on 1 question; how many others wasn't counted.
+- **Small slips:** "le soleil annoncé" where the rain is what's announced; a dubious remark that « mais » can't follow a comma, on text I didn't see; in run 1, "remplacez le u par un r" for arouse/arrose, which is wrong (the prompt now forbids letter-by-letter descriptions, not otherwise checked).
+- **Weak but not false:** the "tempting" line on junk answers ("test", "je ne comprends pas"), a few general traps on easy questions, and one trap that felt invented (location "forcément gratuite").
+- **Wrongly wide changes in run 1:** 2 of 6 minimal changes rewrote the whole sentence. These are now refused, and run 2's 3 are all a word or two.
+
+**Decisions.**
+- **An engine job, not one queue row per question.** A 39-question exam would be 39 rows. It's one job with a row prefix per question, like the word jobs, with 3 questions at once and the gateway's limits on top. Calls are named `recipe:answer-analysis`, stage `analysis`, medium reasoning, strict reply schema.
+- **Key:** `learning_help` row, `reference` = `answer-analysis:` + hash of version, question revision and answer. Provider and attempt aren't in it, so the same question and answer in another attempt is free, also when an old activity rotated its options. The revision covers the stem, sentence, explanation, options and key, and the source documents.
+- **Quotes** use 11.1's `findQuote`: same words in the same order, whole words; capitals, apostrophe style, spacing and closing punctuation don't count. **That's looser than byte-for-byte, the same rule 11.1 uses.** Locations are worked out when reading, never saved. A quote not found isn't sent to the page at all, only counted in `quotesHeldBack`.
+- **A bad quote or minimal change** gets one retry at most, then is dropped; the rest of the analysis stands. A bad shape is a repair, then that question fails.
+- **`status: question_needs_review`** is saved and shown; the verdict never moves. Unlike today's diagnosis, it isn't added to `quizReviewFlags`: 11.2 has no list to show it in.
+- **Repeat questions** get "nothing to analyse". So does an answer with no verdict or a choice question whose key is gone. No AI.
+- **Language is B1 for everyone** in clear short sentences, and the grammar lesson's context isn't sent, only the question's saved explanation. Not in the key, so changing them later needs a version bump. How the learner speaks of themselves is sent.
+
+**Found on the way.** A real race, caught by a flaky test: reading saved rows before job state could report "finished, nothing saved" if a job ended between the two reads, so 11.3 would have stopped polling too early. Job state is now read first. That file failed about 1 run in 4 before the fix and 0 of 10 after. There's no dedicated test: nothing can force the timing.
+
+**For 11.3: the API.** All on `/api/practice/diagnosis`. `source` is `activity`, `practice`, `reading_exam`, `competency_exam` or `quiz`, as in 11.1.
+- `GET ?source=&id=`: free, never starts anything. Safe on page open and for polling.
+- `POST { action: "analyse", source, id, provider, questionIds? }`: **only on the learner's click.** Answers at once with the same shape. `questionIds` left out means all. Saved, running and unavailable ones are skipped, so a second click is free and a click on a failed one pays only for it.
+- `POST { action: "stop", source, id }`: saved results stay, the rest return to `idle`.
+- A body with no `action` is today's diagnosis, through the queue.
+- Refusals: 409 `analysis_off` (flag), and 11.1's `not_graded` 409, `not_found` 404, `no_questions` and `unreadable` 422, with no content.
+
+```ts
+{ source, id, working: boolean,                 // poll while true. An old quiz row answers with its exam's source and id.
+  counts: Record<State, number>,
+  questions: { questionId, number, state, message: string | null, analysis: View | null }[] }
+// state: ready | idle | queued | running | failed | not_recorded | unavailable. message is a French sentence for the last three.
+// View: { status, reviewReason, path: { clue, rule, conclusion },
+//   ifWrong: { tempting, failsHere, rightWorks } | null,    // wrong or partial answers
+//   ifRight: { reasoningHolds, trapAvoided } | null,        // right answers. Either can be null on question_needs_review.
+//   minimalChange: { before, after, reason } | null,
+//   evidence: { quote, supports, location }[], quotesHeldBack: number }
+// supports: clue | rule | conclusion | tempting | fails | right | trap, for joining a highlight to its step.
+// location, with start and end in that text as stored:
+//   { target: "document", documentId, blockId, turnNumber }   // 11.1's documents
+//   { target: "sourceText" | "prompt" | "instruction" }
+//   { target: "passage", turn, part }                         // body.passage[turn].parts[part] of a gap question
+//   { target: "option", index } | { target: "row", rowId }    // body.options[index], or the row or order item
+```
+Types: `QuestionAnalysis`, `AttemptAnalysis` in `src/lib/server/quiz-diagnosis.ts`, `AnswerAnalysisView`, `EvidenceLocation` in `src/lib/quiz-diagnosis.ts`. Text may hold « » terms, so use the shared quoted-text helper. **To try it:** `FRENCHPREP_ENGINE_ANSWER_ANALYSIS=v2`. A job doesn't show in the AI job bar: the page shows its own progress, one question at a time.
+
+**What exists.** `src/lib/generation/recipes/answer-analysis.ts` (one question's recipe, and the job), `src/lib/quiz-diagnosis.ts` (reply, prompt, quotes, key material; `quiz-diagnosis-v2` kept), `src/lib/server/quiz-diagnosis.ts` (saved rows, click, stop, reading), the route, one line in `src/instrumentation.ts` so an unfinished job resumes after a restart when the flag is on. `scripts/live-eval-answer-analysis.mjs` reruns the measure: `--db <dev.db> --out <folder>`, with `--dry-run` for no AI.
+
+**Tests.** `tests/answer-analysis-recipe.test.ts` (38), fake provider. **Deliberate breaks:** 64 one-line breaks on the code. First pass 55 of 64 caught, on a file that was still flaky, so some of those may have been caught by the flake. The 9 misses were weak tests or a guard hidden by another (limit errors, a question failing early, the job's own limit under the gateway's), and all 9 got tests. Second full pass, on the final code, after checking the unbroken code passes: 63 of 64. The one miss (the job paying again for an answer saved meanwhile) had only looked caught the first time; it got a test and now fails it, rerun alone.
+
+**Results.** `npm test` twice, one at a time: 2,016 tests, 2,015 passed, 0 failed, 1 TODO. One test added after those, run with its file only (38 of 38). Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0; run beside `npm test` it failed once with EPERM on Prisma's engine file, so run them apart. No named test flaked in the full runs. Browser suite not run: no screen changed.
+
+**Not verified.**
+- A question really failing live: all 60 live questions succeeded, so a failure alone, a limit error and Stop are tested on a fake provider only.
+- A whole 39-question exam in one job, for time or for the 20-minute deadline. At 3 at once and about 9 s it should take around 2 minutes, but that's a sum, not a measure. The live sample ran 19-21 small jobs at once.
+- Classification on real data. Providers other than Codex.
+- Vocabulary and revision sessions, lesson quizzes with their own questions: no real rows, as in 11.1.
+- A restart mid-job with the real worker.
+- The engine's `check` repairs at low reasoning weren't compared with other settings.
+
+**Evidence.** `E:\Generation\fp-work\11.2-data\`: both `report-*.json` with every reply, logs, `breaks.mjs` and its logs. Not committed.
+## LessonCreator cut-over: Chunk 6.7 (2026-11-06, branch `claude/overhaul-6-7-creator`, cut from `51168e43`, version left alone)
+
+**In plain language.** « Créer une leçon » can now make a reading lesson, a writing exercise and a speaking lesson on the new generator, each behind its own flag. All three flags default to `legacy`, so nothing changes in the app until one moves. A lesson the new path makes opens in the same screens as before (`/study`, `/writing`, `/speaking`), and the MCP server saves through the same code. `LessonCreator.tsx` is not touched. No changelog entry, because nothing visible changed.
+
+**Flags.** `FRENCHPREP_ENGINE_LESSON_READING`, `_LESSON_WRITING` and `_LESSON_SPEAKING` (new entries in `flags.ts`, apart from the activity flags of the same skills). A manual exchange or a pasted reply never uses them: they keep the old code on any flag, as 6.6 decided.
+
+**Results first: a live sample on shared Luna (`codex-cli`), one cell at a time, other sessions running, so every time is busy, not clean. Usable means what the code can check on what was saved, plus my reading below. Sample sizes are small: nothing here shows 98%.**
+
+| Skill, new path | Usable | Calls (most) | Repairs | First content | Complete | Legacy path, same sample |
+|---|---|---|---|---|---|---|
+| Reading | 4 of 4 | 6, 6, 6, 6 (**all over 4**) | 0 | 17.8, 18.1, 18.4, 25.5 s | 88.4, 128.5, 130.8, 151.2 s | 2 cells: 257.7 s with 2 calls, 137.9 s with 1; nothing shown before it ends |
+| Writing | 8 of 8 | 1 to 2 (average 1.5) | 0 | = complete | 7.3 to 17.1 s | 3 cells: 9.4, 9.8, 13.1 s, 1 call each |
+| Speaking | 6 of 6 | 3 | 0 | = complete | 48.6, 52.3, 53.9, 60.0, 71.1, 84.2 s | 2 cells: 21.8 s and 21.8 s, 2 calls |
+
+- **Reading.** One call writes the text; then 7.3's questions with the required review (2 calls) and 7.4's translations, vocabulary and connectors (3 calls), the link lessons' own parts. Queue wait added 8.9 to 22.8 s a lesson (busy connection). Time is about the same as the old single call, which is the longest wait in the old creator; the difference is 6 calls instead of 1 or 2, and the lesson row exists after about 18 s with its parts pending. The default question count is the link lessons' (10 on a 520 to 880 word text); the old path gave 6. `questionCount` (5 or 15 in the creator) is passed on.
+- **Speaking is the poor fit.** The recipe writes a whole workshop (six moments with model lines, traps, tiles and notes). The lesson screen uses the scene, an opening line, three tips, three topics and five coach buttons, and the rest is thrown away. The new path takes 2.5 to 4 times as long as the old one (48 to 84 s against 22 s) and one call more, for a lesson the screen reads the same. **I recommend `lesson-speaking` stays on `legacy`, or that the user decides it should move for the engine's sake.** It is built and tested, not recommended.
+- **No time target for the creator exists in PLAN.** 7.6's nearest, 3 minutes for a link lesson, is met in 4 of 4 here (busy).
+
+**What I read.** Reading: all 4 lessons and all 34 questions. No plainly wrong key; arguable second answer in `reading-3` q6; `reading-2` q3 has two options that differ by one word; the A2 text (`reading-4`) is about B1 in its sentences. Keys are the longest option in 10 of 34 (29%, chance about 25%) and the shortest in 10 of 34, so 6.5a holds. 3 of 42 connectors have the wrong category (« comme si » as condition, « Sans » as condition, « Au fond » as addition). All 25 sentence rows have an English translation. Writing: all 8 whole. Documents are in range, the two TCF task 3 documents take opposite positions, TEF A stops before the outcome, no French slip found. Speaking: all 6, on the first version of the adapter, which I changed after reading (below); I re-read 3 of 6 after the change.
+
+**Faults found by reading, fixed before the commit.** (1) Speaking tips were the moments' own delivery tips quoting lines the lesson screen never shows (« Faites une pause après « magasin » »): they now come from the phrase bank, what an expression is for and the expression. (2) Continuation topics were the partner's follow-up questions: they are now the scene's moments, spread from start to end. (3) « Votre interlocuteur : Sophie, La personne qui… .. » (capital and two full stops) now reads as a sentence. The sample's six speaking rows were rebuilt from the saved results with the final adapter, with no new call, and those are what the shots show.
+
+**Left as it is, for the user.**
+- **No suggested first replies** on a new speaking lesson: a moment has two lines that fit (the third is its trap) and the client needs exactly three, so it writes its own for the task, as it does when the old path's opening call fails. A monologue (1 of 6) has no opening line either. The old path wrote both with a second call.
+- **The general « opinion » monologue has no recipe task** (the catalogue has « presentation », « situation », « story »), so it stays on the old path on any flag. « dialogue » maps to « situation ».
+- Writing and speaking get no AI review of the French, as 6.4 and 6.5 decided. Writing's tags are only the learner's subject; the old path saved a model's tags.
+- A reading lesson shows in the library from about 18 s, with its parts pending, and disappears if it is stopped or its quiz fails (as the old path saved nothing). If only vocabulary, connectors or translations fail, the lesson stays open with that part marked, as in 7.6.
+
+**What was built.**
+- `src/lib/generation/recipes/lesson-reading.ts`: the reading text only (one call, strict reply, checks for length against the old path's own floors, 350 / 550 / 750 words, and at least three paragraphs, since the sentence rows are the paragraphs).
+- `src/lib/server/lesson-creator-engine.ts`: its own worker, as 6.6 and 7.3 have, with the writing and speaking recipes registered as `lesson-writing` and `lesson-speaking` (a job is claimed by name, and the activity worker would read these as an attempt's). Follows the job from the request: the queue row's Stop and pause reach it. A failure reads in French, a usage limit by name.
+- `src/lib/server/lesson-creator-reading.ts`: text job, then the `Lesson` row (same fields and tags as before), then 7.6's `startBuild` for the four parts with its stop. A lesson with no quiz, or a stopped one, is deleted again.
+- `src/lib/lesson-creator-adapters.ts`: the request as a recipe's input, and the recipe's result as the old shapes (`writingFromRecipe`, `speakingFromRecipe`).
+- `src/lib/server/lesson-creator-save.ts`: the one place a `WritingPrompt` or `SpeakingPrompt` is made. **The old routes and `scripts/mcp-server.ts` now save through it too**, so the row is the same whichever way it was made. `src/lib/generated-speaking.ts`: the speaking schemas moved out of the route.
+- Routes: each gets one branch at the top (`api/reading|writing|speaking/generate`); the old code is otherwise as it was, except that the two inline saves became calls to the shared save.
+- `scripts/lesson-creator-eval.mjs` and `.mts` (the sample; `--legacy` runs the old path on the same cells).
+
+**Not touched, as asked.** `request-queue.ts`, `AIJobBar`, shared question stage and review, `LessonCreator.tsx`, the version.
+
+**Tests.** `tests/lesson-creator-cutover.test.ts` (28, fake provider) and `tests/mcp-writing-save.test.ts` (1; starts the real MCP server over stdio, lists its tools and saves a writing exercise). Browser: `lesson-creator-legacy.spec.ts` (3, real routes on the legacy flag: prompts for a manual exchange, a pasted writing reply and a pasted speaking reply saved and opened) and `lesson-creator-opens.spec.ts` (6, capture only: the new path's rows opened in the three screens at 1440 and 390 px; needs `FRENCHPREP_6_7_SOURCE_DB`, `_IDS` and `_SHOTS`). **Deliberate breaks: 36, each on its own and the file put back after. 33 failed a test at the first try (2 of them hung the run, which counts), 2 got past** (a failed job treated as made, and the reading route ignoring its flag) and a test was written for each, and both are caught now. 1 more break was added with a late fix (the exam times replaced on the pasted reply itself, which the old route did and my first refactor lost: a test found it, then caught the break). The Stop-all tests needed no break of their own: the code that counted « Stop all » apart from the queue row's Stop did nothing the row's Stop didn't, and was removed.
+- **A first refactor was wrong and the tests found it:** the old speaking route changed the pasted reply's times in place and showed and stored them, so my copy showed 7 and 7 minutes where the old route said 0 and 5. Fixed and pinned.
+- **Flaky, named:** the « Stop all » test in `lesson-creator-cutover.test.ts` failed once in its first 3 runs and passed in the 12 repeats and every run after; cause not found (it waits up to 15 s for a call, and the machine was busy).
+
+**Checks.** `npm test` twice: 2,008 tests each, 2,007 passed, 0 failed, 1 known TODO, exit 0. Typecheck exit 0. `check:design` 0 violations (one count below baseline, not updated). `check-green` 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser: the creator's existing specs (`lesson-wizard`, `optional-theme`, `reading-creation`, `planner-creation-recovery`, `planner-writing-handoff`, `speaking-suggestions`): 11 passed; the two new specs above: 3 and 6 passed. Not the full browser suite.
+
+**Evidence.** `E:\Generation\fp-work\6.7-shots\`: 8 viewport shots of a lesson, a writing prompt and a speaking lesson from the sample, opened in the existing screens at 1440 and 390 px. The samples, reports and scripts of this run are in `E:\Generation\fp-work\6.7-data\` (not committed).
+
+**What flatters these numbers.** 18 cells on the new path and 7 on the old; one learner-less run on a throwaway database; no day's thread or source lesson (writing and speaking's `lessonId` context is tested with a fake provider only). I read my own sample and wrote the checks. Writing's one « not usable » on the old path (a TEF section B consigne with no document) is my check's shape, not a fault the old path's contract names. Luna only.
+
+**Not verified.** The creator dialog itself on the new path with a real model (only the routes, through the same handlers); a real Stop from the job bar during a build (tests only); other providers (`gemini-cli`, API); Firefox and Safari; a source lesson passed to writing or speaking live; the second look at reading when a text gives few words (fake only); a real usage-limit stop.
+
+**Notes for Q.1 and Q.2.**
+- The three routes still run under `withAIQueue`, as asked. Each request now also makes generation jobs (`owner: "app"`): one for the text, and for reading four more (questions, translations, vocabulary, connectors). Q.1's one-part job for the request would sit beside them; the request's own job should be the parent in the list, or the four should show under it.
+- `lesson-creator-engine.ts` imports `abortError`, `aiQueueRowHeld` and `aiQueueSignal` from `request-queue.ts`; `lesson-creator-reading.ts` imports `abortError` and `aiQueueSignal`. Q.2 must keep those, or replace them with Q.1's equivalents and change these two files.
+- The old paths in the three routes still call `generate(...)` and stay until 14.2. `writingGenerationPrompt` and `generatedWritingSchema` stay for the MCP server's `get_writing_generation_prompt` and `save_generated_writing`.
+- The creator's jobs are `lesson-reading`, `lesson-writing` and `lesson-speaking`; old rows of other kinds are untouched.
+
+**Draft changelog line (for the manager).** "Create a lesson: reading, writing and speaking exercises can now be made on the new generator, one switch for each. Every switch is off, so nothing changes yet."
+
+**For the user to decide.** (1) Whether to move `lesson-reading` (same time as now, 6 calls, 10 questions by default instead of 6, parts that can fail alone). (2) Whether `lesson-writing` moves (same speed, same row, no tags of its own). (3) `lesson-speaking`: I recommend leaving it on `legacy` (slower, loses the suggested first replies). (4) Whether the creator should show the lesson in the library while it builds.
+## Tutor design samples: Chunk T.2 (2026-11-06, branch `claude/overhaul-t2-tutor-samples`, version left alone)
+
+In plain words: `/design/tutor` shows three really different tutors, in both forms, for the user to pick from by screenshot. No live tutor code changed. This is a review gate: nothing in T.3 starts until the user picks one.
+
+**The three directions.**
+- **A · Le fil:** one conversation column. Replies are text on the page, with cards in place where they're needed. The mini form is a floating window over the lesson, and it expands to the full page.
+- **B · Le bureau:** a workspace like Mail or Notes: history, conversation and a sheet of cards side by side. Cards are one calm row in the conversation and open in the sheet. The mini form is a panel docked to the edge, so the lesson stays readable beside it.
+- **C · La page:** one question and its answer at a time, set for reading, with the questions listed at the side and a floating capsule to write in. The mini form is a card over a capsule, low in the middle of the page.
+
+**The user's decisions** are in `TUTOR-AUDIT.md` section 9 as answered, in the T.3 chunks they affect, and in `PLAN.md`. Sizes asked for: a home for notes, about half of an S chunk (table in T.3a, list in T.3e, proposed as a "Notes" tab in the history); the reading-size setting, about a quarter of an S chunk plus a check of rebuilt screens, because `textSize` already exists in Réglages but barely reaches the `--type-*` tokens.
+
+**Added to the shared system.**
+- `Chip.tsx`: `AttachedChip`, a label with its own remove button.
+- `ControlButton`: `emphasis` on icon buttons, the charcoal one for sending.
+- `Progress.tsx`: `GeneratingLine`, the one-line wait with elapsed time, a thin progress line and an action.
+- `icons.ts`: send, expand, image, search, more, rule, trap, note, plan, activity, lesson, screen, today, reading sheet and offline.
+
+**On the page.** `?d=thread|desk|page&form=full|mini&scene=first|chat|long|wait|error|offline|history&at=correction|word|rule|quiz|actions`, `&images=1` for a connection that accepts images, `&bare=1` hides the sample's own picker. With no options it opens on A with the picker. The content is fixed sample French, and no AI call is made. Files are under `src/app/design/tutor/`; the part shapes in `content.ts` are a sketch for T.3a, not a contract.
+
+**Choices the sample makes that the user may want to look at.**
+- A failed or cancelled turn isn't a chat message. The question goes back in the writing area, so nothing is retyped and nothing reaches the next prompt.
+- The two new reply buttons and two of the four actions overlap in meaning ("Ajouter à mon plan" and adding a task to the plan; "Ouvrir dans Activités" and starting an activity). The sample shows the first pair on an exercise and all four at the end of a reply. T.3a can treat them as one action type.
+- On a phone, the sample hides the app's empty top strip so the chat gets the full height. T.3b has to decide this for the real page.
+
+**Tests.** `tests/browser/design-tutor.spec.ts`: 42 behaviour tests, plus one capture run only with `FRENCHPREP_TUTOR_SHOTS_DIR`. Each direction: every moment in both forms with no sideways scroll at 390 px, icons on labelled buttons and names on icon buttons, actions only on a click, quiz choices only, attached items removable, one level control, the picture control only with `images=1`, wait and cancel, error and retry, no connection, history search and notes, no guillemets or provider names, contrast in both themes.
+
+**Evidence.** `E:\Generation\fp-work\t2-shots\`: 228 viewport shots after the page settles (19 per direction, 1440 and 390 px, light and dark), named `direction-form-moment-width-theme.png`.
+
+**Not verified.** Real replies, real audio (the listen buttons do nothing here), real saving of notes, plan tasks or history, and the shared word menu on reply words, which the sample doesn't include. A screen reader, Firefox and Safari; `field-sizing` on the writing area needs a fallback there. Live page text under C's frosted capsule at other frost settings. The real prompt's ability to produce these parts is T.3a's question.
+
+**Draft changelog, for the manager.** "Tutor samples: three new directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit."
+## One job list: Chunk Q.1 (2026-11-06, branch `claude/overhaul-q1-job-list`, cut from `51168e43`, version left for the manager)
+
+**In plain language.** New AI work is now one `GenerationJob` with one part, and the job bar reads every kind of job from one answer. Stop, retry and pause all go through one request. The bar's look didn't change, only where its data comes from, so there are no shots. No route was edited, because `withAIQueue` kept its signature. No schema change, so no migration.
+
+**What changed.**
+- **`src/lib/ai/request-jobs.ts` (new):** creates the jobs, holds their controls and their saved replies. The request, its label and its reply are in `telemetryJson`. The saved replies are in the part's `timingsJson.checkpoints`.
+- **Two recipe names.** `ai-request` runs on a worker. `ai-direct` runs in its caller's own stack (`runAIJob`, a lone `generate()` outside a route), as it always has, and no worker can claim it. A retry, or a resume with nothing running it, turns it into `ai-request`.
+- **Its own worker, not the engine's.** Otherwise a few long activity jobs would hold up a learner's short lookup. It has no timer: a new request, a freed slot and each `GET /api/ai/queue` wake it. It reads the same `maxConcurrent`, and every call of both workers still passes the gateway's one limit. So route jobs and engine jobs each have that many slots, exactly as before.
+- **Pause stays cooperative.** A paused job waits inside its own code, as the old queue did, instead of throwing and being replayed: routes catch errors, and some fall back on them, which would have saved a fallback result. For that, a paused job keeps its lease, the one change to `held()` in `runner/jobs.ts`. A paused engine job has given up its token, so nothing changes for those.
+- **Worker additions, off by default:** `wake()`, `wakeWhenFree`, `sweepUnknownRecipes`. The last is needed: this worker would otherwise fail another recipe's 24-hour-old job before that recipe is registered.
+- **One list.** `/api/ai/queue` now also answers `staged`, and `jobListItems` in `src/lib/job-list.ts` builds the bar's list. The bar no longer asks `/api/generation/jobs`. `PATCH /api/ai/queue` takes `target: "generation"`, so the panel has one control path. The older `jobs` and `words` fields stay because other screens read them, and the browser mocks of about 60 specs keep working.
+- **Leak scan.** The bar's exemption in `learner-copy-leaks.test.ts` is gone, along with the unused model line it was there for.
+- **Report.** `readQueueDatabase` reads the new jobs and their saved replies too, and still works on a database with no job table. `listWordAddJobs` reads a word's ended request from either store.
+
+**Different from the old queue, on purpose. The manager or user may want to look at these.**
+- **A 24-hour limit per request.** The old queue had none, and a hung request held its slot for good.
+- **Stop frees the slot at once,** even if the route's code ignores its abort. The old queue held the slot until the code ended.
+- **« Tout arrêter » and « Tout retirer » now stop staged jobs too,** and « Tout reprendre » resumes one paused by itself. The bar used to list them without these reaching them.
+- **Two identical lone `generate()` calls at once get a job each.** They used to share a row by accident, with one controller overwriting the other. Identical route requests still join.
+- **A reply refused with no readable error** now shows « Génération interrompue. » rather than no error.
+- **A job with no route and no prompt can't rerun at all.** Before, a paused one resumed after a restart reached `generate()` with no prompt and failed there.
+
+**Kept.** The pill after a reload, no opening over the page, `maxConcurrent`, the failure of running work after a restart (its saved replies wait for an explicit retry; the engine's resume-on-restart doesn't apply here), replies found by request and not by slot, and the rejected-block discard on retry.
+
+**Tests.** New `tests/ai-job-list.test.ts` (35) and `tests/browser/job-list-controls.spec.ts` (10, real server and database, no mocked queue). Changed: `bug-batch-5-6` builds its old row directly, since nothing else makes one now; `ai-provider-setting` reads the job; `word-card-series` counts card jobs, because the request itself is a job now.
+
+**Deliberate breaks: 40, 39 caught, the other changes no behaviour.**
+- 30 unit and 10 browser. Each changed one thing and ran the new tests.
+- 4 unit breaks got through at first: Stop through the runner, the retry history, a stale reply after a retry, and clearing with code that ignores its stop. Each now has its own test, and each is now caught.
+- 3 unit breaks show up as a hang rather than a failure, stopped by my 120 s cap: Stop not reaching a job with no route, Stop all skipping jobs, and a freed slot not waking. So a real fault of those kinds would hang `npm test`, not fail it.
+- The one not caught removes `if (id && isRequestJob(id)) return;`. With it gone, the old-row lookup that follows finds nothing, so behaviour is the same.
+- One browser break first timed out and left its test server holding `.next-e2e`, which made the next 4 fail for the wrong reason. I stopped that server and reran those 5; the results above are from the rerun.
+
+**Results.**
+- `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice on the code as committed: 2,014 tests, 2,013 passed, 0 failed, 1 known TODO, both runs.
+- Full browser suite: 508 passed, 1 failed, 1 flaky, 169 skipped.
+  - **Failed, not from this chunk:** `on-demand-layout.spec.ts:7` fails the same way on the base commit `51168e43`, run alone in this folder, 1 failed and 1 passed on both.
+  - **Flaky:** `scheduled-activities.spec.ts:1641`, a drag in the matching format, passed on retry. It doesn't touch job code. I didn't compare it on the base.
+  - **Skipped:** I didn't look into the 169. They weren't compared with the base.
+
+**Not verified.**
+- A real provider or any paid call: all fake or blocked.
+- A real server restart: simulated by calling the recovery function on a row left processing, then a real HTTP replay to a local route server.
+- A real `next dev` reload with a job running.
+- A real job paused for longer than its 30 s lease. The renewal itself is tested, but no test waits through a heartbeat in the paused state.
+- A real job run through the browser while its code is running: the browser run blocks AI, so browser jobs are seeded rows or route failures. Running jobs are covered by the unit tests.
+
+**Risk left.** If lease renewals go unanswered for a whole lease (a long database stall), the worker lets go and can claim the job again while the first run's route code is still finishing. Saved replies aren't paid again, but a call under way could be, and the route could run twice. The old queue had no lease, so this is new. The engine accepted the same risk in the 4.2 diagnosis.
+
+**Notes for Q.2.**
+- Now only old rows use: `runOldRows`, `finish`, `fail`, `discardRejectedBlock`, the `practiceSession` branches of `jobState`, `settlePause`, `savedCheckpoint`, `saveCheckpoint`, `saveCallDetails` and `reportAIQueueStage`, and the old half of `changeAIQueue` and `endedOwnedAIRequests`. Old rows stay listed by `listAIQueueJobs`; drop their retry and leave the reading.
+- `request-queue.ts` is 981 lines. Under 200 needs those gone, and `requestWorker`, `runRequestJob`, `requestResponse` and `readReply` moved to `request-jobs.ts` or a neighbour.
+- Tests that exercise the old path on purpose, to rewrite or drop: parts of `ai-request-queue`, the `bug-batch-5-6` retry tests, `ai-queue-checkpoint-race`, the old rows in `ai-gateway`.
+- `aiQueueRowHeld` and `aiQueueStopAllCount` are how `activity-engine.ts` follows the row it runs under. They work on jobs unchanged.
+- `scripts/replay-studio-drafts.ts` still reads only old checkpoints.
+- Stale after Q.1: the `/api/generation/jobs` mock in `design-9-1c-b5b.spec.ts`, harmless; another chunk owns that file.
+
+## Tutor contract: Chunk T.3a (2026-11-06, branch `claude/overhaul-t3a-tutor-contract`, version left alone)
+
+In plain words: the new tutor now exists behind the screens: typed replies, a warmer prompt, what it can see, conversations and notes in the database. No learner sees any of it yet. Today's tutor still answers exactly as before.
+
+**The switch: a request version, not a flag.** A request with `version: 2` to `/api/tutor` gets the new contract. Anything else takes the old path, with its prompts unchanged. The old screens send no version, so they can't reach the new path, and T.3d switches them by sending it. I chose this over a `legacy` flag so both can run at once during T.3b to T.3d. T.3f removes the old branch.
+
+**Live sample on Luna, `FRENCHPREP_LIVE_EVAL=1`, connection busy with other sessions, final code except one line (below).** 18 messages (12 from the first round, 5 new, and one follow-up turn), each with and without the snapshot, on a copy of a real database.
+
+| | Replies | Valid first try | Calls | Failed | Median | Slowest | Median prompt |
+|---|---|---|---|---|---|---|---|
+| With snapshot | 18 | 18 | 18 | 0 | 5.5 s | 8.7 s | 6,095 chars |
+| Without | 18 | 18 | 18 | 0 | 5.2 s | 8.9 s | 4,230 chars |
+
+- **The snapshot costs about 1,870 characters per message (44%)**, 1,189 of them learner data, and a 24 ms read. No time difference shows above the noise of a busy connection. It earns its place when asked: "Qu'est-ce que je devrais travailler aujourd'hui ?" answers from the real plan with real links, and without it the tutor gives generic advice or says it can't see the learner's errors. In other messages it changed nothing visible.
+- **Compared with today's prompts:** the full one is 7,548 characters of fixed text, the new one about 4,200. The mini one grows from about 700 to about 4,200 plus what's attached, because it now shares the reply format. That has a cost on every mini message, which I didn't measure against the old mini.
+- **Earlier rounds found real problems, now fixed:** a quiz answer "Bien que" before "il"; quizzes offering both "Bien que" and "Bien qu'", which failed 3 of 6 replies to one message until the form was fitted to the sentence in code; grammar questions getting no rule card; corrections followed by the corrected sentence instead of a reply; clumsy handling of English. Those rounds are not counted in the table.
+- **The one-line gap:** an accidental break in the emoji filter was present during the final sample and fixed after it, shown by the unit test. No reply in the sample had an emoji. The prompts and the rest of the reading were unchanged.
+
+**My reading of the final French.** Corrections are short, right and only on mistakes, with none on the correct messages. Tone is warm enough, and plain on a greeting.
+- **A real error remains:** "Hier, elles ___ arrivé en retard" (answer "sont"), missing the agreement. That is 1 of the 6 quiz questions in the final sample, too few to give a rate. Nothing checks a quiz's French beyond its shape and the que/si forms, and a review call would double the wait. **For the user to weigh.**
+- Weaker spots: one muddled sentence in a mini answer on "séduise"; `register` says "courant, plutôt soutenu" for "néanmoins"; a word card sometimes follows a sentence saying the same thing.
+- The `exercise` part appears rarely (1 of 36 replies; 6 replies offered action buttons instead). Both lead to the same action types, so nothing is lost.
+
+**What exists now.**
+- **`lib/tutor/` (no database, safe in the browser):** `parts.ts` typed parts, `readReply` and `exerciseActions`; `prompt.ts` one prompt per form from shared pieces; `context.ts` the context pack and snapshot types; `errors.ts` typed errors; `reply.ts` asks once, and once more only if nothing is usable; `request.ts` the request and reply types; `legacy-history.ts` reads the old browser history.
+- **`lib/server/`:** `tutor-turn.ts` one turn; `tutor-store.ts` conversations and notes; `tutor-snapshot.ts` plan, quiz mistakes, saved words and last writing, 450 characters a section at most.
+- **Tables:** `TutorConversation`, `TutorMessage`, `TutorNote`, with `profileId = "default"`, migration `20261106230000_tutor_conversations`.
+- **Routes:** `/api/tutor` with `version: 2`; `/api/tutor/conversations` (`?q=`, `?archived=1`) and `/[id]`; `/api/tutor/conversations/import`; `/api/tutor/notes` and `/[id]`; `/api/tutor/context`. No route starts an AI call except the turn itself.
+- **Reset:** the "tutor" scope and the full reset now also clear the new tables, which go beyond the browser keys. Nothing else in Réglages changed.
+- **`scripts/live-eval-tutor.mjs`:** the live sample, with its messages.
+
+**Decisions.**
+- **Nothing is saved until the reply is good.** Question and reply are saved together, so a failure can't enter the history or a prompt. `turnId` makes a replayed request return the saved turn with no second call.
+- **One bad part is dropped, not the reply.** A second call happens only when nothing usable is left, and it is told why. Prose is kept as text; broken JSON becomes `invalid_reply`.
+- **The overlapping buttons are one type each:** `start-activity` ("Ouvrir dans Activités") and `add-to-plan` ("Ajouter à mon plan"), plus `open-lesson` and `save-note`.
+- **`open-lesson` can only point where the server offered,** from the attached screen or today's plan. The server sets `href`, so a model can't invent a link.
+- **A correction must quote the learner's message,** change something, and keep a reason of one short line. Otherwise it is dropped.
+- **Built on `generate()` through an injected call,** with the same feature names. `request-queue.ts` is untouched, and the queue only wraps the route, so Q.2 can remove it there.
+- **No follow-up chips.** The chosen sample has none, so the old "Suggestions pour continuer" isn't in the contract. Easy to add if the user misses them.
+
+**For T.3b.**
+- Send `{ version: 2, provider, form, level, frenchOnly, conversationId?, turnId, text, context?, exclude?, image? }`. A new `turnId` per send; reuse it on retry.
+- Read failures with `readTutorFailure(body, status)`: the old queue wrapper can answer `{ error: "text" }` before this route runs. On failure keep the text in the writing area.
+- Chips come from `GET /api/tutor/context?provider=`, which also gives `imagesAccepted`. A chip removed goes in `exclude`.
+- **Cancel:** the route passes `request.signal`, but under today's queue a browser abort does not stop the inner call, so T.3b needs the queue's stop until Q.1 or Q.2 changes this. I didn't test cancelling through the real queue.
+- **Import:** send the old key's contents once to `/api/tutor/conversations/import`, then set `LEGACY_IMPORTED_KEY`. Leave the old key until T.3f, as the old tutor reads it.
+- Old imported replies hold one text part with their old Markdown, so they need a plain fallback in display.
+
+**For T.3c.**
+- Types and every shape are in `parts.ts`. `exerciseActions(part)` gives an exercise's two buttons.
+- Terms cited come in « »: use `QuotedText`. In-chat quizzes carry their key to the browser and mark locally with no AI call; the sample's `AnswerRow` flow fits. This is chat, not an exam.
+- **Not built, for T.3c:** what `start-activity` and `add-to-plan` actually do. `save-note` has its route. There's no server route to add a plan task yet, so that needs sizing.
+- Plan links can be long (several hundred characters), so keep them out of visible text.
+
+**Tests.** `tests/tutor-contract.test.ts`: 39 tests on real code and a real test database, including the old path's exact answer. Deliberate breaks: 49 one-line changes. 48 caught by the script (two survived at first, and got new tests); the emoji one couldn't be applied by the script, but the accidental real break of that line failed its test. `npm test` twice: 2,111 passed, 0 failed. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. Typecheck clean, `check:design` 0, `check-green` 0.
+
+**Not verified.** The new contract through the real queue wrapper and in a browser: there is no screen yet, and the live sample calls `generate()` directly. Pictures on a connection that accepts them. The migration on the real database: it was applied as a schema diff on a copy, and `prisma migrate deploy` wasn't run. Quiz keys beyond the ones I read. The backup doesn't include the new tables yet; that's now in T.3e, and nothing is written to them until T.3d.
+
+**Flaky, named.** `tests/answer-analysis-recipe.test.ts:637`, "no more than the set number of questions run at once", failed once under load (`most 1`) and passed in the other runs. It isn't in this chunk's files.
+
+**Draft changelog, for the manager.** "Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor."
