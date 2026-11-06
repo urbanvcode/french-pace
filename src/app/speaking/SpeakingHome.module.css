@@ -1,31 +1,8 @@
-:global(body):has(.home),
 .home {
-  --bg: #f5f5f7;
-  --paper: #fff;
-  --ink: #29292e;
-  --muted: #7a7a85;
-  --line: #e6e6ec;
-  --soft: #eeeef3;
-  --soft-strong: #e6e6ed;
-}
-:global(html[data-theme="dark"] body):has(.home),
-:global(html[data-theme="dark"]) .home {
-  --bg: #19191d;
-  --paper: #25252b;
-  --ink: #f1f1f5;
-  --muted: #a4a4b0;
-  --line: #ffffff16;
-  --soft: #303037;
-  --soft-strong: #3b3b44;
-}
-.home {
-  --oral-accent: #9c6caa;
+  --oral-accent: var(--skill-speaking);
   display: grid;
   gap: 34px;
   color: var(--ink);
-}
-:global(html[data-theme="dark"]) .home {
-  --oral-accent: #c9a2d4;
 }
 .eyebrow {
   color: var(--muted);
@@ -77,7 +54,7 @@
   border: 1px solid var(--line);
   border-radius: 24px;
   background: var(--paper);
-  box-shadow: 0 8px 40px #24243805;
+  box-shadow: var(--shadow-2);
 }
 .statRow {
   display: grid;
@@ -131,7 +108,7 @@
 }
 .mode:hover {
   border-color: color-mix(in srgb, var(--mode) 35%, var(--line));
-  box-shadow: 0 8px 26px #24243809;
+  box-shadow: var(--shadow-1);
   transform: translateY(-2px);
 }
 .mode:focus-visible {

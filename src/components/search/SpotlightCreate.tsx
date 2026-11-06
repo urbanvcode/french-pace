@@ -2,12 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  ArrowLeft,
   ArrowUpRight,
-  Check,
-  LoaderCircle,
-  Sparkles,
 } from "lucide-react";
+import { AiIcon, BackIcon, CorrectIcon, LoadingIcon } from "@/components/ui/icons";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import WordCollectionAction from "@/components/vocabulary/WordCollectionAction";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -196,11 +193,11 @@ export default function SpotlightCreate({
   return (
     <section className={s.create} aria-label="Configurer la création">
       <button className={s.back} type="button" disabled={busy} onClick={back}>
-        <ArrowLeft size={15} /> Résultats
+        <BackIcon size={15} /> Résultats
       </button>
       <div className={s.createTitle}>
         <span className={s.creationIcon}>
-          <Sparkles size={22} />
+          <AiIcon size={22} />
         </span>
         <div>
           <span className={s.eyebrow}>À VOTRE MESURE</span>
@@ -214,7 +211,7 @@ export default function SpotlightCreate({
       </p>
       {done ? (
         <div className={s.success} role="status">
-          <Check size={22} />
+          <CorrectIcon size={22} />
           <strong>{done.title}</strong>
           <p>{done.description}</p>
           <button
@@ -325,7 +322,7 @@ export default function SpotlightCreate({
             <>
               {pending && (
                 <p className={s.pending} role="status">
-                  <LoaderCircle className={s.spin} size={16} /> Fiche en
+                  <LoadingIcon className={s.spin} size={16} /> Fiche en
                   préparation. Vous pouvez continuer à utiliser l’application.
                 </p>
               )}
@@ -370,7 +367,7 @@ export default function SpotlightCreate({
             >
               {busy ? (
                 <>
-                  <LoaderCircle size={16} className={s.spin} /> Préparation en
+                  <LoadingIcon size={16} className={s.spin} /> Préparation en
                   cours…
                 </>
               ) : usesLessonCreator ? (

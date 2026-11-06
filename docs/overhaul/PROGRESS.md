@@ -1412,6 +1412,23 @@ In plain words: Activités, Révision and Planifier take their colours, shadows,
 
 **Left out (rule or scope).** `ListeningAvatar.tsx` (30 hardcoded SVG fills for the presenters, also used by listening activities), the Navbar's `--nav-color` and Spotlight's `--category-color` inline hexes, raw `<button>`s that are cards or rows (3 in `DailyFrenchHome`, the EN/FR toggle, the history row), text-only filter and option pills, the hover state of an active broadcast chapter (the « 01 » numeral is lavender on white, 1.7 : 1; it was already so), and everything named for later rounds. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5a/` (`before`, `before-m`, `after`, `after-b`).
 
+## Screens onto the system, batch 5 round 2: Search, audio pill, job bar and queue, word card, help panels, speaking home (Chunk 9.1c, 2026-11-06, branch `claude/overhaul-9-1c-screens`, no version set: the manager sets it on merge)
+
+**What moved.** `Spotlight.module.css` and `appearance.ts` (search), `GlobalAudioControl` (audio pill), `WordQueuePanel` and its css (the job bar's contents; the dock was already `material-frost`), `WordCardRefresh.css`, `WordCard.tsx`, `WordCardAura.tsx` (word card), `LearningHelp.module.css`, `LearningHelpPanel.tsx`, `WordContextResultDialog` (help panels), `SpeakingHome.module.css` and `speaking/page.tsx`. Local palettes and dark copies, literal greys, shadows and 7 `backdrop-filter`s went to tokens; the search palette, saved-explanation dialog and word card use `material-dialog` / `material-frost`; 3 stylesheets lost their own backdrops. Ratchet: colour literals 3,949 to 3,816, backdrop 46 to 39, raw buttons 946 to 911, direct icons 445 to 417, AI marks 93 to 85, inline colours 269 to 266.
+
+**Tooltips.** 24 `app-tooltip-trigger` buttons in `WordCard.tsx` became `TooltipButton`, 7 non-button triggers (status and difficulty labels, translation summaries, nuance, a link) are wrapped in `Tooltip`, the pill's 5 buttons and 6 queue buttons use `TooltipButton`. No test read `data-tooltip`.
+
+**Pinned test changed:** `word-card-refresh.spec.ts` expected the translation colour `rgb(119, 122, 132)`, the card's old own muted grey; the card now reads the shared token, so it expects `rgb(115, 115, 125)` (#73737d). No other test changed. I also added `tests/browser/design-9-1c-b5b.spec.ts` (capture only) and `capture-helpers.ts` is shared with round 1.
+
+**Looks that changed.** Word card accent neutral (it was teal on a light page and took the page's pink on the vocabulary page once the card's own palette was removed, so I pinned it neutral). Word card and search palette are shared frost (content area a touch whiter in light). Speaking home accent is `--skill-speaking`, stronger than the old muted orchid. Queue error icon and text are `--state-incorrect-ink`. Tag chips use the category tones.
+
+**Found, not fixed (outside round 2).**
+- Dark mode, the « Explorer un mot » preview dialog (`DictionaryLookup`, vocabulary): the primary « Ajouter à ma collection » is a pale pink fill with white text, 1.41 : 1, and the related-word links read 1.2 : 1. Same before and after.
+- `spotlight.spec.ts` « grammar, series and activity suggestions » fails on the merged base without my changes: the generation request carries `provider: "gemini-cli"` where the test expects `"gemini"`.
+- Vocabulary page paints `--skill-reading: #484850` inline on its root.
+
+**Left out.** Audio studio and speaking player (until after Saturday), `DictionaryLookup`, `WordOptionsMenu` and `SelectionTutorActions` (they still use the old `--glass-*` tokens, 12 uses), the search result rows, trigger and footer (raw buttons: option rows, a pill, a footer link), the queue's header and row buttons (raw buttons that are the panel's own list), 32 raw buttons in `WordCard.tsx` that are tabs, cards and rows, and `var(--serif)` in the card title. Evidence: `E:/Generation/fp-work/9.1c-shots/batch5b/` (`before`, `after`).
+
 ## missionFit measure and three listening fixes (2026-11-06, branch `claude/overhaul-missionfit-measure`, version 1.7.13+2)
 
 **The result, stated first.** The live measure after 5.8 **missed its target**: missionFit rejected **20 of 38 checks** (limit under 5.59 at that size; the audit had 25 of 34). The target stays open and is measured again on the new listening recipe at the 6.3 gate. Report: `data/eval-reports/missionfit-measure-2026-11-05T17-55-25-983Z.json` (git-ignored). 22 activities, 16 finished, 6 failed on content (no provider error), 141 listening calls plus 16 plan calls, 89 minutes. Both counting sides agreed except one activity (an earlier acceptable draft shipped after the 4-minute deadline). Times after about 00:45 IST are not clean (Luna was shared).
@@ -1624,3 +1641,75 @@ Call times: situation 11-14 s, notes 9-11 s, turns 42-75 s. Baseline's speaking 
 **6.4 merged by the manager (2026-11-06), still behind its flag.** Timing sample, 8 cells, about 5 Luna calls at once across samples, close to clean but not alone: complete P50 12.0 s, max 16.3 s against 45 s; first content P50 7.6 s, max 12.3 s against 30 s; queue wait 0.14 s in total. 32 of 32 usable across runs (lower bound about 89%), so 98% isn't shown. French isn't machine-checked. One model only. Version `1.7.13+6`.
 
 **Paused for the night (2026-11-06, about 02:30):** the user shut the computer down. Next: merge 9.1c batch 5 round 1 (approved), read and merge 6.1 and 6.5, renew 6.2's follow-up, and send 6.3 its go for run C. 39 of 106 merged, version `1.7.13+6`.
+
+## Reading recipe: Chunk 6.1 (2026-11-06, branch `claude/overhaul-6-1-reading`, version 1.7.13+12)
+
+**In plain language.** A reading activity can now be made on the new engine: one call writes the one or two passages with their English translation, one writes the questions from that final document, and the required AI review reads them. A new version of an activity still goes a step deeper. Nothing in the app uses this yet: `reading` stays on `legacy`, the recipe is off the allowlist, and no screen or real flow changed. 6.6 does the cut-over and is gated on the clean-set test. No changelog entry, because nothing visible changed.
+
+**The result, stated first.** Gate rerun on frozen code (`5db1a85f`), 20 cells, on shared Luna: **20 of 20 usable, 64 calls, no critical defect shipped.** That can't show the 98% target: the 95% range on 20 of 20 is about 83–100%. **Calls: "4 on average" met (3.2); "at most 4 per activity" missed on 1 of 20.** A set that goes through a confirmed repair costs at least 5 calls (document, questions, review, repair, re-check), so the strict reading can't be met whenever a question is repaired under the frozen 5.9. **Timed run, 6 cells, Luna otherwise quiet: first content met (all ≤40 s, slowest 27.5 s). Complete: missed on 1 of 6 (105.6 s, 5.6% over), and that stands as a miss.** No cell in the timed run needed a repair, so it flatters the times: repaired sets took up to 123 s on shared Luna.
+
+| Measure | Target | Baseline | Gate rerun (20 cells) | Timed run (6 cells) |
+|---|---|---:|---:|---:|
+| Usable | ≥98% | learner requests 33% failed; reading samples usable | 20/20 (range 83–100%) | 6/6 |
+| Calls per activity | ≤4 on average; audit: at most 4 | 5 planned, 3 custom; learner requests 6.0 | 3.2 average; 19 cells at most 4, one 6 | 3.0, all 3 |
+| Repairs per activity | ≤2 | 1 | at most 2 | 0 |
+| First content | ≤40 s | equal to complete | not for targets: P50 19 s, P90 23 s | P50 20 s, slowest 27.5 s |
+| Complete | ≤100 s | 128 s planned, 79–109 s custom; learner P50 93 s, P90 306 s | not for targets: P50 90 s, P90 104 s, max 107 s | P50 82 s, slowest 105.6 s; 65, 80, 82, 83, 95, 106 s |
+
+Timed run: call time and complete time differ by under 0.5 s per cell, and queue wait totals 0.2 s. Slowest call by part: document 27 s, questions 68 s, review 17 s. The questions call is the bottleneck.
+
+**What was built** (`src/lib/generation/recipes/reading.ts`)
+- `readingDocumentPart`: one call, with a strict reply schema, for the passages, translations, title, mission, instructions and hints. Its checks are coded defects, each repaired before any question is written: number of texts, length, translation missing or too short or still in French, two texts repeating each other, a text copied from an earlier version.
+- `readingQuestionsPart` wraps `questionsPart` without changing it. It gives the stage the generated document as its input, adds reading's rules, and adds the old path's checks on questions: copied from an earlier version, and the mission's target words (`validateQuizQuality` with `focusItems`).
+- `readingReviewPart`: `questionReviewPart` as it is. Leaving it out doesn't compile.
+- Assemble: positions balanced once and saved, then `quizItemsToExercise`, `validateActivityExercise` and `validateNewReadingQuiz`.
+- **Depth ladder kept:** `depthLadderGuidance` goes whole to the document prompt; its question lines go to the questions prompt (`ladderForQuestions`, pinned by a test).
+- Not touched: `quiz/review.ts`, `quiz/checks.ts`, `recipes/question-review.ts`, `recipes/questions.ts`, `engine/`, `flags.ts`. One shared line: `--reading` in `scripts/live-eval.mjs`.
+- **The 6-round loop and `activityRepairPrompt`:** the recipe doesn't use them. They stay in `activity-generation.ts` because the legacy path still does, and go at the cut-over.
+- `validateBriefExercise` isn't called: for reading it only throws on language-role briefs, which a reading activity doesn't have. Left for 6.6 to confirm on real plans.
+
+**Tuning (6 cells, 3 runs), in the order it happened**
+- Run 1: 6/6, 3.67 calls. Keys were the longest option in 28 of 40 questions. A heading said « Une organisation à trois jours » for a text about two remote days. Added a coherence line to the document prompt and an option-length line to the questions prompt.
+- Run 2: **5/6.** The model quoted « Nadia choisit souvent… » where the text says « Elle choisit souvent… ». The repair prompt only says to cite exactly, so it repeated the quote on both repairs. Dropping 2 of 7 would leave 5, under the minimum of 6, so the job failed. Added `snapQuote`, accepted by the manager with limits: a quote that is mostly a run of the document's own words (at least 5 words and 75%) becomes that run; anything else still goes to the check, which is unchanged. Every replacement keeps the model's words in `snappedFrom` in the saved row, and the question schema leaves that field out of what ships. Also added short explanations (20 words at most) as a trial.
+- Run 3: 6/6, 3.5 calls, no repairs.
+- Short explanations: median 17 → 13 words per option note, longest 28 → 21; output per question about 7% smaller. Read on run 3 (156 notes): they still say why each option is wrong, with a few empty ones (« C’est le sens de délais qui n’ont pas augmenté »). Kept.
+
+**Quote replacements up to the first gate:** 0. The manager asked for each one to be read if any occurs.
+
+**Keys that are the longest option: not fixed.** 28/40 (70%) with no prompt line, then 20/34 (59%), 27/39 (69%) and 80/132 (61%) with it. Chance is about 25%. The prompt line doesn't do the job. It belongs to the shared stage, and the manager plans that fix after the clean-set test.
+
+**Human read of the gate** (all 132 stems, options, keys, evidence and `whyCorrect`; I wrote the cells and fixed nothing after reading): no plainly wrong key. One clear fault shipped: `h-planned-a2-1` q1 has a second defensible answer the review missed (« Elle termine son travail à 17 heures »). Four weak questions: `h-next-b1-1` q2 and q5, `h-next-a2-1` q3, `h-custom-a2-1a` q6. The ladder shows on both chains: a new complication, then a neighbouring document, then a general view with intent and tone questions. One continuity fault: `h-next-a2-1` opens with the lift still broken two days on, though the previous version repaired it the next day. Translations of questions: 132 of 132 present.
+
+**What flatters these numbers**
+- **No part reviews the document.** The 5.9 list covers questions; the old editorial review also covered the passages (level, French, invented facts). So 0 failures and 3.6 calls are compared with a path that checked more. Writing and speaking share the gap; the manager takes it to the user at 6.6.
+- Passage translations were read for sense on tuning run 1 only. Code checks only length and language.
+- Per-option notes weren't read on the gate, only on tuning.
+- I wrote the topics, and I read the same recipe's tuning output before the gate.
+- Baseline samples are few and old, and the learner figures come from real load.
+- Luna only. No other provider, so the plan's other reliability gates aren't touched.
+
+**Runs after the first gate, in order**
+- **First gate** (`324c9352`, shared Luna): 20/20, 72 calls, 3.6 average, 4 of 20 over 4. Its human read is the one above.
+- **Timing sample, about 5 Luna calls at once:** 4 of 6 usable. The model numbered the `v` field (2, 3, 4…) instead of writing schema version 1, and its repairs left `v` out, on 4 and 5 questions. Too few would have remained to drop, so both jobs failed. So the first gate's code had this weakness, and its 20 of 20 was superseded.
+- **Fix (`5db1a85f`):** the recipe sets `v` to 1 on every reply before the checks (`tidyReply`) and keeps what it found in `versionFrom`, which never ships. With the line removed, 3 of the 31 recipe tests fail.
+- **Tuning:** 6/6, 19 calls, no repairs.
+- **Gate rerun and timed run:** in the table above.
+
+**The `v` fix has never fired live:** 0 in 32 cells since it went in (tuning, gate rerun, timed run). The fault appeared in 2 of 6 cells one night and in none of the other 70 cells, before or after the fix. So tests prove the fix works on that fault, but the clean runs don't show it is what stopped it. The cause of the 2 of 6 isn't known.
+
+**Quote replacements:** 1 in the gate rerun, `h-custom-b2-1` q4: « certains craignent que… » for a text saying « d’autres craignent que… ». Read: the real words still prove the key. None in the other runs since the first gate.
+
+**Keys that are the longest option:** 76/132 (58%) in the gate rerun and 23/40 (58%) in the timed run. Chance is about 25%. Not fixed; 6.5a is planned for it.
+
+**Human read of the gate rerun: a sample, 34 of 132 questions across 5 sets, and the replaced quote.** No plainly wrong key. Two faults got past the review: `h-custom-b2-1` q1 (a distractor nearly the same as the key) and `h-planned-a2-1` q2 (the key says Lina « prévient le cabinet », which the text doesn't say). Three weak: `h-planned-a2-1` q4 and q8, `h-next-b1-3` q7. That's about 2 clear faults in 34, a small sample. The timed run's questions weren't read: it was for times.
+
+**What also limits these numbers**
+- The gate rerun used the same 20 cells as the first gate, and I had read their earlier output. Nothing was tuned from them, but they aren't truly held back any more.
+- The timed cells are the tuning cells, the sample is 6, and none went through a repair.
+- "Luna otherwise quiet" is what the manager told me; I didn't check it.
+
+**Tests.** New `tests/reading-recipe.test.ts` (31), fake provider. One existing test caught my first draft: `tests/ai-gateway.test.ts` looks for `.complete(` outside the engine, so the wrapper now takes `complete` from its context. The test wasn't changed. One deliberate break: removing the `v` line failed the 3 tests written for it.
+
+**Results on the final code (`4256563b`, merged with the overhaul branch at `abb3a878`).** `npm test` twice, each 1,487 tests: 1,484 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `check-green`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. The recipe, prompt, checks and review files are unchanged from the timed commit `5db1a85f`.
+
+**Not verified.** Real activities (6.6). The `v` fix on a real reply. Dropping on a real set: none happened. A real usage-limit stop: none occurred. Whether missed points really come back in a new version. Browser: nothing visual changed.

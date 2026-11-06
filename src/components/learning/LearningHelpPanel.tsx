@@ -6,9 +6,8 @@ import {
   Languages,
   MessageSquareText,
   ScanText,
-  Sparkles,
-  X,
 } from "lucide-react";
+import { AiIcon, CloseIcon } from "@/components/ui/icons";
 import { loadLearningHelp, type HelpRequest } from "@/lib/learning-help-client";
 import { learningHelpTitles, type LearningHelp } from "@/lib/learning-help";
 import LearningHelpContent from "./LearningHelpContent";
@@ -138,7 +137,7 @@ export default function LearningHelpPanel({
           ? ScanText
           : action === "examples"
             ? BookOpen
-            : Sparkles;
+            : AiIcon;
   return (
     <section
       ref={panel}
@@ -146,7 +145,7 @@ export default function LearningHelpPanel({
       data-learning-help-panel
       data-action={action}
       data-style={readingStyle}
-      className={s.panel}
+      className={`${s.panel} ${readingStyle === "focus" ? "material-frost" : ""}`}
       aria-label={learningHelpTitles[action]}
       aria-busy={!help && !error}
     >
@@ -160,7 +159,7 @@ export default function LearningHelpPanel({
           aria-label="Fermer l’explication"
           onClick={onClose}
         >
-          <X size={16} />
+          <CloseIcon size={16} />
         </button>
       </header>
       {!help &&

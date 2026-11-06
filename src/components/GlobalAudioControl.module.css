@@ -61,7 +61,7 @@
 }
 .player :global(.global-audio-fallback-message) {
   white-space: normal;
-  color: #98702e;
+  color: var(--state-partial-ink);
 }
 .controls {
   display: flex;

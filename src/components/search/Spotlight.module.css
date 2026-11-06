@@ -8,7 +8,7 @@
   background: var(--paper);
   color: var(--muted);
   font-size: 12px;
-  box-shadow: 0 2px 6px #00000003;
+  box-shadow: var(--shadow-control);
   transition:
     box-shadow 0.2s,
     border-color 0.2s;
@@ -44,23 +44,12 @@
   width: min(690px, calc(100vw - 28px));
   max-width: none;
   max-height: calc(100dvh - 40px);
-  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--paper) 96%, transparent);
   color: var(--ink);
-  box-shadow:
-    0 32px 110px #00000030,
-    0 4px 18px #0000000d;
   overflow: hidden;
-  backdrop-filter: blur(32px);
 }
 .dialog[open] {
   animation: arrive 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.dialog::backdrop {
-  background: #11182738;
-  backdrop-filter: blur(7px);
-  animation: veil 0.2s ease-out;
 }
 .shell {
   display: flex;
@@ -529,14 +518,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 @keyframes spin {
