@@ -2475,6 +2475,21 @@ No target was lowered. Total 114 calls. No usage limit, no failed job, one quest
 
 **Checks on `3cf0a46d`.** `npm test` three times, each 1,743 tests. The first had 1,739 passed and 2 failed, `ai-gateway.test.ts` (« a learner call keeps its place in line… ») and `ai-request-queue.test.ts` (« universal queue persists… »), both database errors under load (« Unable to open the database file », a socket timeout), in files this chunk touches only with a one-line export. The next two: each 1,741 passed, 0 failed, 2 known TODOs, exit 0. Typecheck, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, `link-questions` and `lesson-parts`: 13 passed, 2 skipped (shot-only tests). The user approved the round 2 shots, and those files are committed at `f2d4c760`. The merge's only conflict was this file, where both sides added sections; both were kept.
 
+**Timed sample, code `49918d5f` (overhaul with 7.4 merged), one job at a time, 6 sources in no earlier run.** The window wasn't fully quiet: another live run started at 12:35 UTC, so **only the first 2 sources are clean**. A clean rerun of the other 4 goes to the next manager.
+
+| Source | Words | Start (UTC) | End (UTC) | Questions made | Calls | Repairs | Clean? |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `t-l44` listening | 591 | 12:28:46 | 12:30:21 | 95.2 s | 2 | 0 | Clean |
+| `t-l25` listening | 823 | 12:30:21 | 12:31:52 | 91.2 s | 2 | 0 | Clean |
+| `t-l00` listening | 1,444 | 12:31:52 | 12:35:09 | 197.6 s | 4 | 1 | Not clean (its last 9 s) |
+| `t-r1` reading | 527 | 12:35:10 | 12:37:02 | 112.2 s | 2 | 0 | Not clean |
+| `t-r0` reading | 422 | 12:37:02 | 12:38:18 | 75.9 s | 2 | 0 | Not clean |
+| `t-r2` reading | 1,021 | 12:38:18 | 12:41:00 | 162.2 s | 3 | 0 | Not clean |
+
+- **Clean sources only:** 2 sources, median 93.2 s, slowest 95.2 s. Both are short listening sources with no repair, so they flatter the time. No reading source and no long source ran clean.
+- **All 6, for information:** median 103.7 s, slowest 197.6 s.
+- **Verdicts:** complete within 3 minutes: **not shown.** These times cover the questions part only, the other parts come on top, and 2 clean sources can't show it. The one over 3 minutes on questions alone, `t-l00`, ran clean for all but its last 9 s, so that is a miss on questions alone for a long source that needed a repair. First content: every fetch was 1.1 s or less against 10 s, but only 6 fetches, with some possibly served from a nearby cache, and no YouTube. Calls: 2.5 on average, all 6 at most 4, met here. Repairs: all at most 2, met here. Usable: 6/6 (54–100%), can't show 98%. Longest keys: 14/61, 23% (13–35%), near chance, on a few questions.
+
 ## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
 
 **The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
