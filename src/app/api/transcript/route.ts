@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
+import { saveTranscription } from "@/lib/ingestion/lesson-transcript";
 import { transcribe } from "@/lib/ingestion/transcriber";
 import { failure, jsonBody } from "@/lib/http";
 export async function POST(req: Request) {
@@ -33,26 +34,7 @@ export async function POST(req: Request) {
         if (lesson.rawText) return Response.json({ ok: true, timed: false, note: t.note });
         throw new Error(t.note);
       }
-      await db.$transaction([
-        db.sentence.deleteMany({ where: { lessonId: lesson.id } }),
-        db.lesson.update({
-          where: { id: lesson.id },
-          data: {
-            audioUrl: localAudio,
-            rawText: t.rawText,
-            timingSource: t.timingSource,
-            sentences: {
-              create: t.segments.map((s, i) => ({
-                orderIndex: i,
-                frenchText: s.text,
-                englishText: "",
-                startTimeMs: s.startTimeMs,
-                endTimeMs: s.endTimeMs,
-              })),
-            },
-          },
-        }),
-      ]);
+      await saveTranscription(lesson.id, localAudio, t);
     } else {
       if (!b.text) throw new Error("Paste a transcript.");
       await db.$transaction([

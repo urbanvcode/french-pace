@@ -4,6 +4,8 @@ import { db } from "../../src/lib/db";
 // Chunk 7.1: the lesson creator's import path, through the real screen and the real route.
 // No network: a pasted text needs none, and the private address is refused before any fetch.
 
+// With link-lesson on v2 one field replaces these steps; link-lesson-flow.spec.ts covers that path.
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
 const lessonIds: string[] = [];
 test.afterAll(async () => {
   await db.lesson.deleteMany({ where: { id: { in: lessonIds } } });
@@ -21,6 +23,7 @@ async function openImport(page: import("@playwright/test").Page, skill: "reading
 }
 
 test("a pasted text becomes a lesson from the creator, one sentence row per paragraph", async ({ page }) => {
+  test.skip(v2, "The one-field creator replaces these steps.");
   await openImport(page, "reading", /^Importer un texte/);
   await page.getByLabel(/^Titre/).fill("Texte collé 7.1");
   await page
@@ -46,6 +49,7 @@ test("a pasted text becomes a lesson from the creator, one sentence row per para
 });
 
 test("a link that can't be imported is explained in the creator and nothing is saved", async ({ page }) => {
+  test.skip(v2, "The one-field creator opens the lesson first; its empty state is tested in link-lesson-flow.spec.ts.");
   const before = await db.lesson.count();
   await openImport(page, "reading", /^Lien vers un article/);
   await page.getByLabel(/Lien de l’article/).fill("https://127.0.0.1/article");

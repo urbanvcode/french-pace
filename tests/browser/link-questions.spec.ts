@@ -37,6 +37,13 @@ async function openOptions(page: import("@playwright/test").Page) {
     await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
+  if (v2) {
+    // One field for a link, a file or a text.
+    await page.locator(".lesson-creator").getByRole("button", { name: /^Lien, fichier ou texte/ }).click();
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
+    await page.getByLabel("Lien, texte ou fichier").fill("Le matin, Claire prend le train pour Lyon.");
+    return;
+  }
   await page.locator(".lesson-creator").getByRole("button", { name: /^Importer un texte/ }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel(/^Titre/).fill("Un texte");
@@ -80,10 +87,11 @@ test("the depth setting is real chips: mouse anywhere on the surface, keyboard, 
   await page.keyboard.press("Space");
   await expect(quick).toHaveAttribute("aria-pressed", "true");
   await expect(deep).toHaveAttribute("aria-pressed", "false");
-  // The summary on the last step says the same as the chip.
   await deep.click();
+  // The summary on the last step says the same as the chip. On v2 the content step is the last one.
+  if (v2) return;
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(page.getByText(v2 ? "Jusqu’à 15 questions" : "15 questions", { exact: true })).toBeVisible();
+  await expect(page.getByText("15 questions", { exact: true })).toBeVisible();
 });
 
 test("a saved choice not to have questions can't skip them on v2", async ({ page }) => {
@@ -117,7 +125,9 @@ test("while the rest is missing, the note names only the rest and says why there
   const id = await shortLesson("partial", [{ part: "questions", status: "too_short" }, { part: "translations", status: "done" }, { part: "vocabulary", status: "done" }, { part: "connectors", status: "failed" }]);
   await page.goto(`/study/${id}?mode=reading`);
   await expect(page.getByText(NOTE)).toBeVisible();
-  await expect(page.getByText("Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
+  // On v2 the card that offers a retry says what is missing instead.
+  if (v2) await expect(page.getByRole("button", { name: "Réessayer : Connecteurs" })).toBeVisible();
+  else await expect(page.getByText("Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
 });
 
 test("a longer finished lesson shows no such note", async ({ page }) => {

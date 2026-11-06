@@ -47,9 +47,9 @@ export async function closeLessonQuestionsWorker() {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Waits for the job. A learner's Stop ends it and comes back as an error, so nothing counts it as failed. */
-async function finishedJob(id: string) {
+async function finishedJob(id: string, signal?: AbortSignal) {
   for (;;) {
-    if (aiQueueSignal()?.aborted) await changeGenerationJob("stop", id);
+    if ((signal ?? aiQueueSignal())?.aborted) await changeGenerationJob("stop", id);
     const row = await db.generationJob.findUniqueOrThrow({ where: { id } });
     if (["completed", "failed", "stopped"].includes(row.status)) return row;
     await sleep(POLL_MS);
@@ -63,11 +63,14 @@ export async function makeLessonQuestions({
   provider,
   targetQuestionCount,
   exam = "general",
+  signal,
 }: {
   lessonId: string;
   provider: string;
   targetQuestionCount?: number;
   exam?: "tcf" | "tef" | "general";
+  /** The learner's Stop. Without one, the stop signal of the request this runs in. */
+  signal?: AbortSignal;
 }): Promise<LessonQuestionsOutcome> {
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id: lessonId }, include: { parts: true } });
   const saved = lesson.parts.find((part) => part.part === "questions")?.status;
@@ -94,7 +97,7 @@ export async function makeLessonQuestions({
     },
     deadlineMs: QUESTIONS_DEADLINE_MS,
   });
-  const row = await finishedJob(id);
+  const row = await finishedJob(id, signal);
   if (row.status === "stopped") throw new Error("Génération arrêtée.");
   if (row.status === "failed") {
     await failLessonPart(lessonId, "questions", readTelemetry(row.telemetryJson).error?.message ?? "The questions job failed.");

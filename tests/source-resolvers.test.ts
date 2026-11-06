@@ -319,7 +319,7 @@ test("YouTube: a video over 30 minutes, no captions and no audio, or a missing y
   const nothing = fakeYtDlp({ captions: null, audio: "fail" });
   useYtDlpRunner(nothing.runner);
   try {
-    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /No French captions or transcribable audio/u);
+    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /n’a ni sous-titres français ni audio que l’on puisse transcrire/u);
   } finally {
     useYtDlpRunner(null);
   }
@@ -331,7 +331,7 @@ test("YouTube: a video over 30 minutes, no captions and no audio, or a missing y
   const before = existsSync(audioDir) ? (await import("node:fs")).readdirSync(audioDir).length : 0;
   useYtDlpRunner(refused);
   try {
-    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /YouTube could not be imported/u);
+    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /Cette vidéo YouTube n’a pas pu être importée/u);
   } finally {
     useYtDlpRunner(null);
   }
@@ -341,7 +341,7 @@ test("YouTube: a video over 30 minutes, no captions and no audio, or a missing y
     throw Object.assign(new Error("spawn yt-dlp ENOENT"), { code: "ENOENT" });
   });
   try {
-    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /YouTube import needs yt-dlp and FFmpeg/u);
+    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /demande des outils qui ne sont pas installés/u);
   } finally {
     useYtDlpRunner(null);
   }

@@ -156,7 +156,7 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
     }
     if (!rawText)
       throw new Error(
-        "No French captions or transcribable audio available. Paste a transcript or upload audio.",
+        "Cette vidéo n’a ni sous-titres français ni audio que l’on puisse transcrire. Collez le texte de la leçon ou importez un fichier audio.",
       );
     return {
       title: meta.title || "YouTube lesson",
@@ -174,11 +174,11 @@ export async function fetchYoutube(value: string, options: { signal?: AbortSigna
     await rm(path.join(audioDir, `${name}.mp3`), { force: true });
     if (e instanceof Error && "code" in e && e.code === "ENOENT")
       throw new Error(
-        "YouTube import needs yt-dlp and FFmpeg. See Settings for setup, or paste a transcript.",
+        "L’importation YouTube demande des outils qui ne sont pas installés sur cet ordinateur. Collez le texte de la leçon pour continuer.",
       );
     if (e instanceof Error && !("stderr" in e)) throw e;
     throw new Error(
-      "YouTube could not be imported. The video may restrict downloads; paste a transcript or upload audio instead.",
+      "Cette vidéo YouTube n’a pas pu être importée : elle limite peut-être les téléchargements. Collez le texte de la leçon ou importez un fichier audio.",
     );
   } finally {
     await rm(dir, { recursive: true, force: true });
