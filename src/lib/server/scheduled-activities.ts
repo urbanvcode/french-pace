@@ -393,7 +393,7 @@ function clickableVerdict(
   }
 }
 
-function learnerErrors(row: { generatedJson: string; responseJson: string; feedbackJson: string }) {
+export function learnerErrors(row: { generatedJson: string; responseJson: string; feedbackJson: string }) {
   if (!row.feedbackJson) return [];
   try {
     const generated = requireExercise(row);
@@ -1414,7 +1414,8 @@ export async function evaluateActivityAttempt(
   const responses: Record<string, string> = JSON.parse(row.responseJson);
   // A gap text counts as answered only once every gap is chosen.
   // An old typed question has no click form, so the learner can no longer answer it. It can't hold the
-  // correction up; it stays wrong for the record, and its results say the answer wasn't kept.
+  // correction up, and with no answer it is no one's mistake: it stays out of the stored correction, so the
+  // session's score, its answers and everything that reads them match the results ("Non enregistré").
   const unanswerable = (q: (typeof exercise.questions)[number]) =>
     fromActivityQuestion(q as ActivityQuestion).kind === "legacyTyped" && !responses[q.id]?.trim();
   if (exercise.questions.some((q) => !unanswerable(q) && !listeningAnswerComplete(q, responses[q.id])))
@@ -1444,11 +1445,6 @@ export async function evaluateActivityAttempt(
     const validate = (value: unknown) => {
       const feedback = activityFeedbackSchema.parse(value);
       const expected = new Set(exercise.questions.map((q) => q.id));
-      for (const question of exercise.questions)
-        if (unanswerable(question)) {
-          const answer = feedback.answers.find((item) => item.questionId === question.id);
-          if (answer) answer.verdict = "incorrect";
-        }
       if (
         feedback.answers.length !== expected.size ||
         new Set(feedback.answers.map((a) => a.questionId)).size !==
@@ -1512,7 +1508,7 @@ export async function evaluateActivityAttempt(
             });
           }
         }
-      return feedback;
+      return { ...feedback, answers: feedback.answers.filter((answer) => !exercise.questions.some((q) => q.id === answer.questionId && unanswerable(q))) };
     };
     const feedback = verifiedActivityFeedback(response
       ? validate(parseGeneratedJson(response))
@@ -1556,6 +1552,7 @@ export async function evaluateActivityAttempt(
           status: "completed",
           completedAt: new Date(),
           score: feedback.answers.filter((a) => a.verdict === "correct").length,
+          questionCount: feedback.answers.length,
           metaJson: JSON.stringify(feedback),
         },
       });
