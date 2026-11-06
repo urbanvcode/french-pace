@@ -163,7 +163,9 @@ export default function LessonVoice({
   const ready = versions.filter((item) => item.status === "ready");
   const canCreate = !blocker && !working && !ready.length;
   const message = !hasMedia && !ready.length;
-  if (!message && !ready.length && !working && !failed && !canCreate) return null;
+  const showChoices = ready.length > 0 && (hasMedia || ready.length > 1);
+  if (!message && !showChoices && !working && !failed && !canCreate && !problem)
+    return null;
 
   return (
     <Surface
@@ -179,7 +181,7 @@ export default function LessonVoice({
         </p>
       )}
       <div className={s.row}>
-        {ready.length > 0 && (hasMedia || ready.length > 1) && (
+        {showChoices && (
           <div className={s.choices}>
             {hasMedia && (
               <Chip

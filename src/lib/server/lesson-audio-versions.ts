@@ -42,7 +42,7 @@ export function lessonAudioBlocker(lesson: LessonForAudio): string | null {
   return null;
 }
 
-const lessonSource = (lesson: LessonForAudio): AudioVersionSource => ({
+export const lessonSource = (lesson: LessonForAudio): AudioVersionSource => ({
   owner: { kind: "lesson", id: lesson.id },
   // The narrator's gender is part of a script, so a voice of either stays readable.
   scripts: LESSON_NARRATOR_GENDERS.map((gender) =>

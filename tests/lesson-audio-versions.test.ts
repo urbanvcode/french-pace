@@ -20,13 +20,16 @@ import {
   listActivityAudio,
   quoteActivityAudio,
   startActivityAudio,
+  startAudioVersion,
   waitForActivityAudioJobs,
+  type AudioVersionSource,
 } from "../src/lib/server/activity-audio-versions";
 import { elevenTimers } from "../src/lib/server/elevenlabs-errors";
 import {
   deleteLessonAudio,
   lessonAudioBlocker,
   lessonAudioResumeState,
+  lessonSource,
   listLessonAudio,
   quoteLessonAudio,
   startLessonAudio,
@@ -350,6 +353,20 @@ test("paid: block 3 of 5 fails and the retry asks only for blocks 3 to 5, under 
   assert.equal(ready.chargedCredits, 5 * CREDITS_PER_BLOCK);
   assert.equal(ready.audio.segments.length, BLOCK_COUNT);
   assert.equal(existsSync(blocksFolder(lesson.id, id)), false);
+});
+
+test("paid: a lesson asks under its own purpose, and that purpose is what the paid voice checks", async () => {
+  assert.equal(lessonSource(lessonRow()).purpose, "lesson-text");
+  const { lesson, id } = await premiumVersion();
+  const unlisted = {
+    ...lessonSource(lesson),
+    purpose: "single-word",
+  } as unknown as AudioVersionSource;
+  const fake = fakeVoice();
+  await startAudioVersion(unlisted, id, fake.client);
+  await waitForActivityAudioJobs();
+  assert.deepEqual(fake.sent, [], "refused before anything is sent");
+  assert.match((await readVersion(lesson.id, id)).error, /réservée/);
 });
 
 test("paid: an unknown outcome needs an explicit yes before that block is paid again", async () => {
