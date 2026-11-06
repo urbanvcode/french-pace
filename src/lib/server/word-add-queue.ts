@@ -6,6 +6,14 @@ import {
   changeOwnerAIJobs,
   queueSettings,
 } from "@/lib/ai/request-queue";
+import {
+  changeEngineWord,
+  dismissFinishedEngineWords,
+  enqueueEngineWord,
+  isEngineJob,
+  listEngineWords,
+  wordEngineOn,
+} from "./word-engine-jobs";
 
 export type WordAddRequest = {
   query: string;
@@ -101,14 +109,17 @@ export async function listWordAddJobs() {
       });
     }
   }
-  return (
+  const old = (
     await db.practiceSession.findMany({
       where: { kind, status: { notIn: ["dismissed", "cancelled"] } },
       orderBy: { createdAt: "asc" },
     })
   ).map(view);
+  const engine: WordAddJob[] = await listEngineWords();
+  return engine.length ? [...old, ...engine].sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : old;
 }
-export async function enqueueWordAdd(input: WordAddRequest) {
+export async function enqueueWordAdd(input: WordAddRequest): Promise<WordAddJob> {
+  if (wordEngineOn(input.provider, input.response)) return enqueueEngineWord(input);
   const reference = createHash("sha256")
     .update(
       JSON.stringify([
@@ -156,6 +167,7 @@ export async function changeWordAddJob(
     | "delete",
   response?: string,
 ) {
+  if (isEngineJob(id)) return changeEngineWord(id, action);
   const row = await db.practiceSession.findFirstOrThrow({
     where: { id, kind },
   });
@@ -222,6 +234,7 @@ export async function changeWordAddJob(
   });
 }
 export async function dismissFinishedWordJobs() {
+  await dismissFinishedEngineWords();
   await db.practiceSession.updateMany({
     where: { kind, status: { in: ["completed", "failed", "stopped"] } },
     data: { status: "dismissed" },

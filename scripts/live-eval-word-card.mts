@@ -15,6 +15,11 @@ const limit = Number(arg("--cells") ?? 1000);
 const maxCalls = Number(arg("--max-calls") ?? 40);
 const jobs = legacy ? 1 : Number(arg("--jobs") ?? 1);
 const reasoning = arg("--reasoning") as "low" | "medium" | "high" | undefined;
+/** V.2: without the quiz review, for the "before" figures. */
+const review = !flag("--no-review");
+/** V.2: whole jobs. --series runs the series cells; --update runs saved words again. */
+const seriesMode = flag("--series");
+const updateMode = flag("--update");
 
 const { root } = isolatedTestEnvironment();
 const reportDirectory = process.env.FRENCHPREP_EVAL_REPORT_DIR;
@@ -42,7 +47,7 @@ const { normalizeWord } = vocabulary;
 
 const history = JSON.parse(readFileSync(path.join(root, "word-history.json"), "utf8")) as string[];
 const all = cellsModule.wordCardCells(history);
-const cells = all.filter((cell) => sets.includes(cell.set) && (!only || cell.id.includes(only))).slice(0, limit);
+const cells = seriesMode || updateMode ? [] : all.filter((cell) => sets.includes(cell.set) && (!only || cell.id.includes(only))).slice(0, limit);
 
 /** A real word was new when the learner first asked. So each cell's word, and the family saved
  * with it, leave the throwaway catalogue. Other saved words stay and can be reused. */
@@ -209,8 +214,163 @@ async function runLegacy(cell: (typeof cells)[number]): Promise<CellResult> {
   return { ...base, status: "usable", word: body.preview, family };
 }
 
-const recipe = { ...recipes.wordCardRecipeOf(reasoning ? { reasoning } : {}), provider: budgeted };
-const worker = legacy ? null : createGenerationWorker({ recipes: new Map([[recipe.name, engine.compileGenerationRecipe(recipe)]]), pollMs: 100, maxConcurrent: jobs });
+const recipe = { ...recipes.wordCardRecipeOf({ review, ...(reasoning ? { reasoning } : {}) }), provider: budgeted };
+const { wordJobRecipes, WORD_SERIES_RECIPE, WORD_UPDATE_RECIPE } = await import("../src/lib/generation/recipes/word-batch");
+const jobRecipes = wordJobRecipes({ provider: budgeted, review });
+const worker = legacy
+  ? null
+  : createGenerationWorker({ recipes: seriesMode || updateMode ? jobRecipes : new Map([[recipe.name, engine.compileGenerationRecipe(recipe)]]), pollMs: 100 });
+
+
+/** V.2: series and update jobs, on the engine or (--legacy) through the old tracker. */
+async function runBatches() {
+  const { createCardJob, advanceCardJob } = await import("../src/lib/vocabulary-jobs");
+  const { generate } = await import("../src/lib/ai/client");
+  const { seriesCells } = cellsModule;
+  const saved = await db.vocabularyItem.findMany({ where: { saved: true, detailsJson: { not: null } }, orderBy: { id: "asc" }, select: { id: true, french: true } });
+  const pickSaved = (at: number, size: number) => {
+    const ordered = [...saved].sort((a, b) => cellsModule.hashOf(normalizeWord(a.french)).localeCompare(cellsModule.hashOf(normalizeWord(b.french))));
+    return ordered.slice(at * size, (at + 1) * size);
+  };
+  const updateCells = Array.from({ length: Math.ceil(Number(arg("--cells") ?? 12) / 4) }, (_, at) => ({ id: `update/${at}`, items: pickSaved(at, 4).map((item) => ({ id: item.id, label: item.french })) }));
+  const batch: { id: string; input: unknown }[] = seriesMode ? seriesCells.slice(0, limit) : updateCells.map((cell) => ({ id: cell.id, input: { items: cell.items, force: true } }));
+  const outcomes: Record<string, unknown>[] = [];
+  const counted = () => calls.length;
+  const seconds2 = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+  const originals = updateMode ? new Map((await db.vocabularyItem.findMany({ select: { id: true, detailsJson: true } })).map((item) => [item.id, item.detailsJson])) : new Map<string, string | null>();
+  /** What an update changed, to read side by side. */
+  const updatedCards = async (cell: { input: unknown }) => {
+    if (!updateMode) return [];
+    const { items } = cell.input as { items: { id: string }[] };
+    const rows = await db.vocabularyItem.findMany({ where: { id: { in: items.map((item) => item.id) } }, select: { id: true, detailsJson: true } });
+    return rows.flatMap((row) => {
+      if (row.detailsJson === originals.get(row.id) || !row.detailsJson) return [];
+      const before = JSON.parse(originals.get(row.id) || "{}");
+      return [{ ...JSON.parse(row.detailsJson), notes: `AVANT : ${before.english} — ${before.definitionFrench}` }];
+    });
+  };
+  for (const cell of batch) {
+    if (stopReason) break;
+    const before = counted();
+    const startedAt = Date.now();
+    let row: Record<string, unknown>;
+    if (legacy) {
+      const job = seriesMode
+        ? await createCardJob("series", "codex-cli", [], cell.input as never)
+        : await db.practiceSession.create({
+            data: {
+              kind: "vocabulary_update_job",
+              status: "paused",
+              questionsJson: JSON.stringify((cell.input as { items: { id: string; label: string }[] }).items.map((item) => ({ id: item.id, label: item.label, state: "pending" }))),
+              metaJson: JSON.stringify({ mode: "update", cursor: 0, provider: "codex-cli", force: true }),
+            },
+          });
+      const generateCounted = (provider: never, prompt: string) => generate(provider, prompt, { feature: "word-series", task: "live-eval" });
+      let view: { ready: boolean; completed: number; failed: number; words?: unknown[]; failures?: unknown[] } = { ready: false, completed: 0, failed: 0 };
+      let error = "";
+      let stuck = 0;
+      await runAIJob(`Live eval ${cell.id}`, async () => {
+        while (!view.ready && stuck < 3 && !stopReason) {
+          try {
+            view = await advanceCardJob(job.id, "codex-cli", undefined, generateCounted as never);
+            stuck = 0;
+          } catch (cause) {
+            error = (cause as Error).message.slice(0, 300);
+            if (isLimitError(cause)) stopReason = error;
+            stuck += 1;
+          }
+          if (calls.length - before >= maxCalls) stopReason = "Call budget reached.";
+        }
+      });
+      row = { id: cell.id, path: "legacy", status: view.ready ? "completed" : "unfinished", completeMs: Date.now() - startedAt, words: view.words?.length ?? view.completed, failed: view.failed, failures: view.failures, error, cards: view.words ?? [] };
+    } else {
+      const id = await enqueueGenerationJob({ owner: "eval", recipe: seriesMode ? WORD_SERIES_RECIPE : WORD_UPDATE_RECIPE, provider: "codex-cli", input: cell.input, background: true, deadlineMs: 30 * 60_000 });
+      for (let status = ""; !["completed", "failed", "stopped"].includes(status); status = (await db.generationJob.findUniqueOrThrow({ where: { id } })).status) await new Promise((resolve) => setTimeout(resolve, 200));
+      const job = await db.generationJob.findUniqueOrThrow({ where: { id } });
+      const parts = await db.generationPart.findMany({ where: { jobId: id } });
+      const value = (await engine.readGenerationResult(id))?.value as { words?: Record<string, unknown>[]; failures?: unknown[]; outcomes?: { state: string; word: string; error?: string }[] } | undefined;
+      const defects = parts.flatMap((part) => (JSON.parse(part.defectsJson || "[]") as { code: string; severity: string; path: string; message: string }[]).filter((defect) => defect.severity !== "note").map((defect) => `${part.key} ${defect.code}[${defect.path}]: ${defect.message.slice(0, 300)}`));
+      row = {
+        id: cell.id,
+        path: "engine",
+        status: job.status,
+        completeMs: Date.now() - startedAt,
+        words: value?.words?.length ?? value?.outcomes?.filter((entry) => entry.state === "done").length ?? 0,
+        failures: value?.failures ?? value?.outcomes?.filter((entry) => entry.state === "failed"),
+        error: JSON.parse(job.telemetryJson || "{}").error ?? "",
+        cards: value?.words ?? (await updatedCards(cell)),
+        defects,
+      };
+    }
+    const mine = calls.slice(before);
+    const repairs = mine.filter((call) => /~(r|a)\d/u.test(call.part ?? "")).length;
+    outcomes.push({ ...row, calls: mine, callCount: mine.length, repairs });
+    console.log(`${cell.id}: ${row.status}, ${row.words} word(s), ${mine.length} call(s), ${repairs} repair(s), ${seconds2(row.completeMs as number)}${row.error ? ` — ${JSON.stringify(row.error).slice(0, 240)}` : ""}`);
+  }
+  const allBatchCalls = outcomes.flatMap((row) => row.calls as Call[]);
+  const reviews = allBatchCalls.filter((call) => call.stage === "review");
+  const nice = (list: number[]) => ({ p50: percentile(list, 0.5), p90: percentile(list, 0.9), max: list.length ? Math.max(...list) : null });
+  const failedCalls = allBatchCalls.filter((call) => call.outcome !== "ok").length;
+  const repairTotal = outcomes.reduce((sum, row) => sum + (row.repairs as number), 0);
+  const wordTotal = outcomes.reduce((sum, row) => sum + (row.words as number), 0);
+  const summaryOut = {
+    mode: seriesMode ? "series" : "update",
+    path: legacy ? "legacy" : "engine",
+    review,
+    jobsRun: outcomes.length,
+    jobsFinished: outcomes.filter((row) => row.status === "completed").length,
+    words: wordTotal,
+    failedWords: outcomes.flatMap((row) => (row.failures as unknown[]) ?? []),
+    calls: allBatchCalls.length,
+    callsPerWord: wordTotal ? allBatchCalls.length / wordTotal : 0,
+    callsFailed: failedCalls,
+    repairs: repairTotal,
+    repairShare: allBatchCalls.length ? repairTotal / allBatchCalls.length : 0,
+    reviewCalls: reviews.length,
+    callMs: nice(allBatchCalls.map((call) => call.durationMs)),
+    reviewMs: nice(reviews.map((call) => call.durationMs)),
+    jobMs: nice(outcomes.map((row) => row.completeMs as number)),
+    secondsPerWord: wordTotal ? outcomes.reduce((sum, row) => sum + (row.completeMs as number), 0) / wordTotal / 1000 : 0,
+    promptChars: allBatchCalls.reduce((sum, call) => sum + call.promptChars, 0),
+    queueWaitMs: allBatchCalls.reduce((sum, call) => sum + (call.queueWaitMs ?? 0), 0),
+    stopReason,
+  };
+  console.log(JSON.stringify(summaryOut, null, 2));
+  await worker?.close();
+  mkdirSync(reportDirectory!, { recursive: true });
+  const stemOut = path.join(reportDirectory!, `word-${summaryOut.mode}-${summaryOut.path}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+  writeFileSync(`${stemOut}.json`, JSON.stringify({ summary: summaryOut, outcomes }, null, 2));
+  writeFileSync(
+    `${stemOut}.md`,
+    outcomes
+      .map((row) => [`## ${row.id} — ${row.status} — ${row.words} word(s), ${row.callCount} call(s), ${row.repairs} repair(s)`, row.error ? `Error: ${JSON.stringify(row.error)}` : "", row.failures && (row.failures as unknown[]).length ? `Failures: ${JSON.stringify(row.failures)}` : "", ...((row.defects as string[]) ?? []).map((line) => `- ${line}`), ...((row.cards as Record<string, any>[]) ?? []).map((card) => `\n${cardText(card)}${(card.familyPreviews ?? []).map((preview: any) => `\n\n### Famille\n${cardText(preview.details)}`).join("")}`), ""].filter(Boolean).join("\n"))
+      .join("\n"),
+  );
+  console.log(`Report: ${stemOut}.json`);
+}
+
+const cardText = (card: Record<string, any>) =>
+  [
+    `**${card.french}** (${card.partOfSpeech}, ${card.cefrLevel}, ${card.gender}, pl. ${card.plural || "-"}, ${card.register}) — ${card.english}`,
+    `Déf : ${card.definitionFrench}`,
+    `Gram : ${card.grammarFrench}`,
+    `Notes : ${card.notes}`,
+    `Pron : ${card.pronunciation} · ${card.pronunciationSimple}`,
+    `Ex : ${card.examples.map((item: any) => `${item.french} [${item.english}]`).join(" | ")}`,
+    `Coll : ${card.collocations.join(", ")}`,
+    `Syn : ${card.synonyms.map((item: any) => `${item.form} (${item.distinction})`).join("; ") || `— ${card.synonymsNote}`}`,
+    `Ant : ${card.antonyms.map((item: any) => `${item.form} (${item.distinction})`).join("; ") || `— ${card.antonymsNote}`}`,
+    `Famille : ${card.wordFamilyRelations.map((item: any) => `${item.form}/${item.partOfSpeech}/${item.relationType}`).join(", ") || `— ${card.familyNote}`}`,
+    `Erreur : ${card.commonMistake} [${card.commonMistakeEnglish}]`,
+    `QCM : ${card.exercise.question} ${card.exercise.options.map((option: string, at: number) => (at === card.exercise.correctIndex ? `(${option})` : option)).join(" / ")} — ${card.exercise.explanation}`,
+    card.conjugations.length ? `Passé composé : ${card.conjugations.find((table: any) => table.tense === "passé composé")?.forms.map((form: any) => form.form).join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+if (seriesMode || updateMode) {
+  await runBatches();
+  process.exit(0);
+}
 
 const startedAt = new Date().toISOString();
 const results: CellResult[] = [];
@@ -285,24 +445,6 @@ console.log(JSON.stringify(summary, null, 2));
 mkdirSync(reportDirectory, { recursive: true });
 const stem = path.join(reportDirectory, `word-card-${legacy ? "legacy" : "recipe"}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
 writeFileSync(`${stem}.json`, JSON.stringify({ startedAt, finishedAt: new Date().toISOString(), seeded, stillSaved, summary, results }, null, 2));
-const cardText = (card: Record<string, any>) =>
-  [
-    `**${card.french}** (${card.partOfSpeech}, ${card.cefrLevel}, ${card.gender}, pl. ${card.plural || "-"}, ${card.register}) — ${card.english}`,
-    `Déf : ${card.definitionFrench}`,
-    `Gram : ${card.grammarFrench}`,
-    `Notes : ${card.notes}`,
-    `Pron : ${card.pronunciation} · ${card.pronunciationSimple}`,
-    `Ex : ${card.examples.map((item: any) => `${item.french} [${item.english}]`).join(" | ")}`,
-    `Coll : ${card.collocations.join(", ")}`,
-    `Syn : ${card.synonyms.map((item: any) => `${item.form} (${item.distinction})`).join("; ") || `— ${card.synonymsNote}`}`,
-    `Ant : ${card.antonyms.map((item: any) => `${item.form} (${item.distinction})`).join("; ") || `— ${card.antonymsNote}`}`,
-    `Famille : ${card.wordFamilyRelations.map((item: any) => `${item.form}/${item.partOfSpeech}/${item.relationType}`).join(", ") || `— ${card.familyNote}`}`,
-    `Erreur : ${card.commonMistake} [${card.commonMistakeEnglish}]`,
-    `QCM : ${card.exercise.question} ${card.exercise.options.map((option: string, at: number) => (at === card.exercise.correctIndex ? `(${option})` : option)).join(" / ")} — ${card.exercise.explanation}`,
-    card.conjugations.length ? `Passé composé : ${card.conjugations.find((table: any) => table.tense === "passé composé")?.forms.map((form: any) => form.form).join(", ")}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
 const reading = results.map((result) =>
   [
     `## ${result.id} — ${result.status} — ${seconds(result.completeMs)}, ${result.calls.length} call(s), ${result.repairCalls} repair`,

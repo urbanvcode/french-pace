@@ -1215,11 +1215,7 @@ export default function WordCard({
       setWordStatus("to_learn");
       setFavorite(false);
       setDifficulty("medium");
-      setCurrentQuiz({
-        ...details.exercise,
-        selectedOption: null,
-        answered: false,
-      });
+      setCurrentQuiz(details.exercise ? { ...details.exercise, selectedOption: null, answered: false } : null);
       return;
     }
     setLoadingInspect(true);

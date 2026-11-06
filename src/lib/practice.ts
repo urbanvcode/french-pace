@@ -203,7 +203,7 @@ export async function createPractice(
       } catch {
         details = null;
       }
-      if (details?.success)
+      if (details?.success && details.data.exercise)
         questions.push({ id: w.id, wordId: w.id, ...details.data.exercise });
       else {
         const distractors = [

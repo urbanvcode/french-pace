@@ -2025,6 +2025,97 @@ Tuning samples are small and tuning ran under varying load. What decided it: **m
 
 **Running.** Cut-off check on `caffea79` in `fp-work\5.7-repair`, chosen by the manager as proposed; results in `fp-work\manager-logs\cutoff-caffea79`. 6.5a in `fp-work\5.8-mission`.
 
+## Word jobs on the engine: Chunk V.2 (2026-11-06, branch `claude/overhaul-v2-series`, version left alone)
+
+**In plain language.** With `word-card` set to `v2`, new series, card updates, words added through the queue and `/api/vocabulary/search` all run on the engine with V.1's recipe, and the 5.9 review now reads the quizzes. A series, update or added word is one job with one Stop, Pause and Retry, and one failed word no longer sinks a series. `word-card` stays on `legacy` by default, so nothing changes for the learner today. No table or row was removed, and there was no schema change.
+
+**What decides whether this flag ever moves. None of these is a pass.**
+- **The review catches few real faults.** It caught about 6 of at least 20 on one reading, and it is weak on second answers, the fault that prompted the user's decision. Read 6 times each, the same quizzes gave: `surtout` 0 of 6, `fortement` 0 of 6, `don`/`cadeau` 1 of 6, « ont reven us » 5 of 6. So V.1's three named faults being caught on the first reading was partly luck.
+- **Calls per word got worse:** 3.8 to 4.2 against V.1's 2.2.
+- **Whole-word time is likely a miss:** 57.4 s on a shared Luna against V.1's 31 s plus the expected 13 s. Not yet shown on a clean sample either way.
+
+**The result, stated first.** Quality runs on a shared Luna, so **every time figure below is not yet shown on a clean sample**. The timed run waits for a quiet window. The gate ran before the two later decisions below, which remove some repairs and second readings, so its call and repair figures aren't from the final code. Only the review was replayed on the final code.
+
+| Measure | V.1's target | Measured | Verdict |
+|---|---|---|---|
+| Usable cards, 29 held-back words | none stated | **29 of 29** (43 family cards) | Good, but "usable" means the code's rules passed |
+| Usable words, 6 series | one failed word doesn't sink the series | **24 of 24**, 0 failed words | Good. A real failed word has only run in fake-provider tests |
+| Usable words, updates | none stated | **20 of 20**, meaning kept in the 8 I read | Good |
+| Failed calls | 1.6% | **0 of 257** (held 111, series 101, updates 45) | **Not shown.** 95% upper limit about 1.2%, so this one is now under target, on shared Luna. The separate review replay had 1 timeout at 300 s in about 114 calls |
+| Repairs, share of calls | 23% | 5.4% held (6 of 111), 12.9% series (13 of 101), about 2% updates (1 of 45) | Better, but 5 of the 19 repairs in held and series runs came from false blocks |
+| Time per call, P50 | 19 s | 15.5 s held, 13.6 s series, 13.1 s update | **Not yet shown on a clean sample.** Calls include quick review calls: non-review calls are 16.7 s held, 15.9 s series |
+| Whole word with family | V.1 recipe 31.0 s timed | 57.4 s held (P90 79.6), with 428 s of queue wait across the run | **Not yet shown on a clean sample.** Likely a miss against V.1's 31 s by more than the 13 s expected |
+| Added by the review | about +1 call, 13 s | 1.24 review calls a word held (36 in 29), 1.46 series (35 in 24). Each review call P50 10.2 s held, 8.1 s series, max 125.6 s | Calls: **slightly over +1**. Time: **not yet shown** |
+| Calls per word | V.1 recipe 2.2 | **3.8 held, 4.2 series** (old path series 0.9, because one call writes 4 words). 2.3 on updates, which reuse saved family | **Worse in calls.** Series prompts 549 k characters against the old path's 392 k, for 35 family cards against 18 |
+
+**Series against the old path, same 6 requests, same shared Luna.** 26.8 s a word against 31.7 s, both 24 of 24 and 6 of 6 jobs finished. The engine wrote nearly twice the family cards, at 101 calls against 22. Update jobs: 13.8 s a word and 12 of 12 saved, against 78.7 s and 6 of 12. **The old path's 6 failures all say « La fiche a changé »; I didn't find why**, and my eval built those old rows by hand, so it may be the eval.
+
+**The review on word quizzes: what it catches.** All counts are my reading, one reader. Quizzes read: 242 (104 V.1 replay, 71 held, 59 series, 8 updates; 12 more update quizzes were reviewed but not read by me).
+
+| | Count |
+|---|---|
+| Real faults it blocked | **6**: `surtout` and `fortement` (second answers), « ont reven us », two wrong keys on `blessé`/`blesser`, one lost context on `appeler`. All three of V.1's named faults are in here |
+| Clean quizzes wrongly blocked | **7 of about 222 (3.2%, upper limit about 6.4%)**. 6 are `answer_leak` on a stem that gives context, which is what a word quiz does, and 1 is `french_error` on a deliberately wrong option |
+| Real faults it passed | **at least 14, all second answers** (`envisage`/`refuse`, `don`/`cadeau`, `déjeuner`/`dîner`, `indique`/`annonce`, `carotte`/`courgette`, `empêchement`/`contretemps`, `élevé`/`bas`…). So it caught about 6 of at least 20 |
+| Words lost to the review | **0 of 73** words with new quizzes (held, series, updates). Every block was repaired, so a word leaving out its quiz hasn't happened live |
+
+Seeded faults, on V.1 quizzes the review had passed, one per word: wrong key 10 of 10, bad explanation 8 of 8, French error 5 of 6, **garbled option 4 of 8**, **second answer 0 of 2 valid** (5 more of my second-answer seeds turned out not to be real second answers, so they don't count). 27 of 39 as run, 27 of 34 counting only valid seeds.
+
+So it is good at wrong keys and false explanations, and **weak on the second answers that prompted the user's decision**. `quiz/review.ts` is unchanged. The table above is with `answer_leak` still blocking.
+
+**After the manager's decision: `answer_leak` is a note on word quizzes.** The filter sits in the recipe's review part, before the second reading, so a leak finding costs no second call. Effect:
+- **Real catches lost to this change: 0 of 6.** None of the 6 had that code: 2 `second_answer`, 1 `french_error`, 2 `wrong_key`, 1 `no_support`. That's from the saved findings, by code. A rerun can't show it directly, because the review doesn't repeat itself (next point) and the `blessé` and `appeler` quizzes shipped already fixed.
+- **False blocks left: 1 of the 7 by code** (`french_error` on a deliberately wrong option in `désignation`), plus 1 from code on a repaired stem (`forbidden_format` on « raconte »).
+- **Replay on the final code:** 99 saved word sets, 236 quizzes (V.1's 46, held 29 and series 24, the last two as shipped, so already repaired): **1 block, and it is real** (`don`/`cadeau`), 0 false blocks, 0 errors. 107 calls, 1.08 a word, against 1.24 to 1.46 before. Review time P50 12.3 s, max 30.4 s on shared Luna. 73 leak findings stayed as notes.
+- **It didn't re-catch `surtout`, `fortement` or « ont reven us » in that replay.** They weren't `answer_leak` findings, so this isn't the filter: it's the same reader differing from one reading to the next. The 6-read figures at the top of this section measure that, 36 calls on 4 sets.
+
+**What was built**
+- `recipes/word-card.ts`: parts `document`, `quizzes` and the shared `review`. One review reads all new quizzes of a word, with its own card as the document. A rejected quiz goes back alone, so neither card nor family is written again. New input `keep` (an update can't change word or meaning) and `base`/`fill` (start from a saved card, write only the missing groups).
+- `recipes/word-batch.ts`: `word-series`, `word-update` and `word-add`, each one job with every word under its own row prefix (`w3.core`), so finished words replay on Retry with no call. At most 3 words at once. A usage limit or Stop ends the job; anything else fails that word only. A failed series word is replaced, except a word the activity requires, which leaves the series short.
+- A series picks words with one light call instead of writing full cards in a batch; known words and repeats are removed by code.
+- `server/word-engine-jobs.ts`: routes reach the engine through this, and replies keep the shapes screens read. Polling doesn't enter the AI queue. `server/vocabulary-search.ts`: the search route's steps, moved without changes.
+- One client line: Pause in `CardUpdates` now tells an engine job. `WordCard` isn't touched.
+- Additive only: `aiQueueStopSignal` in `request-queue.ts`, `vocabularyFocusInstruction` split out in `vocabulary.ts`.
+
+**A bug the live run found, which no fake provider could.** The first replay failed 37 of 46 sets: I named quizzes by their word, and the model answers with ids shaped like `q1`, as the review's prompt shows. Quizzes now use `q1`, `q2` with a separate card id, and a test holds this. `review.ts` didn't change.
+
+**What's left for 14.2.** New automatic work makes no `word_add_queue`, `vocabulary_update_job` or `vocabulary_series_draft` rows behind the flag, tested for each. Still on the old code:
+- Manual paste (`provider: manual` or `response`) on all these paths. The engine has no paste path, so **old rows are still created there; needs a decision before removal**.
+- `/api/vocabulary/enrich` and `/random` still use `advanceCardJob` with their own kinds. The plan doesn't name them.
+- The one-shot `/api/vocabulary/daily` save path without `previewOnly`.
+- Old rows stay readable and can finish: `runWordAddQueue`, `advanceCardJob`, and the `/api/ai/queue` list, which merges both.
+- Search and the queue's word view still sit on `withAIQueue`, which is Q.1's.
+
+**What I read.** Every quiz above, 6 held words with a family card each in full, all 6 series' word lists and quizzes, 8 updates before and after. Series words fit their themes and focus. **French the machine doesn't catch:** `valeur` has the English `valuable` as family; `soir` lists `soirée` twice; `coin` has `coin-coin` as its only family card; `seul`'s common mistake is meaningless; `valoir` is called « transitif indirect ». One repaired quiz reads « Dans la fiche, quel nom… », which a learner can't make sense of in a quiz. A family card's own relations remain unchecked, as V.1 said.
+
+**The manager's decisions on my three questions.**
+1. Ignore `answer_leak` on word quizzes: done, measured above.
+2. A code check for an option word the lexicon doesn't know: **not now**, as new scope with false-alarm risk. Left here as a note: garbled options were caught 4 of 8 when seeded, and the natural one 5 of 6.
+3. A word whose own quiz can't be repaired ships without it, with a note (`quiz_left_out`), the same rule as "a question that can't be fixed is dropped". This replaces my first choice, which failed the word. To do this a saved card's `exercise` may now be `null`, because a missing quiz used to get a made-up one (« Sens opposé ou antonyme »), and that would have been worse. The old path's prompt schema still asks for a quiz, and a test holds it. `WordCard` already shows no quiz when there is none, with one line guarded and no new async. Practice sessions use their existing fallback. **The note reaches the job's result only: the learner sees a card with no quiz and no explanation.**
+
+**What flatters these numbers**
+- Second answers and "clean" are one reader's judgement, and I may have missed more. The 14 is a floor, and the 3.2% assumes the rest are clean.
+- Held words were reported 29 of 30: one cell (`m'inscrire`) was left out because a saved card still answers it. The eval removes each cell's word and family from the catalogue, so reuse barely shows.
+- The series cells are 6 requests I wrote.
+- Luna reviewing Luna.
+- Old-path series figures are one run each, with 6 requests. Its time includes no review, so like V.1 this compares more work with less, and the engine's extra family cards are part of that.
+- I tuned nothing in the prompts after reading held words. Before the held run, after reading V.1's quizzes, I changed one thing: the document title, which the reviewer was picking at.
+- Replay's review time (P50 67.9 s) came while unit tests and breaks loaded the machine, so I don't use it.
+
+**Tests.** New `tests/word-card-series.test.ts`, 39 tests, fake provider and a real test database, with one worker for the file: a worker per test could claim the next test's job while closing, which failed 2 tests once. V.1's file now runs without the review, and the review has its own tests. 39 deliberate breaks, each run alone: all 39 made tests fail, including a word failing on a lost quiz, a lost quiz shipping the rejected one, a missing note, a made-up quiz on read-back, and `answer_leak` still blocking. Five passed at first and led to changes: one test passed for a wrong reason (the id bug above), two breaks had no effect and were rewritten, one showed no test held the flag's default, and one showed the note test's stem was too weak to reach the code.
+
+**Flaky `word-card-recipe.test.ts:347` (the manager's request).** It is a test problem, not a recipe fault. The gateway checks for a free turn every 100 ms, and the fake's 40 ms call could end before the second started. The fake's family call now waits on a barrier until the second has started, with a 15 s timeout that fails clearly. With family calls forced one at a time, it fails with « family calls ran one at a time ». Clean: 3 of 3 runs, and my series test uses the same barrier. The recipe always starts them together; they run one at a time only if the learner's limit or the provider's limit-error backoff says so, which is intended.
+
+**A race found in the full run.** Pause on a job a worker is claiming at that moment can miss: `changeGenerationJob` reads the status, then writes only if it hasn't changed. `pauseEngineJob` now retries. `engine/` and `runner/` are unchanged, so the same miss exists for any other caller of it.
+
+**Results on the final code, after merging `claude/competences-overhaul`.** `npm test` twice, each 1,747 tests: 1,744 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations, exit 0. `check-green`: 0 violations, 64 preserved, exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier full run failed 2 of my new tests (the race above and a job left over between tests); both are fixed. `next-env.d.ts` not committed. Version left alone. Reports: `data/eval-reports/word-*`, untracked.
+
+**Not verified.** Any time figure on a quiet Luna. A real app run: no browser, no preview server, no screen with the flag on, and the browser suite wasn't run. The queue's Stop reaching a search job (`aiQueueStopSignal`) has no test. A real usage-limit stop, or a real failed word in a live series. A restart mid-series. Providers other than Luna. Saving a series through `saveDailyWords`. Text analysis's route with the flag on has no test of its own, only the shared job. Whether the engine's series quality beats the old path's: not scored.
+
+**Smallest timed sample that answers the time question:** 8 held words, one at a time, with and without the review: about 60 calls and 8 minutes of quiet. That gives per-call time, whole-word time and the review's added seconds against V.1. Series and the old path can stay on shared-Luna figures.
+
+**Draft changelog line, for when the flag is switched on (none today):** « Les séries, l’actualisation des fiches et l’ajout de mots passent par le nouveau moteur : un mot en échec ne bloque plus la série, et les QCM des fiches sont relus. »
+
 ## Transcriber adapter: Chunk 7.5 (2026-11-06, branch `claude/overhaul-7-5-transcriber`, cut from `c190144a`, version left alone)
 
 **Results.** `npm test` twice on the committed code, each 1,592 tests: 1,589 passed, 0 failed, 3 known TODOs, exit 0 each. `npm run typecheck` exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. New: `tests/transcriber.test.ts`, 16 tests. A first pair of full runs in a chained script (the log's exit codes there are unreliable) failed once in `word-card-recipe.test.ts:347` and showed a trace from `generation-failures.test.ts:285`; neither file is touched here, and the two later runs above were clean. I take that as the known timing flakiness, not shown to be.

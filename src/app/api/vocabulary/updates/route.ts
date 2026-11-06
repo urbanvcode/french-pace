@@ -5,6 +5,17 @@ import { providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { createCardJob, advanceCardJob, jobView } from "@/lib/vocabulary-jobs";
 import {
+  advanceEngineJob,
+  engineJobView,
+  isEngineJob,
+  latestUpdateJob,
+  pauseEngineJob,
+  readEngineJob,
+  retryUpdateJob,
+  startUpdateJob,
+  wordEngineOn,
+} from "@/lib/server/word-engine-jobs";
+import {
   validateComplete,
   contentMetadata,
   CARD_CONTENT_VERSION,
@@ -32,6 +43,51 @@ async function resolveScope(seriesId?: string, listId?: string) {
   }
   return undefined;
 }
+/** The newest job of a scope, on either path. An old row stays readable and can still finish. */
+async function latestView(scopeKey?: string) {
+  const [old, engine] = await Promise.all([latestJob(scopeKey), latestUpdateJob(scopeKey)]);
+  if (engine && (!old || engine.createdAt >= old.createdAt)) return engineJobView(engine);
+  return old ? jobView(old) : null;
+}
+/** What the old job queued for this scope, in the same order. */
+async function itemsToUpdate(scope?: { ids: string[] }) {
+  const items = await db.vocabularyItem.findMany({
+    where: { saved: true, ...(scope ? { id: { in: scope.ids } } : {}) },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, french: true, detailsJson: true },
+  });
+  const wanted: { id: string; label: string }[] = [];
+  for (const item of items) {
+    let current = false;
+    try {
+      validateComplete(JSON.parse(item.detailsJson || "null"));
+      current = (await contentMetadata(item.id))?.cardContentVersion === CARD_CONTENT_VERSION;
+    } catch {}
+    if (scope || !current) wanted.push({ id: item.id, label: item.french });
+  }
+  return wanted;
+}
+/** The job runs on its own, so these calls only read it and never enter the AI queue. */
+async function enginePOST(b: z.infer<typeof bodySchema>) {
+  if (b.action === "create") {
+    const scope = await resolveScope(b.seriesId, b.listId);
+    const active = await latestUpdateJob(scope?.key, true);
+    return Response.json(await engineJobView(active ?? (await startUpdateJob(await itemsToUpdate(scope), !!scope, scope?.key, b.provider))));
+  }
+  if (!b.jobId) throw new Error("Tâche manquante.");
+  if (b.action === "pause") return Response.json(await pauseEngineJob(b.jobId));
+  if (b.action === "retry") return Response.json(await engineJobView(await retryUpdateJob(b.jobId, b.provider)));
+  if (b.action === "advance" || b.action === "resume") return Response.json(await advanceEngineJob(b.jobId));
+  return Response.json(await engineJobView(await readEngineJob(b.jobId)));
+}
+const bodySchema = z.object({
+  action: z.enum(["create", "advance", "pause", "resume", "retry"]),
+  jobId: z.string().optional(),
+  provider: z.enum(providers).default("manual"),
+  response: z.string().max(250000).optional(),
+  seriesId: z.string().optional(),
+  listId: z.string().optional(),
+});
 async function latestJob(scopeKey?: string, activeOnly = false) {
   const jobs = await db.practiceSession.findMany({
     where: {
@@ -68,10 +124,9 @@ export async function GET(req: Request) {
         outdated++;
       }
     }
-    const job = await latestJob(scope?.key);
     return Response.json({
       outdated: scope ? words.length : outdated,
-      job: job ? jobView(job) : null,
+      job: await latestView(scope?.key),
     });
   } catch (error) {
     return failure(error);
@@ -79,16 +134,7 @@ export async function GET(req: Request) {
 }
 async function queuedPOST(req: Request) {
   try {
-    const b = z
-      .object({
-        action: z.enum(["create", "advance", "pause", "resume", "retry"]),
-        jobId: z.string().optional(),
-        provider: z.enum(providers).default("manual"),
-        response: z.string().max(250000).optional(),
-        seriesId: z.string().optional(),
-        listId: z.string().optional(),
-      })
-      .parse(await jsonBody(req));
+    const b = bodySchema.parse(await jsonBody(req));
     if (b.action === "create") {
       const scope = await resolveScope(b.seriesId, b.listId);
       const existing = await latestJob(scope?.key, true);
@@ -153,4 +199,13 @@ async function queuedPOST(req: Request) {
   }
 }
 
-export const POST = withAIQueue("Vocabulaire", queuedPOST);
+const queued = withAIQueue("Vocabulaire", queuedPOST);
+export async function POST(req: Request) {
+  try {
+    const b = bodySchema.parse(await jsonBody(req.clone()));
+    if (isEngineJob(b.jobId) || (b.action === "create" && wordEngineOn(b.provider, b.response))) return await enginePOST(b);
+  } catch (error) {
+    return failure(error);
+  }
+  return queued(req);
+}

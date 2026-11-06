@@ -17,6 +17,7 @@ import {
   familyReplySchema,
   lexiconCovers,
   wordCardRecipe,
+  wordCardRecipeOf,
   type WordCardResult,
 } from "../src/lib/generation/recipes/word-card";
 import { tenses, wordDetailsSchema } from "../src/lib/vocabulary";
@@ -87,11 +88,18 @@ type Reply = (request: CompletionRequest, call: number) => unknown;
 const kindOf = (prompt: string): Kind =>
   prompt.startsWith("Corrige une partie") ? "fields" : prompt.includes("Crée la fiche du mot exact") ? "family" : "core";
 
-function fakeProvider(replies: Partial<Record<Kind, Reply>>) {
+const BARRIER_MS = 15_000;
+
+/** With `familyTogether`, a family call holds until that many have started, so overlap is proven
+ * by the calls themselves and not by how fast a loaded machine gets to them. */
+function fakeProvider(replies: Partial<Record<Kind, Reply>>, { familyTogether = 0 } = {}) {
   const calls: { kind: Kind; request: CompletionRequest }[] = [];
   const counts: Record<Kind, number> = { core: 0, family: 0, fields: 0 };
   let inFlight = 0;
   const peak = { family: 0 };
+  const barrier = { started: 0, timedOut: false };
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
   const provider: GenerationProvider = {
     id: "codex-cli",
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
@@ -105,17 +113,24 @@ function fakeProvider(replies: Partial<Record<Kind, Reply>>) {
       if (kind === "family") {
         inFlight++;
         peak.family = Math.max(peak.family, inFlight);
-        await sleep(40);
+        barrier.started++;
+        if (barrier.started >= familyTogether) open();
+        if (familyTogether) {
+          // Unref'd by the race's end: this only decides what a late barrier reports.
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([opened, new Promise<void>((resolve) => (timer = setTimeout(() => { barrier.timedOut = true; resolve(); }, BARRIER_MS)))]);
+          clearTimeout(timer);
+        } else await sleep(40);
         inFlight--;
       }
       return { text: typeof value === "string" ? value : JSON.stringify(value), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
     },
   };
-  return { provider, calls, counts, peak, kinds: () => calls.map((call) => call.kind) };
+  return { provider, calls, counts, peak, barrier, kinds: () => calls.map((call) => call.kind) };
 }
 
 async function runJob(t: { after(fn: () => Promise<void>): void }, provider: GenerationProvider, input: Record<string, unknown>) {
-  const recipe: GenerationRecipe = { ...wordCardRecipe, name: `word-card-test-${Math.random().toString(36).slice(2)}`, provider };
+  const recipe: GenerationRecipe = { ...wordCardRecipeOf({ review: false }), name: `word-card-test-${Math.random().toString(36).slice(2)}`, provider };
   const id = await enqueueGenerationJob({ owner: "test", recipe: recipe.name, provider: "codex-cli", input });
   const worker = createGenerationWorker({ recipes: new Map([[recipe.name, compileGenerationRecipe(recipe)]]), leaseMs: 5_000, heartbeatMs: 80, pollMs: 20 });
   t.after(() => worker.close());
@@ -142,7 +157,8 @@ test("the recipe stays off: legacy flag, not startable from the API, reply schem
   assert.equal("word-card" in apiRecipes({ FRENCHPREP_TEST_MODE: "1", FRENCHPREP_GENERATION_TEST_RECIPES: "1" }), false);
   assert.equal(isStrictSchema(coreReplySchema), true);
   assert.equal(isStrictSchema(familyReplySchema), true);
-  assert.deepEqual(wordCardRecipe.parts.map((part) => part.key), ["lookup", "core", "family", "checks"]);
+  assert.deepEqual(wordCardRecipeOf({ review: false }).parts.map((part) => part.key), ["lookup", "core", "family", "checks"]);
+  assert.deepEqual(wordCardRecipe.parts.map((part) => part.key), ["lookup", "core", "family", "document", "quizzes", "review", "checks"]);
   assert.equal(wordCardRecipe.parts.find((part) => part.key === "lookup")!.stage, undefined);
   assert.equal(wordCardRecipe.parts.find((part) => part.key === "checks")!.audit, true);
   assert.doesNotThrow(() => compileGenerationRecipe(wordCardRecipe));
@@ -279,7 +295,7 @@ test("a field repair fixing one group of two keeps the other's defect for the ne
   assert.deepEqual(fake.kinds(), ["core", "fields", "fields"]);
   assert.deepEqual(Object.keys((fake.calls[2].request.responseFormat as unknown as { schema: { properties: object } }).schema.properties), ["exercise"]);
   assert.deepEqual(result!.word.collocations, ["ok"]);
-  assert.equal(result!.word.exercise.options[1], "deux");
+  assert.equal(result!.word.exercise!.options[1], "deux");
 });
 
 test("the wrong word goes back whole, naming what the lexicon allows, and the card must match", async (t) => {
@@ -340,8 +356,9 @@ test("family: each missing card gets its own call at the same time, saved cards 
         ? card(form, "verbe", { conjugations: tenses.map((tense) => ({ tense, forms: passéComposé.forms })) })
         : card(form, "adverbe");
     },
-  });
+  }, { familyTogether: 2 });
   const { status, result } = await runJob(t, fake.provider, { query: stem });
+  assert.equal(fake.barrier.timedOut, false, `family calls ran one at a time: the second hadn't started after ${BARRIER_MS} ms`);
   assert.equal(status, "completed");
   assert.deepEqual(fake.kinds(), ["core", "family", "family"]);
   assert.equal(fake.peak.family, 2);
