@@ -3729,3 +3729,49 @@ Results come from the code before the last test edits: the test's lock helper, a
 **Flaky and stale, named.** No flaky test seen. `tests/generation-failures.test.ts:283`, "long captions are merged instead of failing the lesson", is a `todo` marked "fixed by Chunk 7.1" that still fails, without failing the run. It isn't in this chunk's files. `[WebServer] Error: aborted` lines appear in server output with no test failing.
 
 **Draft changelog, for the manager.** "Quiz sample: new results screen with one score, right, partial and wrong told apart, a breakdown by part, your answer beside the right one in every format, À revoir and Tout filters, and a plain note where a choice wasn't recorded."
+## Remaining quiz generators: Chunk 6.8 (2026-11-06, branch `claude/overhaul-6-8-quiz-gens`, cut from `51168e43`, merged with `competences-overhaul` at 1.7.13+43, version left alone)
+
+Five generators can now write through the generation engine, behind the existing `quiz` flag (`FRENCHPREP_ENGINE_QUIZ`, default `legacy`, **not moved**): `/api/quiz/generate` (a lesson's new quiz), `revision.ts` (Révision), `/api/vocabulary/exercise`, `/api/vocabulary/quiz` and Essentials (`vocabulary-essentials.ts`). Exam generators stay out (Stage 13). The old code is still there, untouched, and runs whenever the flag is `legacy`, the provider is manual, a reply was pasted, or the request is one the engine can't write.
+
+**What goes where.**
+- **Lesson quiz.** The lesson's text is the document; the shared questions stage and its required review run as they are (`recipes/lesson-quiz.ts`). Only the reply's `v` is tidied, the way reading does it. Saves the same `lesson_quiz` row as before.
+- **Révision, Essentials, word quiz, vocabulary exercise.** There is no document to answer from, only references (saved cards, a mini-course, grammar notes), and the stage's prompt writes reading questions. So these use one small questions part of their own (`recipes/practice-questions.ts`, four flavors) that runs the same unified checks (`checkQuizItems`, evidence quotes from the references) and the same AI review, as V.2 did for word cards. Its own checks: exact count, exact words/grammar split, at least 4 question types (5+ questions) or 6 (10+), English present where the screen shows it, a question names one of the references, click-only kinds. Answer positions are chosen by the app, once.
+- **Thin adapters** (`quiz/generator-adapters.ts`) turn an engine item back into each screen's own shape, so no screen changes. Old saved quizzes are not touched and still open.
+- **Stays on the old generator even with the flag on:** manual and pasted replies; Révision's « Formats variés » and every non-choice format (the stage can't write tiles, pairs, gaps or typed answers); vocabulary exercise types other than the six one-of-four ones (`blank`, `collocation`, `connector`, `paraphrase`, `register`, `dialogue_choice`).
+- `src/lib/server/quiz-engine.ts` follows each job with its own worker (the 6.6 pattern). Stop, Stop all and pause or resume on the queue row reach the job (Stop through the request's abort signal the moment it fires, plus a poll for the others). Errors come back in French.
+- **Not touched:** the shared question stage, checks and audit (6.5c), `request-queue.ts` (Q.1), the reading/writing/speaking routes (6.7), V.2's search and cards.
+
+**Decisions I made (say if you want any changed).**
+1. One flag moves all five. They share a recipe family and an owner (`quiz-generators`), and the 6.6 pattern was one flag per family.
+2. A job that can't produce exactly the requested count fails, as the old « exactement N » rule did, instead of shipping fewer.
+3. `answer_leak` is a note on practice questions (as for word cards in V.2); every other blocking finding blocks. `fitOptionLengths` is not run on practice questions, so key length is measured, not repaired.
+4. Révision « Formats variés » never reaches the engine until the stage can write build, match and gap kinds.
+
+**Tests.** `tests/quiz-generators.test.ts`, 37 tests on a real isolated database with a fake provider: the flag, the format gate, every adapter field, each recipe defect and its repair (and that only the bad question is sent back), the review (leak as a note, any other finding blocks), answer positions, each route end to end, manual and pasted stay legacy, an old saved row still reads, a French failure message, an unrepairable question fails the job, Stop and pause/resume on the queue row.
+- **Deliberate breaks: 29 made, 29 caught, 0 survivors.** Each break changes one line, runs the file and restores it: adapter fields (6), the format gate, three `quizEngineOn` variants, the flag default, every recipe defect (kind, English, unknown target, types too alike, quota, strict count), leak-as-note, review required, positions, targetOf, `v` tidy, avoid lists on the lesson and word routes, the exercise and Révision format gates, Stop and pause reaching the job, the Essentials flag, and the single-target tidy added after the live run. The pause break makes the test hang rather than fail, so the harness counts a timeout as caught.
+- Two harness problems found on the way: a killed first run once left a break in `quiz-engine.ts` (the manual-provider check), which I found by a failing test and restored before re-running every break; and a hung test from the pause break left a node process holding the Prisma engine, which stopped `npm ci` until I killed it. The harness now kills the process tree on timeout.
+
+**Live sample on Luna** (`FRENCHPREP_LIVE_EVAL=1`, engine mode, `codex-cli`, through the real routes, one cell at a time on a copy of the study database; `scripts/live-eval-quiz-generators.mjs`). 21 cells: 4 lesson quizzes (6 to 8 questions, different lessons), 3 Essentials (5, 5, 10), 3 Révision (choice; 5 vocabulary, 5 grammar, 10 mixed), 5 word quizzes, 6 exercise types. 61 calls, 1193 s in all.
+
+| Generator | Cells | Usable | Calls per cell | Seconds (min / med / max) | Failed calls | Queue wait |
+|---|---|---|---|---|---|---|
+| Lesson quiz | 4 | 4 | 2, 5, 2, 5 | 62 / 99 / 105 | 0 | 0.2 s |
+| Essentials | 3 | 3 | 2, 5, 2 | 56 / 87 / 116 | 0 | 0.1 s |
+| Révision | 3 | 3 | 3, 4, 3 | 71 / 115 / 142 | 0 | 0.1 s |
+| Word quiz (first run) | 5 | 5 | 5, 2, 3, 3, 3 | 24 / 30 / 44 | 0 | 0.2 s |
+| Word quiz (after the target fix, rerun) | 5 | 5 | 2 each | 15 / 19 / 22 | 0 | 0 |
+| Vocabulary exercise | 6 | 6 | 2 each | 16 / 17 / 23 | 0 | 0.1 s |
+
+« Usable » = the job finished, the right count of four-option click-only questions, the screen's fields present, and I read the questions (not just counted them). Nothing was marked busy and no call failed. The extra calls (5 where 2 would do) are repairs: a French error the review found in a lesson question (2 cells), an ambiguous answer and a false `forbidden_format` in Essentials, a question type outside the list in Révision.
+- **False `forbidden_format`: 2 in 21 cells (61 calls), both from the AI review, both on click-only stems.** Essentials « calendrier-dates » q5 (« Quelle date écrivez-vous ? ») and Révision grammar q1 (« Quelle phrase exprime clairement cette chaîne ? », a plain choice). Each cost a repair call and the set still shipped. Nothing was lowered. The fix is on `claude/overhaul-traces` and not merged, so these are the counts without it.
+- **Found and fixed here:** 3 of 5 word quizzes needed a repair call because the model wrote its own value for `target`, though the app has exactly one reference. `tidy` now sets it for a one-reference job (test added; a break of it is caught). After the fix every word quiz took 2 calls.
+- **Reading the questions.** All 21 sets were fine to ship. Soft issues, not defects: a lesson question (sample-city q1) with two options that both say « réduire la circulation »; the register exercise stem ends with a stray `___`; the « un monument » word quiz is nearly a definition question, which the prompt says to avoid. No question asked the learner to type.
+- **Not run:** legacy mode for comparison (the same script runs it with `--mode legacy`).
+
+**Results.** Type-check clean; `check:design` 0 violations (one count is below its baseline, not locked in); `check-green` 0; `npm test` twice on the final code: 2189 tests, 2188 pass, 0 fail (1 todo, « fixed by Chunk 7.1 »), both runs. `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Earlier runs on this branch each failed once and I fixed both: `ai-gateway.test.ts` « the app can only reach a provider through the gateway » (my `lesson-quiz.ts` called `context.complete(` where the scan allows only the engine; now destructured as reading does), and my own Stop test (a real race: Stop reached the job on the next 250 ms poll, so a call finishing in that window still completed it; now the abort signal reaches the job at once, and the test waits for `stopped` before it lets the held call go; 8 runs in a row pass).
+
+**Browser (legacy paths still work, flag off).** 7 specs, 64 passed, 4 skipped (the screenshot-only ones), 0 failed: `interactive-practice`, `vocabulary-workspace`, `vocabulary-overhaul`, `revision-layout`, `design-quiz`, `grammar-quiz-feedback`, `word-card-refresh`. I did not commit the rewrites of `next-env.d.ts` (the build made one).
+
+**Not verified.** The engine paths with a real provider through the browser (the flag is off; only the routes and functions were driven live). Legacy mode live. Révision with « Formats variés » on the engine (not possible by design). Any screen change (there is none).
+
+**Draft changelog line (only when the flag moves; nothing visible now).** « Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson are now written and checked by the same question pipeline as the rest of the app, with the same AI review before a question is shown. »
