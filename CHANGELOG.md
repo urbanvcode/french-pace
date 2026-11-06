@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+10 — 2026-11-07 · Development
+
+- Analyser mes réponses, behind its option: per-question AI analysis on click, with the reasoning as a step diagram, numbered passages highlighted in the source, and its own wait and retry for each question.
+- Analyser mes réponses, behind its option: plain messages for a limit, a refused sign-in or Stop, and free reopening.
+- Old heard-gaps questions are no longer wrongly flagged, and the analysis uses the learner's level.
+
 ## 1.7.14+9 — 2026-11-07 · Development
 
 - Old AI queue removed: earlier requests stay visible and can be cleared, but can no longer be retried; any left unfinished now show as failed.
