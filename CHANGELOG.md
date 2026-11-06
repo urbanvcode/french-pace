@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+11 — 2026-11-07 · Development
+
+- Tutor (not visible yet): a quiz that fails its check gets one rewrite and one recheck before it's removed, and the wait line says what the tutor is doing.
+
 ## 1.7.14+10 — 2026-11-07 · Development
 
 - Analyser mes réponses, behind its option: per-question AI analysis on click, with the reasoning as a step diagram, numbered passages highlighted in the source, and its own wait and retry for each question.
