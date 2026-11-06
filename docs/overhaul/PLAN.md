@@ -558,6 +558,10 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 **14.1 Whole-flow check** · M · Deep — full test suite, full live eval, hue check, leak search, e2e across all skills, screenshots across themes and widths. Fix findings or list them.
 
 **14.2 Remove old code** · M · Std — after an import check: flags set to v2, old pipeline paths, `validateFreshExercise`, `activityRepairPrompt`, the old players, results, exam routes and timer, unused `/api/analyze` UI paths, `PronunciationLab`, `ReadingGenerator`, `WritingGenerator`, `GuidedSpeakingLesson`.
+- **Dead files and leftovers sweep (user, 2026-11-06):** also find anything else no longer needed: unused files, components, scripts, styles, dependencies and temporary leftovers from the overhaul.
+- **Working functions stay.** Nothing goes on "looks unused". Each removal needs evidence that nothing reaches it: no imports, routes, scripts, tests, dynamic loads or string references. Code that reads old saved content stays, so old lessons and attempts keep opening.
+- **The user approves first.** Show the list of proposed removals, each with its evidence, before anything is deleted. Nothing under `data/`, no database and none of the user's files is in scope.
+- **Small batches.** Remove in separate commits that can each be reverted, with unit tests, typecheck and build after each batch, and the full browser suite before moving to 14.3.
 
 **14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 
