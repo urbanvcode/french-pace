@@ -30,6 +30,18 @@ export const key = (text: string) =>
 const contains = (text: string, form: string) =>
   ` ${key(text)} `.includes(` ${key(form)} `);
 
+const sameWordRules = (question: string) => ({
+  useQuestion:
+    /(?:phrase|énoncé)/i.test(question) &&
+    /(?:emploie|employer|emploi|utilise|utiliser|utilisation)/i.test(question),
+  explicitInclusion: /(?:doit|doivent)\s+(?:inclure|contenir)/i.test(question),
+});
+/** The question is about a word, so every option has to carry that word. */
+export const requiresSameWord = (question: string) => {
+  const { useQuestion, explicitInclusion } = sameWordRules(question);
+  return useQuestion || explicitInclusion;
+};
+
 /** Conservative surface checks; applied only to fresh content, never to saved attempts. */
 export async function validateQuizQuality(
   questions: ChoiceQuestion[],
@@ -54,14 +66,7 @@ export async function validateQuizQuality(
         `${label} : options équivalentes après normalisation. Fournissez deux à quatre réponses distinctes.`,
       );
     // A contextual sentence-use question must not become a word-spotting exercise.
-    const useQuestion =
-      /(?:phrase|énoncé)/i.test(question.question) &&
-      /(?:emploie|employer|emploi|utilise|utiliser|utilisation)/i.test(
-        question.question,
-      );
-    const explicitInclusion = /(?:doit|doivent)\s+(?:inclure|contenir)/i.test(
-      question.question,
-    );
+    const { useQuestion, explicitInclusion } = sameWordRules(question.question);
     if (!useQuestion && !explicitInclusion) continue;
     const quoted = [
       ...question.question.matchAll(/[«“"]\s*([^«»“”"]+?)\s*[»”"]/g),
