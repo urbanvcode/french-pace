@@ -14,8 +14,8 @@ const [mode, ...args] = process.argv.slice(2).filter((x) => x !== "--");
 const home = process.env.FRENCHPREP_CUTOVER_HOME || "E:/Generation/fp-work/6.6-db";
 const base = process.env.FRENCHPREP_CUTOVER_BASE || path.join(home, "base.db");
 if (!fs.existsSync(base)) throw new Error(`No backup at ${base}.`);
-if (!["read", "reopen", "live"].includes(mode)) throw new Error("Use read, reopen or live.");
-const live = mode === "live";
+if (!["read", "reopen", "measure", "live"].includes(mode)) throw new Error("Use read, reopen, measure or live.");
+const live = mode === "live" || mode === "measure";
 if (live && process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   console.error("This spends AI quota. Set FRENCHPREP_LIVE_EVAL=1 to run it.");
   process.exit(2);

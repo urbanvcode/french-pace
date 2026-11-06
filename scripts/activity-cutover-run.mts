@@ -155,6 +155,47 @@ async function reopen(label: string) {
   console.log(JSON.stringify(results));
 }
 
+// ---------- measure: the old listening reviewer on what a live run saved ----------
+
+/** Only its replies are read; nothing changes. One call per saved listening set, three at once. */
+async function measure(label: string) {
+  const [{ reviewListeningExercise }, { generate }, { classifyCall, readReview }] = await Promise.all([
+    import("../src/lib/schedule/listening-quality"),
+    import("../src/lib/ai/client"),
+    import("./missionfit-measure-lib"),
+  ]);
+  const rows = await db.scheduledActivityAttempt.findMany({ where: { format: "listening", provider: "codex-cli", generatedJson: { not: "" } } });
+  const jobs = await db.generationJob.findMany({ where: { recipe: "listening", status: "completed" }, select: { owner: true } });
+  const saved = rows.filter((row) => jobs.some((job) => job.owner === `activity-attempt:${row.id}`));
+  const results: Record<string, unknown>[] = [];
+  const queue = [...saved];
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      for (let row = queue.shift(); row; row = queue.shift()) {
+        const replies: string[] = [];
+        try {
+          await reviewListeningExercise(JSON.parse(row.generatedJson), JSON.parse(row.activityJson), [], async (prompt: string) => {
+            if (replies.length) throw new Error("One check per set.");
+            const kind = classifyCall(prompt, 0);
+            const reply = await generate("codex-cli", prompt, { feature: kind.feature as never, task: kind.task as never });
+            replies.push(reply);
+            return reply;
+          });
+        } catch {
+          // A rejection throws. The reply is what is counted.
+        }
+        const verdict = replies.map(readReview)[0];
+        results.push(verdict?.readable ? { activityId: row.activityId, pass: verdict.pass, keysFalse: verdict.keysFalse, issues: verdict.issues } : { activityId: row.activityId, unreadable: true });
+      }
+    }),
+  );
+  const counts: Record<string, number> = {};
+  for (const result of results) for (const key of (result.keysFalse as string[] | undefined) ?? []) counts[key] = (counts[key] ?? 0) + 1;
+  const file = path.join(home, `${label}.json`);
+  writeFileSync(file, JSON.stringify({ counts, results }, null, 1));
+  console.log(JSON.stringify({ sets: results.length, counts, pass: results.filter((result) => result.pass).length }));
+}
+
 // ---------- live: real planned activities on the engine ----------
 
 const TARGETS = {
@@ -406,6 +447,7 @@ async function live() {
 
 if (mode === "read") await readAll(args[0] || "read");
 else if (mode === "reopen") await reopen(args[0] || "reopen");
+else if (mode === "measure") await measure(args[0] || "measure");
 else if (mode === "live") await live();
 else throw new Error(`Unknown mode ${mode}.`);
 await db.$disconnect();
