@@ -503,7 +503,7 @@ test("a real write lock held past Prisma's wait doesn't strand a job", async () 
   const worker = createGenerationWorker({ recipes, pollMs: 50, leaseMs: 120_000 });
   workers.push(worker);
   await began.opened;
-  const holder = new DatabaseSync(file);
+  const holder = new DatabaseSync(file, { timeout: 10_000 }); // It waits its turn too: a worker may be writing.
   holder.exec("BEGIN IMMEDIATE");
   const release = setTimeout(() => holder.exec("COMMIT"), 6_500);
   try {
@@ -574,7 +574,7 @@ test("that setting is what decides how long a write waits for the lock", async (
   const clientWith = (seconds: number) => new PrismaClient({ datasources: { db: { url: `${url}?socket_timeout=${seconds}` } } });
   const short = clientWith(1);
   const long = clientWith(15);
-  const holder = new DatabaseSync(file);
+  const holder = new DatabaseSync(file, { timeout: 10_000 }); // It waits its turn too: a worker may be writing.
   await short.$connect();
   await long.$connect();
   holder.exec("BEGIN IMMEDIATE");
