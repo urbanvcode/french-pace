@@ -100,14 +100,19 @@ html[data-theme="dark"] {
   animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
 }
 
-/* A modal that keeps out of FloatingLayer's way, so its own buttons are never covered. Whatever
- * floats sets --floating-clear-* to the room it needs on each edge. */
-.material-dialog.floating-clear {
-  inset: var(--floating-clear-top, 0px) var(--floating-clear-right, 0px)
-    var(--floating-clear-bottom, 0px) var(--floating-clear-left, 0px);
+/* A modal that moved out of FloatingLayer's way, so its own buttons are never covered. The layer
+ * sets these only when a floating piece would sit on them. Any modal, whatever its own CSS. */
+dialog[data-floating-clear]:modal {
+  inset: var(--floating-clear-top) var(--floating-clear-right) var(--floating-clear-bottom)
+    var(--floating-clear-left) !important;
+  max-width: calc(
+    100vw - var(--floating-clear-left) - var(--floating-clear-right) - var(--space-4)
+  ) !important;
   max-height: calc(
-    100dvh - 40px - var(--floating-clear-top, 0px) - var(--floating-clear-bottom, 0px)
-  );
+    100dvh - var(--floating-clear-top) - var(--floating-clear-bottom) - var(--space-4)
+  ) !important;
+  margin: auto !important;
+  overflow: auto;
 }
 
 /* Opt-out for glass that carries no text. */

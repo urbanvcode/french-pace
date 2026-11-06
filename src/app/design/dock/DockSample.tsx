@@ -260,7 +260,6 @@ function Direction({
       <Dialog
         open={dock.popup}
         onClose={() => dock.setPopup(false)}
-        className="floating-clear"
         icon={<AiIcon size={iconSize.xl} />}
         title="Modifier l’activité"
         description="Vos réponses sont gardées. La nouvelle version se prépare en arrière-plan, et vous pouvez continuer à écouter."
@@ -287,7 +286,7 @@ function Direction({
         }
       />
       {scene !== "moments" && (
-        <FloatingLayer className={s.layerVars}>
+        <FloatingLayer>
           <DockDirection direction={direction} dock={dock} folded={folded} />
         </FloatingLayer>
       )}

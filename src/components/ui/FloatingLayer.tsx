@@ -2,7 +2,66 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { clearFor, NO_CLEAR, overlaps, type Box, type Clear } from "@/lib/floating-clear";
 import s from "./FloatingLayer.module.css";
+
+const CONTROLS = "button, a[href], input, select, textarea, [role='button'], [tabindex]";
+
+/** A control's visible part: scrolled out of its popup, it can't be covered. */
+function visibleBox(control: Element, popup: DOMRect): Box | null {
+  const box = control.getBoundingClientRect();
+  if (!box.width || !box.height) return null;
+  const seen = {
+    left: Math.max(box.left, popup.left),
+    top: Math.max(box.top, popup.top),
+    right: Math.min(box.right, popup.right),
+    bottom: Math.min(box.bottom, popup.bottom),
+  };
+  return seen.left < seen.right && seen.top < seen.bottom ? seen : null;
+}
+
+function setClear(dialog: HTMLDialogElement, clear: Clear) {
+  dialog.dataset.floatingClear = "";
+  for (const side of ["top", "right", "bottom", "left"] as const)
+    dialog.style.setProperty(`--floating-clear-${side}`, `${clear[side]}px`);
+}
+
+function dropClear(dialog: HTMLDialogElement) {
+  delete dialog.dataset.floatingClear;
+  for (const side of ["top", "right", "bottom", "left"])
+    dialog.style.removeProperty(`--floating-clear-${side}`);
+}
+
+/** The first piece sitting on one of the popup's own controls, if any. */
+function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
+  const popup = dialog.getBoundingClientRect();
+  const controls = [...dialog.querySelectorAll(CONTROLS)]
+    .filter((control) => !host.contains(control))
+    .map((control) => visibleBox(control, popup))
+    .filter((box): box is Box => !!box);
+  for (const piece of host.querySelectorAll("[data-floating-piece]")) {
+    const box = piece.getBoundingClientRect();
+    if (box.width && box.height && controls.some((control) => overlaps(box, control))) return box;
+  }
+  return null;
+}
+
+/** Moves the popup only when a piece is on its controls, and only as far as it takes. */
+function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement) {
+  dropClear(dialog);
+  let clear = NO_CLEAR;
+  for (let pass = 0; pass < 4; pass++) {
+    const piece = pieceOnControl(dialog, host);
+    if (!piece) return;
+    clear = clearFor(
+      { width: window.innerWidth, height: window.innerHeight },
+      { width: dialog.offsetWidth, height: dialog.offsetHeight },
+      piece,
+      clear,
+    );
+    setClear(dialog, clear);
+  }
+}
 
 /** Every open modal, the last opened at the end, since DOM order can differ from layer order. */
 function trackModals(stack: HTMLDialogElement[], changes: MutationRecord[]) {
@@ -23,58 +82,102 @@ function trackModals(stack: HTMLDialogElement[], changes: MutationRecord[]) {
   return next;
 }
 
+/** Creates the one layer and keeps it above the top modal, until nothing uses it. */
+function startLayer() {
+  const element = document.createElement("div");
+  element.setAttribute("popover", "manual");
+  element.dataset.floatingLayer = "";
+  element.className = s.layer;
+  let stack: HTMLDialogElement[] = [];
+  let frame = 0;
+  let moved: HTMLDialogElement | null = null;
+
+  const keepClear = () => {
+    frame = 0;
+    const top = stack.at(-1) ?? null;
+    if (moved && moved !== top) dropClear(moved);
+    moved = top;
+    if (top) keepPopupClear(top, element);
+  };
+  const soon = () => {
+    if (!frame) frame = requestAnimationFrame(keepClear);
+  };
+  const place = (changes: MutationRecord[] = []) => {
+    stack = trackModals(stack, changes);
+    const target = stack.at(-1) ?? document.body;
+    if (element.parentElement !== target) {
+      const focused = element.contains(document.activeElement)
+        ? (document.activeElement as HTMLElement)
+        : null;
+      target.append(element);
+      focused?.focus({ preventScroll: true });
+    }
+    if (!element.matches(":popover-open")) element.showPopover();
+    if (stack.length || moved) soon();
+  };
+  place();
+
+  const observer = new MutationObserver(place);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["open", "class", "style", "hidden"],
+  });
+  // A popup also moves when something changes size, the window does, or it scrolls.
+  const resized = () => {
+    if (stack.length) soon();
+  };
+  window.addEventListener("resize", resized);
+  document.addEventListener("scroll", resized, true);
+  document.addEventListener("transitionend", resized, true);
+  document.addEventListener("animationend", resized, true);
+
+  return {
+    element,
+    stop() {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resized);
+      document.removeEventListener("scroll", resized, true);
+      document.removeEventListener("transitionend", resized, true);
+      document.removeEventListener("animationend", resized, true);
+      if (moved) dropClear(moved);
+      element.remove();
+    },
+  };
+}
+
+let layer: ReturnType<typeof startLayer> | null = null;
+let users = 0;
+
 /**
- * The one way to stay above every popup, for what is on screen for hours: the sound player, the
- * job list and the tutor's entry. It lives in the browser's top layer, so no z-index, clipping or
- * backdrop can cover or grey it. A modal <dialog> makes everything outside it inert, so while one
- * is open the layer's element moves inside it. React keeps portalling into that one element, so
- * nothing inside remounts: state, focus and a drag in progress all survive the move.
+ * The one way to stay above every popup, for what is on screen for hours: the job list, the sound
+ * player and the tutor's entry. Whatever renders inside lands in one shared element in the
+ * browser's top layer, so no z-index, clipping or backdrop can cover or grey it.
  *
- * The layer covers the viewport and lets clicks through; its children set their own place and take
- * pointer events back. What floats sets --floating-clear-* for a modal with `.floating-clear`.
+ * A modal <dialog> makes everything outside it inert, so while one is open that element moves
+ * inside it. React keeps portalling into the same element, so nothing inside remounts: state,
+ * focus and a drag in progress all survive the move.
+ *
+ * The layer covers the viewport and lets clicks through. Each piece sets its own place and carries
+ * `data-floating-piece`, which takes clicks back and makes an open popup keep its own controls
+ * clear of it: the popup moves aside, only when a piece would otherwise sit on them.
  */
-export default function FloatingLayer({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export default function FloatingLayer({ children }: { children: ReactNode }) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const element = document.createElement("div");
-    element.setAttribute("popover", "manual");
-    element.dataset.floatingLayer = "";
-    element.className = `${s.layer} ${className}`;
-    let stack: HTMLDialogElement[] = [];
-    const place = (changes: MutationRecord[] = []) => {
-      stack = trackModals(stack, changes);
-      const target = stack.at(-1) ?? document.body;
-      if (element.parentElement !== target) {
-        const focused = element.contains(document.activeElement)
-          ? (document.activeElement as HTMLElement)
-          : null;
-        target.append(element);
-        focused?.focus({ preventScroll: true });
-      }
-      if (!element.matches(":popover-open")) element.showPopover();
-    };
-    place();
-    setHost(element);
-    const observer = new MutationObserver(place);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["open"],
-    });
+    layer ??= startLayer();
+    users += 1;
+    setHost(layer.element);
     return () => {
-      observer.disconnect();
-      element.remove();
+      users -= 1;
+      if (!users) {
+        layer?.stop();
+        layer = null;
+      }
     };
-    // The class is read once: the element stays the same for the layer's whole life.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return host ? createPortal(children, host) : null;
