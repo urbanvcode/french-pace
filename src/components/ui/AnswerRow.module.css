@@ -17,14 +17,16 @@
     background var(--motion-base),
     border-color var(--motion-base);
 }
-.row:hover:not(:disabled) {
+.row:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--surface-soft);
 }
 .row:focus-visible {
   outline: 2px solid var(--ink-muted);
   outline-offset: -3px;
 }
-.row:disabled {
+/* A locked row can stay aria-disabled instead, so it keeps the focus when it locks. */
+.row:disabled,
+.row[aria-disabled="true"] {
   cursor: default;
   opacity: 1;
 }
@@ -75,13 +77,34 @@
   background: var(--state-incorrect);
   color: var(--surface-card);
 }
-/* A legacy dark rule paints every button inside a page. */
+/*
+ * A legacy dark rule paints every button inside a page, and on hover also its text, at a very high
+ * specificity. The repeated class outranks it until that rule goes (9.1c).
+ */
+:global(html[data-theme="dark"]) .row.row.row.row.row[data-state="picked"]:hover .key {
+  color: var(--on-action) !important;
+}
+:global(html[data-theme="dark"]) .row.row.row.row.row[data-state="right"]:hover .key,
+:global(html[data-theme="dark"]) .row.row.row.row.row[data-state="wrong"]:hover .key {
+  color: var(--surface-card) !important;
+}
+:global(html[data-theme="dark"]) .row.row.row.row.row[aria-disabled="true"]:hover {
+  background-color: var(--surface-card) !important;
+}
+:global(html[data-theme="dark"]) .row.row.row.row.row[data-state="right"]:hover {
+  background-color: var(--state-correct-soft) !important;
+  color: var(--state-correct-ink) !important;
+}
+:global(html[data-theme="dark"]) .row.row.row.row.row[data-state="wrong"]:hover {
+  background-color: var(--state-incorrect-soft) !important;
+  color: var(--state-incorrect-ink) !important;
+}
 :global(html[data-theme="dark"]) .row {
   background-color: var(--surface-card) !important;
   border-color: var(--line) !important;
   color: var(--ink) !important;
 }
-:global(html[data-theme="dark"]) .row:hover:not(:disabled) {
+:global(html[data-theme="dark"]) .row:hover:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--surface-soft) !important;
 }
 :global(html[data-theme="dark"]) .row[data-state="picked"] {
