@@ -2969,6 +2969,8 @@ Everything but the questions finished early (translations median 89 s); the ques
 - Retry and stop were never exercised on real AI; they are proven on fake and test providers.
 - The gate ran the build functions in a script, not through the browser and the routes; the browser tests ran with the AI blocked.
 
+**After approval, on the tree merged with `claude/competences-overhaul` 1.7.13+33 (10.2):** `npm test` once, 1,979 tests, 1,978 passed, 0 failed, 1 known TODO. Typecheck, `check:design` and `check-green` exit 0. Browser, the 12 lesson specs on `legacy`: 51 passed, 0 failed; on `v2` (4 specs, test hold): 24 passed, 0 failed. The build was not rerun after this merge.
+
 **Approval.** The user approved the screens as shown on 2026-11-06, with the misses stated as misses: complete within 3 minutes 8 of 17, busy connection, a miss; calls per lesson 6.0 on average, a miss against the activity target of 4. **YouTube was not tried; the user has said yes to installing yt-dlp and FFmpeg in the test setup, for the new manager to run.**
 
 **Not verified.** A real YouTube link. It needs `yt-dlp` and FFmpeg installed on the test machine (neither is, and nothing was installed) and a public video with French captions; a video with no captions also needs a connection able to hear audio (only Gemini today). Real audio transcription through the new path; a stop with real jobs in flight; the creator through the real browser with real AI end to end; a very long source (60,000 characters); two browser tabs on one lesson (a second start is refused, nothing more tested); the app restarting while a lesson fills in (the lesson then shows as stopped and a retry fills the rest: read in the code, not tested).
