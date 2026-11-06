@@ -194,7 +194,7 @@ ${findings.map((finding, index) => `${index}. ${finding.id}, ${finding.code} (${
 
 Pour chaque défaut, retourne au document et vérifie-le toi-même : qui dit quoi (le nom devant chaque réplique), quel chiffre, quel fait. L’apprenant voit tout : énoncés, options, whyCorrect et perOption. Le corrigé peut être faux : ne le prends pas pour acquis.
 Réponds confirmed true si le défaut est réel : un professeur de français exigeant refuserait vraiment cette question devant un collègue, passage à l’appui. C’est le cas d’une option présentée comme fausse qui est vraie et répond à la question, même si elle est plus vague que le corrigé et même si perOption dit le contraire. C’est le cas de toute vraie faute de grammaire ou d’orthographe, même dans une explication.
-${concerned.some(isSortingItem) ? "Pour une question de tri, un lecteur l’a résolue sans voir le corrigé et a trouvé autre chose. Le défaut est réel si le document établit sa solution plutôt que le corrigé, ou s’il n’établit pas le corrigé : deux éléments que rien n’ordonne ou ne classe sans discussion rendent la question injuste, même si le corrigé est possible.\n" : ""}Réponds confirmed false si le signalement lit mal le document ; si l’option visée, malgré quelques mots du document, ne répond pas vraiment à la question ; si un lecteur normal comprend la réponse du document par le contexte ; si l’explication reformule ou va un peu plus loin sans rien dire de faux ; ou si le français est simplement lourd ou télégraphique.
+Réponds confirmed false si le signalement lit mal le document ; si l’option visée, malgré quelques mots du document, ne répond pas vraiment à la question ; si un lecteur normal comprend la réponse du document par le contexte ; si l’explication reformule ou va un peu plus loin sans rien dire de faux ; ou si le français est simplement lourd ou télégraphique.
 FORMAT : uniquement un objet JSON {"verdicts":[{"index":0,"confirmed":true,"reason":"une phrase courte"}]}, avec une entrée par défaut signalé.`.trim();
 }
 
@@ -391,9 +391,13 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
       const compared = compareSorting(item, entry);
       if (compared.kind === "unsolved")
         findings.push({ id: item.id, code: "note", severity: "note", quote: "", reason: "Tri non résolu à l’aveugle : sa solution manque ou ne reprend pas tous les éléments." });
-      else if (compared.kind === "differs" && !findings.some((finding) => finding.id === item.id && finding.severity === "blocking"))
-        // `matchesKey` stays null for a sorting question: this always goes to the second reader.
+      if (compared.kind === "differs") {
+        findings.splice(0, findings.length, ...findings.filter((finding) => !(finding.id === item.id && finding.code === "wrong_key")));
         findings.push({ id: item.id, code: "wrong_key", severity: "blocking", quote: entry.quote?.trim() ?? "", reason: compared.reason });
+        // The same rule as a choice: a solution found blind is its own proof, so no second reader.
+        // Shown the key, that reader set aside 6 of 16 planted faults the blind solve had found (6.5c).
+        return { id: item.id, answer, matchesKey: false };
+      }
     }
     return { id: item.id, answer, matchesKey };
   });

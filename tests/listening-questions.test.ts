@@ -825,7 +825,6 @@ test("the first reader of a sorting question never sees its key; the second read
   const finding = { id: item.id, code: "wrong_key" as const, severity: "blocking" as const, quote: "x", reason: "Faux." };
   const second = secondLookPrompt({ document: reviewDocument, items: [item], findings: [finding] });
   assert.match(second, /correctOrder/u);
-  assert.match(second, /résolue sans voir le corrigé/u);
 });
 
 test("a set with no sorting question reads exactly as before, with the same reply schema", () => {
@@ -833,19 +832,18 @@ test("a set with no sorting question reads exactly as before, with the same repl
   const prompt = reviewPrompt({ document: reviewDocument, items: [item], allowedKinds: ["choice"] });
   assert.doesNotMatch(prompt, /question de tri|non montré|order, les id/u);
   assert.equal(reviewReplySchemaFor([item]), reviewReplySchema);
-  assert.doesNotMatch(secondLookPrompt({ document: reviewDocument, items: [item], findings: [{ id: item.id, code: "second_answer", severity: "blocking", quote: "x", reason: "y" }] }), /résolue sans voir/u);
   const sorting = reviewReplySchemaFor([quizItemSchema.parse(orderQuestion())]);
   assert.match(JSON.stringify(sorting), /"order"/u);
   assert.ok(isStrictSchema(sorting), "Codex must accept it");
 });
 
-test("a blind solution differing from the key blocks, and only through the second reader", () => {
+test("a blind solution differing from the key blocks by itself, like a choice: no second reader", () => {
   const swapped = solving(orderQuestion(), { order: ["a", "c", "b"] });
   assert.equal(swapped.verdict.findings[0].code, "wrong_key");
   assert.equal(swapped.verdict.findings[0].severity, "blocking");
   assert.match(swapped.verdict.findings[0].reason, /le corrigé dit/u);
-  assert.equal(swapped.verdict.solved[0].matchesKey, null);
-  assert.equal(needsSecondLook(swapped.verdict.findings[0], swapped.verdict, [swapped.item]), true);
+  assert.equal(swapped.verdict.solved[0].matchesKey, false);
+  assert.equal(needsSecondLook(swapped.verdict.findings[0], swapped.verdict, [swapped.item]), false);
   assert.deepEqual(solving(orderQuestion(), { order: ["a", "b", "c"] }).verdict.findings, []);
   // Classified by id or by label; one item moved is enough.
   const moved = solving(classifyQuestion(), { categories: [{ item: "a", category: "x" }, { item: "b", category: "y" }, { item: "c", category: "y" }] });
@@ -876,7 +874,7 @@ test("a clean sorting set costs no call for the blind solve: still 4", async (t)
   assert.equal(requests.length, 4);
 });
 
-test("a wrong sorting key found blind goes to the second reader, and its repair replaces that question alone", async (t) => {
+test("a wrong sorting key found blind costs no second reader, and its repair replaces that question alone", async (t) => {
   const planned: Activity = { ...activity, listeningType: "chronology" };
   const wrong = orderQuestion({ correctOrder: ["a", "c", "b"] });
   const { provider, counts } = fakeProvider({
@@ -885,7 +883,7 @@ test("a wrong sorting key found blind goes to the second reader, and its repair 
   });
   const id = await runJob(t, recipeWith(provider), input({ activity: planned }));
   assert.equal(await statusOf(id), "completed");
-  assert.equal(counts.question_review_second_look, 1);
+  assert.equal(counts.question_review_second_look, undefined);
   assert.equal(counts.questions, 2);
   const shipped = (await resultOf(id)).exercise.questions.find((question) => question.task?.kind === "chronology")!;
   assert.deepEqual((shipped.task as { correctOrder: string[] }).correctOrder, ["a", "b", "c"]);
