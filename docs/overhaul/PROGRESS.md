@@ -2155,6 +2155,8 @@ Live check: the same 8 reading and 10 listening cells as in 6.5a's gates (`readi
 
 **Tests.** New `tests/document-checks.test.ts`, 34 tests with a fake provider. 18 deliberate breaks each failed tests, 1 to 4 each. Two escaped at first: I added a test for one and changed the other break to hit what its test reads. Related files together: 164 passed, 0 failed, before the last word-list change; the new file and speaking, 61 passed, after it. The two last items add 3 tests there and 1 in `tests/listening-questions.test.ts`; 7 more deliberate breaks each failed tests, one only after I added the job-level test. `tests/question-level-repair.test.ts` pins the prompts by hash: it now also takes out this rule, as it does 6.5a's, and the hashes are unchanged. Full checks are in the next paragraph.
 
+**Results on the final code (`46c96f0b`, merged with the overhaul branch).** `npm test` twice, each 1,748 tests: 1,745 passed, 0 failed, 3 known TODOs, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. An earlier run failed only because the merge had brought a schema change and the client wasn't regenerated, plus the prompt hash above. No live run on the final commit: since the live check, only tests and this file changed. Version left for the manager.
+
 **What flatters these numbers.**
 - The replay uses the reports I tuned on, and I read their notes before setting the rules. Its rates are the best they will look.
 - The examiner's word list was widened after reading the before run, then scored on those same lines.
