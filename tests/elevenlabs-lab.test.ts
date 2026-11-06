@@ -307,12 +307,15 @@ test("paid dialogue uses fixed French voices, caches concurrent requests and kee
   assert.equal((await createLabRun(input, options)).id, one.id);
   assert.equal(fake.paid, 1);
   assert.deepEqual(await readdir(path.join(directory, "receipts")), []);
-  const replacement = await createLabRun({...input,replacesId:one.id},options);
+  const replacement = await createLabRun(
+    { ...input, replacesId: one.id },
+    options,
+  );
   await waitForLabRuns();
-  assert.equal((await readLabRun(one.id,directory)).status,"ready");
-  assert.equal((await readLabRun(replacement.id,directory)).status,"ready");
-  assert.equal(fake.paid,2);
-  await deleteLabRun(replacement.id,directory);
+  assert.equal((await readLabRun(one.id, directory)).status, "ready");
+  assert.equal((await readLabRun(replacement.id, directory)).status, "ready");
+  assert.equal(fake.paid, 2);
+  await deleteLabRun(replacement.id, directory);
   await deleteLabRun(one.id, directory);
   assert.deepEqual(await readdir(path.join(directory, "audio")), []);
 });
@@ -341,6 +344,8 @@ test("a provider error makes one paid attempt, preserves the original and never 
   const failed = await readLabRun(replacement.id, directory);
   assert.equal(failed.status, "failed");
   assert.doesNotMatch(failed.error!, /sk_test/);
+  // The settings page may name the provider; a rate limit says wait and is not repeated.
+  assert.match(failed.error!, /^ElevenLabs reçoit trop de demandes.*Patientez/);
   assert.equal(bad.paid, 1);
   assert.equal((await readLabRun(original.id, directory)).status, "ready");
 });

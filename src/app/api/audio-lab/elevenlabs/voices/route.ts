@@ -2,6 +2,7 @@ import { allowedElevenVoice } from "@/lib/elevenlabs-voice-policy";
 import { z } from "zod";
 import { failure } from "@/lib/http";
 import { elevenClient, elevenError } from "@/lib/server/elevenlabs-lab";
+import { callEleven } from "@/lib/server/elevenlabs-errors";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
@@ -13,14 +14,18 @@ export async function GET(request: Request) {
       })
       .parse(Object.fromEntries(new URL(request.url).searchParams));
     const client = await elevenClient();
-    const result = await client.voices.getShared({
-      language: "fr",
-      gender: input.gender,
-      search: input.search || undefined,
-      page: input.page,
-      pageSize: 20,
-      includeCustomRates: false,
-    });
+    const result = await callEleven(
+      () =>
+        client.voices.getShared({
+          language: "fr",
+          gender: input.gender,
+          search: input.search || undefined,
+          page: input.page,
+          pageSize: 20,
+          includeCustomRates: false,
+        }),
+      { surface: "settings", free: true },
+    );
     return Response.json(
       {
         hasMore: result.hasMore,
@@ -42,6 +47,8 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    return failure(error instanceof z.ZodError ? error : elevenError(error));
+    return failure(
+      error instanceof z.ZodError ? error : elevenError(error, "settings"),
+    );
   }
 }
