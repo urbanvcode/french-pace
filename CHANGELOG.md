@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+15 — 2026-11-07 · Development
+
+- Activités now run reading, listening and practice questions on the new quiz, with the shared results; everything is click and choose, with no dragging.
+- Old typed questions with no click form show read-only, with any saved answer still corrected as before.
+
 ## 1.7.14+14 — 2026-11-07 · Development
 
 - Analyser mes réponses: AI actions now use the shared AI icon, and buttons that only open saved answers keep the analyser's own icon.
