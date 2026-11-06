@@ -3031,3 +3031,35 @@ Everything but the questions finished early (translations median 89 s); the ques
 60 of 109 merged at `1.7.13+34`, nothing pushed, `main` at `f9e89410`. **Saturday's switch is dropped by the user**: finish the full update fast without compromising quality. `SWITCH.md` describes the old `caffea79` cut-off, so a later switch needs a fresh cut-off and rehearsal.
 
 Final checks on `fe3a5ef4`: type, design, green, build clean. Unit: one run 1,978 passed 0 failed; the other 1 failed, `transcriber-callers.test.ts:162` (11 !== 10 audio files), intermittent, cause not found. Full browser: 498 passed, 169 skipped, 1 failed (on-demand at 390 px, expected), 2 flaky (optional-theme:3, schedule-overhaul:102). All four activity flags stay on `legacy`; each move goes to the user with its numbers, listed in the chunks' sections, most importantly 6.6 and 6.5a. Next: 6.5c, tutor T.2's questions, logo integration, a real YouTube test, then 10.3, 10.4, 8.2, 8.4, 8.5, 6.7, 6.8, 11.2, 11.3, Q.1.
+
+## Tutor design samples: Chunk T.2 (2026-11-06, branch `claude/overhaul-t2-tutor-samples`, version left alone)
+
+In plain words: `/design/tutor` shows three really different tutors, in both forms, for the user to pick from by screenshot. No live tutor code changed. This is a review gate: nothing in T.3 starts until the user picks one.
+
+**The three directions.**
+- **A · Le fil:** one conversation column. Replies are text on the page, with cards in place where they're needed. The mini form is a floating window over the lesson, and it expands to the full page.
+- **B · Le bureau:** a workspace like Mail or Notes: history, conversation and a sheet of cards side by side. Cards are one calm row in the conversation and open in the sheet. The mini form is a panel docked to the edge, so the lesson stays readable beside it.
+- **C · La page:** one question and its answer at a time, set for reading, with the questions listed at the side and a floating capsule to write in. The mini form is a card over a capsule, low in the middle of the page.
+
+**The user's decisions** are in `TUTOR-AUDIT.md` section 9 as answered, in the T.3 chunks they affect, and in `PLAN.md`. Sizes asked for: a home for notes, about half of an S chunk (table in T.3a, list in T.3e, proposed as a "Notes" tab in the history); the reading-size setting, about a quarter of an S chunk plus a check of rebuilt screens, because `textSize` already exists in Réglages but barely reaches the `--type-*` tokens.
+
+**Added to the shared system.**
+- `Chip.tsx`: `AttachedChip`, a label with its own remove button.
+- `ControlButton`: `emphasis` on icon buttons, the charcoal one for sending.
+- `Progress.tsx`: `GeneratingLine`, the one-line wait with elapsed time, a thin progress line and an action.
+- `icons.ts`: send, expand, image, search, more, rule, trap, note, plan, activity, lesson, screen, today, reading sheet and offline.
+
+**On the page.** `?d=thread|desk|page&form=full|mini&scene=first|chat|long|wait|error|offline|history&at=correction|word|rule|quiz|actions`, `&images=1` for a connection that accepts images, `&bare=1` hides the sample's own picker. With no options it opens on A with the picker. The content is fixed sample French, and no AI call is made. Files are under `src/app/design/tutor/`; the part shapes in `content.ts` are a sketch for T.3a, not a contract.
+
+**Choices the sample makes that the user may want to look at.**
+- A failed or cancelled turn isn't a chat message. The question goes back in the writing area, so nothing is retyped and nothing reaches the next prompt.
+- The two new reply buttons and two of the four actions overlap in meaning ("Ajouter à mon plan" and adding a task to the plan; "Ouvrir dans Activités" and starting an activity). The sample shows the first pair on an exercise and all four at the end of a reply. T.3a can treat them as one action type.
+- On a phone, the sample hides the app's empty top strip so the chat gets the full height. T.3b has to decide this for the real page.
+
+**Tests.** `tests/browser/design-tutor.spec.ts`: 42 behaviour tests, plus one capture run only with `FRENCHPREP_TUTOR_SHOTS_DIR`. Each direction: every moment in both forms with no sideways scroll at 390 px, icons on labelled buttons and names on icon buttons, actions only on a click, quiz choices only, attached items removable, one level control, the picture control only with `images=1`, wait and cancel, error and retry, no connection, history search and notes, no guillemets or provider names, contrast in both themes.
+
+**Evidence.** `E:\Generation\fp-work\t2-shots\`: 228 viewport shots after the page settles (19 per direction, 1440 and 390 px, light and dark), named `direction-form-moment-width-theme.png`.
+
+**Not verified.** Real replies, real audio (the listen buttons do nothing here), real saving of notes, plan tasks or history, and the shared word menu on reply words, which the sample doesn't include. A screen reader, Firefox and Safari; `field-sizing` on the writing area needs a fallback there. Live page text under C's frosted capsule at other frost settings. The real prompt's ability to produce these parts is T.3a's question.
+
+**Draft changelog, for the manager.** "Tutor samples: three new directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit."

@@ -1,0 +1,307 @@
+/* B · Le bureau: three panes side by side, and a docked panel for the mini form. */
+.desk {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 400px;
+  height: calc(100dvh - var(--tutor-top) - var(--picker));
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+.phoneTabs {
+  display: none;
+}
+.historyColumn {
+  min-height: 0;
+  padding: 14px 12px;
+  border-right: 1px solid var(--line);
+}
+.talkColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sheet {
+  min-height: 0;
+  padding: 14px 16px 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.sheetInner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+.sheetScroll {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 2px 16px;
+}
+.sheetPart {
+  border-radius: var(--r-md);
+  transition: box-shadow var(--motion-base);
+}
+.sheetPart[data-selected] {
+  box-shadow: 0 0 0 2px var(--ink-muted);
+}
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  letter-spacing: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+.talk {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.me {
+  justify-self: end;
+  max-width: 82%;
+  padding: 8px 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+.reply {
+  display: grid;
+  gap: 8px;
+  --tutor-text: var(--type-base);
+}
+.token {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  text-align: left;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.token:hover {
+  background: var(--surface-soft);
+}
+.token[aria-pressed="true"] {
+  border-color: var(--ink-muted);
+}
+.tokenText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tokenKind {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.3;
+}
+.tokenTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tokenArrow {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.first {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.firstTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+.firstTitleSmall {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.dock {
+  display: grid;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.composer {
+  padding: 0;
+}
+.context {
+  display: grid;
+  gap: 6px;
+}
+.contextIntro {
+  margin: 0 0 6px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.contextRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+}
+.contextIcon {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.contextToggle {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The mini form: a panel docked to the edge, with the lesson still readable beside it. */
+.lessonBeside {
+  max-width: calc(100vw - 260px - 460px - 84px);
+}
+.panel {
+  position: fixed;
+  z-index: 180;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 460px;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  box-shadow: var(--shadow-2);
+}
+.panelHead {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 12px 8px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.panelScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 14px;
+}
+@media (max-width: 1240px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .historyColumn {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .desk {
+    display: flex;
+    flex-direction: column;
+    border-top: 0;
+  }
+  .phoneTabs {
+    display: block;
+    flex-shrink: 0;
+    padding: 0 12px 8px;
+  }
+  .desk[data-pane="talk"] .sheet,
+  .desk[data-pane="talk"] .historyColumn,
+  .desk[data-pane="sheet"] .talkColumn,
+  .desk[data-pane="sheet"] .historyColumn,
+  .desk[data-pane="history"] .talkColumn,
+  .desk[data-pane="history"] .sheet {
+    display: none;
+  }
+  .talkColumn,
+  .sheet {
+    flex: 1;
+  }
+  .desk[data-pane="history"] .historyColumn {
+    display: block;
+    flex: 1;
+    border: 0;
+  }
+  .sheet {
+    border: 0;
+  }
+  .head {
+    padding: 6px 12px;
+  }
+  .scroller {
+    padding: 14px 14px;
+  }
+  .dock {
+    padding: 8px 12px 12px;
+  }
+  .lessonBeside {
+    max-width: none;
+  }
+  .panel {
+    width: 100%;
+    border: 0;
+  }
+}
