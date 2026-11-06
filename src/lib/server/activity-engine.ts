@@ -295,12 +295,26 @@ export async function generateOnEngine({
   ensureActivityEngine();
   const { requestId } = attempt;
   const owner = ownerOfAttempt(attempt.id);
+  /** Takes the attempt, unless its exercise is already saved: a request that read the attempt
+   * before another one's job finished comes here after the lease was released. The read is in the
+   * claim's own transaction, so it sees what that job saved, and the claim is undone. */
   const claim = async () => {
-    const free = await db.scheduledActivityAttempt.updateMany({
-      where: { id: attempt.id, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
-      data: { leaseToken: randomUUID(), leaseUntil: new Date(Date.now() + ATTEMPT_LEASE_MS), status: "generating", error: null },
-    });
-    if (!free.count) throw new Error("Cette pratique est déjà en préparation. Reprenez-la dans quelques instants.");
+    const alreadySaved = new Error("already saved");
+    try {
+      await db.$transaction(async (tx) => {
+        const free = await tx.scheduledActivityAttempt.updateMany({
+          where: { id: attempt.id, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
+          data: { leaseToken: randomUUID(), leaseUntil: new Date(Date.now() + ATTEMPT_LEASE_MS), status: "generating", error: null },
+        });
+        if (!free.count) throw new Error("Cette pratique est déjà en préparation. Reprenez-la dans quelques instants.");
+        const row = await tx.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+        if (readExercise(row).status === "readable") throw alreadySaved;
+      });
+    } catch (error) {
+      if (error === alreadySaved) return false;
+      throw error;
+    }
+    return true;
   };
   const latest = await db.generationJob.findFirst({ where: { owner }, orderBy: { createdAt: "desc" } });
   let jobId = latest?.id;
@@ -312,10 +326,10 @@ export async function generateOnEngine({
     });
     if (["paused", "pausing"].includes(latest.status)) await changeGenerationJob("resume", latest.id);
   } else if (latest && latest.status !== "completed" && !(await failedOnItsResult(latest.id))) {
-    await claim();
+    if (!(await claim())) return;
     await changeGenerationJob("retry", latest.id);
   } else {
-    await claim();
+    if (!(await claim())) return;
     jobId = await enqueueGenerationJob({
       owner,
       recipe: activity.skill,
