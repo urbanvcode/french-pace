@@ -5,6 +5,8 @@ import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
 import AnalysisPanel from "@/components/AnalysisPanel";
 import ReadingExamPlayer from "@/components/reading/ReadingExamPlayer";
+import Surface from "@/components/ui/Surface";
+import { missingLessonParts, partialLessonNote } from "@/lib/lesson-parts";
 import {
   examConfigSchema,
   publicExam,
@@ -76,6 +78,11 @@ export default async function Study({
       </>
     );
   }
+  // Only a partial lesson has parts to read; ready and pending lessons load exactly as before.
+  const missingParts =
+    lesson.analysisStatus === "partial"
+      ? missingLessonParts(await db.lessonPart.findMany({ where: { lessonId: id } }))
+      : [];
   const mode =
     requestedMode === "reading"
       ? "reading"
@@ -125,7 +132,12 @@ export default async function Study({
       </div>
       <div className="stack">
         {notice && <p className="notice">{notice}</p>}
-        {lesson.analysisStatus !== "ready" && (
+        {missingParts.length > 0 && (
+          <Surface as="p" material="sunken" padding="compact" className="small">
+            {partialLessonNote(missingParts)}
+          </Surface>
+        )}
+        {lesson.analysisStatus !== "ready" && lesson.analysisStatus !== "partial" && (
           <AnalysisPanel
             id={id}
             hasText={!!lesson.rawText}
@@ -156,6 +168,7 @@ export default async function Study({
           }
           words={lesson.vocabularies}
           connectors={lesson.connectors}
+          missingParts={missingParts}
         />
         {lesson.quizQuestions.length > 0 && (
           <QuizPlayer

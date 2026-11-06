@@ -69,7 +69,9 @@ export default async function Reading() {
               detail:
                 lesson.analysisStatus === "ready"
                   ? "Prêt à étudier"
-                  : "Prêt pour l’analyse",
+                  : lesson.analysisStatus === "partial"
+                    ? "Prêt en partie"
+                    : "Prêt pour l’analyse",
               createdAt: lesson.createdAt,
             })),
           ]}

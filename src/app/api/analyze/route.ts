@@ -10,7 +10,8 @@ import {
   analysisSchema,
   normalizeAnalysisInput,
 } from "@/lib/schemas";
-import { saveAnalysis } from "@/lib/lessons";
+import { saveAnalysis, saveAnalysisByParts } from "@/lib/lessons";
+import { engineFor } from "@/lib/generation/flags";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 async function queuedPOST(req: Request) {
@@ -64,6 +65,8 @@ async function queuedPOST(req: Request) {
           "La réponse fournie n’est pas un JSON valide. Copiez la réponse JSON complète générée à partir de la consigne.",
         );
     }
+    // With link-lesson on v2 a bad part fails alone; on legacy the whole analysis does.
+    const byParts = engineFor("link-lesson") === "v2";
     let parsed = analysisSchema.safeParse(candidate);
     if (!parsed.success && b.provider !== "manual") {
       const repairPrompt = `Répare cette analyse de leçon. Retourne uniquement le JSON complet conforme au schéma. Ne change jamais le texte source ni les limites des segments. Chaque question exige quatre options, un targetSkill parmi main_idea, detail, inference, tone_opinion, author_purpose, paraphrase, reference, sequence ou claim_evidence, une citation exacte dans evidence et quatre distractorNotes. Erreur JSON éventuelle : ${String(jsonError ?? "aucune")}. Erreurs de schéma : ${JSON.stringify(parsed.error.issues)}\nConsigne initiale (y compris le format d’examen) : ${prompt}\nSchéma : ${JSON.stringify(z.toJSONSchema(analysisSchema))}\nTexte source : ${JSON.stringify(lesson.rawText)}\nRéponse à réparer : ${JSON.stringify(candidate ?? response)}`;
@@ -75,10 +78,19 @@ async function queuedPOST(req: Request) {
         );
         parsed = analysisSchema.safeParse(candidate);
       } catch {
-        throw new Error(
-          "La réponse de l’IA n’était pas exploitable, même après une tentative de réparation. Relancez la création ; la source importée est conservée.",
-        );
+        if (!byParts || !candidate)
+          throw new Error(
+            "La réponse de l’IA n’était pas exploitable, même après une tentative de réparation. Relancez la création ; la source importée est conservée.",
+          );
       }
+    }
+    if (byParts) {
+      const saved = await saveAnalysisByParts(b.lessonId, parsed.success ? parsed.data : candidate);
+      if (saved.status === "pending")
+        throw new Error(
+          "L’analyse générée était incomplète. Relancez la création ; la source importée est conservée.",
+        );
+      return Response.json(saved);
     }
     if (!parsed.success)
       throw new Error(

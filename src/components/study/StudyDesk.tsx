@@ -41,6 +41,7 @@ import { mergeConnectors, normalizeForSearch } from "@/lib/connectors";
 import { computeWordIndexAtTime, playFrenchAudio } from "@/lib/audioSettings";
 import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
+import type { LessonPartName } from "@/lib/lesson-parts";
 
 type Word = Pick<
   VocabularyItem,
@@ -87,7 +88,10 @@ export default function StudyDesk({
   timingSource,
   mode = "reading",
   videoId,
+  missingParts = [],
 }: {
+  /** Parts a partial lesson doesn't have yet, so an empty panel doesn't claim there is nothing. */
+  missingParts?: LessonPartName[];
   mode?: "listening" | "reading";
   videoId?: string;
   audioUrl: string | null;
@@ -1010,7 +1014,9 @@ export default function StudyDesk({
                       {translation && (
                         <p className="translation" lang="en">
                           {s.englishText ||
-                            "Analysez cette leçon pour ajouter la traduction."}
+                            (missingParts.includes("translations")
+                              ? "Traduction pas encore disponible."
+                              : "Analysez cette leçon pour ajouter la traduction.")}
                         </p>
                       )}
                     </div>
@@ -1531,7 +1537,9 @@ export default function StudyDesk({
                           style={{ textAlign: "center", padding: "16px 0" }}
                         >
                           {words.length === 0
-                            ? "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
+                            ? missingParts.includes("vocabulary")
+                              ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
+                              : "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
                             : "Aucun mot ne correspond à ce filtre."}
                         </p>
                       )}
@@ -1844,7 +1852,9 @@ export default function StudyDesk({
                         >
                           {connectorScope === "text" &&
                           inTextConnectors.length === 0
-                            ? "Aucun connecteur explicite détecté dans ce document. Consultez « Tout le référentiel » pour explorer."
+                            ? missingParts.includes("connectors")
+                              ? "Les connecteurs de ce document ne sont pas encore disponibles. Consultez « Tout le référentiel » pour explorer."
+                              : "Aucun connecteur explicite détecté dans ce document. Consultez « Tout le référentiel » pour explorer."
                             : "Aucun connecteur trouvé pour ce filtre."}
                         </p>
                       )}
