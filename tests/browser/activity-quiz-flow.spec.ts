@@ -1,0 +1,580 @@
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { db } from "../../src/lib/db";
+import { assessInteractiveAnswer } from "../../src/lib/interactive-practice";
+import { assessListeningTask } from "../../src/lib/listening-tasks";
+import { settle } from "./capture-helpers";
+import { expectControlRowsMatch } from "./control-rows";
+import real from "../fixtures/real-activity-exercises.json";
+import { test, expect, type Page } from "./fixtures";
+
+/**
+ * The activities screen on the quiz shell, through its real routes and database, with real stored
+ * exercises (questions only, in tests/fixtures/real-activity-exercises.json). Correction goes through
+ * the route's manual reply, so nothing calls an AI. No sound is ever fetched.
+ * Shots only with FRENCHPREP_ACTIVITY_SHOTS_DIR.
+ */
+const shots = process.env.FRENCHPREP_ACTIVITY_SHOTS_DIR;
+
+type Question = {
+  id: string;
+  question: string;
+  responseType?: string;
+  options: string[];
+  correctIndex: number;
+  expectedAnswer?: string;
+  explanation?: string;
+  pairs?: { left: string; right: string }[];
+  tokens?: string[];
+  gaps?: { id: string; options: string[]; correctIndex?: number }[];
+  task?: Parameters<typeof assessListeningTask>[0];
+  audioText?: string;
+};
+type Exercise = { format: string; questions: Question[]; [key: string]: unknown };
+type Stored = { activity: Record<string, unknown>; exercise: Exercise };
+const fixtures = real as unknown as Record<keyof typeof real, Stored>;
+
+let dayCount = 0;
+async function seed(
+  fixture: Stored,
+  options: {
+    exercise?: Exercise;
+    responses?: Record<string, string>;
+    feedback?: unknown;
+    status?: string;
+  } = {},
+) {
+  const activityId = `flow-${++dayCount}`;
+  const activity = { ...fixture.activity, id: activityId, checked: false };
+  const exercise = options.exercise ?? fixture.exercise;
+  const schedule = await db.studySchedule.create({
+    data: {
+      title: "Parcours réel",
+      track: "learning",
+      currentLevel: "B1",
+      targetLevel: "B2",
+      planMode: "pace",
+      hoursPerDay: 1,
+      startDate: "2026-11-01",
+      endDate: "2026-12-01",
+      profileJson: "{}",
+      summaryJson: "{}",
+      days: {
+        create: {
+          dateKey: "2026-11-07",
+          weekNumber: 1,
+          dayLabel: "Séance",
+          totalMinutes: 20,
+          activitiesJson: JSON.stringify([activity]),
+        },
+      },
+    },
+  });
+  const status = options.status ?? "in_progress";
+  const row = await db.scheduledActivityAttempt.create({
+    data: {
+      requestId: randomUUID(),
+      scheduleId: schedule.id,
+      activityId,
+      activityJson: JSON.stringify(activity),
+      format: exercise.format,
+      generatedJson: JSON.stringify(exercise),
+      responseJson: JSON.stringify(options.responses ?? {}),
+      feedbackJson: options.feedback ? JSON.stringify(options.feedback) : "",
+      status,
+      provider: "gemini",
+      completedAt: status === "completed" ? new Date() : null,
+    },
+  });
+  const session = await db.practiceSession.create({
+    data: {
+      kind: "scheduled_activity",
+      reference: row.id,
+      status,
+      questionsJson: JSON.stringify(exercise.questions),
+      questionCount: exercise.questions.length,
+    },
+  });
+  await db.scheduledActivityAttempt.update({ where: { id: row.id }, data: { practiceSessionId: session.id } });
+  return { id: row.id, url: `/flashcards?tab=activities&schedule=${schedule.id}&activity=${activityId}` };
+}
+
+/** What a correction would say, by the app's own rules, for what is saved now. */
+async function correction(id: string) {
+  const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } });
+  const exercise = JSON.parse(row.generatedJson) as Exercise;
+  const responses = JSON.parse(row.responseJson) as Record<string, string>;
+  return {
+    summary: "Un bilan complet de cette pratique.",
+    nextStep: "Relisez les passages où vous avez hésité.",
+    answers: exercise.questions.map((question) => {
+      const given = responses[question.id];
+      const type = question.responseType ?? "choice";
+      let verdict = "incorrect";
+      let text = question.expectedAnswer ?? "—";
+      if (question.task) {
+        const assessed = assessListeningTask(question.task, given);
+        verdict = assessed.verdict;
+        text = assessed.correction;
+      } else if (type === "choice") {
+        text = question.options[question.correctIndex];
+        verdict = given === text ? "correct" : "incorrect";
+      } else if (given && ["tiles", "matching", "conversation", "repeat"].includes(type)) {
+        verdict = assessInteractiveAnswer(question as never, undefined, given).verdict;
+      }
+      return { questionId: question.id, verdict, correction: text, explanation: "Le document le dit clairement.", alternatives: [] };
+    }),
+  };
+}
+
+/** Everything but the AI is real: the route gets a manual reply made from what was saved. */
+async function realRoutes(page: Page, attemptId: string, evaluations: string[] = []) {
+  await page.addInitScript(() => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green" }));
+  });
+  await page.route("**/api/ai/queue", (route) => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
+  await page.route(/\/api\/(vocabulary\/audio|scheduled-activities\/audio)/, (route) => route.fulfill({ status: 503, json: { error: "Pas de son dans ces tests." } }));
+  await page.route("**/api/scheduled-activities", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const body = route.request().postDataJSON();
+    if (body.action !== "evaluate") return route.continue();
+    evaluations.push(body.attemptId);
+    return route.continue({
+      postData: JSON.stringify({ ...body, provider: "gemini", response: JSON.stringify(await correction(attemptId)) }),
+    });
+  });
+}
+const count = (page: Page) => page.locator("[data-quiz-count]");
+const shell = (page: Page) => page.locator("[data-quiz-mode]");
+const nextQuestion = (page: Page) => page.getByRole("button", { name: "Question suivante", exact: true }).click();
+const primary = (page: Page, action: string) => page.locator(`[data-quiz-primary="${action}"]`);
+const stored = async (id: string) =>
+  JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).responseJson) as Record<string, string>;
+const saved = (page: Page) => expect(shell(page)).toHaveAttribute("data-quiz-save", "saved");
+const radio = (page: Page, text: string) => page.getByRole("radio").filter({ has: page.locator("[data-choice-option-text]").filter({ hasText: text }) });
+
+/** Picks an option by its stored text, right or wrong, whichever the question needs. */
+async function chooseRight(page: Page, question: Question) {
+  await page.getByRole("radio").nth(await optionIndex(page, question.options[question.correctIndex])).click();
+}
+async function chooseWrong(page: Page, question: Question) {
+  const wrong = question.options.find((_, index) => index !== question.correctIndex)!;
+  await page.getByRole("radio").nth(await optionIndex(page, wrong)).click();
+}
+const normal = (text: string) => text.replace(/[«»"\s]+/gu, " ").trim();
+async function optionIndex(page: Page, text: string) {
+  const shown = await page.locator("[data-choice-option-text]").allInnerTexts();
+  const at = shown.findIndex((value) => normal(value) === normal(text));
+  return at >= 0 ? at : shown.findIndex((value) => normal(value).startsWith(normal(text).slice(0, 20)));
+}
+
+test("a reading activity: its texts, saving, a reload, the correction and reopening", async ({ page }) => {
+  const fixture = fixtures.reading;
+  const { id, url } = await seed(fixture);
+  const evaluations: string[] = [];
+  await realRoutes(page, id, evaluations);
+  await page.goto(url);
+  const { questions } = fixture.exercise;
+  await expect(count(page)).toHaveText(`Question 1 sur ${questions.length}`);
+  await expect(page.getByText("VOS TEXTES").first()).toBeVisible();
+  await chooseWrong(page, questions[0]);
+  await saved(page);
+  // Answers are still the option's text on the server, as every old row is.
+  await expect.poll(async () => questions[0].options.includes((await stored(id))[questions[0].id])).toBe(true);
+  await nextQuestion(page);
+  await chooseRight(page, questions[1]);
+  await saved(page);
+  await page.reload();
+  await expect(count(page)).toHaveText(`Question 2 sur ${questions.length}`);
+  await expect(page.getByRole("radio").nth(await optionIndex(page, questions[1].options[questions[1].correctIndex]))).toHaveAttribute("aria-checked", "true");
+  for (let index = 1; index < questions.length; index++) {
+    await expect(count(page)).toHaveText(`Question ${index + 1} sur ${questions.length}`);
+    await chooseRight(page, questions[index]);
+    await saved(page);
+    if (index < questions.length - 1) await nextQuestion(page);
+  }
+  await expect(primary(page, "finish")).toHaveText(/Corriger mon quiz/);
+  // A double press corrects once.
+  await primary(page, "finish").dblclick();
+  const results = page.locator("[data-quiz-results]");
+  await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
+  expect(evaluations).toHaveLength(1);
+  await expect(results.locator("[data-results-next]")).toContainText("Relisez les passages");
+  await expect(page.getByText("VOS TEXTES")).toHaveCount(0);
+  await expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
+  await expect(results.locator("[data-results-analysis] a")).toHaveAttribute("href", new RegExp(`/analyser\\?source=activity&id=${id}`));
+  // Coming back later opens on the same results.
+  await page.reload();
+  await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
+  await results.getByRole("button", { name: "Revoir la question 1" }).click();
+  await expect(page.getByText("VOS TEXTES").first()).toBeVisible();
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Le document le dit clairement.");
+  await page.locator("[data-quiz-back-to-results]").click();
+  await expect(results).toBeVisible();
+});
+
+test("nothing about the right answer reaches the page before the correction", async ({ page }) => {
+  const fixture = fixtures.listening;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  const replies: string[] = [];
+  page.on("response", async (response) => {
+    if (response.url().includes("/api/scheduled-activities") && !response.url().includes("audio") && response.request().method() === "GET")
+      replies.push(await response.text().catch(() => ""));
+  });
+  await page.goto(url);
+  await expect(count(page)).toContainText("Question 1");
+  await expect.poll(() => replies.length).toBeGreaterThan(0);
+  for (const reply of replies) {
+    const view = JSON.parse(reply).attempt;
+    expect(JSON.stringify(view.exercise.questions)).not.toMatch(/correctIndex|correctOrder|correctCategories|expectedAnswer|acceptedAnswers|"pairs"/u);
+    expect(view.results).toBeNull();
+    expect(view.feedback).toBeNull();
+  }
+});
+
+test("a listening activity: order, classify and choice by clicking, and an old typed question that can only be read", async ({ page }) => {
+  const fixture = fixtures.listening;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  await page.goto(url);
+  const { questions } = fixture.exercise;
+  await expect(page.locator('[data-format="order"]')).toBeVisible();
+  // The learner still can't type anywhere.
+  await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
+  await page.locator('[data-format="order"] [data-move="down"]').first().click();
+  await saved(page);
+  expect(JSON.parse((await stored(id))[questions[0].id]).order).toHaveLength((questions[0].task as { items: unknown[] }).items.length);
+  await nextQuestion(page);
+  const groups = page.locator('[data-format="classify"] [data-statement]');
+  await expect(groups.first()).toBeVisible();
+  for (let index = 0; index < (await groups.count()); index++) await groups.nth(index).getByRole("button").first().click();
+  await saved(page);
+  expect(Object.keys(JSON.parse((await stored(id))[questions[1].id]).categories)).toHaveLength((questions[1].task as { items: unknown[] }).items.length);
+  await nextQuestion(page);
+  await chooseRight(page, questions[2]);
+  await nextQuestion(page);
+  await chooseRight(page, questions[3]);
+  await saved(page);
+  await nextQuestion(page);
+  await expect(page.locator('[data-format="legacyTyped"]')).toBeVisible();
+  await expect(page.getByText("Question à réponse écrite")).toBeVisible();
+  await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
+  // It doesn't hold the correction up.
+  await primary(page, "finish").click();
+  const results = page.locator("[data-quiz-results]");
+  await expect(results.locator("[data-results-score]")).toBeVisible();
+  await expect(results.locator('[data-results-count="not_recorded"]')).toBeVisible();
+  await expect(results.locator(`[data-quiz-result-question="${questions[4].id}"]`)).toContainText("Non enregistré");
+  // Still worth reading: the expected answer sits beside it.
+  await expect(results.locator(`[data-quiz-result-question="${questions[4].id}"]`)).toContainText("Bonne réponse");
+});
+
+test("match, build and a gap text save the old strings and come back from them", async ({ page }) => {
+  const fixture = fixtures.interactive;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  await page.goto(url);
+  const { questions } = fixture.exercise;
+  const match = questions.findIndex((question) => question.responseType === "matching");
+  expect(match).toBe(0);
+  const form = page.locator('[data-format="match"]');
+  await form.getByRole("button", { name: /^Indice 1 :/ }).click();
+  await form.getByRole("button", { name: /^Mot A :/ }).click();
+  await saved(page);
+  const pairs = JSON.parse((await stored(id))[questions[0].id]);
+  expect(pairs).toHaveLength(1);
+  expect(Object.keys(pairs[0]).sort()).toEqual(["left", "right"]);
+  // The cards stay where they were.
+  const before = await form.getByRole("button", { name: /^Mot [A-Z] :/ }).allInnerTexts();
+  await page.reload();
+  await expect(form.getByRole("button", { name: /^Indice 1 :.*, avec / })).toBeVisible();
+  expect(await form.getByRole("button", { name: /^Mot [A-Z] :/ }).allInnerTexts()).toEqual(before);
+
+  const tiles = questions.findIndex((question) => question.responseType === "tiles");
+  for (let index = 0; index < tiles; index++) await nextQuestion(page);
+  const pool = page.locator("[data-build-pool]");
+  await pool.getByRole("button").first().click();
+  await pool.getByRole("button").first().click();
+  await saved(page);
+  const sentence = (await stored(id))[questions[tiles].id];
+  expect(sentence.split(" ").length).toBeGreaterThanOrEqual(2);
+  await page.reload();
+  await expect(page.locator("[data-build-sentence]").getByRole("button")).toHaveCount(2);
+
+  const other = fixtures.gaps;
+  const gapId = other.exercise.questions.find((question) => question.responseType === "conversation")!;
+  const second = await seed(other, { exercise: { ...other.exercise, questions: [gapId] } });
+  await page.goto(second.url);
+  const gaps = page.locator('[data-format="gapText"]');
+  await expect(gaps).toBeVisible();
+  await page.locator("[data-gap-panel]").getByRole("radio").first().click();
+  await saved(page);
+  const given = JSON.parse((await stored(second.id))[gapId.id]);
+  expect(gapId.gaps![0].options).toContain(given[0].answer);
+  await page.reload();
+  await expect(gaps.getByRole("button", { name: new RegExp(`^Lacune 1 : `) })).toBeVisible();
+});
+
+test("a repeated sentence is a press of a button, and nothing judges the speech", async ({ page }) => {
+  const fixture = fixtures.interactive;
+  const repeat = { ...fixture.exercise.questions[1], id: "repeter", question: "Écoutez puis répétez la phrase.", responseType: "repeat", practiceFormat: "listen_repeat", options: [], audioText: "La bibliothèque reste ouverte le soir." };
+  const { id, url } = await seed(fixture, { exercise: { ...fixture.exercise, questions: [repeat as never] } });
+  await realRoutes(page, id);
+  await page.goto(url);
+  const form = page.locator('[data-format="repeat"]');
+  await expect(form).toBeVisible();
+  await form.locator("[data-repeat-done]").click();
+  await saved(page);
+  expect((await stored(id)).repeter).toBe("repeated");
+  await page.reload();
+  await expect(page.locator("[data-repeat-done]")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a save the server refuses stays in this browser, and arrives when the attempt opens again", async ({ page }) => {
+  const fixture = fixtures.reading;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  let refuse = true;
+  await page.route("**/api/scheduled-activities", async (route) => {
+    if (refuse && route.request().method() === "POST" && route.request().postDataJSON().action === "save")
+      return route.fulfill({ status: 503, json: { error: "Service indisponible." } });
+    return route.fallback();
+  });
+  await page.goto(url);
+  const question = fixture.exercise.questions[0];
+  await chooseRight(page, question);
+  await expect(page.locator('[data-quiz-alert="save"]')).toBeVisible();
+  expect(await stored(id)).toEqual({});
+  refuse = false;
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await expect(page.getByText("Copie locale récupérée.")).toBeVisible();
+  await expect(page.getByRole("radio").nth(await optionIndex(page, question.options[question.correctIndex]))).toHaveAttribute("aria-checked", "true");
+  await expect.poll(async () => (await stored(id))[question.id]).toBe(question.options[question.correctIndex]);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `frenchprep:activity-draft:${id}`)).toBeNull();
+});
+
+test("another tab's save stops this one, and says what to do", async ({ page }) => {
+  const fixture = fixtures.reading;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  await page.goto(url);
+  await expect(count(page)).toContainText("Question 1");
+  await db.scheduledActivityAttempt.update({ where: { id }, data: { revision: { increment: 1 } } });
+  await chooseRight(page, fixture.exercise.questions[0]);
+  await expect(page.locator('[data-quiz-alert="conflict"]')).toBeVisible();
+  // The answer waits in this browser.
+  expect(await page.evaluate((key) => localStorage.getItem(key), `frenchprep:activity-draft:${id}`)).toContain(fixture.exercise.questions[0].id);
+});
+
+test("an old attempt with a typed answer reopens, read-only, beside the right one", async ({ page }) => {
+  const fixture = fixtures.readingTyped;
+  const typed = fixture.exercise.questions[3];
+  const responses = Object.fromEntries(
+    fixture.exercise.questions.map((question) => [question.id, question.responseType === "text" ? "génie" : question.options[question.correctIndex]]),
+  );
+  const feedback = {
+    summary: "Un bilan complet de cette pratique.",
+    nextStep: "Relisez le texte A.",
+    answers: fixture.exercise.questions.map((question) => ({
+      questionId: question.id,
+      verdict: question === typed ? "partial" : "correct",
+      correction: question.responseType === "text" ? question.expectedAnswer : question.options[question.correctIndex],
+      explanation: "Le document le dit clairement.",
+      alternatives: [],
+    })),
+  };
+  const { id, url } = await seed(fixture, { responses, feedback, status: "completed" });
+  await realRoutes(page, id);
+  await page.goto(url);
+  const results = page.locator("[data-quiz-results]");
+  const row = results.locator(`[data-quiz-result-question="${typed.id}"]`);
+  await expect(row.locator("[data-review-verdict]")).toHaveText("En partie juste");
+  await expect(row).toContainText("génie");
+  await expect(row).toContainText(typed.expectedAnswer!);
+  await row.getByRole("button", { name: /Revoir la question/ }).click();
+  await expect(page.locator('[data-review="legacyTyped"]')).toContainText("génie");
+  await expect(shell(page).locator("input, textarea, [contenteditable=true]")).toHaveCount(0);
+});
+
+test("a correction the provider asks to paste waits for the reply, and can be called off", async ({ page }) => {
+  const fixture = fixtures.reading;
+  const question = fixture.exercise.questions[0];
+  const one = { ...fixture.exercise, questions: [question] };
+  const { id, url } = await seed(fixture, { exercise: one });
+  await page.addInitScript(() => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green" }));
+  });
+  await page.route("**/api/ai/queue", (route) => route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }));
+  await page.route("**/api/scheduled-activities", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const body = route.request().postDataJSON();
+    // Nothing here reaches a provider: with a response the reply is used as given, without one the route asks for it.
+    if (body.action === "evaluate") return route.continue({ postData: JSON.stringify({ ...body, provider: "manual" }) });
+    return route.continue();
+  });
+  await page.goto(url);
+  await chooseRight(page, question);
+  await saved(page);
+  await primary(page, "finish").click();
+  const send = page.getByRole("button", { name: "Utiliser la réponse IA", exact: true });
+  await expect(send).toBeVisible();
+  await expect(shell(page)).toHaveAttribute("data-quiz-phase", "finishing");
+  await page.getByRole("button", { name: "Annuler la correction", exact: true }).click();
+  await expect(shell(page)).toHaveAttribute("data-quiz-phase", "active");
+  await expect(page.locator('[data-quiz-alert="finish"]')).toBeVisible();
+  await expect(page.getByRole("radio").nth(await optionIndex(page, question.options[question.correctIndex]))).toHaveAttribute("aria-checked", "true");
+
+  await primary(page, "finish").click();
+  await expect(send).toBeVisible();
+  await page.locator("textarea").last().fill(JSON.stringify(await correction(id)));
+  await send.click();
+  await expect(page.locator("[data-results-score]")).toContainText("1 sur 1");
+  expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
+});
+
+test("the screen's rows hold one height, and nothing runs off a phone", async ({ page }) => {
+  const { id, url } = await seed(fixtures.reading);
+  await realRoutes(page, id);
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url);
+    await expect(count(page)).toContainText("Question 1");
+    await expectControlRowsMatch(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test.describe("screenshots", () => {
+  test.skip(!shots, "only with FRENCHPREP_ACTIVITY_SHOTS_DIR");
+  for (const theme of ["light", "dark"] as const)
+    for (const [label, width, height] of [["desktop-1440", 1440, 900], ["phone-390", 390, 844]] as const)
+      test(`${theme} ${label}`, async ({ page }) => {
+        test.setTimeout(240_000);
+        fs.mkdirSync(shots!, { recursive: true });
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        const shoot = async (name: string, focus?: string) => {
+          await settle(page, theme);
+          if (focus) await page.locator(focus).first().evaluate((element) => element.scrollIntoView({ block: "start" }));
+          else await page.locator("[data-quiz-mode]").first().evaluate((element) => element.scrollIntoView({ block: "start" }));
+          await page.evaluate(() => window.scrollBy(0, -80));
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(150);
+          await page.screenshot({ path: path.join(shots!, `${name}-${label}-${theme}.png`) });
+        };
+        const open = async (target: { id: string; url: string }) => {
+          await realRoutes(page, target.id);
+          await page.addInitScript((value) => {
+            localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
+          }, theme);
+          await page.goto(target.url);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+          await expect(count(page).or(page.locator("[data-quiz-results]"))).toBeVisible();
+          await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+        };
+
+        // Reading: the texts, then its question.
+        const reading = await seed(fixtures.reading);
+        await open(reading);
+        await chooseRight(page, fixtures.reading.exercise.questions[0]);
+        await saved(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page, theme);
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: path.join(shots!, `reading-texts-${label}-${theme}.png`) });
+        await shoot("reading-question");
+
+        // A draft restored.
+        const draftQuestion = fixtures.reading.exercise.questions[1];
+        const drafted = await seed(fixtures.reading);
+        await page.addInitScript(([key, value]) => {
+          if (!sessionStorage.getItem("draft-placed")) {
+            sessionStorage.setItem("draft-placed", "1");
+            localStorage.setItem(key, value);
+          }
+        }, [`frenchprep:activity-draft:${drafted.id}`, JSON.stringify({ [draftQuestion.id]: draftQuestion.options[draftQuestion.correctIndex] })]);
+        await open(drafted);
+        await expect(page.getByText("Copie locale récupérée.")).toBeVisible();
+        await nextQuestion(page);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page, theme);
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: path.join(shots!, `draft-restored-header-${label}-${theme}.png`) });
+        await shoot("draft-restored");
+
+        // Listening: its player, then each click format.
+        const listening = await seed(fixtures.listening);
+        await open(listening);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page, theme);
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: path.join(shots!, `listening-${label}-${theme}.png`) });
+        await page.locator('[data-format="order"] [data-move="down"]').first().click();
+        await saved(page);
+        await shoot("format-order");
+        await nextQuestion(page);
+        const groups = page.locator('[data-format="classify"] [data-statement]');
+        for (let index = 0; index < (await groups.count()); index++) await groups.nth(index).getByRole("button").first().click();
+        await saved(page);
+        await shoot("format-classify");
+        await nextQuestion(page);
+        await nextQuestion(page);
+        await nextQuestion(page);
+        await shoot("format-typed-read-only");
+
+        // Match and build.
+        const interactive = await seed(fixtures.interactive);
+        await open(interactive);
+        const form = page.locator('[data-format="match"]');
+        await form.getByRole("button", { name: /^Indice 1 :/ }).click();
+        await form.getByRole("button", { name: /^Mot A :/ }).click();
+        await saved(page);
+        await shoot("format-match");
+        const tiles = fixtures.interactive.exercise.questions.findIndex((question) => question.responseType === "tiles");
+        for (let index = 0; index < tiles; index++) await nextQuestion(page);
+        const pool = page.locator("[data-build-pool]");
+        await pool.getByRole("button").first().click();
+        await saved(page);
+        await shoot("format-build");
+
+        // A gap text.
+        const gap = fixtures.gaps.exercise.questions.find((question) => question.responseType === "conversation")!;
+        const gaps = await seed(fixtures.gaps, { exercise: { ...fixtures.gaps.exercise, questions: [gap] } });
+        await open(gaps);
+        await page.locator("[data-gap-panel]").getByRole("radio").first().click();
+        await saved(page);
+        await shoot("format-gaps");
+
+        // Results of a real exercise: right, wrong and an old typed one.
+        const typedExercise = fixtures.readingTyped;
+        const responses = Object.fromEntries(
+          typedExercise.exercise.questions.map((question, index) => [
+            question.id,
+            question.responseType === "text" ? "génie" : question.options[index === 1 ? (question.correctIndex + 1) % question.options.length : question.correctIndex],
+          ]),
+        );
+        const feedback = {
+          summary: "Un bilan complet de cette pratique.",
+          nextStep: "Relisez le texte A avant de reprendre.",
+          answers: typedExercise.exercise.questions.map((question, index) => ({
+            questionId: question.id,
+            verdict: question.responseType === "text" ? "partial" : index === 1 ? "incorrect" : "correct",
+            correction: question.responseType === "text" ? question.expectedAnswer : question.options[question.correctIndex],
+            explanation: "Le texte le dit clairement dans sa deuxième partie.",
+            alternatives: [],
+          })),
+        };
+        const results = await seed(typedExercise, { responses, feedback, status: "completed" });
+        await open(results);
+        await expect(page.locator("[data-results-score]")).toBeVisible();
+        await shoot("results");
+        await shoot("results-list", "[data-results-filter]");
+        await page.locator("[data-results-open]").click();
+        await expect(page.locator("[data-quiz-feedback]").or(count(page))).toBeVisible();
+        await shoot("results-review-question");
+      });
+});

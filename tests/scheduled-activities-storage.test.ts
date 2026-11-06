@@ -354,6 +354,28 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
     );
     assert.equal(evaluated.attempt.status, "completed");
     assert.deepEqual(evaluated.attempt.responses, responses);
+    // Keys and the review arrive with the correction, and only then.
+    assert.equal(interactive.attempt.results, null);
+    assert.equal(evaluated.attempt.results?.review.length, 3);
+    assert.equal(evaluated.attempt.results?.review[0].verdict, "correct");
+    assert.equal((evaluated.attempt.results?.grades.q0 as { expectedAnswer?: string }).expectedAnswer, questions[0].expectedAnswer);
+
+    // An old typed question left empty can't be answered any more: it can't block the correction,
+    // it stays wrong for the record whatever the model says, and its results say it wasn't kept.
+    const stranded = await service.generateActivityAttempt({ ...input, requestId: crypto.randomUUID() }, async () =>
+      JSON.stringify({ format: "interactive", title: "Encore une fois", instructions: "Reformulez chacune des trois phrases.", questions }),
+    );
+    await service.saveActivityResponses(stranded.attempt.id, { q0: responses.q0 }, 0);
+    const opened = await service.activityAttemptView(stranded.attempt.id);
+    assert.equal(opened.results, null);
+    assert.doesNotMatch(JSON.stringify(opened.exercise), /expectedAnswer|correctIndex|correctOrder|correctCategories/u);
+    const correctedStranded = await service.evaluateActivityAttempt(stranded.attempt.id, "gemini", undefined, async () => JSON.stringify(feedback));
+    assert.equal(correctedStranded.attempt.status, "completed");
+    const stored = correctedStranded.attempt.feedback as { answers: { questionId: string; verdict: string }[] };
+    assert.equal(stored.answers.find((answer) => answer.questionId === "q1")?.verdict, "incorrect");
+    assert.equal(correctedStranded.attempt.results?.review[1].verdict, "not_recorded");
+    assert.equal(correctedStranded.attempt.results?.grades.q1, undefined);
+    assert.ok(correctedStranded.attempt.results?.grades.q0);
     await service.evaluateActivityAttempt(
       interactive.attempt.id,
       "gemini",

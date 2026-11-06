@@ -50,7 +50,7 @@ import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { useAIProvider } from "@/lib/use-ai-provider";
+import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { activityNeedsRecall } from "@/lib/schedule/activity-launch";
 import {
   formatMinutes,
@@ -396,12 +396,14 @@ export default function ScheduledActivities({
     setBusy(true);
     setError("");
     try {
+      // The connection as it is now: a Correct pressed as the page opens mustn't go out on a stale one.
+      const connection = await readyAIProvider();
       const result = await post<{ attempt: Attempt; prompt?: string }>(
         endpoint,
         {
           action: "evaluate",
           attemptId: attempt.id,
-          provider,
+          provider: connection.provider,
           response: manualResponse || undefined,
         },
       );
