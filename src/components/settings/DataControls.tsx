@@ -366,7 +366,7 @@ export default function DataControls() {
       const parsed = JSON.parse(await file.text());
       if (
         parsed?.format !== "frenchprep-portable-backup" ||
-        ![1, 2, 3].includes(parsed?.version) ||
+        ![1, 2, 3, 4, 5, 6].includes(parsed?.version) ||
         !parsed?.database ||
         !Array.isArray(parsed?.media) ||
         !parsed?.preferences
@@ -525,8 +525,8 @@ export default function DataControls() {
         </div>
         <p className="small muted">
           {en
-            ? "Restore accepts FrenchPrep portable backups, versions 1, 2 and 3. Older raw .db files are not supported."
-            : "La restauration accepte les sauvegardes portables FrenchPrep, versions 1, 2 et 3. Les anciens fichiers .db bruts ne sont pas pris en charge."}
+            ? "Restore accepts FrenchPrep portable backups, versions 1 to 6. Older raw .db files are not supported."
+            : "La restauration accepte les sauvegardes portables FrenchPrep, versions 1 à 6. Les anciens fichiers .db bruts ne sont pas pris en charge."}
         </p>
       </section>
       {counts && (

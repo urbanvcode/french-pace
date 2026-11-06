@@ -1,4 +1,5 @@
 import type { ContextPack } from "./context";
+import type { TutorStarter } from "./starters";
 import { readTutorFailure, TUTOR_ERRORS, type TutorErrorBody, type TutorErrorCode } from "./errors";
 import { LEGACY_HISTORY_KEY, LEGACY_IMPORTED_KEY } from "./legacy-history";
 import type { StoredMessage, TutorTurnReply } from "./request";
@@ -17,6 +18,7 @@ export type TurnRequest = {
   text: string;
   exclude: readonly string[];
   context?: ContextPack;
+  image?: { mimeType: string; base64: string };
 };
 
 export type TurnResult = { ok: true; reply: TutorTurnReply } | { ok: false; failure: TutorFailure };
@@ -104,8 +106,11 @@ export type ConversationDetail = {
   messages: StoredMessage[];
 };
 
-export async function fetchConversations(query = ""): Promise<ConversationSummary[]> {
-  const response = await fetch(`/api/tutor/conversations${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`);
+export async function fetchConversations(query = "", archived = false): Promise<ConversationSummary[]> {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (archived) params.set("archived", "1");
+  const response = await fetch(`/api/tutor/conversations${params.size ? `?${params}` : ""}`);
   if (!response.ok) throw new Error("history");
   return ((await response.json()) as { conversations: ConversationSummary[] }).conversations;
 }
@@ -122,12 +127,41 @@ export async function deleteConversation(id: string) {
   return response.ok || response.status === 404;
 }
 
-export type AttachedItem = { key: string; label: string; detail: string };
+export async function archiveConversation(id: string, archived: boolean) {
+  const response = await fetch(`/api/tutor/conversations/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ archived }),
+  });
+  return response.ok;
+}
 
-export async function fetchAttached(provider: string): Promise<AttachedItem[]> {
+export type TutorNoteRow = {
+  id: string;
+  text: string;
+  conversationId: string | null;
+  conversationTitle: string | null;
+  createdAt: string;
+};
+
+export async function fetchNotes(): Promise<TutorNoteRow[]> {
+  const response = await fetch("/api/tutor/notes");
+  if (!response.ok) throw new Error("notes");
+  return ((await response.json()) as { notes: TutorNoteRow[] }).notes;
+}
+
+export async function deleteNote(id: string) {
+  const response = await fetch(`/api/tutor/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return response.ok || response.status === 404;
+}
+
+export type AttachedItem = { key: string; label: string; detail: string; starter?: TutorStarter };
+export type TutorContextInfo = { attached: AttachedItem[]; imagesAccepted: boolean };
+
+export async function fetchTutorContext(provider: string): Promise<TutorContextInfo> {
   const response = await fetch(`/api/tutor/context?provider=${encodeURIComponent(provider)}`);
-  if (!response.ok) return [];
-  return ((await response.json()) as { attached: AttachedItem[] }).attached;
+  if (!response.ok) return { attached: [], imagesAccepted: false };
+  return (await response.json()) as TutorContextInfo;
 }
 
 const IMPORT_BATCH_CHARS = 1_500_000;

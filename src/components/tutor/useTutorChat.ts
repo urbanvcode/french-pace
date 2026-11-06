@@ -27,6 +27,7 @@ type Settings = {
   frenchOnly: boolean;
   exclude: readonly string[];
   context: ContextPack | null;
+  image: { mimeType: string; base64: string } | null;
 };
 
 const newTurnId = () => (crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -145,6 +146,7 @@ export function useTutorChat(settings: Settings) {
           text,
           exclude: settings.exclude,
           context: settings.context ?? undefined,
+          image: settings.image ?? undefined,
         },
         controller.signal,
       ).finally(() => clearInterval(asking));

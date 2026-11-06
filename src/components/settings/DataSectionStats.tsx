@@ -31,8 +31,8 @@ export default function DataSectionStats({
     if (section === "tutor")
       setLocal([
         metric(
-          "conversations locales",
-          "local conversations",
+          "anciennes conversations",
+          "old conversations",
           size("frenchprep:tutor-history-v1"),
         ),
         metric(

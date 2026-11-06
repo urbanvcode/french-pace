@@ -6,6 +6,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import {
   EditIcon,
   ExpressionIcon,
+  ImageIcon,
   QuestionsIcon,
   RestartIcon,
   SavedWordIcon,
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/icons";
 import Popover from "@/components/ui/Popover";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { fetchAttached, type AttachedItem } from "@/lib/tutor/client";
+import { fetchTutorContext, type AttachedItem } from "@/lib/tutor/client";
 import type { ContextPack } from "@/lib/tutor/context";
 import s from "./TutorPage.module.css";
 
@@ -27,6 +28,7 @@ const icons: Record<string, typeof TodayIcon> = {
   words: SavedWordIcon,
   writing: EditIcon,
   screen: ScreenIcon,
+  image: ImageIcon,
   selection: ExpressionIcon,
   "lesson-sentence": ExpressionIcon,
   word: WordIcon,
@@ -37,11 +39,16 @@ const icons: Record<string, typeof TodayIcon> = {
 export function useAttachedContext(provider: string, enabled: boolean) {
   const [items, setItems] = useState<AttachedItem[]>([]);
   const [excluded, setExcluded] = useState<string[]>([]);
+  const [imagesAccepted, setImagesAccepted] = useState(false);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    fetchAttached(provider)
-      .then((next) => live && setItems(next))
+    fetchTutorContext(provider)
+      .then((next) => {
+        if (!live) return;
+        setItems(next.attached);
+        setImagesAccepted(next.imagesAccepted);
+      })
       .catch(() => {
         // No chips: the server still reads what it can with each message.
       });
@@ -51,7 +58,10 @@ export function useAttachedContext(provider: string, enabled: boolean) {
   }, [provider, enabled]);
   const remove = useCallback((key: string) => setExcluded((now) => [...now, key]), []);
   const restore = useCallback(() => setExcluded([]), []);
-  return useMemo(() => ({ items, excluded, remove, restore }), [items, excluded, remove, restore]);
+  return useMemo(
+    () => ({ items, excluded, imagesAccepted, remove, restore }),
+    [items, excluded, imagesAccepted, remove, restore],
+  );
 }
 
 type Chip = { key: string; label: string; onRemove: () => void };
@@ -66,19 +76,24 @@ export default function AttachedControl({
   pack,
   onRemovePack,
   limit,
+  image,
+  onRemoveImage,
 }: {
   state: ReturnType<typeof useAttachedContext>;
   pack: ContextPack | null;
   onRemovePack: () => void;
   limit?: number;
+  image?: { name: string } | null;
+  onRemoveImage?: () => void;
 }) {
   const chips: Chip[] = [
+    ...(image ? [{ key: "image", label: image.name, onRemove: onRemoveImage ?? (() => {}) }] : []),
     ...(pack ? [{ key: pack.kind, label: pack.title, onRemove: onRemovePack }] : []),
     ...state.items
       .filter((item) => !state.excluded.includes(item.key))
       .map((item) => ({ key: item.key, label: item.label, onRemove: () => state.remove(item.key) })),
   ];
-  if (!state.items.length && !pack) return null;
+  if (!state.items.length && !pack && !image) return null;
   const shown = limit === undefined ? chips : chips.slice(0, limit);
   const rest = limit === undefined ? [] : chips.slice(limit);
   const chip = ({ key, label, onRemove }: Chip) => {
