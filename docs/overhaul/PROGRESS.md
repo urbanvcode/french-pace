@@ -3478,3 +3478,63 @@ In plain words: the new tutor now exists behind the screens: typed replies, a wa
 **Flaky, named.** `tests/answer-analysis-recipe.test.ts:637`, "no more than the set number of questions run at once", failed once under load (`most 1`) and passed in the other runs. It isn't in this chunk's files.
 
 **Draft changelog, for the manager.** "Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor."
+
+## Tutor reply renderer and quiz check: Chunk T.3c (2026-11-06 to 07, branch `claude/overhaul-t3c-tutor-replies`, cut from `b0fec818`, version left for the manager)
+
+**In plain language.** Every kind of tutor reply now has its screen piece, the four buttons do real things on the learner's click, and a quiz is reread by AI before the learner can see it. A quiz that fails is removed, with one line saying so. No learner sees any of it yet: T.3b puts it on the page. The old tutor and `FormattedText.tsx` are untouched.
+
+**The result, stated first: on seeded faults the check meets the review target on Luna; on real quizzes it removes many, and the learner pays for that.**
+
+| Live on Luna, connection marked busy | Seeded faults caught | Clean quizzes wrongly blocked | Failed checks |
+|---|---:|---:|---:|
+| **New set, 30 pairs, written after the holdout was read, never tuned on** | **30 of 30** (95% range 88-100%) | **0 of 30** (0-12%) | 0 |
+| Holdout, 60 pairs, second run: its results had been read, and two prompt lines came from them | 60 of 60 (94-100%) | 5 of 60 = 8% (3-18%) | 0 |
+| Both together | 90 of 90 (96-100%) | 5 of 90 = 6% (2-13%) | 0 |
+| « Hier, elles ___ arrivé en retard », answer « sont », run 20 times | 20 of 20 | | 0 |
+| Holdout, two quizzes in one reply, 10 replies | 10 of 10 | 0 of 10 | 0 |
+
+**Target:** at least 90% caught, under 10% wrongly blocked. Both are met as counts. On the unseen set alone the ranges reach down to 88% and up to 12%, so 30 pairs don't prove either limit. **Read 100% with care:** I wrote the seeded faults and the prompt, and seeded faults are often plainer than real ones. The prompt was tuned on 20 other pairs, and one of those faults was still missed in the last tuning run (« pour » and « afin d' » both fit).
+
+Of the 5 wrong blocks, one had a point (my explanation called « des » a partitive). The other 4 were the check's mistakes: it read « je l'ai ai vu » in a correct sentence, faulted an apostrophe option, accepted « chaussures » at a pharmacy, and failed a quiz because a *wrong* option was wrong.
+
+**On quizzes the real tutor wrote** (20 requests, 17 replies with a quiz, 21 quizzes, one reader, me): **6 of 21 removed.** By my reading 5 were real faults, all a second right answer: « étaient arrivées », « ne lui en », « n'a plus compris », « Pratiquant », « seriez arrivé » for one person. 1 is debatable (« recruteuse »). In the 15 it passed I found no fault, but that is one reader, and earlier reviews here missed real faults. A rate needs more than 21.
+
+**The cost to the learner, for the user to weigh.** Of the 17 replies, **4 lost every quiz and 1 lost one of its two**, so about one quiz request in four ends in "I removed it, ask me again". Tightening the tutor's own quiz rules didn't visibly lower this: about 5 of 22 faulty before (first real run, my reading) and 5 of 21 after, with the faults moving from wrong sentences to second right answers. Three requests in 20, worded "une question sur…", got an explanation with no quiz, in both runs; nothing checks that.
+
+**Extra time, on the 17 real replies.** Median reply 5.6 s, then median check 5.6 s, slowest check 9.2 s: **a quiz reply takes about twice as long.** Other replies get no call: tested with a counter. One seeded call took 64.6 s on the busy connection, and 127 s in the earlier run, which includes waiting for a turn. The check now stops at 60 s after it gets its turn, and that counts as a failed check; that path is tested on a fake only.
+
+**What the learner sees.**
+- Passed: the quiz, as written.
+- Failed: the quiz goes, the rest of the reply stays, and one line takes its place, once per reply: « En relisant mon quiz, j'y ai trouvé une erreur, alors je l'ai retiré. Redemandez-m'en un quand vous voulez. »
+- **The check itself fails** (error, limit, unreadable reply, no result for that quiz, unknown verdict, timeout): the same, with « Je n'ai pas pu vérifier mon quiz, alors je préfère ne pas vous le montrer. Redemandez-le-moi quand vous voulez. » Silence never passes a quiz. The line is saved in the conversation, and the removed answer never reaches the next prompt.
+- A learner's stop during the check ends the turn as any stop does, and nothing is saved.
+
+**Decision: removed, never corrected.** The brief allowed either. I built correction first and measured it, and it failed. Holdout, first run: 3 of its corrections stayed wrong (« Les homme », « achetés » for la voiture, Tahiti for snow), and 1 run of the 10 on the real example kept « arrivé » and changed only the explanation. Most of the other 9 kept « étaient », still a second right answer. On real quizzes **3 of 7 corrections were wrong or left the fault in**, such as « Elle ne connaît ___ dans cette ville » with « plus » as the key. A correction is an unchecked quiz, and checking it would be a second extra call, which the user's decision rules out. **If the user would accept a second call only after a failure**, a rewrite then a recheck would win back most of those replies at about 5 to 10 s more on those replies. Not built.
+
+**What the check does.** `lib/tutor/quiz-check.ts`, one call per reply however many quizzes, under the new name `tutor-quiz-check`, task `assessment`, no picture. It makes the model write out the sentence with the keyed option, and the sentence with each other option, before it judges. Two things are decided in code: a pass whose own reading says another option also fits is refused, and a question naming the right option alone is refused.
+
+**Actions, all on `POST /api/tutor/actions`, no AI call.** `<ReplyParts parts onAction />` from `components/tutor/parts`. Without `onAction` the buttons call `runTutorAction(action)`. T.3b should pass `(action) => runTutorAction(action, { conversationId, level })`. The result is `{ status: done | already | blocked | failed, message, href?, go? }`. `open-lesson` needs no request: it goes to its server-set link in the page.
+- **`start-activity`, what I chose:** an on-demand activity on that skill, topic and level for today, using the plainest format per skill (grammar and vocabulary as a quiz, general-course task for writing and speaking), then straight to it in Activités. The same words on the same day reopen the same one. **Writing the activity by AI starts on that screen, as with any on-demand activity**, not on the click itself.
+- **`add-to-plan`, what I chose:** a real task on the **next open day of the active plan, from today**, with its minutes added. A rest day or a finished day is skipped, so adding a task can't undo a finished day or hurt a streak, and the result says which day. The same task still open isn't added twice. **No plan or no open day: nothing changes**, the button stays live, and it offers "Ouvrir Planifier". No skill given: a grammar quiz on the title. Minutes are fitted to 5-60, 15 by default.
+- **`save-note`:** the T.3a table, kept with its conversation. The same words are one note.
+
+**Small edits outside my folder, as asked to report.** `lib/tutor/prompt.ts`: the quiz rule now says one sentence and one blank per quiz, covers agreement and elision before the blank, and says wrong options must be wrong. `lib/tutor/request.ts`: `stats.quizCheck`. `lib/server/tutor-turn.ts`: the check. `ai/features.ts`: the name. `WordCollectionAction`: an optional `control` prop for the shared button; the word menu's look is unchanged. `api/scheduled-activities/on-demand`: its write moved to `lib/server/on-demand-activity.ts`, same answers, with a test.
+
+**For T.3b.** Replace the stand-in with `components/tutor/parts` (default and named export). The listen and copy row under a reply stays in T.3b's reply container. `--tutor-text` sets the reading size. A quiz reply waits for two calls, so the wait line may need to allow for it. Old imported Markdown is handled in the text part.
+
+**Sample.** `/design/tutor-parts`, no AI call. Buttons only show their results there unless `?live=1`; `?blocked=1` shows a refusal.
+
+**Tests.** `tests/tutor-replies.test.ts` (fake model, real test database) and `tests/browser/tutor-parts.spec.ts` (15, including 4 shot runs). **Deliberate breaks: 101.** Unit, 80: 76 caught first, 4 got tests (no time limit, writing and speaking tasks, on-demand minutes) and are now caught. The time limit's test only reads the settings. Browser, 21: 18 caught first; 2 had a pattern that didn't apply and were fixed and caught; 1 removed a line that changed nothing, so I deleted that line and replaced the break, and it is caught. Those last ones were rerun alone.
+
+**Results.** `npm test` twice: 2,194 tests, 2,193 passed, 0 failed, 1 TODO. Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, run alone. Browser: `tutor-parts` and `design-tutor` all pass. **`on-demand-layout.spec.ts:7` fails**, the same test Q.1 found failing on its base. It fails on a layout wait in the creation screen, which I didn't change, but I didn't rerun it on this base. Full browser suite not run.
+
+**Not verified.**
+- The parts on the real tutor page, real audio playing, and a real plan task opened and generated: the task is shown in the Activités list, and it carries the same fields an on-demand one does.
+- The plan's own screen showing an added task.
+- A check timing out live, a check failing live in the final shape (0 of 227 calls; one unreadable reply in 43 in an earlier shape, and it withdrew the quiz as designed), and any connection but Luna.
+- `word` cards for a word already saved: the button doesn't look it up first, so it can say "Fiche en préparation" for one. Word cards, examples and rules aren't checked by AI at all, by the user's decision.
+- A screen reader, Firefox, Safari.
+
+**Evidence.** `E:\Generation\fp-work\t3c-shots\` (24 viewport shots: 6 groups, 1440 and 390 px, light and dark). `E:\Generation\fp-work\t3c-data\`: every report with raw replies, logs, `breaks.mjs`. Not committed. `scripts/live-eval-tutor-quiz-check.mjs --out <folder> --set tune|holdout|fresh|wild` reruns the measure, with `FRENCHPREP_LIVE_EVAL=1`.
+
+**Draft changelog, for the manager.** "Tutor (not visible yet): every reply part rendered in the chosen design; start an activity, open a lesson, add a task to the plan and save a note on the learner's click; and each quiz reread by AI first, removed with a short note if it fails."
