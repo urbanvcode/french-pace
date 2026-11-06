@@ -44,37 +44,11 @@ html[data-sidebar-hidden="true"] body .main {
   margin-bottom: 26px;
   flex-shrink: 0;
 }
+/* The logo is the shared Brand component (src/components/ui/Brand.tsx); the link only holds it. */
 html body .sidebar-modern .brand {
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: -0.8px;
-  color: var(--nav-ink) !important;
-  gap: 7px;
+  display: inline-flex;
+  align-items: center;
   margin: 0;
-  white-space: nowrap;
-}
-html body .sidebar-modern .brand-icon {
-  display: grid;
-  place-items: center;
-  color: var(--nav-ink);
-  background: var(--nav-selected);
-  border: 1px solid var(--nav-line);
-  border-radius: 11px;
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  padding: 0;
-}
-html body .sidebar-modern .brand > span:not(.brand-icon) {
-  font-weight: 400;
-  color: var(--nav-ink) !important;
-  margin-left: -7px;
-}
-html body .sidebar-modern .brand i {
-  width: 5px;
-  height: 5px;
-  background: var(--nav-ink);
-  margin-left: -4px;
 }
 .sidebar-hide,
 .sidebar-reopen {
@@ -417,9 +391,6 @@ html body .sidebar-modern :is(a, button):focus-visible,
     gap: 10px;
     min-height: 43px;
   }
-  html body .sidebar-modern .brand {
-    font-size: 21px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   html body .sidebar.sidebar-modern,
@@ -566,33 +537,8 @@ html body .sidebar-glass .sidebar-header {
   margin: 0 5px;
   min-height: 38px;
 }
-html body .sidebar-glass .brand {
-  font-size: 21px;
-  gap: 6px;
-  letter-spacing: -0.9px;
-}
-html body .sidebar-glass .brand-icon {
-  width: 28px;
-  min-width: 28px;
-  height: 30px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-html body .sidebar-glass .brand > span:not(.brand-icon) {
-  margin-left: -6px;
-}
-html body .sidebar-glass .brand i {
-  display: block;
-  flex: 0 0 5px;
-  width: 5px;
-  height: 5px;
-  margin: 11px 0 0 -3px;
-  border-radius: 50%;
-  background: var(--nav-ink);
-}
 .sidebar-caption {
-  margin: 3px 0 25px 40px;
+  margin: 3px 0 25px 5px;
   color: var(--nav-muted);
   font-size: 10px;
   letter-spacing: 0.01em;

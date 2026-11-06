@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import GenerationSparkles from "@/components/GenerationSparkles";
+import Brand from "./Brand";
 import { CorrectIcon, LoadingIcon } from "./icons";
 import s from "./Progress.module.css";
 
@@ -30,11 +31,15 @@ export function Spinner({
   );
 }
 
-/** A short wait with its reason, for a panel or a row. */
+/**
+ * A plain wait with its reason, for a panel, a page or a row: the one loading component. It shows
+ * the FrenchPrep typing loader, which rests as the app mark under reduced motion. The words say
+ * what is happening. Small waits inside a button keep Spinner, and an AI wait is GeneratingState.
+ */
 export function LoadingRow({ children }: { children: ReactNode }) {
   return (
     <div role="status" className={s.row}>
-      <Spinner />
+      <Brand variant="loader" size="md" />
       <span>{children}</span>
     </div>
   );
