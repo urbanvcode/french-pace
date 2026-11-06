@@ -261,7 +261,7 @@ export default function QuizResults({
         <div className={s.actions}>
           <ControlButton
             variant="primary"
-            size="comfortable"
+            size="row"
             icon={<OpenIcon size={iconSize.md} aria-hidden="true" />}
             onClick={() => controls.startReview()}
             data-results-open

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import samples from "../../src/app/design/quiz/choice-samples.json";
 import { lowContrast, settle } from "./capture-helpers";
+import { expectControlRowsMatch } from "./control-rows";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -494,6 +495,50 @@ test.describe("going to a question and back", () => {
     await expect(page.locator("[data-quiz-count]")).toHaveText("Question 1 sur 3");
     await expect(page.locator("[data-quiz-back-to-results]")).toHaveCount(0);
   });
+});
+
+test.describe("one height in a row", () => {
+  for (const [name, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
+    test.describe(name, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+      });
+
+      test("the shell's foot, in every state of its main action", async ({ page }) => {
+        await open(page, "mode=practice-batch&n=2");
+        await expect(page.locator('[data-quiz-primary="next"]')).toBeVisible();
+        await expectControlRowsMatch(page);
+        await page.goto("/design/quiz?mode=practice-immediate&retry=1&n=2");
+        // Not ready to check: the quiet form of the action.
+        await expect(page.locator('[data-quiz-primary="check"]')).toBeVisible();
+        await expectControlRowsMatch(page);
+        await page.getByRole("radio").nth(0).click();
+        await expectControlRowsMatch(page);
+        await page.locator('[data-quiz-primary="check"]').click();
+        const again = page.getByRole("button", { name: "Réessayer" });
+        await expect(again).toBeVisible();
+        // A phone wraps this foot, so the capsule may have its row to itself; the pills still match it.
+        await expectControlRowsMatch(page, width < 500 ? 0 : 1);
+        expect((await again.boundingBox())!.height).toBeCloseTo(46, 0);
+      });
+
+      test("the results' row, and a question opened from it", async ({ page }) => {
+        await openResults(page, "mixed");
+        const boxes = await Promise.all(
+          [
+            page.locator("[data-results-open]"),
+            page.getByRole("button", { name: "Recommencer" }).last(),
+            page.locator("[data-results-analysis] a"),
+          ].map((control) => control.boundingBox()),
+        );
+        for (const box of boxes) expect(box!.height).toBeCloseTo(46, 0);
+        await page.locator("[data-results-open]").click();
+        await expect(page.locator("[data-quiz-back-to-results]")).toBeVisible();
+        await expectControlRowsMatch(page);
+      });
+    });
+  }
 });
 
 test.describe("a real run through the sample", () => {

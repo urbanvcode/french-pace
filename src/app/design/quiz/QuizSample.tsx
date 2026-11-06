@@ -173,7 +173,7 @@ export default function QuizSample({
             nextStep={context.result.nextStep}
             analysisAttempt={context.result.attempt}
             actions={
-              <ControlButton size="comfortable" icon={<RestartIcon size={16} />} onClick={restart}>
+              <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={restart}>
                 Recommencer
               </ControlButton>
             }

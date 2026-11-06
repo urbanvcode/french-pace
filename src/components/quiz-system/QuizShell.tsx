@@ -503,7 +503,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           {!state.notice && !(waitingEnter && action === "finish") && <span className={s.keyHint}>{keyHint}</span>}
         </span>
         {mode === "practice-immediate" && props.retryable && view.grade && !reviewing && (
-          <ControlButton size="comfortable" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
+          <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
             Réessayer
           </ControlButton>
         )}
@@ -511,7 +511,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           <ControlButton
             ref={finishButton}
             variant={checkReady ? "primary" : "secondary"}
-            size="comfortable"
+            size="row"
             icon={primaryIcon}
             aria-busy={busy || undefined}
             aria-disabled={!checkReady || busy || undefined}

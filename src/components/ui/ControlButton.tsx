@@ -8,7 +8,6 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import Link from "next/link";
 import TooltipButton from "./TooltipButton";
 import s from "./ControlButton.module.css";
 
@@ -92,28 +91,6 @@ export default function ControlButton({
       {icon}
       {children}
     </button>
-  );
-}
-
-/** The same labelled pill for going to another page, so it stays a real link. */
-export function ControlLink({
-  href,
-  icon,
-  variant = "secondary",
-  className = "",
-  children,
-}: {
-  href: string;
-  icon: ReactNode;
-  variant?: LabelVariant;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link href={href} className={`${s.control} ${s[variant]} ${s.comfortable} ${className}`}>
-      {icon}
-      {children}
-    </Link>
   );
 }
 
