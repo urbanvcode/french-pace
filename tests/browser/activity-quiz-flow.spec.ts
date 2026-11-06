@@ -205,6 +205,8 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
   expect(evaluations).toHaveLength(1);
+  // The same quiz carries on to its results, with focus on them; it doesn't start again.
+  await expect(results).toBeFocused();
   await expect(results.locator("[data-results-next]")).toContainText("Relisez les passages");
   await expect(page.getByText("VOS TEXTES")).toHaveCount(0);
   await expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
@@ -237,6 +239,48 @@ test("nothing about the right answer reaches the page before the correction", as
     expect(view.results).toBeNull();
     expect(view.feedback).toBeNull();
   }
+});
+
+test("a match sends no pairs, and its cards stay in one order however often it opens", async ({ page }) => {
+  const { id, url } = await seed(fixtures.interactive);
+  await realRoutes(page, id);
+  await page.goto(url);
+  await expect(page.locator('[data-format="match"]')).toBeVisible();
+  const view = async () => {
+    const reply = await page.request.get(`/api/scheduled-activities?attempt=${id}`);
+    return (await reply.json()).attempt.exercise.questions[0];
+  };
+  const first = await view();
+  expect(JSON.stringify(first)).not.toMatch(/"pairs"|correctIndex/u);
+  expect(first.matchRight).toHaveLength(fixtures.interactive.exercise.questions[0].pairs!.length);
+  for (let opening = 0; opening < 8; opening++) expect((await view()).matchRight).toEqual(first.matchRight);
+});
+
+test("the same attempt with new questions starts its quiz again", async ({ page }) => {
+  const fixture = fixtures.listening;
+  const { id, url } = await seed(fixture);
+  await realRoutes(page, id);
+  // What the conversion's route does, with no AI: the typed question comes back as a choice.
+  await page.route("**/api/scheduled-activities/audio/versions", async (route) => {
+    const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } });
+    const exercise = JSON.parse(row.generatedJson) as Exercise;
+    const questions = exercise.questions.map((question) =>
+      question.responseType === "text" && !question.task
+        ? { ...question, responseType: "choice", practiceFormat: "choice", options: ["Première réponse", "Deuxième réponse", "Troisième réponse", "Quatrième réponse"], correctIndex: 0 }
+        : question,
+    );
+    await db.scheduledActivityAttempt.update({ where: { id }, data: { generatedJson: JSON.stringify({ ...exercise, questions }) } });
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto(url);
+  await expect(count(page)).toContainText("Question 1");
+  for (let index = 0; index < 4; index++) await nextQuestion(page);
+  await expect(page.locator('[data-format="legacyTyped"]')).toBeVisible();
+  await page.getByRole("button", { name: "Passer les questions à rédiger en QCM" }).click();
+  await expect(page.getByRole("button", { name: "Passer les questions à rédiger en QCM" })).toHaveCount(0);
+  // Still on this question, which is now a choice.
+  await expect(page.getByRole("radio", { name: /Première réponse/ })).toBeVisible();
+  await expect(page.locator('[data-format="legacyTyped"]')).toHaveCount(0);
 });
 
 test("a listening activity: order, classify and choice by clicking, and an old typed question that can only be read", async ({ page }) => {
