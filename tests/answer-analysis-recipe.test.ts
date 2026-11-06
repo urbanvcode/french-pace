@@ -936,7 +936,7 @@ test("a question that fails alone ends nothing: there's no job-wide message", as
   const view = await settled("practice", id);
   assert.equal(view.counts.failed, 1);
   assert.equal(view.ended, null);
-  assert.match(view.questions.find((question) => question.state === "failed")?.message ?? "", /Réessayez/u);
+  assert.match(view.questions.find((question: { state: string }) => question.state === "failed")?.message ?? "", /Réessayez/u);
 });
 
 for (const [code, kind, words] of [
@@ -945,15 +945,15 @@ for (const [code, kind, words] of [
 ] as const)
   test(`a job ended by ${code} says so`, async () => {
     const id = await practiceAttempt(["a"]);
-    const job = await enqueueGenerationJob({
+    const jobId = await enqueueGenerationJob({
       owner: `answer-analysis:practice:${id}`,
       recipe: ANSWER_ANALYSIS_RECIPE,
       provider: "codex-cli",
       input: { source: "practice", id, questionIds: ["a"] },
     });
-    const row = await db.generationJob.findUniqueOrThrow({ where: { id: job.id } });
+    const row = await db.generationJob.findUniqueOrThrow({ where: { id: jobId } });
     await db.generationJob.update({
-      where: { id: job.id },
+      where: { id: jobId },
       data: { status: "failed", telemetryJson: JSON.stringify({ ...JSON.parse(row.telemetryJson), error: { code, message: "x" } }) },
     });
     const view = await read("practice", id);

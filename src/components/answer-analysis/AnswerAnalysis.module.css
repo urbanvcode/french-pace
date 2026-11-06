@@ -760,9 +760,9 @@
     transform: translate(-50%, -50%);
   }
 }
-.path[data-ghost] .pathNode,
-.path[data-ghost] .pathLabel {
-  opacity: 0.55;
+.path[data-ghost] .pathNode {
+  border-color: var(--line);
+  color: var(--ink-muted);
 }
 .ghostLine {
   display: block;
