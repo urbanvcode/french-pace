@@ -1927,3 +1927,99 @@ The old path shows the same kind of fault in my smaller reading: `événement` l
 - Clean-up of folders, test runs and finished chats comes after the switch decision, with the exact list for a final yes.
 
 **Running.** Cut-off check on `caffea79` in `fp-work\5.7-repair`, chosen by the manager as proposed; results in `fp-work\manager-logs\cutoff-caffea79`. 6.5a in `fp-work\5.8-mission`.
+
+## Document code checks: Chunk 6.5b (2026-11-06, branch `claude/overhaul-6-5b-doc-checks`, version left for the manager)
+
+**In plain language.** Generated documents now get checks in code, with no extra AI call: length, number of voices against the mission, scene against mode, and an examiner who stays an examiner. Most of them correct or remark instead of blocking. All recipes stay on `legacy`. No changelog entry, because nothing visible changed. **Item 6, the plainer-question rule, isn't in yet:** it waits for 6.5a's merge.
+
+**Results first.**
+
+| Item | What it does | Saved reports (tuned on) | Fresh live run, before → after |
+|---|---|---|---|
+| 1 Length | Remark outside the range, block only above 130% | Listening 3 of 32 remarks, 0 blocks. Reading 1 of 32 passages a remark, 0 blocks | Listening: 1 short announcement before, 0 outside after. Reading, after only: 4 passages, all in range |
+| 2 Voices | Blocks on the plan, one short plan repair | 6 of 32 | Mission for one voice shipped with two: **3 of 4 → 0 of 4**. Exchange with one voice: 0 of 2 → 0 of 1 finished, and the failed job's plan passed. The check never fired: the prompt did it, 0 repair calls |
+| 3 Scene | Corrects in code, remarks on wording | 15 of 32 adjusted, 7 with a remark | 0 adjusted after, 2 remarks. The prompt changed the wording on 2 of 2 talks |
+| 4 Examiner | Prompt fix, role set by code, blocks that moment alone | 2 of 3 TCF task 1 cells, 3 lines | **Out of role, by my reading: 4 of 5 cells → 0 of 5.** The check fired 0 times after, no repair |
+| 5 Emotion clause | Remark, no repair | 1 of 10 `spoken_dialogue` firings was emotion alone | 1 of 4 before. `spoken_dialogue` repairs 4 of 8 → 0 of 8, more than the clause can explain, so partly chance |
+
+**Live calls and times, 8 listening jobs on the same new cells, 3 at once on shared Luna:**
+
+| Measure | Target | Before | After | Verdict |
+|---|---:|---:|---:|---|
+| Finished | ≥98% | 8 of 8 | **7 of 8** | **Missed once**, not by these checks (below) |
+| Calls, median | ≤4 | 5 | 4 | Better |
+| Jobs over 4 calls | 0 | 4 of 8 | 3 of 8 | **Still missed.** Repaired jobs keep counting as misses |
+| Most repairs | ≤2 | 4 | 2 | Better; small sample |
+| First content, median | ≤45 s | 95.1 s | 40.9 s | Not a clean time |
+| Complete, median | ≤2 min | 171.9 s | 161.2 s | **Missed.** Not a clean time |
+| `missionFit` (old reviewer) | stays the measure | 3 of 8 | **6 of 7** | **Worse in this sample** |
+| `deliveryFit` | | 7 of 8 | 7 of 7 | **No better** |
+| `levelFit` | | 0 of 8 | 3 of 7 | **Worse in this sample** |
+| `answerSupport` | | 5 of 8 | 6 of 7 | No better |
+
+Reading, 3 fresh cells, after only: 3 of 3 usable, 3 calls each, 80–84 s complete. Speaking, 5 fresh TCF task 1 cells: 3 calls each, 0 repairs, both runs. Speaking's times don't count: queue waits reached 117 s with other work running (complete P50 85.5 s before, 170.8 s after). No time here is clean, and no target was lowered.
+
+**Missed.**
+- **`missionFit` 6 of 7 against 3 of 8, cause unknown.** Most of the notes I read are about questions (« c’est du repérage »), and I changed no question prompt. But the documents did change, and 15 jobs can't tell chance from effect. It stays a miss. 6.5c and the manager's re-read after 6.6 should look at it.
+- **1 of 8 failed, « Question mal formée : v. », 3 tries.** The `v` misnumbering 6.1 saw. Reading has a fix in its own wrapper; listening doesn't. The before run also lost a question to `malformed_output`, which I didn't trace to `v`. Not caused by these checks, and not fixed here because it belongs with the questions stage.
+- **`deliveryFit` is not reduced.** Code covers none of its emotion notes (8 before, 4 after). The scene notes left are mostly "studio" and "mixed", which the catalogue allows, plus one description that still says « message enregistré ».
+- **Length doesn't answer `levelFit`.** 0 of the 8 flagged jobs in the saved report are outside the range.
+- **The range isn't per level for listening** (below). The 146-word B1 document passes: 924 characters is above the one-minute floor. Its fault was voices, which is now caught. A B1 at 734 words only gets a remark.
+
+**Where each limit comes from.**
+- **Listening: 875 to 3,500 characters, the same at every level.** The old path's "1 à 4 minutes" and 6.2's "quatre minutes font environ 3 500 caractères", so one minute is 875. **No prompt states a length per level for a practice document, so I didn't invent one.** The only per-level figures are the mock exam's (20 to 85 words per unit), a different kind of document. Option for the user, not built: scale the cap by reading's ladder, giving about 1,470 characters at A, 2,120 at B1, 2,760 at B2 and 3,500 at C. It would be a new target, and B1's median document is already over it (368 words, about 2,200 characters).
+- **Reading: per level, from `readingDocumentPrompt`.** A 100–160 words, B1 150–230, B2 200–300, C 250–380, at 80% each for two texts.
+- **130%:** writing's rule from 6.4. Too short never blocks, because a real announcement can be under a minute.
+
+**Design, check by check.**
+
+| Check | Does | Why |
+|---|---|---|
+| Length | Remark; block only above 130% | A repair costs more than a document a little long. Blocked 0 of 64 in the saved reports |
+| Voices | Blocks, on the plan | Code can't add or remove a person, and here it costs one short call before any line is written. Only what the mission's words say counts. Récit, témoignage and annonce say nothing, so nothing is checked. A mission saying both is left alone with a remark |
+| Mode and channels | Corrects | The channels are what the audio uses; the mode is metadata. Goes in `adjustments` |
+| Broadcast voice answering a question | Corrects, from then on | Only with two people, since with three the question may be for someone else |
+| One-voice talk on loudspeaker or voicemail | Corrects to direct | The prompt already fixes this |
+| Perspective or description naming what isn't heard | Rewrites | From the channels. The learner sees the description |
+| "Enregistré" left in the situation or a conversation's scene | Remark | No plain fix |
+| Examiner's role | Corrects | The format fixes it |
+| Examiner's staff words | Blocks that moment alone | No code can write the line, and speaking has calls to spare on this task |
+| Emotion clause | Remark | The user's decision |
+
+**Not built, and why.** Emotion labels: of 22 turns the old reviewer named, 7 had a reason written and were rejected anyway, 9 weren't marked emotions, and only 6 were marked with no reason, so a code rule would reach about a quarter and flatten the voices. **Code can't judge whether an emotion fits the words.** Setting against description: the real cases (a hall as `reception`, an association room as `school`) aren't in the catalogue, so a word list wouldn't catch them.
+
+**Replay over the saved reports, no AI.**
+- **Old reviewer's notes on the 25 `deliveryFit` and 8 `levelFit` jobs:** 67 notes about the document; those about a single question aren't counted. My sorting, one reader:
+  - Scene and mode, 24: **15 covered**. 2 say "studio contredit une pièce calme", though the catalogue defines `studio` as a calm room, so I count them as the reviewer's error. 7 not covered: a place outside the catalogue (2), a recording in a conversation (now a remark, 1), studio on a one-voice document (1), a phone call's point of listening (1), `listeningType` (1), a missing `channel` that means the speaker's own (1).
+  - Emotion, 16: **0 covered.**
+  - Length and level, 8: **0 covered.** They complain of density, naturalness or repetition in documents inside the range.
+  - The rest, 19: facts, wording and questions; out of scope.
+- **The reviewer's `deliveryFit` count wouldn't fall much,** because many jobs carry an emotion note too. The live run agrees.
+- **The `spoken_dialogue` saving is small.** 1 of 10 firings was emotion alone, 5 → 4 calls on one job; with the live run, 2 of 14. 6.3's "−1 on those 7 jobs" counted the whole check, which overstated this.
+- **Writing:** 24 cells, no check here applies. It keeps 6.4's own length rule.
+
+**What I read, and false alarms.**
+- **Voices, the 6 that fire:** none false by the mission's words. 1 exchange with one voice. 2 "présente à voix haute" with a second person. 3 "à une voix" with a host, which the old prompt allowed.
+- **Voices, not firing:** 8 `unstated`, 7 récit or témoignage with two people and 1 `conflict` ("à une voix" with guidance "l’échange entre collègues"). The 10 held cases: 0 firings, all `unstated`, because their missions say "un document sonore", so they test nothing here.
+- **Scene:** I read both loudspeaker corrections (`2026-12-07-2`, 4 lines, and `h-classify-B2`, 3 lines). In both a person really answers: correct. Of the 15 adjusted jobs, 3 had a real fault (2 talks on the wrong channel, 1 loudspeaker). **The other 12 are talks where a harmless line was reworded, so they count as false alarms, at no cost in calls.**
+- **Length:** the 3 remarks (646, 734 and 786 words) are real, 0 false.
+- **Reading:** 164 words for 160, correct but trivial.
+- **Examiner, firing:** the saved gate, 3 lines in 2 of 3 cells. The before run, 6 lines in 4 of 5 cells. All 9 are real slips. The after run, 0.
+- **Examiner, not firing:** I read all 21 gate lines and the 35 of each fresh run. **Missed by the check:** « La direction n’a pas encore donné les créneaux exacts » and « Bonjour, Camille à l’agence de location ». So it catches the plain slip, not all drift. No false alarm in those 91 lines, which is too few to promise none. It only runs on TCF task 1.
+
+**Side effects to review.**
+- **Planned talks lose the optional host.** The planner writes "à une voix" on every planned news, explainer and argument, so the second voice the old prompt allowed now appears only on custom activities. That's what the brief asks. If the user prefers the host, the change is small.
+- **Five existing tests in `tests/listening-recipe.test.ts` were changed:** one for the new voice rule, one for the prompt's wording, three to set aside the new length or voice remark. None loses its assertion.
+- `checkSpokenDialogue` keeps its default for the old path, with a test.
+
+**Tests.** New `tests/document-checks.test.ts`, 34 tests with a fake provider. 18 deliberate breaks each failed tests, 1 to 4 each. Two escaped at first: I added a test for one and changed the other break to hit what its test reads. Related files together: 164 passed, 0 failed, before the last word-list change; the new file and speaking, 61 passed, after it. **Full `npm test`, typecheck, `check:design`, `check-green` and build: not run yet,** they wait for item 6.
+
+**What flatters these numbers.**
+- The replay uses the reports I tuned on, and I read their notes before setting the rules. Its rates are the best they will look.
+- The examiner's word list was widened after reading the before run, then scored on those same lines.
+- The 8 listening cells are mine, written to hit these faults in the planner's wording. They aren't a real plan.
+- The sorting of notes is one reader's, the same person who wrote the checks.
+- Remarks cost nothing because nothing reads them yet.
+- Before and after is one run each, 8 jobs and 5 cells.
+
+**Not verified.** Item 6. Real plans with a thread. Clean times. Audio on the corrected channels. A plan repair from `voices_mission` on a real reply: it has never fired live. A `listening_length` block: never fired. Other providers. Whether the voices fix holds on a larger set: 4 missions for one voice.

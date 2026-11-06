@@ -245,7 +245,7 @@ export function settleDelivery<T extends DeliveryDocument>(document: T, presenta
  * no code can write the examiner's line.
  */
 const STAFF_WORDS =
-  /\b(?:nos|notre)\s+(?:heures?|horaires?|tarifs?|prix|offres?|services?|boutique|magasin|salle|club|centre|atelier|ateliers|agence|entreprise|équipe)\b|\ble\s+tarif\s+est\b|\bbienvenue\s+(?:à|au|aux|chez|dans)(?!\p{L})|\bde\s+\d{1,2}\s*h(?:\s*\d{2})?\s+à\s+\d{1,2}\s*h\b|\d\s*(?:euros?\b|€)/iu;
+  /\b(?:nos|notre)\s+(?:heures?|horaires?|tarifs?|prix|offres?|services?|boutique|magasin|salle|club|centre|atelier|ateliers|agence|entreprise|équipe)\b|\ble\s+tarif\s+est\b|\bbienvenue\s+(?:à|au|aux|chez|dans)(?!\p{L})|\bde\s+\d{1,2}\s*h(?:\s*\d{2})?\s+à\s+\d{1,2}\s*h\b|\d\s*(?:euros?\b|€)|\b(?:coûte(?:nt)?|ouvre\s+à|ferme\s+à|nous\s+proposons|je\s+peux\s+vous\s+proposer)(?!\p{L})/iu;
 
 export function examinerOutOfRole(line: string) {
   const statements = line.split(/(?<=[.!?…])\s+/u).filter((sentence) => !/\?\s*$/u.test(sentence));

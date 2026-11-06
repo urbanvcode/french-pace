@@ -468,6 +468,9 @@ test("the examiner's slips from the saved cells are caught", () => {
   assert.ok(examinerOutOfRole("Le retrait et le retour se font pendant nos heures d’ouverture, de 9 h à 18 h. Avez-vous une préférence pour le type de vélo ?"));
   assert.ok(examinerOutOfRole("Pour deux jours, le tarif est de 40 euros, avec une caution de 100 euros. Pourquoi avez-vous choisi de louer ?"));
   assert.ok(examinerOutOfRole("Bonjour, bienvenue à la Maison des Voisins. Vous habitez dans le quartier ?"));
+  assert.ok(examinerOutOfRole("En semaine, la piscine ouvre à 7 h et ferme à 20 h. Qu’aimeriez-vous savoir d’autre ?"));
+  assert.ok(examinerOutOfRole("L’abonnement coûte cinquante euros par mois. Avec ces conditions, qu’en pensez-vous ?"));
+  assert.ok(examinerOutOfRole("Pour deux personnes, je peux vous proposer un appartement. Que souhaitez-vous savoir ?"));
 });
 
 test("an examiner's ordinary lines aren't flagged, even with a fact from the scene in the question", () => {
@@ -477,6 +480,8 @@ test("an examiner's ordinary lines aren't flagged, even with a fact from the sce
     "Vous avez donc une certaine souplesse en soirée. Que pensez-vous de la fermeture envisagée à 20 heures en semaine ?",
     "Vous aviez parlé d’une expérience dans un parc. Vous aimez aussi les pistes en ville ?",
     "Que pensez-vous d’un tarif de 40 euros pour deux jours ?",
+    "Et pour vous, le prix d’une entrée à la piscine est important ?",
+    "Est-ce que cela coûte cher, à votre avis ?",
     "D’accord, merci. Notre entretien est presque terminé. Quels sont vos projets pour l’été ?",
   ])
     assert.equal(examinerOutOfRole(line), null, line);
