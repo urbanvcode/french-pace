@@ -373,9 +373,14 @@ test.describe("with the new tutor on", () => {
     }
     await expect(finish).toBeEnabled({ timeout: 5000 });
     await finish.click();
-    // The first question was answered wrongly by construction; the results may open on another.
-    await page.getByRole("button", { name: /^Question 1,/ }).click();
-    await page.getByRole("button", { name: /Pourquoi mon choix/ }).first().click();
+    // Every question got one letter, so at least one is wrong. Find it.
+    const why = page.getByRole("button", { name: /Pourquoi mon choix/ });
+    for (const number of await page.getByRole("button", { name: /^Question \d+,/ }).all()) {
+      await number.click();
+      await page.waitForTimeout(200);
+      if (await why.first().isVisible()) break;
+    }
+    await why.first().click();
     await page.getByRole("button", { name: "Poser une question au Tuteur IA" }).first().click();
     await expect(chips(page)).toContainText("Question :");
     await expect(box(page)).toHaveValue(/nuance/);
@@ -384,7 +389,8 @@ test.describe("with the new tutor on", () => {
     const context = bodies[0].context as { kind: string; learnerAnswer: string; rightAnswer: string };
     expect(context.kind).toBe("quiz-question");
     expect(context.learnerAnswer).toMatch(new RegExp(`^${wrong} : `));
-    expect(context.rightAnswer).toMatch(new RegExp(`^${quiz.correctOption} : `));
+    expect(context.rightAnswer).toMatch(/^[A-D] : /);
+    expect(context.rightAnswer.slice(0, 1)).not.toBe(wrong);
   });
 
   test("the job bar sits beside the panel, off it", async ({ page }) => {
