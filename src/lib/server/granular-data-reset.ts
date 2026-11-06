@@ -248,8 +248,11 @@ export async function resetGranularData(
       });
       break;
     // Browser-only scopes deliberately leave database records intact.
-    case "preferences":
     case "tutor":
+      await tx.tutorNote.deleteMany();
+      await tx.tutorConversation.deleteMany();
+      break;
+    case "preferences":
     case "lesson-notes":
     case "speaking-local":
     case "exercise-studio":

@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import GenerationSparkles from "@/components/GenerationSparkles";
+import Brand from "./Brand";
 import { CorrectIcon, LoadingIcon } from "./icons";
 import s from "./Progress.module.css";
 
@@ -30,11 +31,15 @@ export function Spinner({
   );
 }
 
-/** A short wait with its reason, for a panel or a row. */
+/**
+ * A plain wait with its reason, for a panel, a page or a row: the one loading component. It shows
+ * the FrenchPrep typing loader, which rests as the app mark under reduced motion. The words say
+ * what is happening. Small waits inside a button keep Spinner, and an AI wait is GeneratingState.
+ */
 export function LoadingRow({ children }: { children: ReactNode }) {
   return (
     <div role="status" className={s.row}>
-      <Spinner />
+      <Brand variant="loader" size="md" />
       <span>{children}</span>
     </div>
   );
@@ -62,6 +67,47 @@ export function Skeleton({
           }
         />
       ))}
+    </div>
+  );
+}
+
+/**
+ * The AI is answering, in one line, for a chat or a small panel: what it's doing, how long it has
+ * been at it, a thin progress line and a way to stop. `progress` runs from 0 to 1; a wait with no
+ * real measure should approach 1 without reaching it.
+ */
+export function GeneratingLine({
+  label,
+  elapsed,
+  progress,
+  action,
+}: {
+  label: string;
+  /** Already formatted, for example "7 s". */
+  elapsed: string;
+  progress: number;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={s.line} role="status" aria-label={label}>
+      <span className={s.lineMark}>
+        <GenerationSparkles />
+      </span>
+      <div className={s.lineBody}>
+        <span className={s.lineText}>
+          <span className={s.lineLabel}>{label}</span>
+          <span className={s.lineTime} aria-hidden="true">
+            {elapsed}
+          </span>
+        </span>
+        <span className={s.track} aria-hidden="true">
+          <span
+            className={s.fill}
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </span>
+      </div>
+      {action}
     </div>
   );
 }

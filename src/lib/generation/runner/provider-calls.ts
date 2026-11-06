@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
+import { retryDbWrite } from "./db-retry";
 import { RunnerInterrupt } from "./jobs";
 
 /** A reservation survives lease loss, process death, Stop and Retry. A replacement
@@ -96,7 +97,7 @@ export function savedProviderCalls({
   // This write is deliberately independent of the job lease: it only records the
   // response/error of its own reservation. A superseded call cannot overwrite it.
   const finish = async (index: string, id: string, outputJson?: string) => {
-    await db.$transaction(async (tx) => {
+    await retryDbWrite(() => db.$transaction(async (tx) => {
       // Acquire SQLite's write lock before reading and merging the JSON.
       await tx.generationPart.updateMany({
         where: { jobId, key },
@@ -115,7 +116,7 @@ export function savedProviderCalls({
         where,
         data: { timingsJson: JSON.stringify(timings) },
       });
-    });
+    }));
   };
 
   return async <T>(

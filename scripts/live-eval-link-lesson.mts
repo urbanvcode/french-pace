@@ -78,6 +78,9 @@ async function runOne(row: Row) {
   const first = await db.lesson.findUniqueOrThrow({ where: { id }, include: { parts: true } });
   const failed = first.parts.filter((part) => part.status === "failed" && part.part !== "source").map((part) => part.part);
   const firstCost = await jobCost(build.jobsOfLastBuild(id));
+  // The punctuation pass (caption text with almost no punctuation) is a call outside the jobs.
+  const punctuation = build.punctuationOfLastBuild(id);
+  firstCost.calls += punctuation?.calls ?? 0;
   // A part that failed is asked again once, alone: the others must not be touched.
   let retry: { parts: string[]; ok: boolean; untouched: boolean; calls: number } | null = null;
   if (failed.length && !limited) {
@@ -99,6 +102,30 @@ async function runOne(row: Row) {
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id }, include: { parts: true, sentences: { orderBy: { orderIndex: "asc" } }, quizQuestions: true, vocabularies: true, connectors: true } });
   const sentences = lesson.sentences.map((sentence) => ({ id: sentence.id, text: sentence.frenchText }));
   const proofs = lesson.quizQuestions.map((q) => locateEvidence(q.explanation.slice(q.explanation.lastIndexOf("\n\n« ") + 4).replace(/ »$/u, ""), sentences)?.sentenceId ?? null);
+  // FRENCHPREP_EVAL_DUMP_DIR: the lesson as saved (text, timed sentences, questions, words), to be read by a person.
+  if (process.env.FRENCHPREP_EVAL_DUMP_DIR) {
+    mkdirSync(process.env.FRENCHPREP_EVAL_DUMP_DIR, { recursive: true });
+    writeFileSync(
+      path.join(process.env.FRENCHPREP_EVAL_DUMP_DIR, `${label}-${row.id}.json`),
+      JSON.stringify(
+        {
+          id: row.id,
+          url: row.url,
+          title: lesson.title,
+          sourceType: lesson.sourceType,
+          audioUrl: lesson.audioUrl,
+          rawText: lesson.rawText,
+          parts: lesson.parts.map((p) => ({ part: p.part, status: p.status, error: p.error })),
+          sentences: lesson.sentences.map((s) => ({ i: s.orderIndex, fr: s.frenchText, en: s.englishText, startMs: s.startTimeMs, endMs: s.endTimeMs })),
+          questions: lesson.quizQuestions.map((q) => ({ q: q.questionFrench, options: [q.optionA, q.optionB, q.optionC, q.optionD], correct: q.correctOption, skill: q.targetSkill, explanation: q.explanation })),
+          vocabulary: lesson.vocabularies.map((v) => ({ fr: v.french, en: v.english, context: v.contextSentence })),
+          connectors: lesson.connectors,
+        },
+        null,
+        1,
+      ),
+    );
+  }
   const part = (name: string) => lesson.parts.find((p) => p.part === name)?.status;
   const complete = (name: string) => part(name) === "done" || part(name) === "too_short";
   const usable =
@@ -114,6 +141,8 @@ async function runOne(row: Row) {
     words: lesson.rawText.trim().split(/\s+/).filter(Boolean).length,
     sentences: lesson.sentences.length,
     status: lesson.analysisStatus,
+    punctuation,
+    rowsAtSentenceEnd: lesson.sentences.filter((sentence) => /[.!?…]["»”’)\]]*\s*$/u.test(sentence.frenchText)).length,
     parts: Object.fromEntries(lesson.parts.map((p) => [p.part, p.status])),
     sourceError: lesson.parts.find((p) => p.part === "source")?.error ?? null,
     openMs,

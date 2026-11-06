@@ -108,4 +108,11 @@ export type AudioProvider = {
    * by calling it again for that block alone; earlier blocks are never repeated.
    */
   synthesizeBlock(request: AudioBlockRequest): Promise<AudioBlock>;
+  /** Everything about the request that changes the sound, so a saved block made otherwise isn't reused. */
+  blockSettings(): unknown;
+  /**
+   * Turns a kept paid reply into a block with the same checks as `synthesizeBlock`. Never sends
+   * anything. Only providers whose replies are paid have it; it throws when the check fails.
+   */
+  blockFromReply?(request: AudioBlockRequest, reply: unknown): AudioBlock;
 };

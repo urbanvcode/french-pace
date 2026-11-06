@@ -2,12 +2,15 @@ import { assessInteractiveAnswer, type InteractiveQuestion } from "@/lib/interac
 import {
   QuizConflictError,
   type ChoiceGrade,
+  type ReviewItem,
   type ChoiceQuestionData,
   type QuizAdapter,
   type QuizMode,
   type QuizSnapshot,
 } from "@/components/quiz-system";
+import type { AnalysisSource } from "@/lib/quiz/answer-analysis";
 import realSamples from "./choice-samples.json";
+import { choiceItem, fixturesOf, reviewOf, type Fixture, type ResultState } from "./results-samples";
 
 /**
  * Sample only: stands in for a real screen's server routes, so the shell can be seen and tested
@@ -17,7 +20,12 @@ import realSamples from "./choice-samples.json";
  */
 export type SampleQuestion = ChoiceQuestionData;
 export type SampleGrade = ChoiceGrade;
-export type SampleResult = { score: number; total: number };
+export type SampleResult = {
+  review: ReviewItem[];
+  /** A stored attempt to open on the 11.1 page. An attempt only played here has none. */
+  attempt?: { source: AnalysisSource; id: string };
+  nextStep?: string;
+};
 export type SampleAnswer = number;
 export type SampleFault = "save" | "conflict" | "grade" | "finish" | "load";
 export type SampleAdapter = QuizAdapter<SampleQuestion, SampleAnswer, SampleGrade, SampleResult>;
@@ -143,7 +151,54 @@ const storageKey = (mode: QuizMode, set: SampleSet = "plain") =>
   `frenchprep:quiz-sample:${mode}${set === "plain" ? "" : `:${set}`}`;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export type SampleCalls = { load: number; save: QuizSnapshot<number, SampleGrade>[]; grade: string[]; finish: number };
+export type SampleCalls = {
+  load: number;
+  save: QuizSnapshot<number, SampleGrade>[];
+  grade: string[];
+  finish: number;
+  /** What `load` handed to the page, to prove no key or review went with it. */
+  loaded?: unknown;
+};
+
+/** The questions of a finished sample attempt, with only what the shell may hold. */
+function finishedAttempt(state: ResultState): {
+  questions: SampleQuestion[];
+  answers: Record<string, number>;
+  grades: Record<string, SampleGrade>;
+  result: SampleResult;
+} {
+  const list: Fixture[] = fixturesOf(state);
+  const review = reviewOf(list);
+  const questions = list.map(({ item }): SampleQuestion => ({
+    id: item.id,
+    prompt: { text: item.prompt.text },
+    options: item.kind === "choice" ? item.options : [],
+  }));
+  const answers: Record<string, number> = {};
+  const grades: Record<string, SampleGrade> = {};
+  list.forEach(({ item, raw }, index) => {
+    const verdict = review[index].verdict;
+    if (verdict !== "correct" && verdict !== "partial" && verdict !== "incorrect") return;
+    if (item.kind === "choice" && typeof raw.index === "number") answers[item.id] = raw.index;
+    grades[item.id] = {
+      verdict,
+      ...(item.kind === "choice" ? { correctIndex: item.correctIndex } : {}),
+      ...(item.rationale.whyCorrect ? { why: item.rationale.whyCorrect } : {}),
+    };
+  });
+  // Only an attempt the app stored has a page of answers: `missing-all` stands for one that wasn't.
+  const stored = state !== "missing-all";
+  return {
+    questions,
+    answers,
+    grades,
+    result: {
+      review,
+      ...(stored ? { attempt: { source: "activity" as const, id: `exemple-${state}` } } : {}),
+      ...(state === "mixed" ? { nextStep: "Relisez le passage sur les horaires, puis refaites les deux questions de grammaire." } : {}),
+    },
+  };
+}
 
 export function createSampleAdapter(
   mode: QuizMode,
@@ -155,9 +210,11 @@ export function createSampleAdapter(
     set?: SampleSet;
     only?: string[];
     retryable?: boolean;
+    /** Opens on a finished attempt's results. */
+    results?: ResultState | null;
   },
 ): SampleAdapter {
-  const { count, delay, faults, calls, set = "plain", only = [], retryable = false } = options;
+  const { count, delay, faults, calls, set = "plain", only = [], retryable = false, results = null } = options;
   const entries = entriesFor(set, count, only);
   // What a server would send: the question, with no key and no explanation.
   const publicQuestions: SampleQuestion[] = entries.map((entry) => {
@@ -174,6 +231,14 @@ export function createSampleAdapter(
       calls.load += 1;
       await wait(delay);
       if (faults.has("load")) throw new Error("sample load fault");
+      if (results) {
+        const attempt = finishedAttempt(results);
+        return {
+          questions: attempt.questions,
+          saved: { answers: attempt.answers },
+          finished: { result: attempt.result, grades: attempt.grades },
+        };
+      }
       if (mode === "review") {
         // A finished attempt: one wrong, one left blank, the rest right.
         const answers: Record<string, number> = {};
@@ -188,6 +253,7 @@ export function createSampleAdapter(
       try {
         saved = JSON.parse(localStorage.getItem(storageKey(mode, set)) || "null");
       } catch {}
+      calls.loaded = { questions: publicQuestions, saved };
       return { questions: publicQuestions, saved };
     },
     async save(snapshot) {
@@ -209,13 +275,20 @@ export function createSampleAdapter(
       if (faults.has("finish")) throw new Error("sample finish fault");
       const grades = Object.fromEntries(entries.map((item) => [item.id, assess(item, snapshot.answers[item.id], true)]));
       localStorage.removeItem(storageKey(mode, set));
-      return {
-        grades,
-        result: {
-          score: Object.values(grades).filter((grade) => grade.verdict === "correct").length,
-          total: entries.length,
-        },
-      };
+      // Only now does the review, with its keys, leave the "server".
+      const played: Fixture[] = entries.map((item) => {
+        const answer = snapshot.answers[item.id];
+        return {
+          item: {
+            ...choiceItem(item.id, item.prompt.text, item.options, item.correctIndex, item.why),
+            prompt: item.prompt,
+          },
+          raw: answer === undefined ? {} : { index: answer },
+          graded: grades[item.id].verdict,
+          leftBlank: answer === undefined,
+        };
+      });
+      return { grades, result: { review: reviewOf(played) } };
     },
   };
 }

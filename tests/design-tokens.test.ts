@@ -204,6 +204,7 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/app/design/quiz/quiz.module.css",
     "src/components/quiz-system/QuizShell.module.css",
     "src/components/quiz-system/ChoiceQuestion.module.css",
+    "src/components/quiz-system/QuizResults.module.css",
     ...fs
       .readdirSync("src/components/competence")
       .filter((name) => name.endsWith(".module.css"))
@@ -252,6 +253,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
   // Add a file here only when it shows a right answer.
   assert.deepEqual(readers.sort(), [
     "src/components/answer-analysis/AnswerAnalysis.module.css",
+    "src/components/quiz-system/FormatQuestion.module.css",
+    "src/components/quiz-system/QuizResults.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
     "src/styles/tokens.css",

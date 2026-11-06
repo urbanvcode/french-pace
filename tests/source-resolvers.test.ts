@@ -23,7 +23,7 @@ import {
   sourceResolvers,
   type SourceSegment,
 } from "../src/lib/ingestion/sources";
-import { parseCaptionEvents, useYtDlpRunner, type YtDlpRunner } from "../src/lib/ingestion/youtube";
+import { chooseCaptionFile, parseCaptionEvents, pickCaptionTrack, stripCaptionNoise, useYtDlpRunner, type YtDlpRunner } from "../src/lib/ingestion/youtube";
 
 // Chunk 7.1: source resolvers. Recorded-shape fixtures only; the test bootstrap blocks real network.
 
@@ -75,22 +75,27 @@ function fakeYtDlp(
     audio?: "ok" | "fail";
     log?: string[];
     delayMs?: number;
+    /** The captions are written, then yt-dlp fails on a later track, as YouTube's 429 does. */
+    captionsFailAfterWriting?: boolean;
   } = {},
 ) {
-  const calls: { kind: "meta" | "captions" | "audio"; start: number; end: number; signal?: AbortSignal }[] = [];
+  const calls: { kind: "meta" | "captions" | "audio"; start: number; end: number; signal?: AbortSignal; args: string[] }[] = [];
   /** Where it saved audio, so a test checks those files and not the shared folder, which other
    * test files in the same run write to as well. */
   const audioFiles: string[] = [];
   const runner: YtDlpRunner = async (args, { signal }) => {
     const kind = args.includes("--dump-single-json") ? "meta" : args.includes("--write-subs") ? "captions" : "audio";
-    const call = { kind, start: Date.now(), end: 0, signal } as (typeof calls)[number];
+    const call = { kind, start: Date.now(), end: 0, signal, args } as (typeof calls)[number];
     calls.push(call);
     const out = args[args.indexOf("-o") + 1];
     try {
       if (options.delayMs) await sleep(options.delayMs);
       if (kind === "meta") return { stdout: JSON.stringify(options.meta ?? JSON.parse(fixture("youtube-meta.json"))) };
       if (kind === "captions") {
-        if (options.captions !== null) await writeFile(`${out}.fr.json3`, options.captions ?? fixture("youtube-captions-auto.json3"));
+        const lang = args[args.indexOf("--sub-langs") + 1].split(",")[0];
+        if (options.captions !== null) await writeFile(`${out}.${lang}.json3`, options.captions ?? fixture("youtube-captions-auto.json3"));
+        if (options.captionsFailAfterWriting)
+          throw Object.assign(new Error("429"), { stderr: "ERROR: Unable to download video subtitles for 'fr-ar': HTTP Error 429: Too Many Requests" });
         return { stdout: "" };
       }
       if (options.audio === "fail") throw Object.assign(new Error("ffmpeg failed"), { stderr: "ERROR: ffmpeg not found" });
@@ -316,7 +321,7 @@ test("YouTube: a video over 30 minutes, no captions and no audio, or a missing y
   const long = fakeYtDlp({ meta: { title: "Long", duration: 4000 } });
   useYtDlpRunner(long.runner);
   try {
-    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /shorter than 30 minutes/u);
+    await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /dure plus de 30 minutes/u);
     assert.deepEqual(long.calls.map((c) => c.kind), ["meta"]);
   } finally {
     useYtDlpRunner(null);
@@ -367,6 +372,87 @@ test("YouTube: captions longer than the lesson limit give a shorter lesson and a
     assert.ok(source.warnings.some((w) => /very long/u.test(w)));
   } finally {
     useYtDlpRunner(null);
+  }
+});
+
+// ---------- real YouTube findings (7.1 follow-up: the first real links) ----------
+
+test("YouTube: sound cues and music notes in captions are not part of the lesson text", () => {
+  assert.equal(stripCaptionNoise("[Musique] bonjour et bienvenue [Applaudissements] à tous ♪"), "bonjour et bienvenue à tous");
+  assert.equal(stripCaptionNoise("[musique]"), "");
+  assert.equal(stripCaptionNoise("la clé [sic] est là"), "la clé est là");
+  const cues = parseCaptionEvents([
+    { tStartMs: 0, dDurationMs: 2000, segs: [{ utf8: "[Musique]" }] },
+    { tStartMs: 2000, dDurationMs: 2000, segs: [{ utf8: "[Musique] bonjour à tous" }] },
+  ]);
+  assert.deepEqual(cues.map((cue) => cue.text), ["bonjour à tous"]);
+});
+
+test("YouTube: the track to download is a person's French, else the French YouTube heard, never a translation", () => {
+  const ask = (meta: Record<string, unknown>) => pickCaptionTrack(meta);
+  // A person's captions beat the automatic ones, and regional French counts.
+  assert.deepEqual(ask({ subtitles: { fr: [], en: [] }, automatic_captions: { "fr-orig": [], fr: [] }, language: "fr" }), ["fr"]);
+  assert.deepEqual(ask({ subtitles: { "fr-CA": [] }, automatic_captions: { fr: [] }, language: "en" }), ["fr-CA"]);
+  // Automatic captions of a French video: the original track, which exists next to the plain one.
+  assert.deepEqual(ask({ subtitles: {}, automatic_captions: { fr: [], "fr-orig": [] }, language: "fr" }), ["fr-orig"]);
+  // An odd track name is not French captions, and a translated one (fr-ar) is not asked for.
+  assert.equal(ask({ subtitles: { "fr-VCpDhaG5uF0": [] }, automatic_captions: {}, language: "fr" }), null);
+  assert.equal(ask({ subtitles: {}, automatic_captions: { "fr-ar": [] }, language: "fr" }), null);
+  // Plain automatic `fr` is a machine translation on a video in another language, not on one in French or one that doesn't say.
+  assert.equal(ask({ subtitles: {}, automatic_captions: { fr: [] }, language: "en" }), null);
+  assert.deepEqual(ask({ subtitles: {}, automatic_captions: { fr: [] }, language: "fr-FR" }), ["fr"]);
+  assert.deepEqual(ask({ subtitles: {}, automatic_captions: { fr: [] } }), ["fr"]);
+  // Nothing at all: no French captions. Metadata that doesn't say: stay open to the two tracks.
+  assert.equal(ask({ subtitles: {}, automatic_captions: {} }), null);
+  assert.equal(ask({ title: "x" }), undefined);
+  // The file read is the track asked for, then the next, then any.
+  assert.equal(chooseCaptionFile(["captions.fr-orig.json3", "captions.fr.json3"], ["fr", "fr-orig"]), "captions.fr.json3");
+  assert.equal(chooseCaptionFile(["captions.fr-orig.json3"], ["fr", "fr-orig"]), "captions.fr-orig.json3");
+  assert.equal(chooseCaptionFile(["captions.fr-ar.json3"], ["fr"]), "captions.fr-ar.json3");
+  assert.equal(chooseCaptionFile(["notes.txt"], ["fr"]), undefined);
+});
+
+test("YouTube: only the chosen caption track is asked for, and a late failure on another track keeps the captions that arrived", async () => {
+  const meta = { title: "Une journée à Marseille", duration: 212, language: "fr", subtitles: { fr: [] }, automatic_captions: { fr: [], "fr-orig": [], "fr-ar": [], "fr-es": [] } };
+  const fake = fakeYtDlp({ meta });
+  useYtDlpRunner(fake.runner);
+  try {
+    await resolveSource({ kind: "youtube", url: YOUTUBE_URL });
+    const captions = fake.calls.find((c) => c.kind === "captions")!;
+    assert.equal(captions.args[captions.args.indexOf("--sub-langs") + 1], "fr");
+  } finally {
+    useYtDlpRunner(null);
+  }
+  const auto = fakeYtDlp({ meta: { ...meta, subtitles: {} } });
+  useYtDlpRunner(auto.runner);
+  try {
+    const source = await resolveSource({ kind: "youtube", url: YOUTUBE_URL });
+    const captions = auto.calls.find((c) => c.kind === "captions")!;
+    assert.equal(captions.args[captions.args.indexOf("--sub-langs") + 1], "fr-orig");
+    assert.equal(source.segments.length, 3);
+  } finally {
+    useYtDlpRunner(null);
+  }
+  const late = fakeYtDlp({ meta, captionsFailAfterWriting: true });
+  useYtDlpRunner(late.runner);
+  try {
+    const source = await resolveSource({ kind: "youtube", url: YOUTUBE_URL });
+    assert.equal(source.segments.length, 3, "the file that arrived is used");
+  } finally {
+    useYtDlpRunner(null);
+  }
+});
+
+test("YouTube: a video with no French captions asks for none, and one whose only French is a translation counts as having none", async () => {
+  for (const automatic of [{}, { fr: [] }] as Record<string, unknown[]>[]) {
+    const none = fakeYtDlp({ captions: null, audio: "fail", meta: { title: "Satie", duration: 240, language: automatic.fr ? "en" : undefined, subtitles: {}, automatic_captions: automatic } });
+    useYtDlpRunner(none.runner);
+    try {
+      await assert.rejects(resolveSource({ kind: "youtube", url: YOUTUBE_URL }), /n’a ni sous-titres français ni audio/u);
+      assert.ok(!none.calls.some((c) => c.kind === "captions"), "no caption download was tried");
+    } finally {
+      useYtDlpRunner(null);
+    }
   }
 });
 

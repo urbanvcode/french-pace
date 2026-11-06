@@ -10,24 +10,8 @@ import MatchingPracticeAnswer from "@/components/MatchingPracticeAnswer";
 import PracticeAudioButton from "./PracticeAudioButton";
 import { RotateCcw, Check } from "lucide-react";
 import type { InteractiveQuestion } from "@/lib/interactive-practice";
+import { restoreTiles } from "@/components/quiz-system/formats";
 import styles from "./InteractivePracticeAnswer.module.css";
-function restoreTiles(tokens: string[], value: string): number[] {
-  let budget = 5000;
-  function visit(rest: string, used: number[]): number[] | null {
-    if (!rest) return used;
-    if (--budget <= 0) return null;
-    for (let i = 0; i < tokens.length; i++) {
-      if (used.includes(i)) continue;
-      if (rest === tokens[i]) return [...used, i];
-      if (rest.startsWith(tokens[i] + " ")) {
-        const found = visit(rest.slice(tokens[i].length + 1), [...used, i]);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-  return visit(value, []) || [];
-}
 export default function InteractivePracticeAnswer({
   question,
   correction,

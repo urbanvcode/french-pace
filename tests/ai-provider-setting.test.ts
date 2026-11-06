@@ -83,11 +83,11 @@ test("the server imports once, shares changes and pins queued jobs to their crea
     "gemini-cli",
     "a stale browser uses the server's current choice",
   );
-  const row = await db.practiceSession.findUniqueOrThrow({
+  const row = await db.generationJob.findUniqueOrThrow({
     where: { id: job.id },
   });
   assert.equal(
-    JSON.parse(JSON.parse(row.questionsJson).body).provider,
+    JSON.parse(JSON.parse(row.telemetryJson).input.body).provider,
     "gemini-cli",
   );
   await saveAIProvider("codex-cli");

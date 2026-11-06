@@ -3,6 +3,8 @@ import { z } from "zod";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
 import { parseJson } from "@/lib/schemas";
+import { wordQuizFrom } from "@/lib/quiz/generator-adapters";
+import { practiceOnEngine, quizEngineOn, wordReferenceFor } from "@/lib/server/quiz-engine";
 
 const quizSchema = z.object({
   questionType: z.enum([
@@ -30,6 +32,21 @@ async function queuedPOST(req: Request) {
         previousQuestion: z.string().max(300).optional(),
       })
       .parse(await jsonBody(req));
+
+    // On the engine the question is checked and read by the AI review (6.8).
+    if (quizEngineOn(b.provider)) {
+      const made = await practiceOnEngine(
+        {
+          flavor: "word-quiz",
+          level: b.level,
+          count: 1,
+          targets: [{ id: "word", kind: "word", title: b.word, reference: await wordReferenceFor(b.word) }],
+          avoid: b.previousQuestion ? [b.previousQuestion] : [],
+        },
+        b.provider,
+      );
+      return Response.json({ quiz: wordQuizFrom(made.items[0]) });
+    }
 
     const prompt = `Tu es un professeur de français niveau CECR ${b.level}.
 Génère une question de quiz contextuel dynamique et originale pour évaluer l'usage du mot ou de l'expression : ${JSON.stringify(b.word)}. Choisis un questionType parmi phrase_completion, collocation, preposition_choice, best_reply, register_choice, paraphrase_choice et error_detection. Fais varier le type par rapport à cette question précédente : ${JSON.stringify(b.previousQuestion ?? "aucune")}.

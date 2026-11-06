@@ -3,7 +3,14 @@ import { providers } from "@/lib/ai/client";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { db } from "@/lib/db";
 import { jsonBody, failure } from "@/lib/http";
-import { explainQuizResponse } from "@/lib/server/quiz-diagnosis";
+import { AnalysisUnavailable } from "@/lib/server/answer-analysis";
+import {
+  AnalysisOffError,
+  explainQuizResponse,
+  readAttemptAnalysis,
+  startAttemptAnalysis,
+  stopAttemptAnalysis,
+} from "@/lib/server/quiz-diagnosis";
 import { quizRevision, readQuizMeta } from "@/lib/quiz-attempts";
 import { gradeInteractiveAnswer } from "@/lib/interactive-practice";
 import {
@@ -245,4 +252,55 @@ async function handler(req: Request) {
     return failure(error);
   }
 }
-export const POST = withAIQueue("Grammaire · Comprendre ma réponse", handler);
+const legacyPost = withAIQueue("Grammaire · Comprendre ma réponse", handler);
+
+const source = z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz"]);
+const attemptSchema = z.object({ source, id: z.string().min(1).max(180) });
+const clickSchema = z.discriminatedUnion("action", [
+  attemptSchema
+    .extend({
+      action: z.literal("analyse"),
+      questionIds: z.array(z.string().min(1).max(180)).min(1).max(300).optional(),
+      provider: z.enum(providers).refine((p) => p !== "manual", "Choisissez une connexion automatique dans IA et réglages."),
+    })
+    .strict(),
+  attemptSchema.extend({ action: z.literal("stop") }).strict(),
+]);
+const noStore = { headers: { "Cache-Control": "no-store" } };
+function analysisFailure(error: unknown) {
+  if (error instanceof AnalysisUnavailable)
+    return Response.json({ error: error.message, code: error.code }, { status: error.status });
+  if (error instanceof AnalysisOffError)
+    return Response.json({ error: error.message, code: "analysis_off" }, { status: 409 });
+  return failure(error);
+}
+
+/** What's saved for an attempt, per question. Reading never starts anything and never calls an AI. */
+export async function GET(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const query = attemptSchema.parse({ source: url.searchParams.get("source"), id: url.searchParams.get("id") });
+    return Response.json(await readAttemptAnalysis(query.source, query.id), noStore);
+  } catch (error) {
+    return analysisFailure(error);
+  }
+}
+
+/**
+ * Two callers. `{ action, source, id }` is "Analyser mes réponses": it starts a job and answers at
+ * once, so it has its own progress instead of a queue row. Anything else is today's single diagnosis.
+ */
+export async function POST(request: Request) {
+  const body = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  if (!body || typeof body !== "object" || !("action" in body)) return legacyPost(request);
+  try {
+    const click = clickSchema.parse(body);
+    if (click.action === "stop") return Response.json(await stopAttemptAnalysis(click.source, click.id), noStore);
+    return Response.json(await startAttemptAnalysis(click.source, click.id, click.provider, click.questionIds), noStore);
+  } catch (error) {
+    return analysisFailure(error);
+  }
+}

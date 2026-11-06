@@ -1,6 +1,8 @@
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  // Waits up to 15 s for SQLite's write lock, not Prisma's 5 s: losing that wait fails the write.
+  // Still well under a job's 30 s lease, so a stuck renewal can fail and try again in time.
+  url      = "file:./dev.db?socket_timeout=15"
 }
 
 generator client {
@@ -682,4 +684,52 @@ model GenerationPart {
 
   @@unique([jobId, key])
   @@index([jobId, status])
+}
+
+/// One tutor conversation, shared by the full page and the docked mini form (T.3a).
+model TutorConversation {
+  id        String         @id @default(cuid())
+  profileId String         @default("default")
+  title     String
+  /// The session id in the old browser history, so importing it twice changes nothing.
+  legacyId  String?
+  archived  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  messages  TutorMessage[]
+  notes     TutorNote[]
+
+  @@unique([profileId, legacyId])
+  @@index([profileId, archived, updatedAt])
+}
+
+/// Only finished turns are stored: a failed call leaves nothing here, so it can't reach a prompt.
+model TutorMessage {
+  id             String            @id @default(cuid())
+  conversationId String
+  conversation   TutorConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // 'learner' | 'tutor'
+  text           String // Plain text, for search and for the next prompts
+  partsJson      String            @default("[]") // Typed parts of a tutor reply
+  contextJson    String            @default("[]") // Labels of what was attached, not its contents
+  hadImage       Boolean           @default(false) // Pictures themselves are never stored
+  /// One id per turn, sent by the client, so a replayed request can't save the turn twice.
+  turnId         String?
+  createdAt      DateTime          @default(now())
+
+  @@unique([conversationId, turnId, role])
+  @@index([conversationId, createdAt])
+}
+
+/// "Garder en note" from the chat. Keeps its text if the conversation is deleted.
+model TutorNote {
+  id             String             @id @default(cuid())
+  profileId      String             @default("default")
+  text           String
+  conversationId String?
+  conversation   TutorConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([profileId, createdAt])
 }

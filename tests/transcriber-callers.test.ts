@@ -161,7 +161,7 @@ test("YouTube with audio but no captions and nothing that can hear: the French n
   useYtDlpRunner(runner);
   await assert.rejects(
     resolveSource({ kind: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }),
-    (error: Error) => error.message === TRANSCRIPTION_NOTES.unavailable,
+    (error: Error) => error.message === `Cette vidéo n’a pas de sous-titres français. ${TRANSCRIPTION_NOTES.unavailable}`,
   );
   assert.equal(downloaded.length, 1, "the audio was downloaded before nothing could hear it");
   assert.ok(!existsSync(downloaded[0]), "and it was removed");

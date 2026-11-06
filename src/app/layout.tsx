@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Brand from "@/components/ui/Brand";
+import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
@@ -19,6 +21,19 @@ import "./globals.css";
 import "./flashcards/revision.css";
 export const metadata: Metadata = {
   title: "FrenchPrep · Votre français avance",
+  applicationName: "FrenchPrep",
+  // The brand files and the web manifest are in public/brand. The SVG tab icon follows the
+  // browser's own light or dark setting; the PNGs are for browsers that don't take SVG icons
+  // and for phone home screens.
+  manifest: "/brand/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon-32.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: "/brand/app-icon-light-180.png", sizes: "180x180" }],
+  },
+  appleWebApp: { title: "FrenchPrep" },
   description:
     "Learn French with authentic media, thoughtful practice, and spaced repetition. A1–C2. TCF and TEF Canada.",
 };
@@ -28,7 +43,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr">
+    // The brand script below sets data-brand-reveal on <html> before the first paint.
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BRAND_REVEAL_SCRIPT }} />
+      </head>
       <body>
         <AppPreferences />
         <DevIndicatorToggle />
@@ -55,9 +74,7 @@ export default function RootLayout({
           <div className="page">{children}</div>
           <footer className={`footer ${chrome.footer}`}>
             <div className={chrome.signature}>
-              <b>
-                FrenchPrep<span aria-hidden="true">.</span>
-              </b>
+              <Brand variant="logo" size="sm" />
               <span>Un peu de français, chaque jour.</span>
             </div>
             <span className={chrome.disclaimer}>

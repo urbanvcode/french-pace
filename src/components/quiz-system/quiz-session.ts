@@ -383,8 +383,10 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
   }
 
   /** Opens a finished attempt's questions to read. Only here do batch and exam answers show. */
-  function startReview() {
-    if (state.phase === "finished") set({ phase: "reviewing", index: 0, direction: 0 });
+  function startReview(questionId?: string) {
+    if (state.phase !== "finished") return;
+    const at = state.questions.findIndex((question) => question.id === questionId);
+    set({ phase: "reviewing", index: Math.max(at, 0), direction: 0 });
   }
 
   /** Back from reading a finished attempt to its results. */

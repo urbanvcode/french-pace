@@ -922,7 +922,8 @@ export default function DailyFrenchHome({
                         </ControlGroup>
                         <ControlButton
                           variant="icon"
-                          className={s.playButton}
+                          size="row"
+                          emphasis
                           tooltip={
                             resume
                               ? "Reprendre la conversation"

@@ -36,7 +36,7 @@ const BLANK = /(_{2,}|-{3,}|\.{4,})/u;
  * is drawn as one. `inRow` keeps a click on a word for the answer it belongs to, as today. No word
  * is a tab stop: a long question would otherwise put dozens of stops before its answers.
  */
-function French({ text, context, inRow = false }: { text: string; context?: string; inRow?: boolean }) {
+export function French({ text, context, inRow = false }: { text: string; context?: string; inRow?: boolean }) {
   return quizQuestionParts(text.replace(/<<\s*/gu, "« ").replace(/\s*>>/gu, " »")).map((part, partIndex) => {
     const pieces = part.text.split(BLANK).map((piece, pieceIndex) =>
       BLANK.test(piece) ? (
@@ -392,7 +392,7 @@ export default function ChoiceQuestion({
   );
 }
 
-function Sentence({ text, errorSpan, context }: { text: string; errorSpan?: string; context: string }) {
+export function Sentence({ text, errorSpan, context }: { text: string; errorSpan?: string; context: string }) {
   const at = errorSpan ? text.indexOf(errorSpan) : -1;
   if (!errorSpan || at < 0) return <French text={text} context={context} />;
   return (
