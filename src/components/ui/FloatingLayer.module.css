@@ -1,0 +1,21 @@
+/* Resets the browser's popover box: the whole viewport, transparent, and clicks pass through. */
+.layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  pointer-events: none;
+}
+.layer:not(:popover-open) {
+  display: none;
+}

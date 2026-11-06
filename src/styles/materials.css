@@ -100,6 +100,16 @@ html[data-theme="dark"] {
   animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
 }
 
+/* A modal that keeps out of FloatingLayer's way, so its own buttons are never covered. Whatever
+ * floats sets --floating-clear-* to the room it needs on each edge. */
+.material-dialog.floating-clear {
+  inset: var(--floating-clear-top, 0px) var(--floating-clear-right, 0px)
+    var(--floating-clear-bottom, 0px) var(--floating-clear-left, 0px);
+  max-height: calc(
+    100dvh - 40px - var(--floating-clear-top, 0px) - var(--floating-clear-bottom, 0px)
+  );
+}
+
 /* Opt-out for glass that carries no text. */
 .material-frost.material-no-text {
   --material-fill-min: var(--material-clear-fill-min);
