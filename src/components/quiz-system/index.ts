@@ -1,5 +1,5 @@
 export { default as QuizShell } from "./QuizShell";
-export type { QuizQuestionContext, QuizResultsContext, QuizShellProps } from "./QuizShell";
+export type { QuizQuestionContext, QuizResultsContext, QuizShellProps, QuizViewChange } from "./QuizShell";
 export { QuizConflictError } from "./quiz-session";
 export type {
   QuizAdapter,
