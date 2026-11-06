@@ -61,6 +61,19 @@ model Lesson {
   quizQuestions   QuizQuestion[]
   writingPrompts  WritingPrompt[]
   speakingPrompts SpeakingPrompt[]
+  parts           LessonPart[]
+}
+
+// One row per part of a lesson being filled (src/lib/lesson-parts.ts). Old lessons have none.
+model LessonPart {
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  part      String // 'questions' | 'translations' | 'vocabulary' | 'connectors'
+  status    String   @default("pending") // 'pending' | 'done' | 'failed'
+  error     String? // For the app's records; never shown to the learner
+  updatedAt DateTime @updatedAt
+
+  @@id([lessonId, part])
 }
 
 model Sentence {

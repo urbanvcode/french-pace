@@ -193,6 +193,7 @@ What **is** new on that weekend, and so what your trial exercises:
 - The new look on the kept screens (9.1c, the rounds you approved): sidebar, dashboard, Activités, Planifier, grammar lessons, Daily French, Actualités, Analyse de texte, Search, audio pill, job bar, word card, help panels, speaking home. The audio studio and speaking player wait until after Saturday.
 - Some technical wording still shows, on purpose, until those screens are rebuilt: `AIJobBar`'s model line, "Erreur serveur" in free conversation and recorder screens, Chatterbox and RTX wording, raw source codes on listening and reading landings, "Gemini API" in exam players, "fournisseur IA" in writing help. The full list is under "Leaks left" in PROGRESS.md (9.5).
 - The corrected gap-filling dialogue table.
+- The job bar reopens by itself after a reload when work is running or a job has failed, which `main` doesn't do. Open, it covers the first word-save button in a lesson at 1280 and 1440 px until you collapse it with « Réduire la file », and the collapse isn't remembered across reloads. Collapsed, it's a pill that only overlaps those buttons as you scroll past. Measured 6 Nov (`fp-work\rehearsal-6-nov\screens-jobbar`); not a no-go, because one click clears it.
 - Quiet additions: two empty job tables, and a `data/generation-settings.json` file that may appear.
 
 ## 9. What the rehearsals showed
@@ -202,6 +203,8 @@ What **is** new on that weekend, and so what your trial exercises:
 Backup: integrity `ok`, 43 tables, 7,841 rows, matches the live file; restore test identical. Schema on the copy: 43 to 45 tables, no data-loss prompt, no table with fewer rows. Readers: 6 lessons; 113 of 119 attempts readable, and the same 6 failed-with-no-content; 4,861 of 4,861 practice sessions; 923 words. Old-style insert gets `schemaVersion = 0`. Restore over the migrated copy matched. Exam audio 39 of 39. Files: `data/audio` 1,721, `exams` 147, `speaking-notes` 2, `cache` 4. Growth since 5 Nov is your own study. 22 of 22 screen shots with real data and no error page (`/progress` redirects to the dashboard, so two of them show the same page).
 
 Browser suite: run 1 with retries, 362 passed, 1 failed, 1 flaky. Run 2 without retries, 363 passed, 1 failed. The failure is on-demand at 390 px, expected. The flaky test is new: `scheduled-activities:1641` (matching drag and drop), which passes 20 of 20 alone, cause unknown. The four earlier flaky tests didn't fail in either run, so their cause is still unknown too.
+
+Known flaky unit test, also in the cut-off: `word-card-recipe.test.ts:347`, "family: each missing card gets its own call at the same time" (1 !== 2). It didn't fail in the cut-off's three runs, but it failed twice on later code while six sessions were running, and it measures overlap with a fixed delay. If it's the only failure in a run on the day, name it, rerun and count three clean runs in a row; the target stays three clean runs. Word card generation stays on `legacy` at the cut-off, so a learner doesn't reach this recipe.
 
 Not run: the real merge, schema push, walk and before-and-after file counts, real AI, a real YouTube link, the `data/` folder copy.
 

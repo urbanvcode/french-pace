@@ -1,0 +1,190 @@
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  color: var(--ink);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.heading {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+/* Pills scroll sideways on a narrow screen instead of wrapping into a tall block. */
+.filters {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filters::-webkit-scrollbar {
+  display: none;
+}
+.filters > * {
+  flex-shrink: 0;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  transition:
+    border-color var(--motion-base),
+    background var(--motion-base);
+}
+.entry:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+}
+.entry:focus-within {
+  border-color: var(--ink-muted);
+}
+/* The whole row is the button; the delete control sits beside it, not inside. */
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 64px;
+  padding: 12px 8px 12px 16px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.open:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.open:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge {
+  flex-shrink: 0;
+}
+.go {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.entry:hover .go {
+  color: var(--ink);
+  transform: translateX(calc(var(--motion-shift) * 0.375));
+}
+/* Legacy dark rules paint every button inside a page. */
+:global(html[data-theme="dark"]) .open,
+:global(html[data-theme="dark"]) .open:hover {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--ink) !important;
+}
+
+/* Empty */
+.empty {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+.emptyArt {
+  width: 100%;
+}
+.emptyText {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.emptyTitle {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.emptyNote {
+  max-width: 460px;
+  margin: 0 0 var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .empty {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .emptyArt {
+    width: 180px;
+  }
+  .emptyText {
+    justify-items: center;
+  }
+  /* Names may wrap, and the status sits under them, so nothing is cut or hidden. */
+  .open {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: 6px;
+  }
+  .go {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .badge {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .name,
+  .meta {
+    white-space: normal;
+  }
+}

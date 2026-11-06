@@ -42,7 +42,12 @@ export default function SmartTutor() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    const stored = localStorage.getItem("frenchprep:tutor-level");
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem("frenchprep:tutor-level");
+    } catch {
+      // Storage can be blocked; the default level stays.
+    }
     if (stored && ["A1", "A2", "B1", "B2", "C1", "C2"].includes(stored)) {
       setLevel(stored);
     }

@@ -200,6 +200,11 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/app/design/_samples/samples.module.css",
     "src/app/design/competences/competences.module.css",
     "src/app/design/landing/landing.module.css",
+    "src/app/design/shell/shell.module.css",
+    ...fs
+      .readdirSync("src/components/competence")
+      .filter((name) => name.endsWith(".module.css"))
+      .map((name) => `src/components/competence/${name}`),
   ];
   assert.ok(files.length > 10);
   for (const file of files) {

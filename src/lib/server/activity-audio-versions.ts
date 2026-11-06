@@ -32,9 +32,13 @@ import { elevenDialogue, type ElevenLabConfig } from "../audio-lab-elevenlabs";
 import {
   elevenAccount,
   elevenClient,
-  elevenError,
   decodeElevenAudio,
 } from "./elevenlabs-lab";
+import {
+  ElevenAudioError,
+  callEleven,
+  elevenMessage,
+} from "./elevenlabs-errors";
 import {
   listeningAudioDir,
   listeningWav,
@@ -278,7 +282,7 @@ export async function quoteActivityAudio(
     remaining = account.remaining;
     const model = account.models?.find((model) => model.id === "eleven_v4");
     if (!model?.rate)
-      throw new Error("Eleven v4 ou son tarif est indisponible.");
+      throw new Error("La voix premium ou son tarif est indisponible.");
     const automatic = activityVoiceCast(
       exercise.speakers,
       account.voices || [],
@@ -301,13 +305,13 @@ export async function quoteActivityAudio(
           };
         } catch {
           throw new Error(
-            `Ajoutez la voix de ${speaker.name} au compte ElevenLabs.`,
+            `Ajoutez la voix de ${speaker.name} à votre compte de voix premium.`,
           );
         }
       }
       if (voice && !allowedElevenVoice(voice))
         throw new Error(
-          "La voix Gaëlle est exclue. Choisissez une autre voix ElevenLabs.",
+          "La voix Gaëlle est exclue. Choisissez une autre voix.",
         );
       if (!voice || voice.language !== "fr" || voice.gender !== speaker.gender)
         throw new Error(
@@ -498,9 +502,10 @@ export async function startActivityAudio(
           for (const [index, block] of version.inputs.entries()) {
             version.stage = `Eleven v4 · dialogue ${index + 1}/${version.inputs.length}`;
             await save(version);
-            let response;
-            try {
-              response = await client.textToDialogue
+            // Only this one request is repeated, and only after it failed: a block that
+            // returned is never requested again (its receipt is saved below).
+            const response = await callEleven(() =>
+              client.textToDialogue
                 .convertWithTimestamps({
                   modelId: "eleven_v4",
                   languageCode: "fr",
@@ -508,10 +513,8 @@ export async function startActivityAudio(
                   inputs: block,
                   settings: { stability: 0.5, similarity: 0.8 },
                 })
-                .withRawResponse();
-            } catch (error) {
-              throw elevenError(error);
-            }
+                .withRawResponse(),
+            );
             // Durable paid response before decoding: never automatically request a second take.
             await atomic(
               path.join(directory(attemptId), `${id}-receipt-${index}.json`),
@@ -693,7 +696,7 @@ export async function startActivityAudio(
         version.status = "failed";
         version.error =
           error instanceof Error ? error.message : "Préparation interrompue.";
-        version.stage = "Audio non terminé · aucune relance automatique";
+        version.stage = "Audio non terminé";
         await save(version).catch(() => {});
       } finally {
         jobs.active.delete(id);
@@ -767,7 +770,7 @@ export async function recordActivityAudioLines(
   }
   if (!version) throw new Error("Version audio introuvable.");
   if (version.status !== "ready" || version.provider !== "elevenlabs" || !version.audio)
-    throw new Error("Cette version ElevenLabs n’est pas prête.");
+    throw new Error("Cette version de voix premium n’est pas prête.");
   const audio = version.audio;
   audio.extras ??= [];
   const wanted = lines
@@ -784,13 +787,12 @@ export async function recordActivityAudioLines(
   const account = await elevenAccount(client);
   const characters = wanted.reduce((sum, line) => sum + line.text.length, 0);
   if (account.configured && account.remaining !== undefined && account.remaining < characters)
-    throw new Error("Crédits ElevenLabs insuffisants pour ces répliques.");
+    throw new ElevenAudioError("no-credits", elevenMessage("no-credits", "learner"));
   for (const line of wanted) {
     const voiceId = version.choice.voices[line.speakerId];
     if (!voiceId) throw new Error("Aucune voix choisie pour cette personne.");
-    let response;
-    try {
-      response = await client.textToDialogue
+    const response = await callEleven(() =>
+      client.textToDialogue
         .convertWithTimestamps({
           modelId: "eleven_v4",
           languageCode: "fr",
@@ -798,10 +800,8 @@ export async function recordActivityAudioLines(
           inputs: [{ text: line.text, voiceId }],
           settings: { stability: 0.5, similarity: 0.8 },
         })
-        .withRawResponse();
-    } catch (error) {
-      throw elevenError(error);
-    }
+        .withRawResponse(),
+    );
     const cost = response.rawResponse.headers.get("character-cost");
     if (cost !== null && Number.isFinite(Number(cost)))
       version.chargedCredits = (version.chargedCredits || 0) + Number(cost);

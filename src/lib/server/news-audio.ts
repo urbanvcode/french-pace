@@ -31,8 +31,8 @@ import {
   decodeElevenAudio,
   elevenAccount,
   elevenClient,
-  elevenError,
 } from "./elevenlabs-lab";
+import { callEleven } from "./elevenlabs-errors";
 import { listeningWav } from "./listening-audio";
 import {
   newsAlignmentWords,
@@ -258,7 +258,7 @@ export async function quoteNewsAudio(
   const model = account.models?.find((item) => item.id === "eleven_v4");
   if (!model?.rate || !Number.isFinite(model.rate))
     throw new Error(
-      "Eleven v4 ou son tarif est indisponible. Vérifiez la connexion ElevenLabs.",
+      "La voix premium ou son tarif est indisponible. Vérifiez la connexion dans Réglages › Audio et voix.",
     );
   let voice = account.voices?.find(
     (item) => item.id === input.settings.voiceId,
@@ -275,7 +275,7 @@ export async function quoteNewsAudio(
       };
     } catch {
       throw new Error(
-        "Cette voix n’est pas accessible. Actualisez les voix ElevenLabs.",
+        "Cette voix n’est pas accessible. Actualisez la liste des voix.",
       );
     }
   }
@@ -307,7 +307,7 @@ export async function quoteNewsAudio(
     inputs = dialogueBlocks(compiled.inputs);
   if (!Number.isFinite(account.remaining))
     throw new Error(
-      "Le solde ElevenLabs est indisponible. Actualisez la connexion.",
+      "Le solde de la voix premium est indisponible. Actualisez la connexion.",
     );
   const estimatedCredits = estimate(inputs, model.rate),
     remaining = account.remaining!;
@@ -315,7 +315,7 @@ export async function quoteNewsAudio(
     estimatedCredits > input.settings.maxCredits
       ? `Le coût dépasse votre plafond de ${input.settings.maxCredits.toLocaleString("fr-FR")} crédits.`
       : estimatedCredits > remaining
-        ? "Le solde ElevenLabs est insuffisant."
+        ? "Le crédit de la voix premium est insuffisant."
         : undefined;
   const version: Stored = {
     id: randomUUID(),
@@ -461,9 +461,8 @@ export async function startNewsAudio(
         for (const [index, block] of version.inputs.entries()) {
           version.stage = `Enregistrement du journal · ${index + 1}/${version.inputs.length}`;
           await save(version);
-          let response;
-          try {
-            response = await client.textToDialogue
+          const response = await callEleven(() =>
+            client.textToDialogue
               .convertWithTimestamps({
                 modelId: "eleven_v4",
                 languageCode: "fr",
@@ -474,10 +473,8 @@ export async function startNewsAudio(
                   similarity: 0.8,
                 },
               })
-              .withRawResponse();
-          } catch (error) {
-            throw elevenError(error);
-          }
+              .withRawResponse(),
+          );
           await atomic(
             file(dateKey, id, `receipt-${index}.json`),
             JSON.stringify(response.data),

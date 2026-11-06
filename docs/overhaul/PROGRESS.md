@@ -2007,3 +2007,165 @@ So it is good at wrong keys and false explanations, and **weak on the second ans
 **Smallest timed sample that answers the time question:** 8 held words, one at a time, with and without the review: about 60 calls and 8 minutes of quiet. That gives per-call time, whole-word time and the review's added seconds against V.1. Series and the old path can stay on shared-Luna figures.
 
 **Draft changelog line, for when the flag is switched on (none today):** « Les séries, l’actualisation des fiches et l’ajout de mots passent par le nouveau moteur : un mot en échec ne bloque plus la série, et les QCM des fiches sont relus. »
+
+## Transcriber adapter: Chunk 7.5 (2026-11-06, branch `claude/overhaul-7-5-transcriber`, cut from `c190144a`, version left alone)
+
+**Results.** `npm test` twice on the committed code, each 1,592 tests: 1,589 passed, 0 failed, 3 known TODOs, exit 0 each. `npm run typecheck` exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. New: `tests/transcriber.test.ts`, 16 tests. A first pair of full runs in a chained script (the log's exit codes there are unreliable) failed once in `word-card-recipe.test.ts:347` and showed a trace from `generation-failures.test.ts:285`; neither file is touched here, and the two later runs above were clean. I take that as the known timing flakiness, not shown to be.
+
+**Which providers can really take audio.** Only the Gemini API. The evidence is the adapters' own declarations: `gemini.ts` has `audio: true, files: true` and sends audio as `inlineData` and files as `fileData`; `anthropic.ts`, `openai.ts` (shared by OpenAI and OpenRouter), `codex-cli.ts` and `gemini-cli.ts` all declare `audio: false`, and `assertCanRun` refuses an audio request to them (`docs/overhaul/PROGRESS.md`, chunk 2.2: "Audio and files are refused with a clear error on Anthropic, OpenAI and OpenRouter"). The OpenAI adapter's request builder sends only text and one image. Whether those services could take audio through some other call isn't shown anywhere in this repository, so none is claimed. The Python speech worker (`src/lib/server/asrWorker.ts`) is a separate local engine used by the speaking and exam routes; it returns text without sentence timing and needs the learner's own Python setup, so it is not wired in here.
+
+**Every caller of the old `transcribeAudio`** (found by search over `src`, `tests`, `docs`):
+1. `src/app/api/transcript/route.ts:24`, with `transcribe: true`. With the lesson's text present it only times it (optional timing); without text it transcribes. Reached from `LessonCreator.tsx:773` (upload with no pasted text, before analysis) and `AnalysisPanel.tsx:27` ("Transcribe" and "Add audio timing", both English, `AnalysisPanel` goes in 7.6).
+2. `src/lib/ingestion/youtube.ts:147`, the fallback when a video has audio but no French captions (through `fetchYoutube`, whose only user is the source registry in `sources/index.ts`, so `/api/ingest` and its job path).
+Nothing else calls it. `saveAnalysis` and `StudyDesk` are untouched.
+
+**Built.** `src/lib/ingestion/transcriber.ts`: a `Transcriber` interface (`available()`, `listen()`), the registry built from every automatic connection whose adapter declares `audio: true` (today: Gemini only; a connection that gains audio later is picked up with no change here and is sent the audio inline), and `transcribe()`, which returns one of `ok`, `unavailable` (nothing set up can hear; nothing is called) or `failed` (a connection tried; nothing kept). Several connections are tried in the app's usual order and a failure moves to the next. The result is checked as before: JSON shape, ordered timestamps, and with an existing transcript the words must come back unchanged. A reply that is cut off or wrong is a failure with no text, never the sentences that did arrive. A learner's stop is passed on, not turned into a note. Gemini keeps its exact request: same instruction, same `audio-lesson` feature and `study-content` task, audio inline under 15 MB and its file store above that, with the uploaded file removed afterwards. The French notes (`TRANSCRIPTION_NOTES`) have a variant for "no transcript" and one for "optional timing". The old `transcribeAudio` name stays as a thin wrapper that throws what it threw before, so the two callers behave as they did.
+
+**The visible part (committed after the user approved the wording from the shots).** The route, the YouTube fallback and `AnalysisPanel` now show the notes. With nothing able to hear and no text, the route answers 400 with the note; with the lesson's text already there it answers 200 `{ok, timed: false, note}`, the lesson is unchanged and `AnalysisPanel` shows the note. Before and after pictures: `E:\Generation\fp-work\7-5-shots`. Before, with Gemini not set up, an upload with no text showed « La demande n’a pas abouti. Réessayez dans un instant. » (the English technical message rewritten by the screen layer; retrying can't help). After, the same error area shows the French note. Text only; layout unchanged. `tests/transcriber-callers.test.ts` (6 tests; 5 breaks caught) and `tests/browser/transcriber-note.spec.ts` cover it. Results on this tree: `npm test` twice, each 1,598 tests, 1,595 passed, 0 failed, 3 TODOs; typecheck, `check:design`, `check-green` and the build exit 0.
+
+**Deliberate breaks** against `tests/transcriber.test.ts` (each one line, run on its own): connection counted without being set up (5 tests failed), registry taking every connection (8), timestamp order unchecked (1), changed words accepted (1), a failure that returns invented text (6), timing note replaced by the plain one (1), a stop swallowed (1), Gemini sent empty audio (1), no next connection tried (1), a note naming a connection (1), the error dropped from a failure (3), the old call hiding a failure (1). All caught.
+
+**What flatters these numbers**
+- Every model call is a fake provider. No real audio went through any provider, and none was free and available here (`.env.local` has Gemini set up, but the isolated tests block it by design, and paid audio was out of bounds).
+- The Gemini file-store path (files of 15 MB or more) is copied unchanged and has no test: it needs the real service.
+- The tests prove the choice and the checks, not that Gemini's reply on real speech is good; that behaviour is unchanged from before.
+
+**Not verified.** Real audio through Gemini on this code; the 15 MB file-store path; timing through the `AnalysisPanel` button; anything with a second audio-capable connection (none exists).
+
+**Decisions for the manager (1 and 2 go to 7.6).** (1) `LessonCreator` shows the note in its error area and stays open, as it does today for a failed upload. "The lesson still completes" for an audio with no text would need a place to show a note on an opened empty lesson, which 7.6 builds. (2) The placeholder « Laissez vide pour la transcrire automatiquement » in the creator still promises transcription to learners who can't get it; changing it is visible, so left. (3) A YouTube video with no captions and no usable audio keeps its English message (`No French captions or transcribable audio available…`, covered by an existing test); worth a French rewrite with 7.6. (4) A second transcriber from the local speech worker is possible later; it returns text only.
+
+## Shared shell: Chunk 9.4 (2026-11-06, branch `claude/overhaul-9-4-shell`, cut from `c190144a`, version left alone)
+
+In plain words: the five shared building blocks of a competence screen now exist and are shown on a sample page. No real screen uses them yet; Stage 12 moves each screen onto them. The user approved the screenshots on 2026-11-06 with one change: the partial-state heading is « Une partie du travail est prête ».
+
+**What exists now (`src/components/competence/`).**
+- **`SkillLanding`:** the approved landing A (one large panel in the competence's colour, with the 9.3 art), then figures and the ways in from the speaking home's structure. Name, icon and colour come from the one competence source. Main and second actions require an icon. Ways in are links (`href`) or buttons (`onSelect`). `children` hold what goes below (for example a `HistoryList`).
+- **`SkillSetup`** with `SetupField` and `SetupChoices` (pills or cards): every question is a choice, a slider or a switch, never typed text. The main action wears `Sparkles`; `busy` keeps it readable and ignores a second send.
+- **`GenerationProgress`:** reads only `status` and `stages` of the 4.4 job view (`ProgressJob`, so `useGenerationJob().job` fits); no polling or second copy of progress. Steps are in learner words (`learnerStageLabels` in `shell-logic.ts`, overridable with `labels`; an unknown key keeps the job's own label). Waiting, running, pausing/paused, completed; failed and stopped turn into `PartialState`.
+- **`PartialState`:** `parts` (ready or missing), a retry for all, optionally one round retry per missing part, `children` for what is ready. Plain words, no error vocabulary. It takes any list of parts, so 7.2's part-by-part lessons fit; no lesson logic is built.
+- **`HistoryList`:** the whole row opens an entry, deleting is a separate round button with a tooltip, optional filter pills with counts, status as a word and an icon, and the 9.3 empty illustration with one way to start.
+- **`shell-logic.ts`:** the words and arithmetic, with no React, so unit tests run it.
+
+**Added to the shared system.** `src/components/ui/SurfaceButton.tsx` (a whole-surface button or link; the look comes from the caller) and its entry in `check-design`'s shared-button list. `GeneratingState` accepts `current` below 0, meaning nothing has started, so a queued job shows no spinning step.
+
+**Sample page.** `/design/shell`, with `?part=landing|setup|progress|partial|history` and `&skill=` for the landing. It holds a live job that can be retried and then runs to the end.
+
+**Decisions made while building.**
+- A busy button uses `aria-disabled`, not `disabled`, so it stays readable instead of fading (a disabled one fell to 2.3:1 in dark mode).
+- Progress while running says « Étape 2 sur 4 », not the step's name a second time.
+- On a phone the history names wrap and the status badge moves under them, so nothing is cut or hidden.
+- The partial state's tone is the amber `--state-partial` family, never green.
+
+**Tests.** `tests/competence-shell.test.ts` (12): the logic on real 4.4 `describeJob` output, learner labels, and static rules (tokens only, no gradient, no literal duration, no own keyframes, hover movement scaled by `--motion-shift`, no raw button, no typed input, no technical wording). `tests/design-tokens.test.ts` now also checks the new CSS for type and corner tokens. `tests/browser/design-shell.spec.ts`: 22 behaviour tests (each competence's tone, whole-surface clicks at the edge, retry flow, labels, tooltip, contrast and colour literals in both themes, no sideways scroll at 390 px, reduced motion, keyboard) and 5 capture tests that run only with `FRENCHPREP_SHELL_SHOTS_DIR`.
+
+**Evidence.** `E:\Generation\fp-work\9.4-shots\` (light and dark, desktop 1440 and phone 390, viewport shots after the page settles). Capture again with `FRENCHPREP_SHELL_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-shell.spec.ts -g screenshots`.
+
+**Results.** `npm test` twice before the heading change, each 1,588 tests: 1,585 passed, 0 failed, 3 known TODOs (an empty "failing tests" heading prints, as in 9.3). Typecheck 0 errors. `check:design` and `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. After the heading change: `npm test` once, 1,588 tests, 1,585 passed, 0 failed, 3 known TODOs; typecheck 0 errors; `check:design` 0 violations; the new browser spec 27 of 27, screenshots retaken into the same folder.
+
+**Not verified.** Any real screen or live job (the sample uses fake data shaped like the job view); Firefox and Safari; the full browser suite (only the new spec); a very long history; sample copy and icons are placeholders.
+
+**For Stage 12.** Pass the real job's `stages` straight in. Add a key to `learnerStageLabels` for each new recipe stage, or pass `labels`. Give `PartialState` the lesson's parts. Raw `<button>` is not needed: use `SurfaceButton`.
+
+## Lesson parts and stable IDs: Chunk 7.2 (2026-11-06, branch `claude/overhaul-7-2-lesson-parts`, cut from `c190144a`, version left alone)
+
+**Results.** Every saved lesson reads exactly as before, on a backup copy of the real database: 11 of 11 recorded files identical between the old code and the new code, across all 6 lessons (4 saved exams with their attempts, 1 analysed text, 1 waiting RFI lesson), the three library pages and a word saved and reloaded. `npm test` twice: 1,594 tests, 1,591 passed, 0 failed, 3 known TODOs, exit 0 each. New: `tests/lesson-parts.test.ts` (18) and `tests/browser/lesson-parts.spec.ts` (7, plus one that only takes shots). 35 deliberate one-line breaks (26 storage, 9 screens): all 35 caught, none missed. `npm run typecheck` exit 0. `check:design` exit 0, 0 violations. `check-green` exit 0, 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, the new spec plus `app`, `reading-creation`, `lesson-wizard`, `link-lesson-sources`, `optional-theme`, `selection-toolbar`, `selection-tutor` and `listening-player`: 41 passed, 1 flaky (`listening-player:513`, passed on retry, one of the four the 6 Nov note lists; that spec doesn't open `/study`). No real AI, no paid audio.
+
+**In plain language.** With `FRENCHPREP_ENGINE_LINK_LESSON=v2`, a link analysis is saved one part at a time: questions, translations, vocabulary, connectors. A bad part fails alone, the finished parts stay, and the lesson opens as `partial`. Running it again fills only what's missing. Sentence rows are never deleted on this path, so their IDs, French and timing stay the same. With the flag on `legacy` (the default) saving behaves as it did.
+
+**Schema.** Additive, one new table and nothing else: `LessonPart` (`lessonId`, `part`, `status` default `pending`, `error`, `updatedAt`; key on lesson and part; removed with its lesson). No column changes: `analysisStatus` is already text, so `partial` is only a new value. `prisma db push` on the copy: no prompt, no reset, 45 to 46 tables, all 7,371 rows identical table by table, `integrity_check` ok.
+
+**Old code on the new database: yes, it runs.** The untouched `c190144a` on the database with the new table: 11 of 11 files identical. A lesson written the old way gets `pending`, and deleting it removes its part rows. On a `partial` lesson old code shows the old English card and "Prêt pour l'analyse", the card's analysis replaces the whole lesson, and its transcript route doesn't refuse (shots in `before`). **New code on a database without the table:** old lessons read the same (11 of 11), because the study page only asks for part rows on a `partial` lesson. Saving by parts does need the table.
+
+**What the learner sees on a `partial` lesson.** A neutral note above the study desk: « Cette leçon est prête en partie. Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié. », naming only what's missing. The finished parts work as usual, words included. No question block if the questions are missing. Under a sentence with no translation: « Traduction pas encore disponible. ». Empty word panel: « Le vocabulaire n'est pas encore disponible. Survolez le texte pour enregistrer des expressions. » Empty connectors panel: « Les connecteurs de ce document ne sont pas encore disponibles. Consultez « Tout le référentiel » pour explorer. » Library: « Prêt en partie » or « Prête en partie ». The English "Make this lesson yours" card doesn't show on a `partial` lesson. Lessons that are `ready` or `pending` show none of this.
+
+**Real lesson on a copy, new path.** `scripts/lesson-parts-check.mts` on the waiting RFI lesson (30 sentences) with made-up rows: connectors failed, lesson `partial`; retried, lesson `ready`; sentence IDs, French and timing unchanged through both; the questions untouched by the retry; the other 5 lessons unchanged, none given part rows. The same check at the unit level covers a retry with different content: only the missing part takes anything from it.
+
+**Built**
+- `src/lib/lesson-parts.ts`: part names, status from parts, the French note. No database, so screens can import it.
+- `src/lib/lessons.ts`: `saveLessonPart` (one part, all or nothing, invalid rows throw before any write), `failLessonPart` (a part already done stays done), `ensureLessonSentences`, `saveAnalysisByParts`. A lesson already `ready` stays `ready` and `saveAnalysisByParts` leaves it untouched, which protects every old lesson.
+- Translations are written by sentence ID within the lesson and can't change the French; a translation naming another lesson's sentence saves nothing. They count as done once no sentence is blank, so 7.4 can send batches.
+- Retrying vocabulary keeps saved words and words in a list, and doesn't list them twice.
+
+**What changes on old paths (all behaviour-preserving except the last, which only affects the new status).**
+- `saveAnalysis` keeps its delete-and-create, moved only its question mapping to a helper. It isn't removed: `/api/analyze` on legacy, reading generation, MCP and the seed still use it, so **the PLAN's "replace" holds only behind the flag**.
+- `validateAnalysis`: the quiz checks moved to `checkQuizQuestions`, same order and messages.
+- `/api/analyze`: only branches when the flag is `v2`; a unit test pins legacy as all-or-nothing, including its changing sentence IDs.
+- `/api/transcript`: now also refuses a `partial` lesson, because replacing the transcript removes the sentences its parts are written on.
+
+**Screens approved.** The user saw the before and after shots and approved them as shown; committed at `933b0b22`. Shots: `fp-work\7-2-data\shots\before` and `after`, three screens in light and dark. "Before" is the old screens with a partial lesson.
+
+**After approval, on `435d4229` with a clean tree.** `npm test` once: 1,598 tests, 1,595 passed, 0 failed, 3 known TODOs, exit 0. Typecheck exit 0. The same 9 browser specs: 42 passed, 0 failed, 0 flaky, with the retry setting left on. `check:design`, `check-green` and the build were not rerun on this commit; they last passed with the same code in the working tree. **Two saves at the same moment:** 4 new unit tests (22 in the file), 3 runs, all passing, 4 of 4 deliberate breaks caught. Inside one process Prisma may queue these saves, so that alone proves little. So two separate processes also raced on one database file, on a copy, 25 lessons per scenario, the same analysis twice and one with a bad connector: nothing threw, 0 of 50 lessons wrong, every part done with one set of rows, sentence IDs the same. No fake provider was needed: the `response` field stands in for one, and the route test uses it.
+
+**What flatters these numbers**
+- Six lessons is a small sample, and only one was analysed on the old path, the seeded `sample-city`. Saved exams have no sentences or word lists on the study desk, so for them the comparison covers the exam player.
+- The word save ran only on `sample-city`; the RFI lesson has no word list. On exam lessons, words were only hovered.
+- The comparison reads page text, sentence IDs, word counts and hover results, not pixels. Old lessons' looks are covered by unchanged code, not by image comparison.
+- Rows on the new path are the sample analysis and made-up rows, no real model output.
+- The recording tool sends the word-save click straight to the button, because the stopped job's bar covers it (see below).
+
+**Not verified.** Real AI on the v2 path; two processes racing on a lesson with no sentence rows (in-process only, and the app saves from one process); proof that the two processes' writes interleaved rather than took turns (the mixed `ready` and `partial` results show they overlapped in time); `v2` through the lesson creator's screen (routes and study page only); the full browser suite (only the specs above).
+
+**Known gaps, left for later chunks.** No way for the learner to finish a `partial` lesson yet: per-part "Réessayer" is 7.6, and only the flag can produce such a lesson until then. Saving a part that's already done directly replaces its rows, and question IDs change as on the old path, so 7.6's retry should only offer parts that aren't done. `LessonCard.tsx` is imported nowhere, so it wasn't updated.
+
+**Noticed, not touched.** On the real data a stopped "Analyse de leçon" job's bar covers the word-save button on `sample-city` at Playwright's default window size, so a real click is blocked.
+
+**Tools kept.** `tests/browser/old-lessons-capture.spec.ts` is off unless `FRENCHPREP_LESSON_CAPTURE_OUT` is set. The run scripts, copies and shots are in `fp-work\7-2-data`, which holds copies of real data and can be removed once this is reviewed.
+
+## Job bar after a reload (2026-11-06, branch `claude/overhaul-job-bar`, cut from `01942ab7`, version left alone)
+
+**The fault.** After a reload the bar opened by itself when a job was queued, processing, pausing or failed (commit `7f16d971`). Open, it covered the first word-save button in a lesson at 1280 and 1440 px, and the collapse was not remembered, so a reload reopened it. Measured on `sample-city` at 1280x900: bar x 858-1258, y 579-818; button « Retenir la gratuité » y 651-683.
+
+**What the user chose, and what changed.**
+- `AIJobBar.tsx`: no self-reopening. After a reload the bar is a collapsed pill. The learner's own open or close choice is kept for the browser session (`sessionStorage`, key `frenchprep:job-bar-open`, try/catch on every read and write, so it also works when storage is blocked). When nothing is left to show, the bar collapses and stores that. The model line is untouched (5.6 / Q.1).
+- `WordQueuePanel.tsx` and `.module.css`: the pill keeps the purpose of `7f16d971`, so a reload still shows running or failed work. Running: « N en cours ou en attente ». Failed: alert icon and « 1 n’a pas abouti » / « N n’ont pas abouti » in the existing error ink; running and failed together show both. A job the learner stopped keeps « N à reprendre ». The section carries `data-queue-state` (failed, running, stopped, idle). One click opens the list, where Stop and Retry are.
+- Measured after: with a failed job after a reload, at 1280 and 1440 px, the first save button is the top element at its centre (`elementFromPoint`).
+
+**Tests.** New `tests/browser/job-bar-collapse.spec.ts` (7): never opens by itself (running, failed); pill wording and failed colour, Stop and Retry one click away; choice kept across reloads; storage blocked on the bar's own key; first save button clickable at 1280 and 1440. Each failed under a deliberate break (auto-open back, no persistence, uncaught storage errors, old pill wording). Changed: `word-add-feedback` (the failed/running/nothing-running reload cases now assert a collapsed pill with its text and one click to Réessayer/Arrêter; the main test asserts the queue is as the learner left it) and `ai-generation-queue` (two reload steps assert the kept open choice; the pill test no longer collapses first). The old tests proved "reopens"; the new ones prove "never opens, still announced".
+
+**Screens approved.** The user saw the before and after shots and approved them as shown. Shots: `fp-work\job-bar-shots` (viewport, settled; 1280 and 390 px, light and dark).
+
+**Not done.**
+- Scrolling past the pill can still briefly overlap save buttons. Idea, not built: hide the pill while the page scrolls.
+- With storage fully blocked the app crashes elsewhere: `GlobalAudioControl` → `getAudioSettings` reads `localStorage` with no try/catch. Left alone; my storage test blocks only the bar's own key.
+
+## Storage blocked (2026-11-06, branch `claude/overhaul-storage-safe`, cut from `49e08797`, version left alone)
+
+**The fault.** With browser storage blocked, the whole app showed « Impossible de charger cette page. ». The job bar note blamed `getAudioSettings`, but that read is already inside a try/catch. Found by loading the screens with storage blocked and recording every read: the one that took the app down was `SmartTutor.tsx`, which read `frenchprep:tutor-level` in an effect with no try/catch. The tutor is mounted on every page.
+
+**Fix.** That one read now sits in a try/catch and the default level stays. No shared helper: only one place needed it, and the other load-time reads (audio settings, appearance, learning preferences, sidebar, word hover, aura, frost) were already guarded. No visible change with storage available.
+
+**Test.** New `tests/browser/storage-blocked.spec.ts` (6): dashboard, Planifier, a lesson (`/study/sample-city`), vocabulary, activities and settings, each with `window.localStorage` and `sessionStorage` throwing on access, no error page and no page errors. All 6 failed with the fix removed.
+
+**Not done.** Writes that only run on a click are still unguarded: `SmartTutor` (level buttons, switch to full tutor), `Navbar` theme toggle (`localStorage.setItem` at the appearance write), `LearningPreferences.update`. They don't crash a page on load; with storage blocked a click throws in its handler and the choice isn't kept. Other screens (writing, tutor, exams, reading, grammar) were not loaded blocked.
+
+## Paid-audio errors: Chunk 8.3 (2026-11-06, branch `claude/overhaul-8-3-audio-errors`, cut from `01942ab7`, version left alone)
+
+**Results.** Five kinds of failure are now told apart, in French, with a quiet repeat on only one of them. The user saw the screenshots, approved the wording, and decided that the quiet repeat is limited to 503 and the service's own "system busy" (see below). 18 new tests with fake responses (17 in `tests/elevenlabs-errors.test.ts`, 1 in `tests/news-audio.test.ts`) and one changed assertion in `tests/elevenlabs-lab.test.ts`: every kind, the retry timing, the paid-twice rules, the recording-row label and a scan that no learner sentence in the news and activity audio code names the provider. Deliberate breaks, one per rule (a repeat on 500, on 408, on each non-retryable kind; no repeat on 503; no backoff; a success sent twice; the old row label; the provider name put back; the news call site unwrapped): every break failed a test. Final code: `npm test` 1,650 tests, 1,647 passed, 0 failed, 3 known TODOs (earlier runs on the first version: one run had a failure in `tests/word-card-recipe.test.ts:347`, the known load-flaky one, not touched). `npm run typecheck`: 0 errors. `check:design`: 0 violations. `check-green`: 0 violations. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0. Browser specs `activity-audio-studio`, `easy-news-studio` and `audio-lab`: 22 of 22 passed. **No real ElevenLabs call was made.** Before and after shots of the failed-recording list in `E:\Generationp-work\8.3-shots\`.
+
+**The five kinds** (`src/lib/server/elevenlabs-errors.ts`, new):
+| Kind | Learner is told | Retried by the app? |
+|---|---|---|
+| rate limit | wait (the number of seconds the service asks for, else one minute), then retry by hand | no |
+| no credits | retrying changes nothing until the credit is topped up; pick a local voice meanwhile | no |
+| auth (key missing, 401, 403) | go to Réglages › Audio et voix; retrying first won't help | no |
+| transient | the voice service isn't answering after several tries; try again in a few minutes | yes, quietly, 2 repeats after 1.5 s then 4 s (+0-20 % random), **only on 503, the service's own "system busy" on a 429, and a connection that never left the machine** |
+| rejected (other 4xx) | the same request fails again; change the voice or the text | no |
+
+Wording rules: no provider name and no status code on learner screens; the settings page (audio lab, voice browser, account check) may say « ElevenLabs » and lists the key permissions. A test checks every learner sentence is unchanged by `serviceError` (9.5's map), so `post()` does not replace it.
+
+**Never paid twice.** Only the single request is repeated, and only after it threw. A block that returned is never sent again (its receipt is saved after the call returns); tested with a failing block 2 of a long news recording and block 1 counted once. **The user's decision (6 Nov):** a wrong guess costs money, so only 503, `system_busy` and a refused or unresolvable connection are repeated. A timeout, a connection reset, 500, 408, 502, 504 and any unrecognised failure are not: they say « Du crédit a peut-être été utilisé : consultez votre solde avant de relancer ». Free reads (account, voice list) repeat after any transient failure, because nothing can be charged. The row label under a failed recording used to say « aucune relance automatique », which contradicted the repeats; it now reads « Audio non terminé ».
+
+**Where these errors reach a learner (all traced).**
+1. Activity audio, `startActivityAudio` (`activity-audio-versions.ts`): the stored error is shown under each failed recording in `ActivityAudioStudio.tsx` (« Enregistrements et préparations »). Shot captured.
+2. Activity audio, `recordActivityAudioLines`: one learner-chosen line recorded; goes through `/api/scheduled-activities/audio/versions` and shows in the same studio. The old « Crédits ElevenLabs insuffisants » now reads as the no-credits kind.
+3. News audio, `startNewsAudio` (`news-audio.ts`): stored error in `NewsAudioStudio.tsx`'s failed list (through `post()`), and the news signature (`startNewsIdentity`, `NewsIdentityPanel.tsx`). Same wording, not captured.
+4. The free account and balance read, in every quote and start above, and the key-missing case from `elevenClient()`.
+5. Settings only (names the provider): audio lab run (`audio-lab.ts`), `/api/audio-lab/elevenlabs`, `/api/audio-lab/elevenlabs/voices`, `quoteEleven`.
+
+**Provider name on learner screens.** The hand-written pre-checks in `news-audio.ts` and `activity-audio-versions.ts` no longer name it (« La voix premium », « Actualisez la liste des voix », « votre compte de voix premium », « Choisissez une autre voix », balance and version messages too); a test scans both files. The settings page, the audio lab (`elevenlabs-lab.ts`, `ElevenLabsLab.tsx`, `ElevenVoiceBrowser.tsx`) still names it.
+
+**Response shapes: what is NOT confirmed against the live service.** All fake responses go through the real SDK client with a replaced `fetch`, so the error objects (`statusCode`, `body`, `rawResponse`, timeout and network wrapping, `cause.code`) are the SDK's own, read from `node_modules/@elevenlabs/elevenlabs-js`, and the `{ detail: { message } }` body is the one this repository's existing tests already use. The rest comes from my memory of ElevenLabs' API, not from this repository: that out of credits arrives as `detail.status = "quota_exceeded"` (on 401 or 429; a bare 402 is also treated as no credits); that `detail.status = "system_busy"` on a 429 means a passing overload; that a rate limit sends `Retry-After`; that 503 means the request was not processed. **The repeat rule rests on these.** If a real failure ever words them differently, the failure falls back to the safe kinds: an unknown 429 reads as rate limit (wait), an unknown 4xx as rejected, anything else as the unconfirmed-outcome kind, none repeated. **A real failure should be checked against this list**, and the rule adjusted if it differs: in particular, a 503 that was in fact processed and charged would be paid twice.
+
+**Not verified.** Real service behaviour (no real call allowed). The news and settings failure rows were not captured (same paragraph style, wording only). Dark mode shots: my attempt to switch the theme did not take, so the shots are light only. The fifth row (rejected) is cut off at the bottom of the popup in the shot; its wording is in the unit test. The shots show the old row label; they predate the label change.
+
+**For 8.1 and 8.2.** `callEleven(request, { surface, free })` wraps one provider request; 8.2's resumable blocks can call it per block and keep their own persistence. `elevenError()` and the old export names are unchanged. 8.1's registry can take `ElevenAudioError.kind` as its error contract.
