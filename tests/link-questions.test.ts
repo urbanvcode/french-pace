@@ -221,6 +221,7 @@ test("listening: the source's rows are the document's lines, with the right line
   assert.match(prompt, /\[0\] Document : La ville de Lyon/u);
   assert.match(prompt, /\[7\] Document : Le premier bilan/u);
   assert.match(prompt, /RÈGLES DE L’ÉCOUTE/u);
+  assert.match(prompt, /textEnglish/u);
   assert.doesNotMatch(prompt, /kind classify|kind order/u);
   assert.equal((await snapshot(id)).quizQuestions.length, 5);
 });
@@ -558,6 +559,83 @@ test("on v2 the analysis call's reply fills its parts and its questions are igno
   assert.ok(lesson.quizQuestions.every((row) => row.questionFrench.startsWith("Question ")), "the source's questions, not the analysis call's");
   assert.ok(lesson.sentences.every((s) => s.englishText));
   assert.equal(lesson.connectors.length, sampleAnalysis.connectors.length);
+});
+
+/** The real connection, answering each analysis call with the next reply. Undoes itself. */
+function fakeConnection(t: { after(fn: () => void): void }, replies: unknown[]) {
+  const blocked = process.env.FRENCHPREP_BLOCK_AI;
+  delete process.env.FRENCHPREP_BLOCK_AI;
+  const real = GENERATION_PROVIDERS["codex-cli"];
+  t.after(() => {
+    if (blocked !== undefined) process.env.FRENCHPREP_BLOCK_AI = blocked;
+    GENERATION_PROVIDERS["codex-cli"] = real;
+  });
+  const prompts: string[] = [];
+  GENERATION_PROVIDERS["codex-cli"] = {
+    ...real,
+    capabilities: () => ({ schemaOutput: false, jsonMode: true, image: false, audio: false, files: false }),
+    status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
+    async complete(request) {
+      prompts.push(request.prompt);
+      return { text: JSON.stringify(replies[Math.min(prompts.length, replies.length) - 1]), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
+    },
+  };
+  return prompts;
+}
+const fullAnalysis = { ...sampleAnalysis, sentences: PARAGRAPHS.map((frenchText) => ({ frenchText, englishText: "In English.", startTimeMs: null, endTimeMs: null })) };
+
+test("on v2 failed questions aren't filled from the analysis call's own unreviewed ones", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+  fakeConnection(t, [fullAnalysis]);
+  const id = await newLesson();
+  fake(() => "pas du JSON");
+  const response = await analyze(post({ lessonId: id, provider: "codex-cli", targetQuestionCount: 5 }));
+  assert.equal(response.ok, true, await response.clone().text());
+  assert.deepEqual(await response.json(), { id, status: "partial", missing: ["questions"] });
+  const lesson = await snapshot(id);
+  assert.equal(lesson.quizQuestions.length, 0);
+  assert.equal(lesson.parts.find((p) => p.part === "questions")?.status, "failed");
+  assert.equal(lesson.connectors.length, sampleAnalysis.connectors.length);
+});
+
+test("on v2 that holds for a reply that fails its schema too, which is saved as it came", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+  const bad = structuredClone(fullAnalysis) as unknown as { connectors: { category: string }[] };
+  bad.connectors[0].category = "not-a-category";
+  fakeConnection(t, [bad]);
+  const id = await newLesson();
+  fake(() => "pas du JSON");
+  const response = await analyze(post({ lessonId: id, provider: "codex-cli", targetQuestionCount: 5 }));
+  assert.deepEqual(await response.json(), { id, status: "partial", missing: ["questions", "connectors"] });
+  assert.equal((await snapshot(id)).quizQuestions.length, 0);
+});
+
+test("on v2 retrying only the questions makes no analysis call", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+  const calls = fakeConnection(t, [fullAnalysis]);
+  const id = await newLesson();
+  fake(() => "pas du JSON");
+  await analyze(post({ lessonId: id, provider: "codex-cli", targetQuestionCount: 5 }));
+  assert.equal(calls.length, 1);
+  fake(() => set(5));
+  const response = await analyze(post({ lessonId: id, provider: "codex-cli", targetQuestionCount: 5 }));
+  assert.deepEqual(await response.json(), { id, status: "ready", missing: [] });
+  assert.equal(calls.length, 1, "the other parts were done");
+  assert.equal((await snapshot(id)).quizQuestions.length, 5);
+});
+
+test("on legacy a reply with two questions still costs its repair, and passes only with three", async (t) => {
+  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+  const text = sampleAnalysis.sentences.map((s) => s.frenchText).join(" ");
+  const calls = fakeConnection(t, [{ ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) }, sampleAnalysis]);
+  const id = await newLesson({ text });
+  const response = await analyze(post({ lessonId: id, provider: "codex-cli" }));
+  assert.equal(response.ok, true, await response.clone().text());
+  assert.equal(calls.length, 2, "two questions went to the repair");
+  assert.equal((await snapshot(id)).quizQuestions.length, sampleAnalysis.quizQuestions.length);
 });
 
 test("on v2 a finished lesson is left alone and nothing is asked", async (t) => {

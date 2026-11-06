@@ -118,6 +118,10 @@ export function tidyLinkReply(reply: string, sentences: readonly { id: string; t
 const SOURCE_RULES = `
 SOURCE RÉELLE : ce document n’a pas été écrit pour un exercice. Pose des questions sur ce qu’il dit vraiment, jamais sur ce qu’il ne dit pas, et ignore ce qui ne fait pas partie du contenu (crédits, renvois vers d’autres pages). Une preuve est copiée d’un seul paragraphe ou d’une seule réplique. Répartis les questions du début à la fin du document. Si le document ne porte pas le nombre demandé, écris moins de questions : n’en invente jamais.`;
 
+/** The reading rules already ask for this; the listening ones are shared with activities that don't. */
+const LISTENING_ENGLISH = `
+TRADUCTION : chaque prompt a aussi le champ textEnglish, traduction anglaise naturelle de son énoncé.`;
+
 type QuestionsOutput = { items: unknown; found: { code: string; questionId?: string; message: string }[] };
 
 const baseQuestions = questionsPart();
@@ -189,7 +193,7 @@ export const linkQuestionsPart = (): RecipePart => ({
         allowedKinds: ["choice"],
       },
       complete: async (request) => {
-        const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES + rules });
+        const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES + (listening ? LISTENING_ENGLISH : "") + rules });
         return { ...result, text: tidyLinkReply(result.text, input.sentences, documentText(document), listening) };
       },
     })) as QuestionsOutput;
