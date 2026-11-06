@@ -1220,7 +1220,6 @@ export default function ScheduledActivities({
           attempt={attempt}
           skill={exercise.format === "listening" || exercise.format === "reading" ? exercise.format : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary"}
           parallelOptions={a.skill === "grammar"}
-          assist={helpVisible}
           analysis={attempt.status === "completed"}
           flush={quizFlush}
           onCorrect={correctAttempt}

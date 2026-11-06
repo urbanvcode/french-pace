@@ -735,10 +735,3 @@
 .grammarReference > summary:hover { background: color-mix(in srgb, var(--muted) 8%, var(--paper)); }
 .grammarReference > summary:focus-visible { outline: 2px solid var(--skill); outline-offset: -2px; }
 .referenceLessons button:disabled { opacity: .6; cursor: wait; }
-/* A part's name above its question, in an activity in parts. */
-.sectionLabel {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 500;
-  margin-bottom: var(--space-2);
-}

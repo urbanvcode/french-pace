@@ -37,7 +37,6 @@ import {
   type ActivityQuizQuestion,
   type PublicActivityQuestion,
 } from "./activity-quiz";
-import s from "./ScheduledActivities.module.css";
 
 const endpoint = "/api/scheduled-activities";
 
@@ -178,7 +177,6 @@ export default function ActivityQuiz({
   attempt,
   skill,
   parallelOptions,
-  assist,
   analysis,
   flush,
   onCorrect,
@@ -189,8 +187,6 @@ export default function ActivityQuiz({
   skill: SkillId;
   /** Grammar answers can be two rules in one line. */
   parallelOptions: boolean;
-  /** Translations and hints on the question. A recall stays without them until the learner asks. */
-  assist: boolean;
   analysis: boolean;
   flush: RefObject<(() => Promise<void>) | null>;
   onCorrect: () => Promise<ActivityQuizAttempt>;
@@ -202,8 +198,15 @@ export default function ActivityQuiz({
     live.current = { onCorrect, onNotice };
   });
   const [{ adapter, flush: flushSaves }, questions] = useMemo(() => {
-    const list = (attempt.exercise as { questions: PublicActivityQuestion[] }).questions.map((question, index) =>
-      toActivityQuizQuestion(question, index, { parallelOptions }),
+    const stored = (attempt.exercise as { questions: PublicActivityQuestion[] }).questions;
+    const parts = [...new Set(stored.flatMap((question) => (question.section ? [question.section] : [])))];
+    const list = stored.map((question, index) =>
+      toActivityQuizQuestion(
+        // Each renderer shows the section it is given.
+        question.section ? { ...question, section: `Partie ${parts.indexOf(question.section) + 1} · ${question.section}` } : question,
+        index,
+        { parallelOptions },
+      ),
     );
     return [createAdapter(attempt, list, live), list] as const;
     // One attempt, one adapter: the shell's `key` changes when it should start over.
@@ -216,8 +219,6 @@ export default function ActivityQuiz({
     };
   }, [flush, flushSaves]);
 
-  const sections = [...new Set(questions.flatMap((question) => (question.prompt.section ? [question.prompt.section] : [])))];
-
   return (
     <QuizShell<ActivityQuizQuestion, ActivityQuizAnswer, ActivityQuizGrade, Result>
       mode="practice-batch"
@@ -228,34 +229,22 @@ export default function ActivityQuiz({
       isAnswered={activityIsAnswered}
       keyAnswer={activityKeyAnswer}
       onViewChange={onView}
-      renderQuestion={(context) => {
-        const { section } = context.question.prompt;
-        return (
-          <>
-            {section && (
-              <div className={s.sectionLabel} data-activity-section>
-                Partie {sections.indexOf(section) + 1} · {section}
-              </div>
-            )}
-            {context.question.kind === "choice" ? (
-              <ChoiceQuestion
-                {...(context as unknown as QuizQuestionContext<ChoiceQuestionData, number, ChoiceGrade>)}
-                assist={assist}
-              />
-            ) : (
-              <FormatQuestionView
-                {...(context as unknown as QuizQuestionContext<FormatQuestionData, FormatAnswer, FormatGrade>)}
-                assist={assist}
-              />
-            )}
-          </>
-        );
-      }}
+      renderQuestion={(context) =>
+        context.question.kind === "choice" ? (
+          <ChoiceQuestion
+            {...(context as unknown as QuizQuestionContext<ChoiceQuestionData, number, ChoiceGrade>)}
+          />
+        ) : (
+          <FormatQuestionView
+            {...(context as unknown as QuizQuestionContext<FormatQuestionData, FormatAnswer, FormatGrade>)}
+          />
+        )
+      }
       renderFeedback={({ question, answer, grade }) =>
         question.kind === "choice" ? (
-          <ChoiceFeedback grade={grade as ChoiceGrade} answer={answer as number | undefined} assist={assist} />
+          <ChoiceFeedback grade={grade as ChoiceGrade} answer={answer as number | undefined} />
         ) : (
-          <FormatFeedbackView question={question} answer={answer as FormatAnswer | undefined} grade={grade as FormatGrade} assist={assist} />
+          <FormatFeedbackView question={question} answer={answer as FormatAnswer | undefined} grade={grade as FormatGrade} />
         )
       }
       renderResults={(context) => (

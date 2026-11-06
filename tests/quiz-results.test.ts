@@ -245,9 +245,9 @@ test("the generic results text is gone from the new screen", () => {
   assert.doesNotMatch(code, /percent|%/u);
 });
 
-test("the old screens still use their own results", () => {
-  assert.match(read("src/components/flashcards/ScheduledActivities.tsx"), /import QuizResults from "\.\/QuizResults"/u);
-  assert.ok(fs.existsSync("src/components/flashcards/QuizResults.tsx"));
+test("the activities screen's results are the shared ones", () => {
+  assert.match(read("src/components/flashcards/ActivityQuiz.tsx"), /<QuizResults\b/u);
+  assert.ok(!fs.existsSync("src/components/flashcards/QuizResults.tsx"));
 });
 
 test("right, partial and wrong have distinct icons", () => {

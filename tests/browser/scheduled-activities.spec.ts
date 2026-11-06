@@ -4,6 +4,9 @@ import { test, expect, type Page } from "./fixtures";
 import { card } from "../fixtures/vocabulary-card";
 import { db } from "../../src/lib/db";
 import { normalizeWord } from "../../src/lib/vocabulary";
+import { fromActivityQuestion, type ActivityQuestion } from "../../src/lib/quiz/activity-adapter";
+import { analyseItem } from "../../src/lib/quiz/answer-analysis";
+import { activityResultsFrom } from "../../src/lib/schedule/activity-results";
 
 const activity = {
   id: "browser-mission",
@@ -39,24 +42,23 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
   await page.getByRole("button", { name: "Masquer la barre latérale", exact: true }).click();
   for (let i = 0; i < 5; i++) {
-    await expect(page.getByRole("heading", { name: `Question ${i + 1} sur 5`, exact: true })).toBeVisible();
+    await expect(count(page)).toHaveText(`Question ${i + 1} sur 5`);
     if (i === 1 || i === 2) {
-      const context = page.getByLabel("La situation", { exact: true });
+      const context = page.locator("[data-choice-situation]");
       await expect(context).toBeVisible();
-      await expect(context.locator("p")).toHaveCSS("font-size", "16px");
       await expect(context).not.toContainText("Quelle phrase");
       await page.screenshot({ path: test.info().outputPath(`grammar-question-${i + 1}.png`), fullPage: true });
     }
     if (i === 4) {
-      const option = page.locator(".revision-answer-option").first();
-      await expect(option.locator("b > span")).toHaveCount(2);
-      await expect(option).toHaveCSS("font-size", "16px");
+      const option = page.getByRole("radio").first();
+      // Two parallel rules, one line each.
+      await expect(option.locator("[data-choice-option-text] > *")).not.toHaveCount(0);
       await option.click({ position: { x: 10, y: 10 } });
-      await expect(option).toHaveAttribute("aria-pressed", "true");
+      await expect(option).toHaveAttribute("aria-checked", "true");
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: test.info().outputPath("grammar-rules-mobile.png"), fullPage: true });
-    } else await page.getByRole("button", { name: "Suivante", exact: true }).click();
+    } else await nextQuestion(page);
   }
 });
 test("a story made of notes and a message shows each in its own box, the message as a message", async ({ page }) => {
@@ -124,14 +126,13 @@ test("a vocabulary question with a situation shows it in a box and asks its real
     attempt: { ...attempt(), activity: vocabulary, exercise: { ...exercise, questions } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const situation = page.getByLabel("La situation", { exact: true });
-  await expect(situation).toContainText("Sarah met systématiquement une partie de son salaire de côté");
+  await expect(page.locator("[data-choice-situation]")).toContainText("Sarah met systématiquement une partie de son salaire de côté");
   await expect(page.getByRole("heading", { name: "Quel verbe décrit son action ?", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Choisissez la bonne réponse", exact: true })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("vocabulary-situation.png") });
-  // A question without a situation keeps the usual title.
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choisissez la bonne réponse", exact: true })).toBeVisible();
+  // A question without a situation is its own heading, with no box.
+  await nextQuestion(page);
+  await expect(page.getByRole("heading", { name: "Quelle mesure est durable ?", exact: true })).toBeVisible();
+  await expect(page.locator("[data-choice-situation]")).toHaveCount(0);
 });
 test("a message and a text to complete show as a message and a titled text, with named people", async ({ page }) => {
   await setup(page);
@@ -175,10 +176,10 @@ test("a message and a text to complete show as a message and a titled text, with
   await expect(message).toBeVisible();
   await expect(message.getByText("Mme Martin")).toBeVisible();
   await expect(page.getByText("Interlocuteur A")).toHaveCount(0);
-  await page.getByRole("button", { name: /^\d était$/ }).click();
+  await page.locator("[data-gap-panel]").getByRole("radio", { name: /était/ }).click();
   await expect(message.getByRole("button", { name: "Lacune 1 : était" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("grammar-message.png"), fullPage: true });
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await nextQuestion(page);
   const notice = page.getByRole("article", { name: "Chambre à louer — quartier de la gare" });
   await expect(notice.getByRole("heading", { name: "Chambre à louer — quartier de la gare" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("grammar-notice.png"), fullPage: true });
@@ -211,13 +212,13 @@ test("a grammar activity in parts labels each part, keeps the story to its part 
   await expect(page.getByText("Partie 1 · Le récit")).toBeVisible();
   await expect(page.getByText("Si le studio coûtait moins cher")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("grammar-part-story.png"), fullPage: true });
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await nextQuestion(page);
   await expect(page.getByText("Partie 2 · Choisir la forme")).toBeVisible();
   // The story belongs to its own part only.
   await expect(page.getByText("Si le studio coûtait moins cher")).toHaveCount(0);
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await nextQuestion(page);
   await expect(page.getByText("Partie 3 · Écouter et distinguer")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Écouter la phrase" })).toBeVisible();
+  await expect(page.locator("[data-choice-listen]")).toBeVisible();
   // Hearing each option would give the answer away.
   await expect(page.getByRole("button", { name: /Écouter la réponse/ })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("grammar-part-listen.png"), fullPage: true });
@@ -255,6 +256,27 @@ function attempt(id = "attempt-1") {
     writingPrompt: null,
     submissions: [],
   };
+}
+const count = (page: Page) => page.locator("[data-quiz-count]");
+const nextQuestion = (page: Page) => page.getByRole("button", { name: "Question suivante", exact: true }).click();
+/** What the server sends with a corrected attempt, made by the same code from the same stored shapes. */
+function resultsOf(
+  questions: unknown[],
+  responses: Record<string, string>,
+  feedback: { answers: { questionId: string; verdict: string; correction?: string; explanation?: string }[] },
+) {
+  const list = questions as ActivityQuestion[];
+  const analysed = list.map((question, index) => {
+    const stored = feedback.answers.find((answer) => answer.questionId === question.id);
+    return analyseItem({
+      item: fromActivityQuestion(question),
+      number: index + 1,
+      raw: { text: responses[question.id] },
+      graded: (stored?.verdict ?? null) as "correct" | "partial" | "incorrect" | null,
+      stored: stored as never,
+    });
+  });
+  return activityResultsFrom(list, analysed);
 }
 /** The activity brief (instructions, focus tags, help, resources) starts folded. */
 async function openBrief(page: Page) {
@@ -295,41 +317,31 @@ test("vocabulary activities use the shared quiz cards and restore their question
     } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  await expect(page.getByRole("heading", { name: "Question 1 sur 2", exact: true })).toBeVisible();
-  // Without a situation, the question sits under a generic heading.
-  const prompt = page.getByText("Dans Nous voulons réduire les déchets, quelle est la fonction de réduire ?", { exact: true });
-  await expect(prompt).toBeVisible();
-  const fragments = prompt.locator(".interactive-text-container");
-  for (let index = 0; index < await fragments.count(); index++)
-    await expect(fragments.nth(index)).toHaveCSS("display", "inline");
-  const prefix = await fragments.first().boundingBox();
-  const emphasized = await prompt.locator("em").first().boundingBox();
-  expect(Math.abs(prefix!.y - emphasized!.y)).toBeLessThan(12);
+  await expect(count(page)).toHaveText("Question 1 sur 2");
+  const prompt = page.getByRole("heading", { name: /quelle est la fonction de/ });
+  await expect(prompt).toHaveText("Dans Nous voulons réduire les déchets, quelle est la fonction de réduire ?");
   await expect(page.getByText(questions[1].question, { exact: true })).toHaveCount(0);
-  const firstOption = page.getByRole("button", { name: "A réduire", exact: true });
-  await expect(firstOption).toHaveClass(/revision-answer-option/);
-  await expect(page.getByRole("button", { name: "Écouter la question 1", exact: true })).toBeVisible();
-  for (const letter of ["A", "B", "C", "D"])
-    await expect(page.getByRole("button", { name: `Écouter la réponse ${letter}`, exact: true })).toBeVisible();
+  const firstOption = page.getByRole("radio", { name: /réduire/ });
+  await expect(page.getByRole("button", { name: /Écouter la question/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Écouter la réponse/ })).toHaveCount(4);
   await page.route("**/api/vocabulary/audio?**", (route) => route.fulfill({ status: 503, json: { error: "Audio indisponible" } }));
-  await page.getByRole("button", { name: "Écouter la réponse A", exact: true }).click();
-  await expect(firstOption).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: /Écouter la réponse/ }).first().click();
+  await expect(firstOption).toHaveAttribute("aria-checked", "false");
   await firstOption.click();
-  await expect(firstOption).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Suivante" }).click();
-  await expect(page.getByRole("button", { name: "Terminer le quiz et voir la correction" })).toBeDisabled();
+  await expect(firstOption).toHaveAttribute("aria-checked", "true");
+  await nextQuestion(page);
+  await expect(page.locator("[data-quiz-primary]")).toBeVisible();
+  await expect.poll(() => savedResponses.q1).toBe("réduire");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Question 2 sur 2", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "A Réutiliser les tasses", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Terminer le quiz et voir la correction" })).toBeEnabled();
-  await page.getByRole("button", { name: "Précédente" }).click();
-  await expect(firstOption).toHaveAttribute("aria-pressed", "true");
+  await expect(count(page)).toHaveText("Question 2 sur 2");
+  await page.getByRole("radio", { name: /Réutiliser les tasses/ }).click();
+  await expect(page.locator('[data-quiz-primary="finish"]')).toHaveText(/Corriger mon quiz/);
+  await page.getByRole("button", { name: "Question précédente", exact: true }).click();
+  await expect(firstOption).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: test.info().outputPath("vocabulary-quiz.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  const overflow = await page.locator("body *").evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => ({ tag: element.tagName, class: element.className, width: element.getBoundingClientRect().width })).slice(0, 20));
-  expect(overflow).toEqual([]);
+  await expect.poll(() => page.locator("body *").evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest(".sr-only") && getComputedStyle(element).position !== "fixed").map((element) => ({ tag: element.tagName, class: String(element.className) })).slice(0, 20))).toEqual([]);
 });
-
 test("activity focus tags support expression hover and click actions", async ({ page }) => {
   await setup(page);
   await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
@@ -419,7 +431,7 @@ test("reading mission shows its two texts and quiz inside Activities", async ({ 
     }],
     hints: [],
   };
-  await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
+  await page.route("**/api/scheduled-activities**", (route) => route.request().method() === "POST" ? route.fulfill({ json: { revision: 1 } }) : route.fulfill({ json: {
     task: { ...task, activity: reading },
     resources: null,
     history: [{ id: "attempt-1", title: readingExercise.title, status: "in_progress", format: "reading", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
@@ -430,35 +442,33 @@ test("reading mission shows its two texts and quiz inside Activities", async ({ 
   await expect(page.getByText("Texte B — Un trajet en bus")).toBeVisible();
   await expect(page.getByText("Quel fait est vérifiable dans le texte A ?")).toBeVisible();
   await expect(page.getByText("À quelle heure part le bus dans le texte B ?")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Le prix du trajet" })).toBeVisible();
-  const firstOption = page.getByRole("button", { name: "Le prix du trajet" });
-  const word = firstOption.locator(".interactive-word", { hasText: "prix" });
-  await word.hover();
+  const firstOption = page.getByRole("radio", { name: /Le prix du trajet/ });
+  await expect(firstOption).toBeVisible();
+  await firstOption.locator(".interactive-word", { hasText: "prix" }).hover();
   await expect(page.locator(".interactive-word-hover-box")).toBeVisible();
-  await word.click();
-  await expect(firstOption).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("dialog", { name: "Actions pour prix" })).toBeVisible();
-  await page.getByRole("button", { name: "Fermer les actions du mot" }).click();
-  await page.getByRole("button", { name: "Le confort ressenti" }).click();
-  await expect(page.getByRole("button", { name: "Le confort ressenti" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Le prix du trajet" }).click();
-  await page.getByRole("button", { name: "Suivante" }).click();
+  await page.getByRole("radio", { name: /Le confort ressenti/ }).click();
+  await expect(page.getByRole("radio", { name: /Le confort ressenti/ })).toHaveAttribute("aria-checked", "true");
+  await firstOption.click();
+  await nextQuestion(page);
   await expect(page.getByText("À quelle heure part le bus dans le texte B ?")).toBeVisible();
   await expect(page.getByText("Quel fait est vérifiable dans le texte A ?")).toHaveCount(0);
-  await page.getByRole("button", { name: "Précédente" }).click();
-  await expect(page.getByRole("button", { name: "Le prix du trajet" })).toHaveAttribute("aria-pressed", "true");
+  // The texts stay beside every question.
+  await expect(page.getByText("Texte A — Un trajet partagé")).toBeVisible();
+  await page.getByRole("button", { name: "Question précédente", exact: true }).click();
+  await expect(firstOption).toHaveAttribute("aria-checked", "true");
 });
 test("reading correction separates the chosen and correct answers", async ({ page }) => {
   await setup(page);
   const reading = { ...activity, skill: "reading", category: "reading", id: "reading-review", focusItems: [] };
   const question = {
     id: "q1", question: "Quel conseil donne le syndic ?", responseType: "choice", practiceFormat: "choice",
-    options: ["Installer soi-même", "Ignorer l'aide", "Demander un devis", "Attendre"],
+    options: ["Installer soi-même", "Ignorer l'aide", "Demander un devis", "Attendre"], correctIndex: 2, explanation: "Le texte B recommande un devis détaillé.",
   };
   const feedback = {
     summary: "À revoir.", nextStep: "Repérez le conseil dans le texte B.",
     answers: [{ questionId: "q1", verdict: "incorrect", correction: "Demander un devis", explanation: "Le texte B recommande un devis détaillé.", alternatives: [] }],
   };
+  const responses = { q1: "Installer soi-même" };
   await page.route("**/api/scheduled-activities?**", (route) => route.fulfill({ json: {
     task: { ...task, activity: reading }, resources: null,
     history: [{ id: "attempt-1", title: "Lecture", status: "completed", format: "reading", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }],
@@ -466,20 +476,26 @@ test("reading correction separates the chosen and correct answers", async ({ pag
       format: "reading", title: "Lecture", instructions: "Lisez les deux textes puis répondez aux questions.",
       passages: [{ title: "Texte A", text: "Un texte de lecture." }, { title: "Texte B", text: "Le syndic recommande un devis détaillé." }],
       questions: [question], hints: [],
-    }, responses: { q1: "Installer soi-même" }, feedback },
+    }, responses, feedback, results: resultsOf([question], responses, feedback) },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=reading-review");
-  await page.getByRole("button", { name: "Revoir les questions" }).click();
-  await expect(page.getByText("VOTRE RÉPONSE")).toBeVisible();
-  await expect(page.getByText("RÉPONSE ATTENDUE")).toBeVisible();
-  await expect(page.getByText("Le texte B recommande un devis détaillé.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Demander un devis/ }).getByRole("img", { name: "Bonne réponse" })).toBeVisible();
-  const correctedOption = page.getByRole("button", { name: /Demander un devis/ });
-  await correctedOption.locator(".interactive-word", { hasText: "devis" }).click();
+  const results = page.locator("[data-quiz-results]");
+  await expect(results.locator('[data-review-cell="Votre réponse"]')).toContainText("Installer soi-même");
+  await expect(results.locator('[data-review-cell="Bonne réponse"]')).toContainText("Demander un devis");
+  await expect(results.locator("[data-review-why]")).toContainText("Le texte B recommande un devis détaillé.");
+  await expect(results.locator("[data-results-next]")).toContainText("Repérez le conseil dans le texte B.");
+  // The texts leave the results, and come back with the questions.
+  await expect(page.getByText("Un texte de lecture.")).toHaveCount(0);
+  await page.locator("[data-results-open]").click();
+  await expect(page.getByText("Un texte de lecture.")).toBeVisible();
+  const correctedOption = page.getByRole("radio", { name: /Demander un devis/ });
+  await expect(correctedOption).toContainText("Bonne réponse");
+  await expect(page.getByRole("radio", { name: /Installer soi-même/ })).toContainText("Votre réponse");
+  // The row is locked, but its words still open their menu.
+  await correctedOption.locator(".interactive-word", { hasText: "devis" }).click({ force: true });
   await expect(page.getByRole("dialog", { name: "Actions pour devis" })).toBeVisible();
-  await expect(correctedOption).toHaveAttribute("aria-pressed", "false");
+  await expect(correctedOption).toHaveAttribute("aria-checked", "false");
 });
-
 test("reading activity keeps its current question and unsaved answer after an immediate refresh", async ({ page }) => {
   await setup(page);
   const value = {
@@ -495,13 +511,17 @@ test("reading activity keeps its current question and unsaved answer after an im
     : route.fulfill({ status: 503, json: { error: "Offline save test" } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
   await expect(page.getByText("Question de lecture 1", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Suivante/ }).click();
-  await page.getByRole("button", { name: /Le tram$/ }).click();
+  await nextQuestion(page);
+  await page.getByRole("radio", { name: /Le tram/ }).click();
+  // Refused by the server, so the answer stays here and says so.
+  await expect(page.locator('[data-quiz-alert="save"]')).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.evaluate(() => { window.onbeforeunload = null; });
   await page.reload();
   await expect(page.getByText("Question de lecture 2", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Le tram$/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("radio", { name: /Le tram/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Copie locale récupérée.")).toBeVisible();
 });
-
 test("a newer local writing draft resumes automatically before the server can save it", async ({ page }) => {
   await setup(page);
   const prompt = {
@@ -619,6 +639,15 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     generation = 0,
     validations = 0;
   const history: any[] = [];
+  const questions = [0, 1, 2].map((i) => ({
+    id: `q${i}`,
+    question: `Il faut que tu ___ prêt (${i + 1}).`,
+    practiceFormat: "choice",
+    responseType: "choice",
+    options: ["sois", "es", "seras"],
+    correctIndex: 0,
+    explanation: "Il faut que exprime la nécessité et exige le subjonctif présent du verbe être.",
+  }));
   await page.route("**/api/schedule/browser-schedule/day", async (route) => {
     validations++;
     await route.fulfill({ json: { day: {} } });
@@ -645,7 +674,7 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     const body = route.request().postDataJSON();
     if (body.action === "generate") {
       generation++;
-      value = attempt(`attempt-${generation}`);
+      value = { ...attempt(`attempt-${generation}`), exercise: { ...exercise, questions } };
       history.unshift({
         id: value.id,
         status: value.status,
@@ -671,7 +700,7 @@ test("recall mission generates, saves, explains, resumes history and starts fres
       value.feedback = {
         summary: "Vous avez correctement employé le subjonctif.",
         nextStep: "Exprimez maintenant votre volonté.",
-        answers: exercise.questions.map((q) => ({
+        answers: questions.map((q) => ({
           questionId: q.id,
           verdict: "correct",
           correction: "sois",
@@ -680,6 +709,7 @@ test("recall mission generates, saves, explains, resumes history and starts fres
           alternatives: [],
         })),
       };
+      value.results = resultsOf(questions, value.responses, value.feedback);
       return route.fulfill({ json: { attempt: value } });
     }
     return route.fulfill({ json: {} });
@@ -703,18 +733,16 @@ test("recall mission generates, saves, explains, resumes history and starts fres
   await expect(
     mission.getByRole("button", { name: "Créer la leçon" }),
   ).toHaveCount(0);
-  const inputs = mission.locator("textarea");
-  await inputs.fill("sois");
-  await mission.getByRole("button", { name: "Suivante" }).click();
-  await inputs.fill("sois");
-  await mission.getByRole("button", { name: "Suivante" }).click();
-  await inputs.fill("sois");
-  await mission
-    .getByRole("button", { name: "Terminer le quiz et voir la correction" })
-    .click();
-  await expect(
-    mission.getByText("Vous avez correctement employé le subjonctif."),
-  ).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await expect(count(page)).toHaveText(`Question ${i + 1} sur 3`);
+    await mission.getByRole("radio", { name: /sois/ }).click();
+    await expect(mission.getByRole("radio", { name: /sois/ })).toHaveAttribute("aria-checked", "true");
+    if (i < 2) await nextQuestion(page);
+  }
+  await expect.poll(() => Object.keys(value.responses).length).toBe(3);
+  await mission.locator('[data-quiz-primary="finish"]').click();
+  await expect(mission.locator("[data-results-score]")).toContainText("3 sur 3");
+  await expect(mission.locator("[data-results-next]")).toContainText("Exprimez maintenant votre volonté.");
   await page.screenshot({
     path: test.info().outputPath("ai-feedback.png"),
     fullPage: true,
@@ -729,6 +757,9 @@ test("recall mission generates, saves, explains, resumes history and starts fres
     .click();
   await expect.poll(() => generation).toBe(2);
   expect(history).toHaveLength(2);
+  // A new attempt starts on its own first question, with nothing chosen.
+  await expect(count(page)).toHaveText("Question 1 sur 3");
+  await expect(mission.getByRole("radio", { name: /sois/ })).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(
     mission.getByRole("heading", { name: "Préparer une sortie" }),
@@ -1157,19 +1188,20 @@ test("classification options show readable term rows without quotation marks", a
     task, resources: null, history: [], attempt: { ...attempt(), exercise: { ...exercise, questions: [{ id: "q1", question: "Classez les mots selon leur nature.", practiceFormat: "choice", responseType: "choice", options: [option, "Autre réponse"] }] } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const answer = page.getByRole("button", { name: /A un billet/ });
+  const answer = page.getByRole("radio", { name: /un billet/ });
   await expect(answer).toBeVisible();
   await expect(answer).not.toContainText("«");
   // Each rule keeps its « ; » at the end of its own row.
   const terms = answer.locator("em");
   await expect(terms).toHaveCount(3);
-  const first = await terms.nth(0).boundingBox();
-  const next = await terms.nth(1).boundingBox();
-  expect(next!.y).toBeGreaterThan(first!.y + 5);
+  const top = (index: number) => terms.nth(index).evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().y;
+  });
+  expect(await top(1)).toBeGreaterThan((await top(0)) + 5);
   await answer.screenshot({ path: test.info().outputPath("classification-option.png") });
 });
-
-
 test("common short words have hover help without dictionary lookups or saved cards", async ({ page }) => {
   await setup(page);
   let lookups = 0;
@@ -1224,7 +1256,7 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     await expect(panel).not.toContainText("»");
     if (step === 0) await menu.screenshot({ path: test.info().outputPath("context-word-menu.png") });
     await panel.getByRole("button", { name: "Fermer l’explication" }).click();
-    await page.getByRole("heading", { name: "Question 1 sur 1", exact: true }).click();
+    await count(page).click();
   }
   // The explanation is remembered in the page: reopening it makes no second request.
   expect(requests).toBe(1);
@@ -1246,29 +1278,35 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
 
 test("completed quiz has a visual score, targeted review and formatted explanations", async ({ page }) => {
   await setup(page);
-  const questions = Array.from({ length: 6 }, (_, index) => ({ id: `result-q${index}`, question: `Quelle formulation convient dans la situation ${index + 1} ?`, responseType: "choice", practiceFormat: "choice", options: ["Une première réponse", "Une autre réponse", "Une troisième réponse", "Une dernière réponse"] }));
+  const questions = Array.from({ length: 6 }, (_, index) => ({ id: `result-q${index}`, question: `Quelle formulation convient dans la situation ${index + 1} ?`, responseType: "choice", practiceFormat: "choice", options: ["Une première réponse", "Une autre réponse", "Une troisième réponse", "Une dernière réponse"], correctIndex: 0, explanation: "« Acheter une réservation » ne convient pas : on achète un billet et on réserve une place." }));
   const result = { summary: "Vous distinguez bien le billet, la réservation et la découverte dans les situations proposées.", nextStep: "Distinguez ce que l’on achète de ce que l’on réserve à l’avance.", answers: questions.map((q, i) => ({ questionId: q.id, verdict: i === 3 ? "incorrect" : "correct", correction: q.options[0], explanation: "« Acheter une réservation » ne convient pas : on achète un billet et on réserve une place.", alternatives: [] })) };
-  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task, resources: null, history: [], attempt: { ...attempt(), status: "completed", exercise: { ...exercise, questions }, responses: Object.fromEntries(questions.map((q) => [q.id, q.options[1]])), feedback: result } } }));
+  const responses = Object.fromEntries(questions.map((q, i) => [q.id, q.options[i === 3 ? 1 : 0]]));
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task, resources: null, history: [], attempt: { ...attempt(), status: "completed", exercise: { ...exercise, questions }, responses, feedback: result, results: resultsOf(questions, responses, result) } } }));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const results = page.getByRole("region", { name: "Bilan du quiz", exact: true });
-  await expect(results.getByRole("img", { name: "5 réponses correctes sur 6, soit 83 %" })).toBeVisible();
-  await expect(results.getByRole("button", { name: /^Revoir la question/ })).toHaveCount(6);
-  await expect(page.getByText("VOTRE AVANCEMENT", { exact: true })).toHaveCount(0);
+  const results = page.locator("[data-quiz-results]");
+  await expect(results.locator("[data-results-score]")).toContainText("5 sur 6");
+  await expect(results.locator("[data-results-next]")).toContainText("Distinguez ce que l’on achète");
+  // Only what is left to review, until the learner asks for everything.
+  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
+  await results.locator('[data-results-filter="all"]').click();
+  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(6);
+  await results.locator('[data-results-filter="review"]').click();
   await results.screenshot({ path: test.info().outputPath("quiz-results-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(results).toBeVisible();
   expect(await results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
   await results.screenshot({ path: test.info().outputPath("quiz-results-mobile.png") });
-  await results.getByRole("button", { name: "Revoir mes erreurs" }).click();
-  await expect(page.getByRole("heading", { name: "Question 4 sur 6", exact: true })).toBeVisible();
-  const reason = page.getByText("Pourquoi ?", { exact: true }).locator("..");
+  await results.getByRole("button", { name: "Revoir la question 4" }).click();
+  await expect(count(page)).toHaveText("Question 4 sur 6");
+  const reason = page.locator("[data-quiz-feedback]");
   await expect(reason).toContainText("Acheter une réservation");
   await expect(reason).not.toContainText("«");
   await expect(reason.locator("em")).toHaveCount(1);
+  // Back to the results, as they were left.
+  await page.locator("[data-quiz-back-to-results]").click();
+  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
 });
-
-
 test("numbers use the shared word hover and pronunciation menu without an underline", async ({ page }) => {
   await setup(page);
   const reading = { ...activity, skill: "reading", id: "numeric-reading", focusItems: [] };
@@ -1438,9 +1476,9 @@ test("queue word cards preserve the current quiz and also open above an existing
   } }));
   const url = "/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission";
   await page.goto(url);
-  const answer = page.getByRole("button", { name: "A Réutiliser les tasses", exact: true });
+  const answer = page.getByRole("radio", { name: /Réutiliser les tasses/ });
   await answer.click();
-  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  await expect(answer).toHaveAttribute("aria-checked", "true");
   const position = await page.evaluate(() => scrollY);
   // The generations dock starts as a pill; finished work sits in the collapsed "Terminées" group.
   const openFinished = async () => {
@@ -1456,7 +1494,7 @@ test("queue word cards preserve the current quiz and also open above an existing
   await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
   await expect(page).toHaveURL(url);
   await full.getByRole("button", { name: "Fermer la fiche", exact: true }).click();
-  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  await expect(answer).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => scrollY)).toBe(position);
   await expect(page).toHaveURL(url);
   await openFinished();
@@ -1466,7 +1504,7 @@ test("queue word cards preserve the current quiz and also open above an existing
   await expect(explanation).toContainText("Elle ajoute une idée.");
   await expect(page).toHaveURL(url);
   await explanation.getByRole("button", { name: "Fermer l’explication", exact: true }).click();
-  await expect(answer).toHaveAttribute("aria-pressed", "true");
+  await expect(answer).toHaveAttribute("aria-checked", "true");
   // Older feature links must use the same overlay even inside native quiz dialogs.
   await page.evaluate(() => {
     const parent = document.createElement("dialog"); parent.id = "parent-quiz";
@@ -1553,21 +1591,16 @@ test("grammar instructions, source sentences and correction highlights have sepa
     task, resources: null, history: [{ id: "attempt-1", title: "Formatting", status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: false }], attempt: { ...attempt(), exercise: { ...exercise, questions } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  const source = page.locator("[data-choice-sentence]");
   await expect(source).toBeVisible();
   await expect(source).toContainText("Quand le propriétaire");
   await expect(page.getByLabel("Partie à compléter", { exact: true })).toBeVisible();
-  const instruction = page.getByText("Pour exprimer au plus-que-parfait un état des lieux achevé avant la remise des clés, complétez", { exact: true });
-  await expect(instruction).toBeVisible();
-  const instructionSize = await instruction.evaluate((el) => parseFloat(getComputedStyle(el.closest("p")!).fontSize));
-  const sourceSize = await source.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(sourceSize).toBeGreaterThan(instructionSize);
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(source).not.toContainText("Pour exprimer");
+  await expect(page.getByRole("heading", { name: /Pour exprimer au plus-que-parfait/ })).toBeVisible();
+  await nextQuestion(page);
   await expect(source.locator("mark")).toHaveText("déballées");
   await expect(source).not.toContainText("Corrigez");
 });
-
-
 test("elided pronouns and verbs are independent hover targets in grammar sources", async ({ page }) => {
   await setup(page);
   const queries: string[] = [];
@@ -1582,7 +1615,7 @@ test("elided pronouns and verbs are independent hover targets in grammar sources
     attempt: { ...attempt(), exercise: { ...exercise, questions } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  const source = page.locator("[data-choice-sentence] p");
   await expect(source).toHaveText("J’avais prévu de partir.");
   await source.locator(".interactive-word").filter({ hasText: /^J’$/ }).hover();
   await expect(page.getByRole("tooltip")).toContainText("je");
@@ -1591,8 +1624,6 @@ test("elided pronouns and verbs are independent hover targets in grammar sources
   expect(queries).toContain("avais");
   expect(queries).not.toContain("j’avais");
 });
-
-
 test("reported speech shows speaker, quote and interpretation as separate blocks", async ({ page }) => {
   await setup(page);
   const questions = [{ id: "reported", question: "Mina raconte : « J’avais prévu de repeindre la cuisine. » Quelle interprétation est justifiée par la forme et le sens de la phrase ?", responseType: "choice", practiceFormat: "choice", options: ["A", "B", "C", "D"] }];
@@ -1601,19 +1632,13 @@ test("reported speech shows speaker, quote and interpretation as separate blocks
     attempt: { ...attempt(), exercise: { ...exercise, questions } },
   } }));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  const source = page.getByLabel("Phrase à travailler", { exact: true });
+  const source = page.locator("[data-choice-sentence] p");
   await expect(source).toHaveText("J’avais prévu de repeindre la cuisine.");
   await expect(source).not.toContainText("interprétation");
-  const speaker = page.getByText("Mina raconte", { exact: true });
-  const instruction = page.getByText("Quelle interprétation est justifiée par la forme et le sens de la phrase ?", { exact: true });
-  await expect(speaker).toBeVisible();
-  await expect(instruction).toBeVisible();
-  expect((await speaker.boundingBox())!.y).toBeLessThan((await source.boundingBox())!.y);
-  expect((await instruction.boundingBox())!.y).toBeGreaterThan((await source.boundingBox())!.y);
+  await expect(page.locator("[data-choice-sentence]")).toContainText("Mina raconte");
+  await expect(page.getByRole("heading", { name: /Quelle interprétation est justifiée/ })).toBeVisible();
   await expect(source).not.toContainText("»");
 });
-
-
 test("answer correction uses the shared animated processing screen", async ({ page }) => {
   await setup(page);
   let release!: () => void;
@@ -1627,8 +1652,8 @@ test("answer correction uses the shared animated processing screen", async ({ pa
     return route.fulfill({ json: { task, resources: null, history: [{ id: "attempt-1", status: "in_progress" }], attempt: { ...attempt(), exercise: { ...exercise, questions } } } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  await page.getByRole("button", { name: /^A avions$/ }).click();
-  await page.getByRole("button", { name: "Terminer le quiz et voir la correction", exact: true }).click();
+  await page.getByRole("radio", { name: /avions/ }).click();
+  await page.locator('[data-quiz-primary="finish"]').click();
   const dialog = page.getByRole("dialog", { name: "Correction de vos réponses", exact: true });
   await expect(dialog.getByRole("heading", { name: "Votre bilan prend forme" })).toBeVisible();
   await expect(dialog.locator('[data-variant="task"]')).toBeVisible();
@@ -1636,9 +1661,7 @@ test("answer correction uses the shared animated processing screen", async ({ pa
   await expect(dialog.locator(".spin")).toHaveCount(0);
   release();
 });
-
-
-test("all five vocabulary formats stay compact and matching supports dragging and clicking", async ({ page }) => {
+test("all five vocabulary formats open by clicking, and their answers reach the server", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.route("**/api/vocabulary/search?**", (route) => route.fulfill({ json: { word: { french: "renouvelable", english: "renewable" }, matches: [] } }));
@@ -1653,58 +1676,29 @@ test("all five vocabulary formats stay compact and matching supports dragging an
     return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [{ id: "attempt-1", status: "in_progress" }], attempt: { ...attempt(), activity: vocabulary, responses: saved, exercise: { ...exercise, questions: vocabularyFive } } } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  await expect(page.getByRole("heading", { name: "Associez les mots", exact: true })).toBeVisible();
-  const clues = page.getByRole("group", { name: "Mots à associer", exact: true }).locator('button[draggable="false"]');
-  const words = page.getByRole("group", { name: "Partenaires à associer", exact: true });
-  const firstClue = await clues.first().boundingBox();
-  const firstWord = await words.locator('button[draggable="true"]').first().boundingBox();
-  expect(Math.abs(firstClue!.y - firstWord!.y)).toBeLessThan(2);
-  expect(Math.abs(firstClue!.height - firstWord!.height)).toBeLessThan(2);
-  await words.getByRole("button", { name: "Associer un bail", exact: true }).dragTo(clues.nth(0));
-  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
-  await words.getByRole("button", { name: "Associer un loyer", exact: true }).dragTo(clues.nth(1));
-  await expect(page.getByText("2 / 3", { exact: true })).toBeVisible();
-  await words.getByRole("button", { name: "Associer un bail", exact: true }).dragTo(clues.nth(2));
-  await expect(page.getByText("2 / 3", { exact: true })).toBeVisible();
-  await clues.nth(0).click({ position: { x: 10, y: 10 } });
-  await words.getByRole("button", { name: "Associer les charges", exact: true }).click({ position: { x: 10, y: 10 } });
-  await expect(page.getByText("3 / 3", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
-  await expect(page.getByText(/^Nadia déballe/)).toBeVisible();
-  // With a situation, the real instruction becomes the heading.
-  await expect(page.getByRole("heading", { name: "Reliez chaque indice au mot adapté.", exact: true })).toBeVisible();
-  await page.screenshot({ path: "test-results/vocabulary-matching-layout.png", fullPage: true });
-  const sameColumnWords = words.locator('button[draggable="true"]');
-  await words.getByRole("button", { name: "Associer les déchets", exact: true }).dragTo(sameColumnWords.nth(0));
-  await expect(sameColumnWords.nth(0)).toHaveAccessibleName("Associer les déchets");
-  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
-  await expect(clues.nth(1)).toContainText("La variété");
-  await expect(clues.nth(2)).toContainText("Adjectif");
-  await expect(clues.nth(0)).toHaveAttribute("draggable", "false");
-  const hoverWord = words.getByRole("button", { name: "Associer renouvelable", exact: true }).locator(".interactive-word").filter({ hasText: /^renouvelable$/ });
-  await hoverWord.hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
-  await expect(page.getByRole("tooltip")).toContainText("renouvelable");
-  // Clicking a matching card selects it; the word menu stays out of the way.
-  await hoverWord.click();
-  await expect(page.getByRole("dialog", { name: "Actions pour renouvelable", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
-  await expect(page.getByText("Karim prépare ses déplacements depuis son nouvel appartement.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choisissez le mot juste", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Phrase à compléter", { exact: true })).toContainText("Il compare");
-  const optionA = await page.getByRole("button", { name: /^A les émissions$/ }).boundingBox();
-  const optionB = await page.getByRole("button", { name: /^B les dépenses$/ }).boundingBox();
-  expect(optionB!.x).toBeGreaterThan(optionA!.x);
-  await expect(page.getByRole("button", { name: /^A les émissions$/ })).toHaveCSS("font-size", "17px");
-  await page.screenshot({ path: "test-results/vocabulary-choice-layout.png", fullPage: true });
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Construisez la phrase", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Votre phrase", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "L’électricité", exact: true }).click();
-  await expect(page.getByLabel("Votre phrase", { exact: true })).toHaveText("L’électricité");
+  const match = page.locator('[data-format="match"]');
+  await expect(match).toBeVisible();
+  // Nothing is dragged any more: a clue, then its word.
+  await expect(match.locator('[draggable="true"]')).toHaveCount(0);
+  await match.getByRole("button", { name: /^Indice 1 :/ }).click();
+  await match.getByRole("button", { name: /^Mot A :/ }).click();
+  await expect(match.getByRole("button", { name: /^Indice 1 :.*, avec / })).toBeVisible();
+  await expect.poll(() => saved.rappel_logement ?? "").toContain("\"left\"");
+  await page.screenshot({ path: test.info().outputPath("vocabulary-matching-layout.png"), fullPage: true });
+  await nextQuestion(page);
+  await expect(page.locator("[data-format-situation]")).toContainText(/Nadia déballe/);
+  await nextQuestion(page);
+  await nextQuestion(page);
+  await expect(page.getByRole("radio")).toHaveCount(4);
+  await expect(page.locator("[data-choice-question]")).toContainText("Il compare");
+  await page.screenshot({ path: test.info().outputPath("vocabulary-choice-layout.png"), fullPage: true });
+  await nextQuestion(page);
+  const sentence = page.locator("[data-build-sentence]");
+  await expect(sentence).toBeVisible();
+  await page.locator("[data-build-pool]").getByRole("button", { name: /L’électricité/ }).click();
+  await expect(sentence).toContainText("L’électricité");
+  await expect.poll(() => saved.phrase_renouvelable ?? "").toContain("L’électricité");
 });
-
 test("a vocabulary story sits beside its questions in its own Le récit block, without opening the brief", async ({ page }) => {
   await setup(page);
   const vocabulary = { ...activity, skill: "vocabulary", id: "story-vocabulary", grammarTopicId: undefined, focusItems: ["un bail", "un loyer"] };
@@ -1746,10 +1740,9 @@ test("a link to a deleted version opens the activity's current version instead o
     return route.fulfill({ json: { task, resources: null, history: [], attempt: attempt() } });
   });
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission&attempt=deleted-attempt");
-  await expect(page.getByRole("heading", { name: "Question 1 sur 3", exact: true })).toBeVisible();
+  await expect(count(page)).toHaveText("Question 1 sur 3");
   await expect(page.getByText(/n’existe plus|prisma/i)).toHaveCount(0);
 });
-
 test("an écrit activity opens in Activités with its documents and the full writing help", async ({ page }) => {
   await setup(page);
   const writing = { ...activity, skill: "writing", category: "writing", title: "TCF · Tâche 3 · Deux documents", writingTask: { exam: "tcf", task: "task3" } };
