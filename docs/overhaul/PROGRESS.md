@@ -3359,3 +3359,65 @@ In plain words: `/design/tutor` shows three really different tutors, in both for
 **Not verified.** Real replies, real audio (the listen buttons do nothing here), real saving of notes, plan tasks or history, and the shared word menu on reply words, which the sample doesn't include. A screen reader, Firefox and Safari; `field-sizing` on the writing area needs a fallback there. Live page text under C's frosted capsule at other frost settings. The real prompt's ability to produce these parts is T.3a's question.
 
 **Draft changelog, for the manager.** "Tutor samples: three new directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit."
+
+## Tutor contract: Chunk T.3a (2026-11-06, branch `claude/overhaul-t3a-tutor-contract`, version left alone)
+
+In plain words: the new tutor now exists behind the screens: typed replies, a warmer prompt, what it can see, conversations and notes in the database. No learner sees any of it yet. Today's tutor still answers exactly as before.
+
+**The switch: a request version, not a flag.** A request with `version: 2` to `/api/tutor` gets the new contract. Anything else takes the old path, with its prompts unchanged. The old screens send no version, so they can't reach the new path, and T.3d switches them by sending it. I chose this over a `legacy` flag so both can run at once during T.3b to T.3d. T.3f removes the old branch.
+
+**Live sample on Luna, `FRENCHPREP_LIVE_EVAL=1`, connection busy with other sessions, final code except one line (below).** 18 messages (12 from the first round, 5 new, and one follow-up turn), each with and without the snapshot, on a copy of a real database.
+
+| | Replies | Valid first try | Calls | Failed | Median | Slowest | Median prompt |
+|---|---|---|---|---|---|---|---|
+| With snapshot | 18 | 18 | 18 | 0 | 5.5 s | 8.7 s | 6,095 chars |
+| Without | 18 | 18 | 18 | 0 | 5.2 s | 8.9 s | 4,230 chars |
+
+- **The snapshot costs about 1,870 characters per message (44%)**, 1,189 of them learner data, and a 24 ms read. No time difference shows above the noise of a busy connection. It earns its place when asked: "Qu'est-ce que je devrais travailler aujourd'hui ?" answers from the real plan with real links, and without it the tutor gives generic advice or says it can't see the learner's errors. In other messages it changed nothing visible.
+- **Compared with today's prompts:** the full one is 7,548 characters of fixed text, the new one about 4,200. The mini one grows from about 700 to about 4,200 plus what's attached, because it now shares the reply format. That has a cost on every mini message, which I didn't measure against the old mini.
+- **Earlier rounds found real problems, now fixed:** a quiz answer "Bien que" before "il"; quizzes offering both "Bien que" and "Bien qu'", which failed 3 of 6 replies to one message until the form was fitted to the sentence in code; grammar questions getting no rule card; corrections followed by the corrected sentence instead of a reply; clumsy handling of English. Those rounds are not counted in the table.
+- **The one-line gap:** an accidental break in the emoji filter was present during the final sample and fixed after it, shown by the unit test. No reply in the sample had an emoji. The prompts and the rest of the reading were unchanged.
+
+**My reading of the final French.** Corrections are short, right and only on mistakes, with none on the correct messages. Tone is warm enough, and plain on a greeting.
+- **A real error remains:** "Hier, elles ___ arrivé en retard" (answer "sont"), missing the agreement. That is 1 of the 6 quiz questions in the final sample, too few to give a rate. Nothing checks a quiz's French beyond its shape and the que/si forms, and a review call would double the wait. **For the user to weigh.**
+- Weaker spots: one muddled sentence in a mini answer on "séduise"; `register` says "courant, plutôt soutenu" for "néanmoins"; a word card sometimes follows a sentence saying the same thing.
+- The `exercise` part appears rarely (1 of 36 replies; 6 replies offered action buttons instead). Both lead to the same action types, so nothing is lost.
+
+**What exists now.**
+- **`lib/tutor/` (no database, safe in the browser):** `parts.ts` typed parts, `readReply` and `exerciseActions`; `prompt.ts` one prompt per form from shared pieces; `context.ts` the context pack and snapshot types; `errors.ts` typed errors; `reply.ts` asks once, and once more only if nothing is usable; `request.ts` the request and reply types; `legacy-history.ts` reads the old browser history.
+- **`lib/server/`:** `tutor-turn.ts` one turn; `tutor-store.ts` conversations and notes; `tutor-snapshot.ts` plan, quiz mistakes, saved words and last writing, 450 characters a section at most.
+- **Tables:** `TutorConversation`, `TutorMessage`, `TutorNote`, with `profileId = "default"`, migration `20261106230000_tutor_conversations`.
+- **Routes:** `/api/tutor` with `version: 2`; `/api/tutor/conversations` (`?q=`, `?archived=1`) and `/[id]`; `/api/tutor/conversations/import`; `/api/tutor/notes` and `/[id]`; `/api/tutor/context`. No route starts an AI call except the turn itself.
+- **Reset:** the "tutor" scope and the full reset now also clear the new tables, which go beyond the browser keys. Nothing else in Réglages changed.
+- **`scripts/live-eval-tutor.mjs`:** the live sample, with its messages.
+
+**Decisions.**
+- **Nothing is saved until the reply is good.** Question and reply are saved together, so a failure can't enter the history or a prompt. `turnId` makes a replayed request return the saved turn with no second call.
+- **One bad part is dropped, not the reply.** A second call happens only when nothing usable is left, and it is told why. Prose is kept as text; broken JSON becomes `invalid_reply`.
+- **The overlapping buttons are one type each:** `start-activity` ("Ouvrir dans Activités") and `add-to-plan` ("Ajouter à mon plan"), plus `open-lesson` and `save-note`.
+- **`open-lesson` can only point where the server offered,** from the attached screen or today's plan. The server sets `href`, so a model can't invent a link.
+- **A correction must quote the learner's message,** change something, and keep a reason of one short line. Otherwise it is dropped.
+- **Built on `generate()` through an injected call,** with the same feature names. `request-queue.ts` is untouched, and the queue only wraps the route, so Q.2 can remove it there.
+- **No follow-up chips.** The chosen sample has none, so the old "Suggestions pour continuer" isn't in the contract. Easy to add if the user misses them.
+
+**For T.3b.**
+- Send `{ version: 2, provider, form, level, frenchOnly, conversationId?, turnId, text, context?, exclude?, image? }`. A new `turnId` per send; reuse it on retry.
+- Read failures with `readTutorFailure(body, status)`: the old queue wrapper can answer `{ error: "text" }` before this route runs. On failure keep the text in the writing area.
+- Chips come from `GET /api/tutor/context?provider=`, which also gives `imagesAccepted`. A chip removed goes in `exclude`.
+- **Cancel:** the route passes `request.signal`, but under today's queue a browser abort does not stop the inner call, so T.3b needs the queue's stop until Q.1 or Q.2 changes this. I didn't test cancelling through the real queue.
+- **Import:** send the old key's contents once to `/api/tutor/conversations/import`, then set `LEGACY_IMPORTED_KEY`. Leave the old key until T.3f, as the old tutor reads it.
+- Old imported replies hold one text part with their old Markdown, so they need a plain fallback in display.
+
+**For T.3c.**
+- Types and every shape are in `parts.ts`. `exerciseActions(part)` gives an exercise's two buttons.
+- Terms cited come in « »: use `QuotedText`. In-chat quizzes carry their key to the browser and mark locally with no AI call; the sample's `AnswerRow` flow fits. This is chat, not an exam.
+- **Not built, for T.3c:** what `start-activity` and `add-to-plan` actually do. `save-note` has its route. There's no server route to add a plan task yet, so that needs sizing.
+- Plan links can be long (several hundred characters), so keep them out of visible text.
+
+**Tests.** `tests/tutor-contract.test.ts`: 39 tests on real code and a real test database, including the old path's exact answer. Deliberate breaks: 49 one-line changes. 48 caught by the script (two survived at first, and got new tests); the emoji one couldn't be applied by the script, but the accidental real break of that line failed its test. `npm test` twice: 2,111 passed, 0 failed. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. Typecheck clean, `check:design` 0, `check-green` 0.
+
+**Not verified.** The new contract through the real queue wrapper and in a browser: there is no screen yet, and the live sample calls `generate()` directly. Pictures on a connection that accepts them. The migration on the real database: it was applied as a schema diff on a copy, and `prisma migrate deploy` wasn't run. Quiz keys beyond the ones I read. The backup doesn't include the new tables yet; that's now in T.3e, and nothing is written to them until T.3d.
+
+**Flaky, named.** `tests/answer-analysis-recipe.test.ts:637`, "no more than the set number of questions run at once", failed once under load (`most 1`) and passed in the other runs. It isn't in this chunk's files.
+
+**Draft changelog, for the manager.** "Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor."
