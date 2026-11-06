@@ -2089,3 +2089,74 @@ Wording rules: no provider name and no status code on learner screens; the setti
 **Not verified.** Real service behaviour (no real call allowed). The news and settings failure rows were not captured (same paragraph style, wording only). Dark mode shots: my attempt to switch the theme did not take, so the shots are light only. The fifth row (rejected) is cut off at the bottom of the popup in the shot; its wording is in the unit test. The shots show the old row label; they predate the label change.
 
 **For 8.1 and 8.2.** `callEleven(request, { surface, free })` wraps one provider request; 8.2's resumable blocks can call it per block and keep their own persistence. `elevenError()` and the old export names are unchanged. 8.1's registry can take `ElevenAudioError.kind` as its error contract.
+
+## Quiz shell: Chunk 10.1 (2026-11-06, branch `claude/overhaul-10-1-quiz-shell`, cut from `49e08797`, merged up to `806de4de`, version left alone)
+
+**Results.** On the merged code: `npm test` once, 1,685 tests, 1,682 passed, 0 failed, 3 known TODOs, exit 0. Typecheck exit 0. `check:design` 0 violations. `tests/browser/design-quiz.spec.ts`: 30 passed, the 4 capture runs skipped, with retries off. Before the merge: `npm test` twice (1,667 tests, 1,664 passed, 0 failed, 3 TODOs), `check-green` 0 violations, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, and the spec 34 of 34 with the capture runs; `check-green` and the build weren't rerun after the merge, which touched no quiz or design file. 49 deliberate one-line breaks (30 unit, 19 browser): all 49 caught. Each break's run covered only the matching tests, and the two browser tests that failed on clean code at first were fixed and their breaks proved again.
+
+**In plain language.** Every quiz can now share one frame: the count and progress, moving between questions, keys, focus, saving and four modes. It draws no question and no results of its own, and it can't grade. No real screen uses it yet. The user approved the screenshots as shown on 2026-11-06, including the flag button, the all-questions panel, the Enter behaviour, and green on correct answers only.
+
+**What exists now (`src/components/quiz-system/`).**
+- **`quiz-session.ts`:** the rules, with no React. Modes `practice-immediate`, `practice-batch`, `exam`, `review`. The config's types give each mode only the adapter calls it may make, so `exam` can't be handed a way to grade one question, and `review` only gets `load`.
+- **`quiz-keyboard.ts`:** 1 to 4 pick, left and right change question, Enter does the main action. No shortcut fires in a text field, a dialog or popup, a region marked `data-quiz-keys="off"`, on a control elsewhere on the page, with a modifier held, on a held key or while composing. Enter on a focused button presses that button. Controls that use arrows keep them. A renderer that handles a key itself calls `preventDefault`, and the shell leaves it alone.
+- **`QuizShell.tsx`:** the display, focus and messages. The caller gives `renderQuestion`, `renderFeedback`, `renderResults`, `keyAnswer` and `tools`. Give it a new `key` for a new attempt.
+- **Adapter:** `load`, `save(snapshot)`, `grade({ questionId, answer, attempt })`, `finish(snapshot)`. A save that can't be retried throws `QuizConflictError`.
+
+**Added to the shared system.** `FlagIcon`, `QuestionsIcon` and `PartialIcon` in `icons.ts`. A fix in `AnswerRow`, which only `/design` pages use today: in dark mode, hovering a picked row hid its number (1.08:1), and hovering a locked row lost its colour. Locked rows can now be `aria-disabled`, so they keep the focus. The dark fix uses a repeated class to outrank a legacy rule in `globals.css`; remove it when that rule goes (9.1c).
+
+**Sample page.** `/design/quiz`, with `?mode=`, `&n=`, `&delay=`, `&fail=save,conflict,grade,finish,load` and `&retry=1`. It keeps its answer keys in `sample-adapter.ts`, and grades through `assessInteractiveAnswer`. Its question rows and results are plain stand-ins until 10.2 and 10.4.
+
+**Decisions.**
+- **Added beyond the PLAN's list:** a flag button and an all-questions panel, because `QuizPlayer` and the exams already use flags. Approved by the user.
+- **Enter in batch mode:** the last Enter moves to "Corriger" and a second one presses it, so one key can't end an attempt. Exams use the confirmation dialog. Approved by the user.
+- **Up and down stay with the page,** so long texts still scroll.
+- **Saving:** no debounce, one save at a time, and changes made during a save merge into the next one. A failed save keeps the answer, says so plainly with "Réessayer", tries again on the next change, and warns before the page closes. Finishing waits for saves, tries a failed one once more, and doesn't go ahead if it fails again.
+- **The primary button uses `aria-disabled`, not `disabled`,** as 9.4 did, and sits in the neutral style until an answer is chosen.
+
+**Tests.** `tests/quiz-system.test.ts` (36): each mode, double presses, racing saves, failed saves, conflicts, restore, keys, and static rules (no grader or answer key in the shell, no gradient, no colour literal, no green, no raw control). `tests/browser/design-quiz.spec.ts`: 30 behaviour tests, plus 4 capture runs that run only with `FRENCHPREP_QUIZ_SHOTS_DIR`.
+
+**Evidence.** `E:\Generation\fp-work\10.1-shots\`: 40 viewport shots after the page settles (10 states, desktop 1440 and phone 390, light and dark). Capture again with `FRENCHPREP_QUIZ_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/design-quiz.spec.ts -g screenshots`.
+
+**Not verified.** Any real screen or route: the sample's server is fake, though its grading is real. A real screen reader; keyboard rules were tested by key events and focus, not with one running. Firefox and Safari. The full browser suite (only the new spec). The player table below comes from reading the code; rows from `ExerciseStudio` down, and the double-post table, come from a read-only helper session and weren't rechecked by hand.
+
+### Notes for the chunks that mount the shell
+
+**How today's players work.** Paths are under `src/components/`.
+
+| Player (chunk) | Load | Save | Grade | Finish | Mode |
+|---|---|---|---|---|---|
+| `flashcards/ScheduledActivities` (10.5) | GET by schedule and activity, `?attempt=`, local draft | Serial POST `save` with `revision`; a stale one blocks | Batch, inside `evaluate` | POST `evaluate`, after `persist()` | `practice-batch` |
+| `flashcards/RevisionStudio` (10.6) | GET `/api/practice?view=revision`, `?sessionId=` | The answer is the save | POST `answerRevision`, also `reveal: true` | Abandon, or the session ends | `practice-immediate` |
+| `PracticeRunner` (10.7) | `adapter.start()` or POST `start`, `restored`, localStorage | `adapter.saveProgress`, debounced 400 ms | `adapter.answer` or POST `answer` | Local, `finished` in the cursor | `practice-immediate`, `retryable` |
+| `quiz/QuizPlayer` (10.8) | Props and localStorage | localStorage on every change | Batch at `/api/quiz` | POST `/api/quiz`; `interrupted` when replaced | `practice-batch` |
+| `vocabulary/ExerciseStudio` (10.9) | localStorage; generates at `/api/vocabulary/exercise` | localStorage | Server `action: correct` | None | `practice-immediate` |
+| `vocabulary/EssentialsHub` (10.9) | GET essentials, `start` | The answer is the save | `answerRevision` through its route | `finishRevision` | `practice-immediate` |
+| `grammar-lab/LabPractice` (10.10) | Props, GET `?session=` | The answer is the save | `gradeLabCheck`, `attempts` counter | Server auto-completes | `practice-immediate`, `retryable` |
+| `easy-news/EasyNewsStudy` (10.10) | Props `answersJson` | PATCH `progress` | Client, key in the browser | Same PATCH, client score | `practice-immediate` |
+| `daily-french/DailyFrenchConversation` (10.10) | Props, POST `attempts` | PATCH `attempts/[id]` | None; only stores answers | Same PATCH, `completed` | `practice-batch`, turn by turn |
+| `vocabulary` WordCard quiz (10.10) | Props, `/api/vocabulary/quiz` | None | Client, one question | None | `practice-immediate`, one question |
+| `reading/ReadingExamPlayer` (Stage 13) | localStorage, POST `session` | localStorage, serial POST `save` | `gradeExam` at finish; practice `correct` | `finish`, auto at the deadline | `exam` / `practice-immediate` |
+| `exams/CompetencyExamPlayer` (Stage 13) | localStorage, `/api/exams/session` | POST `save`, writing debounced | `markListening` at finish; `/api/exams/evaluate` | `finish` / `interrupt` | `exam` |
+
+**Fits as built.** Revisions stay in the adapter's closure. Local drafts live in the adapter's `save` and `load`. Where the answer is the save, `save` can be empty or store only the position. Typed drafts debounce in the adapter. Timers go in the `tools` slot, and the adapter adds elapsed time to what it saves.
+
+**Adapter gaps.**
+1. **Reveal without answering** (`LabPractice`, `answerRevision` `reveal`, flashcards): no shell action. 10.6 and 10.10 pass a special answer through `grade` or add a `reveal` action.
+2. **Editing a graded answer** (`EssentialsHub`): the shell locks a graded answer; `retryable` clears it and counts a new try instead.
+3. **Ending from outside** (reading exam's forced finish from a save reply, competency exam's server deadlines and audio gates): Stage 13 needs a way in.
+4. **Sections** (exam filter, activity sections): the numbers run flat; the renderer can show section names.
+5. **Manual AI prompt replies** (`ExerciseStudio`, `EssentialsHub`, `ScheduledActivities`' `manual`): `grade` or `finish` would count as failed today, so those mounts need a state of their own.
+6. **Answer keys in the browser** (`EasyNewsStudy`, WordCard): their `grade` must call `assessInteractiveAnswer` or a route, and EasyNews's key must leave the browser before any exam-style secrecy is real.
+
+**Double posts on the server.** The shell stops double presses in the browser, but a retry after a lost reply can still arrive twice, and no route takes a client key for answers. `grade` passes `questionId` and `attempt`, which name a try, so a route can dedupe when its mount moves.
+
+| Route | Second identical POST | Evidence |
+|---|---|---|
+| `/api/practice` `answer` | **Second attempt event**, `attemptNumber` rises; score holds | `lib/practice.ts:309,345` |
+| `/api/quiz` | **Second `QuizAttempt`** | `api/quiz/route.ts:43,71` |
+| Grammar-lab `practice` | **`attempts` rises**, `firstCorrect` kept | `practice/route.ts:146` |
+| `answerRevision` | Safe, upsert | `lib/revision.ts:736` |
+| `finishRevision` | Safe, `alreadyFinished`; two at the same moment not checked | `lib/revision.ts:780` |
+| Reading exam finish, competency session | Safe, compare-and-swap | their `route.ts` |
+
+**For 10.2.** The shell's header already shows the competence once, so the renderer shouldn't. Rows that lock should stay focusable with `aria-disabled`. Handling arrows inside the radio group needs only `preventDefault`. A right answer the learner didn't pick isn't shown yet, because the sample's grade carries no key; 10.2 needs that from the grade. **For 10.4.** `renderResults` receives `result`, `questions`, `answers`, `grades` and `startReview`.
