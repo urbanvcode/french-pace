@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, whenHydrated } from "./fixtures";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
@@ -45,10 +45,11 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
   page,
 }) => {
   await page.goto("/writing");
-  await page
+  const create = page
     .getByRole("button", { name: "Créer une leçon", exact: true })
-    .first()
-    .click();
+    .first();
+  await whenHydrated(create);
+  await create.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeFocused();
   expect(await dialog.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(

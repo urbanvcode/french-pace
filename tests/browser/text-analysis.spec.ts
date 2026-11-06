@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, whenHydrated } from "./fixtures";
 import { segmentAnalysis } from "../../src/lib/text-analysis";
 import { analysisSentence } from "../fixtures/text-analysis";
 
@@ -143,6 +143,7 @@ test("text analysis explores words, sentences and both languages with persistent
   await expect(
     page.getByRole("link", { name: "Analyse de texte" }),
   ).toBeVisible();
+  await whenHydrated(page.locator("h1 .interactive-word"));
   await page.locator("h1 .interactive-word").first().hover();
   await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
   await page.locator("h1 .interactive-word").first().click();

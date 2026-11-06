@@ -348,7 +348,8 @@ export default function ActivityCollection({
       {confirmDialog}
       <ErrorMessage message={error} />
       <header className={s.heading}>
-        <div>
+        {/* Its own class: the studio dialog sits inside this header, and must not inherit these. */}
+        <div className={s.headingText}>
           <h2>Vos activités</h2>
           <p>{tasks.length} activités dans votre bibliothèque.</p>
         </div>
