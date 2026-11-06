@@ -32,6 +32,7 @@ import {
   PanelTop,
   Pencil,
   Save,
+  ScanText,
   Scale,
   Search,
   SpellCheck,
@@ -96,6 +97,7 @@ export const LinkIcon = Link2;
 export const UnlinkIcon = Unlink;
 /* Analyser mes réponses: a choice that wasn't kept, going to a place in the source, and back. */
 export const NotRecordedIcon = CircleDashed;
+export const AnalyseIcon = ScanText;
 export const JumpIcon = CornerDownRight;
 export const ReturnIcon = ArrowUp;
 /* Typing suggestions: one icon per kind, and for a word saved in the learner’s vocabulary. */

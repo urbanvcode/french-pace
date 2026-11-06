@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type {
   ButtonHTMLAttributes,
   ComponentProps,
@@ -7,7 +8,6 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import Link from "next/link";
 import TooltipButton from "./TooltipButton";
 import s from "./ControlButton.module.css";
 

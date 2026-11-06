@@ -1,5 +1,6 @@
 import type { QuizMode } from "@/components/quiz-system";
 import QuizSample from "./QuizSample";
+import { resultStates, type ResultState } from "./results-samples";
 import type { SampleFault } from "./sample-adapter";
 
 const modes: QuizMode[] = ["practice-immediate", "practice-batch", "exam", "review"];
@@ -10,6 +11,7 @@ const knownFaults: SampleFault[] = ["save", "conflict", "grade", "finish", "load
  * the question count, `&delay=` slows the fake server (ms), `&fail=save,grade` starts with those
  * faults on, and `&retry=1` offers another try. `&set=real` uses real stored questions, `&only=a,b`
  * picks shapes by name from `choice-samples.json`, and `&english=1` opens with translations on.
+ * `&results=` opens on a finished attempt's results; the states are in `results-samples.ts`.
  */
 export default async function QuizPage({
   searchParams,
@@ -23,9 +25,10 @@ export default async function QuizPage({
     set?: string;
     only?: string;
     english?: string;
+    results?: string;
   }>;
 }) {
-  const { mode, n, delay, fail, retry, set, only, english } = await searchParams;
+  const { mode, n, delay, fail, retry, set, only, english, results } = await searchParams;
   return (
     <QuizSample
       mode={modes.includes(mode as QuizMode) ? (mode as QuizMode) : "practice-immediate"}
@@ -36,6 +39,7 @@ export default async function QuizPage({
       set={set === "real" ? "real" : "plain"}
       only={only ?? ""}
       english={english === "1"}
+      results={resultStates.includes(results as ResultState) ? (results as ResultState) : null}
     />
   );
 }
