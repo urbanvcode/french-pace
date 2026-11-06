@@ -29,6 +29,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import Chip, { ChipRow } from "@/components/ui/Chip";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import ReadingExamOptions, {
@@ -212,7 +213,7 @@ export function CreateLessonButton({
   );
 }
 
-export default function LessonCreator() {
+export default function LessonCreator({ questionsAlways = false }: { questionsAlways?: boolean }) {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
   const [open, setOpen] = useState(false);
@@ -249,7 +250,9 @@ export default function LessonCreator() {
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [quiz, setQuiz] = useState(true);
+  const [quizChoice, setQuiz] = useState(true);
+  // With link-lesson on v2 a lesson always gets its questions, whatever an old choice saved.
+  const quiz = questionsAlways || quizChoice;
   const [quizDepth, setQuizDepth] = useState<"auto" | "compact" | "full">(
     "auto",
   );
@@ -1089,6 +1092,9 @@ export default function LessonCreator() {
               length
             ]
           : null;
+  // A link lesson's count is a ceiling: a short source carries fewer questions than the setting asks.
+  const countIsCeiling = questionsAlways && source !== "ai";
+  const countLabel = (count: number) => (countIsCeiling ? `Jusqu’à ${count} questions` : `${count} questions`);
   const choices: SummaryChoice[] = [
     {
       label: "Parcours",
@@ -1205,7 +1211,7 @@ export default function LessonCreator() {
         value:
           quiz || source === "ai"
             ? questionCount
-              ? `${questionCount} questions`
+              ? countLabel(questionCount)
               : "Questions adaptées au document"
             : "Sans analyse ni quiz",
         detail:
@@ -1227,7 +1233,7 @@ export default function LessonCreator() {
         label: "Quiz",
         value: quiz
           ? questionCount
-            ? `${questionCount} questions`
+            ? countLabel(questionCount)
             : "Questions adaptées au document"
           : "Écoute sans quiz",
         detail: quiz
@@ -2126,7 +2132,7 @@ export default function LessonCreator() {
                     readingOptions.format === "exam"
                   ) && (
                     <>
-                      <label className="generation-toggle">
+                      {!questionsAlways && (<label className="generation-toggle">
                         <input
                           type="checkbox"
                           checked={
@@ -2145,35 +2151,21 @@ export default function LessonCreator() {
                             </small>
                           </span>
                         </span>
-                      </label>
+                      </label>)}
                       {(quiz || (skill === "reading" && source === "ai")) && (
                         <div className="field" style={{ marginTop: "0.5rem" }}>
                           <span>Profondeur du quiz</span>
-                          <div className="segmented">
-                            <button
-                              type="button"
-                              className={quizDepth === "auto" ? "active" : ""}
-                              onClick={() => setQuizDepth("auto")}
-                            >
+                          <ChipRow label="Profondeur du quiz">
+                            <Chip selected={quizDepth === "auto"} onClick={() => setQuizDepth("auto")}>
                               Adaptée à la durée
-                            </button>
-                            <button
-                              type="button"
-                              className={
-                                quizDepth === "compact" ? "active" : ""
-                              }
-                              onClick={() => setQuizDepth("compact")}
-                            >
-                              Rapide (5 QCM)
-                            </button>
-                            <button
-                              type="button"
-                              className={quizDepth === "full" ? "active" : ""}
-                              onClick={() => setQuizDepth("full")}
-                            >
-                              Approfondi (15 QCM)
-                            </button>
-                          </div>
+                            </Chip>
+                            <Chip selected={quizDepth === "compact"} onClick={() => setQuizDepth("compact")}>
+                              {countIsCeiling ? "Rapide (jusqu’à 5 QCM)" : "Rapide (5 QCM)"}
+                            </Chip>
+                            <Chip selected={quizDepth === "full"} onClick={() => setQuizDepth("full")}>
+                              {countIsCeiling ? "Approfondi (jusqu’à 15 QCM)" : "Approfondi (15 QCM)"}
+                            </Chip>
+                          </ChipRow>
                         </div>
                       )}
                     </>

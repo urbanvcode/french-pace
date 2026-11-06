@@ -6,6 +6,7 @@ import SmartTutor from "@/components/SmartTutor";
 import SelectionTutorActions from "@/components/SelectionTutorActions";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
+import { engineFor } from "@/lib/generation/flags";
 import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
@@ -37,7 +38,7 @@ export default function RootLayout({
         <SmartTutor />
         <SelectionTutorActions />
         <GlobalAudioControl />
-        <LessonCreator />
+        <LessonCreator questionsAlways={engineFor("link-lesson") === "v2"} />
         <main className="main">
           <header className={`topbar ${chrome.topbar}`}>
             <div className={chrome.identity}>

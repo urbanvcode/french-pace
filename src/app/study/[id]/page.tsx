@@ -6,7 +6,7 @@ import QuizPlayer from "@/components/quiz/QuizPlayer";
 import AnalysisPanel from "@/components/AnalysisPanel";
 import ReadingExamPlayer from "@/components/reading/ReadingExamPlayer";
 import Surface from "@/components/ui/Surface";
-import { missingLessonParts, partialLessonNote } from "@/lib/lesson-parts";
+import { isTooShortForQuestions, missingLessonParts, partialLessonNote, QUESTIONS_TOO_SHORT_NOTE } from "@/lib/lesson-parts";
 import {
   examConfigSchema,
   publicExam,
@@ -83,6 +83,11 @@ export default async function Study({
     lesson.analysisStatus === "partial"
       ? missingLessonParts(await db.lessonPart.findMany({ where: { lessonId: id } }))
       : [];
+  // A finished lesson's questions are never missing unless its source was too short for any.
+  const questionsTooShort =
+    (lesson.analysisStatus === "partial" || lesson.analysisStatus === "ready") &&
+    !lesson.quizQuestions.length &&
+    isTooShortForQuestions(lesson.rawText);
   const mode =
     requestedMode === "reading"
       ? "reading"
@@ -135,6 +140,11 @@ export default async function Study({
         {missingParts.length > 0 && (
           <Surface as="p" material="sunken" padding="compact" className="small">
             {partialLessonNote(missingParts)}
+          </Surface>
+        )}
+        {questionsTooShort && (
+          <Surface as="p" material="sunken" padding="compact" className="small">
+            {QUESTIONS_TOO_SHORT_NOTE}
           </Surface>
         )}
         {lesson.analysisStatus !== "ready" && lesson.analysisStatus !== "partial" && (
