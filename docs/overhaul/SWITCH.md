@@ -206,6 +206,8 @@ Browser suite: run 1 with retries, 362 passed, 1 failed, 1 flaky. Run 2 without 
 
 Known flaky unit test, also in the cut-off: `word-card-recipe.test.ts:347`, "family: each missing card gets its own call at the same time" (1 !== 2). It didn't fail in the cut-off's three runs, but it failed twice on later code while six sessions were running, and it measures overlap with a fixed delay. If it's the only failure in a run on the day, name it, rerun and count three clean runs in a row; the target stays three clean runs. Word card generation stays on `legacy` at the cut-off, so a learner doesn't reach this recipe.
 
+A second one, seen once on later code with many sessions running: `generation-api.test.ts:109`, "a failure shows a fixed sentence, then Retry keeps finished stages and completes", timed out waiting for the job to complete. The rerun of the full suite and 8 of 8 runs of that file alone passed; cause unknown. Treat it the same way on the day.
+
 Not run: the real merge, schema push, walk and before-and-after file counts, real AI, a real YouTube link, the `data/` folder copy.
 
 ### First rehearsal (5 Nov 2026)
