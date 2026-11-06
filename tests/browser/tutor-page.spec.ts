@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { db } from "../../src/lib/db";
 import { lowContrast, settle } from "./capture-helpers";
+import { expectControlRowsMatch } from "./control-rows";
 import { expect, test, type Page } from "./fixtures";
 
 /**
@@ -21,7 +22,7 @@ async function open(page: Page, theme = "light") {
     localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
   }, theme);
   await page.goto(PAGE);
-  await expect(page.locator("[data-tutor-page]")).toBeVisible();
+  await expect(page.locator("[data-tutor-page][data-ready]")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
@@ -170,6 +171,43 @@ test("cancel uses the job's Stop, gives the question back and shows no reply", a
   await expect(page.locator("[data-empty]")).toBeVisible();
 });
 
+test("leaving a turn for a new conversation stops it, and nothing comes back later", async ({ page }) => {
+  const { bodies, release } = await holdTurns(page);
+  const stops: { turnId: string }[] = [];
+  await page.route("**/api/tutor/cancel", async (route) => {
+    stops.push(route.request().postDataJSON());
+    await route.fallback();
+  });
+  await open(page);
+  await box(page).fill("Une question laissée");
+  await sendButton(page).click();
+  await expect(page.locator("[data-wait]")).toBeVisible();
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await expect(page.locator("[data-empty]")).toBeVisible();
+  await expect.poll(() => stops.length).toBeGreaterThan(0);
+  expect(stops[0].turnId).toBe(bodies[0].turnId);
+  release();
+  await page.waitForTimeout(300);
+  await expect(box(page)).toHaveValue("");
+  await expect(page.locator("[data-cancelled], [data-failure], [data-wait]")).toHaveCount(0);
+});
+
+test("opening another conversation during a turn cancels it and opens that one", async ({ page }) => {
+  await seedConversation("Une autre", [["Parlons d’autre chose", "Volontiers."]]);
+  const { release } = await holdTurns(page);
+  await open(page);
+  await page.getByRole("button", { name: "Historique" }).click();
+  await expect(page.locator("[data-history-row]")).toHaveCount(1);
+  await box(page).fill("Une question");
+  await sendButton(page).click();
+  await expect(page.locator("[data-wait]")).toBeVisible();
+  await page.locator("[data-history-row] button").first().click();
+  await expect(page.getByRole("heading", { name: "Une autre", level: 1 })).toBeVisible();
+  await expect(page.locator("[data-wait]")).toHaveCount(0);
+  await expect(page.locator("[data-history]")).toHaveCount(0);
+  release();
+});
+
 test("cancel really stops a job: seen by the job list, through the real route", async ({ page }) => {
   const turnId = "turn-browser-stop-1";
   const id = `job-${turnId}`;
@@ -230,6 +268,47 @@ test("a real failure, through the real route: typed, not a chat turn, question k
   await expect.poll(() => turns.length).toBe(2);
   expect(turns[1]).toBe(turns[0]);
   await expect(page.locator("[data-failure]")).toBeVisible({ timeout: 30_000 });
+  // The chat said so; the job list doesn't keep saying it, here or on any other page.
+  await expect(page.getByRole("region", { name: "File des générations IA" })).toHaveCount(0);
+});
+
+test("the job bar stays off the writing area, and steps aside during a turn", async ({ page }) => {
+  await db.generationJob.create({
+    data: {
+      id: "job-t3b-bar",
+      owner: "ai-request",
+      recipe: "ai-request",
+      provider: "codex-cli",
+      status: "paused",
+      deadlineAt: new Date(Date.now() + 86_400_000),
+      telemetryJson: JSON.stringify({
+        input: { path: "/api/tutor", method: "POST", body: "{}", contentType: "application/json" },
+        budgetMs: 86_400_000,
+        label: "Tuteur",
+      }),
+      parts: { create: { key: "request", inputHash: "", status: "pending" } },
+    },
+  });
+  const { release } = await holdTurns(page);
+  const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const bar = page.getByRole("region", { name: "File des générations IA" });
+    await expect(bar).toBeVisible();
+    expect(overlap((await bar.boundingBox())!, (await page.locator("[data-composer]").boundingBox())!)).toBe(false);
+    await box(page).fill("Une question");
+    await sendButton(page).click();
+    const cancel = page.getByRole("button", { name: "Annuler" });
+    await expect(cancel).toBeVisible();
+    await expect(bar).toBeHidden();
+    await expect(page.locator("[data-pending]")).toBeInViewport();
+    await cancel.click();
+    await expect(bar).toBeVisible();
+  }
+  release();
+  await db.generationJob.deleteMany({ where: { id: "job-t3b-bar" } });
 });
 
 test("a changed question after a failure is a new turn", async ({ page }) => {
@@ -337,6 +416,7 @@ test("in the header row, the pill and the capsule are one height", async ({ page
     const capsule = await page.locator("[data-head-capsule]").boundingBox();
     expect(pill!.height).toBe(capsule!.height);
     expect(pill!.y).toBe(capsule!.y);
+    await expectControlRowsMatch(page);
   }
 });
 
@@ -368,11 +448,11 @@ test("history: real conversations, grouped, searched, opened, kept across a relo
   await expect(page.locator("[data-history-row]").first()).toHaveAttribute("data-active", "true");
   await page.locator("[data-history-row]").first().hover();
   await page.getByRole("button", { name: "Supprimer : Le subjonctif" }).click();
-  await page.getByRole("button", { name: /Annuler|Fermer/ }).first().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Annuler" }).click();
   expect(await db.tutorConversation.count({ where: { id: first.id } })).toBe(1);
   await page.locator("[data-history-row]").first().hover();
   await page.getByRole("button", { name: "Supprimer : Le subjonctif" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /Supprimer|Confirmer/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirmer" }).click();
   await expect(page.locator("[data-history-row]")).toHaveCount(1);
   await expect.poll(() => db.tutorConversation.count({ where: { id: first.id } })).toBe(0);
   await expect(page.locator("[data-empty]")).toBeVisible();
@@ -551,7 +631,7 @@ test.describe("screenshots", () => {
         { active, theme },
       );
       await page.goto(PAGE);
-      await expect(page.locator("[data-tutor-page]")).toBeVisible();
+      await expect(page.locator("[data-tutor-page][data-ready]")).toBeVisible();
     };
     for (const theme of ["light", "dark"])
       for (const width of [1440, 390]) {

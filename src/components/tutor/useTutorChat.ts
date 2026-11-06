@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelTutorTurn,
+  clearTutorTurn,
   fetchConversation,
   importLegacyHistoryOnce,
   sendTutorTurn,
@@ -53,6 +54,7 @@ export function useTutorChat(settings: Settings) {
         remember(null);
         return false;
       }
+      if (inFlight.current) return false;
       setConversationId(conversation.id);
       setTitle(conversation.title);
       setMessages(conversation.messages);
@@ -86,7 +88,14 @@ export function useTutorChat(settings: Settings) {
   }, [open]);
 
   const startNew = useCallback(() => {
-    inFlight.current?.controller.abort();
+    // Leaving a turn behind stops it too: its reply would be saved into a conversation left behind.
+    const leaving = inFlight.current;
+    if (leaving) {
+      leaving.controller.abort();
+      void cancelTutorTurn(leaving.turnId).then((stopped) => {
+        if (stopped) void clearTutorTurn(leaving.turnId);
+      });
+    }
     inFlight.current = null;
     failedTurn.current = null;
     setConversationId(null);
@@ -123,6 +132,7 @@ export function useTutorChat(settings: Settings) {
       // Cancelled here, or moved on to another conversation: this answer is no longer wanted.
       if (inFlight.current?.turnId !== turnId) return;
       inFlight.current = null;
+      void clearTutorTurn(turnId);
       setPending("");
       if (result.ok) {
         failedTurn.current = null;
@@ -178,7 +188,9 @@ export function useTutorChat(settings: Settings) {
     setDraft(pending);
     setPending("");
     setPhase("cancelled");
-    void cancelTutorTurn(current.turnId);
+    void cancelTutorTurn(current.turnId).then((stopped) => {
+      if (stopped) void clearTutorTurn(current.turnId);
+    });
   }, [pending]);
 
   const clearNotice = useCallback(() => {

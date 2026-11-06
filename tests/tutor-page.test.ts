@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { aiQueueStopSignal, changeAIQueue, listAIQueueJobs, withAIQueue } from "../src/lib/ai/request-queue";
 import { POST as cancelRoute } from "../src/app/api/tutor/cancel/route";
-import { stopTutorTurn } from "../src/lib/server/tutor-cancel";
+import { clearTutorTurn, stopTutorTurn } from "../src/lib/server/tutor-cancel";
 import { tutorTurnResponse } from "../src/lib/server/tutor-turn";
 import {
   cancelTutorTurn,
@@ -276,6 +276,8 @@ test("stop finds only this turn's job, and only on the tutor's route", async () 
   const second = route(post(other));
   await until("both model calls", () => running.length === 2);
   assert.equal(await stopTutorTurn("turn-nobody-1"), 0);
+  // An id that is only part of another turn's id finds nothing.
+  assert.equal(await stopTutorTurn(mine.slice(0, -1)), 0);
   assert.equal(await stopTutorTurn(mine), 1);
   assert.equal(await stopTutorTurn(mine), 0, "already stopped");
   assert.equal((await first).status, 409);
@@ -300,6 +302,37 @@ test("stop finds only this turn's job, and only on the tutor's route", async () 
   assert.equal((await second).status, 409);
   await changeAIQueue("stop");
   await third;
+});
+
+test("a turn that ended leaves the job list, stays in the report, and a running one can't be cleared", async () => {
+  const turnId = `turn-clear-${++turns}`;
+  const failing = holdingRoute(async () => {
+    throw new Error("connexion perdue");
+  });
+  assert.equal((await failing(post(turnId))).status, 502);
+  assert.equal((await tutorJob())?.status, "failed");
+  const response = await cancelRoute(
+    new Request("http://x/api/tutor/cancel", { method: "POST", body: JSON.stringify({ turnId, clear: true }) }),
+  );
+  assert.deepEqual(await response.json(), { cleared: 1 });
+  assert.equal((await listAIQueueJobs()).filter((job) => job.status !== "deleted").length, 0);
+  const row = await db.generationJob.findFirstOrThrow({ where: { telemetryJson: { contains: turnId } } });
+  assert.equal(row.status, "deleted");
+  assert.match(row.telemetryJson, /"clearedFrom":"failed"/);
+
+  let started = false;
+  const running = `turn-running-${++turns}`;
+  const held = holdingRoute(async () => {
+    started = true;
+    await stopped();
+    return "";
+  });
+  const waiting = held(post(running));
+  await until("the model call", () => started);
+  assert.equal(await clearTutorTurn(running), 0);
+  assert.equal((await tutorJob())?.status, "processing");
+  await stopTutorTurn(running);
+  await waiting;
 });
 
 test("cancel with no good id is refused", async () => {

@@ -11,6 +11,18 @@
 :global(.main):has(.root) :global(.footer) {
   display: none;
 }
+/* The job bar floats low on the right, which is where the writing area and its Cancel are here. */
+:global(body):has(.root) :global(.ai-job-bar) {
+  top: calc(var(--tutor-bar-top) + 56px);
+  bottom: auto;
+}
+:global(body):has(.root) {
+  --tutor-bar-top: 80px;
+}
+/* During a turn the wait line above the writing area says the same, with its own Cancel. */
+:global(body):has(.root[data-sending]) :global(.ai-job-bar) {
+  display: none;
+}
 /* Until T.3d docks the mini form: the old floating tutor doesn't sit on top of this one. */
 :global(body):has(.root) :global(.smart-tutor) {
   display: none;
@@ -283,12 +295,8 @@
   font-size: var(--type-sm);
 }
 
-/* The level control. In one row, a pill and a capsule are one height: this matches ControlGroup
- * until the shared size from claude/overhaul-row-heights merges. */
 .levelButton.levelButton {
-  min-height: 46px;
-  padding: var(--space-1) 14px;
-  font-size: var(--type-xs);
+  padding-inline: 14px;
   white-space: nowrap;
 }
 .levelPopover {
@@ -442,6 +450,9 @@
   }
   :global(.main):has(.root) :global(.topbar) {
     display: none;
+  }
+  :global(body):has(.root) {
+    --tutor-bar-top: 0px;
   }
   .root {
     --tutor-top: 0px;

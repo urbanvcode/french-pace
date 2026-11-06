@@ -55,13 +55,21 @@ export default function TutorPage() {
   }, [chat, attached]);
 
   return (
-    <div className={s.root} data-tutor-page data-history-open={showHistory || undefined}>
+    <div
+      className={s.root}
+      data-tutor-page
+      data-ready={(chat.loaded && (ready || !!providerError)) || undefined}
+      data-sending={sending || undefined}
+      data-history-open={showHistory || undefined}
+    >
       {showHistory && (
         <aside className={s.aside}>
           <HistoryPanel
             activeId={chat.conversationId}
             version={historyVersion}
             onOpen={async (id) => {
+              // Opening another conversation is the same as cancelling this turn.
+              if (sending) chat.cancel();
               if (await chat.open(id)) setShowHistory(false);
               else setHistoryVersion((now) => now + 1);
             }}
@@ -121,7 +129,7 @@ export default function TutorPage() {
             onSend={chat.send}
             sending={sending}
             disabled={noConnection}
-            waitingForConnection={!ready}
+            waitingForConnection={!ready || !chat.loaded}
             attached={<AttachedControl state={attached} />}
           />
         </div>
