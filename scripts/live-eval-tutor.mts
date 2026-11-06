@@ -19,6 +19,49 @@ const [{ runTutorTurn }, { generate }, { readTutorSnapshot }, { SNAPSHOT_KEYS }]
   import("../src/lib/tutor/context"),
 ]);
 
+/**
+ * `--cancel`: the real route, the real job wrapper and a real call. One turn runs to its end, then one
+ * is stopped through the same request the chat's Annuler sends.
+ */
+if (args.includes("--cancel")) {
+  const [{ POST }, { POST: cancel }, { db }] = await Promise.all([
+    import("../src/app/api/tutor/route"),
+    import("../src/app/api/tutor/cancel/route"),
+    import("../src/lib/db"),
+  ]);
+  const post = (turnId: string, text: string) =>
+    POST(
+      new Request("http://127.0.0.1:3000/api/tutor", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ version: 2, provider: "codex-cli", form: "full", level: "B2", turnId, text }),
+      }),
+    );
+  const stop = (turnId: string) =>
+    cancel(new Request("http://x/api/tutor/cancel", { method: "POST", body: JSON.stringify({ turnId }) }));
+  const log = (label: string, value: unknown) => console.log(label, JSON.stringify(value));
+
+  const fullStart = Date.now();
+  const full = await post("live-full-turn", "Bonjour ! Comment dit-on « deadline » en français ?");
+  const fullBody = await full.json();
+  log("full turn", { status: full.status, ms: Date.now() - fullStart, parts: fullBody.tutor?.parts, stats: fullBody.stats });
+  log("messages after the full turn", await db.tutorMessage.count());
+
+  const started = Date.now();
+  const waiting = post("live-cancel-turn", "Expliquez-moi en détail tous les emplois du subjonctif, avec dix exemples.");
+  const ended = waiting.then(async (response) => ({ status: response.status, body: await response.json(), ms: Date.now() - started }));
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  const stoppedAt = Date.now();
+  const stopped = await (await stop("live-cancel-turn")).json();
+  const answer = await ended;
+  log("stop", { stopped, askedAfterMs: stoppedAt - started, requestEndedMsAfterStop: Date.now() - stoppedAt, answer });
+  const job = await db.generationJob.findFirst({ where: { telemetryJson: { contains: "live-cancel-turn" } } });
+  log("job", { status: job?.status, telemetry: Object.keys(JSON.parse(job?.telemetryJson ?? "{}")) });
+  await new Promise((resolve) => setTimeout(resolve, 20_000));
+  log("messages 20 s later", await db.tutorMessage.count());
+  process.exit(0);
+}
+
 const lesson = {
   kind: "selection",
   title: "Phrase : Bien que la réforme séduise…",

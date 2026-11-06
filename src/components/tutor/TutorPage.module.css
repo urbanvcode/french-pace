@@ -1,0 +1,493 @@
+/* The tutor page, direction A · Le fil: one conversation column, the writing area below it. */
+
+/* The page is the conversation, so it takes the height the app's usual page padding and footer use. */
+:global(.page):has(.root) {
+  max-width: none;
+  padding: 0;
+}
+:global(.main):has(.root) {
+  padding-bottom: 0;
+}
+:global(.main):has(.root) :global(.footer) {
+  display: none;
+}
+/* The job bar floats low on the right, which is where the writing area and its Cancel are here. */
+:global(body):has(.root) :global(.ai-job-bar) {
+  top: calc(var(--tutor-bar-top) + 56px);
+  bottom: auto;
+}
+:global(body):has(.root) {
+  --tutor-bar-top: 80px;
+}
+/* During a turn the wait line above the writing area says the same, with its own Cancel. */
+:global(body):has(.root[data-sending]) :global(.ai-job-bar) {
+  display: none;
+}
+/* Until T.3d docks the mini form: the old floating tutor doesn't sit on top of this one. */
+:global(body):has(.root) :global(.smart-tutor) {
+  display: none;
+}
+
+.root {
+  --tutor-top: 80px;
+  display: flex;
+  height: calc(100dvh - var(--tutor-top));
+  min-height: 0;
+  color: var(--ink);
+}
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-3);
+}
+.title {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headTools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+}
+.thread {
+  display: grid;
+  gap: 20px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.turnPiece {
+  display: grid;
+  min-width: 0;
+}
+.me {
+  justify-self: end;
+  max-width: min(78%, 560px);
+  padding: 9px 15px;
+  border-radius: var(--r-lg);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.reply {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.replyBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.replyBody p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.replyTools {
+  display: flex;
+  gap: 2px;
+  margin-left: -6px;
+}
+.toolButton.toolButton {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.toolButton.toolButton:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton:hover:not(:disabled) {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+}
+
+/* First open */
+.first {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  min-height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.firstTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+.starters {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.starter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 11px var(--space-2);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.35;
+  text-align: left;
+  transition: background var(--motion-base);
+}
+.starter:hover {
+  background: var(--surface-soft);
+}
+.starterText {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.starterGroup {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.mutedIcon {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.warnIcon {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+
+/* Beneath the conversation */
+.dock {
+  display: grid;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 0 var(--space-5) 20px;
+}
+.composer {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.composerRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 140px;
+  padding: var(--space-2) 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-base);
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+.input::placeholder {
+  color: var(--ink-muted);
+}
+.input:focus {
+  outline: none;
+}
+.input:disabled {
+  cursor: not-allowed;
+}
+.attached {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.notice {
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+}
+.noticeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.noticeText {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 1px;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+.noticeText strong {
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.quietNotice {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+.levelButton.levelButton {
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.levelPopover {
+  display: grid;
+  gap: var(--space-3);
+  width: min(300px, calc(100vw - 48px));
+  padding: 6px;
+}
+
+/* History */
+.aside {
+  flex: 0 0 300px;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-right: 1px solid var(--line);
+}
+.history {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  cursor: text;
+}
+.search:focus-within {
+  border-color: var(--line-strong);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-sm);
+}
+.search input:focus {
+  outline: none;
+}
+.search input::placeholder {
+  color: var(--ink-muted);
+}
+.historyList {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.historyGroup {
+  display: grid;
+  gap: 1px;
+}
+.historyHeading {
+  margin: 0 0 3px;
+  padding: 0 10px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.historyRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-sm);
+  transition: background var(--motion-base);
+}
+.historyRow:hover {
+  background: var(--surface-soft);
+}
+.historyRow[data-active] {
+  background: var(--surface-strong);
+}
+.historyOpen {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  padding: var(--space-2) 40px var(--space-2) 10px;
+  text-align: left;
+}
+.historyTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.historyMeta {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.35;
+}
+.historyDelete.historyDelete {
+  position: absolute;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.historyRow:hover .historyDelete,
+.historyDelete:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .historyDelete.historyDelete {
+    opacity: 1;
+  }
+}
+
+/* A legacy dark rule paints every button and input inside a page; keep these see-through. */
+:global(html[data-theme="dark"]) .starter,
+:global(html[data-theme="dark"]) .historyOpen,
+:global(html[data-theme="dark"]) .input,
+:global(html[data-theme="dark"]) .search input {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .starter:hover {
+  background: var(--surface-soft) !important;
+}
+:global(html[data-theme="dark"]) .historyDelete.historyDelete {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+
+/* On a phone the chat takes the whole height: the top bar is empty there, so its strip goes. */
+@media (max-width: 900px) {
+  :global(.main):has(.root) {
+    padding-top: 0;
+  }
+  :global(.main):has(.root) :global(.topbar) {
+    display: none;
+  }
+  :global(body):has(.root) {
+    --tutor-bar-top: 0px;
+  }
+  .root {
+    --tutor-top: 0px;
+  }
+  .aside {
+    flex: 1;
+    border: 0;
+  }
+  .root[data-history-open] .main {
+    display: none;
+  }
+  .head {
+    padding: var(--space-1) var(--space-4) var(--space-2);
+  }
+  .scroller {
+    padding: var(--space-2) var(--space-4) 20px;
+  }
+  .dock {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+  .me {
+    max-width: 88%;
+  }
+  .replyBody {
+    font-size: var(--type-base);
+  }
+  .attached {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .attached > * {
+    flex-shrink: 0;
+  }
+  .firstTitle {
+    font-size: var(--type-2xl);
+  }
+}

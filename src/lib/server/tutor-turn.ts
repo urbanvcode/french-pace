@@ -35,7 +35,7 @@ const gatewayCall =
  * One turn: read what it needs, ask, and save the question and the reply together. Nothing is saved
  * before the reply is good, so a failure can't enter the history or the next prompt.
  */
-export async function runTutorTurn(input: TutorTurnInput, call: ModelCall): Promise<TutorTurnReply> {
+export async function runTutorTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSignal): Promise<TutorTurnReply> {
   if (input.provider === "manual") throw new TutorError("no_connection");
   if (input.image && !acceptsImages(input.provider)) throw new TutorError("image_not_accepted");
 
@@ -64,6 +64,8 @@ export async function runTutorTurn(input: TutorTurnInput, call: ModelCall): Prom
     learnerText: input.text,
     targets: Object.fromEntries(targets.map((target) => [target.ref, target.href])),
   });
+  // Cancelled while the reply was arriving: the learner took the question back.
+  if (stop?.aborted) throw new TutorError("stopped");
   const turn = await saveTurn({
     conversationId: input.conversationId,
     turnId: input.turnId,
@@ -91,7 +93,7 @@ export async function tutorTurnResponse(raw: unknown, signal?: AbortSignal, call
   const input = turnSchema.safeParse(raw);
   if (!input.success) return tutorErrorResponse("bad_request");
   try {
-    return Response.json(await runTutorTurn(input.data, call));
+    return Response.json(await runTutorTurn(input.data, call, signal));
   } catch (error) {
     const code = classifyTutorFailure(error);
     if (code === "service" || code === "invalid_reply") console.error("[tutor] turn failed", error);

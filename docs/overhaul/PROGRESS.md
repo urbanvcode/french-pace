@@ -3775,3 +3775,52 @@ Five generators can now write through the generation engine, behind the existing
 **Not verified.** The engine paths with a real provider through the browser (the flag is off; only the routes and functions were driven live). Legacy mode live. Révision with « Formats variés » on the engine (not possible by design). Any screen change (there is none).
 
 **Draft changelog line (only when the flag moves; nothing visible now).** « Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson are now written and checked by the same question pipeline as the rest of the app, with the same AI review before a question is shown. »
+## Tutor page: Chunk T.3b (2026-11-06, branch `claude/overhaul-t3b-tutor-page`, version left alone)
+
+In plain words: the new tutor page exists, in direction A · Le fil, on the real routes and the database conversations. Only tests and the review can reach it, at **`/design/tutor/live`**, which a production build answers with 404. Learners still get `TutorChatView` at `/tutor` and the old mini window until T.3d. **This is a review gate.**
+
+**What exists now (`src/components/tutor/`).** `TutorPage` the shell; `useTutorChat` one conversation and its one turn in flight; `MessageList`; `ReplyContainer` (listen, copy); `Composer`; `AttachedControl` (remove and restore); `LevelControl`; `TurnNotice` (wait, cancelled, failed, no connection); `EmptyState` with the starters' place; `HistoryPanel`. `lib/tutor/client.ts` holds all the browser's calls. `parts/ReplyParts.tsx` is a thin stand-in with T.3c's name, path and props: it draws each part as plain lines and no buttons, so mid-conversation shots show text only.
+
+**Cancel, and what actually happens.**
+- `Annuler` aborts the browser's request, gives the question back at once, and calls `POST /api/tutor/cancel` with the turn's id. That finds the job by its id and calls the job list's own Stop (`changeAIQueue("stop", id)`). The browser can't know the job id, because the job is made inside the route it's waiting on. If the job doesn't exist yet, it asks up to 4 times, 400 ms apart.
+- **Live on Luna, through the real route and job wrapper:** one full turn took 5.5 s with a valid reply and saved 2 messages. A second turn stopped after 2.5 s: `stopped: 1`, the waiting request ended 105 ms later with 409, the job read `stopped`, and 20 s later still 2 messages, so nothing was saved. This also checks what T.3a couldn't: the contract through the real wrapper.
+- **I didn't confirm that the provider's process itself ended.** The stop signal reaches it in the code, and the unit test shows the abort arriving at the call, but I had no way to tell its process from other sessions'.
+- A reply that lands after the stop isn't saved (`runTutorTurn` checks before saving, new in this chunk). Stopped from the job bar instead, the chat reads the same as a cancel.
+- A cancelled or failed turn was never in the conversation, and its question goes back in the writing area. « Réessayer » reuses the turn's id, so a turn that did save spends no second call; a changed question gets a new id.
+
+**Decisions for you to look at.**
+- **Phone's empty top strip: removed on this page.** At 900 px and under, `.main`'s 58 px top padding and the empty top bar go, so the chat has the full height (test: the page starts at y 0, 844 px tall). Done in this page's own CSS, not in `globals.css`.
+- **The job bar on this page.** It floats low on the right, which here sat on top of Cancel and the writing area. It now sits under the header, and it's hidden during a turn, when the wait line says the same thing. **Other jobs are hidden too for those seconds.**
+- **Turns leave the job list once the chat has shown how they ended** (`clear: true` on the cancel route, the same as « Effacer »; the row stays for the usage report). Otherwise every chat failure left « 1 n'a pas abouti » floating on every page. The audit's question of whether chat should appear in the job list at all was never answered by the user; this is the smallest thing that keeps the bar honest.
+- **Full-height page:** the footer goes on this page, as a conversation has no bottom to scroll to.
+
+**Row heights.** `LevelControl` uses the shared `size="row"`, and the spec calls `expectControlRowsMatch` at both widths.
+
+**Small `lib/` changes.** `tutor-turn.ts`: `runTutorTurn` takes a stop signal. `api/tutor/route.ts` passes `aiQueueStopSignal()`. New: `lib/tutor/client.ts`, `lib/server/tutor-cancel.ts`, `api/tutor/cancel`. The old tutor's path is unchanged.
+
+**Not in this chunk, on purpose.** Notes and archiving in history, the picture control and starters from the plan: T.3e. The fixed starters are the user's chosen fallback. Cards and action buttons: T.3c; `onAction` here handles only `save-note` and `open-lesson`, for T.3c to take over. The mini form: T.3d.
+
+**Tests.** `tests/tutor-page.test.ts`: real job wrapper, job list and database, with a fake model. `tests/browser/tutor-page.spec.ts`: the real page, on a test database. A send fails for real there, because AI is blocked; only a good reply is mocked.
+
+**Deliberate breaks: 51 one-line changes, 17 against the unit tests and 34 against the browser spec, all caught.** Two got through at first and now have tests. An id that was only part of another turn's id found that turn's job: the code was right, the test was missing. And a late answer after leaving a turn: looking into it found a real gap, because « Nouvelle conversation » during a turn dropped the wait but left the job running, so its reply would be saved into the conversation left behind. It now stops the job, and opening another conversation from the history cancels the turn too.
+
+**Results.** Typecheck clean, `check:design` 0, `check-green` 0. `tests/tutor-page.test.ts`: 15 passed. Browser spec: 27 passed, plus the capture run. `npm test` twice: the first run 2,180 passed and 1 failed, the second 2,181 passed and 0 failed, 1 known TODO in both. `FRENCHPREP_BLOCK_AI=1 npm run build` on its own: exit 0.
+
+**Flaky, named, not in this chunk's files.** `tests/activity-cutover.test.ts:923`, "a double request makes one attempt and one job, and pays once", failed once with 2 jobs where it expects 1. It then passed 6 of 6 alone, and in the second full run. It may be a real race when two requests arrive together, so it's worth a look by whoever owns activity jobs. I didn't look for the cause.
+
+**Evidence.** `E:\Generation\fp-work\t3b-shots\`: 36 viewport shots after the page settles (first, middle, wait, cancel, error, offline, history, long, level control; 1440 and 390 px; light and dark). I read all of them. The error shots are a real failure through the real route.
+
+**Not verified.**
+- The real page in a browser with a real reply: the browser run blocks AI. The live check above used the route directly, with no browser.
+- The provider's process ending on cancel, as above.
+- The picture of a page with real cards: T.3c.
+- Listen on a reply: wired to the learner's audio setting, but no test presses it, to avoid audio.
+- A screen reader, Firefox and Safari. `field-sizing` isn't in those last two, so the writing area grows by line count there instead.
+- A slow network: cancel's retries are unit-tested, not tried on one.
+- A very large old history: the batches are unit-tested, not tried on a real one.
+
+**For T.3c.** Replace `parts/ReplyParts.tsx`, keeping `export function ReplyParts` and its props. `.replyBody` sets the size and spacing around it. `onAction` is in `TutorPage.tsx` (`runAction`).
+
+**For T.3d.** Move `TutorPage` to `/tutor`, drop `/design/tutor/live` and the `.smart-tutor` rule in its CSS. The chat hook is `form: "full"` for now and needs a form prop for the docked mini.
+
+**Draft changelog, for the manager.** "Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, typed errors that keep your question, and history search."
