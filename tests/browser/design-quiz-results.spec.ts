@@ -427,7 +427,7 @@ test.describe("keyboard", () => {
     await expect(chip(page, "review")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("words aren't tab stops: one button a question, however long the list", async ({ page }) => {
+  test("words aren't tab stops: the same two buttons a question, however long the list", async ({ page }) => {
     await openResults(page, "long");
     await showAll(page);
     const stops = await rows(page).evaluateAll((items) =>
@@ -439,16 +439,18 @@ test.describe("keyboard", () => {
       ),
     );
     expect(stops).toHaveLength(39);
-    expect(new Set(stops)).toEqual(new Set([1]));
+    expect(new Set(stops)).toEqual(new Set([2]));
   });
 
   test("Tab from the filter goes to the first question's button, in order", async ({ page }) => {
     await openResults(page, "mixed");
     await chip(page, "all").focus();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Voir la question 2 dans l’analyse" })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Revoir la question 2" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Revoir la question 5" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Voir la question 5 dans l’analyse" })).toBeFocused();
   });
 
   test("focus lands on the results when the attempt ends", async ({ page }) => {

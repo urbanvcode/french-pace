@@ -22,6 +22,8 @@ import { test, expect, type Page } from "./fixtures";
  */
 const dir = process.env.FRENCHPREP_ANALYSIS_AI_SHOTS_DIR;
 const realDb = process.env.FRENCHPREP_ANALYSIS_REAL_DB;
+/** Another live run's copy: its saved replies are added, for an attempt analysed from start to end. */
+const realDbFull = process.env.FRENCHPREP_ANALYSIS_REAL_DB_FULL;
 
 const passage = "La bibliothèque ferme à dix-huit heures. Elle rouvrira lundi après les travaux, sans changer d’adresse pour autant.".padEnd(240, " ");
 const longText = `${passage} Le reste du texte décrit le quartier, ses commerces, ses rues et ses habitudes, sans rien changer aux réponses de cet exercice.`;
@@ -551,6 +553,76 @@ test("a held-back quote is said, without the quote", async ({ page }) => {
   await expect(card(page, "r1").locator("[data-quotes-held]")).toContainText("2 passages cités");
 });
 
+test.describe("on the results screen", () => {
+  const RESULTS = "/design/quiz?mode=practice-batch&results=mixed";
+  const firstRow = (page: Page) => page.locator("[data-quiz-result-question]").first();
+  /** The sample's attempt isn't stored, so what's saved for it is answered here. */
+  async function engineFor(page: Page, on: boolean, ready: string[] = []) {
+    await page.goto(RESULTS);
+    await firstRow(page).waitFor();
+    await page.locator('[data-results-filter="all"]').click();
+    const ids = await page.locator("[data-quiz-result-question]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-quiz-result-question")!));
+    const posts: Record<string, unknown>[] = [];
+    await page.route(DIAGNOSIS, async (route) => {
+      if (route.request().method() === "POST") posts.push(route.request().postDataJSON());
+      const questions = ids.map((questionId, index) => ({ questionId, number: index + 1, state: ready.includes(questionId) ? "ready" : "idle", message: null, analysis: null }));
+      await route.fulfill({ json: { source: "activity", id: "exemple-mixed", engineOn: on, working: false, ended: null, questions, counts: {} } });
+    });
+    await page.goto(RESULTS);
+    await expect(page.locator("[data-results-analysis]")).toBeVisible();
+    // Answered: the actions now know what's saved.
+    await expect(page.locator(on ? "[data-results-analysis] [data-results-analyse], [data-results-analysis] a" : "[data-results-analysis] a")).toBeVisible();
+    await page.waitForResponse(() => true, { timeout: 500 }).catch(() => undefined);
+    await page.locator('[data-results-filter="all"]').click();
+    return { ids, posts };
+  }
+
+  test("flag on legacy: a plain link to the page, a question opens there, and nothing is posted", async ({ page }) => {
+    const { posts, ids } = await engineFor(page, false);
+    await expect(page.locator("[data-results-analysis] a")).toHaveText("Analyser mes réponses");
+    await expect(page.locator("[data-results-analyse]")).toHaveCount(0);
+    await firstRow(page).locator("[data-results-question-analyse]").click();
+    await expect(page).toHaveURL(new RegExp(`question=${ids[0]}`, "u"));
+    expect(posts).toEqual([]);
+  });
+
+  test("flag on: the main button starts the analysis and opens the page, and opening alone spends nothing", async ({ page }) => {
+    const { posts } = await engineFor(page, true);
+    await page.waitForTimeout(500);
+    expect(posts).toEqual([]);
+    await page.locator("[data-results-analyse]").click();
+    await expect(page).toHaveURL(/\/analyser\?source=activity&id=exemple-mixed$/u);
+    expect(posts[0]).toMatchObject({ action: "analyse", source: "activity", id: "exemple-mixed" });
+    expect(posts[0]).not.toHaveProperty("questionIds");
+  });
+
+  test("flag on: a question's button pays only for it and opens at it; a saved one only opens", async ({ page }) => {
+    const first = await engineFor(page, true);
+    const [one, two] = first.ids;
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const { posts } = await engineFor(page, true, [one]);
+    const row = (id: string) => page.locator(`[data-quiz-result-question="${id}"]`);
+    await expect(row(two).getByRole("button", { name: /^Analyser la question/ })).toBeVisible();
+    await row(one).getByRole("button", { name: /^Voir la question/ }).click();
+    await expect(page).toHaveURL(new RegExp(`question=${one}`, "u"));
+    expect(posts).toEqual([]);
+    await page.goto(RESULTS);
+    await row(two).getByRole("button", { name: /^Analyser la question/ }).click();
+    await expect(page).toHaveURL(new RegExp(`question=${two}`, "u"));
+    expect(posts).toEqual([expect.objectContaining({ action: "analyse", questionIds: [two] })]);
+  });
+
+  test("everything saved: the main button is only a link", async ({ page }) => {
+    const first = await engineFor(page, true);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const { posts } = await engineFor(page, true, first.ids);
+    await expect(page.locator("[data-results-analysis] a")).toBeVisible();
+    await page.locator("[data-results-analysis] a").click();
+    await expect(page).toHaveURL(/\/analyser/u);
+    expect(posts).toEqual([]);
+  });
+});
+
 for (const theme of ["light", "dark"] as const)
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }])
     test(`readable, with no sideways scroll, every state, ${theme} ${size.width}`, async ({ page }) => {
@@ -589,6 +661,15 @@ test.describe("screenshots", () => {
     copy("ScheduledActivityAttempt", "status='completed' and format in ('reading','listening','interactive')");
     copy("PracticeSession", "kind in ('grammar','reading_exam_attempt','reading_exam_set','competency_exam_attempt','competency_exam_set','learning_help')");
     copy("PracticeAnswer", "sessionId in (select id from PracticeSession where kind='grammar')");
+    if (realDbFull) {
+      const full = new DatabaseSync(realDbFull, { readOnly: true });
+      const columns = new Set((target.prepare(`PRAGMA table_info("PracticeSession")`).all() as { name: string }[]).map((c) => c.name));
+      for (const row of full.prepare(`SELECT * FROM "PracticeSession" WHERE kind='learning_help'`).all() as Record<string, never>[]) {
+        const keys = Object.keys(row).filter((key) => columns.has(key));
+        target.prepare(`INSERT OR REPLACE INTO "PracticeSession" (${keys.map((k) => `"${k}"`).join(",")}) VALUES (${keys.map(() => "?").join(",")})`).run(...keys.map((k) => row[k]));
+      }
+      full.close();
+    }
     target.close();
     backup.close();
   }
@@ -631,7 +712,8 @@ test.describe("screenshots", () => {
       { name: "made-up-needs-review", source: "activity", id: ids.reading, question: "r3", real: false },
       { name: "made-up-heard", source: "activity", id: ids.heard, question: "h1", real: false },
     ];
-    const anchor = real.find((shot) => shot.name.includes("choice")) ?? madeUp[0];
+    // The state shots use one whole attempt, the real exam where it has every reply.
+    const anchor = real.find((shot) => shot.name.includes("readingexam")) ?? real.find((shot) => shot.name.includes("choice")) ?? madeUp[0];
     const allIdle: Change = (view) =>
       setStates(view, Object.fromEntries(view.questions.filter((question) => question.state === "ready").map((question) => [question.questionId, { state: "idle" as const, analysis: null }])));
     const stateShots: { name: string; change: Change; at?: "top" | "question" }[] = [
@@ -639,9 +721,9 @@ test.describe("screenshots", () => {
       {
         name: "loading",
         change: (view) => {
-          const list = view.questions.filter((question) => question.state === "ready");
+          const list = view.questions.filter((question) => question.state === "ready" && question.questionId !== anchor.question);
           return {
-            ...setStates(view, Object.fromEntries(list.slice(1).map((question, index) => [question.questionId, { state: index < 2 ? ("running" as const) : ("queued" as const), analysis: null }]))),
+            ...setStates(view, Object.fromEntries(list.slice(4).map((question, index) => [question.questionId, { state: index < 3 ? ("running" as const) : ("queued" as const), analysis: null }]))),
             working: true,
           };
         },
@@ -679,6 +761,13 @@ test.describe("screenshots", () => {
           await page.evaluate(() => scrollBy(0, -72));
           await shoot(shot.name);
         }
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+        await page.addInitScript((theme) => {
+          localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+        }, theme);
+        await page.goto("/design/quiz?mode=practice-batch&results=mixed");
+        await expect(page.locator("[data-results-analysis]")).toBeVisible();
+        await shoot("results-before-click");
         for (const state of stateShots) {
           await page.unrouteAll({ behavior: "ignoreErrors" });
           await withEngine(page, state.change);

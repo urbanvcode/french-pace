@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import { AnalyseIcon, LoadingIcon, OpenIcon, iconSize } from "@/components/ui/icons";
+import { AnalyseIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { analysisHref } from "@/components/quiz-system/results";
 import type { AnalysisSource } from "@/lib/quiz/answer-analysis";
 import type { AttemptAnalysis } from "@/lib/server/quiz-diagnosis";
@@ -74,13 +74,7 @@ export function ResultsQuestionAction({
         router.push(href);
       }}
     >
-      {starting ? (
-        <LoadingIcon size={iconSize.md} className="motion-turn" />
-      ) : pays ? (
-        <AnalyseIcon size={iconSize.md} />
-      ) : (
-        <OpenIcon size={iconSize.md} />
-      )}
+      {starting ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AnalyseIcon size={iconSize.md} />}
     </ControlButton>
   );
 }
