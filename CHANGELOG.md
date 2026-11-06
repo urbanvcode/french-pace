@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+48 — 2026-11-06 · Development
+
+- Quiz sample: new results screen with one score, right, partial and wrong told apart, and a breakdown by part.
+- Quiz sample: your answer beside the right one in every format, with À revoir and Tout filters.
+- Quiz sample: a plain note where a choice wasn't recorded.
+
 ## 1.7.13+47 — 2026-11-06 · Development
 
 - Generations are safer when the database is busy: a request is no longer repeated by itself.
