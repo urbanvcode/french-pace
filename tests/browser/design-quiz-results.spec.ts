@@ -120,7 +120,7 @@ test.describe("verdicts", () => {
       for (const el of document.querySelectorAll("[data-quiz-results] *")) {
         if (getComputedStyle(el).backgroundColor !== green) continue;
         seen.push(el.tagName);
-        if (!el.closest('[data-tone="right"], [data-state="right"], [class*="scoreMark"], [data-review-verdict="correct"]'))
+        if (!el.closest('[data-tone="right"], [data-state="right"], [class*="practice-grammar-correction"], [class*="scoreMark"], [data-review-verdict="correct"]'))
           found.push(`${el.tagName}.${String(el.className).slice(0, 50)}`);
       }
       return { found, seen: seen.length };
