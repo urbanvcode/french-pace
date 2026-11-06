@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
-import { emotionLabels, sceneLabels, communicationModes } from "@/lib/listening-scene";
+import { emotionLabels, listeningChannel, sceneLabels, communicationModes } from "@/lib/listening-scene";
 import { CLICK_INPUT_TASK, writtenDemand } from "@/lib/schedule/format-contract";
 import { checkListeningExercise, type QuizDefectCode } from "@/lib/quiz/checks";
 import { quoteFound } from "@/lib/quiz/review";
@@ -454,6 +454,20 @@ const DOCUMENT_CODES: readonly QuizDefectCode[] = ["speaker_mismatch", "plan_inc
 
 const TALKS_ABOUT_ITSELF = /\b(?:pour résumer|en résumé|pour récapituler|(?:la|cette) source|l[’']article|(?:le|ce) (?:texte|document|bulletin|reportage))\b/giu;
 
+/**
+ * Spoken style is for people talking to each other. A broadcast or recorded voice keeps the
+ * language of an announcement, so it isn't counted, and one live person alone isn't checked.
+ */
+export function peopleSpeakingLive(document: Pick<ListeningDocument, "speakers" | "turns">) {
+  const speakerOf = new Map(document.speakers.map((speaker) => [speaker.id, speaker]));
+  const turns = document.turns.filter((turn) => {
+    const channel = listeningChannel(speakerOf.get(turn.speakerId) ?? {}, turn);
+    return channel !== "loudspeaker" && channel !== "voicemail";
+  });
+  const live = new Set(turns.map((turn) => turn.speakerId));
+  return { speakers: document.speakers.filter((speaker) => live.has(speaker.id)), turns };
+}
+
 /** Every old rule that reads only the document, in one list, each with its old wording. */
 export async function checkListeningDocument(
   document: ListeningDocument,
@@ -467,7 +481,8 @@ export async function checkListeningDocument(
     .map((defect) => ({ code: defect.code, severity: "critical", message: defect.message }));
   const presentation = activity.listeningPresentation || "dialogue";
   defects.push(...ruleDefect("conversation_channels", () => checkConversationChannels(exercise, presentation)));
-  if (presentation === "dialogue") defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(exercise)));
+  if (presentation === "dialogue")
+    defects.push(...ruleDefect("spoken_dialogue", () => checkSpokenDialogue(peopleSpeakingLive(document))));
   // A remark only, not a repair (manager's decision, 2026-11-06): on real replies no repair
   // fixed it, most firings looked false, and three repairs left the draft worse.
   const repeats = repeatedPoints(document.turns);

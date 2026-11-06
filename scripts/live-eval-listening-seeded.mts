@@ -126,6 +126,9 @@ async function run(item: Case) {
       others: blocking.filter((defect) => defect.path !== item.target).map(({ code, path: where, message }) => ({ code, where, message })),
       messages: onTarget.map((defect) => defect.message),
       notes: found.filter((defect) => defect.severity === "note").map(({ path: where, message }) => ({ where, message })),
+      // Named the fault, then a second reader or the quote check set it aside.
+      secondReaderRejected: found.filter((defect) => defect.severity === "note" && defect.path === item.target && /^Écarté en seconde lecture \(wrong_key\)/u.test(defect.message)).length > 0,
+      quoteDemoted: found.filter((defect) => defect.severity === "note" && defect.path === item.target && /^Citation introuvable \(wrong_key\)/u.test(defect.message)).length > 0,
       calls,
       seconds: (Date.now() - startedAt) / 1000,
     });
@@ -137,14 +140,14 @@ async function run(item: Case) {
 }
 let next = 0;
 await Promise.all(Array.from({ length: jobsAtOnce }, async () => { while (next < cases.length) await run(cases[next++]); }));
-const rows = results as { fault: string; caught: boolean | null; wronglyBlocked: boolean | null; calls: number; error?: string }[];
+const rows = results as { fault: string; caught: boolean | null; wronglyBlocked: boolean | null; secondReaderRejected?: boolean; quoteDemoted?: boolean; calls: number; error?: string }[];
 const summary = {
   sent,
   stopReason,
   byFault: Object.fromEntries(
     [...new Set(rows.map((row) => row.fault))].map((fault) => {
       const mine = rows.filter((row) => row.fault === fault);
-      return [fault, { read: mine.filter((row) => !row.error).length, caught: mine.filter((row) => row.caught).length, wronglyBlocked: mine.filter((row) => row.wronglyBlocked).length, errors: mine.filter((row) => row.error).length }];
+      return [fault, { read: mine.filter((row) => !row.error).length, caught: mine.filter((row) => row.caught).length, wronglyBlocked: mine.filter((row) => row.wronglyBlocked).length, secondReaderRejected: mine.filter((row) => row.secondReaderRejected).length, quoteDemoted: mine.filter((row) => row.quoteDemoted).length, errors: mine.filter((row) => row.error).length }];
     }),
   ),
 };

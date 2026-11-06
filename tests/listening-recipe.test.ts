@@ -12,6 +12,7 @@ import {
   buildListeningDocument,
   checkListeningDocument,
   checkListeningPlan,
+  peopleSpeakingLive,
   applyDocumentEdits,
   documentEditsReplySchema,
   documentReplySchema,
@@ -566,6 +567,45 @@ test("through a job: the 3,500-character rule is in the first prompt only as gui
   assert.match(requests[1].prompt, /Quatre minutes font environ 3 500 caractères : ne dépasse pas cette longueur/u);
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.equal((await resultOf(id)).document.turns.length, 5);
+});
+
+test("the spoken-style check reads only people speaking live", async () => {
+  const flatLine = (speakerId: string, text: string) => ({ speakerId, text, intent: "narrate", emotion: "calm" });
+  const voice = { id: "voix", name: "Voix", gender: "female", channel: "loudspeaker" };
+  const lea = { id: "lea", name: "Léa", gender: "female", channel: "direct" };
+  const tom = { id: "tom", name: "Tom", gender: "male", channel: "direct" };
+  const announcement = "Le train pour Lyon partira du quai six au lieu du quai trois, à dix heures vingt, comme prévu ce matin.";
+  const document = (speakers: object[], turns: object[]) =>
+    ({
+      kind: "listening",
+      speakers,
+      turns,
+      scene: plan.scene,
+      dialoguePlan: {
+        ...plan.plan,
+        speakerGoals: (speakers as { id: string }[]).map((speaker) => ({ ...plan.plan.speakerGoals[0], speakerId: speaker.id })),
+        beats: [{ purpose: "Les faits du jour", turnIndexes: turns.map((_, index) => index) }],
+      },
+    }) as unknown as ListeningDocument;
+  const codes = async (value: ListeningDocument) => (await checkListeningDocument(value, activity, [])).map((defect) => defect.code);
+
+  // A broadcast voice and one traveller: no marker needed, none wanted on the loudspeaker.
+  const oneLive = document([voice, lea], [flatLine("voix", announcement), flatLine("lea", "Quai six, je vais suivre les panneaux tout de suite alors.")]);
+  assert.deepEqual(await codes(oneLive), []);
+  assert.deepEqual(peopleSpeakingLive(oneLive).speakers.map((speaker) => speaker.id), ["lea"]);
+
+  // Two people reacting live are still held to it, and their words are what counts.
+  const flat = [flatLine("lea", "Le quai a changé pour le train de Lyon, je viens de regarder."), flatLine("tom", "Je préfère partir maintenant, nous avons encore le temps.")];
+  assert.deepEqual(await codes(document([voice, lea, tom], [flatLine("voix", announcement), ...flat])), ["spoken_dialogue"]);
+  const onTheSpeaker = flatLine("voix", `Bon, en fait, du coup, ${announcement}`);
+  assert.deepEqual(await codes(document([voice, lea, tom], [onTheSpeaker, ...flat])), ["spoken_dialogue"], "markers on the loudspeaker don't count");
+  const spoken = [flatLine("lea", "Bon, le quai a changé pour le train de Lyon, tu vois."), flatLine("tom", "Ah, du coup on y va maintenant, nous avons encore le temps.")];
+  assert.deepEqual(await codes(document([voice, lea, tom], [flatLine("voix", announcement), ...spoken])), []);
+
+  // A line sent over the loudspeaker by a direct speaker is left out too.
+  const switched = peopleSpeakingLive(document([lea, tom], [{ ...flat[0], channel: "loudspeaker" }, flat[1]]));
+  assert.deepEqual(switched.turns.map((turn) => turn.speakerId), ["tom"]);
+  assert.deepEqual(switched.speakers.map((speaker) => speaker.id), ["tom"]);
 });
 
 test("building the document: a misplaced cue goes, a beat off the plan stays with the turn before it", () => {

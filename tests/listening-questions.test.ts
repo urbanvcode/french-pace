@@ -34,7 +34,7 @@ import {
   wantsSummary,
 } from "../src/lib/generation/recipes/listening-questions";
 import { fromActivityQuestion } from "../src/lib/quiz/activity-adapter";
-import { reviewPrompt } from "../src/lib/quiz/review";
+import { needsSecondLook, readReviewReply, reviewPrompt } from "../src/lib/quiz/review";
 import { quizItemSchema, type QuizItem } from "../src/lib/quiz/schema";
 import { reviewListeningExercise } from "../src/lib/schedule/listening-quality";
 import type { ListeningExercise } from "../src/lib/schedule/listening-content";
@@ -419,6 +419,76 @@ test("a planted fault reaches the review's row and is repaired; a note ships: th
   const shipped = await readGenerationResult(id);
   assert.ok(shipped!.defects.some((defect) => defect.severity === "note" && defect.path === "q3"));
   assert.match((await resultOf(id)).exercise.questions.find((question) => question.id === "q2")!.question, /attendait/u);
+});
+
+// ---- A wrong sorting key ---------------------------------------------------------------------------
+
+const reviewDocument = { kind: "listening" as const, title: "T", speakers: [{ id: "a", name: "A" }], turns: [{ speakerId: "a", text: "Bon, on a quatre-vingts euros." }] };
+const classifyQuestion = () => ({
+  ...orderQuestion(),
+  kind: "classify",
+  correctOrder: undefined,
+  categories: [{ id: "x", label: "X" }, { id: "y", label: "Y" }],
+  correctCategories: { a: "x", b: "x", c: "y" },
+});
+const readWrongKey = (raw: object, quote: string, answer: number | null = null) => {
+  const item = quizItemSchema.parse(raw);
+  return {
+    item,
+    verdict: readReviewReply({
+      reply: JSON.stringify({
+        solved: [{ id: item.id, answer, quote: "x" }],
+        findings: [{ id: item.id, code: "wrong_key", severity: "blocking", quote, reason: "L’ordre est faux." }],
+      }),
+      document: reviewDocument,
+      items: [item],
+    }),
+  };
+};
+
+test("a wrong sorting key quoted as JSON blocks, and only through the second reader", () => {
+  for (const [raw, quote] of [
+    [orderQuestion(), '{"correctOrder":["c","b","a"]}'],
+    [orderQuestion(), '["c","b","a"]'],
+    [classifyQuestion(), '"a":"y"'],
+  ] as const) {
+    const { item, verdict } = readWrongKey(raw, quote);
+    assert.equal(verdict.findings[0].severity, "blocking", quote);
+    assert.equal(verdict.findings[0].code, "wrong_key");
+    assert.equal(needsSecondLook(verdict.findings[0], verdict, [item]), true, quote);
+  }
+});
+
+test("a sorting question's solved entry can't become a block with no second opinion", () => {
+  // Even when the reader writes an answer number for it: a sorting question has no index to compare.
+  for (const raw of [orderQuestion(), classifyQuestion()]) {
+    const { item, verdict } = readWrongKey(raw, "pas dans le texte", 2);
+    assert.equal(verdict.solved[0].matchesKey, null);
+    assert.equal(needsSecondLook(verdict.findings[0], verdict, [item]), true);
+  }
+  // And with no finding at all, a written answer number alone blocks nothing.
+  const item = quizItemSchema.parse(orderQuestion());
+  const quiet = readReviewReply({ reply: JSON.stringify({ solved: [{ id: item.id, answer: 2, quote: "x" }], findings: [] }), document: reviewDocument, items: [item] });
+  assert.deepEqual(quiet.findings, []);
+});
+
+test("only wrong_key on sorting skips the quote check: choice and every other code stay demoted", () => {
+  const picked = choices()[0];
+  const chosen = quizItemSchema.parse(picked);
+  // answer 0 is the key, so this tests the quote rule alone.
+  const { verdict } = readWrongKey(picked, "introuvable", 0);
+  assert.equal(verdict.findings[0].severity, "note");
+  assert.match(verdict.findings[0].reason, /Citation introuvable \(wrong_key\)/u);
+  assert.equal(chosen.kind, "choice");
+  for (const code of ["second_answer", "no_support", "bad_explanation", "french_error", "forbidden_format"]) {
+    const item = quizItemSchema.parse(orderQuestion());
+    const read = readReviewReply({
+      reply: JSON.stringify({ solved: [{ id: item.id, answer: null, quote: "x" }], findings: [{ id: item.id, code, severity: "blocking", quote: "introuvable", reason: "Faux." }] }),
+      document: reviewDocument,
+      items: [item],
+    });
+    assert.equal(read.findings[0].severity, "note", code);
+  }
 });
 
 // ---- Factual audit ------------------------------------------------------------------------------
