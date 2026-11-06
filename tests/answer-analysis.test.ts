@@ -5,7 +5,7 @@ import { db } from "../src/lib/db";
 import { GET } from "../src/app/api/answer-analysis/route";
 import type { AnalysisQuestion, AnalysisVerdict, AnswerAnalysis } from "../src/lib/quiz/answer-analysis";
 import { balanceChoiceAnswers, type ActivityExercise } from "../src/lib/schedule/activity-content";
-import { findQuote, findTermRanges, splitAtRanges } from "../src/lib/text-ranges";
+import { findQuote, findTermRanges, mergeRanges, splitAtRanges } from "../src/lib/text-ranges";
 
 const call = async (source: string, id: string) => {
   const response = await GET(new Request(`http://local/api/answer-analysis?source=${source}&id=${id}`));
@@ -896,4 +896,21 @@ test("a listening exam: answers by position, evidence in the unit's dialogue; wr
 test("writing and speaking activities have nothing to analyse here", async () => {
   const writing = await attemptRow({ format: "writing", exercise: { format: "writing" }, status: "in_progress" });
   assert.equal((await call("activity", writing.id)).body.code, "no_questions");
+});
+
+test("two quotes on the same words share one mark and keep both numbers; ranges side by side stay apart", () => {
+  assert.deepEqual(
+    mergeRanges([
+      { start: 10, end: 14, numbers: [2] },
+      { start: 0, end: 5 },
+      { start: 3, end: 8, numbers: [1] },
+      { start: 14, end: 16, numbers: [3] },
+      { start: 15, end: 16, numbers: [4] },
+    ]),
+    [
+      { start: 0, end: 8, numbers: [1] },
+      { start: 10, end: 14, numbers: [2] },
+      { start: 14, end: 16, numbers: [3, 4] },
+    ],
+  );
 });

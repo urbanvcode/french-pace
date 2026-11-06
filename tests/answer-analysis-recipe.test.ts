@@ -975,3 +975,20 @@ test("a refused sign-in ends the job and says to reconnect, in French, spending 
   assert.equal(view.counts.failed, 8);
   assert.ok(fake.calls.length < 8, `${fake.calls.length} calls`);
 });
+
+test("a question still failed after a later job went fine doesn't bring back a job-wide limit", async (t) => {
+  let limited = true;
+  const fake = fakeProvider((prompt) => (limited ? new ProviderRateLimitedError({ provider: "codex-cli", model: null }) : replyFor(prompt)));
+  const cooldown = setInterval(resetCallLimits, 20);
+  t.after(() => clearInterval(cooldown));
+  startWorker(fake.provider);
+  const id = await practiceAttempt(["a", "b"]);
+  await click("practice", id);
+  assert.equal((await settled("practice", id)).ended?.kind, "limit");
+  limited = false;
+  await click("practice", id, { questionIds: ["a"] });
+  const view = await settled("practice", id);
+  assert.equal(view.counts.ready, 1);
+  assert.equal(view.counts.failed, 1);
+  assert.equal(view.ended, null);
+});
