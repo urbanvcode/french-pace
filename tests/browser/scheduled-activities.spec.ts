@@ -1199,7 +1199,7 @@ test("classification options show readable term rows without quotation marks", a
     range.selectNodeContents(element);
     return range.getBoundingClientRect().y;
   });
-  expect(await top(1)).toBeGreaterThan((await top(0)) + 5);
+  await expect.poll(async () => (await top(1)) - (await top(0))).toBeGreaterThan(5);
   await answer.screenshot({ path: test.info().outputPath("classification-option.png") });
 });
 test("common short words have hover help without dictionary lookups or saved cards", async ({ page }) => {

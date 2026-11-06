@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { db } from "../src/lib/db";
 import { activityAttemptView, evaluateActivityAttempt, saveActivityResponses } from "../src/lib/server/scheduled-activities";
+import real from "./fixtures/real-activity-exercises.json";
 
 const typed = (id: string, expected: string) => ({
   id,
@@ -51,7 +52,7 @@ const correction = {
   answers: exercise.questions.map((question) => ({
     questionId: question.id,
     verdict: "correct",
-    correction: question.responseType === "choice" ? question.options[question.correctIndex] : question.expectedAnswer,
+    correction: "expectedAnswer" in question ? question.expectedAnswer : question.options[question.correctIndex],
     explanation: "Cette réponse suit ce que dit le document.",
     alternatives: [],
   })),
@@ -81,6 +82,25 @@ test("an old typed question left empty can't hold up the correction, and isn't b
   // The key points at the option in the position the learner saw it, which the attempt mixes.
   const shown = attempt.exercise as unknown as { questions: { options: string[] }[] };
   assert.equal(shown.questions[0].options[(attempt.results!.grades.q0 as { correctIndex: number }).correctIndex], "La bonne");
+});
+
+test("in a reading attempt too, where nothing else marks it", async () => {
+  // A real stored exercise: three choices and one typed question.
+  const reading = real.readingTyped.exercise as unknown as { questions: { id: string; responseType: string; options: string[]; correctIndex: number }[] };
+  const clicked = reading.questions.filter((question) => question.responseType === "choice");
+  const left = reading.questions.find((question) => question.responseType === "text")!;
+  const id = await seed();
+  await db.scheduledActivityAttempt.update({ where: { id }, data: { format: "reading", generatedJson: JSON.stringify(reading) } });
+  await saveActivityResponses(id, Object.fromEntries(clicked.map((question) => [question.id, question.options[question.correctIndex]])), 0);
+  const { attempt } = await evaluateActivityAttempt(id, "gemini", undefined, async () =>
+    JSON.stringify({
+      ...correction,
+      answers: reading.questions.map((question) => ({ questionId: question.id, verdict: "correct", correction: "La réponse attendue.", explanation: "Cette réponse suit ce que dit le document.", alternatives: [] })),
+    }),
+  );
+  const stored = attempt.feedback as { answers: { questionId: string; verdict: string }[] };
+  assert.equal(stored.answers.find((answer) => answer.questionId === left.id)?.verdict, "incorrect");
+  assert.equal(attempt.results!.review.find((item) => item.id === left.id)?.verdict, "not_recorded");
 });
 
 test("a question still clickable must be answered before the correction", async () => {
