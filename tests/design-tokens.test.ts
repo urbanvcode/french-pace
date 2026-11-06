@@ -250,6 +250,7 @@ test("soft green means a right answer, so only right-answer styles may read it",
   walk("src");
   // Add a file here only when it shows a right answer.
   assert.deepEqual(readers.sort(), [
+    "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
     "src/styles/tokens.css",

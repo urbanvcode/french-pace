@@ -9,6 +9,7 @@ import {
 import { ContinueIcon, CopyIcon, CorrectIcon, EditIcon, RestartIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { findTermRanges, splitAtRanges } from "@/lib/text-ranges";
 import type { Evaluation } from "@/lib/writing/evaluation";
 import s from "./ScheduledActivities.module.css";
 
@@ -36,53 +37,18 @@ export default function ActivityWritingEvaluation({
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   const highlightCorrections = (evidence: string) => {
-    const matches: { start: number; end: number }[] = [];
-    for (const term of correctionTerms) {
-      const index = evidence
-        .toLocaleLowerCase("fr")
-        .indexOf(term.toLocaleLowerCase("fr"));
-      if (
-        index >= 0 &&
-        !matches.some(
-          (match) => index < match.end && index + term.length > match.start,
-        )
-      ) {
-        matches.push({ start: index, end: index + term.length });
-      }
-    }
-    matches.sort((a, b) => a.start - b.start);
-    if (!matches.length)
+    const pieces = splitAtRanges(evidence, findTermRanges(evidence, correctionTerms));
+    if (!pieces.some((piece) => piece.marked))
       return <InteractiveText text={evidence} contextText={sourceText} />;
-    const parts = [];
-    let cursor = 0;
-    for (const [index, match] of matches.entries()) {
-      if (match.start > cursor)
-        parts.push(
-          <InteractiveText
-            key={`before-${index}`}
-            text={evidence.slice(cursor, match.start)}
-            contextText={sourceText}
-          />,
-        );
-      parts.push(
-        <mark className={s.evidenceHighlight} key={`match-${index}`}>
-          <InteractiveText
-            text={evidence.slice(match.start, match.end)}
-            contextText={sourceText}
-          />
-        </mark>,
-      );
-      cursor = match.end;
-    }
-    if (cursor < evidence.length)
-      parts.push(
-        <InteractiveText
-          key="after"
-          text={evidence.slice(cursor)}
-          contextText={sourceText}
-        />,
-      );
-    return parts;
+    return pieces.map((piece, index) =>
+      piece.marked ? (
+        <mark className={s.evidenceHighlight} key={index}>
+          <InteractiveText text={piece.text} contextText={sourceText} />
+        </mark>
+      ) : (
+        <InteractiveText key={index} text={piece.text} contextText={sourceText} />
+      ),
+    );
   };
 
   return formatQuotedNodes((
