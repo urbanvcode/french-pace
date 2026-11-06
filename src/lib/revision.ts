@@ -17,6 +17,8 @@ import { generate, type Provider } from "@/lib/ai/client";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import { parseJson } from "@/lib/schemas";
 import { vocabularyThemeMatches } from "@/lib/vocabulary-themes";
+import { revisionQuestionFrom } from "@/lib/quiz/generator-adapters";
+import { practiceOnEngine, quizEngineHandlesFormat, quizEngineOn, wordReferenceText } from "@/lib/server/quiz-engine";
 export const revisionReference = "revision";
 const generatedQuestionSchema = z.object({
   ...interactiveFields,
@@ -337,6 +339,48 @@ async function generateQuizQuestions(input: {
   const targets = [...vocab, ...grammar];
   if (!targets.length)
     throw new Error("Aucun contenu ne peut être préparé avec cette sélection.");
+  // On the engine, plain choice questions are checked and read by the AI review (6.8). Every other
+  // format needs tiles, pairs, gaps or a typed answer, which the questions stage can't write, so
+  // "Formats variés" and the rest keep the old generator.
+  if (quizEngineOn(input.provider, input.response) && quizEngineHandlesFormat(input.practiceFormat)) {
+    const referenceOf = (target: (typeof targets)[number]) =>
+      target.kind === "vocabulary"
+        ? wordReferenceText({
+            french: String(target.french),
+            english: String(target.english ?? ""),
+            definitionFrench: String(target.definition ?? ""),
+            contextSentence: String(target.context ?? ""),
+            notes: String(target.notes ?? ""),
+          })
+        : [String(target.title), String(target.description ?? ""), String(target.reference ?? "")].filter(Boolean).join(". ");
+    const levels = targets.map((target) => String(target.level ?? "")).filter(Boolean);
+    const made = await practiceOnEngine(
+      {
+        flavor: "revision",
+        level: levels.sort((a, b) => levels.filter((x) => x === b).length - levels.filter((x) => x === a).length)[0] || "B1",
+        count: input.vocabCount + input.grammarCount,
+        targets: targets.map((target) => ({ id: String(target.id), kind: target.kind, title: String(target.title), reference: referenceOf(target) })),
+        quota: {
+          ...(input.vocabCount ? { vocabulary: input.vocabCount } : {}),
+          ...(input.grammarCount ? { grammar: input.grammarCount } : {}),
+        },
+        focus: input.focus || undefined,
+      },
+      input.provider,
+    );
+    const byId = new Map(targets.map((target) => [String(target.id), target]));
+    return {
+      questions: made.items.map((item) => {
+        const target = byId.get(made.targetOf[item.id])!;
+        return revisionQuestionFrom(item, {
+          id: String(target.id),
+          kind: target.kind,
+          title: String(target.title),
+          level: target.level ? String(target.level) : undefined,
+        });
+      }),
+    } as const;
+  }
   const prompt =
     aiQuestionPrompt(targets, input.vocabCount + input.grammarCount) +
     "\n" +

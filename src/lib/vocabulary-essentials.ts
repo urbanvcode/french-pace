@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { generate, type Provider } from "@/lib/ai/client";
 import { parseJson } from "@/lib/schemas";
 import { getRevisionSession, revisionReference, type RevisionQuestion } from "@/lib/revision";
+import { essentialQuestionFrom } from "@/lib/quiz/generator-adapters";
+import { practiceOnEngine, quizEngineOn } from "@/lib/server/quiz-engine";
 
 export type EssentialCategory = "numbers" | "dates" | "space" | "colors" | "amounts" | "alphabet" | "clothing" | "kitchen" | "cooking" | "housing" | "home" | "food";
 export type EssentialExample = { french: string; english: string; audio?: string };
@@ -433,8 +435,22 @@ function aiPrompt(topic: EssentialTopic, count: number) {
   return `Tu es professeur de français langue étrangère. Crée exactement ${count} questions inédites sur le mini-cours ${JSON.stringify(topic.title)} (niveau ${topic.level}). Reste strictement dans ces notions et ces références : ${JSON.stringify({ lesson: topic.lessonFrench, terms: topic.terms, examples: topic.examples })}. Toutes les questions ont quatre réponses françaises distinctes, une seule correcte, une explication en français, et leur traduction anglaise fidèle. Le français est le premier plan. Varie réellement les formes entre phrase à compléter, reconnaissance d'un nombre, choix de la bonne expression en contexte, dialogue, repérage d'une erreur et directions de lieu si le sujet s'y prête. Utilise des phrases naturelles et contextualisées; évite « Que signifie… ? » et les traductions isolées. Pour un dialogue, chaque réplique doit être sur sa propre ligne avec A : ou B : . Chaque question sourceId doit être exactement ${JSON.stringify(topic.id)}. Ne produis jamais de réponse ouverte, de conversion mathématique approximative ou de règle absente des références. Retourne uniquement un JSON conforme à ce schéma : ${JSON.stringify(schema)}.`;
 }
 
+/** The mini-course as the questions may rely on it: the lesson, the tip, the terms and the examples. */
+export const essentialReference = (topic: EssentialTopic) =>
+  [topic.lessonFrench, topic.tipFrench, `Termes : ${topic.terms.map((term) => `${term.french} (${term.english})`).join(" ; ")}`, ...topic.examples.map((example) => `Exemple : ${example.french}`)].join("\n");
+
 export async function createEssentialQuestions(topic: EssentialTopic, count: number, provider: Provider, response?: string) {
   if (provider === "manual" && !response) return { prompt: aiPrompt(topic, count) } as const;
+  // On the engine the questions are checked and read by the AI review (6.8).
+  if (quizEngineOn(provider, response)) {
+    const made = await practiceOnEngine({
+      flavor: "essentials",
+      level: topic.level,
+      count,
+      targets: [{ id: topic.id, kind: "essentials", title: topic.title, reference: essentialReference(topic) }],
+    }, provider);
+    return { questions: made.items.map((item, index) => essentialQuestionFrom(item, topic, index)) } as const;
+  }
   const generated = aiQuestionSchema.parse(parseJson(response ?? await generate(provider, aiPrompt(topic, count), { feature: "vocabulary-essentials" })));
   if (generated.questions.length !== count) throw new Error(`La réponse doit contenir exactement ${count} questions. Réessayez.`);
   const requiredTypes = count >= 20 ? 5 : count >= 10 ? 4 : 2;
