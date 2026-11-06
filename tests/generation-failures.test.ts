@@ -12,6 +12,7 @@ import {
   ProviderIncompleteError,
   ProviderTruncatedError,
 } from "../src/lib/generation/providers/errors";
+import { cleanAnalysisRows } from "../src/lib/lesson-enrichment-rows";
 import { validateQuizQuality } from "../src/lib/quiz-quality";
 import { generateActivityJson } from "../src/lib/schedule/activity-generation";
 import {
@@ -257,16 +258,14 @@ test("a connection that only returns empty replies stops with a connection error
 
 // Expected failures: the causes of the errors learners see.
 
-test(
-  "one link analysis row outside an enum doesn't discard the questions",
-  expectedFailure("7.4"),
-  () => {
-    const parsed = analysisResult(analysisDefects.badConnectorCategory());
-    assert.equal(parsed.success, true);
-    assert.equal(parsed.data?.quizQuestions.length, 3);
-    assert.equal(parsed.data?.connectors.length, 1);
-  },
-);
+// Chunk 7.4: rows are cleaned one by one before the part is saved, so this holds on the
+// part-by-part path. The all-or-nothing `legacy` path keeps its own rule, pinned in lesson-parts.test.ts.
+test("one link analysis row outside an enum doesn't discard the questions", () => {
+  const parsed = analysisResult(cleanAnalysisRows(analysisDefects.badConnectorCategory()));
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data?.quizQuestions.length, 3);
+  assert.equal(parsed.data?.connectors.length, 1);
+});
 
 test(
   "a link lesson keeps its usable questions when too few were written",

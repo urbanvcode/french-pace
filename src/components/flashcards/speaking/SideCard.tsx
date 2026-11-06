@@ -2,17 +2,22 @@
 
 import { useContext, useState } from "react";
 import {
-  Check,
+  ChevronDown,
+  ChevronUp,
   Languages,
-  LoaderCircle,
   MessageSquareQuote,
-  Plus,
-  RefreshCw,
-  Sparkles,
   SpellCheck,
   Target,
 } from "lucide-react";
+import {
+  CorrectIcon,
+  LoadingIcon,
+  AddIcon,
+  RefreshIcon,
+  AiIcon,
+} from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import QuotedText from "@/components/ui/QuotedText";
 import ConversationText, {
@@ -92,11 +97,11 @@ export function AddWord({
       }}
     >
       {state === "busy" ? (
-        <LoaderCircle size={14} className="spin" />
+        <LoadingIcon size={14} className="motion-turn" />
       ) : state === "done" ? (
-        <Check size={14} />
+        <CorrectIcon size={14} />
       ) : (
-        <Plus size={14} />
+        <AddIcon size={14} />
       )}
     </ControlButton>
   );
@@ -185,9 +190,9 @@ export default function SideCard({
               onClick={() => onAnalyse(true)}
             >
               {notesBusy ? (
-                <LoaderCircle size={14} className="spin" />
+                <LoadingIcon size={14} className="motion-turn" />
               ) : (
-                <RefreshCw size={14} />
+                <RefreshIcon size={14} />
               )}
             </ControlButton>
           )}
@@ -201,8 +206,7 @@ export default function SideCard({
                   ? `Marqué dans l’activité · ${markCounts[kind]} endroit${markCounts[kind] > 1 ? "s" : ""}`
                   : "Absent du texte de cette scène"}
             </span>
-            <button
-              type="button"
+            <SurfaceButton
               role="switch"
               aria-checked={marks[kind]}
               aria-label="Marquer dans l’activité"
@@ -210,7 +214,7 @@ export default function SideCard({
               onClick={() => onMark(kind)}
             >
               <span aria-hidden="true" />
-            </button>
+            </SurfaceButton>
             {kind === "phrases" && marks.phrases && (
               <small>Les façons de dire sont marquées après votre choix.</small>
             )}
@@ -280,6 +284,7 @@ export default function SideCard({
               <ControlButton
                 variant="quiet"
                 aria-expanded={more}
+                icon={more ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 onClick={() => setMore(!more)}
               >
                 {more
@@ -303,9 +308,9 @@ export default function SideCard({
               onClick={() => onAnalyse()}
             >
               {notesBusy ? (
-                <LoaderCircle size={15} className="spin" />
+                <LoadingIcon size={15} className="motion-turn" />
               ) : (
-                <Sparkles size={15} />
+                <AiIcon size={15} />
               )}
               {notesBusy ? "Analyse en cours…" : "Analyser l’activité"}
             </ControlButton>
