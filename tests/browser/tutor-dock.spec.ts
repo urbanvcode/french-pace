@@ -354,34 +354,26 @@ test.describe("with the new tutor on", () => {
     await expect(box(page)).toHaveValue(/Conseil stratégique/);
   });
 
-  test("from a quiz: the question and both answers go along", async ({ page }) => {
+  test("from a quiz: a wrong answer offers it, with the question and both answers", async ({ page }) => {
     const { bodies } = await answerTurns(page);
-    await page.route("**/api/quiz/explain", (route) =>
-      route.fulfill({ json: { distractorTrap: "Un piège.", keySignal: "Un signal.", examTip: "Un conseil.", detailedExplanation: "Une explication." } }),
-    );
     await openLesson(page);
     const quiz = sampleAnalysis.quizQuestions[0];
     const wrong = (["A", "B", "C", "D"] as const).find((letter) => letter !== quiz.correctOption)!;
-    // One question at a time; every question gets the same letter.
-    const finish = page.getByRole("button", { name: "Terminer et corriger" });
+    // Each answer is checked at once. Give the same letter until one is wrong.
+    const ask = page.locator(".revision-answer-options").locator("xpath=ancestor::*[position()<6]").getByRole("button", { name: "Demander au tuteur", exact: true }).first();
     for (let step = 0; step < 30; step++) {
-      const option = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: new RegExp(`^${wrong} `) });
       // Its letter: a word in the answer's text has a click of its own.
-      await option.locator(":scope > span").first().click();
-      if (await finish.isVisible()) break;
+      await page
+        .getByRole("radiogroup", { name: "Choisir une réponse" })
+        .getByRole("button", { name: new RegExp(`^${wrong} `) })
+        .locator(":scope > span")
+        .first()
+        .click();
+      await page.waitForTimeout(600);
+      if (await ask.isVisible()) break;
       await page.getByRole("button", { name: "Suivante" }).click();
     }
-    await expect(finish).toBeEnabled({ timeout: 5000 });
-    await finish.click();
-    // Every question got one letter, so at least one is wrong. Find it.
-    const why = page.getByRole("button", { name: /Pourquoi mon choix/ });
-    for (const number of await page.getByRole("button", { name: /^Question \d+,/ }).all()) {
-      await number.click();
-      await page.waitForTimeout(200);
-      if (await why.first().isVisible()) break;
-    }
-    await why.first().click();
-    await page.getByRole("button", { name: "Poser une question au Tuteur IA" }).first().click();
+    await ask.click();
     await expect(chips(page)).toContainText("Question :");
     await expect(box(page)).toHaveValue(/nuance/);
     await box(page).press("Enter");

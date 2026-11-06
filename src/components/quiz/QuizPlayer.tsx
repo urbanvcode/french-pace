@@ -2,6 +2,8 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
+import ControlButton from "@/components/ui/ControlButton";
+import { AiIcon, iconSize } from "@/components/ui/icons";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -561,6 +563,15 @@ export default function QuizPlayer({
             >
               Modifier ma réponse
             </button>
+            {answers[question.id] !== correction.correctOption && (
+              <ControlButton
+                size="comfortable"
+                icon={<AiIcon size={iconSize.md} />}
+                onClick={() => askTutorAboutQuestion(question, correction, answers[question.id])}
+              >
+                Demander au tuteur
+              </ControlButton>
+            )}
           </div>
         )}
 
