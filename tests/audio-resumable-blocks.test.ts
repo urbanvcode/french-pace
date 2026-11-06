@@ -136,6 +136,11 @@ test("block 3 of 5 fails: the retry asks the provider only for blocks 3 to 5", a
   assert.equal(failed.status, "failed");
   assert.equal(failed.completed, 2);
   assert.equal(failed.chargedCredits, 2 * CREDITS_PER_BLOCK);
+  assert.equal(
+    existsSync(path.join(blocksFolder(attemptId, id), "lock.json")),
+    false,
+    "a failed job lets go of its lock",
+  );
 
   const retry = await run(attemptId, id);
   assert.deepEqual(retry.sent, [3, 4, 5]);
@@ -362,7 +367,14 @@ test("a crash after the charge was counted and before the block was saved: it is
   await unlink(path.join(folder, "2.block.json"));
   const before = await readVersion(attemptId, id);
   assert.equal(before.chargedCredits, 3 * CREDITS_PER_BLOCK);
-  const retry = await run(attemptId, id);
+  // The crash also lost the progress count: the screen must show what is really kept.
+  await editVersion(attemptId, id, (version) => {
+    version.completed = 2;
+  });
+  const retry = fakeVoice();
+  const resumed = await startActivityAudio(attemptId, resumeExercise, id, retry.client);
+  assert.equal(resumed.completed, 3, "progress starts at what is kept");
+  await waitForActivityAudioJobs();
   assert.deepEqual(retry.sent, [4, 5], "block 3 comes from its kept reply");
   await assertFinishedLikeAnUninterruptedRun(attemptId, id);
   const done = await readVersion(attemptId, id);
@@ -733,6 +745,11 @@ test("the store removes only its own files, and only when told", async () => {
   assert.equal(await store.block(0, audioBlockKey({ other: true })), null);
   assert.equal(await store.reply(0, audioBlockKey({ other: true })), null);
   assert.deepEqual((await store.reply(0, key))?.reply, { a: 1 });
+  // A marker from other settings says nothing about this request.
+  await store.beginSend(0, key);
+  assert.equal(await store.mayAlreadyBePaid(0, key), true);
+  assert.equal(await store.mayAlreadyBePaid(0, audioBlockKey({ other: true })), false);
+  await store.endSend(0);
   await writeFile(path.join(directory, "notes.txt"), "someone else's");
   await store.clear(1);
   assert.deepEqual(await readdir(directory), ["notes.txt"]);
