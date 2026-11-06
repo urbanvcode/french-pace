@@ -157,18 +157,19 @@ test("the model's own wording ships whenever it is already at its target", () =>
   assert.equal(record.droppedOption, undefined);
 });
 
-test("no exact tie is chosen when another wording gets as close", () => {
-  // Three wrong options, one exactly as long as the key: a tie is worse than the same rank without one.
+test("no exact tie is chosen when another wording reaches the same rank", () => {
+  // Rank 2 two ways: with a wrong option exactly as long as the key, or with the spare in its place.
   const tied = "Le marché ouvre à neuf heures le lundi matin, ici."; // same length as KEY
   assert.equal(tied.length, KEY.length);
   const options = [KEY, tied, WRONG[0], WRONG[1]];
-  const one = item("q1", { spare: { answer: "Les stands ferment après la grande saison d’été.", why: "Le document ne parle pas de saison." } }, {
+  const one = item("q1", { spare: { answer: SPARE, why: "Le document ne parle jamais de l’été." } }, {
     options,
     rationale: { whyCorrect: "Le texte le dit.", perOption: options.map((answer) => ({ answer, why: "Le texte dit autre chose ici." })), evidence: [{ quote: QUOTE }] },
   });
-  const { shipped } = fitOne(3, one);
+  const { shipped } = fitOne(2, one);
   assert.ok(!shipped.options.includes(tied));
-  assert.equal(rankShipped(shipped), 3);
+  assert.ok(shipped.options.includes(SPARE));
+  assert.equal(rankShipped(shipped), 2);
 });
 
 test("explanations follow what ships, so the checks ask for no repair", async () => {
