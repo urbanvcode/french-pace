@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+42 — 2026-11-06 · Development
+
+- AI requests now run as jobs in one list: the generations bar reads everything from one place.
+- Stop, Retry and Pause work the same for every kind of job, including « Tout arrêter » for staged generations.
+
 ## 1.7.13+41 — 2026-11-06 · Development
 
 - Tutor samples: three directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit.
