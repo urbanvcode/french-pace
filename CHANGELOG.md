@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+18 — 2026-11-07 · Development
+
+- Fixed a rare failure when adding a word or starting an AI request while other work was finishing: the request could fail with a connection error, or a paused word's request could fail when it should wait.
+
 ## 1.7.14+17 — 2026-11-07 · Development
 
 - Tutor: the wait line now says what the tutor is really doing, checking or rewriting its quiz.
