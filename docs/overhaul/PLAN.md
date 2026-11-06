@@ -166,6 +166,7 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 | 4a | V.1, V.2 | Word card and series plumbing on the engine; no new word features |
 | 5 | 7.1–7.6, 6.7 | Link lessons in one action, with questions first; LessonCreator moved over |
 | 5a | Q.1, Q.2 | One job list; the old queue removed |
+| 5b | U.1–U.8 | The queue, the sound popup and the tutor entry redesigned together. Added by the user on 2026-11-07. U.1 is the samples; the rest are proposed |
 | 6 | 9.1, 9.2, 9.5 | No green, no technical clutter. Needs nothing above, so it can move earlier or run in parallel. 9.5's `AIJobBar` work uses Q.1 if ready, otherwise it stays to wording |
 | 7 | 9.3, 9.4, 10.1–10.5 | New quiz and results on the most-used screen |
 | 8 | 11.1–11.3 | Analyser mes réponses |
@@ -413,6 +414,42 @@ These come from [AUDIT.md](AUDIT.md) section 11. Recipes 6.1–6.5 and 6.6 also 
 
 **Q.2 Remove the old queue** · S · Deep — delete the queue's scheduler, checkpoints and the dead code in `local-cli.ts`, keeping old rows readable. Needs Q.1 and 6.7.
 - Done when: `request-queue.ts` is under 200 lines or gone, and the full suite passes.
+
+### Queue, sound and tutor entry
+
+The three things always on screen, redesigned together. Added by the user on 2026-11-07. U.2 to U.8 are proposed: their shape depends on the direction and the animations the user picks from U.1.
+
+**U.1 Direction samples** · M · Deep — `/design/dock`: three directions for the three together, with both animation looks, light and dark, at 1440 and 390 px. No live behaviour changes. Review gate. Needs Q.2.
+- Done when: the user has picked a direction and an animation look from the shots in `E:\Generation\fp-work\u1-shots`.
+
+**U.2 Stay above popups** · M · Std — put the job bar, the sound popup and the tutor's entry in one `FloatingLayer`, removing `AIJobBar`'s own portal and popover code and the z-index rules. Add `.floating-clear` to `Dialog` and the 9 other files that call `showModal`. Check screens that fake a modal with a fixed `div` and a high z-index (`ActivityResourcePreview`, `ListeningTaskAnswer`, `TextAnalysisWorkspace`). A panel closes when a popup opens. Needs U.1.
+- Done when: on every real popup all three stay sharp and clickable, the popup's own buttons are never covered, and a browser test proves it for each kind of popup.
+
+**U.3 Placement and the tutor entry** · M · Std — the chosen direction's place at 1440 and 390 px, with the designed entry, its context line and the page room it needs. Depending on the pick, this changes the sidebar's foot or how pages declare a bottom action bar. Keeps T.3b's rule: only the tutor's own turn is hidden from the bar. Needs U.2 and T.3d.
+- Done when: a test on real screens shows nothing covers Cancel, a composer or a page's main action, with the docked mini open and sound playing.
+
+**U.4 Job details and results** · M · Std — steps, time so far, a plain reason and Retry on failure, one click to the result, the small notice and the tab title. Keeps what the panel does today, including the manual reply for `waiting_input` and read-only old rows. Needs U.2.
+- Done when: every job kind shows the right details from `/api/ai/queue`, tested on real rows.
+
+**U.5 History and queue settings** · M · Std — a short history of recent jobs, and the settings: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; notice and tab title. They sit in the queue's panel, with a way to Réglages. Cleaning up only hides the row, as « Retirer » does, so the usage report keeps it. Failures stay until removed. Needs U.4.
+- Done when: each setting survives a reload and changes behaviour, and cleanup never touches a result or a running job.
+
+**U.6 Run next and reorder** · S · Deep — a new nullable order on queued jobs, as proposed below. Needs U.4.
+- Done when: a tested order holds across a restart, with no change to leases, the worker cap or takeover.
+
+**U.7 Seek, speed and what's playing** · M · Deep — draggable progress, back and forward 10 s, speed, the title, the current sentence and a click back to the lesson, in `lib/audioSettings.ts` and `GlobalAudioControl`. Recording and analysis keep their modes. Three things to settle: browser speech can't seek or change speed once started, so those controls need an honest disabled state there; long text plays as several clips (`splitTextForTts`), so progress and seek must span them; every caller has to pass a title and a way back. Screens with their own player (`ActivityListeningPlayer`, `NewsAudioStudio`) must stay in step. No paid audio in tests. Needs U.2.
+- Done when: seek and speed work on every audio path that can do them, are disabled with a reason on the ones that can't, and the existing audio tests pass.
+
+**U.8 Animation pass** · S · Std — the chosen look on all three, through `motion.css` and `animations.ts`, remove the other look and its tokens, and measure the idle cost over a long run. Reduced motion checked. Needs U.3, U.4, U.5 and U.7.
+- Done when: reduced motion stops every loop, nothing animates when idle, and the cost is measured on a real page.
+
+**Does the reorder need a new way to order the job list? Yes, a small one.** Every worker takes the oldest queued job (`orderBy: { createdAt: "asc" }`): `claimNextJob` for engine and request jobs, and `runWordAddQueue` for word rows.
+- **Why not change `createdAt`:** the list, the usage report and an index read it as the real time.
+- **Proposal:** a nullable `queueRank` on `GenerationJob`, set only by Run next or Move up, and read only when claiming. Claiming sorts ranked jobs first, then by `createdAt`. An orphaned engine job waiting for takeover goes ahead of both, so it can't be starved.
+- **Why workers and leases are safe:** claiming stays the same one conditional update, so the cap, leases and takeover are untouched. Only queued jobs can move. A running job is never interrupted.
+- **Retry:** a retried job goes back to the normal order.
+- **Limit to say plainly:** there are three pools with their own slots: engine jobs, AI requests and word rows. So « Lancer ensuite » means next in its own pool, and it never holds back a job in another pool. Word rows live in `practiceSession`, so their rank goes in the row's JSON and they sort in code, as there are few.
+- **Migration:** one column, to run on the real database with the switch steps.
 
 ### Stage 7: Link lessons
 
