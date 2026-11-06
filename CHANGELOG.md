@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.13+32 — 2026-11-06 · Development
+
+- Réglages : une question indique si vos phrases d’oral sont au féminin, au masculin ou sans préciser.
+
 ## 1.7.13+31 — 2026-11-06 · Development
 
 - Nouvelle page Analyser mes réponses : pour une tentative corrigée, chaque question montre votre choix, la bonne réponse, les explications enregistrées et le passage du document, sans IA.
