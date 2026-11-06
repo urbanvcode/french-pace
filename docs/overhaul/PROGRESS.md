@@ -1964,12 +1964,27 @@ Reading, 3 fresh cells, after only: 3 of 3 usable, 3 calls each, 80–84 s compl
 - **1 of 8 failed, « Question mal formée : v. », 3 tries.** The `v` misnumbering 6.1 saw. Reading has a fix in its own wrapper; listening doesn't. The before run also lost a question to `malformed_output`, which I didn't trace to `v`. Not caused by these checks, and not fixed here because it belongs with the questions stage.
 - **`deliveryFit` is not reduced.** Code covers none of its emotion notes (8 before, 4 after). The scene notes left are mostly "studio" and "mixed", which the catalogue allows, plus one description that still says « message enregistré ».
 - **Length doesn't answer `levelFit`.** 0 of the 8 flagged jobs in the saved report are outside the range.
-- **The range isn't per level for listening** (below). The 146-word B1 document passes: 924 characters is above the one-minute floor. Its fault was voices, which is now caught. A B1 at 734 words only gets a remark.
+- **Listening's level cap doesn't hold on its own** (results below): 5 of 11 B1 documents are still over it. It is a remark by the user's decision. The 146-word B1 document's fault was voices, not length: 924 characters is above the one-minute floor.
 
 **Where each limit comes from.**
-- **Listening: 875 to 3,500 characters, the same at every level.** The old path's "1 à 4 minutes" and 6.2's "quatre minutes font environ 3 500 caractères", so one minute is 875. **No prompt states a length per level for a practice document, so I didn't invent one.** The only per-level figures are the mock exam's (20 to 85 words per unit), a different kind of document. Option for the user, not built: scale the cap by reading's ladder, giving about 1,470 characters at A, 2,120 at B1, 2,760 at B2 and 3,500 at C. It would be a new target, and B1's median document is already over it (368 words, about 2,200 characters).
+- **Listening's outer range: 875 to 3,500 characters.** The old path's "1 à 4 minutes" and 6.2's "quatre minutes font environ 3 500 caractères", so one minute is 875. No older prompt states a length per level; the only per-level figures are the mock exam's (20 to 85 words per unit), a different kind of document.
+- **Listening's cap per level: a new target, the user's decision on 6 Nov.** Reading's ladder scaled to the 3,500: about 1,470 characters at A, 2,120 at B1, 2,760 at B2, 3,500 at C. The prompt asks for it. Over it is a remark, with no block and no repair call. The block above 4,550 characters stays, at every level.
 - **Reading: per level, from `readingDocumentPrompt`.** A 100–160 words, B1 150–230, B2 200–300, C 250–380, at 80% each for two texts.
 - **130%:** writing's rule from 6.4. Too short never blocks, because a real announcement can be under a minute.
+
+**Listening's cap per level, measured.** 18 real plan jobs, already seen in the gate, so these are tuned cells, run with no old reviewer, 3 at once on shared Luna.
+
+| Same jobs | Saved gate | With the cap |
+|---|---:|---:|
+| B1 median, 11 finished jobs | 383 words, 2,181 characters | 352 words, 2,022 characters |
+| B1 range | 146 to 734 words | 242 to 471 words |
+| B1 over the cap, the remark | 7 of 11 | **5 of 11** |
+| B2 median, 5 jobs | 434 words, 2,613 characters | 418 words, 2,400 characters |
+| B2 over the cap, the remark | 1 of 5 | 1 of 5 |
+
+Across all 13 B1 jobs in the saved gate the median was 368 words and 7 of 13 were over. On all 32 saved jobs the remark would fire 15 times: 7 of 13 at B1, 8 of 19 at B2. **The range narrowed a lot, the median only a little.** The remark's cost is 0 calls; the prompt's effect can't be told from chance on 16 pairs.
+
+**Same run, other results.** 16 of 18 finished. Both failures came from waiting on the provider, not from a check: « codex-cli did not reply within 300s » and the generation deadline after a review repair, so they are misses and I have no reason to pin them on this code. Calls: median 4, 8 of 18 over 4, most 7. Repairs: at most 2. `spoken_dialogue` repaired 6 of 18, so the 0 of 8 in the fresh run was chance. 4 of the 6 voice faults the replay found are among these jobs, and all 4 now have the right number of voices on the first plan, with no `voices_mission` repair; the other 2 weren't in this sample. Again the check never fired live. These are tuned cells, so this flatters it.
 
 **Design, check by check.**
 
