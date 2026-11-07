@@ -89,6 +89,8 @@ async function queuedPOST(request: Request) {
           questionId: z.string(),
           answer: z.number().int().min(0).max(3).optional(),
           responseText: z.string().max(2000).optional(),
+          // The shell's count of earlier tries: it makes the same answer sent twice one try.
+          attempt: z.number().int().min(0).max(1000).optional(),
         })
         .parse(body);
       return Response.json(
@@ -97,6 +99,7 @@ async function queuedPOST(request: Request) {
           input.questionId,
           input.answer,
           input.responseText,
+          input.attempt,
         ),
       );
     }

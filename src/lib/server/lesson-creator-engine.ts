@@ -1,4 +1,5 @@
-import { abortError, aiQueueRowHeld, aiQueueSignal } from "@/lib/ai/request-queue";
+import { abortError, aiQueueRowHeld, aiQueueSignal, reportAIQueueStep } from "@/lib/ai/request-queue";
+import { engineStepOf } from "@/lib/job-steps";
 import { db } from "@/lib/db";
 import { publicError } from "@/lib/generation/api/jobs";
 import { compileGenerationRecipe, readGenerationResult, type GenerationRecipe } from "@/lib/generation/engine";
@@ -81,6 +82,8 @@ async function followJob(jobId: string) {
     }
     const row = await db.generationJob.findUniqueOrThrow({ where: { id: jobId } });
     if (["completed", "failed", "stopped"].includes(row.status)) return row;
+    const parts = await db.generationPart.findMany({ where: { jobId, status: "running" }, select: { key: true } });
+    await reportAIQueueStep(engineStepOf(parts.map((part) => part.key)));
     await sleep(WAIT_STEP_MS);
   }
 }

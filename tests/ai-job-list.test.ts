@@ -360,7 +360,8 @@ test("a stage name reaches the list while a job runs", async () => {
     return Response.json({});
   });
   const pending = route(post());
-  await until("the stage", async () => !!(await job("Étape · Vérifier")));
+  // The name stays what it was started with, and the stage is its step.
+  await until("the stage", async () => (await job("Étape"))?.steps?.at(-1)?.label === "Vérifier");
   gate.open();
   await pending;
 });
@@ -619,6 +620,9 @@ test("a worker that read the limit before it was lowered does not start more tha
     ],
   ]);
   const worker = createGenerationWorker({ recipes, pollMs: 2 ** 31 - 1, wakeWhenFree: true, sweepUnknownRecipes: false });
+  // A new worker checks at once. Left running, that check can claim these jobs while the limit is
+  // still 3, which is allowed, and this test then read 2 running (forced in PROGRESS, U.4 trace).
+  await worker.wake();
   for (const id of ["job-cap-1", "job-cap-2", "job-cap-3"])
     await db.generationJob.create({ data: { id, owner: "cap", recipe: "cap-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
   // This client waits for readers at its commit, as the app's own client waits for it.
@@ -643,6 +647,68 @@ test("a worker that read the limit before it was lowered does not start more tha
     await worker.close();
   }
 });
+
+for (const change of [
+  { name: "the limit comes down", apply: () => setQueueConcurrency(1), undo: () => setQueueConcurrency(3) },
+  { name: "the list is paused", apply: () => changeAIQueue("pause"), undo: () => changeAIQueue("resume") },
+]) {
+  base(`if ${change.name} between a check's reading and its claim, the job stays queued and starts later`, { timeout: 30_000 }, async (t) => {
+    // The check has read the old settings, and only the claim's own look for candidates runs after.
+    await setQueueConcurrency(3);
+    let running = 0;
+    let peak = 0;
+    const gates: (() => void)[] = [];
+    const recipes = new Map([
+      [
+        "cap-test",
+        async () => {
+          running++;
+          peak = Math.max(peak, running);
+          await new Promise<void>((resolve) => gates.push(resolve));
+          running--;
+        },
+      ],
+    ]);
+    const worker = createGenerationWorker({ recipes, pollMs: 2 ** 31 - 1, wakeWhenFree: true, sweepUnknownRecipes: false });
+    t.after(async () => {
+      gates.splice(0).forEach((open) => open());
+      await worker.close();
+    });
+    await worker.wake();
+    const seed = (id: string) =>
+      db.generationJob.create({ data: { id, owner: "cap", recipe: "cap-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
+    await seed("job-cap-1");
+    await worker.wake();
+    await until("the first job", () => running === 1);
+    await seed("job-cap-2");
+    const jobs = db.generationJob as unknown as { findMany: (args: { where?: { id?: { notIn?: unknown } } }) => Promise<unknown> };
+    const original = jobs.findMany;
+    let lowered = false;
+    jobs.findMany = async (args) => {
+      if (!lowered && args?.where?.id?.notIn) {
+        lowered = true;
+        await change.apply();
+      }
+      return original.call(jobs, args);
+    };
+    try {
+      await worker.wake();
+      assert.equal(lowered, true, "the claim was reached");
+      await sleep(150);
+      assert.equal(peak, 1, "never one more");
+      const held = await row("job-cap-2");
+      assert.deepEqual([held.status, held.leaseToken, held.leaseUntil], ["queued", null, null], "the claim left nothing behind");
+    } finally {
+      jobs.findMany = original;
+    }
+    await change.undo();
+    if (change.name === "the limit comes down") await setQueueConcurrency(1);
+    gates.splice(0).forEach((open) => open());
+    await until("the waiting job to start", () => gates.length === 1 && running === 1);
+    assert.equal((await row("job-cap-2")).status, "processing");
+    assert.equal(peak, 1);
+  });
+}
 
 test("a pause and a new limit made together both stay", async () => {
   // Each used to read the settings row and write it back whole, so one overwrote the other and the

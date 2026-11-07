@@ -124,7 +124,8 @@ test("a link that can't be read opens an empty lesson with a French sentence, an
   await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   ids.push(lessonIdFromUrl(page.url()));
-  await expect(page.getByRole("heading", { name: "Votre leçon se prépare" }).or(page.getByText("Votre leçon se prépare")).first()).toBeVisible();
+  // No check on « Votre leçon se prépare » here: a link that can't be read can fail before the page paints, and then the
+  // card never shows, which is right. What the learner must end up with is below. The card is covered by the test before this.
   await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 40000 });
   await expect(page.getByText("Cette source n’a pas pu être lue. Vérifiez le lien ou collez le texte, puis réessayez.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Ajouter le texte" })).toBeDisabled();
