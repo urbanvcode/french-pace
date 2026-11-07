@@ -373,7 +373,11 @@ function PracticeQuiz({
           ) : (
             <FormatFeedbackView question={question} answer={answer as FormatAnswer | undefined} grade={grade as FormatGrade} />
           )}
-          <Correction feedback={grade.feedback} answer={question.kind === "choice" ? undefined : (responseFor(question, answer as PracticeQuizAnswer).responseText ?? "")} />
+          <Correction
+            feedback={grade.feedback}
+            answer={question.kind === "choice" || answer === undefined ? undefined : responseFor(question, answer as PracticeQuizAnswer).responseText}
+            shown={question.kind === "choice" ? question.options[grade.feedback.correctIndex] : grade.feedback.expectedAnswer}
+          />
           {kind === "grammar" && (
             <QuizDiagnosis
               sessionId={id}
@@ -381,7 +385,7 @@ function PracticeQuiz({
               attemptId={grade.feedback.attemptId}
               questionRevision={grade.feedback.questionRevision}
               choice={question.kind === "choice" ? ((answer as number | undefined) ?? null) : null}
-              responseText={question.kind === "choice" ? "" : responseFor(question, answer as PracticeQuizAnswer).responseText || ""}
+              responseText={question.kind === "choice" || answer === undefined ? "" : responseFor(question, answer as PracticeQuizAnswer).responseText || ""}
               studio={adapter?.diagnosisContext}
               labSession={adapter?.labSession}
             />
@@ -418,9 +422,11 @@ function PracticeQuiz({
 }
 
 /** What a correction adds to the shared feedback: the mistake in the answer, the right sentence, a note. */
-function Correction({ feedback, answer }: { feedback: Feedback; answer: string | undefined }) {
+function Correction({ feedback, answer, shown }: { feedback: Feedback; answer: string | undefined; shown: string | undefined }) {
   const sound = useSound();
-  const sentence = feedback.correctedSentence?.trim();
+  const whole = feedback.correctedSentence?.trim();
+  // The right answer is already on screen when it is that same sentence.
+  const sentence = whole && whole !== shown?.trim() ? whole : undefined;
   const mistake = feedback.mistakeText && answer?.includes(feedback.mistakeText) ? feedback.mistakeText : null;
   if (!sentence && !mistake && !feedback.correctionNote) return null;
   return (

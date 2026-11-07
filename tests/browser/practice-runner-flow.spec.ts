@@ -359,6 +359,13 @@ test.describe("grammar dialog, through /api/practice", () => {
       return route.continue();
     });
     const dialog = await startInDialog(page, ids);
+    // Focus inside the dialog, where a click leaves it: the keys still work.
+    await dialog.locator("[data-quiz-question]").click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 2 sur ${set.length}`);
+    await expect(dialog.locator("[data-quiz-question]")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 1 sur ${set.length}`);
     await page.keyboard.press("2");
     await expect(rows(dialog).nth(1)).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Enter");
@@ -388,6 +395,10 @@ test.describe("grammar dialog, through /api/practice", () => {
 });
 
 test.describe("Studio, through its own routes", () => {
+  test.beforeEach(async () => {
+    await db.grammarLabSession.deleteMany({ where: { mode: "studio-quiz-attempt" } });
+  });
+
   test("uses the shell, saves its place on the server and leaves /api/practice alone", async ({ page }) => {
     const production: string[] = [];
     const answers: unknown[] = [];
@@ -493,6 +504,7 @@ test.describe("screenshots", () => {
         await dialog.getByRole("button", { name: "Toutes les questions", exact: true }).click();
         await shot(page, "dialog-question-list", width, theme);
         await page.keyboard.press("Escape");
+        await expect(dialog).toBeVisible();
 
         // The results: the rest answered through the real route, then the record marked finished.
         const session = await db.practiceSession.findFirstOrThrow({ where: { grammarExerciseSetId: ids.setId } });
@@ -517,15 +529,15 @@ test.describe("screenshots", () => {
         await reopened.locator("[data-results-list]").scrollIntoViewIfNeeded();
         await shot(page, "dialog-results-list", width, theme);
 
+        await db.grammarLabSession.deleteMany({ where: { mode: "studio-quiz-attempt" } });
         await page.goto("/grammar-lab/studio?lesson=past&mode=practice");
         const quiz = page.locator(".practice-runner");
         await expect(quiz.locator("[data-quiz-question]")).toBeVisible();
         await dark();
         await quiz.scrollIntoViewIfNeeded();
         await shot(page, "studio-question", width, theme);
-        const before = await rows(quiz).first().getAttribute("data-state");
-        if (before === "idle") await rows(quiz).first().click();
-        if (await check(quiz).count()) await check(quiz).click();
+        await rows(quiz).first().click();
+        await check(quiz).click();
         await expect(verdict(quiz)).toBeVisible();
         await verdict(quiz).scrollIntoViewIfNeeded();
         await shot(page, "studio-feedback", width, theme);

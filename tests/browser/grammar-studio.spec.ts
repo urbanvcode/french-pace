@@ -14,6 +14,8 @@ import { initialStudioExamples } from "../../src/lib/grammar-lab/studio-examples
 const testSessions = new Map<string, string[]>();
 
 test.beforeEach(async ({ page, request }, info) => {
+  // Each test starts its quiz afresh: an open attempt would otherwise come back answered.
+  await db.grammarLabSession.deleteMany({ where: { mode: "studio-quiz-attempt" } });
   const setting = await request.post("/api/settings/ai-provider", {
     data: { action: "change", provider: "codex-cli" },
   });
