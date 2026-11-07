@@ -634,6 +634,11 @@ test.describe("the place for the analysis", () => {
     await expect(link).toHaveAttribute("href", "/analyser?source=activity&id=exemple-mixed");
     await expect(link.locator("svg")).toHaveCount(1);
     await expect(link.locator("svg.lucide-sparkles")).toHaveCount(0);
+    // 11.4: the trends across attempts sit beside it, as a link with an icon.
+    const trends = page.locator("[data-results-patterns]");
+    await expect(trends).toHaveText("Mes tendances");
+    await expect(trends).toHaveAttribute("href", "/analyser/tendances");
+    await expect(trends.locator("svg")).toHaveCount(1);
     await link.click();
     await expect(page).toHaveURL(/\/analyser\?source=activity&id=exemple-mixed/u);
     await expect(page.getByText("Analyser mes réponses").first()).toBeVisible();
@@ -642,6 +647,7 @@ test.describe("the place for the analysis", () => {
   test("isn't offered when there is no stored attempt", async ({ page }) => {
     await openResults(page, "missing-all");
     await expect(page.locator("[data-results-analysis]")).toHaveCount(0);
+    await expect(page.locator("[data-results-patterns]")).toHaveCount(0);
     await open(page, "mode=practice-batch&n=1");
     await page.getByRole("radio").nth(1).click();
     await page.locator("[data-quiz-primary]").click();
