@@ -5624,3 +5624,104 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 **Two changes.** An unstated order now blocks only through the blind solve, and a finding of that code is a note. Each step's mark must hold a word of time or sequence (code checks the claim, and the model still judges the document), because the model was passing the events' own words as marks.
 
 **Test.** Real review prompt, 3 reads each: the same 15 cases, and the 3 unused order plants from the fresh pack, shown apart, as I've seen how the other 5 behave. 54 reads. Same rule: clear and planted on at least 90% of reads, fine on at most 15%. Arguable shown, not scored. **The fix stays in whichever way this goes, because the brief asks for it, and the numbers go to the manager.** This is the last version in this chunk.
+
+### 6.5e: results (7 Nov 2026)
+
+**Result first. The changed reader failed twice on planted faults, so it isn't a measure. The four-AI panel passed, with limits, so it's the only working measure so far. No firm rate exists for the 41 sets yet: on the 18 saved new-engine sets the panel has read, 1 has a question at least two AIs fault, which is 5.6%, range 0.1–27%.** That isn't firmly under 15%. No flag, target or audit moved, and `listening` stays on `legacy`.
+
+| Measure, fixed rule: clean at most 15% rejected, planted at least 90% caught | Clean rejected | Planted caught | |
+|---|---:|---:|---|
+| Reader, first version, first pack | 2 of 15 (13.3%) | 30 of 36 (83.3%) | **Fail** |
+| Reader, changed, fresh pack (last try) | 1 of 18 (5.6%) | 24 of 36 (66.7%) | **Fail** |
+| Fable | 0 of 6 | 12 of 12 | Pass |
+| Opus | 0 of 6 | 11 of 12 | Pass |
+| Sol | 0 of 6 | 11 of 12 | Pass |
+| Gemini | 0 of 6 | 10 of 12 | **Fail** (needs 11) |
+| Any AI of four | 0 of 6 sets | 12 of 12 | Pass |
+| At least two AIs | 0 of 6 sets | 11 of 12 | Pass |
+
+**By kind of fault.**
+
+| Planted | First reader | Changed reader | Each AI (F, O, G, S) |
+|---|---:|---:|---|
+| Second answer | 7 of 9 | 3 of 9 | all 3 of 3 |
+| No support | 9 of 9 | 9 of 9 | all 3 of 3 |
+| Wrong key | 9 of 9 | 6 of 9 | all 3 of 3 |
+| Unstated order | 5 of 9 | 6 of 9 | 3, 2, 1, 2 of 3 |
+
+**The reader.** Luna on the candidate reader, 108 reads, 111 calls including 3 retries, all `gpt-6-luna`.
+
+- **What worked:** `missionFit` limited to objectives and deliverable stops being the question complaints again. On the fresh pack it rejected 0 of 18 clean reads, against 66.3% for the old `missionFit` on the gate sets. That isn't a like-for-like comparison, and the sets differ. This narrow check has no test of its own: no planted fault targeted the mission.
+- **What failed:** told to list every option the document establishes, it usually lists one. Two second answers were missed on all 3 reads (`04-06-2` q4, `h-news-B2` q4). A fresh wrong key (`06-18-2` q3) lost 2 of its 3 catches to quotes it had stitched together with « / » or turn labels, and the « Ensuite », « Enfin » order lure passed on 2 of 3 reads.
+- **It fails towards leniency.** Its low clean rate means little for that reason, so **the 41 sets were not read with it**, as the brief said.
+
+**Panel: what "all good" was worth.** Prompt word for word from 6.5d, key shown.
+
+- **Question-level verdicts mean something.** No planted question was rated good by all four. The hard one was `05-11-1` q4, three steps joined only by sentence order: only Fable faulted it, and that's the shape 6.5d found in F q2.
+- **Set-level verdicts mean little.** The share of planted copies each AI called `not_good` was 11, 3, 6 and 11 of 12 (Fable, Opus, Gemini, Sol). Opus called 9 of 12 sets with a planted fault good. So 6.5d's "8 of 8 good" says less than its question verdicts do.
+- **No other question on the 12 planted copies was faulted by any AI,** which is 0 of 61 questions read four times each.
+
+**The rate, as far as it goes.** Saved new-engine sets the panel has now read: 6 in 6.5d, 12 here.
+
+| Rule, 18 sets | Sets with a fault | Share | Range |
+|---|---:|---:|---:|
+| At least two AIs fault a question | 1 (`h-explainer-B1` q2) | 5.6% | 0.1–27% |
+| Any AI | 2 (with `04-13-2`) | 11.1% | 1.4–35% |
+
+**Set beside the old 66.3%, this says most of that figure wasn't real faults,** which 6.5d already suspected. **It doesn't reach a firm under-15%:** that takes about 20 sets with none, or at most 1 of 41. Here 1 of 18 fits a true rate as high as 27%. 23 of the 41 have had no panel read, and 12 were read as copies with one question changed or replaced, so those originals weren't read.
+
+**Order fix: it's in, and it missed its rule on false blocks.**
+
+| Blind solve, real review prompt | Version 1, blind only | Version 2 | |
+|---|---:|---:|---|
+| Clear (2 questions) | 6 of 6 | 5 of 6 | |
+| Planted (5 cases, tuned on) | 11 of 15 | 15 of 15 | |
+| Planted, fresh (3 cases) | | 7 of 9 | |
+| Clear and planted together | 17 of 21 (81%) | **27 of 30 (90.0%)** | Meets 90% |
+| Fine (5 questions) | 2 of 15 (13%) | **3 of 15 (20%)** | **Misses 15%** |
+| Arguable (3 questions) | 0 of 9 | 8 of 9 | Not scored |
+
+- Version 2's fine blocks are `05-11-1` q4 on 2 reads and `h-news-C1` q4 on 1, where the model joined two marks into one (« ensuite; le premier juin »). I left that as it is.
+- **The seeded sorting run shows the cost:** 1 read of each set, with no planted fault, blocked **9 of 16 clean sets, 7 of them on this rule**, out of 10 order questions: both clear, all 3 arguable and 2 fine (`05-04-2`, `05-11-1`). Adding those 5 fine reads, fine blocks are 5 of 20, 25%.
+- A block costs one repair, and a question that still fails is dropped, which shows as a mission gap. So this rule as it stands would rewrite most order questions. **It's in the new path only, and `listening` is on `legacy`, so no learner sees it.** Whether to keep it blocking is the user's call before any flag moves. The brief asked for it to block, so it does.
+- **The prompt rule, 2 writes per document on the 2 clear and 3 arguable documents, 20 calls, read by me.** Old rule: 3 of 10 writes order things with no marks, 1 more adds an unmarked habit. New rule: 0 of 10, though 2 of 10 come back with only 2 items (`03-12-2`, against 1 of 10 on the old rule), which `sorting_shape` refuses and sends to repair. So the rule shortens these questions rather than breaking them. `03-12-2` has too little marked order for a good question, which is a document problem. One reader, 10 writes a side.
+
+**A leak I found and fixed in the existing blind solve.** On 9 of the 10 saved order questions the ids ran a, b, c in key order, so showing them gave the answer away, however the list was sorted. Sorting questions are now shown under neutral ids. **So 6.5c's catch counts were measured with that leak.** Re-measured: 34 of 34 planted keys caught (6.5c: 33 of 34), but 11 of the 20 order catches came from "order not stated", so those 11 don't show the swapped key was seen. The other 9 order catches and all 14 classify catches are by `wrong_key`.
+
+**Also fixed:** `quoteFound` never found a quote cut with `[…]` or `[...]`, so a real finding with one could become a note. This makes the review slightly stricter, and I didn't measure the effect.
+
+**Plainer rule's re-test: not run.** The brief says to run it on whichever measure passes. Only the panel passed, and 39 cells, 2 reads a side, is 78 sets read twice. At the size of this file, that's roughly 750,000 tokens across about 9 agents on Fable and Opus, or the user's time for Gemini and Sol. This run's two reads came to about 85k tokens each for 18 sets. That's a usage decision for the manager, so I've asked. The rule stays on.
+
+**What these numbers can't show.**
+
+- **I wrote the planted faults, so they may be easier than real ones,** and the second pack's after seeing the first fail. Each fault is one question in an otherwise real set.
+- **Clean sets are clean only by the panel's word,** and the first pack's six were chosen because these same four AIs had rated them good with this same prompt. So the panel's 0 of 6 is close to guaranteed and says little about false alarms. The real evidence on false alarms is that no other question on the 12 planted copies was faulted. The second pack's clean sets include original questions no AI read.
+- **The panel saw the key,** and the reader didn't. So they aren't compared on equal terms, and a panel might miss a wrong key shown with a confident explanation; no explanations were shown here.
+- **The user ran Gemini and Sol, so I can't confirm their models or settings.** Fable and Opus ran as read-only subagents on one file. The panel is gate-time only and can't be in a job.
+- The 18 sets weren't random: 6 shortest in their bands, 12 chosen by me for spread. The sets are the 6.5c gate's, so they don't include later code.
+- Calls used `generate` without the strict reply schema that a real job has, so real replies may differ.
+- 6 clean sets, and reads of one set aren't independent. Each pass rule rests on 12 planted questions.
+- Listening was judged as text, not sound.
+
+**Luna.** Every call `gpt-6-luna`, each run under the lock and removed straight after, 291 calls: smoke 2, pack 57, fresh pack 54, order 46 and 55, writing 20, seeded 57. Settings confirmed from the saved lines after the first run. No paid credits.
+
+**Decisions for the user, through the manager.** None of these is built.
+
+1. Whether the panel should read the other 23 sets for a firmer rate, and at which cost.
+2. Whether to run the plainer rule's re-test on the panel, at about 750,000 tokens, or a smaller sample.
+3. Whether "order not stated" keeps blocking at this false-block rate, or becomes a note until it improves.
+4. Set verdicts from AIs shouldn't stand in for faults. Only question-level verdicts held up.
+
+**Files.** `E:\Generation\fp-work\6.5e-data`: `method.md`, packs, `sealed/`, `judging/` with all four replies, `*-reads.jsonl`, `score-*.mjs`. In the repo: `src/lib/generation/eval/question-fit-reader.ts`, `scripts/live-eval-question-fit.mts`, `src/lib/quiz/review.ts`, the order rule in `recipes/listening-questions.ts`, and 2 test files.
+
+**Checks, on the final code.** `npm test` twice: 2,694 tests, 2,693 passed, 0 failed, 0 skipped, 1 known TODO, exit 0 both times. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `node scripts/check-green.mjs`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0, run one commit earlier, and only a test changed after it. Nothing a screen shows changed, so no browser suite.
+
+**Earlier failures, traced.**
+
+- `question-review.test.ts:163`, on both earlier full runs: mine. It expected every blocking code in the prompt, and `order_not_stated` is left out on purpose. The test now says so.
+- `generation-engine-prep:234` (F-C), once in 2 earlier full runs: same signature as the slow-write cause already traced in this log (`repairAborted` false, a 1.5 s window, here 1,974 ms), in a file I didn't change. Passed 6 of 6 alone and on both final runs. Not fixed, as it isn't this chunk's.
+- **Not traced:** one failure in `generation-engine-prep.test.ts` in the first of those 6 repeats, while 7.7 was using Luna. I filtered the output and didn't capture which test. It wasn't F-C and didn't recur in 5 more repeats or 2 full runs.
+
+**Deliberate breaks, each restored from git straight after: 15 of 15 caught.** Marks with no time word, marks not in the document, unstated order never blocking, the code blocking as a finding, a second reader on it, real ids shown, neutral ids not mapped back, bracketed cuts, an explanation in the reader's prompt, a second answer ignored, an unfound quote rejecting, `missionFit` not rejecting, both pass limits loosened, and the writing rule going back.
+
+**Not verified.** A real job end to end with the order rule: repairs after an `order_not_stated` block weren't run, and neither were generated documents, so time and calls aren't measured. Nothing a learner sees changed. The reader's code stays in the repo as the record of this test, and can go if no one wants it.
