@@ -233,7 +233,6 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     path: test.info().outputPath("word-queue-mobile.png"),
   });
   await queue.getByRole("tab", { name: "En cours", exact: true }).click();
-  await queue.locator("summary").filter({ hasText: "Terminées" }).click();
   await queue
     .getByRole("button", { name: "Actions pour juger", exact: true })
     .click();

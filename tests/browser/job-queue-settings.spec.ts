@@ -247,11 +247,23 @@ test("tab title off: it survives a reload, and a hidden tab's title stays as it 
   expect(await statusOf(second)).toBe("failed");
 });
 
-test("a bad choice is refused and changes nothing", async ({ page }) => {
-  const reply = await choose(page, { cleanup: "demain" });
-  expect(reply.status()).toBeGreaterThanOrEqual(400);
+test("a bad choice is refused and changes nothing, and this door can't reach the pause or the job limit", async ({ page }) => {
+  for (const bad of [{ cleanup: "demain" }, { paused: true }, { maxConcurrent: 9 }]) {
+    const reply = await choose(page, bad);
+    expect(reply.status(), JSON.stringify(bad)).toBeGreaterThanOrEqual(400);
+  }
   const body = await (await page.request.get("/api/ai/queue")).json();
   expect(body.settings.cleanup).toBe("7d");
+  expect(body.settings.paused).toBe(false);
+  expect(body.settings.maxConcurrent).not.toBe(9);
+});
+
+test("with nothing clicked, reading the list clears out what's past its time", async ({ page }) => {
+  // The list sweeps at most once a minute, so this can wait about that long.
+  test.setTimeout(120_000);
+  const old = await seedJob("Il y a huit jours", "completed", { age: 192 * HOUR });
+  await page.goto("/schedule");
+  await expect.poll(() => statusOf(old), { timeout: 75_000, intervals: [1_000] }).toBe("deleted");
 });
 
 // ---- Review shots -----------------------------------------------------------------------------------
