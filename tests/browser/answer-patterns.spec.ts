@@ -56,7 +56,7 @@ async function attempt(name: string, daysAgo: number, questions: [string, string
       },
     })
   ).id;
-  const stored = questions.map(([id, task]) => choice(id, { ...(task ? { questionType: task } : {}), ...(sections[id] ? { section: sections[id] } : {}) }));
+  const stored = questions.map(([id, task]) => choice(id, { ...(task.startsWith("grammar:") ? { grammarTargets: [task.slice(8)] } : task ? { questionType: task } : {}), ...(sections[id] ? { section: sections[id] } : {}) }));
   while (stored.length < 3) stored.push(choice(`filler${stored.length}`, { questionType: "contextual_use" }));
   const responses = Object.fromEntries(questions.map(([id, , given]) => [id, given]));
   const row = await db.scheduledActivityAttempt.create({
@@ -280,7 +280,7 @@ test("more targets than bars: eight bars, the rest counted, and every target in 
   const id = await attempt(
     "Dix cibles",
     1,
-    Array.from({ length: 10 }, (_, index): [string, string, string] => [`t${index}`, `task_${index}`, index % 2 ? right : wrong]),
+    Array.from({ length: 10 }, (_, index): [string, string, string] => [`t${index}`, `grammar:Point ${index}`, index % 2 ? right : wrong]),
   );
   try {
     await patterns(page);
