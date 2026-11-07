@@ -287,6 +287,17 @@ test("the questions' calls go first: the other parts wait behind them, and a ret
   assert.deepEqual(await backgroundOf(jobsOfLastBuild(id)), { "link-vocabulary": false }, "nothing is ahead of a part retried alone");
 });
 
+test("questions that ask nothing don't hold the other parts back", async () => {
+  // Too short for questions: no job, so nothing ever says the calls are going out.
+  const { counts } = install();
+  const short = track(await startLessonBuild({ kind: "text", text: "Le maire parle. Les commerçants écoutent." }, { level: "B1", skill: "reading" }, options));
+  const lesson = await finish(short);
+  assert.equal(counts.questions, 0);
+  assert.equal(lesson.parts.find((part) => part.part === "questions")?.status, "too_short");
+  assert.equal(lesson.parts.find((part) => part.part === "translations")?.status, "done");
+  assert.ok(counts.translations > 0);
+});
+
 test("a retry of one part leaves another part that failed alone", async () => {
   install({ fail: ["translations", "connectors"] });
   const id = track(await startLessonBuild({ kind: "text", text: TEXT }, { level: "B1", skill: "reading" }, options));
