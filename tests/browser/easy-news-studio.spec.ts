@@ -1423,7 +1423,8 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
   await expect(soundPanel.locator("[data-sound-title]")).toHaveText("Journal du jour");
   await expect(soundPanel.locator("[data-sentence]")).toHaveCount(0);
   const ownBar = broadcast.getByRole("slider", { name: "Position dans le journal télévisé" });
-  const before = Number(await ownBar.inputValue());
+  // The element's own time: the bar rounds it, which could land just before this story's start.
+  const before = await page.locator('audio[aria-label^="Journal enregistré"]').evaluate((element: HTMLAudioElement) => element.currentTime);
   await soundPanel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
   await expect.poll(async () => Number(await ownBar.inputValue())).toBeLessThan(before);
   await soundPanel.getByRole("button", { name: "1,25×" }).click();
