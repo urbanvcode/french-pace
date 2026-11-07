@@ -154,6 +154,32 @@ test("from Réglages, hidden can be turned back on", async ({ page }) => {
   await expect(page.locator("[data-queue-settings-section]").getByRole("tab", { name: "Pendant un travail", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
+test("an option track hugs its options, and the panel's own tabs share its width", async ({ page }) => {
+  await seedJob("Une tâche", "paused");
+  await page.goto("/settings");
+  const section = page.locator("[data-queue-settings-section]");
+  await expect(section).toBeVisible();
+  const width = (name: string) =>
+    section.getByRole("tablist", { name, exact: true }).evaluate((bar) => {
+      const last = bar.lastElementChild!.getBoundingClientRect();
+      return { bar: bar.getBoundingClientRect().right, last: last.right, parent: bar.parentElement!.getBoundingClientRect().width, own: bar.getBoundingClientRect().width };
+    });
+  for (const name of ["Afficher la file", "Effacer les travaux terminés"]) {
+    const seen = await width(name);
+    expect(seen.bar - seen.last, name).toBeLessThanOrEqual(8);
+    expect(seen.own, name).toBeLessThan(seen.parent);
+  }
+  await page.goto("/schedule");
+  await openList(page);
+  const tabs = queueOf(page).getByRole("tablist", { name: "Vos générations", exact: true });
+  const shares = await tabs.evaluate((bar) => {
+    const last = bar.lastElementChild!.getBoundingClientRect();
+    return { gap: bar.getBoundingClientRect().right - last.right, own: bar.getBoundingClientRect().width, parent: bar.parentElement!.getBoundingClientRect().width };
+  });
+  expect(shares.gap).toBeLessThanOrEqual(8);
+  expect(Math.abs(shares.own - (shares.parent - 32))).toBeLessThanOrEqual(2);
+});
+
 test("the panel has a way to Réglages", async ({ page }) => {
   await seedJob("Une tâche", "paused");
   await page.goto("/schedule");
