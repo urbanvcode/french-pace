@@ -12,7 +12,7 @@ const folder = "src/components/dashboard";
 const files = fs.readdirSync(folder).map(name => path.join(folder, name));
 
 test("the home page's files hold no hard-coded visuals", () => {
-  assert.ok(files.length >= 8);
+  assert.ok(files.length >= 9);
   for (const file of files) {
     const source = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const name = path.basename(file);

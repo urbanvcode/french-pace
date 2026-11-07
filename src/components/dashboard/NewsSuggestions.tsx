@@ -1,42 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import {
-  GoIcon,
-  NewsIcon,
-  PictureIcon,
-  RefreshIcon,
-  WarningIcon,
-  iconSize,
-} from "@/components/ui/icons";
+import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { LoadingRow } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
-import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
-import PanelHeading from "./PanelHeading";
 import s from "./Dashboard.module.css";
 type News = NonNullable<DashboardDiscoveries["news"]>;
-function NewsImage({ story }: { story: News["stories"][number] }) {
-  const [broken, setBroken] = useState(false);
-  return (
-    <span className={s.newsImage}>
-      {story.imageUrl && !broken ? (
-        <img
-          src={story.imageUrl}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className={s.imageFallback}>
-          <PictureIcon size={iconSize.xl} />
-          <small>{story.category}</small>
-        </span>
-      )}
-    </span>
-  );
-}
 export default function NewsSuggestions({
   initialNews,
   dateKey,
@@ -80,69 +51,59 @@ export default function NewsSuggestions({
       });
     return () => controller.abort();
   }, [initialNews, dateKey, attempt]);
-  const waiting = loading && !news;
+  const older =
+    news && news.dateKey !== dateKey
+      ? `Édition du ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(`${news.dateKey}T12:00:00`))}`
+      : null;
   return (
     <Surface
       as="section"
-      className={`${s.panel} ${s.news}`}
+      material="panel"
+      padding="none"
+      className={s.panel}
       aria-label="À la une"
     >
-      <PanelHeading
-        title="À la une"
-        mark={<NewsIcon size={iconSize.lg} />}
-        end={
-          <ControlLink
-            href="/easy-news"
-            variant="quiet"
-            size="row"
-            icon={<GoIcon size={iconSize.md} />}
-          >
-            Tout voir
-          </ControlLink>
-        }
-      />
-      {waiting ? (
-        <LoadingRow>Recherche des titres du jour…</LoadingRow>
-      ) : (
-        <p className={s.newsDate} role="status">
-          {loading
-            ? "Recherche des titres du jour…"
-            : news
-              ? news.dateKey === dateKey
-                ? "Aujourd’hui dans l’actualité"
-                : `Édition du ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(`${news.dateKey}T12:00:00`))}`
-              : "Du français à lire, dans la vraie vie."}
+      <div className={s.newsHead}>
+        <span className={s.kicker}>
+          À la une
+          {older && !loading && <small> · {older}</small>}
+        </span>
+        <ControlLink
+          href="/easy-news"
+          variant="quiet"
+          size="row"
+          icon={<GoIcon size={iconSize.md} />}
+        >
+          Tout voir
+        </ControlLink>
+      </div>
+      {loading && !news && <LoadingRow>Recherche des titres du jour…</LoadingRow>}
+      {loading && news && (
+        <p className={s.note} role="status">
+          Recherche des titres du jour…
         </p>
       )}
       {news ? (
-        <div className={s.headlines}>
-          {news.stories.map((story, index) => (
-            <SurfaceButton
-              href={`/easy-news/${encodeURIComponent(story.id)}`}
-              key={story.id}
-              className={index === 0 ? s.leadStory : s.smallStory}
-            >
-              <NewsImage story={story} />
-              <span className={s.storyCopy}>
-                <small>
-                  {story.sourceName} · {story.category}
-                </small>
-                <b>{story.title}</b>
-              </span>
-              <GoIcon size={iconSize.md} />
-            </SurfaceButton>
+        <ul className={s.headlines}>
+          {news.stories.map((story) => (
+            <li key={story.id}>
+              <Link href={`/easy-news/${encodeURIComponent(story.id)}`}>{story.title}</Link>
+              <small>
+                {story.sourceName} · {story.category}
+              </small>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        !waiting && (
+        !loading && (
           <div className={s.noNews}>
-            <NewsIcon size={iconSize.xl} />
-            <b>Et si on lisait un peu de français ?</b>
-            {failed && (
+            {failed ? (
               <p className={s.problem} role="status">
                 <WarningIcon size={iconSize.md} />
                 Les titres du jour ne se chargent pas pour le moment.
               </p>
+            ) : (
+              <p className={s.note}>Les titres du jour ne sont pas encore arrivés.</p>
             )}
             <div className={s.noNewsActions}>
               <ControlLink
@@ -153,12 +114,7 @@ export default function NewsSuggestions({
                 Découvrir les titres du jour
               </ControlLink>
               {failed && (
-                <ControlButton
-                  variant="icon"
-                  size="row"
-                  tooltip="Réessayer"
-                  onClick={retry}
-                >
+                <ControlButton variant="icon" size="row" tooltip="Réessayer" onClick={retry}>
                   <RefreshIcon size={iconSize.md} />
                 </ControlButton>
               )}

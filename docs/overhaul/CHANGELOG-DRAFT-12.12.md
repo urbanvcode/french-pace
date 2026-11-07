@@ -1,7 +1,0 @@
-- The home page (Tableau de bord) is on the app's one design language: every panel, button, icon and type size now comes from the shared system, so changing the system changes the home page with it.
-- Text on the home page is larger and easier to read: nothing is smaller than 11 px any more, and body text is 13 px or more.
-- « Le mot du jour » is now a plain card like the others, with its level as a small badge and a round listen button; the dark inverted card and the faint giant letter are gone.
-- « Votre programme du jour » shows its progress as one bar and a small « 2/4 » count; the extra ring is gone.
-- If today's headlines can't be loaded, « À la une » says so and offers Réessayer; while they are being searched, a waiting row shows.
-- The totals say « Expression écrite » and « Expression orale » instead of « Écrits » and « Oral ».
-- Every button and link on the home page, including « Créer » and its menu, is a shared button or row, with a leading icon on every labelled button.

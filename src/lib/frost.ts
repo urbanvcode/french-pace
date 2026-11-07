@@ -43,3 +43,31 @@ export function saveFrost(frost: number) {
     // Private windows can refuse storage; the value still applies for this page.
   }
 }
+
+/**
+ * « Accueil en verre »: glass panels over a wash of colour (the default), or white cards on the
+ * plain page. It only sets an attribute; src/styles/materials.css does the rest, so there is one
+ * layout whichever it is.
+ */
+export function readPageGlass(): boolean {
+  return readAppearance().pageGlass !== false;
+}
+
+export function applyPageGlass(on: boolean) {
+  document.documentElement.dataset.pageGlass = on ? "on" : "off";
+}
+
+export function savePageGlass(on: boolean) {
+  applyPageGlass(on);
+  try {
+    localStorage.setItem(
+      APPEARANCE_KEY,
+      JSON.stringify({ ...readAppearance(), pageGlass: on }),
+    );
+  } catch {
+    // Private windows can refuse storage; the choice still applies for this page.
+  }
+}
+
+/** Runs before the first paint, so a learner who chose white cards never sees the wash flash by. */
+export const PAGE_GLASS_SCRIPT = `try{if(JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}").pageGlass===false)document.documentElement.dataset.pageGlass="off"}catch(e){}`;

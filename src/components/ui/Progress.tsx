@@ -46,8 +46,9 @@ export function LoadingRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * A measured amount of something finished, such as today's activities: a native progress bar on
- * the shared tokens, so assistive technology reads it as one. For an AI wait use GeneratingLine.
+ * A measured amount of something finished, such as today's activities. A native <progress> carries
+ * the meaning (role, value, max) for assistive technology, and a fill drawn over it grows when the
+ * value changes, which a native bar can't do. For an AI wait use GeneratingLine.
  */
 export function ProgressBar({
   value,
@@ -61,12 +62,13 @@ export function ProgressBar({
   className?: string;
 }) {
   return (
-    <progress
-      className={`${s.bar} ${className}`}
-      max={max}
-      value={value}
-      aria-label={label}
-    />
+    <span className={`${s.bar} ${className}`}>
+      <span
+        className={s.barFill}
+        style={{ transform: `scaleX(${max > 0 ? Math.min(1, value / max) : 0})` }}
+      />
+      <progress max={max} value={value} aria-label={label} />
+    </span>
   );
 }
 

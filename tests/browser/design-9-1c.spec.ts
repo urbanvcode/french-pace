@@ -205,13 +205,14 @@ test.describe("design 9.1c", () => {
           await ready(page, theme);
           const lines = (word: string) =>
             page.evaluate((word) => {
-              const button = document.querySelector('[aria-label^="Ouvrir la fiche"]') as HTMLElement;
-              const row = button.parentElement as HTMLElement;
-              button.firstChild!.textContent = word;
+              // 12.12: the word is a heading of letters now, and « Ouvrir la fiche » its own button.
+              const title = document.querySelector("[data-word-title]") as HTMLElement;
+              const row = title.parentElement as HTMLElement;
+              title.textContent = word;
               row.style.setProperty("--word-length", String(word.length));
-              const style = getComputedStyle(button);
+              const style = getComputedStyle(title);
               const range = document.createRange();
-              range.selectNodeContents(button.firstChild!);
+              range.selectNodeContents(title);
               const rects = [...range.getClientRects()];
               return {
                 lines: new Set(rects.map((r) => Math.round(r.top))).size,
@@ -227,9 +228,9 @@ test.describe("design 9.1c", () => {
             expect(result.sameFontAsPage, "the page's sans font, no serif").toBe(true);
           }
           const panel = '[aria-label="Le mot du jour"]';
-          measures[`word card title ${width}`] = await contrast(page, `${panel} [aria-label^="Ouvrir la fiche"]`);
+          measures[`word card title ${width}`] = await contrast(page, `${panel} [data-word-title]`);
           measures[`word card definition ${width}`] = await contrast(page, `${panel} p`);
-          measures[`word card kicker ${width}`] = await contrast(page, `${panel} small`);
+          measures[`word card kicker ${width}`] = await contrast(page, `${panel} small, ${panel} [class*="wordMeta"]`);
           saveMeasures(theme);
           for (const key of [`title ${width}`, `definition ${width}`, `kicker ${width}`])
             expect(measures[`word card ${key}`] as number).toBeGreaterThanOrEqual(4.5);

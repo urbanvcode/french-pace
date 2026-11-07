@@ -8,12 +8,10 @@ import { card } from "../fixtures/vocabulary-card";
 /**
  * Review-gate evidence for the home page (Chunk 12.12). Runs only when FRENCHPREP_HOME_SHOTS_DIR
  * is set, and writes outside the repository:
- *   FRENCHPREP_HOME_SHOTS_DIR=... FRENCHPREP_HOME_LABEL=before|after \
- *     node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts
- * Each state is shot in light and dark, at 1440 and 390 px.
+ *   FRENCHPREP_HOME_SHOTS_DIR=... node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts
+ * Each state is shot on glass and on white cards, in light and dark, at 1440 and 390 px.
  */
 const dir = process.env.FRENCHPREP_HOME_SHOTS_DIR;
-const label = process.env.FRENCHPREP_HOME_LABEL || "after";
 test.skip(!dir, "Set FRENCHPREP_HOME_SHOTS_DIR to capture the home page.");
 
 const themes = ["light", "dark"] as const;
@@ -184,14 +182,27 @@ async function seedActivity() {
   });
 }
 
-async function open(page: Page, theme: (typeof themes)[number], size: (typeof sizes)[number]) {
+const surfaces = [
+  { name: "glass", pageGlass: true },
+  { name: "cards", pageGlass: false },
+] as const;
+
+async function open(
+  page: Page,
+  theme: (typeof themes)[number],
+  size: (typeof sizes)[number],
+  pageGlass = true,
+) {
   await page.setViewportSize({ width: size.width, height: size.height });
-  await page.addInitScript((theme) => {
-    localStorage.setItem(
-      "frenchprep:appearance",
-      JSON.stringify({ theme, accent: "green" }),
-    );
-  }, theme);
+  await page.addInitScript(
+    ([theme, pageGlass]) => {
+      localStorage.setItem(
+        "frenchprep:appearance",
+        JSON.stringify({ theme, accent: "green", pageGlass }),
+      );
+    },
+    [theme, pageGlass] as const,
+  );
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.locator(".home-dashboard")).toBeVisible();
@@ -200,83 +211,141 @@ async function open(page: Page, theme: (typeof themes)[number], size: (typeof si
     content: "[data-tutor-launcher] { display: none !important; }",
   });
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1500);
 }
 
-const shot = (page: Page, state: string, theme: string, size: string) =>
-  page.screenshot({
-    path: path.join(dir!, `${label}-${state}-${theme}-${size}.png`),
+const shot = async (page: Page, name: string) => {
+  // The wash is fixed to the window; a shot of the whole page has to stretch it.
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.addStyleTag({
+    content: `.page-wash { position: absolute !important; height: ${height}px !important; }`,
+  });
+  await page.screenshot({
+    path: path.join(dir!, `${name}.png`),
     fullPage: true,
     animations: "disabled",
   });
+};
+
+async function seedMore() {
+  const day = await db.scheduleDay.findFirstOrThrow({});
+  const items = JSON.parse(day.activitiesJson);
+  const more = Array.from({ length: 5 }, (_, index) => ({
+    ...items[index % items.length],
+    id: `home-capture-more-${index}`,
+    title: ["Raconter votre week-end", "Dix mots pour parler du travail", "Comprendre une petite annonce", "Un message sur un répondeur", "Les pronoms y et en"][index],
+    checked: false,
+  }));
+  await db.scheduleDay.update({
+    where: { id: day.id },
+    data: { activitiesJson: JSON.stringify([...items, ...more]) },
+  });
+}
 
 test.beforeAll(() => fs.mkdirSync(dir!, { recursive: true }));
 test.beforeEach(clear);
 test.afterAll(clear);
 
-for (const theme of themes)
-  for (const size of sizes) {
-    test(`home full ${theme} ${size.name}`, async ({ page }) => {
-      await seedWords();
-      await seedPlan(2);
-      await seedNews();
-      await seedActivity();
-      await open(page, theme, size);
-      await shot(page, "full", theme, size.name);
-    });
+const quietNews = (page: Page) =>
+  page.route("**/api/easy-news", (route) => route.fulfill({ status: 200, json: {} }));
 
-    test(`home empty ${theme} ${size.name}`, async ({ page }) => {
-      await page.route("**/api/easy-news", (route) =>
-        route.fulfill({ status: 500, body: "{}" }),
-      );
-      await open(page, theme, size);
-      await shot(page, "empty", theme, size.name);
-    });
+for (const surface of surfaces)
+  for (const theme of themes)
+    for (const size of sizes) {
+      const name = (state: string) => `${surface.name}-${state}-${theme}-${size.name}`;
+      const go = (page: Page) => open(page, theme, size, surface.pageGlass);
 
-    test(`home loading ${theme} ${size.name}`, async ({ page }) => {
-      await seedWords();
-      await seedPlan(0);
-      await seedNews("2020-01-01");
-      // The headlines request never answers, so the page stays in its waiting state.
-      await page.route("**/api/easy-news", () => new Promise(() => {}));
-      await open(page, theme, size);
-      await shot(page, "loading", theme, size.name);
-    });
+      test(`${surface.name} full ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(2);
+        await seedNews();
+        await seedActivity();
+        await go(page);
+        await page.screenshot({ path: path.join(dir!, `${name("first")}.png`) });
+        await shot(page, name("full"));
+      });
 
-    test(`home first wait ${theme} ${size.name}`, async ({ page }) => {
-      await seedWords();
-      await seedPlan(1);
-      // No edition at all and a request that never answers: the news panel shows its waiting row.
-      await page.route("**/api/easy-news", () => new Promise(() => {}));
-      await open(page, theme, size);
-      await shot(page, "first-wait", theme, size.name);
-    });
+      test(`${surface.name} progress open ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(2);
+        await seedNews();
+        await seedActivity();
+        await go(page);
+        await page.getByRole("region", { name: "Statistiques d’apprentissage" }).locator("summary").click();
+        await page.waitForTimeout(300);
+        await shot(page, name("progress-open"));
+      });
 
-    test(`home errors ${theme} ${size.name}`, async ({ page }) => {
-      await seedWords();
-      await seedPlan(0);
-      await page.route("**/api/easy-news", (route) =>
-        route.fulfill({ status: 500, body: "{}" }),
-      );
-      await page.route("**/api/schedule/*/day", (route) =>
-        route.fulfill({ status: 500, body: "{}" }),
-      );
-      await open(page, theme, size);
-      await page.getByRole("button", { name: /^Terminer :/ }).first().click();
-      await expect(page.getByText("Impossible d’enregistrer")).toBeVisible();
-      await page.waitForTimeout(300);
-      await shot(page, "errors", theme, size.name);
-    });
-  }
+      test(`${surface.name} empty ${theme} ${size.name}`, async ({ page }) => {
+        await quietNews(page);
+        await go(page);
+        await shot(page, name("empty"));
+      });
 
-test("home create menu", async ({ page }) => {
+      test(`${surface.name} many ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(2);
+        await seedMore();
+        await seedNews();
+        await seedActivity();
+        await go(page);
+        await shot(page, name("many"));
+      });
+
+      test(`${surface.name} finished ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(4);
+        await seedNews();
+        await go(page);
+        await shot(page, name("finished"));
+      });
+
+      test(`${surface.name} no word ${theme} ${size.name}`, async ({ page }) => {
+        await seedPlan(2);
+        await seedNews();
+        await go(page);
+        await shot(page, name("no-word"));
+      });
+
+      test(`${surface.name} no news ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(2);
+        await quietNews(page);
+        await go(page);
+        await shot(page, name("no-news"));
+      });
+
+      test(`${surface.name} first wait ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(1);
+        // No edition at all and a request that never answers: the news panel shows its waiting row.
+        await page.route("**/api/easy-news", () => new Promise(() => {}));
+        await go(page);
+        await shot(page, name("loading"));
+      });
+
+      test(`${surface.name} errors ${theme} ${size.name}`, async ({ page }) => {
+        await seedWords();
+        await seedPlan(0);
+        await page.route("**/api/easy-news", (route) => route.fulfill({ status: 500, body: "{}" }));
+        await page.route("**/api/schedule/*/day", (route) => route.fulfill({ status: 500, body: "{}" }));
+        await go(page);
+        await page.getByRole("button", { name: /^Terminer :/ }).first().click();
+        await expect(page.getByText("Impossible d’enregistrer")).toBeVisible();
+        await page.waitForTimeout(300);
+        await shot(page, name("errors"));
+      });
+    }
+
+test("home create menu and the setting", async ({ page }) => {
   await seedWords();
   await seedPlan(1);
   await open(page, "light", sizes[0]);
   await page.getByRole("button", { name: "Créer une activité ou une leçon" }).hover();
   await page.waitForTimeout(400);
-  await page.screenshot({
-    path: path.join(dir!, `${label}-create-menu-light-1440.png`),
-    animations: "disabled",
-  });
+  await page.screenshot({ path: path.join(dir!, "glass-create-menu-light-1440.png"), animations: "disabled" });
+  await page.goto("/settings");
+  await page.locator("[data-frost-setting]").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(dir!, "setting-light-1440.png"), animations: "disabled" });
 });

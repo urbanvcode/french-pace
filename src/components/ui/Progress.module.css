@@ -167,25 +167,27 @@
   height: 3px;
 }
 .bar {
+  position: relative;
   display: block;
-  appearance: none;
   width: 100%;
-  height: var(--space-1);
-  border: 0;
-  border-radius: var(--r-pill);
+  height: calc(var(--space-1) / 2);
   overflow: hidden;
-  background: var(--surface-strong);
-  color: var(--action);
-}
-.bar::-webkit-progress-bar {
-  background: var(--surface-strong);
-}
-.bar::-webkit-progress-value {
-  background: var(--action);
   border-radius: var(--r-pill);
-  transition: width var(--motion-slow) var(--motion-ease);
+  background: var(--line-strong);
 }
-.bar::-moz-progress-bar {
+.barFill {
+  display: block;
+  height: 100%;
   background: var(--action);
-  border-radius: var(--r-pill);
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+/* The real bar, unseen, for what it says rather than how it looks. */
+.bar progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
 }

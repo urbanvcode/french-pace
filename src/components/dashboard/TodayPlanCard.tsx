@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { ProgressBar } from "@/components/ui/Progress";
-import Badge from "@/components/ui/Badge";
 import Surface from "@/components/ui/Surface";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import type { HomePlanPreview } from "@/lib/dashboard-summary";
-import PanelHeading from "./PanelHeading";
 import s from "./Dashboard.module.css";
 
 export default function TodayPlanCard({
@@ -28,6 +26,8 @@ export default function TodayPlanCard({
     .filter((activity) => !activity.checked)
     .reduce((sum, activity) => sum + (activity.minutes || 0), 0);
   const canUpdate = !!plan.scheduleId && !!plan.dateKey;
+  const finished =
+    plan.activities.length > 0 && checkedCount === plan.activities.length;
 
   async function toggleActivity(id: string) {
     if (!plan.scheduleId || !plan.dateKey || busy) return;
@@ -74,33 +74,22 @@ export default function TodayPlanCard({
   return (
     <Surface
       as="section"
-      className={`${s.panel} ${s.plan}`}
+      material="panel"
+      padding="none"
+      className={`${s.panel} ${s.schedule} motion-enter`}
+      style={{ "--motion-order": 4 } as CSSProperties}
       aria-label="Programme du jour"
     >
-      <PanelHeading
-        kicker="VOTRE SÉANCE · AUJOURD’HUI"
-        title={
-          plan.state === "complete"
-            ? "Programme du jour terminé"
-            : "Votre programme du jour"
-        }
-        end={
-          plan.activities.length > 0 && (
-            <Badge aria-hidden="true">
-              {checkedCount}/{plan.activities.length}
-            </Badge>
-          )
-        }
-      />
+      <div className={s.scheduleHead}>
+        <span className={s.kicker}>Aujourd’hui</span>
+        {plan.activities.length > 0 && (
+          <span className={s.count} aria-hidden="true">
+            {checkedCount}/{plan.activities.length}
+          </span>
+        )}
+      </div>
       {plan.activities.length > 0 ? (
         <>
-          <div className={s.planSummary} aria-live="polite">
-            <span>
-              {checkedCount} / {plan.activities.length}{" "}
-              {checkedCount === 1 ? "activité terminée" : "activités terminées"}
-            </span>
-            <strong>{formatMinutes(remainingMinutes)} restantes</strong>
-          </div>
           <ProgressBar
             className={s.progress}
             max={plan.activities.length}
@@ -134,31 +123,43 @@ export default function TodayPlanCard({
               {error}
             </p>
           )}
+          <div className={s.scheduleFoot}>
+            <span aria-live="polite">
+              {finished
+                ? "Programme terminé. Bravo."
+                : `Encore ${formatMinutes(remainingMinutes)}`}
+            </span>
+            <ControlLink
+              href={plan.href}
+              variant="quiet"
+              size="row"
+              icon={<TodayIcon size={iconSize.md} />}
+            >
+              Voir le planning complet
+            </ControlLink>
+          </div>
         </>
       ) : (
-        <div className={s.emptyPlan}>
-          <h3>{plan.title}</h3>
-          <p>{plan.description}</p>
+        <div className={s.empty}>
+          <p>{plan.title}</p>
+          <small>{plan.description}</small>
+          <ControlLink
+            href={plan.href}
+            size="comfortable"
+            icon={
+              plan.state === "none" ? (
+                <PlanIcon size={iconSize.md} />
+              ) : (
+                <TodayIcon size={iconSize.md} />
+              )
+            }
+          >
+            {plan.state === "none"
+              ? "Créer mon programme"
+              : "Voir le planning complet"}
+          </ControlLink>
         </div>
       )}
-      <div className={s.planFooter}>
-        <span>Toutes vos activités du jour</span>
-        <ControlLink
-          href={plan.href}
-          size="row"
-          icon={
-            plan.state === "none" ? (
-              <PlanIcon size={iconSize.md} />
-            ) : (
-              <TodayIcon size={iconSize.md} />
-            )
-          }
-        >
-          {plan.state === "none"
-            ? "Créer mon programme"
-            : "Voir le planning complet"}
-        </ControlLink>
-      </div>
     </Surface>
   );
 }

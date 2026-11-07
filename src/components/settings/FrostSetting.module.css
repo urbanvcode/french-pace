@@ -76,3 +76,6 @@
 .slider {
   max-width: 460px;
 }
+.pageGlass {
+  margin-top: var(--space-4);
+}

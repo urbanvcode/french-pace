@@ -10,7 +10,14 @@ import {
 } from "@/components/ui/icons";
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import Slider from "@/components/ui/Slider";
-import { FROST_DEFAULT, readFrost, saveFrost } from "@/lib/frost";
+import Toggle from "@/components/ui/Toggle";
+import {
+  FROST_DEFAULT,
+  readFrost,
+  readPageGlass,
+  saveFrost,
+  savePageGlass,
+} from "@/lib/frost";
 import s from "./FrostSetting.module.css";
 
 const LESS_GLASS = "(prefers-reduced-transparency: reduce)";
@@ -24,7 +31,11 @@ function subscribeLessGlass(onChange: () => void) {
 /** The frost slider and its preview. Every glass surface in the app follows --frost live. */
 export default function FrostSetting({ en }: { en: boolean }) {
   const [frost, setFrost] = useState(FROST_DEFAULT);
-  useEffect(() => setFrost(readFrost()), []);
+  const [pageGlass, setPageGlass] = useState(true);
+  useEffect(() => {
+    setFrost(readFrost());
+    setPageGlass(readPageGlass());
+  }, []);
   const lessGlass = useSyncExternalStore(
     subscribeLessGlass,
     () => matchMedia(LESS_GLASS).matches,
@@ -103,6 +114,20 @@ export default function FrostSetting({ en }: { en: boolean }) {
             : "Votre appareil demande moins de transparence : le verre reste opaque."}
         </p>
       )}
+      <Toggle
+        className={s.pageGlass}
+        checked={pageGlass}
+        onChange={(event) => {
+          setPageGlass(event.target.checked);
+          savePageGlass(event.target.checked);
+        }}
+        label={en ? "Glass home page" : "Accueil en verre"}
+        hint={
+          en
+            ? "Clear glass panels over a soft wash of colour. Off: white cards on a plain background."
+            : "Des panneaux en verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
+        }
+      />
     </section>
   );
 }

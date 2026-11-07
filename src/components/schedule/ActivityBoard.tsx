@@ -23,6 +23,7 @@ import { vocabularyLaunchLink } from "@/lib/schedule/vocabulary-draft";
 import { activityOutcomes } from "@/lib/schedule/daily-blocks";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { PlannerDialog, skills } from "./PlannerPrimitives";
+import DayRow, { dayRowClass } from "@/components/dashboard/DayRow";
 import s from "./ActivityBoard.module.css";
 import StageLabel from "./StageLabel";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -119,7 +120,7 @@ export default function ActivityBoard({
       );
     else setSelected(a.id);
   }
-  function actions(a: Activity, withInfo = true) {
+  function launchState(a: Activity) {
     const entry = progress[a.id];
     // Advance preparation alone does not make an activity "started".
     const resumed =
@@ -133,6 +134,10 @@ export default function ActivityBoard({
         : scheduledActivityLink(a, scheduleId)
           ? "Ouvrir l’activité"
           : a.appLinkLabel || "Préparer l’activité";
+    return { resumed, label };
+  }
+  function actions(a: Activity, withInfo = true) {
+    const { resumed, label } = launchState(a);
     return (
       <div className={s.actions}>
         {withInfo && (
@@ -220,36 +225,27 @@ export default function ActivityBoard({
                   }}
                   key={a.id}
                   id={`task-${a.id}`}
-                  className={`${s.tile} ${a.checked ? s.done : ""}`}
+                  className={
+                    dashboard
+                      ? dayRowClass
+                      : `${s.tile} ${a.checked ? s.done : ""}`
+                  }
+                  data-done={dashboard && a.checked ? "" : undefined}
+                  data-next={dashboard && index === 0 && !a.checked ? "" : undefined}
                   style={{ "--activity-color": skill.color } as CSSProperties}
                 >
                   {dashboard ? (
-                    <>
-                      <span className={s.dashboardSkill} aria-hidden="true">
-                        <Icon size={20} />
-                      </span>
-                      <div className={s.dashboardCopy}>
-                        <button
-                          className={s.title}
-                          aria-label={`Voir les consignes : ${a.title}`}
-                          title={a.title}
-                          onClick={() => setSelected(a.id)}
-                        >
-                          <strong>
-                            <InteractiveText text={copy.heading} />
-                          </strong>
-                        </button>
-                        <small>
-                          {skill.label} · {formatMinutes(a.minutes)}
-                          {a.checked
-                            ? " · Terminée"
-                            : a.cefrLevel
-                              ? ` · ${a.cefrLevel}`
-                              : ""}
-                        </small>
-                      </div>
-                      {actions(a, false)}
-                    </>
+                    <DayRow
+                      activity={a}
+                      heading={copy.heading}
+                      skillLabel={skill.label}
+                      next={index === 0 && !a.checked}
+                      launch={launchState(a)}
+                      pending={pending}
+                      onDetails={() => setSelected(a.id)}
+                      onLaunch={() => launch(a)}
+                      onToggle={onToggle ? () => onToggle(a) : undefined}
+                    />
                   ) : (
                     <>
                       <div className={s.meta}>
