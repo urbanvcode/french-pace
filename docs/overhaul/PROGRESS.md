@@ -5761,7 +5761,7 @@ Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, 
 
 **Deliberate breaks, each on a kept copy and restored:** 18 in the questions stage and 5 in the queue order, all caught. One break, a failed or empty questions job leaving the other parts waiting, wasn't caught at first and would have hung a too-short lesson; it now has its own test.
 
-**Results on this tree, the overhaul merged at `1.7.14+47`.** `typecheck` exit 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved), `FRENCHPREP_BLOCK_AI=1 npm run build` BUILDRESULT. `npm test` twice, each 2,843 tests: 2,842 passed, 0 failed, 0 skipped, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 24 passed, 8 skipped (the two specs that need the hold, shots, and the legacy-only ones). No screen changed, so no shots.
+**Results on this tree, the overhaul merged at `1.7.14+47`.** `typecheck` exit 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved), `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, built from `7.1-sources` at this commit, since Turbopack refuses this worktree's linked `node_modules`. `npm test` twice, each 2,843 tests: 2,842 passed, 0 failed, 0 skipped, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 24 passed, 8 skipped (the two specs that need the hold, shots, and the legacy-only ones). No screen changed, so no shots.
 
 Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run8-*`, `run9-*`, `lessons-run4` to `lessons-run9`, `reads\`, `paths.cjs`, `summary.cjs`). Nothing downloaded is committed.
 
