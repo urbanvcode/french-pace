@@ -212,14 +212,14 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     .click();
   await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
   const autoClose = queue.getByRole("switch", { name: "Refermer quand tout est terminé" });
-  await autoClose.click();
+  await queue.locator("label", { hasText: "Refermer quand tout est terminé" }).click();
   await expect(autoClose).toBeChecked();
   await page.reload();
   await expect(queue).toBeVisible();
   await expectQueueAfterReload(true);
   await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
   await expect(autoClose).toBeChecked();
-  await autoClose.click();
+  await queue.locator("label", { hasText: "Refermer quand tout est terminé" }).click();
   await queue.screenshot({
     path: test.info().outputPath("word-queue-desktop.png"),
   });

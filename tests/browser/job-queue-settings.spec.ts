@@ -172,7 +172,7 @@ test("close by itself: set in the panel, it survives a reload and takes the bar 
   await tab(page, "Réglages");
   const toggle = queueOf(page).getByRole("switch", { name: "Refermer quand tout est terminé" });
   await expect(toggle).not.toBeChecked();
-  await toggle.click();
+  await queueOf(page).locator("label", { hasText: "Refermer quand tout est terminé" }).click();
   await expect(toggle).toBeChecked();
   await page.reload();
   await queueOf(page).getByRole("tab", { name: "Réglages", exact: true }).click();
@@ -216,7 +216,8 @@ test("notice off: it survives a reload, and a long job ends in silence", async (
   await page.goto("/schedule");
   await openList(page);
   await tab(page, "Réglages");
-  await queueOf(page).getByRole("switch", { name: "Petite notification quand c’est prêt" }).click();
+  await queueOf(page).locator("label", { hasText: "Petite notification quand c’est prêt" }).click();
+  await expect(queueOf(page).getByRole("switch", { name: "Petite notification quand c’est prêt" })).not.toBeChecked();
   await page.reload();
   await queueOf(page).getByRole("tab", { name: "Réglages", exact: true }).click();
   await expect(queueOf(page).getByRole("switch", { name: "Petite notification quand c’est prêt" })).not.toBeChecked();
@@ -231,7 +232,8 @@ test("tab title off: it survives a reload, and a hidden tab's title stays as it 
   await page.goto("/schedule");
   await openList(page);
   await tab(page, "Réglages");
-  await queueOf(page).getByRole("switch", { name: "L’indiquer dans le titre de l’onglet" }).click();
+  await queueOf(page).locator("label", { hasText: "L’indiquer dans le titre de l’onglet" }).click();
+  await expect(queueOf(page).getByRole("switch", { name: "L’indiquer dans le titre de l’onglet" })).not.toBeChecked();
   await page.reload();
   await queueOf(page).getByRole("tab", { name: "Réglages", exact: true }).click();
   await expect(queueOf(page).getByRole("switch", { name: "L’indiquer dans le titre de l’onglet" })).not.toBeChecked();

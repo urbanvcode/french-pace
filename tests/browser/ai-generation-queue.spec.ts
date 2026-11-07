@@ -144,7 +144,7 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
     .click();
   await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
   const toggle = queue.getByRole("switch", { name: "Refermer quand tout est terminé" });
-  await toggle.click();
+  await queue.locator("label", { hasText: "Refermer quand tout est terminé" }).click();
   await expect(toggle).toBeChecked();
   await page.reload();
   await expect(
