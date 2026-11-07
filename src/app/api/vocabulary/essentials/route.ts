@@ -20,6 +20,7 @@ import {
   getRevisionSession,
   revisionReference,
 } from "@/lib/revision";
+import { essentialsResults } from "@/lib/server/essentials-results";
 
 export async function GET(request: Request) {
   try {
@@ -200,6 +201,8 @@ async function queuedPOST(request: Request) {
       return Response.json({
         ...result,
         session: await getRevisionSession(input.sessionId, true),
+        // The review and the keys, now that the session is over.
+        results: await essentialsResults(input.sessionId),
       });
     }
     if (action === "close") {

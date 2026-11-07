@@ -168,4 +168,8 @@
   .keyHint {
     display: none;
   }
+  /* The hint is gone, so the row of arrows and the main button can stay on one line in a narrower card. */
+  .note {
+    flex-basis: 96px;
+  }
 }

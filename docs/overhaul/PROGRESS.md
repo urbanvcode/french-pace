@@ -4945,3 +4945,152 @@ The post-gate fixes on a full gate; `reply-version`'s id naming live; other prov
 **Decisions for the user.**
 1. The 3-minute target is missed on a quiet connection too (3 of 7). What would you change: the questions call, the repairs, or what "complete" counts?
 2. `/api/ingest` on `legacy` doesn't punctuate: leave until the flag moves, or send it a connection?
+
+### 10.8 follow-ups, chosen by the user (2026-11-07, branch `claude/overhaul-10-8-followups`, cut from `df8440c5` at 1.7.14+26, version left alone)
+
+**1. The history shows what was answered.** Each row reads « Votre réponse : 3 · Supprimer toutes les voitures… »: the number the quiz gave the option (1 to 4, so no letter has to be matched against numbered rows) and its words. What can't be matched says so instead of guessing:
+
+| Stored | Shown |
+|---|---|
+| A letter A to D that matches an option | its number and words |
+| No answer | « Non répondu » |
+| Something that isn't a letter A to D | « Réponse enregistrée, mais illisible : elle n’a pas pu être associée à un choix. » |
+| An answer whose question is no longer in the quiz (a plain attempt reads the lesson's current questions) | its own row, « Cette question n’est plus dans le quiz. », and « Réponse enregistrée, mais la question a changé : le texte de votre choix n’a pas pu être retrouvé. » |
+
+The last case fixes a real fault: such an answer used to be dropped and the question listed as « Non répondu ». Old rows are only read, never changed. `describeStoredAnswer` and `storedAttemptRows` in `lesson-quiz.ts`; `LessonQuizHistory.tsx` and its module CSS.
+
+**2. One attempt per finish.** `/api/quiz` takes an optional `requestId`, and the database's own key settles a repeat: the attempt is written with that id, a second write fails as already there, and the stored attempt comes back with its stored score and the same results. Two posts at the same moment can't both save. No migration, no new column, and old rows keep their ids.
+- **The id.** One per run, plus a hash of the answers, from the adapter: the same answers sent again (a retry after a lost reply) share it; a changed answer, another run, or the replace-a-series write get another. An id that belongs to another lesson, or isn't a plain token of 8 to 80 characters, is refused with nothing written. With no `requestId` the route behaves as before, so two plain posts still make two attempts.
+- **The replaced series** (`interrupted`) uses the same rule, and its session is only updated by the first write.
+- **Left as it was:** a reload between a lost reply and the retry starts a new run, so it can still double: the draft only learns the attempt's id from a reply. Not worth a migration.
+
+**`/api/practice` has the same fault, but not the same small fix. Report only, nothing changed.** `answerPractice` (`lib/practice.ts:257`) appends an attempt event on every call: a second identical `answer` makes `attemptNumber` 2 and `firstAttemptCorrect` stays, the score holds (the `practiceAnswer` row is an upsert). A lost reply and a deliberate second try look the same to the server, since "Réessayer" in `RevisionStudio` and `PracticeRunner` also sends the same answer again. The shell's `grade` input already carries `attempt` (how many earlier tries), so the fix is for `answer` to take that number and return the stored event when the log already holds it. That needs the two callers (10.6 and 10.7, which other sessions hold) to send it, and the reply rebuilt from the stored event, which is a change to `practice.ts`, not one field. `answerRevision` is an upsert and safe; `finishRevision` has the compare-and-swap noted in 10.1.
+
+**Tests.** `tests/lesson-quiz.test.ts`, 24 to 32: the answer descriptions and orphan rows, the request id (same answers, flag or order changes nothing; another answer or run changes it), and on a real test database a real double post with `Promise.all` (one attempt, same id, same score, same results, then a third), a repeat with other answers returns the saved score, other ids or none still make attempts, old rows untouched, another lesson's id and bad tokens refused, a replaced series sent twice. `tests/browser/lesson-quiz-flow.spec.ts`, 14 to 17: the history in words, a double post over the real HTTP route, and a lost reply on the finish followed by « Réessayer » (the route really saves it; only the reply is dropped) leaving one attempt. The new-series test now checks the replace write carries its id.
+
+**Results.** Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` twice: 2,532 tests, 2,531 passed, 0 failed, 1 `todo` (the known one), each. Browser, retries off: `lesson-quiz-flow`, `app`, `lesson-parts`, `tutor-dock` and `answer-analysis`: 67 passed, 7 skipped (capture runs), 0 failed. The full browser suite wasn't run.
+
+**Deliberate breaks, with the good copy put back every time.** 14, all caught (10 unit, 3 browser, 1 both): option number off by one, an unreadable letter shown as not answered, a gone question's answer dropped, the words replaced by the number, the letter back, the request id ignored, the repeated write turned into an error, another lesson's id accepted, a repeat recomputing the score, any id text accepted, the finish sending no id, changed answers keeping one id, every run sharing a name, the replace sending no id.
+
+**Shots.** 32 viewport shots in `E:\Generation\fp-work\10.8-followup-shots\`, after settling, 1440 and 390 px, light and dark; I read `history-open` at 1440 light and 390 dark on the finished code. The unmatched rows aren't in a shot (the browser spec covers them).
+
+**Not verified.** A real learner attempt: the real database holds none of the quiz shape (see 10.8's note). A screen reader. Firefox and Safari. The full browser suite.
+
+**Draft changelog, for the manager.** "The quiz history now shows what you answered, with the option's number and its words, and says so when an answer can't be matched. Finishing a quiz twice, after a lost connection, saves one attempt."
+## Exercise studio and Essentials on the quiz shell: Chunk 10.9 (2026-11-07, branch `claude/overhaul-10-9-exercise`, cut from `b2de42aa`, version left alone, review gate: nothing merged)
+
+**In plain language.** The word exercise studio (« Créer un exercice IA ») and the Essentials practice (« Pratique guidée » and « Questions avec l’IA ») now run on the shared quiz frame and the shared results. Every answer is a click. Each answer is still read by the same route as before, and the learner can still change it. Old saved exercises and old Essentials sessions still open. An old typed exercise opens to be read, with its model answer. Nothing the learner stored changes shape.
+
+**What's here.**
+- **Studio (`src/components/vocabulary/`):** `exercise-quiz.ts` (the pure part: exercise to the shell's question, the answer as the route has always taken it, the tally), `ExerciseQuiz.tsx` (the shell's mount), and `ExerciseStudio.tsx`, rewritten: the set-up (formats, source, level, word, point to work on), the tally, « Reprendre le dernier exercice sauvegardé », all on shared controls. `src/lib/server/exercise-outcome.ts`: the grade with the key of the format, and the review line, built on the server.
+- **Essentials:** `essentials-quiz.ts` (pure), `EssentialsQuiz.tsx` (the mount), `EssentialsMap.tsx` (the neighbourhood map, moved as it was), and `src/lib/server/essentials-results.ts`. `EssentialsHub.tsx` keeps its browse side and starts the practice; its quiz and review views are gone.
+- **Routes:** `/api/vocabulary/exercise` adds `outcome` (grade and review) beside `correction` on every correction, so the screen gets the key only once the answer has been read. `/api/vocabulary/essentials` adds `results` to the `finish` reply. Nothing else changed in either.
+- **`QuizShell`, one small additive prop:** `saveStatus` (default true). Both screens pass false: the studio keeps nothing between answers on the server, and Essentials keeps an answer when it is checked, so « Enregistré » in the header would say something that isn't so. Nothing else in `quiz-system/` or `tests/browser/fixtures.ts` changed.
+
+**Modes, as 10.8 did.** Both are `practice-immediate` with `retryable`. The old Essentials screen checked each answer at once and let the learner change it; the old studio corrected an answer, then offered « Réessayer ». Batch would have taken that away. So: choose, « Vérifier », read why, « Réessayer » to change it. The studio's one exercise is one question, so the shell shows « Question 1 sur 1 » and « Voir le résultat » ends it; the results show that one question.
+
+**Kept as it was.** The AI route and its manual-reply check (`provider`, the exercise, the answer as text), the hint (a choice question's hint button; for the other formats « Indice : … » as the instruction), the format cycling and « Exercice similaire sur « mot » », the tally and the last exercises in the browser (`frenchprep-exercise-history`, `frenchprep-exercise-library`, same shape), Essentials' server rows (an answer is written when it is checked, and again when it is changed), progress, resuming, closing without history (now behind the shared confirmation), the map for the position notion, the link to the history.
+
+**Dropped.**
+- The paste-in AI path in both screens (« Valider la réponse IA », « Valider et commencer »): `post` already throws on a prompt reply, so it could not be reached.
+- Essentials' side panel « Votre avancement » (the score is now said once, in the shell and in the results), and the letter A to D badges.
+- Typed answers: the studio's textarea and the whole typed branch. An exercise of a typed type can still be opened from « Reprendre le dernier exercice sauvegardé » and is read-only with its model answer.
+- Old question UI: the studio's card, options, feedback, mistakes and highlighting (`exercise-*` rules in `globals.css`), Essentials' quiz, options, feedback, review and close-dialog rules, about 650 lines.
+
+**Decisions to look at.**
+- The AI explanation still leads. The shared feedback shows the correction's own « pourquoi »; the slips it found (« avant → après » and why) and a more natural way to say it sit in a second panel under it, with a translate button.
+- `englishAtStart` now follows the learner's « Afficher les traductions » preference. The old studio read it once and then switched translations off on the first new exercise.
+- A restored Essentials answer is already marked: the server holds each answer's key once it is answered, so a reload shows the grade without another call. The unchecked choice of the question the learner was on is not kept, as before: it was never sent.
+- The grade and the review line come from the route, not the page. My first version built them in the browser and pulled the activity schemas (and so `node:fs` and `node:async_hooks`) into every page that holds a word card: the dev server and the build both stopped on `/`. The route does it now and the screen imports nothing from the server.
+
+**Real data.** No Essentials session exists in the read-only copy of the overhaul database (`E:\Generation\fp-work\10.9-db\real.db`: no row of kind `essentials`), and an exercise lives only in the browser, so there is nothing stored to open. Instead every curated session of the real catalogue ran through the real code and a real test database (`tests/essentials-quiz.test.ts`): 22 topics, 89 questions answered, finished and read back as results with a review line and a key each, a wrong first answer changed and graded again, finishing twice harmless.
+
+**Vocabulary practice variety: what I found.**
+- **Essentials is all choice by construction.** Curated drills, the engine path and the old generator all make `responseType: "choice"`. What varies is the question's label (12 kinds, such as « Phrase à compléter » and « Réponse naturelle »), and the old generator is only required to use 2, 4 or 5 different labels for 5, 10 or 20 questions. So an all-choice Essentials sample is expected, not a fault.
+- **The studio is as varied as the formats the learner ticks.** The default is one format, « Choisir le mot », so a run of exercises is all choice until a second one is ticked; with several, each new exercise takes the next. On the engine path only the six choice kinds are made (`EXERCISE_CHOICE_TYPES`); order, match, gaps and repeat keep the old generator, as the route comment says. That is the same line `isPracticeChoiceFormat` draws for Révision (« Formats variés » stays on the old generator).
+- **Where the all-choice sample probably came from** is therefore Révision's vocabulary mode on the engine (10.6's screen), or the studio left on its default. I did not run a live sample (no live AI without a window).
+
+**Design.** `check:design` 0, `check-green` 0. Files rewritten or new are at zero: `ExerciseStudio.tsx` (11 raw buttons, 1 AI icon removed from its baseline), `ExerciseQuiz.tsx`, `exercise-quiz.ts`, `EssentialsQuiz.tsx`, `essentials-quiz.ts`, `EssentialsMap.tsx`, the two server files and the two modules. **Lightly touched, old hits kept for 14.0:** `EssentialsHub.tsx` (its browse side stays for 12.9): 40 colour literals (the swatch table of colours), 23 raw buttons (down from 34), 7 direct icons (from 8), 1 AI icon, 1 inline colour. `globals.css` has fewer hits (colour 2,551 from 2,591, backdrop 16 from 17), `workspace.css` unchanged at 52. The neighbourhood map keeps its old pink-bordered box (`.essentials-map-panel`): 12.9's.
+
+**Tests.**
+- `tests/exercise-quiz.test.ts` (10): no key or explanation in what the shell is given, each format's question and mix, the hint, old typed exercises, the answer as the route takes it, complete answers, grades with the key of each format and the review line, an exercise the analysis can't read, the tally, what's removed.
+- `tests/essentials-quiz.test.ts` (8): the question, the section line, grades, restoring a stored session, odd answers, what's removed, and the real catalogue through the real routes' code and a real test database, results only once finished.
+- `tests/browser/exercise-quiz-flow.spec.ts` (21 + 4 capture runs), through the real routes and database: the studio with the route's own manual reply standing in for the model, so the route's validation of an exercise and a correction runs; choose, check, change, finish; the same kind and word for a similar exercise; keys, double press; hints; a failed check and a failed generation; each old click format sent as the route always took it, with its key and review line reaching the results; an old typed exercise; Essentials from the lesson page to the results with each answer in the database, a reload in the middle, no key before an answer, closing, a failed check, the map; both widths with rows of one height.
+- Also kept working: `interactive-practice.spec.ts` (its word-card formats test goes through the new screen).
+
+**Final runs, on the finished source.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0, run on the finished source after clearing the stale caches.
+- `npm test`, twice: 2,497 tests each. Run 1: 2,496 passed, 0 failed, 1 `todo` (the known one, `tests/generation-failures.test.ts:283`). Run 2: 2,495 passed, 1 failed, 1 `todo`: `tests/lesson-build-routes.test.ts` "a link makes the lesson and answers at once" saw `waiting` where it expected `running`, a job-state timing under load, in a file this chunk doesn't touch. Run alone 3 times: 6 of 6 passed each time.
+- Browser, retries off: this mount's spec with `interactive-practice`, `vocabulary-workspace` and `green-sweep`: 48 passed, 4 skipped (this chunk's capture runs), 0 failed. The first try of that set failed 2 `green-sweep` "essentials-colours" tests: my Essentials tests left a session open in the shared test database, so the next spec's Repères page opened on a quiz. My spec now clears Essentials sessions after each test. The full browser suite was not run.
+- **A base problem, not this chunk's:** in this worktree `npm run build` panicked in Turbopack on `/settings/page` even on the untouched base `b2de42aa`, and the dev server could not compile `/` for a while. A stale `.next` cache was the cause: after deleting `.next` (and `.next-e2e`) in this worktree both worked. If another worktree sees `Failed to write app endpoint`, clear its build caches first.
+
+**Deliberate breaks, one line each, the good copy restored every time (`git checkout`).** 24 applied, 22 caught. 12 on the pure parts and server files, run against the two unit test files: a choice question leaking a mark on the right answer, the answer sent to the route as JSON text, a match left unmixed, a typed type counted as a click format, the section line repeating the word, the correction's explanation ignored, the review line losing the chosen option, the tally not counting a choice format, a stored session reopening on question 1, a grade without the key. 12 through the browser spec: the tally not kept, no second try, the exercise not sent for correction, the route sending no grade (choice and repeat), a similar exercise changing kind, the header saying « Enregistré », closing doing nothing, the finish reply without results, Essentials checking the wrong answer, a reload forgetting answers, the map gone. **2 missed, on purpose-equivalent:** dropping the `revealed` test in `restoreEssentials` (a revealed answer always has `selected` -1, which the next test already refuses) and dropping the `completed` check in `essentialsResults` (`loadAnswerAnalysis` already refuses an unfinished session). Both are second locks, as in 10.5. A first build of the browser spec had also failed by itself on three wrong expectations of mine (a duplicate `alert` role, the filter a results page opens on, a text split across two elements), all fixed in the spec.
+
+**Base and merge.** Cut from `b2de42aa`. The overhaul tip has since moved (`bd27aaba`, with 10.6 and 10.8 merged); `git merge-tree` of this branch with it reports no conflict. It was not run merged.
+
+
+**Shots,** `E:\Generation\fp-work\10.9-shots\`, 1440 and 390 px, light and dark: `studio-setup`, `studio-question`, `studio-checked-wrong`, `studio-results`, `studio-build`, `studio-typed-read-only`, `essentials-question`, `essentials-checked-wrong`, `essentials-results`. Recapture: `FRENCHPREP_EXERCISE_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/exercise-quiz-flow.spec.ts -g screenshots`.
+
+**Review gate, the shots to look at first** (all in `E:\Generation\fp-work\10.9-shots\`; I read about 10 of the 36 at full size, in both themes and both widths, not all):
+1. `studio-checked-wrong-desktop-1440-light.png`: a wrong answer with the shared marks, the AI's « pourquoi », the slip it found, and « Exercice similaire ».
+2. `essentials-checked-wrong-desktop-1440-light.png`: the position notion with its map above the question.
+3. `essentials-results-phone-390-dark.png`: the shared results on a phone, with « Retour aux repères », the history and « Analyser mes réponses ».
+4. `studio-typed-read-only-desktop-1440-light.png`: an old typed exercise. **Rough edges I saw:** it shows « Sans réponse » under « Votre réponse » and repeats its English line, both from the shared read-only view for old data; and the neighbourhood map keeps its old pink-bordered box (12.9).
+
+**Not verified.** A live AI exercise or correction (no window): the real route ran with the manual reply, so a model's real wording and its slips were never on this screen. Real sound. A browser on the learner's own data (the real copy has no Essentials session and the exercise library is in the browser). A screen reader. Firefox and Safari. Essentials' AI questions (« Questions avec l’IA »): the start action is unchanged and its generation was not run.
+
+**Draft changelog, for the manager.** "Vocabulary exercises and the Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again. Every answer is a click; old saved exercises still open, and an old typed exercise can be read with its model answer."
+
+## Practice runner on the quiz shell: Chunk 10.7 (2026-11-07, branch `claude/overhaul-10-7-practice`, version left alone, review gate: not merged)
+
+**In plain language.** The grammar lesson's quiz dialog and the Studio's quiz now run on the shared quiz frame, with the shared results. A pick is still graded at once and the other formats are checked with « Vérifier ». Every answer is a click. An old typed question can only be read, with any answer it already has, and no longer stops a quiz from ending. The dialog keeps its width and place: 920 px, centred, the whole screen on a phone.
+
+**What's here.**
+- **`components/practice-quiz.ts`:** the pure part: public question to shell question (through 10.5's `toActivityQuizQuestion`), a stored try to an answer and back, feedback to a grade, restoring a session, the browser's record and which copy wins, and the results' rows.
+- **`components/PracticeRunner.tsx`:** the start button, the record kept in this browser, and the shell's mount and adapter. Same routes, same bodies, same storage keys, same record: the old fields are all still written, with `drafts` and `flags` added.
+- **`QuizDiagnosis.tsx` and `PracticeRunner.module.css`:** rebuilt on `ControlButton`, shared icons and tokens. The error's second « Réessayer » button is gone: the main button already reads « Réessayer l’explication », and two would have sat beside the shell's own.
+- **Server:** `practiceIsTypedOnly` in `interactive-practice.ts`. `answerPractice` and the Studio's attempt now complete when every click question is answered. `questionCount` leaves out a typed question with no answer, so the stored score matches the results, as 10.5's follow-up did for activities.
+
+**Removed.** The old question card and results in `PracticeRunner`. About 350 lines of `globals.css` (`.practice-runner …`, `.grammar-result-*`, the dialog's inner rules) and 86 of the Studio's `.sharedQuiz` overrides. The stale `--quiz-correct` token and its two `check-green` allowlist entries. Studio no longer passes `writingAssistance`: nothing is typed in this quiz. The type stays exported for the old answer widgets `RevisionStudio` and `ExerciseStudio` import; "À vous" in the Studio keeps its accents and suggestions, as `grammar-studio.spec.ts` checks.
+
+**The six files that import it.** `StudioPractice` (mount), `GrammarPracticeStudio` (mount, dialog unchanged), `studio-practice.ts` (types only, unchanged), `InteractivePracticeAnswer`, `ListeningGapsAnswer`, `PracticeQuestionPrompt` (the type only, unchanged).
+
+**Added to `quiz-system/`, small and additive.**
+- `readOnly` in the session config (`practice-immediate` only): no check, no second try, doesn't hold up the end.
+- `quizKeyIntent` takes `holdsQuiz`: a quiz **inside** a dialog keeps its keys. Before this, every shortcut stopped working once focus was inside the grammar dialog, while the hint still offered them. Another popup over a quiz still takes the keys. 10.8 may meet the same thing.
+- `BuildQuestion` hides the written sentence when there's a sentence to hear. Old questions wrote it after the instruction, so the answer showed on screen. This also fixes it for activities.
+- `.note` in the shell's phone footer is narrower, so the arrows and the main button stay on one line in a narrow card.
+- `tests/browser/fixtures.ts`: untouched.
+
+**Decisions to look at.**
+- **Results no longer reopen a question for another try.** The old results led back into the questions, where a retry was possible. Now « Revoir les questions » reads, and « Rejouer ce quiz » starts afresh. During the quiz, « Réessayer » is still there.
+- **A second try left open must be answered before the end.** The old screen let it end on the earlier answer. The earlier answer stays stored.
+- **The meter counts a read-only question as done,** so a set with old typed questions doesn't start empty: the first shot of a set like that shows some progress.
+- **The first-try count stays** as a small badge beside the results' actions, as `QuizResults` has no other place for it.
+- **A partly right answer** counts as right in the stored score, as before, and as « en partie juste » outside the score in the shared results, as everywhere else. No click format here gives one, so only old typed answers can differ.
+- **Sentence audio after a correction** is now only « Écouter la phrase correcte » in the feedback. `promptAudioText` isn't used.
+- **« Phrase correcte » isn't written twice:** it's left out when it is the right answer already on screen.
+
+**Real data.** A read-only copy of `E:\Generation\french-prep-competences\prisma\dev.db` in `E:\Generation\fp-work\10.7-db\`, through the real `resumePracticeAudio` and `studioAttemptView`: 6 grammar sessions and 13 Studio attempts, 113 questions (choice 35, typed 49, build 12, match 11, gap text 4, repeat 2). All 55 stored answers read back, none lacks an id, and none shows a verdict differing from the stored one (34 right, 21 wrong, 58 with no answer yet). 0 problems. **Nearly half of these questions are typed,** and Studio's prepared sets hold 3 of 6, so these sets now have less to answer: worth knowing, not a fault. There are no `GrammarExerciseSet` rows on this copy, so a set in the browser is real questions (`tests/fixtures/real-practice-questions.json`, questions only) in a set the test makes.
+
+**Back from Analyser (10.6's finding).** This screen doesn't change the address. The lesson page reopens the dialog from its saved record, and the flow test goes to `/analyser` and back to the results. A Studio attempt has no page of answers, so no link shows there.
+
+**A limit found.** In the Studio a move saves after any save in flight, so reloading within those milliseconds can return one question back. Answers are safe on the server. The lesson dialog saves at once.
+
+**Tests.** New: `tests/practice-quiz.test.ts`, `tests/practice-quiz-server.test.ts`, a key test in `tests/quiz-system.test.ts`, `tests/browser/practice-runner-flow.spec.ts` (real routes and database, on both callers). Moved onto the new screen: `grammar-quiz-feedback.spec.ts` (rewritten: typed answers can't happen) and 5 tests of `grammar-studio.spec.ts`, which now starts each test with no open attempt.
+
+**Final runs, on `6a2419f5`, which contains the overhaul branch up to `1.7.14` at the time.** Typecheck clean for source and tests (stale `.next*/types` files aside). `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` twice: 2,580 tests, 2,579 passed, 0 failed, 0 skipped, the known `todo` in `generation-failures.test.ts:283`, each. Browser, retries off, on this commit: the flow, feedback, Studio, `design-quiz` and `design-quiz-results` specs, 115 passed, 12 skipped (capture runs, including this spec's 4 without its shots folder). One commit earlier, with shots on: 14 specs, adding the lesson, entry, activity, choice, formats, green-sweep, interactive-practice and revision-layout specs, 283 passed, 16 skipped, 0 failed.
+
+**Deliberate breaks, one line each, with the good copy put back every time.** 43 applied. First pass: 38 caught, 4 missed, all gaps in the tests or a rule too narrow, now closed and caught on the second pass: a check on a read-only draft, drafts on another question, the Studio offering a page of answers, and the server's answers winning over this browser's. The last showed `complete` was too strict: a session with a typed question never offered its page of answers, though the server had completed it. Fixed. Those 42 ran before the last merges brought `checkOnAnswer`; the 43rd, on the final commit, removes it and is caught.
+
+**Shots.** 52 viewport shots in `E:\Generation\fp-work\10.7-shots\`, `name-width-theme.png`, at 1440 and 390 px, light and dark: `dialog-question`, `dialog-feedback`, `dialog-build`, `dialog-match`, `dialog-gaps`, `dialog-repeat`, `dialog-typed-read-only`, `dialog-correction`, `dialog-question-list`, `dialog-results`, `dialog-results-list`, `studio-question`, `studio-feedback`. I read 14 at full size, a sample rather than all. Capture again with `FRENCHPREP_PRACTICE_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/practice-runner-flow.spec.ts -g screenshots`.
+
+**Left for the 14.0 walk, in files I only touched lightly.** `StudioPractice.tsx`: 11 raw buttons, 8 direct icons, 2 AI icons. `GrammarPracticeStudio.tsx`: 1 direct icon, 1 AI icon. `StudioViewer.module.css`: 50 colours, 1 backdrop filter. `.grammar-v3-quiz-dialog`'s own rules in `globals.css` keep their literal shadow and radius, as the dialog was to keep its look. The files I rewrote or created are at zero.
+
+**Seen in the shots, not mine to change.** Scrolled so the footer is at the bottom of a page, the floating « Demander au tuteur » can sit over the Studio quiz's main button at 1440 px, until the page scrolls on; that's U.3's. The lesson dialog stays clear of it. On reopening, the dialog puts focus on its close button, as before, and that shows its tooltip.
+
+**Not verified.** A real AI diagnosis: the browser test answers that route by hand. Real sound. A browser on the learner's own database: real rows went through the code without a browser. A screen reader, Firefox and Safari. `kind="vocabulary"`: no screen mounts it now, so only its branch-free code path shares the grammar tests. The full browser suite wasn't run, only the specs listed in the report.
+
+**For 10.8 and after.** `flashcards/activity-quiz.ts` is now used by three mounts and belongs in `quiz-system/`, but moving it needs a moment when no other session is on it. `PublicQuestion` and `Feedback` live in `practice-quiz.ts`, re-exported from the runner.
+
+**Draft changelog, for the manager.** "Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending. Keyboard shortcuts now work inside the dialog."

@@ -420,6 +420,17 @@ export type PublicBlank = {
   expectedAnswer?: string;
   acceptedAnswers?: string[];
 };
+/**
+ * An old question that can only be answered by typing. Nothing is typed any more, so it is only read,
+ * and an attempt doesn't wait for it: it stays out of what counts unless an old answer exists.
+ */
+export function practiceIsTypedOnly(q: { responseType?: string; options?: readonly string[]; task?: unknown }) {
+  if (q.task) return false;
+  const type = q.responseType ?? "choice";
+  if (type === "choice") return (q.options?.length ?? 0) < 2;
+  return !["matching", "conversation", "tiles", "repeat"].includes(type);
+}
+
 export function publicInteractiveFields(q: InteractiveQuestion) {
   // A plain shuffle often leaves some answers already beside their term
   // (a 1 in 6 chance of a fully solved set of three). Keep no right card in

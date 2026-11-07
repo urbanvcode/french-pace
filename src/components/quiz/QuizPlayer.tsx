@@ -211,6 +211,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
           sessionId: series.sessionId || undefined,
           interrupted: true,
           elapsedSeconds: seconds.current,
+          requestId: handle?.requestKey("replace", answers),
         });
         setHistory((previous) => [interrupted.attempt, ...previous]);
       }

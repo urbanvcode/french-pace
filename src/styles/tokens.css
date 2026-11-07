@@ -2,12 +2,10 @@
  *
  * Import: src/app/layout.tsx, once. Do not add colours to globals.css.
  *
- * Names are deliberately not the audit's --surface, --surface-sunken or --quiz-correct:
+ * Names are deliberately not the audit's --surface or --surface-sunken:
  * those already mean something else and defining them here would repaint existing screens.
  *   --surface, --surface-sunken  defined in dark mode only (globals.css); light mode relies on
  *                                `var(--surface, #fff)`-style fallbacks in about 100 places.
- *   --quiz-correct/-incorrect    scoped to grammar quizzes (PracticeRunner.module.css), and read
- *                                outside that scope, where they are undefined today.
  *
  * Light values on :root, dark values on html[data-theme="dark"]. Old names are aliases on :root,
  * so accent palettes (html[data-accent=...], globals.css) keep overriding --green and --soft

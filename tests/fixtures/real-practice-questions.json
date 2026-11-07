@@ -1,0 +1,182 @@
+{
+ "choice": [
+  {
+   "responseType": "choice",
+   "id": "q2",
+   "questionType": "form_choice",
+   "question": "Choisissez la forme correcte : Je ne peux pas sortir ___ il pleut très fort.",
+   "questionEnglish": "Choose the correct form: I cannot go out ___ it is raining very hard.",
+   "options": [
+    "à cause de",
+    "parce qu'",
+    "grâce à",
+    "donc"
+   ],
+   "optionsEnglish": [
+    "because of",
+    "because",
+    "thanks to",
+    "therefore"
+   ],
+   "correctIndex": 1,
+   "explanation": "'Parce qu'' est suivi d'une proposition avec un verbe conjugué (il pleut).",
+   "explanationEnglish": "'Parce qu'' is followed by a clause with a conjugated verb (il pleut)."
+  },
+  {
+   "responseType": "choice",
+   "id": "q3",
+   "questionType": "error_detection",
+   "question": "Identifiez l'erreur : Il a raté son train, parce qu'une panne technique.",
+   "questionEnglish": "Identify the error: He missed his train, because a technical failure.",
+   "options": [
+    "Il a raté son train, à cause d'une panne technique.",
+    "Il a raté son train, si bien qu'une panne technique.",
+    "Il a raté son train, alors une panne technique.",
+    "Il a raté son train, grâce à une panne technique."
+   ],
+   "optionsEnglish": [
+    "He missed his train because of a technical failure.",
+    "He missed his train so that a technical failure.",
+    "He missed his train then a technical failure.",
+    "He missed his train thanks to a technical failure."
+   ],
+   "correctIndex": 0,
+   "explanation": "Après 'à cause de', on utilise un groupe nominal, pas une conjonction de subordination.",
+   "explanationEnglish": "After 'à cause de', use a noun phrase, not a subordinating conjunction."
+  }
+ ],
+ "tiles": [
+  {
+   "practiceFormat": "listen_build",
+   "responseType": "tiles",
+   "tokens": [
+    "vous",
+    "que",
+    "ponctuels.",
+    "Il",
+    "soyez",
+    "faut"
+   ],
+   "expectedAnswer": "Il faut que vous soyez ponctuels.",
+   "audioText": "Il faut que vous soyez ponctuels.",
+   "id": "q2",
+   "questionType": "transformation",
+   "question": "Réorganisez les mots pour exprimer une volonté en écoutant la consigne : 'Il faut que vous soyez ponctuels.'",
+   "questionEnglish": "Reorder the words to express a necessity while listening to the audio: 'It is necessary that you be punctual.'",
+   "options": [],
+   "correctIndex": 0,
+   "explanation": "La structure 'Il faut que + sujet + subjonctif' est requise ici avec le verbe être au subjonctif.",
+   "explanationEnglish": "The structure 'Il faut que + subject + subjunctive' is required here with the verb 'être' in the subjunctive."
+  }
+ ],
+ "matching": [
+  {
+   "practiceFormat": "matching",
+   "matchLeftLanguage": "fr",
+   "matchRightLanguage": "fr",
+   "responseType": "matching",
+   "pairs": [
+    {
+     "left": "Que je (finir)",
+     "right": "finisse"
+    },
+    {
+     "left": "Que nous (prendre)",
+     "right": "prenions"
+    },
+    {
+     "left": "Que vous (être)",
+     "right": "soyez"
+    }
+   ],
+   "id": "q5",
+   "questionType": "form_choice",
+   "question": "Associez le verbe à sa forme correcte au subjonctif présent.",
+   "questionEnglish": "Match the verb to its correct present subjunctive form.",
+   "options": [],
+   "correctIndex": 0,
+   "explanation": "Les terminaisons du subjonctif dépendent du sujet et du radical du verbe.",
+   "explanationEnglish": "Subjunctive endings depend on the subject and the verb stem."
+  }
+ ],
+ "conversation": [
+  {
+   "turns": [
+    {
+     "speaker": "A",
+     "french": "Pourquoi le parc est-il fermé ?",
+     "english": "Why is the park closed?"
+    },
+    {
+     "speaker": "B",
+     "french": "Il est fermé {{g1}} la tempête d'hier.",
+     "english": "It is closed {{g1}} yesterday's storm."
+    },
+    {
+     "speaker": "A",
+     "french": "Ah, je comprends. {{g2}} c'est dangereux, ils préfèrent interdire l'accès.",
+     "english": "Ah, I understand. {{g2}} it's dangerous, they prefer to restrict access."
+    }
+   ],
+   "gaps": [
+    {
+     "id": "g1",
+     "options": [
+      "à cause de",
+      "grâce à"
+     ],
+     "correctIndex": 0
+    },
+    {
+     "id": "g2",
+     "options": [
+      "Puisque",
+      "Donc"
+     ],
+     "correctIndex": 0
+    }
+   ],
+   "responseType": "conversation",
+   "id": "q5",
+   "questionType": "dialogue_completion",
+   "question": "Complétez la conversation suivante :",
+   "questionEnglish": "Complete the following conversation:",
+   "options": [],
+   "correctIndex": 0,
+   "explanation": "'À cause de' est utilisé pour un événement négatif, et 'Puisque' pour une cause évidente.",
+   "explanationEnglish": "'À cause de' is used for a negative event, and 'Puisque' for an obvious cause."
+  }
+ ],
+ "repeat": [
+  {
+   "practiceFormat": "listen_repeat",
+   "responseType": "repeat",
+   "audioText": "Je veux que tu sortes maintenant.",
+   "id": "q4",
+   "questionType": "contextual_use",
+   "question": "Écoutez la phrase et répétez-la à haute voix : 'Je veux que tu sortes maintenant.'",
+   "questionEnglish": "Listen to the sentence and repeat it aloud: 'I want you to go out now.'",
+   "options": [],
+   "correctIndex": 0,
+   "explanation": "La répétition permet d'intégrer la terminaison -es pour le sujet 'tu' au subjonctif.",
+   "explanationEnglish": "Repetition helps internalize the -es ending for the 'tu' subject in the subjunctive."
+  }
+ ],
+ "text": [
+  {
+   "responseType": "text",
+   "expectedAnswer": "grâce à",
+   "acceptedAnswers": [
+    "grâce à"
+   ],
+   "id": "q1",
+   "questionType": "phrase_completion",
+   "question": "Complétez avec le connecteur approprié : Nous avons réussi notre projet ___ votre soutien constant.",
+   "questionEnglish": "Complete with the appropriate connector: We succeeded in our project ___ your constant support.",
+   "options": [],
+   "correctIndex": 0,
+   "explanation": "On utilise 'grâce à' pour une cause positive (réussite).",
+   "explanationEnglish": "Use 'grâce à' for a positive cause (success)."
+  }
+ ]
+}
