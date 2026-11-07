@@ -201,6 +201,37 @@ test("a staged job shows all its stages as it really runs, with its time moving"
   await queueOf(page).getByRole("button", { name: "Tout arrêter", exact: true }).click();
 });
 
+test("details stay open as a job moves on by itself: from waiting, through its steps, to the end", async ({ page }) => {
+  // The job is held in the queue by the shared pause, so its details are open before it starts.
+  await page.goto("/schedule");
+  await page.request.patch("/api/ai/queue", { data: { action: "pause" } });
+  await page.request.post("/api/generation/jobs", { data: { recipe: "test.stream", input: { label: "Tenu en attente" } } });
+  await open(page);
+  await openDetails(page, "Tenu en attente");
+  const row = detailsOf(page, "Tenu en attente");
+  await expect(row.locator("ol li")).toHaveCount(4);
+  await expect(row.locator("ol li[data-state='running']")).toHaveCount(0);
+  await page.request.patch("/api/ai/queue", { data: { action: "resume" } });
+  await expect(row.locator("ol li[data-state='running']")).toHaveCount(1);
+  await expect(row.locator("[data-job-time]")).toHaveText(/jusqu’ici/u);
+  // Finished, it moves to its collapsed group, and its details are still there when that opens.
+  await expect(queueOf(page).locator("summary").filter({ hasText: "Terminées" })).toBeVisible({ timeout: 30_000 });
+  await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
+  await expect(row.locator("[data-job-time]")).toHaveText(/Terminé en/u);
+  await expect(row.locator("ol li[data-state='done']")).toHaveCount(4);
+});
+
+test("the learner's own action still closes a row's details", async ({ page }) => {
+  await seedJob("Fermée par l’action", { status: "paused" });
+  await page.goto("/schedule");
+  await open(page);
+  await openDetails(page, "Fermée par l’action");
+  const row = detailsOf(page, "Fermée par l’action");
+  await row.getByRole("button", { name: "Arrêter Fermée par l’action", exact: true }).click();
+  await expect(row.getByRole("button", { name: "Réessayer Fermée par l’action", exact: true })).toBeVisible();
+  await expect(row.locator("[data-job-details]")).toHaveCount(0);
+});
+
 test("the tutor's own turn is hidden from the bar and says nothing when it ends", async ({ page }) => {
   const turn = await seedJob("Tuteur", { status: "paused", owner: "tutor-turn" });
   const other = await seedJob("Une autre tâche", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
