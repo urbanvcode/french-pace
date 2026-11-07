@@ -3,28 +3,6 @@ import type { OpenQuestion, OpenQuestionId } from "./types";
 // Everything an official source hasn't settled. Listed, never guessed: each value tied to one of
 // these keeps what the app already did, and a test fails if a value and its question drift apart.
 export const openQuestions: Record<OpenQuestionId, OpenQuestion> = {
-  "tcf-expression-low-bands": {
-    id: "tcf-expression-low-bands",
-    finding:
-      "TCF /20 level bands at the bottom. The app gives A1 for 1 to 3 and A2 for 4 to 5. France Compétences gives A1 for 1 and A2 for 2 to 5, on its TCF tout public and TCF IRN records. Neither record covers TCF Canada. The bands from 6 up agree.",
-    today: "The app keeps A1 for 1 to 3 and A2 for 4 to 5.",
-    needs:
-      "France Éducation international's « Grilles de niveaux du TCF » PDF, which needs a file download.",
-  },
-  "tcf-comprehension-a1-floor": {
-    id: "tcf-comprehension-a1-floor",
-    finding:
-      "Exactly 100 on a TCF comprehension score. France Éducation international says the scale runs from 100 to 699. France Compétences gives 0 to 100 as A1 not reached and 101 to 199 as A1, for TCF tout public. The same record misprints C1 as « 500 à 499 ». The other bands, 200 to 699, agree.",
-    today: "The app gives A1 from 100.",
-    needs: "The same « Grilles de niveaux du TCF » PDF.",
-  },
-  "tcf-level-grid": {
-    id: "tcf-level-grid",
-    finding:
-      "The rest of the TCF level bands: 200 to 699, and 6 to 20 on the /20 scale. They match France Compétences' TCF tout public record, except that it misprints C1 as « 500 à 499 ». France Éducation international says TCF Canada results use these levels, but the pages read give no numbers for TCF Canada itself.",
-    today: "The app keeps these bands.",
-    needs: "The same « Grilles de niveaux du TCF » PDF.",
-  },
   "tcf-listening-split": {
     id: "tcf-listening-split",
     finding:

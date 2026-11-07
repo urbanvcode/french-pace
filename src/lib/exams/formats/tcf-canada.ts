@@ -218,55 +218,41 @@ export const tcfNclcTable: NclcTable = {
   check: nclc,
 };
 
-const comprehensionBands: readonly CefrBand[] = [
-  {
-    level: "A1",
-    from: 100,
-    check: {
-      status: "conflict",
-      sources: ["fei-tcf-evaluation", "francecompetences-rs6460"],
-      question: "tcf-comprehension-a1-floor",
-    },
-  },
-  ...(
-    [
-      ["A2", 200],
-      ["B1", 300],
-      ["B2", 400],
-      ["C1", 500],
-      ["C2", 600],
-    ] as const
-  ).map(
-    ([level, from]): CefrBand => ({
-      level,
-      from,
-      check: {
-        status: "unconfirmed",
-        sources: ["francecompetences-rs6460", "fei-tcf-results"],
-        question: "tcf-level-grid",
-      },
-    }),
-  ),
-];
+// France Éducation international's « Grilles de niveaux du TCF ». Below 101, or at 0/20, is A1 not reached.
+const comprehensionLevels: Check = {
+  status: "confirmed",
+  sources: ["fei-tcf-grid", "francecompetences-rs6460", "fei-tcf-evaluation"],
+};
+const comprehensionBands: readonly CefrBand[] = (
+  [
+    ["A1", 101],
+    ["A2", 200],
+    ["B1", 300],
+    ["B2", 400],
+    ["C1", 500],
+    ["C2", 600],
+  ] as const
+).map(([level, from]) => ({ level, from, check: comprehensionLevels }));
 
-const lowBands: Check = {
-  status: "conflict",
-  sources: ["francecompetences-rs6460", "francecompetences-rs6643"],
-  question: "tcf-expression-low-bands",
+const expressionLevels: Check = {
+  status: "confirmed",
+  sources: [
+    "fei-tcf-grid",
+    "fei-tcf-results",
+    "francecompetences-rs6460",
+    "francecompetences-rs6643",
+  ],
 };
-const upperBands: Check = {
-  status: "unconfirmed",
-  sources: ["francecompetences-rs6460", "fei-tcf-results"],
-  question: "tcf-level-grid",
-};
-const expressionBands: readonly CefrBand[] = [
-  { level: "A1", from: 1, check: lowBands },
-  { level: "A2", from: 4, check: lowBands },
-  { level: "B1", from: 6, check: upperBands },
-  { level: "B2", from: 10, check: upperBands },
-  { level: "C1", from: 14, check: upperBands },
-  { level: "C2", from: 18, check: upperBands },
-];
+const expressionBands: readonly CefrBand[] = (
+  [
+    ["A1", 1],
+    ["A2", 2],
+    ["B1", 6],
+    ["B2", 10],
+    ["C1", 14],
+    ["C2", 18],
+  ] as const
+).map(([level, from]) => ({ level, from, check: expressionLevels }));
 
 export const tcfCefrTable: CefrTable = {
   id: "tcf-cefr-2026-11",

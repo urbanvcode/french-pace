@@ -152,8 +152,9 @@ export function estimateExpression(
       0,
     ) / bands.length;
   // CEFR rubric anchors, not a conversion of the legacy /100 or /10 practice mark.
+  // TCF A1 is exactly 1/20 on the official grid, so its anchor can't sit higher (13.1).
   const anchors =
-    exam === "tcf" ? [2.5, 4.5, 8, 12, 16, 19] : [150, 250, 350, 450, 550, 650];
+    exam === "tcf" ? [1, 4.5, 8, 12, 16, 19] : [150, 250, 350, 450, 550, 650];
   const index = Math.floor(ability),
     fraction = ability - index;
   const centre =

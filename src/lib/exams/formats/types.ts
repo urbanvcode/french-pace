@@ -10,6 +10,7 @@ export type SourceId =
   | "ircc-pgwp-language"
   | "ircc-express-entry"
   | "fei-tcf-canada"
+  | "fei-tcf-grid"
   | "fei-tcf-results"
   | "fei-tcf-evaluation"
   | "fei-tcf-examples"
@@ -35,9 +36,6 @@ export type Source = {
 };
 
 export type OpenQuestionId =
-  | "tcf-expression-low-bands"
-  | "tcf-comprehension-a1-floor"
-  | "tcf-level-grid"
   | "tcf-listening-split"
   | "tcf-reading-split"
   | "tcf-reply-times"

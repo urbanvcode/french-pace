@@ -133,6 +133,11 @@ test("the format values match what the exams' owners state", () => {
     [80, null],
     [200, null],
   ]);
+  const documents = (exam: ExamName, skill: "writing" | "speaking") =>
+    currentFormat(exam)[skill].tasks.map((t) => t.documents);
+  assert.deepEqual(documents("tcf", "writing"), [0, 0, 2]);
+  assert.deepEqual(documents("tef", "writing"), [1, 1]);
+  assert.deepEqual(documents("tef", "speaking"), [1, 1]);
   const times = (exam: ExamName) =>
     currentFormat(exam).speaking.tasks.map((t) => [t.seconds, t.prepSeconds]);
   assert.deepEqual(times("tcf"), [
@@ -300,20 +305,58 @@ test("every value names a source with a check date, and every doubt is listed", 
   }
 });
 
+test("the level tables match the official grids", () => {
+  const ranges = (exam: ExamName, skill: Competency) => {
+    const bands = cefrTables[exam][0].bands[skill];
+    return bands
+      .map(
+        (b, i) =>
+          `${b.level} ${b.from}-${i + 1 < bands.length ? bands[i + 1].from - 1 : scoreMaximum(exam, skill)}`,
+      )
+      .join(", ");
+  };
+  // France Éducation international, Grilles de niveaux du TCF.
+  const tcfScores =
+    "A1 101-199, A2 200-299, B1 300-399, B2 400-499, C1 500-599, C2 600-699";
+  const tcfNotes = "A1 1-1, A2 2-5, B1 6-9, B2 10-13, C1 14-17, C2 18-20";
+  // Le français des affaires, Correspondance Score TEF - Niveau CECR.
+  const tefScores =
+    "A1 100-199, A2 200-299, B1 300-399, B2 400-499, C1 500-599, C2 600-699";
+  assert.equal(ranges("tcf", "reading"), tcfScores);
+  assert.equal(ranges("tcf", "listening"), tcfScores);
+  assert.equal(ranges("tcf", "writing"), tcfNotes);
+  assert.equal(ranges("tcf", "speaking"), tcfNotes);
+  for (const skill of skills) assert.equal(ranges("tef", skill), tefScores);
+  assert.equal(cefrFromScore("tcf", "reading", 100), "<A1");
+  assert.equal(cefrFromScore("tcf", "reading", 101), "A1");
+  assert.equal(cefrFromScore("tef", "reading", 100), "A1");
+});
+
+test("a TCF expression rating lands on its own level on the official grid", () => {
+  for (const level of ["A1", "A2", "B1", "B2", "C1", "C2"])
+    for (const skill of ["writing", "speaking"] as const)
+      assert.equal(
+        estimateExpression("tcf", skill, [level], true).cefr,
+        level,
+        `${skill} ${level}`,
+      );
+});
+
 test("the values still in doubt stay marked as doubts", () => {
-  const statusOfBand = (exam: ExamName, skill: Competency, level: string) =>
-    cefrTables[exam][0].bands[skill].find((b) => b.level === level)!.check.status;
-  assert.equal(statusOfBand("tcf", "writing", "A1"), "conflict");
-  assert.equal(statusOfBand("tcf", "writing", "A2"), "conflict");
-  assert.equal(statusOfBand("tcf", "reading", "A1"), "conflict");
-  assert.equal(statusOfBand("tcf", "writing", "C2"), "unconfirmed");
-  assert.equal(statusOfBand("tef", "writing", "C2"), "confirmed");
   assert.equal(
-    currentFormat("tef").listening.parts.find((p) => p.type === "reportage")!.check.status,
+    currentFormat("tef").listening.parts.find((p) => p.type === "reportage")!
+      .check.status,
     "conflict",
   );
   assert.ok(
-    currentFormat("tcf").listening.parts.every((p) => p.check.status === "unconfirmed"),
+    currentFormat("tcf").listening.parts.every(
+      (p) => p.check.status === "unconfirmed",
+    ),
+  );
+  assert.ok(
+    currentFormat("tcf").reading.parts.every(
+      (p) => p.check.status === "unconfirmed",
+    ),
   );
 });
 

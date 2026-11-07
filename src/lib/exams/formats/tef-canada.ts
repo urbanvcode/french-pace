@@ -38,7 +38,10 @@ export const tefCanadaFormat: ExamFormat = {
     durationSeconds: 2400,
     choicesPerQuestion: 4,
     audioPlays: 1,
-    check: format,
+    check: {
+      status: "confirmed",
+      sources: ["cci-tef-canada", "cci-tef-samples-listening"],
+    },
     parts: [
       {
         type: "picture_dialogue",
@@ -106,7 +109,10 @@ export const tefCanadaFormat: ExamFormat = {
     questionCount: 40,
     durationSeconds: 3600,
     choicesPerQuestion: 4,
-    check: format,
+    check: {
+      status: "confirmed",
+      sources: ["cci-tef-canada", "cci-tef-samples-reading"],
+    },
     parts: [
       {
         type: "everyday",

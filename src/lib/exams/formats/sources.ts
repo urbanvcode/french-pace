@@ -35,6 +35,13 @@ export const sources: Record<SourceId, Source> = {
     publishedDate: null,
     checkedOn: CHECKED_ON,
   },
+  "fei-tcf-grid": {
+    publisher: FEI,
+    title: "Grilles de niveaux du TCF (PDF, copy in fp-work/13.1-data)",
+    url: "https://www.france-education-international.fr/document/grilleniveauxtcf",
+    publishedDate: null,
+    checkedOn: CHECKED_ON,
+  },
   "fei-tcf-results": {
     publisher: FEI,
     title: "Comprendre mes résultats au TCF",
