@@ -174,6 +174,31 @@ test("a lesson with real audio keeps it, and a voice is an alternative the learn
   await expect(audio).toHaveAttribute("src", "/uploads/audio/real-lesson.mp3");
 });
 
+test("U.7: the sound popup is the lesson player: its speed shows in the lesson's control, its seek moves it, its text stays hidden", async ({ page }) => {
+  const id = await lesson({ audioUrl: "/uploads/audio/real-lesson.mp3" });
+  await answer(page, () => ({ versions: [readyVoice()], blocker: null }));
+  await open(page, id);
+  await panel(page).getByRole("button", { name: "Voix Denise" }).click();
+  const audio = page.locator("audio");
+  await expect(audio).toHaveAttribute("src", `/api/scheduled-activities/audio/${AUDIO_ID}`);
+  await audio.evaluate(async (element: HTMLAudioElement) => {
+    await element.play();
+    element.pause();
+    element.currentTime = 0;
+  });
+  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  const sound = page.locator("[data-panel=sound]");
+  await expect(sound.locator("[data-sound-title]")).toHaveText("Écoute de la leçon");
+  await expect(sound.locator("[data-sentence]")).toHaveCount(0);
+  await sound.getByRole("button", { name: "0,85×" }).click();
+  await expect(page.locator("[aria-label=\"Vitesse de lecture audio\"]")).toContainText("0.85");
+  expect(await audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(0.85);
+  await sound.getByRole("slider", { name: /Position/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
+});
+
 test("a lesson with real audio and no voice yet can ask for one without losing anything", async ({ page }) => {
   const id = await lesson({ audioUrl: "/uploads/audio/real-lesson.mp3" });
   await answer(page, () => ({ versions: [], blocker: null }));

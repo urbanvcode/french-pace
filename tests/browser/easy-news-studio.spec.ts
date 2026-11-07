@@ -447,6 +447,22 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
     path: ".tmp-ui/news-broadcast/app-desktop.png",
     animations: "disabled",
   });
+  // U.7: the sound popup moves this recording, and the journal's own bar follows.
+  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  const soundPanel = page.locator("[data-panel=sound]");
+  await expect(soundPanel.locator("[data-sound-title]")).toHaveText("Journal du jour");
+  await expect(soundPanel.locator("[data-sentence]")).toHaveCount(0);
+  const ownBar = broadcast.getByRole("slider", { name: "Position dans le journal télévisé" });
+  const before = Number(await ownBar.inputValue());
+  await soundPanel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
+  await expect.poll(async () => Number(await ownBar.inputValue())).toBeLessThan(before);
+  await soundPanel.getByRole("button", { name: "1,25×" }).click();
+  expect(
+    await page.locator('audio[aria-label^="Journal enregistré"]').evaluate((element: HTMLAudioElement) => element.playbackRate),
+  ).toBe(1.25);
+  await soundPanel.getByRole("button", { name: "Réduire" }).click();
+  await setPlaybackTime(before);
   await broadcast
     .getByRole("button", { name: "Mettre le journal en pause", exact: true })
     .click();
