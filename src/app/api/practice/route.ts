@@ -12,7 +12,7 @@ import {
   deleteRevision,
   finishRevision,
   getRevisionOverview,
-  getRevisionSession,
+  revisionSessionView,
   revisionHistory,
   startRevision,
 } from "@/lib/revision";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     const sessionId = params.get("sessionId");
     if (sessionId)
       return Response.json({
-        session: await getRevisionSession(sessionId, true),
+        session: await revisionSessionView(sessionId),
       });
     if (params.get("view") !== "history")
       return Response.json(await getRevisionOverview());

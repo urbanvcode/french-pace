@@ -4410,6 +4410,62 @@ Nothing else can spend: the voice browser and previews are free reads, the accou
 **Not verified.** A real AI correction: the route takes a manual reply here, so a model's real wording was never on this screen. Real sound. A browser on the learner's own database: the browser used real stored exercises in a test database, and the real rows went through the code without a browser. A screen reader. Firefox and Safari. Activity flags stayed on `legacy`, so the new engine's exercises were only seen as stored shapes.
 
 **Draft changelog, for the manager.** "Activities: reading, listening and practice questions now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read, and no longer stop a correction. Match cards stay in the same order each time an activity opens."
+## Revision on the quiz shell: Chunk 10.6 (2026-11-07, branch `claude/overhaul-10-6-revision`, cut from `642b2486`, merged up to `198b1f5c`, version left alone, review gate)
+
+**In plain language.** "Révision" now runs its questions and flashcards on the shared quiz frame, with the shared results. A pick is still graded at once, and "Je ne sais pas" still shows the answer and counts as wrong. Every answer is a click. Old sessions open as they were, and an old typed question can only be read. The whole screen, setup and history too, now uses only shared controls and icons.
+
+**What's here.**
+- **`flashcards/revision-quiz.ts`:** the pure part, reusing `activity-quiz.ts` for stored answers.
+- **`flashcards/RevisionQuiz.tsx`:** the shell's mount and adapter. It always asks the server, so leaving and coming back shows what is stored.
+- **`flashcards/FlashcardQuestion.tsx`:** a card on the shell. The main button turns it over, and 1 to 4 rate it.
+- **`lib/revision.ts`:** `revisionGrade` (key only once answered), `revisionSessionView` (results only once finished), a stable match mix.
+
+**Bugs found on the real routes.**
+1. **Back from Analyser lost the results: the known risk was real.** It landed on setup, even once the address held the session. On a back, the router reuses the props from before `replaceState`, so `key` and `initialTab` are stale. The screen now reads `useSearchParams`, which is right. A finished session has its own address (`?tab=revision&session=…`, `tab=history` from the history), and the filter and the question you came from are restored. 10.7 onwards should do the same, as any mount changing its address meets this.
+2. **A flashcard turned over to nothing.** The route held back `back` until after the rating, and the old tests only used mocks with `back` in them. A card's back isn't a key, as the learner rates themselves, so it is now sent.
+3. **A mixed session couldn't open on `/analyser`:** `mixed` was missing from `answeredKinds`.
+4. **The setup's count of answers was stale** after leaving a quiz. It now reloads.
+
+**Decisions.**
+- **A pick grades at once, with no "Vérifier",** as the old screen did. Formats that are built (order of words, match, gaps) wait for "Vérifier".
+- **"Modifier ma réponse" is now the shell's "Réessayer".** It overwrites the stored answer, as before. Not on cards, or on an old typed question, where it would lose what was typed.
+- **Results agree with the stored score.** "Je ne sais pas" counts as wrong, shown as "Réponse révélée". A nearly right old typed answer stays right, with its note. A card: Bien and Facile are right, Difficile partial, À revoir wrong, which matches `correct` as stored.
+- **A typed question left unanswered,** as in the 10.5 follow-up: read it, "Voir la réponse", and it stays out of the score, the count and the word's schedule. It is also left out of "Reprendre les questions manquées".
+- **Removed with the old screen:** the "Votre avancement" panel, whose score is now in the question grid and the results. The clock stays, in the capsule.
+- **Cards have no "Analyser":** a self-rating has no reasoning to analyse.
+- **Word hover isn't on a card's front,** as it would give the answer away.
+
+**Added to the shared system.**
+- `quiz-session`: `checkOnAnswer`; `retryable` may be a function; `mayRetry`.
+- `QuizShell`: `checkAction`, `itemName`.
+- `QuizShell.module.css`: the header wraps, so a wide capsule takes its own line on a phone instead of widening the quiz.
+- `results.ts`: `ReviewBody` with a `flashcard` kind, `itemLabel`, `verdictWord`.
+- `ReviewViews`: `FlashcardView`.
+- `QuizResults`: `wording`.
+- `icons.ts`: `RevealIcon`, `TurnOverIcon`.
+- `answer-analysis.ts`: `mixed`.
+
+**Removed.** The old question card, `AnswerFeedback` and `SessionReview`: the file went from 2,642 lines to about 1,650. Their `.revision-*` rules that nothing uses now (41 classes across `revision.css`, `PracticeWorkspace.css` and `globals.css`). The hand-made delete dialog: it is now the shared `Confirmation`. Classes `PracticeRunner` and `QuizPlayer` still use stay.
+
+**Design counts, under the user's new rule.** `RevisionStudio.tsx` was 44 raw buttons, 10 direct icons and 1 AI icon, and all are at zero. So are `RevisionQuiz.tsx`, its css, `FlashcardQuestion.tsx`, `revision-quiz.ts`, `revision.css` and `PracticeWorkspace.css`. Filters, tabs and choice tiles are `SurfaceButton` with their old classes, so they look the same but aren't redrawn: that is for 14.0. Touched lightly, old hits left: `globals.css` at 2,746 colour literals and 18 backdrop filters, of which I only removed rules. The baseline isn't lowered here, to avoid a merge clash.
+
+**Real data.** The copy of `french-prep-competences` holds **no revision rows at all**, as 11.1 and 11.2 noted. So old shapes are hand-made from the code's own types: no `responseType`, typed, nearly right typed, revealed, unanswered, recall, a row with no options, bad `metaJson`. They have not been seen on real rows. The questions and answers do go through the real routes and database in the browser, with cards from the real setup.
+
+**Tests.** `tests/revision-quiz.test.ts`, new, 26: conversions, the shell's two new rules, server code on a real test database. `tests/browser/revision-flow.spec.ts`, new, 22 and one capture run: everything above. `interactive-practice.spec.ts` (4 revision tests) and `green-sweep.spec.ts` moved onto the new screen.
+
+**Final runs.** On the final merge, `db9cb7e3` plus this section: typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` once: 2,526 tests, 2,525 passed, 0 failed, the same 1 `todo`. Before the last small merge of the overhaul tip, `npm test` twice: 2,522 tests, 2,521 passed, 0 failed, 1 `todo`, each. Browser, retries off, on the final merge: `revision-flow`, `revision-layout` and `interactive-practice`, 31 of 31, screenshots included; `green-sweep`, `design-quiz-results`, `design-quiz`, `design-quiz-formats-behaviour`, `answer-analysis` and `activity-quiz-flow`, 213 passed, 13 skipped (capture runs), 0 failed. The wider run before that merge: 329 passed, 57 skipped, 2 failed, the two named below. The full browser suite wasn't run.
+
+**Deliberate breaks, one line each, with the good copy put back each time.** 32 applied, 31 caught. The one missed: removing the "finished" check in `revisionSessionView` changes nothing, because `loadAnswerAnalysis` refuses an unfinished session, so no results come either way. It is a second lock, not a gap.
+
+**Failures that aren't this chunk's.** `confirmation-dialog.spec.ts:55` (a third button in the dialog) and `vocabulary-overhaul.spec.ts:106` (a floating control takes the click on "Enregistrer ce mot"). Both also fail, run alone, on the base `d746d5f1` without this chunk, so they arrived with the merged overhaul work.
+
+**Seen in the shots, for U.3.** The job bar and "Demander au tuteur" can cover the main button and the fourth card rating. Long test runs make this worse, as jobs pile up, but it can happen to a learner. The page's foot needs room. The "Générations terminées" panel in the shots is left over from the tests.
+
+**Not verified.** Real revision rows, as above. A real AI generation of a session: sessions are stored as the generator stores them, and no live Luna ran. Real sound. A screen reader. Firefox and Safari. The full browser suite: only this mount's specs and those that use it. `EssentialsHub` (10.9) keeps using these routes: I checked that it can read the replies by reading the code, since they only add fields, but didn't run it beyond `vocabulary-overhaul`. `/analyser` calls a revealed answer "Choix non enregistré" where the results say "Réponse révélée", and leaves it out of its count, so the two pages' words differ there.
+
+**Shots.** 80 viewport shots in `E:\Generation\fp-work\10.6-shots\`, light and dark, 1440 and 390 px, after settling. Capture again with `FRENCHPREP_REVISION_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/revision-flow.spec.ts -g screenshots`. I read about 15 of them, not all 80. Look at these first: `choice-wrong-1440-light`, `card-open-1440-dark`, `results-1440-light`, `card-results-390-dark`.
+
+**Draft changelog, for the manager.** "Revision: questions and flashcards now use the shared quiz screen and the shared results. A flashcard now shows its meaning when you turn it over, which it did not before. Going back from Analyser returns to your results. Old typed questions can only be read and don't count against you. The setup and history screens use the same buttons as the rest of the app."
 ## Direction samples for the queue, sound and tutor entry: Chunk U.1 (2026-11-07, branch `claude/overhaul-u1-samples`, cut from `db26cecd`, version left alone, review gate: nothing merged)
 
 **In plain language.** `/design/dock` shows three really different ways to place the queue, the sound popup and « Demander au tuteur » together, for the user to pick from by shots. No live screen changed, and no flag moved. The page has fixed sample French, and no job, sound or AI call runs behind it. A production build answers 404.

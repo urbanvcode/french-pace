@@ -1,16 +1,25 @@
-import type { AnalysisQuestion, AnalysisSource, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
+import type { AnalysisBody, AnalysisQuestion, AnalysisSource, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
 
 /**
  * The results screen's rules, with no React. One review entry is 11.1's answer analysis of a question,
  * built once it is graded: it holds the key, so it only ever arrives with the end of an attempt, in
  * what `adapter.finish` or a finished `adapter.load` returns. Nothing here works out an answer.
  */
+export type ReviewBody =
+  | AnalysisBody
+  /** A card the learner rated: there is no answer to compare, only how well it came back. */
+  | { kind: "flashcard"; recall: string | null; back: string | null; context: string | null; notes: string | null };
 export type ReviewItem = Pick<
   AnalysisQuestion,
-  "id" | "number" | "prompt" | "instruction" | "sourceText" | "errorRange" | "section" | "verdict" | "body" | "explanation" | "comment"
+  "id" | "number" | "prompt" | "instruction" | "sourceText" | "errorRange" | "section" | "verdict" | "explanation" | "comment"
 > & {
+  body: ReviewBody;
   /** The learner really left it empty, which counts as wrong. Not the same as an answer that wasn't kept. */
   leftBlank?: boolean;
+  /** Replaces "Question 3", for a quiz whose items aren't questions. */
+  itemLabel?: string;
+  /** Replaces the verdict's own word on the row; the verdict still decides its colour and icon. */
+  verdictWord?: string;
 };
 
 export type ResultsFilter = "review" | "all";

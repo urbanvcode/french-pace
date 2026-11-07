@@ -48,6 +48,8 @@ import {
   StickyNote,
   Target,
   Unplug,
+  Eye,
+  RefreshCcw,
 } from "lucide-react";
 
 export {
@@ -95,6 +97,8 @@ export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
 /* The quiz shell: mark a question to come back to, see all questions, a partly right answer. */
 export const FlagIcon = Flag;
+export const RevealIcon = Eye;
+export const TurnOverIcon = RefreshCcw;
 export const QuestionsIcon = LayoutGrid;
 export const PartialIcon = CircleDot;
 /* Showing a translation. */
