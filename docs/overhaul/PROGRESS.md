@@ -5733,7 +5733,7 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 
 **Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
 
-**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (15 and a shots test).
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
 
 **Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
 - 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
