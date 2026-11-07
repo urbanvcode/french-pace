@@ -6717,3 +6717,15 @@ What is still different from `/api/lessons/start`:
 
 **The wash's slider (the user: "maybe we add a slider to make it softer? but keep it as shown").** In Réglages, Apparence, under « Verre et voile de couleur »: **« Voile de couleur »**, from « Aucun » to « Plein », with today's strength as the top and the default, so the page is exactly as approved until someone moves it. It's the shared `Slider`, saved as `washStrength` with the theme, applied before the first paint, and accepted by the backup restore. It sets one token, `--wash-strength`, which multiplies the wash's share, so every later screen follows it with no code. At « Aucun » the glass stays on a plain page; with the setting off it is disabled and the page is white cards. Text only gains contrast as it goes down, as the full strength is what was measured.
 
+
+## The menu's remake: Chunk 12.20, samples (2026-11-08, branch `claude/overhaul-12-20-sidebar`, cut from `claude/overhaul-12-12-home`, version left for the manager, review gate: nothing live changed)
+
+**In plain words.** Three directions were built over the real home with the real shelf (commit `9c652cb2`, shots `E:\Generation\fp-work\12.20-shots\final`): A a glass panel with one list, B no container on the wash, C a slim rail. The user tried them live and chose: **A as the full menu, and a compact version**, switching between them, with **the old side tab back** and no button beside the logo.
+
+**The user's words on compact.** A circle in the top-left corner; clicking it brings the icons down, animated; hovering one shows its name, animated; they can be clicked. Built that way in the sample at `/design/sidebar`. Theme and Réglages stay in Profil, as the user said.
+
+**What the build has to do, and hasn't.** The sample stands over the live menu: it hides `#app-sidebar` and reads the real `data-sidebar-hidden`, and the real tabs and shelf are used as they are. `Navbar.tsx` and `Navbar.css` aren't changed. The current row's colour echoes `PageWash`; the rows don't really navigate in the sample.
+
+**Room, measured with job and sound.** 1440 × 900: no scrolling, Compétences open or folded. 1440 × 780: none folded; with Compétences open the list scrolls, which it may. 1280 × 640: the same, with the shelf in its one row. Compact: every icon clears the shelf at all three.
+
+**Not verified.** Contrast wasn't measured (typecheck and `check:design` are the bar at this stage). Firefox and Safari; a screen reader; compact under about 560 px tall, where the icons would reach the shelf's row. On a phone only the drawer is sampled, as the user's compact was about a computer.

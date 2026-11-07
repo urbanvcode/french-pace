@@ -46,7 +46,7 @@
 }
 .head {
   flex: none;
-  padding: 0 var(--space-1) var(--space-2) var(--space-2);
+  padding: 0 var(--space-1) var(--space-4) var(--space-2);
 }
 .list {
   position: relative;
