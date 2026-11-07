@@ -97,7 +97,7 @@ export type PublicUnit = Omit<
 > & {
   questions: Omit<
     Unit["questions"][number],
-    "answer" | "evidence" | "explanation" | "distractors"
+    "answer" | "evidence" | "explanation" | "distractors" | "difficultyReason"
   >[];
   turns?: Unit["turns"];
   spokenPrompt?: string;
@@ -186,6 +186,8 @@ export function publicUnits(units: Unit[], review = false): PublicUnit[] {
           evidence: _evidence,
           explanation: _explanation,
           distractors: _distractors,
+          // Written by the solver that knows the answer; no screen shows it.
+          difficultyReason: _reason,
           ...q
         }) => ({
           ...q,

@@ -345,10 +345,6 @@ button:active .shelf-mark {
   stroke-linejoin: round;
   opacity: 0.95;
 }
-.shelf-mark-sweep {
-  opacity: 0;
-  transform: skewX(-18deg);
-}
 .shelf-mark-ripple {
   fill: none;
   stroke-width: 1.2;
@@ -388,4 +384,37 @@ button:active .shelf-mark {
 }
 .shelf-mark[data-open] [data-part="mail-seal"] {
   transform: var(--mark-seal-open);
+}
+
+/* The row of marks on the shelf: one surface for all its pieces, in both themes. Its fill and frost sit
+ * on a layer behind the piece: a frost on the piece itself would capture the fixed panels opened from
+ * inside it. The theme's attribute outweighs the legacy dark rules on buttons. */
+:root {
+  --shelf-surface-fill: 72%;
+}
+html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface] {
+  position: relative;
+  background: transparent !important;
+  border: var(--control-capsule-border) solid color-mix(in srgb, var(--line) 70%, transparent) !important;
+  box-shadow:
+    var(--shadow-capsule),
+    inset 0 1px 0 var(--material-rim) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface-card) var(--shelf-surface-fill), transparent);
+  -webkit-backdrop-filter: blur(calc(6px + 34px * clamp(0, var(--frost), 1)));
+  backdrop-filter: blur(calc(6px + 34px * clamp(0, var(--frost), 1)));
+}
+html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface]::after {
+  content: none;
+}
+html[data-theme] [data-shelf][data-form="icons"] button[data-shelf-surface]:is(:hover, [aria-pressed="true"])::before {
+  background: var(--soft);
 }
