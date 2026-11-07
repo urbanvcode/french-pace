@@ -5701,3 +5701,60 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 
 **Draft changelog, for the manager.**
 - "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
+
+## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+
+**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+
+**How each setting behaves.**
+- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
+- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
+- **Effacer les travaux terminés:** see below.
+- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+
+**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
+- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
+- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
+- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
+- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+
+**Decisions to look at.**
+- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
+- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
+- **The panel opens on Historique when nothing is running.**
+- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
+- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
+- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
+- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+
+**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+
+**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+
+**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (15 and a shots test).
+
+**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
+- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
+- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+
+**Results.**
+- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
+- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
+- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+
+**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+
+**Not verified.**
+- A real database with years of rows: how long the first sweep takes, or a very long list.
+- A really hidden tab with the title off: the test sets `document.hidden`.
+- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
