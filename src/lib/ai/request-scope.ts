@@ -19,6 +19,8 @@ export type Scope = {
   replayOnly?: boolean;
   /** This run's claim on its job. A job with no worker behind it has none. */
   lease?: string;
+  /** The step last reported, so a follower's loop writes only when it changes. */
+  step?: string;
 };
 type Runtime = {
   token: string;

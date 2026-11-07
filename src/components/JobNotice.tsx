@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { JobMark } from "@/components/ui/ActivityMarks";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { CloseIcon, iconSize, OpenIcon, RestartIcon } from "@/components/ui/icons";
+import { subscribeJobEvents, worthANotice, type JobEvent } from "@/lib/job-events";
+import { formatElapsed, jobReason } from "@/lib/job-list";
+import s from "./WordQueuePanel.module.css";
+
+const icon = iconSize.sm;
+/** Long enough to read and reach. What it said stays in the list. */
+const SHOWN_MS = 10_000;
+
+/** A popup has the learner's attention, and this would push it aside: the list still says it. */
+const popupOpen = () => !!document.querySelector("dialog:modal, [aria-modal='true']");
+
+/**
+ * The small notice when a job ends. It reads the shared job events and knows nothing about the
+ * panel beside it, which only tells it when it would repeat what's already on screen.
+ */
+export default function JobNotice({
+  silent,
+  onOpen,
+  onRetry,
+}: {
+  /** The list is open, so it says this itself. */
+  silent: boolean;
+  /** For a result that opens in place rather than at an address. */
+  onOpen: (event: JobEvent) => void;
+  onRetry: (event: JobEvent) => void;
+}) {
+  const [event, setEvent] = useState<JobEvent | null>(null);
+  useEffect(
+    () =>
+      subscribeJobEvents((next) => {
+        if (worthANotice(next) && !popupOpen()) setEvent(next);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!event) return;
+    const timer = window.setTimeout(() => setEvent(null), SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [event]);
+  useEffect(() => {
+    if (silent) setEvent(null);
+  }, [silent]);
+  if (!event || silent) return null;
+  const failed = event.kind === "failed";
+  const close = () => setEvent(null);
+  return (
+    <div
+      className={`${s.notice} material-frost motion-enter`}
+      role="status"
+      data-floating-piece
+      data-job-notice={event.kind}
+    >
+      <JobMark state={failed ? "failed" : "done"} fresh={!failed} />
+      <span className={s.noticeText}>
+        <span className={s.noticeTitle}>{failed ? `${event.title} n’a pas abouti` : `${event.title} est prêt`}</span>
+        <span className={s.rowLine}>
+          {failed && event.error
+            ? jobReason(event.error)
+            : event.elapsedMs !== undefined
+              ? `Terminé en ${formatElapsed(event.elapsedMs)}`
+              : "Enregistré"}
+        </span>
+      </span>
+      {failed ? (
+        <ControlButton
+          variant="primary"
+          size="row"
+          icon={<RestartIcon size={icon} />}
+          onClick={() => {
+            close();
+            onRetry(event);
+          }}
+        >
+          Réessayer
+        </ControlButton>
+      ) : event.contextResult ? (
+        <ControlButton
+          variant="primary"
+          size="row"
+          icon={<OpenIcon size={icon} />}
+          onClick={() => {
+            close();
+            onOpen(event);
+          }}
+        >
+          Ouvrir
+        </ControlButton>
+      ) : event.href ? (
+        <ControlLink href={event.href} variant="primary" size="row" icon={<OpenIcon size={icon} />} onClick={close}>
+          Ouvrir
+        </ControlLink>
+      ) : null}
+      <ControlButton variant="icon" size="row" tooltip="Fermer la notification" onClick={close}>
+        <CloseIcon size={icon} />
+      </ControlButton>
+    </div>
+  );
+}
