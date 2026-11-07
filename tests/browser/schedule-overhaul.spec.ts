@@ -1,6 +1,6 @@
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
-import { test, expect } from "./fixtures";
+import { test, expect, whenHydrated } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
 import { stageLabels } from "../../src/lib/schedule/engine";
@@ -123,6 +123,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .first()
     .locator(".interactive-word")
     .first();
+  // A hover before React takes over is dropped, and the pointer never "enters" again.
+  await whenHydrated(word);
   await word.hover();
   await expect(
     page.locator(".interactive-word-hover-tooltip:popover-open"),
