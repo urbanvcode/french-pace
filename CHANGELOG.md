@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+8 — 2026-11-08 · Development
+
+- The tutor's level popover no longer shows a sideways scrollbar. The popover's own padding was not counted when its content set a width; content now takes the popover's real room, and nothing put in a popover can be wider than it.
+- One new scrollbar for the whole app: thin, rounded, no arrows, a clear track, and a calm neutral thumb that firms up when the pointer is on it. It sits on cards, frost and the colour wash alike, in light and dark.
+- The scrollbar is made of tokens (`--scrollbar-size`, `--scrollbar-inset`, `--scrollbar-track`, `--scrollbar-thumb`, `--scrollbar-thumb-hover`) in `tokens.css`, drawn once in `scrollbars.css`. Firefox gets the same colours with its own thin bar.
+- Internal: the 77 one-off scrollbar settings and 36 one-off thumb rules in 33 stylesheets are gone, and a test fails if a stylesheet adds another.
+
 ## 1.7.15+7 — 2026-11-08 · Development
 
 - The generation queue is read every 10 seconds, instead of every 1.8 seconds, while nothing is running or waiting. A job started anywhere, in this tab or another, brings the quick reads back at once.
