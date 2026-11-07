@@ -538,20 +538,21 @@ test("a button can point at today's plan, and the saved reply carries the real l
   assert.doesNotMatch(JSON.stringify(context), /je vous écris/);
 });
 
-test("today's tutor is untouched: a request with no version gets the old answer", async () => {
+test("a request in the old shape, from a tab that never reloaded, gets the typed bad_request and saves nothing", async () => {
   const post = (body: unknown) =>
     tutorRoute(new Request("http://x/api/tutor", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } }));
-  const old = await post({ provider: "manual", messages: [{ role: "user", text: "Bonjour" }] });
-  assert.equal(old.status, 200);
-  assert.deepEqual(await old.json(), {
-    answer:
-      "Le mode manuel ne peut pas répondre directement. Choisissez une API ou un modèle local dans Réglages pour converser avec votre Tuteur IA.",
-  });
-  const compact = await post({ provider: "manual", compact: true, messages: [{ role: "user", text: "Bonjour" }] });
-  assert.ok((await compact.json()).answer);
-  const bad = await post({ provider: "manual", messages: [] });
-  assert.equal(bad.status, 400);
-  assert.equal(typeof (await bad.json()).error, "string");
+  for (const old of [
+    { provider: "manual", messages: [{ role: "user", text: "Bonjour" }] },
+    { provider: "manual", compact: true, messages: [{ role: "user", text: "Bonjour" }] },
+    { provider: "manual", messages: [] },
+  ]) {
+    const response = await post(old);
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.version, 2);
+    assert.equal(body.error.code, "bad_request");
+    assert.equal(body.answer, undefined);
+  }
   assert.equal(await db.tutorConversation.count(), 0);
 });
 

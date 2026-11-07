@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+24 — 2026-11-07 · Development
+
+- The old tutor is gone: the new tutor, full page and docked, is now the only one. Conversations from the old tutor still move into it the first time it opens on a device.
+- Réglages no longer counts the old tutor's conversations and draft.
+- A lesson preview no longer shows « Demander au tuteur » over it.
+
 ## 1.7.14+23 — 2026-11-07 · Development
 
 - The job bar, the sound popup and « Demander au tuteur » now stay sharp and usable above any popup, so you can stop sound without closing it.

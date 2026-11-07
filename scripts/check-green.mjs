@@ -54,7 +54,6 @@ const feedback = new Map([
   // Existing correct-answer tokens and icons, not a palette for new UI (Chunk 9.1).
   ['src/components/quiz/QuizPlayer.tsx|<CheckCircle2 size={24} color="#16a34a" />', ['#16a34a']],
   ['src/components/grammar-lab/StudioExercises.module.css|.writingChange > strong', ['#358b73']],
-  ['src/components/tutor/TutorChatView.tsx|<CheckCircle2 size={15} color="#059669" />', ['#059669']],
   // Exam selected answers and correctness markers. Navigation and correction toggles are decoration.
   ['src/components/exams/ExamWorkspace.module.css|.selected > b', ['#196b53']],
   ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .correctNumber', ['#294b3c', '#b3e9cf', '#568e73']],
@@ -62,9 +61,7 @@ const feedback = new Map([
   ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .selected > b', ['#196b53', '#6cb499']],
   ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .correctOption', ['#233b31', '#568e73']],
   ['src/components/reading/ReadingExamPlayer.module.css|:global(html[data-theme="dark"] main .page) .mapButton.mapCorrect', ['#294b3c', '#233b31', '#b3e9cf', '#568e73']],
-  // Tutor and grammar answer status, answer diffs and attempted/correct question maps.
-  ['src/app/globals.css|.tutor-quiz-option-btn.selected', ['rgba(16, 185, 129, 0.2)']],
-  ['src/app/globals.css|.tutor-quiz-eval-status-tag.correct', ['#dcfce7']],
+  // Grammar answer status, answer diffs and attempted/correct question maps.
   ['src/app/globals.css|html[data-theme="dark"] .analysis-result.success', ['#20372c', '#375b48']],
   ['src/app/globals.css|html[data-theme="dark"] .analysis-result.success .analysis-result-text h4, html[data-theme="dark"] .analysis-result.success .analysis-result-info > svg', ['#91d8b2']],
   ['src/app/globals.css|html[data-theme="dark"] .analysis-tab-btn.is-correct:not(.active)', ['#20372c', '#a4e1be', '#426b53']],

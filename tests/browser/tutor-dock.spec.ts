@@ -8,11 +8,9 @@ import { expectControlRowsMatch } from "./control-rows";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * T.3d: the docked mini form and every way into it. With FRENCHPREP_TUTOR_V2=0 the old tutor is
- * back, and only the last tests run: they check the senders reach the old mini.
- * Screenshots run only when FRENCHPREP_TUTOR_DOCK_SHOTS_DIR is also set.
+ * T.3d: the docked mini form and every way into it.
+ * Screenshots run only when FRENCHPREP_TUTOR_DOCK_SHOTS_DIR is set.
  */
-const live = process.env.FRENCHPREP_TUTOR_V2 !== "0";
 const dir = process.env.FRENCHPREP_TUTOR_DOCK_SHOTS_DIR;
 
 const dock = (page: Page) => page.locator("[data-tutor-dock]");
@@ -131,18 +129,15 @@ test.beforeEach(async ({ page }) => {
   await db.tutorNote.deleteMany();
 });
 
-test.describe("with the new tutor on", () => {
-  test.skip(!live, "The new tutor is off.");
+test.describe("the docked tutor", () => {
 
-  test("there is one tutor: the launcher, no old mini, and /tutor is the new page", async ({ page }) => {
+  test("there is one tutor: the launcher on a lesson, and /tutor is the page that holds the conversation", async ({ page }) => {
     await openLesson(page);
     await expect(launcher(page)).toBeVisible();
-    await expect(page.locator(".smart-tutor")).toHaveCount(0);
     await page.goto("/tutor");
     await expect(page.locator("[data-tutor-page]")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toHaveCount(0);
     await expect(launcher(page)).toHaveCount(0);
-    await expect(page.locator(".smart-tutor")).toHaveCount(0);
   });
 
   test("the launcher opens the tutor through openTutor, like every other sender", async ({ page }) => {
@@ -529,42 +524,5 @@ test.describe("with the new tutor on", () => {
         }
       await db.vocabularyItem.deleteMany({ where: { english: "t3d-test" } });
     });
-  });
-});
-
-test.describe("with the switch off: the old tutor is still the live one", () => {
-  test.skip(live, "Only with FRENCHPREP_TUTOR_V2=0.");
-
-  test("/tutor is the old page, and no launcher or dock appears", async ({ page }) => {
-    await page.goto("/tutor");
-    await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toBeVisible();
-    await expect(page.locator("[data-tutor-dock], [data-tutor-launcher], [data-tutor-page]")).toHaveCount(0);
-    await expect(page.locator(".smart-tutor")).toBeAttached();
-  });
-
-  test("a sender reaches the old mini, with its context as text", async ({ page }) => {
-    await openLesson(page);
-    await expect(page.locator(".smart-tutor")).toBeAttached();
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:open-tutor", {
-          detail: {
-            draft: "Pouvez-vous m’expliquer ?",
-            context: { kind: "quiz-question", title: "Question", text: "Que veut réduire la ville ?", learnerAnswer: "B : le bruit", rightAnswer: "A : la circulation" },
-          },
-        }),
-      ),
-    );
-    await expect(page.locator(".smart-tutor.open")).toBeVisible();
-    const box = page.locator(".smart-tutor textarea");
-    await expect(box).toHaveValue(/Pouvez-vous m’expliquer.*Que veut réduire la ville.*B : le bruit.*A : la circulation/);
-  });
-
-  test("the study desk's own sender reaches it too", async ({ page }) => {
-    await openLesson(page);
-    const word = sampleAnalysis.vocabularies[0].french;
-    await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${word}` }).click();
-    await expect(page.locator(".smart-tutor.open")).toBeVisible();
-    await expect(page.locator(".smart-tutor textarea")).toHaveValue(new RegExp(word));
   });
 });

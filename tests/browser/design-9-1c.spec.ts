@@ -260,27 +260,6 @@ test.describe("design 9.1c", () => {
         }
       });
 
-      test("tutor panel open", async ({ page }) => {
-        // The old mini's own contrast. The docked form has its check in tutor-dock.spec.ts.
-        test.skip(process.env.FRENCHPREP_TUTOR_V2 !== "0", "The old mini isn't live.");
-        await page.goto("/");
-        await expect(page.locator(".home-dashboard")).toBeVisible();
-        await page.getByRole("button", { name: "Demander au tuteur" }).click();
-        await expect(page.locator(".compact-create-actions")).toBeVisible();
-        await ready(page, theme);
-        const title = await contrast(page, ".tutor-window header > span span");
-        const subtitle = await contrast(page, ".tutor-window header small");
-        const close = await contrast(page, ".tutor-window header button");
-        const ideas = await contrast(page, ".compact-ai-ideas-btn");
-        measures["tutor header title"] = title;
-        measures["tutor header subtitle"] = subtitle;
-        measures["tutor header buttons"] = close;
-        measures["tutor ideas pill"] = ideas;
-        saveMeasures(theme);
-        for (const value of [title, subtitle, close, ideas]) expect(value).toBeGreaterThanOrEqual(4.5);
-        await page.screenshot({ path: path.join(dir!, `tutor-open-${theme}.png`) });
-      });
-
       test("animations at real sizes", async ({ page }) => {
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
         await page.goto("/design/motion");
