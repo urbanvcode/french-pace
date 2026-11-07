@@ -207,8 +207,9 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
     outcome: Outcome,
     critical: Defect[],
     deps: Record<string, unknown>,
+    least?: number,
   ): Promise<Outcome | null> => {
-    const ids = outcome.ok ? droppableItems(node.items, outcome.value, critical, job.input) : null;
+    const ids = outcome.ok ? droppableItems(node.items, outcome.value, critical, job.input, least) : null;
     if (!ids || !node.items) return null;
     const notes = toDefects(
       node.key,
@@ -406,16 +407,18 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
         const reporter = audits.find((key) => (latest.get(key)!.value as Defect[]).includes(stuck))!;
         throw await fail({ rowKey: latest.get(reporter)!.rowKey, defects: critical }, stuck.partKey);
       }
-      if (critical.length && round > REPAIR_REASONING.length) {
+      const outOfRounds = round > REPAIR_REASONING.length;
+      if (critical.length && (outOfRounds || (recipe.auditRepairRounds !== undefined && round > recipe.auditRepairRounds))) {
         const blamed = [...new Set(critical.map((defect) => defect.partKey))];
         const mineOf = (key: string) => critical.filter((defect) => defect.partKey === key);
+        const leastOf = (key: string) => (outOfRounds ? undefined : nodes.get(key)!.items?.earlyMinimum?.(job.input));
         const canDrop = blamed.every((key) =>
-          droppableItems(nodes.get(key)!.items, latest.get(key)!.value, mineOf(key), job.input),
+          droppableItems(nodes.get(key)!.items, latest.get(key)!.value, mineOf(key), job.input, leastOf(key)),
         );
         if (canDrop) {
           for (const key of blamed) {
             const node = nodes.get(key)!;
-            const smaller = (await dropItems(node, latest.get(key)!, mineOf(key), depsOf(node)))!;
+            const smaller = (await dropItems(node, latest.get(key)!, mineOf(key), depsOf(node), leastOf(key)))!;
             latest.set(key, smaller);
             // What the audits said about removed items no longer applies.
             for (const audit of audits) {
@@ -435,10 +438,12 @@ async function execute(recipe: GenerationRecipe, nodes: Map<string, RecipePart>,
           if ([...stale].some((key) => !audits.includes(key))) await runSet(stale, `~a${round}`, new Map());
           continue;
         }
-        let error: unknown;
-        for (const key of blamed)
-          error ??= await fail({ rowKey: latest.get(key)!.rowKey, defects: mineOf(key) }, key);
-        throw error;
+        if (outOfRounds) {
+          let error: unknown;
+          for (const key of blamed)
+            error ??= await fail({ rowKey: latest.get(key)!.rowKey, defects: mineOf(key) }, key);
+          throw error;
+        }
       }
       if (!critical.length && (round > 1 || soft.aborted)) break;
 

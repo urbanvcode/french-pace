@@ -47,9 +47,14 @@ export async function closeLessonQuestionsWorker() {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Waits for the job. A learner's Stop ends it and comes back as an error, so nothing counts it as failed. */
-async function finishedJob(id: string, signal?: AbortSignal) {
+async function finishedJob(id: string, signal?: AbortSignal, onAsking?: () => void) {
+  let asking = !onAsking;
   for (;;) {
     if ((signal ?? aiQueueSignal())?.aborted) await changeGenerationJob("stop", id);
+    if (!asking && (await db.generationPart.findUnique({ where: { jobId_key: { jobId: id, key: "questions" } }, select: { id: true } }))) {
+      asking = true;
+      onAsking!();
+    }
     const row = await db.generationJob.findUniqueOrThrow({ where: { id } });
     if (["completed", "failed", "stopped"].includes(row.status)) return row;
     await sleep(POLL_MS);
@@ -64,6 +69,7 @@ export async function makeLessonQuestions({
   targetQuestionCount,
   exam = "general",
   signal,
+  onAsking,
 }: {
   lessonId: string;
   provider: string;
@@ -71,6 +77,8 @@ export async function makeLessonQuestions({
   exam?: "tcf" | "tef" | "general";
   /** The learner's Stop. Without one, the stop signal of the request this runs in. */
   signal?: AbortSignal;
+  /** Told once the questions' calls are going out, so that other parts can start behind them. */
+  onAsking?: () => void;
 }): Promise<LessonQuestionsOutcome> {
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id: lessonId }, include: { parts: true } });
   const saved = lesson.parts.find((part) => part.part === "questions")?.status;
@@ -97,7 +105,7 @@ export async function makeLessonQuestions({
     },
     deadlineMs: QUESTIONS_DEADLINE_MS,
   });
-  const row = await finishedJob(id, signal);
+  const row = await finishedJob(id, signal, onAsking);
   if (row.status === "stopped") throw new Error("Génération arrêtée.");
   if (row.status === "failed") {
     await failLessonPart(lessonId, "questions", readTelemetry(row.telemetryJson).error?.message ?? "The questions job failed.");

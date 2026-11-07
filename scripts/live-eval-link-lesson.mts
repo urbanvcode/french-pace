@@ -45,15 +45,23 @@ async function jobCost(jobIds: string[]) {
   let repairs = 0;
   let reviews = 0;
   let dropped = 0;
+  let questionCalls = 0;
+  let questionSets: unknown[] = [];
   for (const part of parts) {
     const timings = JSON.parse(part.timingsJson || "{}") as { calls?: Record<string, { attempts: number }> };
     const attempts = Object.values(timings.calls ?? {}).reduce((sum, receipt) => sum + receipt.attempts, 0);
     calls += attempts;
+    if (part.key.startsWith("questions")) questionCalls += attempts;
+    // 7.7: how the set's calls went (sections, asked again, lost), from the saved result.
+    if (part.key === "assemble" && part.outputJson) {
+      const saved = JSON.parse(part.outputJson) as { value?: { result?: { calls?: unknown } } };
+      if (saved.value?.result?.calls) questionSets = [...questionSets, saved.value.result.calls];
+    }
     if (/~drop$/u.test(part.key)) dropped += 1;
     else if (/^review/u.test(part.key)) reviews += attempts;
     else if (part.key.includes("~")) repairs += 1;
   }
-  return { calls, repairs, reviews, dropped, jobs: jobIds.length };
+  return { calls, repairs, reviews, dropped, jobs: jobIds.length, questionCalls, questionSets };
 }
 
 let limited = false;

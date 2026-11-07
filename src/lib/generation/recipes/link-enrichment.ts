@@ -117,7 +117,7 @@ const parseReply = (text: string) => {
 };
 
 /** A stop, a deadline or a usage limit ends the job. Anything else about one call is that call's. */
-const endsTheJob = (error: unknown, signal: AbortSignal) =>
+export const endsTheJob = (error: unknown, signal: AbortSignal) =>
   signal.aborted || error instanceof RunnerInterrupt || error instanceof GenerationCancelledError || isLimitError(error);
 
 const numbered = (sentences: readonly { text: string }[]) =>
