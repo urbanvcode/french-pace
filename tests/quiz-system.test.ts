@@ -608,3 +608,16 @@ test("the sample keeps its keys out of what the shell receives, and grades on th
   assert.match(sample, /delete question\.correctIndex;/);
   assert.doesNotMatch(read("src/app/design/quiz/QuizSample.tsx"), /correctIndex/);
 });
+
+test("a quiz inside a popup keeps its keys there; another popup over the quiz still takes them", () => {
+  const holder = { id: "holder" };
+  const other = { id: "other" };
+  const inside = (layer: unknown) => ({ tagName: "DIV", closest: (selector: string) => (selector.includes("dialog") ? layer : null) });
+  const holds = (layer: unknown) => layer === holder;
+  assert.deepEqual(quizKeyIntent({ key: "2", target: inside(holder) }, () => true, holds), { kind: "pick", number: 2 });
+  assert.deepEqual(quizKeyIntent({ key: "ArrowRight", target: inside(holder) }, () => true, holds), { kind: "move", by: 1 });
+  // On the popup's own close button, outside the shell: numbers and arrows still reach the quiz.
+  assert.deepEqual(quizKeyIntent({ key: "1", target: inside(holder) }, () => false, holds), { kind: "pick", number: 1 });
+  assert.equal(quizKeyIntent({ key: "2", target: inside(other) }, () => true, holds), null);
+  assert.equal(quizKeyIntent({ key: "2", target: inside(holder) }, () => true), null);
+});

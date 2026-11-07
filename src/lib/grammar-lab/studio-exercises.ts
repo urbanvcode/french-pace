@@ -6,6 +6,7 @@ import { publicQuestion } from "../practice";
 import {
   gradeInteractiveAnswer,
   interactiveExpectedAnswer,
+  practiceIsTypedOnly,
 } from "../interactive-practice";
 import {
   correctedPracticeSentence,
@@ -514,6 +515,14 @@ export async function startStudioAttempt(
   });
   return studioAttemptView(row.id);
 }
+/** Every question has an answer, apart from old typed ones, which can only be read. */
+function studioAttemptDone(
+  questions: PracticeQuestion[],
+  events: QuizAttemptEvent[],
+) {
+  const answered = new Set(events.map((e) => e.questionId));
+  return questions.every((q) => answered.has(q.id) || practiceIsTypedOnly(q));
+}
 export async function answerStudioAttempt(
   id: string,
   questionId: string,
@@ -550,9 +559,7 @@ export async function answerStudioAttempt(
       finished: false,
       draft: false,
     };
-    const complete =
-      new Set(state.events.map((e) => e.questionId)).size ===
-      data.questions.length;
+    const complete = studioAttemptDone(data.questions, state.events);
     await tx.grammarLabSession.update({
       where: { id },
       data: {
@@ -581,16 +588,15 @@ export async function saveStudioCursor(
       return;
     if (cursor.index >= data.questions.length)
       throw new Error("Position invalide.");
-    state.cursor = {
-      ...cursor,
-      finished:
-        cursor.finished &&
-        new Set(state.events.map((e) => e.questionId)).size ===
-          data.questions.length,
-    };
+    const done = studioAttemptDone(data.questions, state.events);
+    state.cursor = { ...cursor, finished: cursor.finished && done };
     await tx.grammarLabSession.update({
       where: { id },
-      data: { answersJson: JSON.stringify(state) },
+      data: {
+        answersJson: JSON.stringify(state),
+        // Only typed questions, which can only be read: ending it is the only thing left to do.
+        ...(cursor.finished && done ? { status: "completed" } : {}),
+      },
     });
   });
 }

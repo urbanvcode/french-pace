@@ -5040,3 +5040,57 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 **Not verified.** A live AI exercise or correction (no window): the real route ran with the manual reply, so a model's real wording and its slips were never on this screen. Real sound. A browser on the learner's own data (the real copy has no Essentials session and the exercise library is in the browser). A screen reader. Firefox and Safari. Essentials' AI questions (« Questions avec l’IA »): the start action is unchanged and its generation was not run.
 
 **Draft changelog, for the manager.** "Vocabulary exercises and the Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again. Every answer is a click; old saved exercises still open, and an old typed exercise can be read with its model answer."
+
+## Practice runner on the quiz shell: Chunk 10.7 (2026-11-07, branch `claude/overhaul-10-7-practice`, version left alone, review gate: not merged)
+
+**In plain language.** The grammar lesson's quiz dialog and the Studio's quiz now run on the shared quiz frame, with the shared results. A pick is still graded at once and the other formats are checked with « Vérifier ». Every answer is a click. An old typed question can only be read, with any answer it already has, and no longer stops a quiz from ending. The dialog keeps its width and place: 920 px, centred, the whole screen on a phone.
+
+**What's here.**
+- **`components/practice-quiz.ts`:** the pure part: public question to shell question (through 10.5's `toActivityQuizQuestion`), a stored try to an answer and back, feedback to a grade, restoring a session, the browser's record and which copy wins, and the results' rows.
+- **`components/PracticeRunner.tsx`:** the start button, the record kept in this browser, and the shell's mount and adapter. Same routes, same bodies, same storage keys, same record: the old fields are all still written, with `drafts` and `flags` added.
+- **`QuizDiagnosis.tsx` and `PracticeRunner.module.css`:** rebuilt on `ControlButton`, shared icons and tokens. The error's second « Réessayer » button is gone: the main button already reads « Réessayer l’explication », and two would have sat beside the shell's own.
+- **Server:** `practiceIsTypedOnly` in `interactive-practice.ts`. `answerPractice` and the Studio's attempt now complete when every click question is answered. `questionCount` leaves out a typed question with no answer, so the stored score matches the results, as 10.5's follow-up did for activities.
+
+**Removed.** The old question card and results in `PracticeRunner`. About 350 lines of `globals.css` (`.practice-runner …`, `.grammar-result-*`, the dialog's inner rules) and 86 of the Studio's `.sharedQuiz` overrides. The stale `--quiz-correct` token and its two `check-green` allowlist entries. Studio no longer passes `writingAssistance`: nothing is typed in this quiz. The type stays exported for the old answer widgets `RevisionStudio` and `ExerciseStudio` import; "À vous" in the Studio keeps its accents and suggestions, as `grammar-studio.spec.ts` checks.
+
+**The six files that import it.** `StudioPractice` (mount), `GrammarPracticeStudio` (mount, dialog unchanged), `studio-practice.ts` (types only, unchanged), `InteractivePracticeAnswer`, `ListeningGapsAnswer`, `PracticeQuestionPrompt` (the type only, unchanged).
+
+**Added to `quiz-system/`, small and additive.**
+- `readOnly` in the session config (`practice-immediate` only): no check, no second try, doesn't hold up the end.
+- `quizKeyIntent` takes `holdsQuiz`: a quiz **inside** a dialog keeps its keys. Before this, every shortcut stopped working once focus was inside the grammar dialog, while the hint still offered them. Another popup over a quiz still takes the keys. 10.8 may meet the same thing.
+- `BuildQuestion` hides the written sentence when there's a sentence to hear. Old questions wrote it after the instruction, so the answer showed on screen. This also fixes it for activities.
+- `.note` in the shell's phone footer is narrower, so the arrows and the main button stay on one line in a narrow card.
+- `tests/browser/fixtures.ts`: untouched.
+
+**Decisions to look at.**
+- **Results no longer reopen a question for another try.** The old results led back into the questions, where a retry was possible. Now « Revoir les questions » reads, and « Rejouer ce quiz » starts afresh. During the quiz, « Réessayer » is still there.
+- **A second try left open must be answered before the end.** The old screen let it end on the earlier answer. The earlier answer stays stored.
+- **The meter counts a read-only question as done,** so a set with old typed questions doesn't start empty: the first shot of a set like that shows some progress.
+- **The first-try count stays** as a small badge beside the results' actions, as `QuizResults` has no other place for it.
+- **A partly right answer** counts as right in the stored score, as before, and as « en partie juste » outside the score in the shared results, as everywhere else. No click format here gives one, so only old typed answers can differ.
+- **Sentence audio after a correction** is now only « Écouter la phrase correcte » in the feedback. `promptAudioText` isn't used.
+- **« Phrase correcte » isn't written twice:** it's left out when it is the right answer already on screen.
+
+**Real data.** A read-only copy of `E:\Generation\french-prep-competences\prisma\dev.db` in `E:\Generation\fp-work\10.7-db\`, through the real `resumePracticeAudio` and `studioAttemptView`: 6 grammar sessions and 13 Studio attempts, 113 questions (choice 35, typed 49, build 12, match 11, gap text 4, repeat 2). All 55 stored answers read back, none lacks an id, and none shows a verdict differing from the stored one (34 right, 21 wrong, 58 with no answer yet). 0 problems. **Nearly half of these questions are typed,** and Studio's prepared sets hold 3 of 6, so these sets now have less to answer: worth knowing, not a fault. There are no `GrammarExerciseSet` rows on this copy, so a set in the browser is real questions (`tests/fixtures/real-practice-questions.json`, questions only) in a set the test makes.
+
+**Back from Analyser (10.6's finding).** This screen doesn't change the address. The lesson page reopens the dialog from its saved record, and the flow test goes to `/analyser` and back to the results. A Studio attempt has no page of answers, so no link shows there.
+
+**A limit found.** In the Studio a move saves after any save in flight, so reloading within those milliseconds can return one question back. Answers are safe on the server. The lesson dialog saves at once.
+
+**Tests.** New: `tests/practice-quiz.test.ts`, `tests/practice-quiz-server.test.ts`, a key test in `tests/quiz-system.test.ts`, `tests/browser/practice-runner-flow.spec.ts` (real routes and database, on both callers). Moved onto the new screen: `grammar-quiz-feedback.spec.ts` (rewritten: typed answers can't happen) and 5 tests of `grammar-studio.spec.ts`, which now starts each test with no open attempt.
+
+**Final runs, on `6a2419f5`, which contains the overhaul branch up to `1.7.14` at the time.** Typecheck clean for source and tests (stale `.next*/types` files aside). `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` twice: 2,580 tests, 2,579 passed, 0 failed, 0 skipped, the known `todo` in `generation-failures.test.ts:283`, each. Browser, retries off, on this commit: the flow, feedback, Studio, `design-quiz` and `design-quiz-results` specs, 115 passed, 12 skipped (capture runs, including this spec's 4 without its shots folder). One commit earlier, with shots on: 14 specs, adding the lesson, entry, activity, choice, formats, green-sweep, interactive-practice and revision-layout specs, 283 passed, 16 skipped, 0 failed.
+
+**Deliberate breaks, one line each, with the good copy put back every time.** 43 applied. First pass: 38 caught, 4 missed, all gaps in the tests or a rule too narrow, now closed and caught on the second pass: a check on a read-only draft, drafts on another question, the Studio offering a page of answers, and the server's answers winning over this browser's. The last showed `complete` was too strict: a session with a typed question never offered its page of answers, though the server had completed it. Fixed. Those 42 ran before the last merges brought `checkOnAnswer`; the 43rd, on the final commit, removes it and is caught.
+
+**Shots.** 52 viewport shots in `E:\Generation\fp-work\10.7-shots\`, `name-width-theme.png`, at 1440 and 390 px, light and dark: `dialog-question`, `dialog-feedback`, `dialog-build`, `dialog-match`, `dialog-gaps`, `dialog-repeat`, `dialog-typed-read-only`, `dialog-correction`, `dialog-question-list`, `dialog-results`, `dialog-results-list`, `studio-question`, `studio-feedback`. I read 14 at full size, a sample rather than all. Capture again with `FRENCHPREP_PRACTICE_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/practice-runner-flow.spec.ts -g screenshots`.
+
+**Left for the 14.0 walk, in files I only touched lightly.** `StudioPractice.tsx`: 11 raw buttons, 8 direct icons, 2 AI icons. `GrammarPracticeStudio.tsx`: 1 direct icon, 1 AI icon. `StudioViewer.module.css`: 50 colours, 1 backdrop filter. `.grammar-v3-quiz-dialog`'s own rules in `globals.css` keep their literal shadow and radius, as the dialog was to keep its look. The files I rewrote or created are at zero.
+
+**Seen in the shots, not mine to change.** Scrolled so the footer is at the bottom of a page, the floating « Demander au tuteur » can sit over the Studio quiz's main button at 1440 px, until the page scrolls on; that's U.3's. The lesson dialog stays clear of it. On reopening, the dialog puts focus on its close button, as before, and that shows its tooltip.
+
+**Not verified.** A real AI diagnosis: the browser test answers that route by hand. Real sound. A browser on the learner's own database: real rows went through the code without a browser. A screen reader, Firefox and Safari. `kind="vocabulary"`: no screen mounts it now, so only its branch-free code path shares the grammar tests. The full browser suite wasn't run, only the specs listed in the report.
+
+**For 10.8 and after.** `flashcards/activity-quiz.ts` is now used by three mounts and belongs in `quiz-system/`, but moving it needs a moment when no other session is on it. `PublicQuestion` and `Feedback` live in `practice-quiz.ts`, re-exported from the runner.
+
+**Draft changelog, for the manager.** "Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending. Keyboard shortcuts now work inside the dialog."
