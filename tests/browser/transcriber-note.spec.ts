@@ -23,6 +23,8 @@ wav.writeUInt16LE(16, 34);
 wav.write("data", 36);
 wav.writeUInt32LE(16000, 40);
 
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
+
 test.afterAll(async () => {
   await db.lesson.deleteMany({ where: { title: "sans-texte.wav" } });
 });
@@ -33,6 +35,20 @@ test("an uploaded audio with no transcript and no way to listen says so kindly, 
     await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
+  if (v2) {
+    // One field: the lesson opens first, and the same note is on its page, with the way to go on.
+    await page.locator(".lesson-creator").getByRole("button", { name: /^Lien, fichier ou texte/ }).click();
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
+    await page.getByLabel("Fichier audio", { exact: true }).setInputFiles({ name: "sans-texte.wav", mimeType: "audio/wav", buffer: wav });
+    await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+    await page.waitForURL(/\/study\//, { timeout: 15000 });
+    await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 30000 });
+    const note = page.getByText(/Collez le texte de la leçon/).first();
+    await expect(note).toBeVisible();
+    expect(await note.innerText()).not.toMatch(/Gemini|API|provider|connexion IA/i);
+    await expect(page.getByLabel("Texte de la leçon")).toBeVisible();
+    return;
+  }
   await page.getByRole("button", { name: /^Fichier audio/ }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.locator(".lesson-creator input[type=file]").setInputFiles({ name: "sans-texte.wav", mimeType: "audio/wav", buffer: wav });

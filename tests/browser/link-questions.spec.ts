@@ -3,9 +3,9 @@ import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 
 // Chunk 7.3: what changes on screen with link-lesson on v2. Run once with the flag as it is and
-// once with FRENCHPREP_ENGINE_LINK_LESSON=v2. Screenshots only when FRENCHPREP_LINK_SHOTS names a folder.
+// once with FRENCHPREP_ENGINE_LINK_LESSON=legacy. Screenshots only when FRENCHPREP_LINK_SHOTS names a folder.
 
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 const shots = process.env.FRENCHPREP_LINK_SHOTS;
 const NOTE = "Ce document est trop court pour des questions de compréhension.";
 
