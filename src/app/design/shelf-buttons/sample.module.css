@@ -120,10 +120,16 @@
 
 .capsule {
   align-self: flex-start;
+  padding: var(--control-capsule-pad) var(--space-2);
+  border-radius: var(--r-pill);
+}
+.capsuleRow {
+  display: flex;
+  justify-content: space-around;
+  gap: 3px;
 }
 .capsuleWide {
   align-self: stretch;
-  justify-content: space-around;
 }
 .item {
   position: relative;

@@ -1,16 +1,13 @@
-/* U.9, stage 1: the bell, the envelope and the person, drawn in CSS for Galet, Trait and the plain
- * set. Verre is Lottie. At stage 2 the timings below go to tokens.css and the keyframes to motion.css.
+/* U.9, stage 1: the bell, the envelope and the person, in liquid glass and in ink. At stage 2 the
+ * timings below go to tokens.css and the keyframes to motion.css.
  *
- * Nothing here runs at rest. A gesture is a class of one, played once. Every animation moves only
- * transform and opacity. Under reduced motion nothing plays at all. */
+ * Nothing here runs at rest. A gesture plays once. Every animation moves only transform and opacity.
+ * Under reduced motion nothing plays at all. */
 .mark {
   --mark-gesture: calc(var(--motion-emphasis) * 2);
   --mark-arrive: calc(var(--motion-emphasis) * 3);
   --mark-press: 0.9;
   --mark-swing: 14deg;
-  --mark-rise: 1.8px;
-  --mark-flap-open: scaleY(-1);
-  --mark-seal-open: translateY(-8.6px) scale(1.1);
   position: relative;
   display: inline-grid;
   flex: none;
@@ -19,113 +16,129 @@
   height: var(--control-capsule-icon);
   transition: transform var(--motion-fast) var(--motion-ease);
 }
-button:active .mark {
-  transform: scale(var(--mark-press));
-}
+button:active .mark,
 [data-state="pressed"] .mark {
   transform: scale(var(--mark-press));
 }
 
-/* The three sizes. Each is what reads at its real size in a round button of the capsule. */
+/* How far things go on each grid. */
+.liquid {
+  --mark-flap-open: scaleY(-0.62);
+  --mark-seal-open: translateY(-19px) scale(0.92);
+  --mark-seal-new: translateY(-3px) scale(1.35);
+  --mark-rise: 3.6px;
+  --mark-letter-rise: 5px;
+}
+.plain {
+  --mark-flap-open: scaleY(-1);
+  --mark-seal-open: translateY(-8.6px) scale(1.1);
+  --mark-seal-new: translateY(-2px) scale(1.4);
+  --mark-rise: 1.8px;
+  color: var(--ink);
+}
+
+.glass {
+  width: calc(var(--control-capsule-icon) - var(--space-1));
+  height: calc(var(--control-capsule-icon) - var(--space-1));
+  overflow: visible;
+}
 .glyph {
   width: var(--icon-lg);
   height: var(--icon-lg);
   overflow: visible;
 }
-.glyph,
-.disc {
-  grid-area: 1 / 1;
-}
-.disc {
-  width: var(--icon-xl);
-  height: var(--icon-xl);
-  overflow: visible;
-}
-.art,
-.art :global(svg) {
-  display: block;
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  overflow: visible !important;
-}
-.fallback {
-  display: inline-grid;
-  grid-area: 1 / 1;
-  place-items: center;
-}
-
-.plain {
-  color: var(--ink);
-}
-/* The tutor's drawn mark, as U.3 draws it, to judge the plain set beside it. */
-.tutorDrawn {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--control-capsule-icon);
-  height: var(--control-capsule-icon);
-  border-radius: var(--r-circle);
-  background: var(--action);
-  color: var(--on-action);
-}
-.tutorDrawn svg {
-  width: 62%;
-  height: 62%;
-  overflow: visible;
-}
-.tutorDrawn path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--icon-stroke);
-  stroke-linejoin: round;
-}
-.tutorDrawn circle {
-  fill: currentColor;
-}
 .glyph path,
-.glyph rect,
-.disc path,
-.disc rect {
+.glyph rect {
   stroke-width: var(--icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.disc path,
-.disc rect {
-  stroke-width: 2.1;
-}
-.discRim {
-  stroke: var(--aura-glow);
-  stroke-width: 0.5;
-  opacity: 0.4;
-}
 
+/* ---- The glass ---- */
+.cast {
+  opacity: 0.36;
+  transform: translateY(1.6px);
+}
+.castFaint {
+  opacity: 0.24;
+  transform: translateY(2px);
+}
+.frost {
+  fill: var(--aura-glow);
+  fill-opacity: 0.62;
+}
+.glow {
+  fill: var(--aura-glow);
+  opacity: 0.62;
+}
+.sheen {
+  fill: var(--aura-glow);
+  opacity: 0.5;
+}
+.rim {
+  stroke-width: 1;
+}
+.rimThin {
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+.glint {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+.seal {
+  fill: var(--aura-glow);
+}
+.fold {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+.sweep {
+  opacity: 0;
+  transform: skewX(-18deg);
+}
 .ripple {
   fill: none;
-  stroke-width: 1;
+  stroke-width: 1.2;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
 }
 
 /* What each part turns around. */
-.bellBody,
-.bellClapper {
+.liquid .bellBody,
+.liquid .bellClapper {
+  transform-origin: 24px 6px;
+}
+.plain .bellBody,
+.plain .bellClapper {
   transform-origin: 12px 3.2px;
 }
-.mailFlap {
+.liquid .mailFlap {
+  transform-origin: 24px 10px;
+}
+.plain .mailFlap {
   transform-origin: 12px 7.6px;
 }
 .mailSeal,
 .userHead,
 .userBody,
-.discBack {
+.backPiece {
   transform-box: fill-box;
   transform-origin: center;
 }
+.jelly {
+  transform-origin: 24px 24px;
+}
 
-/* ---- Hover: once, and back to the rest ---- */
+/* ---- Keyframes ---- */
 @keyframes mark-gesture-length {
   to {
     opacity: 1;
@@ -171,6 +184,12 @@ button:active .mark {
     transform: var(--mark-seal-open);
   }
 }
+@keyframes mark-letter {
+  36%,
+  56% {
+    transform: translateY(calc(var(--mark-letter-rise) * -1));
+  }
+}
 @keyframes mark-flap-lift {
   from {
     transform: none;
@@ -201,9 +220,29 @@ button:active .mark {
     transform: scale(1.04);
   }
 }
-@keyframes mark-swell {
-  38% {
-    transform: scale(1.07);
+/* Glass is soft: it gives a little and comes back. */
+@keyframes mark-jelly {
+  22% {
+    transform: scale(1.07, 0.94);
+  }
+  50% {
+    transform: scale(0.97, 1.04);
+  }
+  76% {
+    transform: scale(1.015, 0.99);
+  }
+}
+/* A band of light passes across the glass once. */
+@keyframes mark-sweep {
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(78px) skewX(-18deg);
   }
 }
 @keyframes mark-ripple {
@@ -212,12 +251,12 @@ button:active .mark {
   }
   to {
     opacity: 0;
-    transform: scale(1.5);
+    transform: scale(1.4);
   }
 }
 @keyframes mark-seal-new {
   34% {
-    transform: translateY(-2px) scale(1.4);
+    transform: var(--mark-seal-new);
   }
 }
 
@@ -232,19 +271,8 @@ button:active .mark {
 .mark[data-gesture="close"][data-mark="mail"] {
   animation-duration: var(--motion-enter);
 }
-.mark[data-gesture="open"] .mailFlap {
-  animation: mark-flap-lift var(--motion-enter) var(--motion-ease-out);
-}
-.mark[data-gesture="open"] .mailSeal {
-  animation: mark-seal-lift var(--motion-enter) var(--motion-ease-out);
-}
-.mark[data-gesture="close"] .mailFlap {
-  animation: mark-flap-shut var(--motion-enter) var(--motion-ease-out);
-}
-.mark[data-gesture="close"] .mailSeal {
-  animation: mark-seal-shut var(--motion-enter) var(--motion-ease-out);
-}
 
+/* ---- Hover and opening ---- */
 .mark[data-gesture]:not([data-gesture="arrive"]) .bellBody {
   animation: mark-swing var(--mark-gesture) var(--motion-ease);
 }
@@ -257,14 +285,34 @@ button:active .mark {
 .mark[data-gesture="hover"] .mailSeal {
   animation: mark-seal var(--mark-gesture) var(--motion-ease);
 }
+.mark[data-gesture="hover"] .mailLetter {
+  animation: mark-letter var(--mark-gesture) var(--motion-ease);
+}
+.mark[data-gesture="open"] .mailFlap {
+  animation: mark-flap-lift var(--motion-enter) var(--motion-ease-out);
+}
+.mark[data-gesture="open"] .mailSeal {
+  animation: mark-seal-lift var(--motion-enter) var(--motion-ease-out);
+}
+.mark[data-gesture="close"] .mailFlap {
+  animation: mark-flap-shut var(--motion-enter) var(--motion-ease-out);
+}
+.mark[data-gesture="close"] .mailSeal {
+  animation: mark-seal-shut var(--motion-enter) var(--motion-ease-out);
+}
 .mark[data-gesture]:not([data-gesture="arrive"]) .userHead {
   animation: mark-head var(--mark-gesture) var(--motion-ease);
 }
 .mark[data-gesture]:not([data-gesture="arrive"]) .userBody {
   animation: mark-shoulders var(--mark-gesture) var(--motion-ease);
 }
-.galet[data-gesture]:not([data-gesture="arrive"]) .discBack {
-  animation: mark-swell var(--mark-gesture) var(--motion-ease);
+.mark[data-gesture="hover"] .jelly,
+.mark[data-mark="bell"][data-gesture="open"] .jelly,
+.mark[data-mark="user"][data-gesture="open"] .jelly {
+  animation: mark-jelly var(--mark-gesture) var(--motion-ease);
+}
+.mark[data-gesture="hover"] .sweep {
+  animation: mark-sweep var(--mark-gesture) var(--motion-ease-out);
 }
 
 /* The menu is open: the envelope stays open. */
@@ -273,6 +321,9 @@ button:active .mark {
 }
 .mark[data-open] .mailSeal {
   transform: var(--mark-seal-open);
+}
+.mark[data-open] .mailLetter {
+  transform: translateY(calc(var(--mark-letter-rise) * -1));
 }
 
 /* ---- Something new arrives: a bigger swing and a ring or two leaving, once ---- */
@@ -293,12 +344,11 @@ button:active .mark {
 .mark[data-gesture="arrive"] .rippleLate {
   animation-delay: calc(var(--motion-emphasis) / 2);
 }
-.galet[data-gesture="arrive"] .discBack {
-  animation: mark-swell var(--mark-arrive) var(--motion-ease);
+.mark[data-gesture="arrive"] .jelly {
+  animation: mark-jelly var(--mark-arrive) var(--motion-ease);
 }
-/* On a disc the ring leaves from its edge, so the glyph's own would only sit on the disc. */
-.discGlyph .ripple {
-  display: none;
+.mark[data-gesture="arrive"] .sweep {
+  animation: mark-sweep var(--mark-gesture) var(--motion-ease-out);
 }
 
 /* ---- A strip of frames: the real animation, paused at a point ---- */

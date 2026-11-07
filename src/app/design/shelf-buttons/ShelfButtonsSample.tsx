@@ -6,6 +6,7 @@ import { JobMark, MarkLook, SoundLevels } from "@/components/ui/ActivityMarks";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import FloatingLayer from "@/components/ui/FloatingLayer";
+import LiquidGlass from "@/components/ui/LiquidGlass";
 import {
   CloseIcon,
   iconSize,
@@ -124,23 +125,22 @@ type ShelfState = {
 
 function Capsule({ shelf, className }: { shelf: ShelfState; className?: string }) {
   return (
-    <ControlGroup
-      aria-label="Notifications, messages et profil"
-      className={`${s.capsule} ${className ?? ""}`}
-      data-shelf-capsule
-    >
-      {kinds.map((kind) => (
-        <ShelfButton
-          key={kind}
-          kind={kind}
-          family={shelf.family}
-          unread={kind === "bell" ? shelf.unread : 0}
-          arrive={kind === "bell" ? shelf.arrive : 0}
-          open={shelf.open === kind}
-          onToggle={() => shelf.setOpen(shelf.open === kind ? null : kind)}
-        />
-      ))}
-    </ControlGroup>
+    // It can float over a phone's reading text, so it has the rim and blur, and never bends.
+    <LiquidGlass overReading className={`${s.capsule} ${className ?? ""}`}>
+      <ControlGroup bare aria-label="Notifications, messages et profil" className={s.capsuleRow} data-shelf-capsule>
+        {kinds.map((kind) => (
+          <ShelfButton
+            key={kind}
+            kind={kind}
+            family={shelf.family}
+            unread={kind === "bell" ? shelf.unread : 0}
+            arrive={kind === "bell" ? shelf.arrive : 0}
+            open={shelf.open === kind}
+            onToggle={() => shelf.setOpen(shelf.open === kind ? null : kind)}
+          />
+        ))}
+      </ControlGroup>
+    </LiquidGlass>
   );
 }
 

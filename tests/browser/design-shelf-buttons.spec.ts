@@ -10,7 +10,7 @@ import { test, expect, type Page } from "./fixtures";
  */
 const dir = process.env.FRENCHPREP_U9_SHOTS_DIR;
 const only = process.env.FRENCHPREP_U9_SHOTS_ONLY?.split(",") ?? [];
-const directions = ["verre", "galet", "trait"] as const;
+const directions = ["teinte", "givre", "lentille"] as const;
 const looks = [...directions.map((d) => ({ name: d, query: `d=${d}` })), { name: "plain", query: "look=plain" }];
 const kinds = ["bell", "mail", "user"] as const;
 const desk = { width: 1440, height: 900 };
@@ -142,7 +142,7 @@ test.describe("the three buttons", () => {
 
   test("a new arrival counts up and plays once", async ({ page }) => {
     await page.setViewportSize(desk);
-    await page.goto("/design/shelf-buttons?d=trait&scene=lecture");
+    await page.goto("/design/shelf-buttons?d=teinte&scene=lecture");
     await settle(page, "light");
     await page.locator("[data-simulate-arrival]").click();
     await expect(page.locator("[data-unread]")).toHaveText("1");
@@ -152,19 +152,9 @@ test.describe("the three buttons", () => {
     });
   });
 
-  test("Verre's files name tokens, never colours", () => {
-    for (const name of ["shelf-cloche", "shelf-enveloppe", "shelf-profil"]) {
-      const file = fs.readFileSync(path.join(process.cwd(), "public/animations", `${name}.json`), "utf8");
-      const named = [...file.matchAll(/"ty":"(?:fl|st|gf|gs)"/g)].length;
-      const tokens = [...file.matchAll(/"nm":"--aura-[a-z|-]+"/g)].length;
-      expect(named).toBeGreaterThan(0);
-      expect(tokens).toBe(named);
-    }
-  });
-
   test("the picker's look swaps every mark, the same setting for all", async ({ page }) => {
     await page.setViewportSize(desk);
-    await page.goto("/design/shelf-buttons?d=galet&scene=lecture");
+    await page.goto("/design/shelf-buttons?d=givre&scene=lecture");
     await settle(page, "light");
     await page.getByRole("button", { name: "Anneau et barres" }).click();
     await expect(page.locator('[data-shelf-capsule] [data-family="plain"]')).toHaveCount(3);
@@ -173,13 +163,13 @@ test.describe("the three buttons", () => {
   for (const theme of ["light", "dark"]) {
     test(`text stays readable and no colour is written in, ${theme}`, async ({ page }) => {
       await page.setViewportSize(desk);
-      await open(page, "d=galet", theme);
+      await open(page, "d=givre", theme);
       expect(await lowContrast(page)).toEqual([]);
-      // The drawn marks name tokens. Lottie paints tokens as values, checked in its files below.
+      // Every mark names tokens, never colours.
       const written = await page.evaluate(() =>
         [...document.querySelectorAll("[data-mark] *")]
           .flatMap((part) => ["fill", "stroke", "stop-color"].map((name) => part.getAttribute(name) ?? ""))
-          .filter((value) => /#[0-9a-f]{3,8}|rgba?\(|hsla?\(/i.test(value)),
+          .filter((value) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(value)),
       );
       expect(written).toEqual([]);
     });
@@ -218,8 +208,8 @@ test.describe("evidence", () => {
             await shot(page, `${name}-mouvements2-${end}`, `${query}&scene=mouvements`, size, theme, 700);
           }
         }
-    await shot(page, "pied-en-ligne-1440-light", "d=verre&scene=lecture", desk, "light");
-    await shot(page, "pied-sur-sa-ligne-1440-light", "d=verre&scene=lecture&foot=row", desk, "light");
+    await shot(page, "pied-en-ligne-1440-light", "d=teinte&scene=lecture", desk, "light");
+    await shot(page, "pied-sur-sa-ligne-1440-light", "d=teinte&scene=lecture&foot=row", desk, "light");
   });
 });
 
@@ -280,7 +270,7 @@ test.describe("clips and cost", () => {
       const seen: { url: string; bytes: number }[] = [];
       page.removeAllListeners("response");
       page.on("response", async (response) => {
-        if (response.url().includes("/animations/shelf-")) {
+        if (response.url().includes("/animations/shelf-sample")) {
           const body = await response.body().catch(() => null);
           seen.push({ url: path.basename(response.url()), bytes: body?.length ?? 0 });
         }

@@ -1,15 +1,15 @@
 /** Fixed sample content for /design/shelf-buttons. No job runs, no sound plays, nothing is saved. */
 export const directions = [
-  { id: "verre", label: "A · Verre" },
-  { id: "galet", label: "B · Galet" },
-  { id: "trait", label: "C · Trait" },
+  { id: "teinte", label: "A · Teinté" },
+  { id: "givre", label: "B · Givré" },
+  { id: "lentille", label: "C · Lentille" },
 ] as const;
 export type DirectionId = (typeof directions)[number]["id"];
 
 export const directionNotes: Record<DirectionId, string> = {
-  verre: "Le même verre que Bulle : une forme pleine en dégradé, et une perle qui bouge.",
-  galet: "Le disque de Goutte et d’Onde, avec un dessin blanc dedans.",
-  trait: "Un trait coloré et une perle pleine : le plus calme, le plus proche des icônes du menu.",
+  teinte: "Un verre épais et coloré : la lumière se rassemble en bas, un reflet vif en haut.",
+  givre: "Un verre pâle posé sur une pièce colorée, qu’on devine floue au travers.",
+  lentille: "Une goutte de verre clair, comme une lentille, avec la forme colorée à l’intérieur.",
 };
 export const plainNote =
   "Le même dessin à l’encre de la page, comme l’anneau et les barres. Un seul jeu, quelle que soit la direction choisie.";
