@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Brand from "@/components/ui/Brand";
 import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
@@ -46,9 +47,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    // The brand script below sets data-brand-reveal on <html> before the first paint.
+    // The two scripts below set the theme and data-brand-reveal on <html> before the first paint.
     <html lang="fr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BRAND_REVEAL_SCRIPT }} />
       </head>
       <body>
