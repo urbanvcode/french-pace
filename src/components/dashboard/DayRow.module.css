@@ -8,7 +8,9 @@
   border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
-.row:last-child {
+/* The last row of the list, and the last before « Activités terminées », which has its own line. */
+.row:last-child,
+.row:has(+ div) {
   border-bottom: 0;
 }
 /* An empty ring until it is done: a tick that is always there would read as already done. */

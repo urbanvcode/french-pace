@@ -439,14 +439,43 @@ test.describe("home page surfaces", () => {
     expect(Math.abs(moved!.x - where!.x)).toBeLessThan(2);
     expect(Math.abs(moved!.width - where!.width)).toBeLessThan(2);
 
-    // Set before the first paint, not only after the page has loaded.
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-page-glass", "off");
     await expect(wash).toBeHidden();
-    const beforeHydration = await page.evaluate(() => document.documentElement.dataset.pageGlass);
-    expect(beforeHydration).toBe("off");
+
+    // And before the first paint: with the app's scripts blocked, only the inline one can set it,
+    // so a learner who chose white cards never sees the wash flash by.
+    await page.route("**/_next/static/**", (route) => route.abort());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("data-page-glass", "off");
+    await page.unroute("**/_next/static/**");
+
+    // Turned back on, the glass returns.
+    await page.goto("/settings");
+    await page.locator("label", { hasText: "Accueil en verre" }).click();
+    await page.goto("/");
+    await expect(wash).toBeVisible();
   });
 
+});
+
+test("a backup holding the setting is accepted, and a wrong value is refused", async ({ request }) => {
+  const restore = (appearance: unknown) =>
+    request.post("/api/data/backup", {
+      data: {
+        format: "frenchprep-portable-backup",
+        version: 6,
+        createdAt: new Date().toISOString(),
+        // No tables: it stops at the next check whatever happens, so no data can change.
+        database: {},
+        media: [],
+        preferences: { "frenchprep:appearance": JSON.stringify(appearance) },
+      },
+    });
+  const good = await restore({ theme: "light", pageGlass: false });
+  expect((await good.json()).error).not.toContain("preferences");
+  const bad = await restore({ theme: "light", pageGlass: "maybe" });
+  expect((await bad.json()).error).toContain("preferences");
 });
 
 test.describe("home schedule", () => {

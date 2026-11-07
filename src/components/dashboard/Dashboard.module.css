@@ -271,6 +271,9 @@
   font-size: var(--type-sm);
   color: var(--ink-muted);
 }
+.scheduleFoot > span {
+  white-space: nowrap;
+}
 
 /* Everything else: smaller, below the two that matter. */
 .lower {
