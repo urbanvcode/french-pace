@@ -115,13 +115,14 @@ function createAdapter(sessionId: string, live: RefObject<{ onFinished: (session
       const open = Object.fromEntries(Object.entries(snapshot.answers).filter(([id]) => !snapshot.grades[id]));
       write(local, viewKey, JSON.stringify({ flags: snapshot.flags, answers: open }));
     },
-    async grade({ questionId, answer }) {
+    async grade({ questionId, answer, attempt }) {
       const question = questions.find((item) => item.id === questionId);
       if (!question) throw new Error("Cette question n’appartient pas à cette révision.");
       const reply = await post<{ grade: RevisionQuizGrade }>("/api/practice", {
         action: "answerRevision",
         sessionId,
         questionId,
+        attempt,
         ...answerBody(question, answer),
       });
       return reply.grade;

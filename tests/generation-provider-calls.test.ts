@@ -142,6 +142,7 @@ async function fixture(
       renew?: typeof renewLease;
       leaseMs?: number;
       heartbeatMs?: number;
+      pollMs?: number;
     } = {},
   ) => {
     const worker = createGenerationWorker({
@@ -349,6 +350,11 @@ test("the job deadline ends repeated self lease-loss while a provider call stays
     const worker = f.start({
       leaseMs: 120,
       heartbeatMs: 20,
+      // Only the first check, which claims at once, may run: after the self-abort releases the job,
+      // a poll on this worker would claim it again before close() (it does when the host stalls
+      // for a few milliseconds between the last beat and the close), and the next turn of this
+      // loop would then find no run to read.
+      pollMs: 60_000,
       renew: () => new Promise(() => {}),
     });
     await nativeUntil("the recipe body", () => f.bodies() > index);

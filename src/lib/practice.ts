@@ -27,6 +27,7 @@ import {
 import { wordDetailsSchema } from "./vocabulary";
 import {
   appendQuizAttempt,
+  repeatedAttempt,
   quizRevision,
   QUIZ_GRADING_VERSION,
   readQuizMeta,
@@ -260,6 +261,12 @@ export async function answerPractice(
   questionId: string,
   answer: number | undefined,
   responseText?: string,
+  /**
+   * How many tries of this question the learner's screen had before this one, as the quiz shell
+   * counts them. With the question it names the try, so the same answer sent twice (a double press,
+   * a retry after a lost reply) is one try. Left out by old callers, which add a try each time.
+   */
+  attempt?: number,
 ) {
   return db.$transaction(async (tx) => {
     const session = await tx.practiceSession.findUniqueOrThrow({
@@ -307,6 +314,38 @@ export async function answerPractice(
     );
     const correct = assessment.verdict !== "incorrect";
     const questionRevision = await quizRevision(q);
+    const repeated = repeatedAttempt(
+      session.metaJson,
+      questionId,
+      attempt,
+      answer,
+      responseText,
+      questionRevision,
+    );
+    if (repeated) {
+      // The log already holds this try: nothing is written, and the score, the saved answer and the
+      // count of tries stay as they were. The reply is the stored try's own.
+      const answers = await tx.practiceAnswer.findMany({
+        where: { sessionId },
+      });
+      return practiceReply({
+        q,
+        model,
+        diagnosis,
+        assessment: {
+          ...assessment,
+          verdict: repeated.event.verdict,
+        },
+        correct: repeated.event.correct,
+        attemptId: repeated.event.id,
+        questionRevision: repeated.event.questionRevision,
+        attemptNumber: repeated.attemptNumber,
+        firstAttemptCorrect: repeated.firstAttemptCorrect,
+        answered: answers.length,
+        total: questions.length,
+        score: answers.filter((a) => a.correct).length,
+      });
+    }
     const attemptId = crypto.randomUUID();
     const prior = await tx.practiceAnswer.findUnique({
       where: { sessionId_questionId: { sessionId, questionId } },
@@ -372,31 +411,75 @@ export async function answerPractice(
         completedAt: answers.length === counted ? new Date() : null,
       },
     });
-    return {
+    return practiceReply({
+      q,
+      model,
+      diagnosis,
+      assessment,
+      correct,
       attemptId,
       questionRevision,
       attemptNumber: attemptLog.attemptNumber,
       firstAttemptCorrect: attemptLog.firstAttemptCorrect,
-      ...assessment,
-      correct,
-      expectedAnswer:
-        q.responseType === "text" ? model : interactiveExpectedAnswer(q),
-      correctedSentence: correctedPracticeSentence(q),
-      correctedQuestion: {
-        ...publicQuestion(q),
-        expectedAnswer: q.expectedAnswer,
-        blanks: q.blanks,
-        gaps: q.gaps,
-        pairs: q.pairs,
-      },
-      correctIndex: q.correctIndex,
-      explanation: diagnosis.explanation,
-      mistakeText:
-        "mistakeText" in diagnosis ? diagnosis.mistakeText : undefined,
-      explanationEnglish: diagnosis.explanationEnglish,
       answered: answers.length,
       total: questions.length,
       score: answers.filter((a) => a.correct).length,
-    };
+    });
   });
+}
+
+/** What an answer to a question returns, whether it was just stored or was already stored. */
+function practiceReply({
+  q,
+  model,
+  diagnosis,
+  assessment,
+  correct,
+  attemptId,
+  questionRevision,
+  attemptNumber,
+  firstAttemptCorrect,
+  answered,
+  total,
+  score,
+}: {
+  q: PracticeQuestion;
+  model: ReturnType<typeof gapModel>;
+  diagnosis: ReturnType<typeof diagnosePracticeAnswer>;
+  assessment: ReturnType<typeof assessInteractiveAnswer>;
+  correct: boolean;
+  attemptId: string;
+  questionRevision: string;
+  attemptNumber: number;
+  firstAttemptCorrect: boolean;
+  answered: number;
+  total: number;
+  score: number;
+}) {
+  return {
+    attemptId,
+    questionRevision,
+    attemptNumber,
+    firstAttemptCorrect,
+    ...assessment,
+    correct,
+    expectedAnswer:
+      q.responseType === "text" ? model : interactiveExpectedAnswer(q),
+    correctedSentence: correctedPracticeSentence(q),
+    correctedQuestion: {
+      ...publicQuestion(q),
+      expectedAnswer: q.expectedAnswer,
+      blanks: q.blanks,
+      gaps: q.gaps,
+      pairs: q.pairs,
+    },
+    correctIndex: q.correctIndex,
+    explanation: diagnosis.explanation,
+    mistakeText:
+      "mistakeText" in diagnosis ? diagnosis.mistakeText : undefined,
+    explanationEnglish: diagnosis.explanationEnglish,
+    answered,
+    total,
+    score,
+  };
 }

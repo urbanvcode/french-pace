@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+39 — 2026-11-07 · Development
+
+- Internal: a practice answer sent twice (a double press that got through, or a retry after a lost reply) is now one try. The quiz now tells the server which try it is, and the server returns the stored try instead of adding another. The score never moved; the count of tries and the history do not drift any more.
+- Internal: two unit/browser tests that failed once each were traced and fixed in the tests: the lease-loss deadline test (a poll could claim the released job before the worker closed) and the answer analysis filter pill test (a late bar moved the pill 31 px between measuring and clicking).
+
 ## 1.7.14+38 — 2026-11-07 · Development
 
 - Grammar Lab practice, the news article quiz, Daily French conversation and the word card quiz now use the shared quiz screen.
