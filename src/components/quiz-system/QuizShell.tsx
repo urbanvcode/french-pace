@@ -237,7 +237,11 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
       if (!now.keyboard) return;
       const current = now.session.getState();
       if (current.phase !== "active" && current.phase !== "reviewing") return;
-      const intent = quizKeyIntent(event, (target) => Boolean(root.current?.contains(target as Node)));
+      const intent = quizKeyIntent(
+        event,
+        (target) => Boolean(root.current?.contains(target as Node)),
+        (layer) => Boolean(root.current && (layer as Node).contains(root.current)),
+      );
       if (!intent) return;
       if (intent.kind === "move") {
         event.preventDefault();

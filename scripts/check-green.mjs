@@ -52,8 +52,6 @@ const feedback = new Map([
   ['src/styles/tokens.css|:root', ['#24815c', '#dcefe5', '#176547']],
   ['src/styles/tokens.css|html[data-theme="dark"]', ['#70cea5', '#214a39', '#b7efd0']],
   // Existing correct-answer tokens and icons, not a palette for new UI (Chunk 9.1).
-  ['src/components/PracticeRunner.module.css|.quiz[data-kind="grammar"]', ['#24815c']],
-  ['src/components/PracticeRunner.module.css|:global(html[data-theme="dark"]) .quiz[data-kind="grammar"]', ['#70cea5']],
   ['src/components/quiz/QuizPlayer.tsx|<CheckCircle2 size={24} color="#16a34a" />', ['#16a34a']],
   ['src/components/grammar-lab/StudioExercises.module.css|.writingChange > strong', ['#358b73']],
   // Exam selected answers and correctness markers. Navigation and correction toggles are decoration.

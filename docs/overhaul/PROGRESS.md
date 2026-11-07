@@ -5084,3 +5084,170 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 **Not verified.** Partly-right answers and a "settled" badge on real data (none exist; tests only). Whether the priority order and thresholds match what a learner would call "what to review", from one learner's 61 attempts. The results' new link on the real mounts (10.5 to 10.9): seen on the sample page and through `activity-quiz-flow`, not clicked on each. Firefox, Safari, a screen reader. The page isn't in the main menu: only the two links above lead to it, so its place in navigation is for the 14.0 walk. A real browser's Back button, as opposed to Playwright's `goBack`.
 
 **Draft changelog, for the manager.** "Mes tendances: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question. Each attempt's page also shows a chart by part or by target. It reads what is already saved and calls no AI."
+
+## Practice runner on the quiz shell: Chunk 10.7 (2026-11-07, branch `claude/overhaul-10-7-practice`, version left alone, review gate: not merged)
+
+**In plain language.** The grammar lesson's quiz dialog and the Studio's quiz now run on the shared quiz frame, with the shared results. A pick is still graded at once and the other formats are checked with « Vérifier ». Every answer is a click. An old typed question can only be read, with any answer it already has, and no longer stops a quiz from ending. The dialog keeps its width and place: 920 px, centred, the whole screen on a phone.
+
+**What's here.**
+- **`components/practice-quiz.ts`:** the pure part: public question to shell question (through 10.5's `toActivityQuizQuestion`), a stored try to an answer and back, feedback to a grade, restoring a session, the browser's record and which copy wins, and the results' rows.
+- **`components/PracticeRunner.tsx`:** the start button, the record kept in this browser, and the shell's mount and adapter. Same routes, same bodies, same storage keys, same record: the old fields are all still written, with `drafts` and `flags` added.
+- **`QuizDiagnosis.tsx` and `PracticeRunner.module.css`:** rebuilt on `ControlButton`, shared icons and tokens. The error's second « Réessayer » button is gone: the main button already reads « Réessayer l’explication », and two would have sat beside the shell's own.
+- **Server:** `practiceIsTypedOnly` in `interactive-practice.ts`. `answerPractice` and the Studio's attempt now complete when every click question is answered. `questionCount` leaves out a typed question with no answer, so the stored score matches the results, as 10.5's follow-up did for activities.
+
+**Removed.** The old question card and results in `PracticeRunner`. About 350 lines of `globals.css` (`.practice-runner …`, `.grammar-result-*`, the dialog's inner rules) and 86 of the Studio's `.sharedQuiz` overrides. The stale `--quiz-correct` token and its two `check-green` allowlist entries. Studio no longer passes `writingAssistance`: nothing is typed in this quiz. The type stays exported for the old answer widgets `RevisionStudio` and `ExerciseStudio` import; "À vous" in the Studio keeps its accents and suggestions, as `grammar-studio.spec.ts` checks.
+
+**The six files that import it.** `StudioPractice` (mount), `GrammarPracticeStudio` (mount, dialog unchanged), `studio-practice.ts` (types only, unchanged), `InteractivePracticeAnswer`, `ListeningGapsAnswer`, `PracticeQuestionPrompt` (the type only, unchanged).
+
+**Added to `quiz-system/`, small and additive.**
+- `readOnly` in the session config (`practice-immediate` only): no check, no second try, doesn't hold up the end.
+- `quizKeyIntent` takes `holdsQuiz`: a quiz **inside** a dialog keeps its keys. Before this, every shortcut stopped working once focus was inside the grammar dialog, while the hint still offered them. Another popup over a quiz still takes the keys. 10.8 may meet the same thing.
+- `BuildQuestion` hides the written sentence when there's a sentence to hear. Old questions wrote it after the instruction, so the answer showed on screen. This also fixes it for activities.
+- `.note` in the shell's phone footer is narrower, so the arrows and the main button stay on one line in a narrow card.
+- `tests/browser/fixtures.ts`: untouched.
+
+**Decisions to look at.**
+- **Results no longer reopen a question for another try.** The old results led back into the questions, where a retry was possible. Now « Revoir les questions » reads, and « Rejouer ce quiz » starts afresh. During the quiz, « Réessayer » is still there.
+- **A second try left open must be answered before the end.** The old screen let it end on the earlier answer. The earlier answer stays stored.
+- **The meter counts a read-only question as done,** so a set with old typed questions doesn't start empty: the first shot of a set like that shows some progress.
+- **The first-try count stays** as a small badge beside the results' actions, as `QuizResults` has no other place for it.
+- **A partly right answer** counts as right in the stored score, as before, and as « en partie juste » outside the score in the shared results, as everywhere else. No click format here gives one, so only old typed answers can differ.
+- **Sentence audio after a correction** is now only « Écouter la phrase correcte » in the feedback. `promptAudioText` isn't used.
+- **« Phrase correcte » isn't written twice:** it's left out when it is the right answer already on screen.
+
+**Real data.** A read-only copy of `E:\Generation\french-prep-competences\prisma\dev.db` in `E:\Generation\fp-work\10.7-db\`, through the real `resumePracticeAudio` and `studioAttemptView`: 6 grammar sessions and 13 Studio attempts, 113 questions (choice 35, typed 49, build 12, match 11, gap text 4, repeat 2). All 55 stored answers read back, none lacks an id, and none shows a verdict differing from the stored one (34 right, 21 wrong, 58 with no answer yet). 0 problems. **Nearly half of these questions are typed,** and Studio's prepared sets hold 3 of 6, so these sets now have less to answer: worth knowing, not a fault. There are no `GrammarExerciseSet` rows on this copy, so a set in the browser is real questions (`tests/fixtures/real-practice-questions.json`, questions only) in a set the test makes.
+
+**Back from Analyser (10.6's finding).** This screen doesn't change the address. The lesson page reopens the dialog from its saved record, and the flow test goes to `/analyser` and back to the results. A Studio attempt has no page of answers, so no link shows there.
+
+**A limit found.** In the Studio a move saves after any save in flight, so reloading within those milliseconds can return one question back. Answers are safe on the server. The lesson dialog saves at once.
+
+**Tests.** New: `tests/practice-quiz.test.ts`, `tests/practice-quiz-server.test.ts`, a key test in `tests/quiz-system.test.ts`, `tests/browser/practice-runner-flow.spec.ts` (real routes and database, on both callers). Moved onto the new screen: `grammar-quiz-feedback.spec.ts` (rewritten: typed answers can't happen) and 5 tests of `grammar-studio.spec.ts`, which now starts each test with no open attempt.
+
+**Final runs, on `6a2419f5`, which contains the overhaul branch up to `1.7.14` at the time.** Typecheck clean for source and tests (stale `.next*/types` files aside). `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` twice: 2,580 tests, 2,579 passed, 0 failed, 0 skipped, the known `todo` in `generation-failures.test.ts:283`, each. Browser, retries off, on this commit: the flow, feedback, Studio, `design-quiz` and `design-quiz-results` specs, 115 passed, 12 skipped (capture runs, including this spec's 4 without its shots folder). One commit earlier, with shots on: 14 specs, adding the lesson, entry, activity, choice, formats, green-sweep, interactive-practice and revision-layout specs, 283 passed, 16 skipped, 0 failed.
+
+**Deliberate breaks, one line each, with the good copy put back every time.** 43 applied. First pass: 38 caught, 4 missed, all gaps in the tests or a rule too narrow, now closed and caught on the second pass: a check on a read-only draft, drafts on another question, the Studio offering a page of answers, and the server's answers winning over this browser's. The last showed `complete` was too strict: a session with a typed question never offered its page of answers, though the server had completed it. Fixed. Those 42 ran before the last merges brought `checkOnAnswer`; the 43rd, on the final commit, removes it and is caught.
+
+**Shots.** 52 viewport shots in `E:\Generation\fp-work\10.7-shots\`, `name-width-theme.png`, at 1440 and 390 px, light and dark: `dialog-question`, `dialog-feedback`, `dialog-build`, `dialog-match`, `dialog-gaps`, `dialog-repeat`, `dialog-typed-read-only`, `dialog-correction`, `dialog-question-list`, `dialog-results`, `dialog-results-list`, `studio-question`, `studio-feedback`. I read 14 at full size, a sample rather than all. Capture again with `FRENCHPREP_PRACTICE_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/practice-runner-flow.spec.ts -g screenshots`.
+
+**Left for the 14.0 walk, in files I only touched lightly.** `StudioPractice.tsx`: 11 raw buttons, 8 direct icons, 2 AI icons. `GrammarPracticeStudio.tsx`: 1 direct icon, 1 AI icon. `StudioViewer.module.css`: 50 colours, 1 backdrop filter. `.grammar-v3-quiz-dialog`'s own rules in `globals.css` keep their literal shadow and radius, as the dialog was to keep its look. The files I rewrote or created are at zero.
+
+**Seen in the shots, not mine to change.** Scrolled so the footer is at the bottom of a page, the floating « Demander au tuteur » can sit over the Studio quiz's main button at 1440 px, until the page scrolls on; that's U.3's. The lesson dialog stays clear of it. On reopening, the dialog puts focus on its close button, as before, and that shows its tooltip.
+
+**Not verified.** A real AI diagnosis: the browser test answers that route by hand. Real sound. A browser on the learner's own database: real rows went through the code without a browser. A screen reader, Firefox and Safari. `kind="vocabulary"`: no screen mounts it now, so only its branch-free code path shares the grammar tests. The full browser suite wasn't run, only the specs listed in the report.
+
+**For 10.8 and after.** `flashcards/activity-quiz.ts` is now used by three mounts and belongs in `quiz-system/`, but moving it needs a moment when no other session is on it. `PublicQuestion` and `Feedback` live in `practice-quiz.ts`, re-exported from the runner.
+
+**Draft changelog, for the manager.** "Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending. Keyboard shortcuts now work inside the dialog."
+
+## Exam formats and score source: Chunk 13.1 (2026-11-07, branch `claude/overhaul-13-1-formats`, cut from `4106b9a2`)
+
+TCF Canada and TEF Canada are now versioned data in `src/lib/exams/formats/`: sections, question counts, timing, task types, NCLC and level tables. Each value carries a status and its sources, and each source its check date. `exam-scoring.ts` and `competency-exam.ts` read from it and keep no copies.
+
+**Review gate:** `E:\Generation\fp-work\13.1-shots\13.1-format-table.md`, written from the data. The official level grid is copied to `E:\Generation\fp-work\13.1-data\` with its source.
+
+**Checked against official sources.** Confirmed as they were: question counts, durations, task times, word limits and documents for all four tests of both exams; the TEF and TCF NCLC tables, on three IRCC pages for TCF and on two IRCC pages plus the owner's PDF for TEF; NCLC 11 and 12 for TEF, which IRCC doesn't print but Le français des affaires does; the TEF reading groups; the TEF listening timings except at question 21 to 30.
+
+**Two values were wrong and are corrected, from France Éducation international's « Grilles de niveaux du TCF »:**
+
+| TCF value | Was | Official |
+|---|---|---|
+| A1 on /20 | 1 to 3 | 1 |
+| A2 on /20 | 4 to 5 | 2 to 5 |
+| A1 on /699 | 100 to 199 | 101 to 199; 100 is below A1 |
+
+Results a learner sees change at these scores only. `ExamResults` works the level out again from the stored central score when it displays, so **old attempts at those scores show the corrected level too**; their stored score isn't touched. 13.4's "old attempts display their stored score unchanged" still holds for scores; it should decide whether stored level labels should win.
+
+**One model value changed, as 13.4 requires a stated reason:** the TCF A1 anchor at `exam-scoring.ts` goes from 2.5 to 1. With the corrected table, 2.5 would have shown an A1-rated piece of work as A2. `scoringVersion` stays `practice-ability-v2` on purpose: bumping it makes `api/reading/exam/session` re-grade and rewrite finished reading attempts.
+
+**Small side change:** `officialCefr` with a non-number used to return C2 for TCF expression and nothing for the rest; it now returns `<A1`. No caller passes one.
+
+**Left alone for 13.5:** `reading-exam.ts` and `ReadingExamOptions.tsx` still hold their own 39, 40 and 3600, as they weren't in this chunk's files. A test now fails if the reading generator disagrees with the data.
+
+**Open, listed and not guessed:** eight questions, in `open-questions.ts` and the table. The Manuel du Candidat TCF PDF may settle the three TCF ones; it wasn't downloaded, see below.
+
+**How the sources were read.** France Éducation international refuses automated fetches, so its pages were read in the built-in browser. Its PDF link came back as a download and put `grilleniveauxtcf.pdf` in the user's Downloads folder, which was unintended. It was left there and copied to 13.1-data. Nothing else was downloaded to the user's folders.
+
+**Tests.** `tests/exam-formats.test.ts`, 12 tests: official rows written out apart from the data, before-and-after behaviour against `tests/fixtures/exam-format-golden.json`, parts and times adding up, every value and doubt sourced, the reading generator agreeing. The fixture was captured from the old code; the corrections changed exactly four numbers in it.
+
+**Deliberate breaks, with the good copy put back every time:** 30, all caught. The first round found a real gap: a document count was only checked against itself, so it's now pinned to the official number.
+
+**Results.** Typecheck clean and `FRENCHPREP_BLOCK_AI=1 npm run build` passes, both with one stale generated file set aside and put back: `.next-e2e/dev/types/validator.ts` in this folder points at a tutor route from another branch and fails both with or without this work. `check:design` 0. `check-green` 0. `npm test` twice: 2,572 tests, 2,571 passed, 0 failed, 1 `todo` (the known one), each.
+
+**Not verified.** No screen was opened: results and exam screens get the same data but weren't looked at. Listening preview and response times for the TCF have no official source. The Express Entry column question needs a wording decision. Nothing was run against live AI.
+
+**Draft changelog, for the manager.** "TCF results now use the official level grid: A1 is 1/20 and A2 is 2 to 5/20, and 100 on a comprehension test is below A1." "Exam formats and score tables now come from one checked source, with no change to how exams run."
+
+
+## Timing rerun on a quiet Luna: 7.3's 4 unclean sources and V.2's series and updates (7 Nov 2026, branch `claude/overhaul-timing-rerun`, cut from `df8440c5` = `1.7.14+26`, version left alone, no flag moved, no target changed)
+
+**Window.** Opened by the manager at about 08:58 UTC, closed by me at 09:22:53 UTC. Everything below ran inside it, one job at a time, from this one process (`codex-cli` only, no other key). Nothing else of mine ran during it: the database copy was made after the first 7.3 job and no test or build ran until it closed. Whether anything else on the shared Luna ran I can't see: the queue wait on every call of the 7.3 jobs was 11 to 18 ms, so nothing queued in front of them.
+
+**The settings took effect (from the saved call telemetry, `generation-calls.jsonl` of each throwaway run).** Every call, 7.3 (8 calls) and V.2 (133 calls): provider `codex-cli`, model `gpt-6-luna`, reasoning `medium`, feature `recipe:link-questions` (parts `questions`, `review`) and `recipe:word-series-pick`, `recipe:word-card` (parts `core`, `family`, `review`), so each ran on the engine's recipe and not the old path. The 7.3 job rows are `link-questions` v1, parts `document`, `questions`, `review`, `assemble`, all `completed`.
+
+### 7.3, the 4 sources the last sample could not run clean (`link-questions-timed2-2026-11-07T09-08-43-404Z.json`)
+
+| Source | Words | Questions part | Questions call | Output | Review call | Calls | Repairs | Questions (asked) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `t-l00` listening | 1,444 | **176.0 s** | 153.3 s | 33,925 chars | 22.2 s | 2 | 0 | 15 (12-15) |
+| `t-r1` reading | 527 | 99.8 s | 79.8 s | 18,040 | 19.4 s | 2 | 0 | **8 (9-11)** |
+| `t-r0` reading | 422 | 80.6 s | 62.0 s | 13,587 | 18.3 s | 2 | 0 | 6 (6-8) |
+| `t-r2` reading | 1,021 | 139.1 s | 125.1 s | 28,136 | 13.7 s | 2 | 0 | 12 (12-15) |
+
+**The breakdown the manager asked for.** The time of a lesson's questions part is the questions call plus the review call, nothing else: the document and assemble parts took 5 and 6 ms, and the queue wait was 11 to 18 ms. The questions call is 78 to 87% of it and runs at **4.4 to 4.6 s for every 1,000 characters it writes** (33,925 chars in 153.3 s, 18,040 in 79.8, 13,587 in 62.0, 28,136 in 125.1), so the time follows how much is written, not the source's length alone. The review is 14 to 22 s. **There was no repair in these 4, so the extra ~146 s a questions repair costs did not enter.** One repair on `t-l00` would have taken it to about 320 s.
+
+| Measure | Target | Result | Verdict |
+|---|---|---|---|
+| Link lesson complete | ≤3 min | **Questions part 80.6 to 176.0 s, all 4 within 3 min (P50 99.8 s, P90 and max 176.0 s).** The other parts run beside it and finished earlier on the last run, but I did not time them here | **Met on the questions part, with 4 s to spare on the long listening source.** The whole lesson was not measured, 4 sources, so the 95% range on 4 of 4 is 40-100% |
+| First content (source) | ≤10 s | max 1.06 s (fetched earlier, the same 6 fetches) | **Met**, but from the sources file, not re-fetched; no YouTube |
+| Calls | at most 4 a lesson | 2.0 on average, 4 of 4 at 2 | **Met** |
+| Repairs | at most 2 | 0 on each | **Met** |
+| Usable | ≥98% | 4 of 4 (95% range 40-100%) | **Not shown**: 4 sources cannot show 98% |
+| Questions asked | the count table | **3 of 4 within the range; `t-r1` wrote 8 where 9-11 were asked** (no drop, no repair; the model wrote fewer) | **A miss on 1 of 4**, as the last sample's `fullCount` |
+| Evidence and ids | all proofs found, sentence ids unchanged | 41 of 41 found, 0 changed | Met |
+| Longest option is the key | near chance (25%) | 8 of 41, 19.5% (9-35%) | Near chance |
+
+Against the earlier unclean times for the same sources: `t-l00` 197.6 s, now 176.0 s; `t-r1` 112.2 s, now 99.8 s; `t-r0` 75.9 s, now 80.6 s; `t-r2` 162.2 s, now 139.1 s. Four sources, one run each: the differences are within what one run varies by.
+
+### V.2, series and updates (`word-series-engine-2026-11-07T09-19-54-504Z.json`, `word-update-engine-2026-11-07T09-22-53-821Z.json`)
+
+**No series or update time target is written in PLAN or AUDIT**, only V.1's for a single word and the old path's figures measured on 6 Nov. I used both and say which.
+
+| Measure | Target or baseline | Series (6 jobs, 24 words) | Update (3 jobs, 12 words) | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s (V.1) | **15.0 s** (P90 21.6, max 29.4) | **13.1 s** (P90 18.4, max 24.8) | **Met** |
+| Time per word | old path 31.7 s series, 78.7 s update (6 Nov, shared Luna, no review); V.1's whole word 31.0 s + 13 s | **26.7 s** a word (jobs: P50 92.0 s, max 164.7 s) | **14.7 s** a word (jobs 51.5, 73.7, 50.9 s) | **Met against both baselines**: no worse than the old path, which writes half the family cards and no review. The 6 Nov shared-Luna figure for the engine's series was 26.8 s, so a quiet Luna did not make it faster |
+| Calls per word | 2.2 (V.1) | **4.25** (102 for 24) | **2.58** (31 for 12) | **Miss, series by nearly 2x.** A series writes core, family and review for each word and picks the words first (1 light call a job) |
+| Review's calls | about +1 a word | 27 for 24 words (1.1); review call P50 11.2 s | 12 for 12 (1.0); P50 6.5 s | Met, +1 a word |
+| Repairs, share of calls | ≤23% | 5 of 102 (4.9%) | 1 of 31 (3.2%) | **Met** |
+| Failed calls | ≤1.6% | 0 of 102 | 0 of 31 | Met; 133 calls cannot show 1.6% (95% upper limit about 2.7%) |
+| Words finished | | 24 of 24 delivered; **1 word failed and was replaced** (`trempé`: « ne correspond à aucune analyse du lexique »: the lexicon reads it as a noun and as a verb, not an adjective), the job and its series completed | 12 of 12 | The one failed word is the engine's own « a failed word does not sink the series » working, and the first real one seen live |
+| Queue wait | | **401 s over 102 calls**, 33 to 107 s a job (summed over the words that ran together, so more than the wait the job itself felt) | 0.9 s | Series: its own up-to-3 words at once wait for a turn on the shared gateway; the time per word above already includes it |
+
+Per series job: `cuisine` 4 words, 13 calls, 0 repairs, 69.4 s; `transports` 4, 16, 1, 93.2 s; `sante` 4, 15, 0, 87.1 s; `travail` 5, 23, 1, 135.1 s; `meteo` 3, 16, 1, 92.0 s; `libre` 4, 19, 2, 164.7 s. Update: 10, 11 and 10 calls.
+
+**What flatters or limits these numbers.** 6 series and 3 update jobs, one run each; the series words are the 6 requests the eval defines, and the updates the first 12 saved words in a fixed order; the review runs Luna on Luna; "usable" here means the engine's own checks passed, and I read no card; the 878-word catalogue is a copy of a 6 Nov database; the series and update quality was not re-read. The step the run cannot show is time with other work running, which the learner has: on shared Luna the same 6 series took 26.8 s a word, so the quiet figure is not a promise.
+
+### The flaky `tests/lesson-build-routes.test.ts:96`
+
+Same race as `lesson-build.test.ts:226` (traces branch): the test reads the build's state through the route right after the start and expects the source stage to be `running`, but the build marks it `running` only after its own first database read, so a slow database gives `waiting`. It now waits up to 3 s for `running` (same loop as the other test); the other assertions are unchanged. It did not fail in 10 runs of the two files together before or after, so this is the same kind by reading, not a reproduction.
+
+## Two intermittent unit tests: the queue's job limit and the link lesson's source stage (7 Nov 2026, branch `claude/overhaul-flaky-two`, cut from `claude/competences-overhaul` at `1.7.14+30`, version left alone, no Luna)
+
+### `tests/ai-job-list.test.ts:586`, « maxConcurrent 1 holds route work to 1 at once »: the app was wrong, in two ways
+
+**Can the real cap be breached? Yes, for jobs, by two causes. For the AI calls themselves, no.** The gateway reads the limit fresh each time a call waits for a turn (`gateway.ts`, `sharedQueueSettings()` in its wait loop), so the number of provider calls at once follows the setting. What was wrong is how many **jobs** a worker starts (route work, the engine's workers):
+
+1. **A stale limit inside one check (`runner/worker.ts`, `tick`).** The worker read `maxConcurrent` once at the top of a check, then swept, then claimed jobs in a loop against that reading. A check already under way when the limit was lowered kept the old number and claimed that many jobs: 3 against a limit of 1, the reported symptom exactly (the test makes `limit + 2` = 3 routes). In the test, a check that a previous test's job ending had started can still be running when the next test lowers the limit. In the app it is the same whenever the learner lowers the limit (or pauses) while a check waits on the database. **Forced:** a check holds the old limit while the database's write lock is held, the lowered limit is committed behind it (the lock holder does it in its own transaction), and 3 jobs wait: 3 ran against a limit of 1. **Fix:** the loop reads the limit and the pause again before every claim (one small read each), 3 lines in `tick`. A job can still be claimed in the instant between that read and its claim; that is one read, not a whole check.
+2. **A lost update on the settings row (`ai/request-settings.ts`, `changeQueueSettings`).** It read the row, merged, and wrote it whole, so two changes made together (a pause with a new limit, the limit with auto-close) overwrote each other and **the limit went back to the old one: 83 of 100 tries** (`Promise.all([setQueueConcurrency(1), changeAIQueue("pause")…])`). This is longer-lived than the first: the wrong limit stays until someone sets it again. **Fix:** one statement on the row, `json_patch(metaJson, <the change>)`, after making sure the row exists. 0 of 100 after; the test runs 40.
+
+**Natural reproduction: not achieved.** 12 runs of the whole `ai-job-list.test.ts` on the unfixed code with 8 CPU-busy processes beside them: the original test at 586 passed in all 12. The two new tests that force the mechanisms failed in 12 of 12, as designed. So I cannot say which of the two did it in the one full run on `1.7.14+27`; the first one gives the exact symptom (3 at once), the second would give the same when the pause or the limit had been written at the same moment as the limit by a leftover of an earlier test. Both are real in the code and both are fixed.
+
+**Tests (`tests/ai-job-list.test.ts`).** `a worker that read the limit before it was lowered does not start more than the new limit` (before: 3 against 1; after: 1) and `a pause and a new limit made together both stay` (before: lost, 83 of 100 by hand; after: 0 of 40). **Deliberate breaks, each alone:** the old `tick` makes only the first fail; the old `changeQueueSettings` makes only the second fail. After both fixes the file: 5 of 5 runs clean (57 tests).
+
+### `tests/lesson-build-routes.test.ts:96`, « a link makes the lesson and answers at once, before the source is read »: the test, not the app
+
+A learner **cannot see a wrong state.** The source stage is « waiting » (the build is queued, and says so) until the build has done its own first database read, the guard that leaves a finished lesson alone, and then « running ». That read takes milliseconds, a few seconds when the disk stalls; during it the stage has not started, so « waiting » is true. Moving « running » before the guard would flash it on a finished lesson, which is wrong. The test read the state once, right after the start, and asserted « running ». It now waits up to 10 s for « running » (the source is held, so it stays there), with the other assertions unchanged. The same race as `lesson-build.test.ts:226` (fixed on the traces branch).
+
+**Counts.** Not reproduced: 10 runs of the file with 8 busy processes on the old test, 0 failed; the failures were in the full run, where disk stalls add to the load. So the count before is the three full runs the manager saw, and after is 10 of 10 clean under the same load. **Deliberate break:** with the source stage never marked running, the test fails after 10 s (« running » expected).
+
+**Checks.** See the commit message.

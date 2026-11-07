@@ -15,6 +15,7 @@ import {
 import {
   assessInteractiveAnswer,
   interactiveExpectedAnswer,
+  practiceIsTypedOnly,
   publicInteractiveFields,
 } from "@/lib/interactive-practice";
 import { db } from "./db";
@@ -355,15 +356,20 @@ export async function answerPractice(
       update: { answer: answer ?? -1, responseText, correct },
     });
     const answers = await tx.practiceAnswer.findMany({ where: { sessionId } });
+    // An old typed question left unanswered can only be read: it doesn't count, and nothing waits for it.
+    const counted = questions.filter(
+      (item) =>
+        !practiceIsTypedOnly(item) ||
+        answers.some((entry) => entry.questionId === item.id),
+    ).length;
     await tx.practiceSession.update({
       where: { id: sessionId },
       data: {
         metaJson: attemptLog.metaJson,
-        questionCount: questions.length,
+        questionCount: counted,
         score: answers.filter((a) => a.correct).length,
-        status:
-          answers.length === questions.length ? "completed" : "in_progress",
-        completedAt: answers.length === questions.length ? new Date() : null,
+        status: answers.length === counted ? "completed" : "in_progress",
+        completedAt: answers.length === counted ? new Date() : null,
       },
     });
     return {
