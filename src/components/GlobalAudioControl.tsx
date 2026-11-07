@@ -6,7 +6,6 @@ import { SoundLevels } from "@/components/ui/ActivityMarks";
 import Chip from "@/components/ui/Chip";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import Slider from "@/components/ui/Slider";
-import SurfaceButton from "@/components/ui/SurfaceButton";
 import { useTooltip } from "@/components/ui/Tooltip";
 import {
   AiIcon,

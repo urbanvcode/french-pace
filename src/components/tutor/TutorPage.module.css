@@ -540,48 +540,6 @@
 .launcher {
   display: flex;
 }
-.launcher[data-form="wide"] {
-  width: 100%;
-  --mark-room: 40px;
-}
-.launcher[data-form="icons"] {
-  --mark-room: var(--control-capsule-icon);
-}
-.launcherField {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 56px;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  border-radius: var(--r-pill);
-  color: var(--ink);
-  transition: border-color var(--motion-base) var(--motion-ease);
-}
-.launcherField:hover,
-.launcherField[aria-pressed="true"] {
-  border-color: var(--line-strong);
-}
-.launcherWords {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.launcherName {
-  overflow: hidden;
-  font-size: var(--type-md);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.launcherPage {
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
 :global(body):has(.panel) :global(.main) {
   margin-right: var(--tutor-dock-w);
