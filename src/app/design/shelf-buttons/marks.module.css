@@ -87,8 +87,8 @@ button:active .mark,
 }
 
 .soundGlass {
-  width: var(--icon-lg);
-  height: var(--icon-lg);
+  width: calc(var(--icon-lg) + var(--space-1));
+  height: calc(var(--icon-lg) + var(--space-1));
   overflow: visible;
 }
 .soundInk {

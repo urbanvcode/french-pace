@@ -4620,3 +4620,54 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 The user asked whether every screen ends up on the one design system. The plan didn't guarantee it: vocabulary, word lists and Réglages had no rebuild chunk, Grammar Studio and `globals.css` were out of scope, and `check:design` only stops counts rising. On 1.7.14+23 the counts were 3,760 hard-coded colours (about 2,770 of them in `globals.css`), 888 raw buttons, 380 direct icons, 81 AI icons, 266 inline colours and 35 `backdrop-filter`.
 
 The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
+
+## Notification, message and user marks, stage 1: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, cut from `2d8e6112`, version left alone, review gate: nothing merged)
+
+**In plain language.** `/design/shelf-buttons` shows the three new buttons in liquid glass, in the colours of the logo's flag, where they will sit on the shelf. Nothing is connected, and no live screen changes. A production build answers 404.
+
+**The user changed the brief three times in this chat, directly.**
+1. The first set (Verre in Lottie, Galet, Trait) was rejected: "make it nicer liquidglass". It's gone, Lottie files included; it's in this branch's history if wanted.
+2. "The colours should correspond to the French logo flag, so depends on the type it changes, all the liquidglass and animations old and new."
+3. The sample's pause and stop icons, and a black block beside them, were disliked. The block was my bug: the plain sound bars had the colourful orb's size.
+
+**How I read "depends on the type".** The logo has four language sets in `docs/brand` (French, Spanish, German, English), each with its own flag. So each mark takes one flag colour, and the language set decides which. French: messages blue, profile white, notifications red. German: black, red, gold. A chip row and `&flag=` switch them. This is my reading, and the user hasn't confirmed it.
+
+**Three directions, all liquid glass, all inline SVG and CSS with no Lottie.**
+- **A · Teinté (my pick):** thick tinted glass, with light gathered low inside and a bright glint. It reads best at real size in both themes.
+- **B · Givré:** pale frosted glass over a coloured piece that shows through blurred, such as a letter behind the envelope. The richest, but the bell's disc is busier at real size.
+- **C · Lentille:** a clear glass drop with the coloured shape inside. The most delicate, and the weakest at real size.
+- **Plain, one set for all three:** the same drawings in the page's ink, for the ring and bars setting. It reads `MarkLook` as U.3's `lib/mark-look.ts` will set it. Stage 1 has only the sample's chip: U.3's setting isn't on this branch.
+
+**Old animations, repainted by tokens only.** `:root[data-flag-aura]` in `tokens.css` points `--aura-*` at the flag, so Fusion, Perles, Goutte, Onde, Éclat and Bulle change colour with their files untouched. The sample sets it on `<html>`, so no live screen changes. Éclosion stays green, by the green rule.
+
+**Motion.** Nothing moves at rest. Hover and opening, 0.84 s: the glass gives a little and a soft band of light crosses it, while the bell swings, the envelope's flap lifts, or the head rises. Something new, 1.26 s: a bigger swing and two rings. An open envelope stays open. A gesture plays through, so a passing pointer can't make it stutter. Under reduced motion nothing plays, and a spec checks the drawing is unchanged.
+
+**Cost, measured on the dev server** (`E:\Generation\fp-work\u9-shots\cost.json`). `/design` doesn't exist in production, so these compare the looks and aren't real-world figures.
+
+| | Capsule nodes | 10 s at rest, busy ms | 3 hovers, busy ms | Worst frame at 4× slower CPU | Frames over 50 ms | Theme change, busy ms |
+|---|---|---|---|---|---|---|
+| A Teinté | 163 | 33.5 | 565 | 63 ms | 2 of 676 | 186 |
+| B Givré | 162 | 40.8 | 638 | 62 ms | 2 of 610 | 239 |
+| C Lentille | 188 | 15.3 | 786 | 75 ms | 3 of 583 | 207 |
+| Plain | 25 | 58.8 | 192 | 54 ms | 2 of 705 | 79 |
+
+- **At rest:** no animation runs in any look. The idle spread is noise, as the plain set comes highest.
+- **Hovering:** glass costs about 3 to 4 times the plain set, roughly 200 ms of work per hover, because blurs repaint. It stayed smooth.
+- **Download:** the marks load no file. `shelf-sample-bulle.json` is only the sample's stand-in.
+- **Stage 2:** one shared set of gradients and blurs per capsule would cut the nodes.
+
+**Placement, a decision for the user.** With sound playing at 900 px, the capsule fits only by replacing the menu's foot line, so theme and Réglages move into the Profil menu (`pied-en-ligne`). Keeping the line and giving the capsule its own row also fits at 900 px, but with no room to spare (`pied-sur-sa-ligne`). When the menu is hidden, on a phone strip and at short heights it sits beside the tutor and queue. At 1280×640 with sound it takes a second row and the menu's links scroll.
+
+**Stage 2 must move into the shared system.** Keyframes and `--mark-*` timings to `motion.css` and `tokens.css`. `--flag-*` stay in `tokens.css`, and the `--aura-*` mapping moves onto `:root`, which also recolours `NewsBroadcast`, `DailyFrench`, `WordQueuePanel`, `ActivityPreparationProgress`, `ActivityListeningPlayer` and `WordCardAura`: these need checking. `Moon` to `icons.ts` as a named icon. The picked marks to `src/components/shelf/`. Delete `Bulle.tsx`, `ShelfLottie.tsx` and `shelf-sample-bulle.json`. Perles' middle bead fades from white into red, so it reads pink: making it a true white means editing the colours in `queue-perles.json`. The real sound card's pause and stop should follow the pick, with U.3 and U.7.
+
+**Also added.** `--flag-*` in `tokens.css`, all new lines. On a light page a flag's white is a deeper pearl than the logo's (`#c3c8d6`), or white glass vanishes.
+
+**Tests.** `tests/browser/design-shelf-buttons.spec.ts`: 26 passed, no retries, shots, clips and cost included. Names and tooltips at 1440, 390 and 320 px, no sideways scroll, nothing moving at rest, a gesture ending on the same picture, reduced motion, opening and closing, the keyboard ring, arrival, flag colours and their change, the menu's foot, tokens only in the marks, text contrast in both themes.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. I didn't run `npm test` or the full browser suite, as only sample files and new tokens changed.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\`: 128 viewport shots, `look-scene-width-theme.png`, frame strips under `mouvements`, and `clip-*.webm`. **How they were read:** about 20 at full size across the rounds, of which 5 from the final run; I didn't go through all 128. I didn't watch the clips, as I can't play video here: the motion evidence I read is the frame strips.
+
+**Not verified.** Real data, a real popup or the real shelf: the queue, sound and tutor are stand-ins, and stage 2 needs U.3 and U.4. Motion on a production build. A screen reader, Firefox and Safari: the blurred clip-paths should work there, but nothing was checked. Sizes between 780 and 1280 px.
+
+**Draft changelog, for the manager.** None for this stage, as nothing changes for a learner. For stage 2: "Notifications, messages and profile buttons at the foot of the menu, in the colours of the logo's flag."
