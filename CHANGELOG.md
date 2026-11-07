@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+43 — 2026-11-07 · Development
+
+- The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it.
+- New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off.
+- Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them.
+- Option tracks now hug their choices instead of stretching across the page.
+
 ## 1.7.14+42 — 2026-11-07 · Development
 
 - New listening path, not shown to learners while `listening` stays on `legacy`: the question writer is told to use an order only where the document marks it (d'abord, puis, ensuite, a date or a time), never for habits, definitions or sentence order.
