@@ -14,8 +14,18 @@ export const directionNotes: Record<DirectionId, string> = {
 export const plainNote =
   "Le même dessin à l’encre de la page, comme l’anneau et les barres. Un seul jeu, quelle que soit la direction choisie.";
 
+/** The logo's four sets. French is the app's; the others show how the colours follow the language. */
+export const flags = [
+  { id: "french", label: "Français" },
+  { id: "spanish", label: "Espagnol" },
+  { id: "german", label: "Allemand" },
+  { id: "english", label: "Anglais" },
+] as const;
+export type FlagId = (typeof flags)[number]["id"];
+
 export const scenes = [
   { id: "etats", label: "États" },
+  { id: "famille", label: "Toutes les animations" },
   { id: "lecture", label: "Sur une page" },
   { id: "ouvert", label: "Menu ouvert" },
   { id: "mouvements", label: "Mouvements" },

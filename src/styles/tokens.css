@@ -334,3 +334,107 @@ html[data-reduced-motion="true"] {
   --motion-mark-from: 1;
   --motion-grow-from: 1;
 }
+
+/* The logo's flags (docs/brand/build-logos.py), in light and dark, with a brighter and a deeper step
+ * of each colour for glass. French is the app's own; the others follow the logo sets, for later.
+ * On a light page a flag's white is a deeper pearl than the logo's, or white glass would vanish.
+ * Hex only: Lottie reads these through --aura-*, and lottie-palette.ts accepts nothing else. */
+:root {
+  --flag-1: #0b3aa8;
+  --flag-1-bright: #6a92ff;
+  --flag-1-deep: #07266d;
+  --flag-2: #c3c8d6;
+  --flag-2-bright: #eef0f5;
+  --flag-2-deep: #727789;
+  --flag-3: #e3283b;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #941a26;
+}
+:root[data-theme="dark"] {
+  --flag-1: #2e5fe8;
+  --flag-1-bright: #6a92ff;
+  --flag-1-deep: #1e3e97;
+  --flag-2: #ffffff;
+  --flag-2-bright: #ffffff;
+  --flag-2-deep: #a6a6a6;
+  --flag-3: #f0364a;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #9c2330;
+}
+:root[data-flag-set="spanish"] {
+  --flag-1: #c8102e;
+  --flag-1-bright: #ff5a6a;
+  --flag-1-deep: #820a1e;
+  --flag-2: #f6b60a;
+  --flag-2-bright: #ffc233;
+  --flag-2-deep: #a07607;
+  --flag-3: #c8102e;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #820a1e;
+}
+:root[data-flag-set="spanish"][data-theme="dark"] {
+  --flag-1: #e8283f;
+  --flag-1-bright: #ff5a6a;
+  --flag-1-deep: #971a29;
+  --flag-2: #ffc61e;
+  --flag-2-bright: #ffc233;
+  --flag-2-deep: #a68114;
+  --flag-3: #e8283f;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #971a29;
+}
+:root[data-flag-set="german"] {
+  --flag-1: #14161c;
+  --flag-1-bright: #9a9da6;
+  --flag-1-deep: #0d0e12;
+  --flag-2: #d9141e;
+  --flag-2-bright: #ff5a6a;
+  --flag-2-deep: #8d0d14;
+  --flag-3: #f2b800;
+  --flag-3-bright: #ffc233;
+  --flag-3-deep: #9d7800;
+}
+:root[data-flag-set="german"][data-theme="dark"] {
+  --flag-1: #565a64;
+  --flag-1-bright: #9a9da6;
+  --flag-1-deep: #383a41;
+  --flag-2: #e8283f;
+  --flag-2-bright: #ff5a6a;
+  --flag-2-deep: #971a29;
+  --flag-3: #ffc61e;
+  --flag-3-bright: #ffc933;
+  --flag-3-deep: #a68114;
+}
+:root[data-flag-set="english"] {
+  --flag-1: #12235a;
+  --flag-1-bright: #7f97e6;
+  --flag-1-deep: #0c173a;
+  --flag-2: #c3c8d6;
+  --flag-2-bright: #eef0f5;
+  --flag-2-deep: #727789;
+  --flag-3: #c8102e;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #820a1e;
+}
+:root[data-flag-set="english"][data-theme="dark"] {
+  --flag-1: #3d5bc0;
+  --flag-1-bright: #7f97e6;
+  --flag-1-deep: #283b7d;
+  --flag-2: #ffffff;
+  --flag-2-bright: #ffffff;
+  --flag-2-deep: #a6a6a6;
+  --flag-3: #f0364a;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #9c2330;
+}
+
+/* U.9 sample only, until the user picks: every animation's aura in the flag's colours. At stage 2
+ * this moves onto :root. No animation changes: they name these tokens, and only the values move. */
+:root[data-flag-aura] {
+  --aura-sky: var(--flag-1-bright);
+  --aura-indigo: var(--flag-1);
+  --aura-violet: var(--flag-2);
+  --aura-rose: var(--flag-3);
+  --aura-peach: var(--flag-3-bright);
+  --aura-depth: var(--flag-1-deep);
+}

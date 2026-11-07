@@ -152,6 +152,24 @@ test.describe("the three buttons", () => {
     });
   });
 
+  test("the marks and the old animations take the logo's flag, and change with it", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await open(page, "d=teinte&scene=famille");
+    const colourOf = (kind: string) =>
+      page.evaluate((kind) => {
+        const stop = document.querySelector(`[data-shelf-button="${kind}"] linearGradient stop:nth-child(2)`)!;
+        return getComputedStyle(stop).stopColor;
+      }, kind);
+    expect(await colourOf("mail")).toBe("rgb(11, 58, 168)");
+    expect(await colourOf("bell")).toBe("rgb(227, 40, 59)");
+    // Perles and the others are painted from the same flag, on load.
+    const painted = () => page.locator('[data-old-mark="queue"] svg').innerHTML();
+    await expect.poll(painted).toContain("rgb(11,58,168)");
+    await open(page, "d=teinte&scene=famille&flag=german");
+    expect(await colourOf("bell")).toBe("rgb(242, 184, 0)");
+    await expect.poll(painted).toContain("rgb(20,22,28)");
+  });
+
   test("the picker's look swaps every mark, the same setting for all", async ({ page }) => {
     await page.setViewportSize(desk);
     await page.goto("/design/shelf-buttons?d=givre&scene=lecture");
@@ -191,11 +209,16 @@ test.describe("evidence", () => {
   }
 
   test("shots", async ({ page }) => {
+    // The logo's reveal plays once a session: let it finish before the first shot.
+    await page.setViewportSize(desk);
+    await open(page, "scene=lecture");
+    await page.waitForTimeout(3700);
     for (const { name, query } of looks)
       for (const theme of ["light", "dark"])
         for (const [label, size] of [["1440", desk], ["390", phone]] as const) {
           const end = `${label}-${theme}`;
           await shot(page, `${name}-etats-${end}`, `${query}&scene=etats`, size, theme);
+          await shot(page, `${name}-famille-${end}`, `${query}&scene=famille`, size, theme);
           await shot(page, `${name}-lecture-${end}`, `${query}&scene=lecture`, size, theme);
           await shot(page, `${name}-ouvert-${end}`, `${query}&scene=ouvert`, size, theme);
           await shot(page, `${name}-mouvements-${end}`, `${query}&scene=mouvements`, size, theme);
@@ -208,6 +231,9 @@ test.describe("evidence", () => {
             await shot(page, `${name}-mouvements2-${end}`, `${query}&scene=mouvements`, size, theme, 700);
           }
         }
+    for (const flag of ["spanish", "german", "english"])
+      for (const theme of ["light", "dark"])
+        await shot(page, `drapeau-${flag}-1440-${theme}`, `d=teinte&scene=famille&flag=${flag}`, desk, theme);
     await shot(page, "pied-en-ligne-1440-light", "d=teinte&scene=lecture", desk, "light");
     await shot(page, "pied-sur-sa-ligne-1440-light", "d=teinte&scene=lecture&foot=row", desk, "light");
   });

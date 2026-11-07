@@ -14,6 +14,7 @@
   --sample-menu-w: 248px;
   --sample-panel-w: 420px;
   --sample-sound-wide: 44px;
+  --sample-family-art: 72px;
   --sample-crop: 1.75;
 }
 @media (min-width: 781px) {
@@ -411,6 +412,43 @@
   .cellCapsule {
     padding: var(--space-1) 2px;
   }
+}
+
+/* ---- All the animations ---- */
+.familyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--space-2);
+}
+.familyTile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+.familyArt {
+  display: grid;
+  place-items: center;
+  width: var(--sample-family-art);
+  height: var(--sample-family-art);
+}
+.familyLottie,
+.familyLottie :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.familyBulle {
+  display: inline-grid;
+  zoom: 2;
+}
+.familyName {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 
 /* ---- Frames ---- */

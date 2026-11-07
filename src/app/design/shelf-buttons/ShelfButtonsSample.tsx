@@ -1,12 +1,14 @@
 "use client";
 
 import { Moon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { JobMark, MarkLook, SoundLevels } from "@/components/ui/ActivityMarks";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import FloatingLayer from "@/components/ui/FloatingLayer";
 import LiquidGlass from "@/components/ui/LiquidGlass";
+import LottieMark from "@/components/ui/LottieMark";
+import type { AnimationName } from "@/components/ui/animations";
 import {
   CloseIcon,
   iconSize,
@@ -23,6 +25,7 @@ import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
   directionNotes,
   directions,
+  flags,
   names,
   plainNote,
   sampleJob,
@@ -31,6 +34,7 @@ import {
   scenes,
   states,
   type DirectionId,
+  type FlagId,
   type SceneId,
 } from "./content";
 import ShelfMark, { useGesture, type Gesture, type MarkFamily, type MarkKind } from "./marks";
@@ -365,6 +369,58 @@ function States({ family, note }: { family: MarkFamily; note: string }) {
   );
 }
 
+/* ------------------------------------ The old animations, repainted -------------------------------- */
+
+/** Each held on a frame where it reads well. They are the app's files: only the tokens' values move. */
+const oldMarks: { name: AnimationName; label: string; frame: number }[] = [
+  { name: "generating", label: "Fusion", frame: 40 },
+  { name: "queue", label: "Perles", frame: 30 },
+  { name: "ready", label: "Goutte", frame: 60 },
+  { name: "voice", label: "Onde, parle", frame: 40 },
+  { name: "listening", label: "Onde, écoute", frame: 40 },
+  { name: "results", label: "Éclat", frame: 24 },
+];
+
+function Family({ family }: { family: MarkFamily }) {
+  return (
+    <div className={s.sheet} data-family-sheet>
+      <h1 className={s.sheetTitle}>Toutes les animations</h1>
+      <p className={s.sheetNote}>
+        Les couleurs du drapeau du logo, anciennes comme nouvelles. Éclosion reste verte : le vert est
+        réservé aux bonnes réponses.
+      </p>
+      <div className={s.familyGrid}>
+        {oldMarks.map((mark) => (
+          <figure key={mark.name} className={s.familyTile} data-old-mark={mark.name}>
+            <span className={s.familyArt}>
+              <LottieMark name={mark.name} frame={mark.frame} className={s.familyLottie} />
+            </span>
+            <figcaption className={s.familyName}>{mark.label}</figcaption>
+          </figure>
+        ))}
+        <figure className={s.familyTile}>
+          <span className={s.familyArt}>
+            <span className={s.familyBulle}>
+              <Bulle />
+            </span>
+          </span>
+          <figcaption className={s.familyName}>Bulle</figcaption>
+        </figure>
+        {kinds.map((kind) => (
+          <figure key={kind} className={s.familyTile}>
+            <span className={s.familyArt}>
+              <span className={s.familyBulle}>
+                <ShelfMark kind={kind} family={family} />
+              </span>
+            </span>
+            <figcaption className={s.familyName}>{names[kind]}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------- Motion, as frozen frames ----------------------------------- */
 
 function Strip({
@@ -453,6 +509,7 @@ function Picker({
 export default function ShelfButtonsSample({
   direction: firstDirection,
   plain: firstPlain,
+  flag: firstFlag,
   scene: firstScene,
   menuHidden: firstMenuHidden,
   open: firstOpen,
@@ -461,6 +518,7 @@ export default function ShelfButtonsSample({
 }: {
   direction: DirectionId;
   plain: boolean;
+  flag: FlagId;
   scene: SceneId;
   menuHidden: boolean;
   open: MarkKind | null;
@@ -469,6 +527,7 @@ export default function ShelfButtonsSample({
 }) {
   const [direction, setDirection] = useState(firstDirection);
   const [plain, setPlain] = useState(firstPlain);
+  const [flag, setFlag] = useState(firstFlag);
   const [scene, setScene] = useState(firstScene);
   const [menuHidden, setMenuHidden] = useState(firstMenuHidden);
   const [open, setOpen] = useState<MarkKind | null>(firstOpen ?? (firstScene === "ouvert" ? "bell" : null));
@@ -477,6 +536,17 @@ export default function ShelfButtonsSample({
   const { place, form } = usePlace(menuHidden);
   const family: MarkFamily = plain ? "plain" : direction;
   const shelfBox = useRef<HTMLDivElement | null>(null);
+
+  // On <html>, as Lottie reads its colours there, and before any mark paints.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.flagSet = flag;
+    root.dataset.flagAura = "";
+    return () => {
+      delete root.dataset.flagSet;
+      delete root.dataset.flagAura;
+    };
+  }, [flag]);
 
   useEffect(() => {
     if (!menuHidden) return;
@@ -508,7 +578,7 @@ export default function ShelfButtonsSample({
   const shelf: ShelfState = { family, unread, arrive, open, setOpen };
   return (
     <MarkLook.Provider value={plain ? "drawn" : "lottie"}>
-      <div className={s.root} data-sample-root data-place={place} data-form={form} data-foot={foot} data-family={family}>
+      <div key={flag} className={s.root} data-sample-root data-flag={flag} data-place={place} data-form={form} data-foot={foot} data-family={family}>
         {!bare && (
           <Picker>
             <ChipRow label="Direction" className={s.pickerRow}>
@@ -527,6 +597,13 @@ export default function ShelfButtonsSample({
               <Chip selected={plain} onClick={() => setPlain(true)}>
                 Anneau et barres
               </Chip>
+            </ChipRow>
+            <ChipRow label="Drapeau" className={s.pickerRow}>
+              {flags.map((item) => (
+                <Chip key={item.id} selected={item.id === flag} onClick={() => setFlag(item.id)}>
+                  {item.label}
+                </Chip>
+              ))}
             </ChipRow>
             <ChipRow label="Moment" className={s.pickerRow}>
               {scenes.map((item) => (
@@ -560,6 +637,8 @@ export default function ShelfButtonsSample({
         )}
         {scene === "mouvements" ? (
           <Moments family={family} />
+        ) : scene === "famille" ? (
+          <Family family={family} />
         ) : scene === "etats" ? (
           <States key={family} family={family} note={plain ? plainNote : directionNotes[direction]} />
         ) : (

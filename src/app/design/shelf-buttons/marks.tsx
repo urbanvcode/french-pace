@@ -8,11 +8,16 @@ export type MarkKind = "bell" | "mail" | "user";
 export type MarkFamily = "teinte" | "givre" | "lentille" | "plain";
 export type Gesture = "hover" | "open" | "close" | "arrive";
 
-/** Each takes one bead's colours from Perles, so the three together read as one set with it. */
-const colours: Record<MarkKind, { light: string; middle: string; deep: string }> = {
-  mail: { light: "var(--aura-sky)", middle: "var(--aura-indigo)", deep: "var(--aura-depth)" },
-  user: { light: "var(--aura-rose)", middle: "var(--aura-violet)", deep: "var(--aura-indigo)" },
-  bell: { light: "var(--aura-peach)", middle: "var(--aura-rose)", deep: "var(--aura-violet)" },
+/** Each takes one colour of the logo's flag, in its place: on the French flag blue, white and red. */
+const slot = (n: 1 | 2 | 3) => ({
+  light: `var(--flag-${n}-bright)`,
+  middle: `var(--flag-${n})`,
+  deep: `var(--flag-${n}-deep)`,
+});
+const colours: Record<MarkKind, ReturnType<typeof slot>> = {
+  mail: slot(1),
+  user: slot(2),
+  bell: slot(3),
 };
 
 /* ---------------------------------------- Shapes, on a 48 grid ------------------------------------ */
