@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+6 — 2026-11-08 · Development
+
+- In dark mode, a page no longer flashes white for a moment when it opens or reloads, and light mode no longer flashes dark. The theme, accent, glass frosting, text size and reduced-motion choice are on the page before it is first drawn, in every route.
+
 ## 1.7.15+5 — 2026-11-08 · Development
 
 - Dialogs beside the shelf keep their full height when they can sit next to it, so a dialog's main button is no longer cut off below the bottom edge on a laptop window; the activity-creation dialog is narrower on short windows so this works there too.
