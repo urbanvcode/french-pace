@@ -801,7 +801,11 @@ export async function getRevisionSession(
     include: { answers: { orderBy: { createdAt: "asc" } } },
   });
   if (!session) throw new Error("Cette révision est introuvable.");
-  const questions = JSON.parse(session.questionsJson) as RevisionQuestion[];
+  // An old row may lack its options: it still opens, as a question that can only be read.
+  const questions = (JSON.parse(session.questionsJson) as RevisionQuestion[]).map((question) => ({
+    ...question,
+    options: question.options ?? [],
+  }));
   const answerMap = new Map(
     session.answers.map((answer) => [answer.questionId, answer]),
   );

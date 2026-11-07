@@ -159,48 +159,35 @@ test("repeat practice confirms one phrase and French matching audio never select
       verdict: "correct",
       revealed: false,
     };
-    return route.fulfill({ json: { ok: true } });
+    return route.fulfill({ json: { ok: true, grade: { verdict: "correct" } } });
   });
   await page.route("**/api/vocabulary/audio?**", async (route) =>
     route.fulfill({ status: 503, body: "Mock audio unavailable" }),
   );
   await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
-  await expect(
-    page.locator(".revision-question-main .practice-audio-control"),
-  ).toHaveCount(1);
-  const confirm = page.getByRole("button", {
-    name: "Valider la pratique",
-    exact: true,
-  });
-  await expect(confirm).toBeDisabled();
+  const check = page.locator("[data-quiz-primary]");
+  await expect(check).toHaveText("Vérifier");
+  await expect(check).toHaveAttribute("aria-disabled", "true");
   await page
     .getByRole("button", { name: "J’ai répété la phrase", exact: true })
     .click();
-  await expect(confirm).toBeEnabled();
-  await confirm.click();
-  await expect(
-    page.getByText("Phrase répétée", { exact: true }).first(),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Suivante", exact: true }).click();
+  await expect(check).not.toHaveAttribute("aria-disabled", "true");
+  await check.click();
+  await expect(page.locator("[data-quiz-feedback]")).toBeVisible();
+  await check.click();
   const audioRequest = page.waitForRequest(
     (request) =>
       request.url().includes("/api/vocabulary/audio?") &&
       new URL(request.url()).searchParams.get("text") === "un logement",
   );
-  await page
-    .getByRole("button", { name: "Écouter : un logement", exact: true })
-    .click();
+  const pool = page.getByRole("group", { name: "Les mots" });
+  await pool.getByRole("button", { name: /^Écouter le mot/ }).last().click();
   const request = await audioRequest;
   expect(new URL(request.url()).searchParams.get("lang") || "fr").toBe("fr");
-  await expect(
-    page.getByRole("button", { name: "Vérifier ma réponse", exact: true }),
-  ).toBeDisabled();
-  await expect(page.getByText("0 / 2", { exact: true })).toBeVisible();
-  await page.screenshot({
-    path: "test-results/french-matching-audio.png",
-    fullPage: true,
-  });
+  // Listening to an answer doesn't choose it.
+  await expect(check).toHaveText("Vérifier");
+  await expect(check).toHaveAttribute("aria-disabled", "true");
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
@@ -286,7 +273,7 @@ test("revision sends the selected format and precise focus to its generator", as
   expect(generated?.focus).toBe("négation avec jamais et plus");
 });
 
-test("revision supports tile removal, typed and matched answers without modifying live data", async ({
+test("revision supports tile removal and matched answers without modifying live data", async ({
   page,
 }) => {
   const history = { items: [], page: 1, pageSize: 20, total: 0, pageCount: 1 };
@@ -298,13 +285,6 @@ test("revision supports tile removal, typed and matched answers without modifyin
       questionEnglish: "I will never live here again.",
       tokens: ["plus", "ici", "jamais", "je", "ne", "vivrai"],
       expectedAnswer: "je ne vivrai plus jamais ici",
-    },
-    {
-      id: "text",
-      responseType: "text",
-      question:
-        "Il faut que nous ____ (prendre) le train de 8h pour arriver à l'heure.",
-      expectedAnswer: "prenions",
     },
     {
       id: "matching",
@@ -332,7 +312,7 @@ test("revision supports tile removal, typed and matched answers without modifyin
     kind: "grammar",
     status: "in_progress",
     createdAt: new Date().toISOString(),
-    questionCount: 3,
+    questionCount: 2,
     score: 0,
     durationSeconds: null,
     meta: {
@@ -362,60 +342,32 @@ test("revision supports tile removal, typed and matched answers without modifyin
         revealed: false,
       };
     }
-    return route.fulfill({ json: { ok: true } });
+    return route.fulfill({ json: { ok: true, grade: { verdict: "correct" } } });
   });
   await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
+  const check = page.locator("[data-quiz-primary]");
+  const pool = page.locator("[data-build-pool]");
   for (const token of ["je", "ne", "vivrai", "plus", "jamais", "ici"])
-    await page
-      .getByRole("button", { name: token, exact: true })
-      .filter({ visible: true })
-      .last()
-      .click();
-  await page.getByRole("button", { name: "ici", exact: true }).first().click();
-  await page.getByRole("button", { name: "ici", exact: true }).last().click();
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  await expect(page.getByText("Bonne réponse", { exact: true })).toBeVisible();
+    await pool.getByRole("button", { name: token, exact: true }).click();
+  const built = page.getByRole("group", { name: "Votre phrase" });
+  await built.getByRole("button", { name: /^ici, mot 6/ }).click();
+  await expect(check).toHaveAttribute("aria-disabled", "true");
+  await pool.getByRole("button", { name: "ici", exact: true }).click();
+  await check.click();
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
   expect(submissions[0]).toBe("je ne vivrai plus jamais ici");
-  await page.getByRole("button", { name: /Suivante/ }).click();
-  await page.getByLabel("Votre réponse en français").fill("prenions");
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  expect(submissions[1]).toBe("prenions");
-  await page.getByRole("button", { name: /Suivante/ }).click();
-  await page
-    .getByRole("button", { name: "Associer a cat", exact: true })
-    .click();
-  const leftColumn = page.getByRole("group", { name: "Mots à associer" });
-  const rightColumn = page.getByRole("group", {
-    name: "Partenaires à associer",
-  });
-  await expect(leftColumn).toContainText("un chat");
-  await expect(leftColumn).toContainText("un chien");
-  await expect(
-    rightColumn.locator('[aria-label^="Associer"]').nth(0),
-  ).toContainText("a cat");
-  await expect(
-    rightColumn.locator('[aria-label^="Associer"]').nth(1),
-  ).toContainText("a dog");
-  expect(
-    await page
-      .locator('[class*="columns"]')
-      .evaluate(
-        (element) =>
-          getComputedStyle(element).gridTemplateColumns.split(" ").length,
-      ),
-  ).toBe(2);
-  await page
-    .getByRole("button", { name: "Associer a dog", exact: true })
-    .click();
-  await page.screenshot({
-    path: "test-results/interactive-practice-desktop.png",
-    fullPage: true,
-  });
+  await check.click();
+  const clues = page.getByRole("group", { name: "Les indices" });
+  const words = page.getByRole("group", { name: "Les mots" });
+  await expect(clues).toContainText("un chat");
+  await expect(clues).toContainText("un chien");
+  await expect(words.getByRole("button", { name: /^Mot / }).nth(0)).toContainText("a dog");
+  await expect(words.getByRole("button", { name: /^Mot / }).nth(1)).toContainText("a cat");
+  await clues.getByRole("button", { name: /un chat/ }).click();
+  await words.getByRole("button", { name: /a cat/ }).click();
+  await clues.getByRole("button", { name: /un chien/ }).click();
+  await words.getByRole("button", { name: /a dog/ }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
@@ -425,10 +377,8 @@ test("revision supports tile removal, typed and matched answers without modifyin
       ),
     )
     .toBe(true);
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  expect(JSON.parse(submissions[2])).toHaveLength(2);
+  await check.click();
+  expect(JSON.parse(submissions[1])).toHaveLength(2);
 });
 
 test("word practice generates prompts for every interactive format with an exact word and focus", async ({

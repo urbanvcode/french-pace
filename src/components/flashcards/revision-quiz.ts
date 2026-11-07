@@ -139,7 +139,7 @@ export function toRevisionQuizQuestion(question: PublicRevisionQuestion, index: 
     {
       ...question,
       section,
-      question: dialogueLines(question.question),
+      question: dialogueLines(question.question ?? ""),
       ...(question.questionEnglish ? { questionEnglish: dialogueLines(question.questionEnglish) } : {}),
       options: question.options.map(dialogueLines),
       ...(question.optionsEnglish ? { optionsEnglish: question.optionsEnglish.map(dialogueLines) } : {}),

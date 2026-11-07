@@ -633,16 +633,6 @@ html body .practice-workspace .revision-resume-callout {
   border-radius: 21px;
   margin-bottom: 24px;
 }
-html
-  body
-  .practice-workspace
-  :is(.revision-quiz, .revision-history, .revision-results) {
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  padding: 28px;
-  background: var(--practice-tile);
-  box-shadow: none;
-}
 html body .practice-workspace .revision-question-main {
   border-radius: 22px;
   background: var(--paper);
@@ -772,12 +762,6 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
   }
   .revision-extra-settings {
     padding: 17px;
-  }
-  html
-    body
-    .practice-workspace
-    :is(.revision-quiz, .revision-history, .revision-results) {
-    padding: 18px;
   }
 }
 @media (hover: hover) and (pointer: fine) {
