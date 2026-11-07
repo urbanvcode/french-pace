@@ -10,8 +10,8 @@ import {
 import type { QuizSnapshot } from "@/components/quiz-system/quiz-session";
 import { toReviewItem, type ReviewItem } from "@/components/quiz-system/results";
 import type { InteractiveQuestion } from "@/lib/interactive-practice";
-import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import { analyseItem, unreadableQuestion } from "@/lib/quiz/answer-analysis";
+import { quizItemVersion, type QuizItem } from "@/lib/quiz/schema";
 
 /**
  * A practice session on the quiz shell, with no React and no fetch. The two routes keep what they
@@ -257,6 +257,48 @@ export const attemptCountOf = (recorded: Record<string, PracticeResponse>) =>
 export const firstTryCount = (recorded: Record<string, PracticeResponse>) =>
   Object.values(recorded).filter((response) => response.feedback.firstAttemptCorrect ?? response.feedback.correct).length;
 
+/** The question as the analysis reads it, with the key its correction brought back. */
+function reviewedItem(question: PublicQuestion, id: string, feedback: Feedback): QuizItem {
+  const corrected = feedback.correctedQuestion;
+  const section = (question as { section?: string }).section;
+  const base = {
+    v: quizItemVersion,
+    id,
+    prompt: {
+      text: question.question,
+      ...(question.instruction ? { instruction: question.instruction } : {}),
+      ...(question.sourceText ? { sourceText: question.sourceText } : {}),
+      ...(question.errorSpan ? { errorSpan: question.errorSpan } : {}),
+      ...(section ? { section } : {}),
+    },
+    rationale: { whyCorrect: feedback.explanation ?? "", perOption: [], evidence: [] },
+    targets: {},
+    source: { from: "activity" as const, fields: { ...(corrected?.blanks ? { blanks: corrected.blanks } : {}), ...(question.audioText ? { audioText: question.audioText } : {}) } },
+  };
+  const [shown] = toPracticeQuestions([{ ...question, id }]);
+  const item = (() => {
+    switch (shown.kind) {
+      case "choice":
+        return { kind: shown.kind, options: shown.options, correctIndex: feedback.correctIndex ?? shown.options.length };
+      case "match":
+        return { kind: shown.kind, pairs: corrected?.pairs ?? [] };
+      case "gapText":
+        return { kind: shown.kind, turns: shown.turns, gaps: corrected?.gaps ?? [], ...(shown.speakerNames ? { speakerNames: shown.speakerNames } : {}) };
+      case "build":
+        return { kind: shown.kind, tokens: shown.tokens, answer: feedback.expectedAnswer ?? corrected?.expectedAnswer ?? "", ...(corrected?.acceptedAnswers ? { acceptedAnswers: corrected.acceptedAnswers } : {}) };
+      case "repeat":
+        return { kind: shown.kind, audioText: shown.audioText };
+      default:
+        return {
+          kind: "legacyTyped" as const,
+          expectedAnswer: feedback.expectedAnswer ?? corrected?.expectedAnswer,
+          ...(corrected?.acceptedAnswers ? { acceptedAnswers: corrected.acceptedAnswers } : {}),
+        };
+    }
+  })();
+  return { ...base, ...item } as unknown as QuizItem;
+}
+
 /**
  * The results' rows, through the same analysis as the page of answers. The key here is only what the
  * route already sent back with each correction, so nothing is new to this browser and no call is made.
@@ -279,21 +321,9 @@ export function practiceReviewItems(questions: PublicQuestion[], recorded: Recor
       };
     const feedback = saved.feedback;
     try {
-      const corrected = feedback.correctedQuestion;
-      const full = {
-        ...question,
-        ...corrected,
-        id,
-        question: question.question,
-        options: question.options ?? [],
-        correctIndex: feedback.correctIndex ?? question.options?.length ?? 0,
-        expectedAnswer: feedback.expectedAnswer ?? corrected?.expectedAnswer,
-        explanation: feedback.explanation ?? "",
-        explanationEnglish: feedback.explanationEnglish,
-      } as unknown as ActivityQuestion;
       return toReviewItem(
         analyseItem({
-          item: fromActivityQuestion(full),
+          item: reviewedItem(question, id, feedback),
           number,
           raw: { index: saved.choice >= 0 ? saved.choice : null, text: saved.responseText },
           graded: feedback.verdict ?? (feedback.correct ? "correct" : "incorrect"),

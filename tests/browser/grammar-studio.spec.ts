@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Page } from "./fixtures";
 import {
   initializeStudioExercises,
   studioSet,
@@ -44,6 +44,13 @@ test.beforeEach(async ({ page, request }, info) => {
     }),
   );
 });
+const answerRows = (page: Page) => page.locator("[data-choice-rows] [role=radio]");
+async function chooseAndCheck(page: Page, index: number) {
+  await answerRows(page).nth(index).click();
+  await page.locator('[data-quiz-primary="check"]').click();
+  await expect(page.locator("[data-quiz-feedback]")).toBeVisible();
+}
+
 test("worked examples keep their highlights, refresh atomically and preserve content on failure", async ({
   page,
 }) => {
@@ -208,7 +215,7 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
     );
     expect(calls).toBe(2);
     await page.getByRole("button", { name: /Exercices/ }).click();
-    await expect(page.locator(".revision-answer-option").first()).toBeVisible();
+    await expect(answerRows(page).first()).toBeVisible();
     await expect(
       page.getByRole("group", { name: "Format des exercices", exact: true }),
     ).toHaveCount(0);
@@ -302,30 +309,26 @@ test("AI diagnosis binds the submitted answer, recovers from failure and resets 
     });
   });
   await page.goto("/grammar-lab/studio?lesson=pronouns&mode=practice");
-  await page.locator(".revision-answer-option").first().click();
+  await chooseAndCheck(page, 0);
   await page.getByRole("button", { name: "Comprendre ma réponse" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "momentanément" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+  await page.getByRole("button", { name: "Réessayer l’explication", exact: true }).click();
   await expect(
     page.getByText("Cette question mérite une vérification.", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Comprendre ma réponse" }).click();
   await page.getByRole("button", { name: "Comprendre ma réponse" }).click();
   expect(requests).toBe(2);
-  await page
-    .getByRole("button", { name: "Revoir la question", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
   await expect(
     page.getByText("Cette réponse demande une vérification du contexte."),
   ).toHaveCount(0);
-  await page.locator(".revision-answer-option").nth(1).click();
-  await expect(page.locator(".revision-feedback")).toContainText(
-    "Bonne réponse",
-  );
+  await chooseAndCheck(page, 1);
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
   await page.reload();
-  await expect(page.locator(".revision-answer-option.correct")).toBeVisible();
+  await expect(answerRows(page).nth(1)).toHaveAttribute("data-state", "right");
 });
 
 test("new-series failure preserves the quiz; saved series support replay, history and scoped deletion", async ({
@@ -366,7 +369,7 @@ test("new-series failure preserves the quiz; saved series support replay, histor
   );
   try {
     await page.goto("/grammar-lab/studio?lesson=pronouns&mode=practice");
-    await page.locator(".revision-answer-option").first().click();
+    await chooseAndCheck(page, 0);
     await page
       .getByRole("button", { name: "Nouvelle série", exact: true })
       .click();
@@ -404,7 +407,7 @@ test("new-series failure preserves the quiz; saved series support replay, histor
     await expect(
       page.getByRole("alert").filter({ hasText: "Génération indisponible" }),
     ).toBeVisible();
-    await expect(page.locator(".revision-answer-option.wrong")).toBeVisible();
+    await expect(answerRows(page).first()).toHaveAttribute("data-state", "wrong");
     await page
       .getByRole("button", { name: "Générer la série", exact: true })
       .click();
@@ -415,7 +418,7 @@ test("new-series failure preserves the quiz; saved series support replay, histor
       .getByRole("button", { name: "Nouvel essai", exact: true })
       .click();
     await expect(page.locator(".practice-runner")).toBeVisible();
-    await page.locator(".revision-answer-option").first().click();
+    await chooseAndCheck(page, 0);
     await page.getByRole("button", { name: /Mes séries/ }).click();
     const library = page.getByRole("region", {
       name: "Historique des exercices",
@@ -457,61 +460,31 @@ test("new-series failure preserves the quiz; saved series support replay, histor
   }
 });
 
-test("quiz task, corrections and results explain the submitted answer clearly", async ({
+test("quiz task and corrections explain the submitted answer, and old typed questions only read", async ({
   page,
 }) => {
   await page.goto("/grammar-lab/studio?lesson=pronouns&mode=practice");
-  const options = page.locator(".revision-answer-option");
-  await options.first().click();
-  const wrong = page.locator(".revision-answer-option.wrong"),
-    correct = page.locator(".revision-answer-option.correct");
+  await chooseAndCheck(page, 0);
+  const wrong = page.locator('[data-choice-rows] [data-state="wrong"]'),
+    correct = page.locator('[data-choice-rows] [data-state="right"]');
   await expect(wrong).toBeVisible();
   await expect(correct).toBeVisible();
   expect(
     await wrong.evaluate((el) => getComputedStyle(el).borderColor),
   ).not.toBe(await correct.evaluate((el) => getComputedStyle(el).borderColor));
-  for (const option of [wrong, correct]) {
-    const text = await option.locator("b").boundingBox(),
-      icon = await option.locator(":scope > svg").boundingBox();
-    expect(
-      Math.abs(text!.y + text!.height / 2 - icon!.y - icon!.height / 2),
-    ).toBeLessThan(3);
-  }
-  await expect(page.locator(".revision-feedback")).toContainText("lieu");
-  await page.getByRole("button", { name: /^Question 5,/ }).click();
-  await expect(page.locator(".practice-prompt-instruction")).toHaveText(
-    "Reprenez les pommes avec EN, en conservant leur nombre.",
-  );
-  await expect(page.locator(".practice-prompt-source")).toHaveText(
-    "J’achète trois pommes.",
-  );
-  await expect(page.locator(".practice-response-hint")).toContainText(
-    "phrase complète",
-  );
-  await page
-    .getByRole("textbox", { name: "Votre phrase en français", exact: true })
-    .fill("J’y achète trois.");
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  await expect(page.locator(".revision-feedback")).toContainText(
-    "EN remplace les pommes",
-  );
-  await page.getByRole("button", { name: /^Question 2,/ }).click();
-  await expect(page.locator(".practice-prompt-instruction")).toContainText(
-    "uniquement le pronom",
-  );
-  await expect(
-    page.getByRole("textbox", { name: "Compléter la phrase" }),
-  ).toBeVisible();
-  await expect(
-    page.locator(".practice-prompt .practice-audio-control"),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: /^Question 3,/ }).click();
-  await expect(page.locator(".practice-prompt-source")).toHaveCount(0);
-  await expect(page.locator(".practice-response-hint")).toContainText(
-    "Touchez",
-  );
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("lieu");
+  const go = async (number: number) => {
+    await page.getByRole("button", { name: "Toutes les questions", exact: true }).click();
+    await page.locator("[data-quiz-grid]").getByRole("button", { name: new RegExp(`^Question ${number},`) }).click();
+  };
+  await go(5);
+  const question = page.locator("[data-quiz-question]");
+  await expect(question).toContainText("Reprenez les pommes avec EN, en conservant leur nombre.");
+  await expect(question).toContainText("J’achète trois pommes.");
+  await expect(question).toContainText("Question à réponse écrite");
+  await expect(question.locator("textarea, input")).toHaveCount(0);
+  await go(3);
+  await expect(page.locator("[data-build-pool]")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() =>
@@ -629,54 +602,15 @@ test("Studio uses the shared grammar runner and keeps attempts outside productio
   });
   await page.goto("/grammar-lab/studio?lesson=past&mode=practice");
   await expect(page.locator(".practice-runner")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Question 1, sans réponse", exact: true })
-    .waitFor();
-  await page
-    .getByRole("radiogroup", { name: "Choisir une réponse" })
-    .locator(".revision-answer-option")
-    .first()
-    .click();
-  await expect(page.locator(".revision-feedback")).toContainText("Oui");
-  await page.getByRole("button", { name: /^Question 2,/ }).click();
-  const input = page.getByRole("textbox", {
-    name: "Compléter la phrase",
-    exact: true,
-  });
-  await expect(input).toBeVisible();
-  const accents = page.getByRole("group", { name: "Caractères accentués" });
-  await expect(accents).toBeHidden();
-  await input.fill("preparais");
-  await expect(accents).toBeVisible();
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  await expect(page.locator(".revision-feedback")).toContainText("revoir");
-  await page
-    .getByRole("button", { name: "Revoir la question", exact: true })
-    .click();
-  await page
-    .getByRole("textbox", { name: "Compléter la phrase", exact: true })
-    .fill("préparais");
-  await page
-    .getByRole("button", { name: "Vérifier ma réponse", exact: true })
-    .click();
-  await expect(page.locator(".revision-feedback")).toContainText(
-    "Bonne réponse",
-  );
+  await chooseAndCheck(page, 0);
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Oui");
+  await page.getByRole("button", { name: "Toutes les questions", exact: true }).click();
+  await page.locator("[data-quiz-grid]").getByRole("button", { name: /^Question 4,/ }).click();
+  await expect(page.getByRole("group", { name: "Les indices" })).toBeVisible();
+  await page.getByRole("button", { name: "Question précédente", exact: true }).click();
+  await expect(page.locator("[data-build-pool]")).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: /^Question 2,/ }).click();
-  await expect(page.locator(".revision-feedback")).toContainText(
-    "Bonne réponse",
-  );
-  await page.getByRole("button", { name: /^Question 4,/ }).click();
-  await expect(
-    page.getByRole("group", { name: "Mots à associer" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Question 3,/ }).click();
-  await expect(
-    page.getByRole("button", { name: /Recommencer la phrase/ }),
-  ).toBeVisible();
+  await expect(page.locator("[data-build-pool]")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() =>

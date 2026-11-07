@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
-import { AiIcon, HintIcon, LoadingIcon, MoreIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, HintIcon, LoadingIcon, MoreIcon, iconSize } from "@/components/ui/icons";
 import { post } from "./ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { withSessionAI, sessionAIKey } from "@/lib/session-ai-cache";
@@ -115,11 +115,6 @@ export default function QuizDiagnosis({
             <div role="alert" className={s.diagnosisError}>
               <p>{error}</p>
               <small>Votre résultat n’a pas changé. Vous pouvez utiliser la correction ci-dessus.</small>
-              <div>
-                <ControlButton size="comfortable" icon={<RefreshIcon size={iconSize.md} />} onClick={() => void explain()}>
-                  Réessayer
-                </ControlButton>
-              </div>
             </div>
           )}
           {result && (

@@ -56,6 +56,10 @@ const lessonBody = {
   })),
 };
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("grammar-lesson-view", "full"));
+});
+
 async function seedLesson(questions: object[] = set) {
   const lesson = await db.grammarLesson.create({
     data: {
@@ -131,9 +135,11 @@ test.describe("grammar dialog, through /api/practice", () => {
       await page.setViewportSize({ width, height: 900 });
       const dialog = await startInDialog(page, ids);
       const box = (await dialog.boundingBox())!;
-      expect(box.width).toBe(Math.min(1000, width - 32));
+      // The numbers it had before this mount: 920 px, centred, and the whole screen on a phone.
+      expect(box.width).toBe(width === 390 ? 390 : 920);
       expect(Math.abs(box.x - (width - box.width) / 2)).toBeLessThanOrEqual(1);
       expect(Math.abs(box.y - (900 - box.height) / 2)).toBeLessThanOrEqual(1);
+      if (width === 390) expect(box.height).toBe(900);
       await expect(dialog.locator("h3#grammar-quiz-dialog-title")).toHaveText("Série réelle");
       await expect(dialog.getByRole("button", { name: "Fermer la série", exact: true })).toBeVisible();
       for (let index = 0; index < set.length; index++) {
@@ -427,7 +433,7 @@ test.describe("Studio, through its own routes", () => {
       const format = await question.locator("[data-format]").first().getAttribute("data-format", { timeout: 500 }).catch(() => "choice");
       if (format === "choice" || format === null) await answerChoice(quiz, 0);
       else if (format === "build") {
-        const words = question.locator("[data-build-pool] button:not([disabled])");
+        const words = question.locator('[data-build-pool] [data-state="idle"]');
         while (await words.count()) await words.first().click();
         await check(quiz).click();
       } else if (format === "match") {
@@ -438,7 +444,7 @@ test.describe("Studio, through its own routes", () => {
         }
         await check(quiz).click();
       }
-      if (index < total - 1) await next(quiz);
+      if (index < total - 1) await quiz.getByRole("button", { name: "Question suivante", exact: true }).click();
     }
     await quiz.locator('[data-quiz-primary="finish"]').click();
     await expect(quiz.locator("[data-results-score]")).toBeVisible();
