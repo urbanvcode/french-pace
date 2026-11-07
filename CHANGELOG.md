@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+34 — 2026-11-07 · Development
+
+- The limit on how many AI jobs run at once now holds if you lower it or pause while a job is starting.
+- Changing the pause and the limit at the same moment no longer puts the limit back to its old value.
+
 ## 1.7.14+33 — 2026-11-07 · Development
 
 - Internal: a timing test no longer fails by chance under load.
