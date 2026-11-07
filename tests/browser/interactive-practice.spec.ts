@@ -490,33 +490,21 @@ test("conversation gaps progress one at a time on both sides and can be revised"
         revealed: false,
       };
     }
-    return route.fulfill({ json: { ok: true } });
+    return route.fulfill({ json: { ok: true, grade: { verdict: "correct" } } });
   });
   await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
-  const verify = page.getByRole("button", {
-    name: "Vérifier ma réponse",
-    exact: true,
-  });
-  await expect(verify).toBeDisabled();
-  await page.getByRole("button", { name: "1 emménager", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Lacune 1 : emménager" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Lacune 2", exact: true }),
-  ).toHaveAttribute("aria-current", "step");
-  await page
-    .getByRole("button", { name: "2 dans une ferme", exact: true })
-    .click();
-  await page.getByRole("button", { name: "1 bien sûr", exact: true }).click();
-  await expect(verify).toBeEnabled();
+  const verify = page.locator("[data-quiz-primary]");
+  const panel = page.locator("[data-gap-panel]");
+  await expect(verify).toHaveAttribute("aria-disabled", "true");
+  await panel.getByRole("radio", { name: /emménager/ }).click();
+  await expect(page.getByRole("button", { name: "Lacune 1 : emménager" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lacune 2", exact: true })).toHaveAttribute("aria-current", "step");
+  await panel.getByRole("radio", { name: /dans une ferme/ }).click();
+  await panel.getByRole("radio", { name: /bien sûr/ }).click();
+  await expect(verify).not.toHaveAttribute("aria-disabled", "true");
   await page.getByRole("button", { name: "Lacune 2 : dans une ferme" }).click();
-  await page.getByRole("button", { name: "1 en ville", exact: true }).click();
-  await page.screenshot({
-    path: "test-results/conversation-practice.png",
-    fullPage: true,
-  });
+  await panel.getByRole("radio", { name: /en ville/ }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
@@ -527,13 +515,11 @@ test("conversation gaps progress one at a time on both sides and can be revised"
     )
     .toBe(true);
   await verify.click();
-  await expect(page.getByText("Bonne réponse", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Lacune 2 : en ville" }),
-  ).toBeVisible();
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
+  await expect(page.getByRole("button", { name: "Lacune 2 : en ville" })).toBeVisible();
 });
 
-test("listening practice displays separate inline blanks and almost-correct feedback", async ({
+test("an old listening question with typed blanks can only be read, and shows its answer", async ({
   page,
 }) => {
   const question = {
@@ -583,47 +569,26 @@ test("listening practice displays separate inline blanks and almost-correct feed
             },
       });
     const body = route.request().postDataJSON();
-    expect(JSON.parse(body.responseText)).toHaveLength(2);
-    question.answer = {
-      selected: -1,
-      responseText: body.responseText,
-      correct: true,
-      revealed: false,
-      verdict: "partial",
-      correctionNote: "Une petite faute d’orthographe reste à corriger.",
-    };
-    return route.fulfill({ json: { ok: true } });
+    expect(body.reveal).toBe(true);
+    return route.fulfill({
+      json: {
+        ok: true,
+        grade: {
+          verdict: "incorrect",
+          blanks: [
+            { id: "b1", expectedAnswer: "grandi" },
+            { id: "b2", expectedAnswer: "en ville" },
+          ],
+        },
+      },
+    });
   });
   await page.goto("/flashcards?tab=revision");
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: /^Écouter la phrase/ }),
-  ).toBeVisible();
-  const verify = page.getByRole("button", {
-    name: "Vérifier ma réponse",
-    exact: true,
-  });
-  await page
-    .getByRole("textbox", { name: "Lacune 1", exact: true })
-    .fill("grnadi");
-  await expect(verify).toBeDisabled();
-  await page
-    .getByRole("textbox", { name: "Lacune 2", exact: true })
-    .fill("en ville");
-  await verify.click();
-  await expect(
-    page.getByText("Presque correct · Points accordés", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Une petite faute d’orthographe reste à corriger."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: "Lacune 1", exact: true }),
-  ).toHaveValue("grnadi");
-  await page.screenshot({
-    path: "test-results/listening-gaps-partial.png",
-    fullPage: true,
-  });
+  await expect(page.locator("[data-legacy-template]")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.locator("[data-quiz-primary]").click();
+  await expect(page.locator("[data-quiz-question]")).toContainText("grandi");
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect

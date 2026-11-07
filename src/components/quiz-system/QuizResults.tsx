@@ -192,7 +192,7 @@ export default function QuizResults({
   /** The screen's own way on, such as trying again. */
   actions?: ReactNode;
   /** Words for a quiz whose items aren't questions with right answers. */
-  wording?: { caption?: string; headline?: string };
+  wording?: { caption?: string; headline?: string; open?: string };
   /** The stored attempt, where there is one: links to its page of answers. */
   analysisAttempt?: { source: AnalysisSource; id: string } | null;
   /** Replaces that link: Chunk 11.3's "Analyser mes réponses". */
@@ -266,7 +266,7 @@ export default function QuizResults({
             onClick={() => controls.startReview()}
             data-results-open
           >
-            Revoir les questions
+            {wording?.open ?? "Revoir les questions"}
           </ControlButton>
           {actions}
           {analysis && (

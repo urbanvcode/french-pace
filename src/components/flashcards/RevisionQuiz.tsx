@@ -219,6 +219,7 @@ function Results({
           flashcards
             ? {
                 caption: summary.right > 1 ? "cartes bien rappelées" : "carte bien rappelée",
+                open: "Revoir les cartes",
                 headline:
                   summary.toReview === 0
                     ? "Toutes vos cartes sont bien rappelées."
@@ -330,7 +331,9 @@ export default function RevisionQuiz({
         adapter={adapter}
         label={flashcards ? "Vos cartes mémoire" : "Votre révision"}
         skill={skills[session.kind]}
-        retryable={!flashcards}
+        // A rating stands, and trying an old typed question again would lose what was typed.
+        retryable={(question) => question.kind !== "flashcard" && question.kind !== "legacyTyped"}
+        itemName={flashcards ? "Carte" : undefined}
         finishLabel="Terminer la séance"
         isAnswered={revisionIsAnswered}
         checkOnAnswer={gradesAtOnce}

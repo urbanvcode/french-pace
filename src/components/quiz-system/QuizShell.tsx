@@ -94,6 +94,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   exitLabel?: string;
   /** Turns the keyboard shortcuts off; the buttons still work with Tab and Enter. */
   keyboard?: boolean;
+  /** What one item is called in the count, when it isn't a question. */
+  itemName?: string;
   /** Words on the button that ends the attempt, when the default doesn't fit. */
   finishLabel?: string;
   /**
@@ -362,7 +364,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             <span className={s.countText}>
               {props.skill && <span className={s.skillName}>{skills[props.skill].label}</span>}
               <span data-quiz-count>
-                Question {state.index + 1} sur {total}
+                {props.itemName ?? "Question"} {state.index + 1} sur {total}
               </span>
             </span>
             {!reviewing && <SaveStatus state={state.save} />}
@@ -525,7 +527,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           </span>
           {!state.notice && !(waitingEnter && action === "finish") && <span className={s.keyHint}>{keyHint}</span>}
         </span>
-        {mode === "practice-immediate" && props.retryable && view.grade && !reviewing && (
+        {session.mayRetry(question) && view.grade && !reviewing && (
           <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
             Réessayer
           </ControlButton>

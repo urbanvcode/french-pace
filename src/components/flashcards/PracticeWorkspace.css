@@ -588,19 +588,6 @@ html body .practice-workspace .revision-start-row {
   background: var(--practice-tile);
   gap: 22px;
 }
-html body .practice-workspace .revision-start-button {
-  border-radius: 999px;
-  /* !important: a legacy dark rule paints every disabled page button with --paper. */
-  background: var(--action) !important;
-  border-color: var(--action) !important;
-  color: var(--on-action) !important;
-  padding: 13px 20px;
-  font-size: 11px;
-}
-html body .practice-workspace .revision-start-button:hover {
-  background: var(--action-hover) !important;
-  color: var(--on-action) !important;
-}
 html body .practice-workspace .revision-start-row p {
   font-size: 10px;
   color: var(--muted);

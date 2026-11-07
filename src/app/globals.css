@@ -37070,8 +37070,7 @@ html[data-theme="dark"] .revision-table,
 html[data-theme="dark"] .revision-table tbody tr,
 html[data-theme="dark"] .revision-history-toolbar,
 html[data-theme="dark"] .revision-topic-block,
-html[data-theme="dark"] .revision-question-map button,
-html[data-theme="dark"] .revision-delete-dialog {
+html[data-theme="dark"] .revision-question-map button {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);

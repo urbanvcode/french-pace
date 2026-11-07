@@ -329,7 +329,7 @@ test.describe("cards", () => {
     if (await include.count()) await include.check();
     await page.getByRole("button", { name: "Commencer les cartes" }).click();
     await expect(page.locator("[data-flashcard]")).toHaveAttribute("data-flashcard", "closed");
-    await expect(page.locator("[data-quiz-count]")).toHaveText("Question 1 sur 5");
+    await expect(page.locator("[data-quiz-count]")).toHaveText("Carte 1 sur 5");
     // Nothing is rated yet and numbers do nothing until the card is turned over.
     await page.keyboard.press("3");
     await expect(page.locator("[data-flashcard-ratings]")).toHaveCount(0);
@@ -377,6 +377,7 @@ test.describe("cards", () => {
     expect(row.score).toBe(3);
 
     // Reading a card again: turned over, rated, and it can't be rated anew.
+    await expect(page.locator("[data-results-open]")).toHaveText("Revoir les cartes");
     await page.locator("[data-results-open]").click();
     await expect(page.locator("[data-flashcard]")).toHaveAttribute("data-flashcard", "open");
     await expect(page.locator("[data-flashcard-ratings]").getByRole("radio", { checked: true })).toHaveCount(1);
@@ -487,6 +488,23 @@ test("missed questions can be taken again, in a new session that really exists",
   expect(new URL(page.url()).searchParams.get("session")).toBeNull();
 });
 
+test("the history deletes a session through the shared confirmation", async ({ page }) => {
+  const session = await seedSession("vocabulary", [choice("d1")], { status: "completed", answers: { d1: { answer: 0, correct: true } } });
+  await noSound(page);
+  await page.goto("/flashcards?tab=history");
+  await page.getByRole("button", { name: "Supprimer cette révision" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Supprimer cette révision ?" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Annuler" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await db.practiceSession.count({ where: { id: session.id } })).toBe(1);
+  await page.getByRole("button", { name: "Supprimer cette révision" }).click();
+  await dialog.getByRole("button", { name: "Supprimer" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => db.practiceSession.count({ where: { id: session.id } })).toBe(0);
+  await expect(page.getByRole("link", { name: /Ouvrir la révision/ })).toHaveCount(0);
+});
+
 test.describe("old stored sessions still open", () => {
   test("a finished session of every old shape, with its score as stored", async ({ page }) => {
     const noType = choice("old-choice");
@@ -542,6 +560,8 @@ test.describe("old stored sessions still open", () => {
     await primary(page).click();
     await expect(page.locator("[data-quiz-feedback]")).toBeVisible();
     await expect(question(page)).toContainText("Il tombe de la pluie.");
+    // Trying again could only lose it.
+    await expect(page.getByRole("button", { name: "Réessayer", exact: true })).toHaveCount(0);
     await primary(page).click();
     await expect(page.locator("[data-results-score]")).toContainText("1 sur 1");
     const row = await stored(session.id);
