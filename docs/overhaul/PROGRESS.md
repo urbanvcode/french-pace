@@ -5739,6 +5739,8 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
 - 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
 
+**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+
 **Results.**
 - On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
 - `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
