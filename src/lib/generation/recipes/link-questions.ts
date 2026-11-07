@@ -311,7 +311,8 @@ export const linkQuestionsPart = (): RecipePart => ({
           const prompt = request.prompt + SOURCE_RULES("") + english + rules + sectionRule(section, index, sections.length, input.sentences, listening);
           const result = await complete({ ...request, prompt });
           const list = repliedQuestions(result.text);
-          if (!list) throw new PartDefectError([{ code: "malformed_output", severity: "critical", message: "La réponse n’est pas un JSON valide." }]);
+          // An empty list is no answer either: it would leave a third of the document without a question.
+          if (!list?.length) throw new PartDefectError([{ code: "malformed_output", severity: "critical", message: "La réponse ne contient aucune question." }]);
           return { result, list: list.slice(0, section.max) };
         };
         // A section is asked once more alone: the others keep what they wrote.

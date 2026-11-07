@@ -1087,6 +1087,27 @@ test("an unreadable section reply is asked again the same way", async () => {
   assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [], repeatsDropped: 0 });
 });
 
+test("a section answering with an empty list is asked again, and a second empty one is reported as lost", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let once = false;
+  fake((request) => {
+    if (sectionOf(request) === 3 && !once) {
+      once = true;
+      return [];
+    }
+    return sectionReply(sectionOf(request));
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal((await savedStems(id)).length, 15);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [], repeatsDropped: 0 });
+
+  const again = await newLesson({ text: LONG_TEXT });
+  fake((request) => (sectionOf(request) === 3 ? [] : sectionReply(sectionOf(request))));
+  assert.equal((await run(again, { targetQuestionCount: 15 })).status, "done");
+  assert.equal((await savedStems(again)).length, 10);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [2], repeatsDropped: 0 });
+});
+
 test("a section failing twice costs its own questions: the lesson keeps the others and the result says so", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {
