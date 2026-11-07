@@ -612,6 +612,9 @@ test("Studio uses the shared grammar runner and keeps attempts outside productio
   await expect(page.getByRole("group", { name: "Les indices" })).toBeVisible();
   await page.getByRole("button", { name: "Question précédente", exact: true }).click();
   await expect(page.locator("[data-build-pool]")).toBeVisible();
+  // A move saves one step after the save in flight: give it the moment a person would.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("[data-quiz-save-status]")).toContainText("Enregistré");
   await page.reload();
   await expect(page.locator("[data-build-pool]")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
