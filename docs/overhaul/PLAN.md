@@ -444,6 +444,12 @@ The three floating pieces, redesigned together. The queue and tutor entry stay o
 **U.8 Animation pass** · S · Std — the user's choice: the app's colourful set (Perles, Goutte, Onde) by default, given room to read, and a setting in the queue's Réglages to switch to the ring and bars. Both looks stay. On all three, through `motion.css` and `animations.ts`, with the animations themselves unchanged. Measure the idle cost over a long run. Reduced motion checked. Needs U.3, U.4, U.5 and U.7.
 - Done when: the setting survives a reload and switches every mark, reduced motion stops every loop in both looks, nothing animates when idle, and the cost is measured on a real page.
 
+**U.9 Notifications, messages and user buttons** · M · Std — added by the user on 2026-11-07. Three icon buttons at the foot of the menu, in one shared utility capsule, with tooltips and accessible names; on phones they live with the shelf's top strip. In-app only, no system notifications and no AI calls.
+- **Notifications:** finished jobs say they're ready and one click goes to the result; failed jobs say so plainly and offer Retry; today's plan reminders, including a missed day; words and mistakes due for review; app updates, from `CHANGELOG.md`. Unread marker, read state kept across a reload. Uses U.4's job details, so it replaces U.4's small notice only if the two would repeat each other.
+- **Messages:** the button shows now and opens a "coming later" panel, ready for partners and the community after 2.0. No fake conversations.
+- **User:** a simple menu with name and picture, and links to Réglages, backup and theme. No accounts. Built so 15.1's profiles can slot in later.
+- Needs U.3 and U.4. Done when: each notification kind is tested on real data with its click target, read state survives a reload, nothing covers a popup's buttons, and the user approves shots in light and dark at 1440 and 390 px.
+
 **Does the reorder need a new way to order the job list? Yes, a small one.** Every worker takes the oldest queued job (`orderBy: { createdAt: "asc" }`): `claimNextJob` for engine and request jobs, and `runWordAddQueue` for word rows.
 - **Why not change `createdAt`:** the list, the usage report and an index read it as the real time.
 - **Proposal:** a nullable `queueRank` on `GenerationJob`, set only by Run next or Move up, and read only when claiming. Claiming sorts ranked jobs first, then by `createdAt`. An orphaned engine job waiting for takeover goes ahead of both, so it can't be starved.
