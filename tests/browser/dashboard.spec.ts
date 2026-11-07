@@ -478,10 +478,12 @@ test("a backup holding the setting is accepted, and a wrong value is refused", a
         preferences: { "frenchprep:appearance": JSON.stringify(appearance) },
       },
     });
-  const good = await restore({ theme: "light", pageGlass: false });
+  const good = await restore({ theme: "light", pageGlass: false, washStrength: 0.4 });
   expect((await good.json()).error).toContain("invalid record");
   const bad = await restore({ theme: "light", pageGlass: "maybe" });
   expect((await bad.json()).error).toContain("invalid preferences");
+  const tooStrong = await restore({ theme: "light", washStrength: 2 });
+  expect((await tooStrong.json()).error).toContain("invalid preferences");
 });
 
 test.describe("home animations", () => {

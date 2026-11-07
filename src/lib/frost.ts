@@ -69,5 +69,40 @@ export function savePageGlass(on: boolean) {
   }
 }
 
-/** Runs before the first paint, so a learner who chose white cards never sees the wash flash by. */
-export const PAGE_GLASS_SCRIPT = `try{if(JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}").pageGlass===false)document.documentElement.dataset.pageGlass="off"}catch(e){}`;
+/**
+ * How soft the wash is, for the whole app: 1 is the wash as designed, the default and the top; 0 is
+ * no colour at all, with the glass still there. Text only gains contrast as it goes down.
+ */
+export const WASH_STRENGTH_DEFAULT = 1;
+
+export function normalizeWashStrength(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+}
+
+export function readWashStrength(): number {
+  return normalizeWashStrength(readAppearance().washStrength) ?? WASH_STRENGTH_DEFAULT;
+}
+
+/** Sets the live value on <html>; null falls back to the stylesheet default. */
+export function applyWashStrength(strength: number | null) {
+  const root = document.documentElement.style;
+  if (strength === null) root.removeProperty("--wash-strength");
+  else root.setProperty("--wash-strength", String(strength));
+}
+
+export function saveWashStrength(strength: number) {
+  const value = normalizeWashStrength(strength) ?? WASH_STRENGTH_DEFAULT;
+  applyWashStrength(value);
+  try {
+    localStorage.setItem(
+      APPEARANCE_KEY,
+      JSON.stringify({ ...readAppearance(), washStrength: value }),
+    );
+  } catch {
+    // Private windows can refuse storage; the value still applies for this page.
+  }
+}
+
+/** Runs before the first paint, so neither white cards nor a softer wash ever flash the full one. */
+export const PAGE_GLASS_SCRIPT = `try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}"),r=document.documentElement;if(a.pageGlass===false)r.dataset.pageGlass="off";if(typeof a.washStrength==="number"&&a.washStrength>=0&&a.washStrength<=1)r.style.setProperty("--wash-strength",String(a.washStrength))}catch(e){}`;

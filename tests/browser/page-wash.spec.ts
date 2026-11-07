@@ -94,6 +94,78 @@ test("the setting turns any screen's wash and panels into white cards, with no c
   expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
 });
 
+test("the slider softens every wash through one token, down to none; the default stays as designed", async ({
+  page,
+}) => {
+  const opacity = () =>
+    page.locator(".page-wash i").first().evaluate((el) => Number(getComputedStyle(el).opacity));
+  await open(page, "/settings");
+  const slider = page.getByRole("slider", { name: /Voile de couleur/ });
+  await expect(slider).toHaveValue("1");
+  await page.goto("/");
+  await expect(page.locator(".page-wash")).toBeVisible();
+  const designed = await opacity();
+  expect(designed).toBeCloseTo(0.3, 2);
+
+  // In Réglages, the shared control: halfway, saved and live.
+  await page.goto("/settings");
+  await slider.fill("0.5");
+  await expect(slider).toHaveValue("0.5");
+  await expect(page.locator("[data-frost-setting]")).toContainText("50 %");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:appearance")!).washStrength);
+  expect(saved).toBe(0.5);
+
+  // It holds across a reload, on home and on a competence's screen alike.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "frenchprep:appearance",
+      JSON.stringify({ theme: "light", accent: "green", washStrength: 0.5 }),
+    ),
+  );
+  await page.goto("/");
+  await expect.poll(opacity).toBeCloseTo(designed / 2, 2);
+  await page.goto("/design/wash?skill=reading");
+  await expect.poll(opacity).toBeCloseTo(0.13, 2);
+
+  // Before the first paint: with the app's scripts blocked, only the inline one can set it.
+  await page.route("**/_next/static/**", (route) => route.abort());
+  await page.reload({ waitUntil: "domcontentloaded" });
+  expect(
+    await page.evaluate(() => document.documentElement.style.getPropertyValue("--wash-strength")),
+  ).toBe("0.5");
+  await page.unroute("**/_next/static/**");
+});
+
+test("at no wash the colour is gone and the glass stays; turned off, it is still white cards", async ({
+  page,
+}) => {
+  await open(page, "/design/wash?skill=listening");
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "frenchprep:appearance",
+      JSON.stringify({ theme: "light", accent: "green", washStrength: 0 }),
+    ),
+  );
+  await page.reload();
+  const panel = page.locator("[data-wash-sample] .material-panel");
+  await expect
+    .poll(() => page.locator(".page-wash i").first().evaluate((el) => Number(getComputedStyle(el).opacity)))
+    .toBe(0);
+  expect(await panel.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "frenchprep:appearance",
+      JSON.stringify({ theme: "light", accent: "green", washStrength: 0.4, pageGlass: false }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator(".page-wash")).toBeHidden();
+  await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  // The slider has nothing to soften then, and says so by being disabled.
+  await page.goto("/settings");
+  await expect(page.getByRole("slider", { name: /Voile de couleur/ })).toBeDisabled();
+});
+
 for (const url of ["/", "/design/wash?skill=grammar"])
   test(`nothing in the wash animates while idle: ${url}`, async ({ page }) => {
     await open(page, url);

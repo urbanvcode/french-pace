@@ -6715,3 +6715,5 @@ What is still different from `/api/lessons/start`:
 
 **Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
 
+**The wash's slider (the user: "maybe we add a slider to make it softer? but keep it as shown").** In Réglages, Apparence, under « Verre et voile de couleur »: **« Voile de couleur »**, from « Aucun » to « Plein », with today's strength as the top and the default, so the page is exactly as approved until someone moves it. It's the shared `Slider`, saved as `washStrength` with the theme, applied before the first paint, and accepted by the backup restore. It sets one token, `--wash-strength`, which multiplies the wash's share, so every later screen follows it with no code. At « Aucun » the glass stays on a plain page; with the setting off it is disabled and the page is white cards. Text only gains contrast as it goes down, as the full strength is what was measured.
+

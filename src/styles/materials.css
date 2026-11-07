@@ -33,6 +33,8 @@
   --material-rim-dim: rgba(255, 255, 255, 0.28);
   --material-edge: rgba(20, 20, 30, 0.12);
   --material-halo: rgba(255, 255, 255, 0.9);
+  /* The learner's slider: 1, the default and the top, is the shares below as they are; 0 is no wash. */
+  --wash-strength: 1;
   /* How strongly the colours of .page-wash show behind a page: the flag wash, and a competence's. */
   --wash-share: 0.3;
   --wash-skill-share: 0.26;
@@ -113,7 +115,7 @@ html[data-theme="dark"] {
   width: 56vmax;
   aspect-ratio: 1;
   border-radius: var(--r-circle);
-  opacity: var(--wash-share);
+  opacity: calc(var(--wash-share) * var(--wash-strength));
   filter: blur(calc(var(--space-7) * 2));
 }
 /* A competence's wash: its one colour, softened in the other two places. */

@@ -15,8 +15,11 @@ import {
   FROST_DEFAULT,
   readFrost,
   readPageGlass,
+  readWashStrength,
   saveFrost,
   savePageGlass,
+  saveWashStrength,
+  WASH_STRENGTH_DEFAULT,
 } from "@/lib/frost";
 import s from "./FrostSetting.module.css";
 
@@ -32,9 +35,11 @@ function subscribeLessGlass(onChange: () => void) {
 export default function FrostSetting({ en }: { en: boolean }) {
   const [frost, setFrost] = useState(FROST_DEFAULT);
   const [pageGlass, setPageGlass] = useState(true);
+  const [washStrength, setWashStrength] = useState(WASH_STRENGTH_DEFAULT);
   useEffect(() => {
     setFrost(readFrost());
     setPageGlass(readPageGlass());
+    setWashStrength(readWashStrength());
   }, []);
   const lessGlass = useSyncExternalStore(
     subscribeLessGlass,
@@ -127,6 +132,19 @@ export default function FrostSetting({ en }: { en: boolean }) {
             ? "Pages use clear glass panels over a soft wash of colour. Off: white cards on a plain background."
             : "Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
         }
+      />
+      <Slider
+        className={s.slider}
+        label={en ? "Colour wash" : "Voile de couleur"}
+        value={washStrength}
+        onChange={(next) => {
+          setWashStrength(next);
+          saveWashStrength(next);
+        }}
+        disabled={!pageGlass || lessGlass}
+        startLabel={en ? "None" : "Aucun"}
+        endLabel={en ? "Full" : "Plein"}
+        valueLabel={`${Math.round(washStrength * 100)} %`}
       />
     </section>
   );

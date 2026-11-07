@@ -2,7 +2,13 @@
 
 import { useEffect } from "react";
 import { DEFAULT_LEARNING_PREFERENCES, LEARNING_PREFERENCES_KEY } from "@/components/settings/LearningPreferences";
-import { applyFrost, applyPageGlass, normalizeFrost } from "@/lib/frost";
+import {
+  applyFrost,
+  applyPageGlass,
+  applyWashStrength,
+  normalizeFrost,
+  normalizeWashStrength,
+} from "@/lib/frost";
 
 const APPEARANCE_KEY="frenchprep:appearance";
 function applyAppearance() {
@@ -15,6 +21,7 @@ function applyAppearance() {
     document.documentElement.style.colorScheme=dark?"dark":"light";
     applyFrost(normalizeFrost(value.frost));
     applyPageGlass(value.pageGlass !== false);
+    applyWashStrength(normalizeWashStrength(value.washStrength));
   } catch { document.documentElement.dataset.theme="light"; document.documentElement.dataset.accent="green"; }
 }
 function applyLearning() {
