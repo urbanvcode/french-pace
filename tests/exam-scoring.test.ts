@@ -508,3 +508,43 @@ test("results show the labels an attempt was scored with", () => {
   assert.ok(!/officialCefr|officialNclc/.test(screen));
   assert.match(screen, /displayEstimate/);
 });
+
+test("what the graders store on a new attempt: version, data versions and breakdown", async () => {
+  const { gradeExam } = await import("../src/lib/reading-exam-session");
+  const { markListening } = await import("../src/lib/exam-attempt");
+  const levelsOf = spread(39);
+  const readingUnits = levelsOf.map((level, i) => ({
+    id: `r${i}`,
+    type: i < 20 ? "everyday" : "press",
+    difficultyLevel: level,
+    questions: [
+      { id: `q${i}`, difficultyLevel: level, correctOption: "A", explanation: "", distractorNotes: [], evidence: "" },
+    ],
+  }));
+  const answers = Object.fromEntries(levelsOf.map((_, i) => [`q${i}`, i < 25 ? "A" : "B"]));
+  const graded = gradeExam(readingUnits as never, answers as never, "tcf", true);
+  assert.equal(graded.estimate.status, "provisional");
+  assert.equal(graded.estimate.version, scoringVersion);
+  assert.equal(graded.estimate.basis?.formatVersion, currentFormat("tcf").version);
+  assert.equal(graded.estimate.breakdown?.byLevel?.length, 6);
+  assert.deepEqual(graded.breakdown.everyday, { correct: 20, total: 20 }, "the section breakdown is still stored");
+  // The old estimate JSON of an unfinished or short series is still insufficient with the same wording.
+  const short = gradeExam(readingUnits as never, answers as never, "tcf", false);
+  assert.equal(short.estimate.status, "insufficient");
+  assert.equal(short.estimate.reason, "withheld");
+  const listeningUnits = levelsOf.map((level, i) => ({
+    plan: { id: `l${i}`, type: i < 10 ? "dialogue" : "report", level },
+    questions: [{ id: `lq${i}`, difficultyLevel: level, answer: 0, evidence: "", explanation: "", distractors: [] }],
+  }));
+  const state = {
+    answers: Object.fromEntries(levelsOf.map((_, i) => [`lq${i}`, i < 25 ? 0 : 1])),
+    interrupted: false,
+    consumed: listeningUnits.map((u) => u.plan.id),
+  };
+  const marked = markListening({ exam: "tef", scope: "full" } as never, listeningUnits as never, state as never);
+  assert.equal(marked.estimate.version, scoringVersion);
+  assert.equal(marked.estimate.status, "provisional");
+  assert.deepEqual(marked.breakdown.dialogue, { correct: 10, total: 10 });
+  const interrupted = markListening({ exam: "tef", scope: "full" } as never, listeningUnits as never, { ...state, interrupted: true } as never);
+  assert.equal(interrupted.estimate.reason, "withheld");
+});
