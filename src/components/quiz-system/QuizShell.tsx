@@ -363,6 +363,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   return (
     <section {...rootProps}>
+      {!props.solo && (
       <header className={s.head}>
         {props.skill && <SkillMark skill={props.skill} />}
         <div className={s.count}>
@@ -430,6 +431,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           )}
         </ControlGroup>
       </header>
+      )}
 
       {state.save === "failed" && (
         <Message
@@ -503,6 +505,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
       </div>
 
       <footer className={s.foot}>
+        {!props.solo && (
         <ControlGroup aria-label="Changer de question">
           <ControlButton
             variant="icon"
@@ -521,6 +524,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             <ContinueIcon size={16} />
           </ControlButton>
         </ControlGroup>
+        )}
         <span className={s.note}>
           <span role="status" data-quiz-note>
             {state.notice?.kind === "no-answer"

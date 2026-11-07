@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const LAB_SCHEMA_VERSION = 1;
-export const LAB_PROMPT_VERSION = "grammar-lab-1";
+export const LAB_PROMPT_VERSION = "grammar-lab-2";
 const id = z
   .string()
   .trim()
@@ -485,6 +485,21 @@ export const labCheckSchema = z
     }
   });
 export type LabCheck = z.infer<typeof labCheckSchema>;
+/**
+ * The formats a learner answers with a click. `labCheckSchema` still accepts `gap`, `transform` and
+ * `repair` so a lesson or series stored before this rule opens as it was (only to be read); new
+ * content is checked with `assertClickOnlyChecks` and never uses them.
+ */
+export const LAB_CLICK_KINDS = ["choice", "order", "matching"] as const;
+export const isLabClickKind = (kind: LabCheck["kind"]) =>
+  (LAB_CLICK_KINDS as readonly string[]).includes(kind);
+export function assertClickOnlyChecks(checks: readonly Pick<LabCheck, "id" | "kind">[]) {
+  const typed = checks.filter((check) => !isLabClickKind(check.kind));
+  if (typed.length)
+    throw new Error(
+      `Chaque question doit se répondre d’un clic : utilisez uniquement choice, order ou matching (à remplacer : ${typed.map((check) => `${check.id} (${check.kind})`).join(", ")}).`,
+    );
+}
 export const labContentSchema = z.object({
   steps: z
     .array(

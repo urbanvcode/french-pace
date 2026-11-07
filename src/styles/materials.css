@@ -118,6 +118,11 @@ dialog[data-floating-clear]:modal,
   overflow: auto;
 }
 
+/* A popup centred by a backdrop that moved out of the way (a word card): it can be no taller than the room the backdrop has left, or its top goes off the screen. */
+[data-floating-clear]:not(dialog) > [aria-modal="true"] {
+  max-height: 100% !important;
+}
+
 /* Opt-out for glass that carries no text. */
 .material-frost.material-no-text {
   --material-fill-min: var(--material-clear-fill-min);

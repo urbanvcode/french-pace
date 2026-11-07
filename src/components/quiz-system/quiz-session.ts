@@ -61,6 +61,11 @@ export type QuizSessionConfig<Q, A, G, R> = {
   /** Grade as soon as this answer is given, with no separate check (`practice-immediate` only). */
   checkOnAnswer?: (question: Q, answer: A) => boolean;
   /**
+   * One question on its own, such as a word's practice inside its card: it is checked, it can be
+   * tried again, and that is all. There is nothing to finish, so no result is ever built.
+   */
+  solo?: boolean;
+  /**
    * In `practice-immediate`, a question that can only be read: an old typed one. It has no check and
    * no second try, and it can't hold up the end. One already graded still shows its correction.
    */
@@ -460,6 +465,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       if (state.phase === "finishing") return "finish";
       if (state.phase !== "active") return "none";
       if (mode() === "practice-immediate" && !state.grades[question.id] && !isReadOnly(question)) return "check";
+      if (config.solo) return "none";
       return last || !missing().length ? "finish" : "next";
     },
   };
