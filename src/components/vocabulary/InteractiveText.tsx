@@ -1964,7 +1964,7 @@ export default function InteractiveText({
                     type="button"
                     className="word-menu-full-span"
                     data-word-action="audio"
-                    onClick={() => void playFrenchAudio(menuQuantity.spoken)}
+                    onClick={() => void playFrenchAudio(menuQuantity.spoken, { source: { title: "Mot du texte" } })}
                   >
                     <Volume2 size={14} /> Écouter {menuQuantity.spoken}
                   </button>
@@ -2034,6 +2034,7 @@ export default function InteractiveText({
                           onClick={() =>
                             void playFrenchAudio(
                               clickedForm?.form || meaning?.french || menu.word,
+                              { source: { title: "Mot du texte" } },
                             )
                           }
                         >
@@ -2339,6 +2340,7 @@ export default function InteractiveText({
                     onClick={() =>
                       void playFrenchAudio(
                         clickedForm?.form || meaning?.french || menu.word,
+                        { source: { title: "Mot du texte" } },
                       )
                     }
                   >

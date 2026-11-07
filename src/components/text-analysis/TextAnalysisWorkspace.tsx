@@ -790,7 +790,7 @@ export default function TextAnalysisWorkspace() {
             </Icon>
             <Icon
               label="Écouter le paragraphe"
-              onClick={() => void playFrenchAudio(source.text)}
+              onClick={() => void playFrenchAudio(source.text, { source: { title: "Votre texte" } })}
             >
               <ListenIcon size={16} />
             </Icon>

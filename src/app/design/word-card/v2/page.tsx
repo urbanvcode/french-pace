@@ -152,7 +152,7 @@ export default function WordCardPreview() {
   async function listen(text: string) {
     setSpeaking(true);
     try {
-      const audio = await playFrenchAudio(text);
+      const audio = await playFrenchAudio(text, { source: { title: "Carte de mot" } });
       audio.playbackRate = speed;
       audio.addEventListener("ended", () => setSpeaking(false), { once: true });
     } catch {

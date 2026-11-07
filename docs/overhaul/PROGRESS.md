@@ -3024,7 +3024,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
-**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+**Left for 12.17, by the manager:** the read-along's faint unread words and the pale highlight in dark, both visible in these shots. They aren't U.7's.
+
+**Draft changelog, for the manager.** The final bullets are in `E:\Generation\fp-work\u7-logs\changelog.md`. "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
 
 ## Manager's note, 6 Nov 2026 night: handover
 
@@ -5671,6 +5673,102 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
+
+## Seek, speed and what's playing: Chunk U.7 (2026-11-07, branch `claude/overhaul-u7-sound`, cut from `1974ae6d`, merged with the overhaul tip at `824975ab`, version left for the manager, review gate)
+
+**In plain language.** The sound card now says what's playing and has a bar you can drag. Clicking it opens a panel with the current sentence, 10 s back and forward, speed, and a click back to the page the sound came from. A long article is one sound, not several in a row. Where something can't seek or change speed, the control is off and the panel says why.
+
+**How it's built.** `lib/now-playing.ts` is one record of what's playing, which the popup reads. Every player reports to it.
+- **Shared voice:** `playFrenchAudio`, and the new `playFrenchSequence` for several clips. Text over 2,500 characters splits by itself.
+- **Screens with their own audio element:** `trackAudioElement` or `useTrackedAudio`. A waiting screen, or one paused by another sound, doesn't take the popup.
+- **Every caller names itself:** `source: { title }` is required by the types, so a new caller without one fails the typecheck. The way back defaults to the page the sound started on, and the link shows only from another page.
+
+**The three things to settle.**
+- **Browser speech:** pause and stop work. Seek and speed are off, with one reason on screen and in the tooltips, and the panel names « Voix du navigateur » rather than the voice that failed. It now reads the rest of a long text too.
+- **Long text:** the bar spans all the clips, using each clip's real length once loaded. Until then it uses an estimate scaled by how far off earlier ones were, and the total shows « ≈ ». A seek loads the clip that holds the place and keeps paused or playing. Nothing says "stopped" between clips, so the popup and the screens' buttons no longer flicker.
+- **Titles and way back:** all callers pass a title, about 50 call sites.
+
+**Every audio path.**
+
+| Path | Seek | Speed | Text in the popup |
+|---|---|---|---|
+| Word, sentence, tutor and lesson sounds | Yes | Yes | Yes |
+| Long article, news digest | Yes, across clips | Yes | Yes |
+| Listening activity (`ActivityListeningPlayer`) | Yes, through its own controls | Yes, saved as its own | Only once the transcript is revealed |
+| News recording (`NewsAudioStudio`) | Yes, its own bar follows | Yes | No |
+| Lesson player (`StudyDesk`) | Yes | Yes, its own control follows | No |
+| Publisher's audio on an article | Yes (depends on the publisher's server) | Yes | No |
+| Speaking dialogue | Off: « réplique par réplique » | Yes, the screen's control follows | No for recorded lines, yes for voiced ones |
+| Quiz and practice sounds | Yes | Yes | No: the text is the question |
+| An examiner's words | Off, with a reason | Off, with a reason | No |
+| Browser speech | Off, with a reason | Off, with a reason | Yes |
+
+**Left out of the popup on purpose, decided by the manager on 7 Nov: they have their own controls.**
+- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would also break its rule.
+- The exam's native `<audio controls>` replays.
+- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`).
+
+**Bugs found on the way.**
+- **Speed was lost when a source loaded.** Browsers reset `playbackRate` to its default whenever a source loads. So the player's own rate never applied, and only the server's render at that speed did, which some voices ignore. Clips are now rendered at 1× and played at the speed, with `defaultPlaybackRate` holding it.
+- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. **The user chose this on 7 Nov, as relayed by the manager, along with approving U.7.**
+- **Speaking's recorded lines** lost their speed the same way.
+- **The sound panel was squeezed on a phone and page text showed through it,** a fault left from U.3. The arrival animation kept holding a transform, which trapped the fixed panel and its blur. A test now holds the panel's place at 1440, 1024 and 390 px.
+- **The popup showed the text of any sound, including a listening question.** Those callers now hide it.
+
+**Effects to know.**
+- Non-1× clips are rendered again at 1× the first time. That's only the free app voices; this route has no paid engine.
+- Word-audio cache entries at other speeds stop being used.
+- The speed in the popup becomes the default in Réglages, whose slider now goes to 1.5×.
+- Stop and karaoke sit in the panel's head, not its foot as in U.1's sample, because above a popup the panel is limited to half the screen and stop was scrolled out of view.
+- The way back is only useful where the sound survives the page change. Screens that stop their sound on leaving (the news home) don't get there.
+
+**Corrections.** Part-way through I said the speed was applied twice. That was wrong, as above; the deliberate break and a real browser showed it. An article's clips aren't yet preloaded, so a seek to an unheard clip waits for that clip.
+
+**Deliberate breaks: 32, each with a good copy and a time limit, all caught, tree clean after.** 3 got through or falsely passed first, each from a weak test, and each was strengthened and rerun:
+- `listening rate lost at load`: the popup reads the rate from the element, so the test compared it with itself. It now compares with what the screen says.
+- `news recording off the popup`: my check had landed in the digest's test instead of the recording's.
+- `lesson speed off its control`: the check matched a hidden option.
+
+The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed between then and the merge, plus the merge itself; the breaks weren't rerun on `824975ab`.
+
+**Results on `824975ab`.** Typecheck clean. `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,735 tests, 2,734 passed, 0 failed, 1 known TODO, both runs. 17 browser spec files with retries off: 237 passed, 0 failed, 33 skipped. The 33 are shot and capture tests plus the real free voice (`lesson-voice:257`), by their `test.skip` lines; I read those lines, not each skip in the run. The overhaul tip had moved 5 commits again by the end, not merged here.
+
+**An earlier full browser run had 6 failures, on `f8ae1d0f`, with the CPU at 100% and 132 node processes running.**
+- **`speaking-activity:679`, mine:** a real race in my test. Fixed.
+- **`shelf:429`:** the test compares markup, and on a slow load it read Bulle's fallback, which gains a class when it plays. Under reduced motion that class doesn't move anything, so the app is fine, but the test is weak on a slow load. Left as it is: it's U.3's. **For 14.0 or the manager.**
+- **`shelf:470`, `speaking-activity:846`, `speaking-activity:911` twice:** 5 s waits for a screen that compiles on first use. All passed on the immediate rerun of those two files (45 passed, 1 skipped) and in the final run. **I didn't reproduce the load on purpose, so load is the likely cause, not a proven one.**
+- **Also fixed: `speaking-suggestions:10`,** which typed before React had taken over the box. It now waits for that.
+
+**One design language.** At zero by construction, checked by searching for raw buttons, direct icons, colours and backdrop filters: `GlobalAudioControl.tsx`, its module and `now-playing.ts`. `check:design` itself passes against its baseline. No new token was needed.
+
+**Lightly touched, keeping old hits, for 14.0** (raw buttons, then a direct `lucide-react` import):
+- `FreeFlowConversation` 36, yes; `StudyDesk` 38, yes; `WordCard` 29, yes; `FullAnalysisView` 20, yes; `EssentialsHub` 19, yes; `CompetencyExamPlayer` 17, yes; `AudioSettingsPanel` 11, yes.
+- `DictionaryLookup` 8, yes; `InteractiveText` 8, yes; `SpeakingLessonSession` 8, yes; `SelectionToolbar` 7, yes; `PronunciationLab` 6, yes; `GuidedSpeakingLesson` 4, yes; `ExpressionLibrary` 4, no.
+- `CorpusBrowser` 3, yes; `DailyWordSpotlight` 3, yes; `FrequencyBrowser` 3, no; `WordSentences` 3, yes; `word-card/page` 3, yes; `word-card/v2/page` 2, yes; `PracticeAudioButton` 1, yes; `TextAnalysisWorkspace` 1, yes.
+- A direct import only: `ConversationText`, `EasyNewsHome`, `EasyNewsStudy`, `NewsAudioStudio`, `ActivityListeningPlayer`, `SpeakingActivityPlayer`, `StoryPassage`, `LabSentence`, `GrammarExamplesSection`.
+- `globals.css` still holds the old `.global-audio-*` rules, some now unused.
+- These counts come from a search on the branch before the last merge, not from `check:design`.
+
+**Small thing to look at.** The panel on the shelf starts about 2 px from the menu, from U.3's `--shelf-panel-left`, which the queue's panel shares. Not changed here.
+
+**Evidence.** `E:\Generation\fp-work\u7-shots\`: 16 viewport shots, in light and dark at 1440 and 390 px. Of these, 5 were read at full size in their final form; the other 11 weren't read in their final form. The shots predate the last merge. Best four: `2-panel-long-article-1440-light`, `2-panel-long-article-390-light`, `4-browser-voice-390-light`, `1-card-1440-dark`. Logs: `E:\Generation\fp-work\u7-logs\`.
+
+**Not verified.**
+- Any real voice: silence through the real player, or fakes. No paid audio or key was used.
+- A real browser voice: the test browser has none, so its `speechSynthesis` is a fake. Its boundary events aren't driven, so the sentence and position following them are unproven.
+- News programme music and transitions around a seek in the app-voice journal: the digest test runs in the text view, not the broadcast.
+- The publisher's audio through the popup: no test of its own. It uses the tracked path that the unit tests and the lesson test cover.
+- The exam's sound through the popup in a real exam: the block itself has a unit test, and `EXAM_SOUND` is one constant.
+- Real seeking on the lesson route: the test route has no byte ranges, so the test checks the player is told to seek. The app's real route handles ranges in `audio-file-response.ts`.
+- A screen reader, Firefox, Safari.
+- The full browser suite: only the 17 audio, popup and quiz files.
+
+**Draft changelog, for the manager.**
+- "The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from."
+- "A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts."
+- "Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why."
+- "The popup no longer shows the text of a question you're meant to listen to."
+- "Speed now holds on every audio path, including the listening activities, which now really play at the speed they show."
 
 ## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
 
