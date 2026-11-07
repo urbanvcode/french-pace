@@ -239,7 +239,11 @@ export default function ActivityListeningPlayer({
   const segment = manifest?.segments[currentIndex];
   const speakingNow =
     playing && !!segment && time >= segment.start && time < segment.end;
-  const ready = !!manifest && phase !== "preparing" && phase !== "error";
+  // A recorded document that is not loaded yet is still being prepared, even in the one render
+  // before the effect below says so: the play button must not flash enabled with nothing to play.
+  const preparing =
+    phase === "preparing" || (!!sourceAudio && !manifest && phase !== "error");
+  const ready = !!manifest && !preparing && phase !== "error";
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -781,7 +785,7 @@ export default function ActivityListeningPlayer({
               </div>
             }
             <div className={s.stageCaption} role="status">
-              {phase === "preparing" ? (
+              {preparing ? (
                 <>
                   <Cpu size={14} /> {listeningPreparationLabel(preparation)}
                 </>
@@ -795,7 +799,7 @@ export default function ActivityListeningPlayer({
               )}
             </div>
           </div>
-          {phase === "preparing" && (
+          {preparing && (
             <ListeningPreparationProgress progress={preparation} />
           )}
           <div className={s.timeline}>
@@ -857,14 +861,14 @@ export default function ActivityListeningPlayer({
                       ? "Continuer l’écoute"
                       : "Écouter le document"
               }
-              disabled={phase === "preparing"}
+              disabled={preparing}
               onClick={() => {
                 if (phase === "error") setRetry((value) => value + 1);
                 else if (playing) pause();
                 else void play();
               }}
             >
-              {phase === "preparing" ? (
+              {preparing ? (
                 <LoadingIcon className="spin" size={28} />
               ) : playing ? (
                 <PauseIcon size={28} fill="currentColor" />
