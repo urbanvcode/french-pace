@@ -15,6 +15,7 @@ import {
   type JobEvent,
 } from "@/lib/job-events";
 import { formatElapsed, jobReason } from "@/lib/job-list";
+import { useLinkOpened } from "@/lib/use-link-opened";
 import s from "./WordQueuePanel.module.css";
 
 const icon = iconSize.sm;
@@ -60,11 +61,14 @@ export default function JobNotice({
   useEffect(() => {
     if (silent) setEvent(null);
   }, [silent]);
+  const place = useRef<HTMLDivElement>(null);
+  const close = () => setEvent(null);
+  useLinkOpened(place, close);
   if (!event || silent) return null;
   const failed = event.kind === "failed";
-  const close = () => setEvent(null);
   return (
     <div
+      ref={place}
       className={`${s.notice} material-frost motion-enter`}
       role="status"
       data-floating-piece
@@ -114,7 +118,6 @@ export default function JobNotice({
             variant="primary"
             size="row"
             icon={<OpenIcon size={icon} />}
-            onClick={close}
           >
             Ouvrir
           </ControlLink>

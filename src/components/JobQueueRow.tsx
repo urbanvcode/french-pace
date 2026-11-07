@@ -19,13 +19,21 @@ import {
 } from "@/components/ui/icons";
 import { ManualExchange } from "@/components/ui";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { elapsedLine, jobProgress, jobReason, type JobListItem } from "@/lib/job-list";
+import {
+  elapsedLine,
+  jobProgress,
+  jobReason,
+  type JobListItem,
+} from "@/lib/job-list";
 import s from "./WordQueuePanel.module.css";
 
 export type QueueItem = JobListItem & { onOpen?: () => void };
 
 const icon = iconSize.sm;
-const active = (status: string) => ["queued", "processing", "paused", "pausing", "waiting_input"].includes(status);
+const active = (status: string) =>
+  ["queued", "processing", "paused", "pausing", "waiting_input"].includes(
+    status,
+  );
 const labels: Record<string, string> = {
   queued: "En attente",
   processing: "Préparation en cours…",
@@ -71,12 +79,17 @@ export default function JobQueueRow({
   };
   const time = elapsedLine(job, now);
   const paused = job.status === "paused";
-  const pausable = ["queued", "processing", "paused", "pausing"].includes(job.status);
+  const pausable = ["queued", "processing", "paused", "pausing"].includes(
+    job.status,
+  );
   const retryable = ["failed", "stopped"].includes(job.status) && !job.archived;
   return (
     <li className={s.row} data-job={job.id} data-status={job.status}>
       <div className={s.rowHead}>
-        <JobMark state={MARKS[job.status] ?? "queued"} progress={jobProgress(job)} />
+        <JobMark
+          state={MARKS[job.status] ?? "queued"}
+          progress={jobProgress(job)}
+        />
         <span className={s.rowText}>
           {job.onOpen ? (
             <SurfaceButton className={s.rowTitle} onClick={job.onOpen}>
@@ -100,7 +113,9 @@ export default function JobQueueRow({
               {job.progress}
             </span>
           )}
-          {job.error && <span className={s.reason}>{jobReason(job.error)}</span>}
+          {job.error && (
+            <span className={s.reason}>{jobReason(job.error)}</span>
+          )}
         </span>
         <span className={s.rowActions}>
           {pausable ? (
@@ -162,18 +177,27 @@ export default function JobQueueRow({
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            <MoreIcon size={icon} className={s.rowMore} data-open={open || undefined} />
+            <MoreIcon
+              size={icon}
+              className={s.rowMore}
+              data-open={open || undefined}
+            />
           </ControlButton>
         </span>
       </div>
       {open && (
-        <div className={`${s.details} motion-fade-in`} data-job-details={job.id}>
+        <div
+          className={`${s.details} motion-fade-in`}
+          data-job-details={job.id}
+        >
           {!!job.steps?.length && (
             <ol className={s.steps} aria-label="Étapes">
               {job.steps.map((step) => (
                 <li key={step.label} className={s.step} data-state={step.state}>
                   <span className={s.stepDot}>
-                    {step.state === "done" && <CorrectIcon size={iconSize.xs} />}
+                    {step.state === "done" && (
+                      <CorrectIcon size={iconSize.xs} />
+                    )}
                   </span>
                   {step.label}
                 </li>
@@ -193,7 +217,10 @@ export default function JobQueueRow({
             </p>
           )}
           {job.archived && (
-            <p className={s.elapsed}>Une ancienne génération : elle se lit et se retire, sans se relancer.</p>
+            <p className={s.elapsed}>
+              Une ancienne génération : elle se lit et se retire, sans se
+              relancer.
+            </p>
           )}
           <div className={s.detailActions}>
             {active(job.status) && (
@@ -223,7 +250,11 @@ export default function JobQueueRow({
       )}
       {manual && job.prompt && (
         <div className={s.details}>
-          <ManualExchange prompt={job.prompt} response={response} setResponse={setResponse} />
+          <ManualExchange
+            prompt={job.prompt}
+            response={response}
+            setResponse={setResponse}
+          />
           <div className={s.detailActions}>
             <ControlButton
               variant="primary"

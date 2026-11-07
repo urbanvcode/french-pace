@@ -16,6 +16,7 @@ import {
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { jobProgress, jobReason, type JobSnapshot } from "@/lib/job-list";
 import { changeQueue, type QueueChange } from "@/lib/job-queue-client";
+import { useLinkOpened } from "@/lib/use-link-opened";
 import JobQueueRow, { type QueueItem } from "./JobQueueRow";
 import s from "./WordQueuePanel.module.css";
 
@@ -54,6 +55,11 @@ export default function WordQueuePanel({
   onChange: () => Promise<void>;
   onSnapshot: (value: JobSnapshot) => void;
 }) {
+  const region = useRef<HTMLElement>(null);
+  // A job's result is opening, so the list makes way for it.
+  useLinkOpened(region, () => {
+    if (expanded) onExpand();
+  });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   async function change(update: QueueChange, marker: string) {
@@ -130,6 +136,7 @@ export default function WordQueuePanel({
   })).filter((group) => group.jobs.length > 0);
   return (
     <section
+      ref={region}
       className={s.queue}
       data-expanded={expanded}
       data-queue-state={
