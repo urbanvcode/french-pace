@@ -52,7 +52,7 @@
   color: var(--ink-muted);
 }
 .kicker small {
-  font-size: inherit;
+  font-size: var(--type-sm);
   font-weight: 400;
 }
 .note {
@@ -116,7 +116,7 @@
   margin: 0;
   color: inherit;
   /* Fills the column up to the largest size, leaving room for the listen button. */
-  font-size: clamp(var(--type-xl), calc((100cqi - var(--space-7)) / (var(--word-length, 10) * 0.54)), var(--type-7xl));
+  font-size: clamp(var(--type-xl), calc((100cqi - var(--space-7) - var(--space-3)) / (var(--word-length, 10) * 0.57)), var(--type-7xl));
   font-weight: 600;
   line-height: 1.05;
   letter-spacing: -0.05em;
