@@ -1,7 +1,6 @@
 /* /design/dock: three directions for the queue, the sound player and the tutor's entry. */
 
 /* The real pieces stay out of the way on this page. */
-:global(body):has(.root) :global(.smart-tutor),
 :global(body):has(.root) :global(.ai-job-bar),
 :global(body):has(.root) :global(.global-audio-pill) {
   display: none !important;
