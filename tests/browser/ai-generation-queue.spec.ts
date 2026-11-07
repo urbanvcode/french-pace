@@ -77,7 +77,7 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
   await page.route("**/api/ai/queue", (route) => {
     if (route.request().method() === "PATCH") {
       const body = route.request().postDataJSON();
-      if (body.action === "auto_close") settings.autoClose = body.enabled;
+      if (body.action === "settings") Object.assign(settings, body.choices);
       else {
         const selected = jobs.filter((job) => !body.id || job.id === body.id);
         for (const job of selected) {
@@ -142,16 +142,16 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
   await queue
     .getByRole("button", { name: "Tout reprendre", exact: true })
     .click();
-  const toggle = queue.getByRole("button", {
-    name: "Fermer automatiquement une fois terminé",
-  });
+  await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
+  const toggle = queue.getByRole("switch", { name: "Refermer quand tout est terminé" });
   await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toBeChecked();
   await page.reload();
   await expect(
     queue.getByRole("button", { name: "Réduire la file", exact: true }),
   ).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
+  await expect(toggle).toBeChecked();
   jobs.forEach((job) => (job.status = "completed"));
   await expect(queue).toHaveCount(0);
   jobs.push({

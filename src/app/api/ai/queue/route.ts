@@ -6,6 +6,7 @@ import {
   queueSettings,
   runAIQueue,
   setQueueAutoClose,
+  setQueueChoices,
   setQueueConcurrency,
 } from "@/lib/ai/request-queue";
 import {
@@ -13,6 +14,7 @@ import {
   listWordAddJobs,
   runWordAddQueue,
 } from "@/lib/server/word-add-queue";
+import { cleanUpFinishedJobs, cleanUpFinishedJobsNowAndThen, hideFinishedJobs } from "@/lib/server/job-cleanup";
 import { failure, jsonBody } from "@/lib/http";
 import { JobApiError, actOnJob, listJobs, type JobAction } from "@/lib/generation/api/jobs";
 export const runtime = "nodejs";
@@ -35,7 +37,18 @@ function start(request: Request) {
     ]);
   });
 }
+const choicesInput = z
+  .object({
+    show: z.enum(["always", "job", "hidden"]),
+    autoClose: z.boolean(),
+    cleanup: z.enum(["1h", "1d", "7d", "never"]),
+    notice: z.boolean(),
+    tabTitle: z.boolean(),
+  })
+  .partial()
+  .strict();
 async function snapshot() {
+  await cleanUpFinishedJobsNowAndThen();
   return {
     jobs: await listAIQueueJobs(),
     words: await listWordAddJobs(),
@@ -73,11 +86,14 @@ export async function PATCH(request: Request) {
           "retry",
           "auto_close",
           "concurrency",
+          "settings",
+          "clear_finished",
         ]),
         id: z.string().optional(),
         target: z.enum(["word", "ai", "generation"]).optional(),
         enabled: z.boolean().optional(),
         maxConcurrent: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
+        choices: choicesInput.optional(),
       })
       .parse(await jsonBody(request));
     if (input.action === "concurrency") {
@@ -86,6 +102,11 @@ export async function PATCH(request: Request) {
       await setQueueConcurrency(input.maxConcurrent);
     } else if (input.action === "auto_close")
       await setQueueAutoClose(input.enabled ?? false);
+    else if (input.action === "settings") {
+      await setQueueChoices(input.choices ?? {});
+      // A shorter time takes effect now, not at the next sweep.
+      await cleanUpFinishedJobs();
+    } else if (input.action === "clear_finished") await hideFinishedJobs(new Date());
     else if (input.id) {
       if (input.target === "generation") {
         if (input.action === "delete") throw new JobApiError(409, "Cette génération ne peut pas être retirée de la file.");
