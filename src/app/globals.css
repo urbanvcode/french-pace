@@ -31672,31 +31672,6 @@ html[data-theme="dark"]
   border-radius: 9px;
   background: #fff9f6;
 }
-.essentials-option.correct,
-.essentials-option.answer-key {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.essentials-option.incorrect {
-  border-color: #dcb9ab;
-  background: #fcf4f0;
-}
-.essentials-option.correct > span,
-.essentials-option.answer-key > span {
-  color: #fff;
-  background: var(--green);
-}
-.essentials-answer-feedback.correct {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.essentials-answer-feedback.incorrect {
-  border-color: #ead4ca;
-  background: #fbf4f0;
-}
-.essentials-answer-feedback.incorrect > b {
-  color: #9a5a3a;
-}
 .essentials-loading {
   display: flex;
   align-items: center;
@@ -33568,7 +33543,6 @@ html[data-theme="dark"] .dictionary-collection-heading p {
 html[data-theme="dark"] .dictionary-collection-grid .word-tile-example {
   background: var(--soft) !important;
 }
-
 html[data-theme="dark"] .essentials-browser,
 html[data-theme="dark"] .essentials-study,
 html[data-theme="dark"] .essentials-study-header,
@@ -33578,20 +33552,14 @@ html[data-theme="dark"] .essentials-example-row,
 html[data-theme="dark"] .essentials-search,
 html[data-theme="dark"] .essentials-number-term,
 html[data-theme="dark"] .essentials-category-filters button,
-html[data-theme="dark"] .essentials-number-term > button,
-html[data-theme="dark"] .essentials-quiz-aside,
-html[data-theme="dark"] .essentials-option,
-html[data-theme="dark"] .essentials-question-nav > div button {
+html[data-theme="dark"] .essentials-number-term > button{
   background-color: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
   border-color: var(--line);
 }
 html[data-theme="dark"] .essentials-category-filters button.active,
-html[data-theme="dark"] .essentials-number-term > button:hover,
-html[data-theme="dark"] .essentials-option.correct,
-html[data-theme="dark"] .essentials-option.answer-key,
-html[data-theme="dark"] .essentials-question-nav > div button.correct {
+html[data-theme="dark"] .essentials-number-term > button:hover{
   background: var(--soft-strong) !important;
   color: var(--green);
   border-color: var(--green);
