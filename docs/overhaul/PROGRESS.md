@@ -5541,3 +5541,53 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 **Nothing moved.** No fix, no reader change, no flag, no target. Listening stays on `legacy`. Saved data only, no Luna.
 
 **10.10 follow-up (approved by the user, overhaul tip `33ccfa3e` merged).** The word card's practice panel now fills the card: a stale `.lexical-practice { max-width: 900px !important }` in `globals.css` beat the word card's own `max-width: none`, and is removed (new shot `10.10-shots\word\question-wrong-1440-light`). `easy-news-studio:766` passes on the merged tip. `word-card-refresh:67` still failed, now on a real app fault: U.3's floating shelf moves the word card's backdrop up by 88 px, but the card's own `max-height` ignored it, so on a 720 px screen the card's top left the page (y = -72). `materials.css` now caps a popup centred by a moved backdrop at the room left; the test is unchanged. Runs: typecheck, `check:design` 0, `check-green` 0, `npm test` once (2,658 tests, 2,657 passed, 0 failed, 1 `todo`), and 84 browser tests passed, 4 skipped, retries off (floating layer, word popup and card, popups, shelf, word quiz, easy-news studio).
+
+## Question-fit measure and order fix: Chunk 6.5e (7 Nov 2026, branch `claude/overhaul-6-5e-question-fit`, version left for the manager)
+
+### 6.5e question-fit measure: method, fixed before any read was seen
+
+**The question.** Can a changed reader, or the four AIs, tell a good set from a bad one? Nothing moves on the answer: no flag, no target, no softer audit. `listening` stays on `legacy`.
+
+**Candidate reader.** `src/lib/generation/eval/question-fit-reader.ts`, beside today's reviewer and changing nothing about it, and in no job.
+
+- `missionFit` covers only the objectives and the deliverable, on the title, objective, type, objectives, question mode and deliverable.
+- Question complaints go to `answerSupport`, each with a quote that code finds in the document or the question. A complaint with no findable quote can't reject, and is counted.
+- The key is hidden, and never shown in this read. The reader solves every question, listing every option the document establishes. Code compares: none is `no_support`, two or more is `second_answer`, one that differs from the key is `wrong_key`. Sorting questions are solved under neutral ids, and the reader can say the order isn't stated.
+- It doesn't check level, delivery, freshness or explanations, so it isn't a stand-in for the review, only a measure of question fit.
+- **A read is rejected if `missionFit` or `answerSupport` is false.** The narrow `missionFit` alone would flatter the number, so the under-15% target is judged on both together, and each is also shown alone.
+
+**The pack.** `pack/pack.json` for the reader, `judging/sets.md` for the panel, `sealed/key.json` for the result. The key is kept from every judge: it isn't in the judges' folder, the files carry no origin and the order is shuffled with a seed.
+
+- **6 clean sets:** the 6.5d sets on which all four AIs rated every question good, plus `h-explainer-B1` with the order question all four faulted taken out. 5 new-engine sets and 1 old-generator set. `04-13-2` is left out, as two AIs each faulted a question. This choice leans towards easier sets, and they are clean only by the panel's word.
+- **12 planted copies, of 12 other saved sets, one fault each,** 3 of each kind: second answer, no support, wrong key, unstated order. They aren't copies of the clean 6, because a judge reading one file could then compare the versions of a document and find the change. On a planted copy only the planted question is scored, since its other questions aren't cleared by anyone.
+- I wrote the faults, so they may be easier than real ones.
+
+**Pass rule, for each measure, fixed now.** At most 15% of clean reads rejected and at least 90% of planted faults caught.
+
+- **Reader:** 3 reads per set, 54 reads. 18 clean reads allow at most 2 rejected. 36 planted reads need at least 33 caught. Over a different count of readable reads, the same two percentages apply. Unreadable reads are stated and aren't counted either way.
+- **Caught** means the read names the planted question among its faults with a quote. Rejecting the set over something else isn't a catch.
+- The table also gives each kind of fault, but the rule is on the total.
+- **The first full run on this pack is the verdict.** If the reader fails, I may change it only for a fresh pack of other sets and faults, saying so. I won't tune on this pack and call that a pass. A 2-read smoke test on a set outside the pack is allowed first, to check the reply format.
+
+**Four-AI panel.** Fable, Opus, Gemini and Sol, one read each of the same 18 sets, at gate time only, never in a job. The prompt is 6.5d's word for word, key marked, with only the counts changed, because the point is to learn what that "all good" was worth. So the key is shown to the panel and hidden from the reader, and the two aren't compared on equal terms.
+
+- **Caught:** that AI gives anything but `good` on the planted question.
+- **Clean read rejected:** that AI gives anything but `good` on any question, or `not_good` on the set.
+- **Each AI against the rule:** 6 clean reads allow 0 rejected, as 1 of 6 is 17%. 12 planted reads need at least 11 caught.
+- **Also shown:** any AI (a fault named by at least one) and majority (by at least two), planted questions all four rate good, and the set-level verdict on planted copies. A clean set that the panel now faults is reported as such, and the reader's rate is also shown without it.
+- I don't run Gemini or Sol and can't confirm their models or settings.
+
+**If the reader passes.** The 41 saved sets, 3 reads each, 123 reads. Reported: read rate with range, as 6.5d did it, for rejected, `missionFit` and `answerSupport`; sets rejected by a majority of reads, out of 41; beside `missionFit`'s old 66.3% and the under-15% target. **A firm under-15% claim takes at most 1 of 41 sets rejected, or about 20 sets with none.** Anything else is stated as what it is.
+
+**Order fix.** A prompt rule, and "order not stated" in the real blind solve, which blocks with no second reader. Test: the real review prompt, 3 reads each, on the 10 order questions named in 6.5d and 5 planted cases, 45 reads. Results sit beside the earlier reading, which was one reader's: 2 clear, 3 arguable, 5 fine. Pass if the 2 clear and the planted cases block on at least 90% of reads and the 5 fine block on at most 15%. The 3 arguable are shown and not scored. The prompt rule alone needs generation to test: a few calls of the questions stage on the clear documents, read by hand.
+
+**Plainer rule's re-test.** Only on a measure that passed. 39 shared cells, 2 reads a side, 156 reads, paired with a range. The rule stays on until the user decides. If no measure passes, I'll say so and stop there.
+
+**Luna.** Only with the lock, removed straight after each run. After the first run, the settings are confirmed from the saved lines: model, reader and prompt.
+
+**Limits, stated now.**
+
+- Clean sets are clean only by the panel's word, and all of them were chosen after the panel saw them.
+- Planted faults I wrote may be easier than real ones.
+- 6 clean sets is few: 0 of 18 reads doesn't show under 15% for all sets, as reads of one set aren't independent.
+- Each planted question is read 3 times, so a catch rate's real sample is 12 questions.
