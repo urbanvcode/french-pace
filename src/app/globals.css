@@ -53,25 +53,6 @@ button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
-.ai-job-bar {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  z-index: 2147483647;
-  right: 22px;
-  bottom: 82px;
-  width: min(390px, calc(100vw - 36px));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  transition:
-    bottom 0.25s ease,
-    right 0.25s ease,
-    top 0.25s ease;
-}
 body:has(.smart-tutor.open) .ai-job-bar {
   right: calc(min(380px, calc(100vw - 30px)) + 36px);
   bottom: 22px;

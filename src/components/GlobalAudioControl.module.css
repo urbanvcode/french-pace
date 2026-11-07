@@ -150,31 +150,74 @@
   }
 }
 
-/* Until U.3 gives all three one place: each keeps off the others and off the tutor's writing area. */
-:global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
-  bottom: 112px;
+/* On the shelf. The old pill's place and look (globals.css) give way to these. */
+.player.player {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  --mark-room: 36px;
 }
-:global(body):has([data-tutor-dock]) .player.player {
-  left: calc((100vw - var(--tutor-dock-w)) / 2);
-  width: min(580px, calc(100vw - var(--tutor-dock-w) - 32px));
+.player.player[data-form="icons"] {
+  --mark-room: var(--control-capsule-icon);
+  width: auto;
 }
-@media (max-width: 900px) {
-  :global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
-    bottom: auto;
-  }
-  :global(body):has([data-tutor-dock]) .player.player {
-    top: 150px;
-    bottom: auto;
-    left: 50%;
-    width: calc(100vw - 32px);
-  }
+.player .orb {
+  width: var(--mark-room);
+  height: var(--mark-room);
+  flex-basis: var(--mark-room);
 }
-/* On a phone the tutor's entry and the job bar sit low on the right, so the player goes above them. */
-@media (max-width: 600px) {
-  .player.player {
-    bottom: 68px;
-  }
-  :global(body):has(.player):not(:has([data-tutor-dock])) :global(.ai-job-bar) {
-    bottom: 160px;
-  }
+.toggle {
+  overflow: hidden;
+}
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+}
+.cardMark {
+  display: inline-grid;
+}
+.card :global(.global-audio-info) {
+  min-width: 0;
+  gap: 0;
+}
+.card :global(.global-audio-snippet),
+.card :global(.global-audio-subtitle) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.controls.controls,
+.action {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+.controls.controls {
+  display: flex;
+  gap: var(--space-1);
+}
+/* Opened from a round mark: where the shelf says panels go. */
+.panel {
+  position: fixed;
+  top: var(--shelf-panel-top);
+  right: var(--shelf-panel-right);
+  bottom: var(--shelf-panel-bottom);
+  left: var(--shelf-panel-left);
+  width: var(--shelf-panel-w);
+  max-height: var(--shelf-panel-max);
+  overflow: auto;
+  padding: var(--space-3);
+  --mark-room: 44px;
 }

@@ -163,6 +163,10 @@
   --control-capsule-icon: 34px;
   --control-capsule-pad: 5px;
   --control-capsule-border: 1px;
+  /* The marks on the shelf: width of the menu's foot, room for a mark with art to show, and how far
+     Goutte and Onde are enlarged inside their frame so they read at that size. */
+  --shelf-menu-w: 248px;
+  --mark-lottie-crop: 1.75;
   --control-row-h: calc(
     var(--control-capsule-icon) + 2 * var(--control-capsule-pad) + 2 *
       var(--control-capsule-border)
@@ -186,6 +190,9 @@
   --motion-ambient: 9s;
   /* One slow pass of the sound levels. Slow on purpose: they can stay up for hours. */
   --motion-level: 1800ms;
+  /* The tutor's mark, played once: each dot rises a little after the one before it. */
+  --motion-bulle: 700ms;
+  --motion-bulle-step: 130ms;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;

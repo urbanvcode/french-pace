@@ -17,6 +17,7 @@ import { serviceError } from "@/lib/service-error";
 import type { JobListItem } from "@/lib/job-list";
 import s from "./WordQueuePanel.module.css";
 import GenerationSparkles from "./GenerationSparkles";
+import { JobMark } from "@/components/ui/ActivityMarks";
 import TooltipButton from "@/components/ui/TooltipButton";
 export type QueueItem = JobListItem & { onOpen?: () => void };
 const active = (status: string) =>
@@ -33,6 +34,12 @@ const labels: Record<string, string> = {
   stopped: "Arrêté",
   waiting_input: "Réponse de votre assistant attendue",
 };
+/** « Rédaction · 2 sur 4 » as how far along it is, for the ring. */
+function stepsProgress(progress?: string) {
+  const steps = progress?.match(/(\d+) sur (\d+)/u);
+  return steps ? Number(steps[1]) / Number(steps[2]) : 0.25;
+}
+
 export default function WordQueuePanel({
   jobs,
   expanded,
@@ -154,6 +161,18 @@ export default function WordQueuePanel({
   const failed = jobs.filter((job) => job.status === "failed").length;
   // Stopped by the learner: not an error, but still waiting to be resumed.
   const interrupted = jobs.filter((job) => job.status === "stopped").length;
+  // The moment the last job finishes, once: a list already done when the page opens stays still.
+  const hadPending = useRef(false);
+  const [justFinished, setJustFinished] = useState(false);
+  useEffect(() => {
+    if (pending > 0) {
+      hadPending.current = true;
+      setJustFinished(false);
+    } else if (hadPending.current && ready > 0) {
+      hadPending.current = false;
+      setJustFinished(true);
+    }
+  }, [pending, ready]);
   const groups = [
     { title: "En cours", statuses: ["processing", "pausing"] },
     { title: "En attente", statuses: ["queued"] },
@@ -203,17 +222,19 @@ export default function WordQueuePanel({
             onExpand();
           }}
         >
-          {failed ? (
-            <CircleAlert size={22} className={s.alertIcon} />
-          ) : pending && !settings.paused ? (
-            <GenerationSparkles variant="queue" />
-          ) : interrupted ? (
-            <CircleAlert size={22} />
-          ) : settings.paused ? (
-            <PauseIcon size={22} />
-          ) : (
-            <CheckCircle2 size={22} />
-          )}
+          <JobMark
+            state={
+              failed || interrupted
+                ? "failed"
+                : pending && !settings.paused
+                  ? "running"
+                  : settings.paused
+                    ? "paused"
+                    : "done"
+            }
+            progress={stepsProgress(featured?.progress)}
+            fresh={justFinished}
+          />
           <span>
             <strong>
               {expanded
@@ -242,10 +263,23 @@ export default function WordQueuePanel({
               )}
             </small>
           </span>
+          {pending + failed + interrupted > 0 && (
+            <i className={s.count} aria-hidden="true">
+              {pending + failed + interrupted}
+            </i>
+          )}
           {expanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
         </button>
-        {expanded && (
-          <>
+      </header>
+      <div
+        className={`${s.reveal} material-frost`}
+        data-open={expanded}
+        data-floating-piece={expanded || undefined}
+        inert={!expanded}
+        aria-hidden={!expanded}
+      >
+        <div className={s.revealInner}>
+          <div className={s.panelTools}>
             <TooltipButton
               type="button"
               tooltip="Fermer automatiquement une fois terminé"
@@ -270,16 +304,7 @@ export default function WordQueuePanel({
             >
               <Ellipsis size={17} />
             </TooltipButton>
-          </>
-        )}
-      </header>
-      <div
-        className={s.reveal}
-        data-open={expanded}
-        inert={!expanded}
-        aria-hidden={!expanded}
-      >
-        <div className={s.revealInner}>
+          </div>
           {menu === "all" && (
             <div
               className={s.menu}

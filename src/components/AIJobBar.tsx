@@ -4,7 +4,7 @@ import type { WordContextResult } from "@/lib/word-context-result";
 import WordQueuePanel, { type QueueItem } from "./WordQueuePanel";
 import queueStyles from "./WordQueuePanel.module.css";
 import { jobListItems, type JobSnapshot } from "@/lib/job-list";
-import FloatingLayer from "./ui/FloatingLayer";
+import { ShelfPiece } from "./shelf/ShelfProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The learner's own choice to open the bar, kept for the browser session (survives a reload). */
@@ -129,8 +129,8 @@ export default function AIJobBar() {
         />
       )}
       {visible && (
-        <FloatingLayer>
-          <div className={`ai-job-bar material-frost ${queueStyles.dock}`} data-floating-piece>
+        <ShelfPiece slot="job">
+          <div className={`ai-job-bar ${queueStyles.dock}`} data-floating-piece>
             <WordQueuePanel
               jobs={items}
               expanded={expanded}
@@ -140,7 +140,7 @@ export default function AIJobBar() {
               onSnapshot={apply}
             />
           </div>
-        </FloatingLayer>
+        </ShelfPiece>
       )}
     </>
   );

@@ -75,9 +75,10 @@ export default function TutorDock() {
   };
 
   if (onFullPage) return null;
-  if (!dockOpen) return <TutorLauncher ref={launcher} />;
   return (
-    <FloatingLayer>
+    <>
+    <TutorLauncher ref={launcher} open={dockOpen} onClose={close} />
+    {dockOpen && <FloatingLayer>
       <aside
         className={`${s.panel} material-surface motion-enter`}
         aria-label="Tuteur"
@@ -100,6 +101,7 @@ export default function TutorDock() {
           }}
         />
       </aside>
-    </FloatingLayer>
+    </FloatingLayer>}
+    </>
   );
 }

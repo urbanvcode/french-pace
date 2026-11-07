@@ -132,6 +132,11 @@ const typedFields = { options: [], responseType: "text", practiceFormat: "typed_
 
 const ids = { reading: "", listening: "", interactive: "", locked: "" };
 
+test.afterAll(async () => {
+  // An active plan left here changes what later specs see: tutor-parts expects none.
+  if (scheduleId) await db.studySchedule.delete({ where: { id: scheduleId } }).catch(() => {});
+});
+
 test.beforeAll(async () => {
   ids.reading = await attempt(
     "reading",

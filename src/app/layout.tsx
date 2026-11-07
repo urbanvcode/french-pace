@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
 import SmartTutor from "@/components/SmartTutor";
+import ShelfProvider from "@/components/shelf/ShelfProvider";
 import SelectionToolbar from "@/components/SelectionToolbar";
 import TutorDock from "@/components/tutor/TutorDock";
 import { TutorProvider } from "@/components/tutor/TutorProvider";
@@ -53,6 +54,7 @@ export default function RootLayout({
       </head>
       <body>
         <TutorProvider>
+        <ShelfProvider>
         <AppPreferences />
         <DevIndicatorToggle />
         <Navbar />
@@ -93,6 +95,7 @@ export default function RootLayout({
             </span>
           </footer>
         </main>
+        </ShelfProvider>
         </TutorProvider>
       </body>
     </html>
