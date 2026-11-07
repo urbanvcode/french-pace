@@ -5725,3 +5725,31 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 **Deliberate breaks, each restored from git straight after: 15 of 15 caught.** Marks with no time word, marks not in the document, unstated order never blocking, the code blocking as a finding, a second reader on it, real ids shown, neutral ids not mapped back, bracketed cuts, an explanation in the reader's prompt, a second answer ignored, an unfound quote rejecting, `missionFit` not rejecting, both pass limits loosened, and the writing rule going back.
 
 **Not verified.** A real job end to end with the order rule: repairs after an `order_not_stated` block weren't run, and neither were generated documents, so time and calls aren't measured. Nothing a learner sees changed. The reader's code stays in the repo as the record of this test, and can go if no one wants it.
+
+### 6.5e: the panel on the other 23 sets, method fixed before any read (user's choice, 7 Nov 2026)
+
+**The user chose to read the other 23 new-engine sets now, on Fable, Opus and Sol, without Gemini.** `E:\Generation\fp-work\6.5e-data\judging-23`: 23 sets, 136 questions, the prompt word for word, no planted copies, key outside the judges' folder, order shuffled with a seed.
+
+**How a set counts, the same both ways as before.** An AI faults a question when its verdict isn't `good`. Set verdicts are shown but don't count, since they didn't hold up on the first pack. I don't overrule any AI.
+
+- **At least two AIs:** two or more of Fable, Opus and Sol fault the same question.
+- **Any one AI:** at least one faults any question.
+
+**Gemini comes out of the 18 as well, stated before the 23 are read.** The 1 of 18 and 2 of 18 don't change: `h-explainer-B1` q2 is still faulted by Fable, Opus and Sol, and `04-13-2` still has one AI on each of two questions.
+
+**What a count of 41 supports, by a two-sided 95% range, fixed now.** On the "at least two AIs" count, against the under-15% target.
+
+| Sets of 41 | Share | Range | Reading |
+|---|---:|---:|---|
+| 0 | 0% | 0–8.6% | Firmly under 15% |
+| 1 | 2.4% | 0.1–12.9% | Firmly under 15% |
+| 2 | 4.9% | 0.6–16.5% | Likely under, not firm |
+| 3 | 7.3% | 1.5–19.9% | Likely under, not firm |
+| 4 | 9.8% | 2.7–23.1% | Likely under, not firm |
+| 5 | 12.2% | 4.1–26.2% | Likely under, not firm |
+| 6 | 14.6% | 5.6–29.2% | At the limit |
+| 7 or more | over 15% | | Over the target |
+
+The "any one AI" count is shown beside it by the same table. The target isn't lowered either way, and no flag moves on this.
+
+**Limits, stated now.** Each AI reads each set once, sees the key, and has passed only a test on faults I planted (Fable 12 of 12, Opus and Sol 11 of 12). The 12 sets first read as copies had one question changed or replaced, so those 12 questions aren't counted in any set, which can only lower the count. Sets are the 6.5c gate's and don't include later code. I can't confirm Sol's model or settings.
