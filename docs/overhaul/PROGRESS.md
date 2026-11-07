@@ -6279,3 +6279,15 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 **Sound marks with U.7.** Its new panel and card use `SoundPauseIcon` and `SoundStopIcon`. I added `SoundPlayIcon` as well, as the paused state showed a stock triangle beside the glass. The plain marks now take the button's colour, as U.7's main pause button is charcoal and ink vanished on it.
 
 **The small notice.** Ouvrir, its link, or its close button marks that notification read. Réessayer removes the row, as the job is back in the queue. A notice left to time out stays unread. It's tested across a reload.
+
+
+**The `Error: aborted` lines, traced.** `design-dock` logs them because it moves between pages quickly, and requests still in flight are cancelled. `design-dock` alone, with the capsule: 32. The same run with `<ShelfButtons />` taken out: 8, so the app already did this. My capsule adds about 24, as it reads notifications, the queue and the profile on every full page load. The code is `ECONNRESET`, with no stack in our code. `shelf-buttons`, which waits for pages, logs 0. So they're cancelled reads, which write nothing, and no test failed from them. I didn't identify each request one by one.
+
+**The screens not yet seen in flag colours.** Shots in `u9-shots/build`, `aura-*-1440-light` and `-dark`.
+- **Activity preparation (`aura-preparation`):** Fusion is blue and red, and it reads well. One fix: the current step's tint used `--aura-violet`, which is now the flag's white, so it vanished on a light page. It uses `--aura-indigo` now, through the token. This shot came before that fix, and I didn't retake it.
+- **Listening player (`aura-listening`):** the stage's wash changes from sky and peach to blue and pink on a light page, and to a deep red on a dark one. It's the clearest change in look, but nothing is hard to read, so I left it for the user to judge.
+- **Word card (`aura-wordcard`):** no real change. Its smoke is mostly skill colours; only one of its colours came from the aura. It's a stand-in row and page, not a real lesson.
+
+**A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
+
+**Mistakes** now have a browser test on a real seeded attempt, with its click target.
