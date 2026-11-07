@@ -101,7 +101,7 @@ export type ExamUnit = z.infer<typeof unitSchema>;
 export type ExamQuestion = ExamUnit["questions"][number];
 export type PublicQuestion = Omit<
   ExamQuestion,
-  "correctOption" | "explanation" | "distractorNotes" | "evidence"
+  "correctOption" | "explanation" | "distractorNotes" | "evidence" | "difficultyReason"
 >;
 export type PublicUnit = Omit<ExamUnit, "questions" | "graphCondition"> & {
   questions: PublicQuestion[];
@@ -347,6 +347,8 @@ export function publicExam(
           explanation: _explanation,
           distractorNotes: _notes,
           evidence: _evidence,
+          // Written by the solver that knows the answer; no screen shows it.
+          difficultyReason: _reason,
           ...q
         }) => q,
       ),
