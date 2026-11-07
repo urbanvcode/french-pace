@@ -3,8 +3,24 @@
 import { frenchPronunciationVoice, normalizeSpeechText, speechInputText } from "./speech-text";
 
 import { AVAILABLE_VOICES, DEFAULT_AUDIO_SETTINGS, type AudioEngine, type AudioSettings, type VoiceOption } from "./audio-options";
+import {
+  BROWSER_VOICE_SEEK_REASON,
+  BROWSER_VOICE_SPEED_REASON,
+  PLAYER_SPEEDS,
+  clampSeek,
+  clearNowPlaying,
+  currentPlace,
+  locateInTimeline,
+  publishNowPlaying,
+  timelineDurations,
+  timelinePosition,
+  timelineTotal,
+  type AudioSource,
+  type NowPlayingStatus,
+} from "./now-playing";
 export { AVAILABLE_VOICES, SPEED_OPTIONS, DEFAULT_AUDIO_SETTINGS } from "./audio-options";
 export type { AudioEngine, AudioSettings, VoiceOption } from "./audio-options";
+export type { AudioSource } from "./now-playing";
 
 const STORAGE_KEY = "frenchprep_audio_settings";
 const SETTINGS_EVENT = "frenchprep_audio_settings_changed";
@@ -182,6 +198,24 @@ export function computeWordIndexAtTime(
   return wordEntries.length - 1;
 }
 
+const WORD_IN_TEXT = /[a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*/g;
+
+/** The sentence holding a word, counted as `computeWordIndexAtTime` counts, so it follows the karaoke. */
+export function sentenceAtWord(text: string, wordIndex: number): string | null {
+  const sentences = text.match(/[^.!?…\n]+[.!?…]*[»”"')]*/g) || [];
+  let seen = 0;
+  let last: string | null = null;
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    const words = sentence.match(WORD_IN_TEXT)?.length ?? 0;
+    if (!words) continue;
+    seen += words;
+    last = sentence;
+    if (wordIndex < seen) return sentence;
+  }
+  return last;
+}
+
 export function getAudioSettings(): AudioSettings {
   if (typeof window === "undefined") {
     return DEFAULT_AUDIO_SETTINGS;
@@ -285,6 +319,9 @@ export function saveAudioSettings(
     } catch {
       // ignore
     }
+    // What's playing follows Réglages, unless the screen chose this sound's speed itself.
+    if (typeof settings.speed === "number" && currentSession && !currentSession.speedForced)
+      setFrenchAudioSpeed(settings.speed);
   }
   return updated;
 }
@@ -370,7 +407,84 @@ let currentStopCallback: (() => void) | null = null;
 let currentActiveRaf: number | null = null;
 let currentAudioSessionId = 0;
 
-export function stopFrenchAudio() {
+type ClipOutcome = "ended" | "jumped" | "stopped";
+
+/**
+ * One thing being read aloud, from start to end, however many clips it takes. Long text can't
+ * be one request, so progress, seek and speed all work on this rather than on a clip.
+ */
+interface PlaybackSession {
+  clips: string[];
+  estimates: number[];
+  actual: (number | null)[];
+  index: number;
+  /** Where to start in the next clip to load, in seconds of that clip. */
+  startOffset: number;
+  startPaused: boolean;
+  status: NowPlayingStatus;
+  speed: number;
+  /** The caller chose this speed for this sound, so changing it isn't the learner's new default. */
+  speedForced: boolean;
+  href: string;
+  source: AudioSource;
+  options: PlaySequenceOptions;
+  stopped: boolean;
+  /** Ends the clip in hand: at a seek to another clip, or at a stop. */
+  settleClip: ((outcome: ClipOutcome) => void) | null;
+  /** The clip's place, while the browser's voice reads it. */
+  speech: { position: number; total: number; sentence: string | null } | null;
+  modelName: string | null;
+  fallbackMessage: string | null;
+  wordIndex: number;
+  clipTime: number;
+  lastPublish: string;
+}
+
+let currentSession: PlaybackSession | null = null;
+/** Bumped to ignore a browser voice's late events after it's been stopped. */
+let currentSpeechRun = 0;
+
+function publishSession(session: PlaybackSession, force = false) {
+  if (session !== currentSession) return;
+  const durations = timelineDurations(session.estimates, session.actual);
+  const speech = session.speech;
+  const position = speech
+    ? speech.position
+    : timelinePosition(durations, session.index, session.clipTime);
+  const clip = session.clips[session.index] ?? "";
+  const sentence = session.source.hideText
+    ? null
+    : speech
+      ? speech.sentence
+      : sentenceAtWord(clip, session.wordIndex);
+  // A few times a second is plenty for a bar and a clock.
+  const stamp = `${session.status}|${Math.round(position * 5)}|${sentence}|${session.speed}|${session.modelName}|${session.fallbackMessage}`;
+  if (!force && stamp === session.lastPublish) return;
+  session.lastPublish = stamp;
+  publishNowPlaying(session, {
+    status: session.status,
+    title: session.source.title,
+    href: session.href,
+    sentence,
+    position,
+    duration: speech ? speech.total : timelineTotal(durations),
+    estimated: !!speech || session.actual.some((value) => value === null),
+    speed: session.speed,
+    speeds: PLAYER_SPEEDS,
+    seekBlocked: speech ? BROWSER_VOICE_SEEK_REASON : (session.source.seekBlocked ?? null),
+    speedBlocked: speech ? BROWSER_VOICE_SPEED_REASON : (session.source.speedBlocked ?? null),
+    modelName: session.modelName,
+    fallbackMessage: session.fallbackMessage,
+    play: resumeFrenchAudio,
+    pause: pauseFrenchAudio,
+    stop: stopFrenchAudio,
+    seek: (seconds) => seekFrenchAudio(seconds),
+    setSpeed: (rate) => setFrenchAudioSpeed(rate),
+  });
+}
+
+/** Lets go of the clip in hand with nothing said to the screen, as the same sound goes on. */
+function dropCurrentClip() {
   currentAudioSessionId++;
   if (currentActiveRaf) {
     cancelAnimationFrame(currentActiveRaf);
@@ -387,6 +501,18 @@ export function stopFrenchAudio() {
   if (currentActiveObjectUrl) {
     URL.revokeObjectURL(currentActiveObjectUrl);
     currentActiveObjectUrl = null;
+  }
+}
+
+export function stopFrenchAudio() {
+  dropCurrentClip();
+  currentSpeechRun++;
+  const session = currentSession;
+  currentSession = null;
+  if (session) {
+    session.stopped = true;
+    clearNowPlaying(session);
+    session.settleClip?.("stopped");
   }
   currentKaraokeProgress = null;
   currentStopCallback?.();
@@ -409,6 +535,13 @@ export function pauseFrenchAudio() {
     currentActiveAudio.pause();
     return;
   }
+  // Between two clips, or still loading one: it starts paused.
+  if (currentSession && !currentSession.speech && currentActiveAudio?.paused) {
+    currentSession.startPaused = true;
+    currentSession.status = "paused";
+    publishSession(currentSession, true);
+    return;
+  }
   if (
     typeof window !== "undefined" &&
     "speechSynthesis" in window &&
@@ -416,13 +549,28 @@ export function pauseFrenchAudio() {
     !window.speechSynthesis.paused
   ) {
     window.speechSynthesis.pause();
+    if (currentSession?.speech) {
+      currentSession.status = "paused";
+      publishSession(currentSession, true);
+      window.dispatchEvent(
+        new CustomEvent(AUDIO_STATE_EVENT, {
+          detail: { playing: false, paused: true, text: currentSession.clips[currentSession.index] },
+        }),
+      );
+    }
   }
 }
 
 /** Resume the active shared audio from its paused playback position. */
 export function resumeFrenchAudio() {
+  if (currentSession?.startPaused) currentSession.startPaused = false;
   if (currentActiveAudio?.paused) {
-    void currentActiveAudio.play().catch(() => {});
+    if (currentActiveAudio.src) void currentActiveAudio.play().catch(() => {});
+    else if (currentSession) {
+      // Still loading: it starts playing when it's ready.
+      currentSession.status = "loading";
+      publishSession(currentSession, true);
+    }
     return;
   }
   if (
@@ -431,10 +579,68 @@ export function resumeFrenchAudio() {
     window.speechSynthesis.paused
   ) {
     window.speechSynthesis.resume();
+    if (currentSession?.speech) {
+      currentSession.status = "playing";
+      publishSession(currentSession, true);
+      window.dispatchEvent(
+        new CustomEvent(AUDIO_STATE_EVENT, {
+          detail: { playing: true, paused: false, text: currentSession.clips[currentSession.index] },
+        }),
+      );
+    }
   }
 }
 
+/** Moves to a place in the whole sound, across clips if it has to. */
+export function seekFrenchAudio(seconds: number) {
+  const session = currentSession;
+  if (!session || session.speech || session.source.seekBlocked) return;
+  const durations = timelineDurations(session.estimates, session.actual);
+  const target = clampSeek(seconds, timelineTotal(durations));
+  const { index, offset } = locateInTimeline(durations, target);
+  const audio = currentActiveAudio;
+  if (index === session.index) {
+    if (audio && audio.readyState >= 1) {
+      audio.currentTime = offset;
+      session.clipTime = offset;
+      session.wordIndex = computeWordIndexAtTime(
+        session.clips[index],
+        offset,
+        durations[index],
+      );
+    } else {
+      session.startOffset = offset;
+      session.clipTime = offset;
+    }
+    publishSession(session, true);
+    return;
+  }
+  session.startPaused = session.status === "paused";
+  session.index = index;
+  session.startOffset = offset;
+  session.clipTime = offset;
+  session.wordIndex = 0;
+  session.status = session.startPaused ? "paused" : "loading";
+  publishSession(session, true);
+  dropCurrentClip();
+  session.settleClip?.("jumped");
+}
+
+/** Changes the speed of what's playing, straight away. Clips are rendered at 1×, so none is re-made. */
+export function setFrenchAudioSpeed(rate: number) {
+  const session = currentSession;
+  if (!session || session.speech || session.source.speedBlocked || session.speed === rate) return;
+  session.speed = rate;
+  if (currentActiveAudio) currentActiveAudio.playbackRate = rate;
+  session.options.onSpeedChange?.(rate);
+  publishSession(session, true);
+  if (!session.speedForced && getAudioSettings().speed !== rate)
+    saveAudioSettings({ speed: rate });
+}
+
 export interface PlayAudioOptions {
+  /** What's playing and the way back to it, for the sound popup. Every caller says. */
+  source: AudioSource;
   speed?: number;
   customSettings?: Partial<AudioSettings> & {
     isVocab?: boolean;
@@ -446,6 +652,15 @@ export interface PlayAudioOptions {
   onEnded?: () => void;
   onStop?: () => void;
   onError?: (err: unknown) => void;
+  /** The learner changed the speed from the popup: the screen's own control follows. */
+  onSpeedChange?: (rate: number) => void;
+}
+
+export interface PlaySequenceOptions extends PlayAudioOptions {
+  /** The clip to start from. */
+  startAt?: number;
+  /** A clip is about to be heard, including after a seek to it. */
+  onClip?: (index: number, text: string) => void;
 }
 
 export function stopVoiceRecording() {
@@ -464,7 +679,12 @@ export function cancelVoiceAnalysis() {
  * Global helper to play authentic French audio anywhere in the app with 1 call!
  */
 const examAudioLocks = new Set<string>();
-let queuedExamPronunciation: { text: string; options?: PlayAudioOptions; resolve: (audio: HTMLAudioElement) => void; reject: (reason: Error) => void } | null = null;
+let queuedExamPronunciation: {
+  clips: string[];
+  options: PlaySequenceOptions;
+  resolve: (audio: HTMLAudioElement) => void;
+  reject: (reason: Error) => void;
+} | null = null;
 export function holdWordAudio(owner: string) {
   examAudioLocks.add(owner);
   return () => {
@@ -472,31 +692,102 @@ export function holdWordAudio(owner: string) {
     if (!examAudioLocks.size && queuedExamPronunciation) {
       const queued = queuedExamPronunciation;
       queuedExamPronunciation = null;
-      void playFrenchAudio(queued.text, queued.options).then(queued.resolve, queued.reject);
+      void playFrenchSequence(queued.clips, queued.options).then(queued.resolve, queued.reject);
     }
   };
 }
+
+/** Text longer than one request plays as several clips, as one sound. */
+const LONGEST_CLIP = 2500;
+
 export async function playFrenchAudio(
   text: string,
-  options?: PlayAudioOptions,
+  options: PlayAudioOptions,
 ): Promise<HTMLAudioElement> {
   const clean = normalizeSpeechText(text);
   if (!clean) throw new Error("Empty text provided to playFrenchAudio");
+  return playFrenchSequence(
+    clean.length > LONGEST_CLIP ? splitTextForTts(clean, LONGEST_CLIP) : [clean],
+    options,
+  );
+}
+
+/** Plays several clips as one sound: one bar, one clock, one speed. */
+export async function playFrenchSequence(
+  clips: string[],
+  options: PlaySequenceOptions,
+): Promise<HTMLAudioElement> {
+  const clean = clips.map((clip) => normalizeSpeechText(clip)).filter(Boolean);
+  if (!clean.length) throw new Error("Empty text provided to playFrenchAudio");
   if (examAudioLocks.size) {
     return new Promise<HTMLAudioElement>((resolve, reject) => {
       queuedExamPronunciation?.reject(new Error("Une autre prononciation a été demandée pendant l'audio de l'examen."));
-      queuedExamPronunciation = { text, options, resolve, reject };
+      queuedExamPronunciation = { clips: clean, options, resolve, reject };
     });
   }
 
   stopFrenchAudio();
-  const thisSessionId = currentAudioSessionId;
+  const settings = getAudioSettings();
+  const forced = options.speed || options.customSettings?.speed;
+  const session: PlaybackSession = {
+    clips: clean,
+    estimates: clean.map((clip) => estimateFrenchSpeechDuration(clip)),
+    actual: clean.map(() => null),
+    index: Math.max(0, Math.min(options.startAt ?? 0, clean.length - 1)),
+    startOffset: 0,
+    startPaused: false,
+    status: "loading",
+    speed: forced || settings.speed || 1.0,
+    speedForced: !!forced,
+    href: options.source?.href ?? currentPlace(),
+    source: options.source ?? { title: "Lecture à voix haute" },
+    options,
+    stopped: false,
+    settleClip: null,
+    speech: null,
+    modelName: null,
+    fallbackMessage: null,
+    wordIndex: 0,
+    clipTime: 0,
+    lastPublish: "",
+  };
+  currentSession = session;
+  publishSession(session, true);
+  currentStopCallback = () => (options.onStop || options.onEnded)?.();
+
+  let audio = new Audio();
+  while (!session.stopped) {
+    audio = new Audio();
+    options.onClip?.(session.index, clean[session.index]);
+    const outcome = await playClip(session, audio);
+    if (outcome === "stopped") break;
+    if (outcome === "jumped") continue;
+    if (session.index >= clean.length - 1) break;
+    session.index += 1;
+    session.startOffset = 0;
+    session.clipTime = 0;
+    session.wordIndex = 0;
+    session.status = session.startPaused ? "paused" : "loading";
+  }
+  return audio;
+}
+
+/** Plays the session's current clip until it ends, the session moves on, or it stops. */
+function playClip(
+  session: PlaybackSession,
+  audio: HTMLAudioElement,
+): Promise<ClipOutcome> {
+  const clean = session.clips[session.index];
+  const clipIndex = session.index;
+  const options = session.options;
+  const isLastClip = () => clipIndex >= session.clips.length - 1;
+  const thisSessionId = ++currentAudioSessionId;
 
   const settings = getAudioSettings();
-  const requestedEngine = options?.customSettings?.engine || settings.engine;
-  const isKaraokeAllowed = options?.customSettings?.karaokeEnabled ?? settings.karaokeEnabled ?? true;
-  const requestedVoice = options?.customSettings?.voice || settings.voice;
-  const requestedLanguage = options?.customSettings?.language || "fr";
+  const requestedEngine = options.customSettings?.engine || settings.engine;
+  const isKaraokeAllowed = options.customSettings?.karaokeEnabled ?? settings.karaokeEnabled ?? true;
+  const requestedVoice = options.customSettings?.voice || settings.voice;
+  const requestedLanguage = options.customSettings?.language || "fr";
   const resolvedVoice = resolveLanguageVoice(
     requestedEngine,
     requestedVoice,
@@ -511,13 +802,11 @@ export async function playFrenchAudio(
   let modelName = voiceObj ? voiceObj.name : activeEngine.toUpperCase();
   let fallbackMessage: string | undefined;
 
-  const activeSpeed =
-    options?.speed || options?.customSettings?.speed || settings.speed || 1.0;
-  const estDur = estimateFrenchSpeechDuration(clean, activeSpeed);
+  const estDur = session.estimates[clipIndex];
 
   if (isKaraokeAllowed) {
     currentKaraokeProgress = {
-      playing: true,
+      playing: !session.startPaused,
       text: clean,
       wordIndex: 0,
       currentTime: 0,
@@ -532,21 +821,20 @@ export async function playFrenchAudio(
     }
   }
 
+  // Rendered at 1× and sped up here. Rendering at the speed as well played it twice over, so
+  // 1.25× was really about 1.56×, and a speed changed while playing would need a new clip.
   const url = buildAudioUrl(clean, {
-    ...options?.customSettings,
+    ...options.customSettings,
     engine: activeEngine,
     voice: activeVoice,
-    speed: activeSpeed,
+    speed: 1,
   });
-  const audio = new Audio();
   audio.preload = "none";
-  audio.playbackRate = activeSpeed;
+  audio.playbackRate = session.speed;
   currentActiveAudio = audio;
-  currentStopCallback = options?.onStop || options?.onEnded || null;
 
-  return new Promise((resolve, reject) => {
+  return new Promise<ClipOutcome>((resolve, reject) => {
     let lastDispatchedWordIndex = -1;
-    let lastDispatchedTime = 0;
     let objectUrl: string | null = null;
 
     const cleanupObjectUrl = () => {
@@ -557,10 +845,15 @@ export async function playFrenchAudio(
       }
     };
 
-    currentStopCallback = () => {
+    session.settleClip = (outcome) => {
+      session.settleClip = null;
       cleanupObjectUrl();
-      (options?.onStop || options?.onEnded)?.();
-      resolve(audio);
+      resolve(outcome);
+    };
+
+    const noteDuration = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0)
+        session.actual[clipIndex] = audio.duration;
     };
 
     const syncKaraokeStep = () => {
@@ -570,14 +863,15 @@ export async function playFrenchAudio(
         dur = estDur;
       }
       const curTime = audio.currentTime || 0;
+      const wIdx = computeWordIndexAtTime(clean, curTime, dur);
+      session.clipTime = curTime;
+      session.wordIndex = wIdx;
 
       if (isKaraokeAllowed) {
-        const wIdx = computeWordIndexAtTime(clean, curTime, dur, activeSpeed);
         if (wIdx !== lastDispatchedWordIndex) {
           lastDispatchedWordIndex = wIdx;
-          lastDispatchedTime = curTime;
           currentKaraokeProgress = {
-            playing: true,
+            playing: !audio.paused,
             text: clean,
             wordIndex: wIdx,
             currentTime: curTime,
@@ -592,7 +886,8 @@ export async function playFrenchAudio(
           }
         }
       }
-      options?.onTimeUpdate?.(curTime, dur);
+      options.onTimeUpdate?.(curTime, dur);
+      publishSession(session);
 
       if (!audio.paused && !audio.ended && typeof window !== "undefined") {
         if (isKaraokeAllowed) {
@@ -617,24 +912,34 @@ export async function playFrenchAudio(
       }
     };
 
+    const stateDetail = (playing: boolean, paused: boolean) => ({
+      playing,
+      paused,
+      text: clean,
+      engine: activeEngine,
+      modelName,
+      fallbackMessage,
+    });
+
     audio.addEventListener("timeupdate", () => {
       if (thisSessionId !== currentAudioSessionId) return;
       syncKaraokeStep();
     });
 
+    audio.addEventListener("durationchange", () => {
+      if (thisSessionId !== currentAudioSessionId) return;
+      noteDuration();
+      publishSession(session, true);
+    });
+
     audio.addEventListener("play", () => {
       if (thisSessionId !== currentAudioSessionId) return;
+      session.status = "playing";
+      session.startPaused = false;
+      noteDuration();
+      publishSession(session, true);
       window.dispatchEvent(
-        new CustomEvent(AUDIO_STATE_EVENT, {
-          detail: {
-            playing: true,
-            paused: false,
-            text: clean,
-            engine: activeEngine,
-            modelName,
-            fallbackMessage,
-          },
-        }),
+        new CustomEvent(AUDIO_STATE_EVENT, { detail: stateDetail(true, false) }),
       );
       if (currentKaraokeProgress?.text === clean) {
         currentKaraokeProgress = { ...currentKaraokeProgress, playing: true };
@@ -644,7 +949,7 @@ export async function playFrenchAudio(
           }),
         );
       }
-      options?.onStart?.();
+      options.onStart?.();
       if (isKaraokeAllowed) {
         syncKaraokeStep();
         startRafLoop();
@@ -661,20 +966,15 @@ export async function playFrenchAudio(
 
     audio.addEventListener("pause", () => {
       if (thisSessionId !== currentAudioSessionId) return;
+      // The end of a clip pauses it too, just before it ends: not the learner's pause.
+      if (audio.ended) return;
       stopRafLoop();
+      session.status = "paused";
+      publishSession(session, true);
       window.dispatchEvent(
-        new CustomEvent(AUDIO_STATE_EVENT, {
-          detail: {
-            playing: false,
-            paused: true,
-            text: clean,
-            engine: activeEngine,
-            modelName,
-            fallbackMessage,
-          },
-        }),
+        new CustomEvent(AUDIO_STATE_EVENT, { detail: stateDetail(false, true) }),
       );
-      options?.onPause?.();
+      options.onPause?.();
       if (currentKaraokeProgress?.text === clean) {
         currentKaraokeProgress = { ...currentKaraokeProgress, playing: false };
         window.dispatchEvent(
@@ -688,10 +988,21 @@ export async function playFrenchAudio(
     audio.addEventListener("ended", () => {
       if (thisSessionId !== currentAudioSessionId) return;
       stopRafLoop();
+      noteDuration();
+      session.settleClip = null;
       if (currentActiveAudio === audio) {
         currentActiveAudio = null;
-        currentStopCallback = null;
       }
+      if (!isLastClip()) {
+        // More of the same sound follows: nothing has stopped, so nothing says so.
+        cleanupObjectUrl();
+        resolve("ended");
+        return;
+      }
+      currentStopCallback = null;
+      currentSession = null;
+      session.stopped = true;
+      clearNowPlaying(session);
       currentKaraokeProgress = null;
       if (typeof window !== "undefined") {
         window.dispatchEvent(
@@ -701,25 +1012,33 @@ export async function playFrenchAudio(
           new CustomEvent(KARAOKE_STATE_EVENT, { detail: null }),
         );
       }
-      options?.onEnded?.();
+      options.onEnded?.();
       cleanupObjectUrl();
-      resolve(audio);
+      resolve("ended");
     });
 
-    audio.addEventListener("error", (e) => {
-      if (thisSessionId !== currentAudioSessionId) return;
-      stopRafLoop();
+    const giveUp = () => {
+      session.settleClip = null;
+      session.stopped = true;
       if (currentActiveAudio === audio) {
         currentActiveAudio = null;
         currentStopCallback = null;
       }
+      if (currentSession === session) currentSession = null;
+      clearNowPlaying(session);
       currentKaraokeProgress = null;
+    };
+
+    audio.addEventListener("error", (e) => {
+      if (thisSessionId !== currentAudioSessionId) return;
+      stopRafLoop();
+      giveUp();
       if (typeof window !== "undefined") {
         window.dispatchEvent(
           new CustomEvent(KARAOKE_STATE_EVENT, { detail: null }),
         );
       }
-      options?.onError?.(e);
+      options.onError?.(e);
 
       // Do not silently replace a failed local Qwen model with the browser's unrelated voice.
       if (
@@ -727,28 +1046,7 @@ export async function playFrenchAudio(
         typeof window !== "undefined" &&
         "speechSynthesis" in window
       ) {
-        const u = new SpeechSynthesisUtterance(speechInputText(clean, requestedLanguage));
-        u.lang = requestedLanguage.toLowerCase().startsWith("fr")
-          ? "fr-FR"
-          : requestedLanguage;
-        u.rate = options?.customSettings?.speed ?? getAudioSettings().speed;
-        const voices = window.speechSynthesis.getVoices();
-        const languageCode = requestedLanguage.toLowerCase().split(/[-_]/)[0];
-        const frVoice =
-          voices.find(
-            (v) =>
-              v.lang.toLowerCase() ===
-              `${languageCode}-${languageCode === "fr" ? "fr" : languageCode}`,
-          ) ||
-          voices.find((v) =>
-            v.lang.toLowerCase().startsWith(`${languageCode}-`),
-          );
-        if (frVoice) {
-          u.voice = frVoice;
-          u.onend = () => options?.onEnded?.();
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(u);
-        }
+        speakWithBrowserVoice(session, requestedLanguage, clipIndex);
       }
       cleanupObjectUrl();
       reject(e);
@@ -788,20 +1086,44 @@ export async function playFrenchAudio(
           activeEngine = "google";
           modelName = "Google Web TTS";
         }
+        session.modelName = modelName;
+        session.fallbackMessage = fallbackMessage ?? null;
         const audioBlob = await response.blob();
         if (thisSessionId !== currentAudioSessionId) return;
         objectUrl = URL.createObjectURL(audioBlob);
         currentActiveObjectUrl = objectUrl;
         audio.src = objectUrl;
         if (thisSessionId !== currentAudioSessionId) return;
+        if (session.startOffset > 0 || session.startPaused) {
+          // A place to start from, or staying paused after a seek: it needs the file's length first.
+          audio.preload = "auto";
+          await new Promise<void>((ready, failed) => {
+            audio.addEventListener("loadedmetadata", () => ready(), { once: true });
+            audio.addEventListener("error", () => failed(audio.error), { once: true });
+            audio.load();
+          });
+          if (thisSessionId !== currentAudioSessionId) return;
+          noteDuration();
+          const longest = Number.isFinite(audio.duration) ? Math.max(0, audio.duration - 0.05) : session.startOffset;
+          audio.currentTime = Math.min(session.startOffset, longest);
+          session.clipTime = audio.currentTime;
+          session.startOffset = 0;
+          syncKaraokeStep();
+        }
+        if (session.startPaused) {
+          session.status = "paused";
+          publishSession(session, true);
+          window.dispatchEvent(
+            new CustomEvent(AUDIO_STATE_EVENT, { detail: stateDetail(false, true) }),
+          );
+          return;
+        }
         await audio.play();
       } catch (err) {
         if (thisSessionId !== currentAudioSessionId) return;
-        if (currentActiveAudio === audio) {
-          currentActiveAudio = null;
-          currentStopCallback = null;
-        }
-        currentKaraokeProgress = null;
+        // A file that won't load has its own handler above, which may hand over to the browser's voice.
+        if (audio.error) return;
+        giveUp();
         if (typeof window !== "undefined") {
           window.dispatchEvent(
             new CustomEvent(AUDIO_STATE_EVENT, { detail: { playing: false } }),
@@ -810,13 +1132,89 @@ export async function playFrenchAudio(
             new CustomEvent(KARAOKE_STATE_EVENT, { detail: null }),
           );
         }
-        options?.onError?.(err);
+        options.onError?.(err);
         cleanupObjectUrl();
         reject(err);
       }
     };
 
     void startPlayback();
+  });
+}
+
+/**
+ * The browser's own voice, when a clip's file can't be played. It reads what's left. It can pause,
+ * but it can't seek or change speed once started, so the popup says so and offers neither.
+ */
+function speakWithBrowserVoice(
+  failed: PlaybackSession,
+  language: string,
+  fromClip: number,
+) {
+  const languageCode = language.toLowerCase().split(/[-_]/)[0];
+  const voices = window.speechSynthesis.getVoices();
+  const voice =
+    voices.find(
+      (v) =>
+        v.lang.toLowerCase() ===
+        `${languageCode}-${languageCode === "fr" ? "fr" : languageCode}`,
+    ) || voices.find((v) => v.lang.toLowerCase().startsWith(`${languageCode}-`));
+  if (!voice) return;
+
+  const rest = failed.clips.slice(fromClip);
+  const total = rest.reduce((sum, clip) => sum + estimateFrenchSpeechDuration(clip), 0);
+  const session: PlaybackSession = {
+    ...failed,
+    clips: rest,
+    estimates: rest.map((clip) => estimateFrenchSpeechDuration(clip)),
+    actual: rest.map(() => null),
+    index: 0,
+    status: "playing",
+    stopped: false,
+    settleClip: null,
+    speech: { position: 0, total, sentence: sentenceAtWord(rest[0], 0) },
+    lastPublish: "",
+  };
+  const run = ++currentSpeechRun;
+  currentSession = session;
+  currentStopCallback = () => (failed.options.onStop || failed.options.onEnded)?.();
+  publishSession(session, true);
+  window.dispatchEvent(
+    new CustomEvent(AUDIO_STATE_EVENT, { detail: { playing: true, paused: false, text: rest[0] } }),
+  );
+
+  window.speechSynthesis.cancel();
+  let spoken = 0;
+  rest.forEach((clip, index) => {
+    const say = speechInputText(clip, language);
+    const length = estimateFrenchSpeechDuration(clip);
+    const utterance = new SpeechSynthesisUtterance(say);
+    utterance.lang = language.toLowerCase().startsWith("fr") ? "fr-FR" : language;
+    utterance.rate = failed.speed;
+    utterance.voice = voice;
+    const startsAt = spoken;
+    spoken += length;
+    utterance.onboundary = (event) => {
+      if (run !== currentSpeechRun || !session.speech) return;
+      session.index = index;
+      session.speech.position = startsAt + (event.charIndex / Math.max(1, say.length)) * length;
+      session.speech.sentence = sentenceAtWord(
+        clip,
+        clip.slice(0, event.charIndex).trim().split(/\s+/).filter(Boolean).length,
+      );
+      publishSession(session);
+    };
+    utterance.onend = () => {
+      if (run !== currentSpeechRun || index < rest.length - 1) return;
+      currentSession = null;
+      currentStopCallback = null;
+      clearNowPlaying(session);
+      window.dispatchEvent(
+        new CustomEvent(AUDIO_STATE_EVENT, { detail: { playing: false } }),
+      );
+      failed.options.onEnded?.();
+    };
+    window.speechSynthesis.speak(utterance);
   });
 }
 

@@ -33,6 +33,8 @@
 .toggle {
   overflow: hidden;
 }
+
+/* Recording and analysis. */
 .card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -64,9 +66,7 @@
   font-size: var(--type-xxs);
   font-weight: 500;
 }
-.card :global(.global-audio-snippet),
-.card :global(.global-audio-subtitle),
-.card :global(.global-audio-fallback-message) {
+.card :global(.global-audio-subtitle) {
   display: block;
   overflow: hidden;
   max-width: none;
@@ -76,26 +76,70 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* On the card, what's playing says enough; the panel keeps the heading too. */
-.player[data-form="wide"] .card:has(:global(.global-audio-snippet)) :global(.global-audio-title-row) {
-  display: none;
-}
-.player[data-form="wide"] .card :global(.global-audio-snippet) {
-  color: var(--ink);
-  font-size: var(--type-sm);
-  font-weight: 500;
-}
-.controls.controls {
-  display: flex;
-  justify-self: start;
-  gap: var(--space-1);
-}
 .action {
   justify-self: start;
   margin-top: var(--space-1);
 }
-/* Opened from a round mark: where the shelf says panels go, with no mark of its own. */
-.panel {
+
+/* Sound playing, on the shelf: the mark and title open the panel. */
+.shelfCard {
+  display: grid;
+  gap: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.entry.entry {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.entryTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.controls.controls {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.seek {
+  position: relative;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+/* Under the tooltip's reason, as a disabled input keeps the pointer's events to itself. */
+.seek[data-seek-blocked] input {
+  pointer-events: none;
+}
+.times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Opened from a mark or a card: where the shelf says panels go. */
+.floating {
   position: fixed;
   top: var(--shelf-panel-top);
   right: var(--shelf-panel-right);
@@ -104,8 +148,89 @@
   width: var(--shelf-panel-w);
   max-height: var(--shelf-panel-max);
   overflow: auto;
+  border-radius: var(--r-lg);
+}
+.floating.card {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-3);
-  border-radius: var(--r-lg);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.panelStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.what {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.what p {
+  margin: 0;
+}
+.title {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.model {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.sentence {
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.speedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.speedIcon {
+  flex: none;
+  margin-right: var(--space-1);
+  color: var(--ink-muted);
+}
+.off {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.reason {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+.panelFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }

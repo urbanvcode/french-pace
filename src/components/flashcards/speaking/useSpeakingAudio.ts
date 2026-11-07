@@ -7,6 +7,7 @@ import {
   playFrenchAudio,
   stopFrenchAudio,
 } from "@/lib/audioSettings";
+import { trackAudioElement, type TrackedAudio } from "@/lib/now-playing";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import { refineSegments } from "@/lib/audio-segments";
 import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
@@ -17,13 +18,18 @@ export type Gender = "female" | "male";
  * never the generated conversation audio. */
 export const practiceSpeaker = "Vous · exemple";
 
+const SPEAKING_SEEK_REASON =
+  "Ce dialogue se joue réplique par réplique : ses propres boutons reprennent une réplique.";
+
 /** One player for every stage: live app voices by speaker gender, or the
  * cached studio version when it holds the exact line. */
 export function useSpeakingAudio({
+  title,
   script,
   partnerGender,
   learnerGender,
 }: {
+  title: string;
   script: SpeakingScriptLine[];
   partnerGender: Gender;
   learnerGender: Gender;
@@ -104,6 +110,17 @@ export function useSpeakingAudio({
     setCached(audio);
   }, []);
 
+  const source = { title, seekBlocked: SPEAKING_SEEK_REASON };
+  /** A recorded line, for the popup. Its speed is this hook's, so the screen's control follows. */
+  const trackLine = (audio: HTMLAudioElement) =>
+    trackAudioElement(audio, (): TrackedAudio => ({
+      ...source,
+      setSpeed: (rate) => {
+        audio.playbackRate = rate;
+        setSpeed(rate);
+      },
+    }));
+
   function voiceFor(gender: Gender) {
     const settings = getAudioSettings();
     const current = AVAILABLE_VOICES.find(
@@ -121,6 +138,7 @@ export function useSpeakingAudio({
     const audio = new Audio(url);
     clip.current = audio;
     audio.playbackRate = speed;
+    const tracked = trackLine(audio);
     let started = 0;
     let elapsed = 0;
     await new Promise<void>((resolve, reject) => {
@@ -163,6 +181,7 @@ export function useSpeakingAudio({
     const audio = new Audio(cached.url);
     clip.current = audio;
     audio.playbackRate = speed;
+    const tracked = trackLine(audio);
     await new Promise<void>((resolve, reject) => {
       let done = false;
       let frame = 0;
@@ -176,7 +195,9 @@ export function useSpeakingAudio({
         cancelAnimationFrame(frame);
         if (deadline) clearTimeout(deadline);
         audio.removeEventListener("playing", watch);
+        audio.removeEventListener("ratechange", watch);
         audio.pause();
+        tracked.release();
         if (clip.current === audio) clip.current = null;
         settle.current = null;
         if (error && request === sequence.current) reject(error);
@@ -193,11 +214,13 @@ export function useSpeakingAudio({
         if (deadline) clearTimeout(deadline);
         deadline = setTimeout(
           () => finish(),
-          ((stopAt - audio.currentTime) / speed) * 1000 + 30,
+          ((stopAt - audio.currentTime) / audio.playbackRate) * 1000 + 30,
         );
       };
       settle.current = () => finish();
       audio.addEventListener("playing", watch);
+      // A speed changed from the popup: the line's end moves with it.
+      audio.addEventListener("ratechange", watch);
       audio.onended = () => finish();
       audio.onerror = () =>
         finish(new Error("Lecture de la version audio impossible."));
@@ -211,7 +234,7 @@ export function useSpeakingAudio({
       };
       audio.load();
     });
-    return ((bounds.end - bounds.start) / speed) * 1000;
+    return ((bounds.end - bounds.start) / audio.playbackRate) * 1000;
   }
 
   /** Plays one line and resolves with how long it took to say. */
@@ -238,6 +261,8 @@ export function useSpeakingAudio({
       await new Promise<void>((resolve, reject) => {
         settle.current = resolve;
         playFrenchAudio(line.text, {
+          source,
+          onSpeedChange: setSpeed,
           customSettings: { speed, ...(voice ? { voice } : {}) },
           onStart: () => {
             started = performance.now();
@@ -278,6 +303,8 @@ export function useSpeakingAudio({
     await new Promise<void>((resolve, reject) => {
       settle.current = resolve;
       playFrenchAudio(text, {
+        source,
+        onSpeedChange: setSpeed,
         customSettings: { speed, ...(voice ? { voice } : {}) },
         onEnded: () => resolve(),
         onStop: () => resolve(),

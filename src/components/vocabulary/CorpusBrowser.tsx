@@ -60,6 +60,7 @@ export default function CorpusBrowser({
     setPlayingId(item.id);
     try {
       await playFrenchAudio(item.french, {
+        source: { title: "Corpus de vocabulaire" },
         onEnded: () => setPlayingId(null),
         onError: () => setPlayingId(null),
       });
