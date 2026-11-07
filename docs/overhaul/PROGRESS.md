@@ -5040,3 +5040,83 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 **Not verified.** A live AI exercise or correction (no window): the real route ran with the manual reply, so a model's real wording and its slips were never on this screen. Real sound. A browser on the learner's own data (the real copy has no Essentials session and the exercise library is in the browser). A screen reader. Firefox and Safari. Essentials' AI questions (« Questions avec l’IA »): the start action is unchanged and its generation was not run.
 
 **Draft changelog, for the manager.** "Vocabulary exercises and the Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again. Every answer is a click; old saved exercises still open, and an old typed exercise can be read with its model answer."
+
+## Stable `missionFit` reader: Chunk 6.5d (7 Nov 2026, branch `claude/overhaul-6-5d-stable-reader`, version left for the manager)
+
+**Results first. The real `missionFit` rate with the plainer rule on is 66.3% of reads (range 59.1–73.6%), against a target of under 15%. The rate is stable. The verdict on a single set is not, so the second half of the margin I stated beforehand is missed.** Listening stays on `legacy`. No target moved and no fix was built.
+
+| Rule on, 41 saved sets, 7–8 reads each | Result | Stated margin | |
+|---|---:|---:|---|
+| `missionFit`, share of reads | **66.3%** (59.1–73.6%) | under 15% | **Missed** |
+| Majority of reads, by set | 28 reject, 9 pass, 4 split | | |
+| Two panels of 4, rates | 60.5% and 66.9%, 6.5 points apart (31 sets) | at most 10 points | **Met** |
+| Two panels of 4, same verdict | 18 of 31 sets, 58% | at least 85% | **Missed** |
+| How firmly sets lean | 20 reject in at least 3 reads of 4, 3 pass, 18 in between | | |
+
+**The rule, set before any live read.** Every read is independent, on the unchanged prompt and on Luna. The stated rate is the share of all reads that reject, averaged over sets. That's the same unit as one read per set, so it compares with the 61% and the legacy 25 of 34. The range comes from resampling sets. Extra reads stay in the eval script and add nothing to a learner's job.
+
+**Why not a majority vote alone.** A majority pushes a set that's rejected on 60% of reads towards always rejected, so it inflates the rate without making verdicts agree. On the spread seen here, a rough projection gives agreement of 0.53 for panels of 4, 0.64 for 8, 0.75 for 16 and 0.83 for 32. Those figures move up and down because even panels can split. So more reads don't reach 85% at any sensible cost: about 18 of 41 sets really do sit in between for this reader.
+
+**Run.** 15:13:45 to 15:35:59, 317 of 324 planned reads, 341 calls, one over the budget of 340 from a read in progress. Every call was `gpt-6-luna`. 4 replies were unreadable and 7 reads didn't run, so 10 sets have 7 reads and only 31 sets could fill both panels. Those 7 were at the end of the queue, not at random. Mean 12.5 s a read.
+
+**`answerSupport`, rule on against off.**
+
+| | On, 41 sets, 7–8 reads | Off, 39 sets, 3–4 reads | On minus off, 39 shared cells |
+|---|---:|---:|---:|
+| `answerSupport` | 73.6% (66.2–80.9%) | 60.7% (50.9–70.9%) | **+14.3 points (2.4 to 27.0)** |
+| `missionFit` | 66.3% (59.1–73.6%) | 64.3% (53.4–75.0%) | +2.9 points (-7.7 to 14.3) |
+
+**The `answerSupport` rise survives repeated reads, though its range comes close to zero.** The rule doesn't change `missionFit`. Issues per read, on against off: not supported 0.35 and 0.27, order not established 0.26 and 0.19, two answers 0.08 and 0.03, locating rather than inference 0.92 and 0.97. These counts come from word patterns, so they're a pointer only. Each side's documents were generated separately, so this measures the whole rule's effect on a set, not the same text read twice.
+
+**What's left: `missionFit` is mostly not about the mission.**
+
+- 175 of the 210 rejecting reads also fail `answerSupport`, and only 12 reject on `missionFit` alone. The reviewer's prompt ties them together: it treats a badly assessed inference as a `missionFit` failure. So this number largely repeats the question complaints.
+- Kinds of issue in those 210 reads, sorted by word patterns: locating rather than inference in 162, not supported in 92, coverage of the mission in 84, order not established in 58, two answers in 26, classification in 19, premise in the stem in 9.
+- 18 of the 210 give only mission or coverage issues.
+
+**Real faults against noise.** A question named by half the reads of its set or more counts as recurring: 76 recurring, 24 in between, 68 named by at most 2 reads. I read a seeded sample of 14 against the document. One reader, the one who built this.
+
+| Sample | Real fault | Label or form only | Arguable | Reader wrong or too strict |
+|---|---:|---:|---:|---:|
+| Recurring, 9 | 3 | 1 | 0 | 5 |
+| Stray, 5 | 0 | 0 | 3 | 2 |
+
+**Repeating a complaint doesn't make it true.** `05-14-2` q5 is named by 8 of 8 reads, yet the key follows the speaker's words closely (« même si je n'ai pas encore toutes les confirmations »). `06-08-2` q1 is faulted for not being an inference, but it's tagged `details`. So a stable reader can be stably too strict, and recurrence doesn't sort real faults from noise by itself. Real ones: `04-02-2` q5 reads the indirect « quand les travaux seront faits » as "after the repairs", `06-01-1` q6 classes as an objection something the speaker doesn't raise as one, and `03-30-1` q7 asks what Nora plans about something already done.
+
+**What would bring it under 15%. Nothing tested here does, alone.** If each kind of issue disappeared, leaving out delivery issues in every case, the share of reads that still reject would be:
+
+| Removed | Reads still rejecting |
+|---|---:|
+| None | 66.0% |
+| Locating rather than inference | 60.1% |
+| Coverage | 65.7% |
+| Order not established | 65.6% |
+| Not supported | 64.8% |
+| All question faults other than locating | 59.4% |
+| Those and locating | 40.6% |
+| Those, locating and coverage | **27.3%** |
+
+- That's clean questions on every kind and still about 27%, because reads also carry document-level complaints. If only reads naming a recurring question are cleared, the range is 4.1–33.2%. These are rough estimates: issues aren't tied to flags, so I can't tell which issue drove a flag.
+- **So question fixes alone are unlikely to reach 15% under this reader**, and in the sample 7 of 14 complaints were wrong or too strict, 8 counting the label one, and fixing those wouldn't change anything for a learner.
+
+**What flatters these numbers.**
+
+- The cut-offs for the two panels and the bands were my own choice, though stated before the run.
+- The rate's stability is the easier half: a rate over many sets holds steady whatever each set does.
+- The sets are the 6.5c gate's saved sets, so they don't include later code. They were re-read, not regenerated.
+
+**Not verified.**
+
+- The sorting by word patterns wasn't read issue by issue, and the removal table rests on it.
+- The 14-sample is small (real faults 3 of 9: range about 7–70%) and is my own judgement.
+- Legacy listening has not had this stable reading, so 25 of 34 is still one read per set. Nobody knows how this reader scores a set known to be good: **there's no calibration set**, which is why 15% can't yet be called reachable or not.
+- The projection of agreement by panel size assumes a simple spread of sets.
+- No generation ran, so nothing here tests a fix. Time, calls and repairs weren't measured again. Off-side `answerSupport` rests on half the reads.
+
+**Checks.** `npm test`, once: 2,588 tests, 2,587 passed, 0 failed, 1 known TODO, exit 0. `check:design`: 0 violations. `npm run typecheck`: exit 1 from 3 errors, all in the generated `.next/types/validator.ts` left by an earlier build, for routes that no longer exist (`design/tutor/live`, `api/tutor/suggestions`); none in `src`, `tests` or `scripts`, and I left `.next` alone. No build and no browser suite, as nothing the app runs changed: new files are the eval helper, its test and the re-read script, and `live-eval.mjs` gains one route. I made no deliberate breaks this time. Nothing a learner sees changed, so no changelog entry or version change.
+
+**Decisions for the user, through the manager.** None of these is built.
+
+1. Whether to calibrate the reader first, on sets a person has judged and on legacy sets. It would show how much of the 66% is the reader.
+2. Whether a real-fault count from a person, on a larger sample, should stand beside `missionFit`. The target stays as it is either way.
+3. The `answerSupport` cost of the plainer rule, now shown on repeated reads: +14.3 points.
