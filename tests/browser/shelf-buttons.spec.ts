@@ -1,4 +1,6 @@
 import path from "node:path";
+import appPackage from "../../package.json";
+import appUpdates from "../../src/lib/app-updates.json";
 import { randomUUID } from "node:crypto";
 import { lowContrast, settle } from "./capture-helpers";
 import { test, expect, whenHydrated, type Page } from "./fixtures";
@@ -288,11 +290,102 @@ test.describe("notifications", () => {
     await expect(noticeRow(page, "plan")).toContainText("2 activités à faire aujourd’hui");
     await expect(noticeRow(page, "missed")).toContainText("Un jour de votre programme");
     await expect(noticeRow(page, "review")).toContainText("à revoir");
+    // In French, from its own file: a version with no lines announces nothing.
     const update = noticeRow(page, "update");
-    await expect(update.getByRole("button")).toHaveAttribute("aria-expanded", "false");
-    await update.getByRole("button").click();
-    await expect(update.locator("[data-notice-details] li").first()).toBeVisible();
-    await expect(update.locator("[data-notice-details]")).not.toContainText("Internal:");
+    const lines = (appUpdates as Record<string, string[]>)[appPackage.version];
+    if (!lines) await expect(update).toHaveCount(0);
+    else {
+      await expect(update).toContainText("FrenchPrep a changé");
+      await expect(update.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+      await update.getByRole("button").click();
+      await expect(update.locator("[data-notice-details] li")).toHaveText(lines);
+    }
+  });
+
+  test("mistakes still being made, from a real attempt, with one click to the trends", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await prepare(page);
+    const right = "Il ferme à midi";
+    const wrong = "Il ouvre tôt";
+    const questions = ["q1", "q2", "q3"].map((id) => ({
+      id,
+      question: `Quelle forme convient pour ${id} ?`,
+      options: [wrong, right, "Il reste fermé", "Il change d’adresse"],
+      correctIndex: 1,
+      explanation: "La règle le dit.",
+      explanationEnglish: "x",
+      responseType: "choice",
+      practiceFormat: "choice",
+      questionType: "form_choice",
+    }));
+    const attempt = await db.scheduledActivityAttempt.create({
+      data: {
+        requestId: randomUUID(),
+        scheduleId: plan,
+        activityId: "a1",
+        activityJson: JSON.stringify({ id: "a1", skill: "grammar", title: "Série U.9", minutes: 10, cefrLevel: "B1" }),
+        format: "interactive",
+        generatedJson: JSON.stringify({ format: "interactive", title: "Série U.9", instructions: "Faites les exercices.", questions, hints: [], positionsBalanced: true }),
+        responseJson: JSON.stringify({ q1: wrong, q2: wrong, q3: right }),
+        feedbackJson: JSON.stringify({
+          summary: "Bilan",
+          nextStep: "Suite",
+          answers: [
+            { questionId: "q1", verdict: "incorrect", correction: "x", explanation: "", alternatives: [] },
+            { questionId: "q2", verdict: "incorrect", correction: "x", explanation: "", alternatives: [] },
+            { questionId: "q3", verdict: "correct", correction: "x", explanation: "", alternatives: [] },
+          ],
+        }),
+        status: "completed",
+        provider: "openai",
+        completedAt: new Date(),
+      },
+    });
+    try {
+      await page.goto("/vocabulary");
+      await button(page, "bell").click();
+      const row = noticeRow(page, "mistakes");
+      await expect(row).toContainText(/\d+ points? à revoir/);
+      await row.getByRole("link").click();
+      await expect(page).toHaveURL(/\/analyser\/tendances$/);
+    } finally {
+      await db.scheduledActivityAttempt.delete({ where: { id: attempt.id } });
+    }
+  });
+
+  test("dealing with the small notice reads its notification, across a reload", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await prepare(page);
+    const opened = await seedJob("Ouverte", "paused", { runStartedAt: minuteAgo() });
+    const dismissed = await seedJob("Fermée", "paused", { runStartedAt: minuteAgo() });
+    const left = await seedJob("Laissée", "paused", { runStartedAt: minuteAgo() });
+    await page.goto("/vocabulary");
+    await expect(page.getByRole("region", { name: "File des générations IA" })).toBeVisible();
+    await expect(page.locator("[data-unread]")).toBeVisible();
+    await page.waitForTimeout(800);
+    const before = Number(await page.locator("[data-unread]").textContent());
+    const notice = page.locator("[data-job-notice]");
+
+    await setStatus(dismissed, "completed", { finishedAt: new Date().toISOString() });
+    await expect(notice).toContainText("Fermée", { timeout: 15_000 });
+    await expect(page.locator("[data-unread]")).toHaveText(String(before + 1));
+    await notice.getByRole("button", { name: "Fermer la notification" }).click();
+    await expect(page.locator("[data-unread]")).toHaveText(String(before));
+
+    await setStatus(opened, "completed", { href: "/grammar", finishedAt: new Date().toISOString() });
+    await expect(notice).toContainText("Ouverte", { timeout: 15_000 });
+    await notice.getByRole("link", { name: "Ouvrir" }).click();
+    await expect(page).toHaveURL(/\/grammar$/);
+    await expect(page.locator("[data-unread]")).toHaveText(String(before));
+
+    // A notice only left to time out hasn't been read, and the count holds across a reload.
+    await setStatus(left, "completed", { finishedAt: new Date().toISOString() });
+    await expect(page.locator("[data-unread]")).toHaveText(String(before + 1), { timeout: 15_000 });
+    await page.reload();
+    await expect(page.locator("[data-unread]")).toHaveText(String(before + 1));
+    await button(page, "bell").click();
+    await expect(page.locator('[data-notice="ready"]').filter({ hasText: "Laissée" }).locator("[data-new]")).toBeVisible();
+    await expect(page.locator('[data-notice="ready"]').filter({ hasText: "Ouverte" }).locator("[data-new]")).toHaveCount(0);
   });
 
   test("read state survives a reload, and a new day's plan is new again", async ({ page }) => {

@@ -6268,3 +6268,14 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 - "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
 - "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
 - "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
+
+
+### U.9 follow-ups before merging (2026-11-07, merged with the overhaul at `99701cd7`, `1.7.14+44`)
+
+**Updates, in French.** The bell no longer reads `CHANGELOG.md`. It reads `src/lib/app-updates.json`: short plain French lines by version. It announces only the running version, so a version with no lines says nothing. Lines exist for `+44`, `+43`, `+40` and `+38`.
+
+**How each merge adds a line.** When a merge changes something a learner would notice, add its version to `src/lib/app-updates.json` with one or two short French lines, in the same commit as the version bump, and with no development terms. A unit test holds them to that. A version that's only internal needs nothing.
+
+**Sound marks with U.7.** Its new panel and card use `SoundPauseIcon` and `SoundStopIcon`. I added `SoundPlayIcon` as well, as the paused state showed a stock triangle beside the glass. The plain marks now take the button's colour, as U.7's main pause button is charcoal and ink vanished on it.
+
+**The small notice.** Ouvrir, its link, or its close button marks that notification read. Réessayer removes the row, as the job is back in the queue. A notice left to time out stays unread. It's tested across a reload.

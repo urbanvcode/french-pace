@@ -15,6 +15,7 @@ import {
   type JobEvent,
 } from "@/lib/job-events";
 import { formatElapsed, jobReason } from "@/lib/job-list";
+import { NOTICE_HANDLED, type NoticeHandled } from "@/lib/notifications";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import s from "./WordQueuePanel.module.css";
 
@@ -74,7 +75,17 @@ export default function JobNotice({
   }, [silent]);
   const place = useRef<HTMLDivElement>(null);
   const close = () => setEvent(null);
-  useLinkOpened(place, close);
+  /** Dealt with here, so the bell doesn't count it as new. Simply timing out isn't dealing with it. */
+  const handled = (retried = false) => {
+    if (event)
+      window.dispatchEvent(
+        new CustomEvent<NoticeHandled>(NOTICE_HANDLED, {
+          detail: { id: event.id, kind: event.kind, retried },
+        }),
+      );
+    close();
+  };
+  useLinkOpened(place, () => handled());
   if (!event || silent) return null;
   const failed = event.kind === "failed";
   return (
@@ -105,7 +116,7 @@ export default function JobNotice({
             size="row"
             icon={<RestartIcon size={icon} />}
             onClick={() => {
-              close();
+              handled(true);
               onRetry(event);
             }}
           >
@@ -117,7 +128,7 @@ export default function JobNotice({
             size="row"
             icon={<OpenIcon size={icon} />}
             onClick={() => {
-              close();
+              handled();
               onOpen(event);
             }}
           >
@@ -137,7 +148,7 @@ export default function JobNotice({
           variant="icon"
           size="row"
           tooltip="Fermer la notification"
-          onClick={close}
+          onClick={() => handled()}
         >
           <CloseIcon size={icon} />
         </ControlButton>

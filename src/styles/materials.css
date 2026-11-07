@@ -308,7 +308,7 @@ button:active .shelf-mark {
 .shelf-mark-sound-ink {
   width: var(--icon-md);
   height: var(--icon-md);
-  fill: var(--ink);
+  fill: currentColor;
 }
 
 /* ---- The glass ---- */

@@ -1,0 +1,17 @@
+{
+  "1.7.14+44": [
+    "Dans le lecteur audio, faites glisser la barre pour vous déplacer dans l’écoute.",
+    "Ouvrez le lecteur pour voir la phrase en cours, reculer ou avancer de 10 secondes, choisir la vitesse et revenir à la page d’origine."
+  ],
+  "1.7.14+43": [
+    "La file des générations garde un court historique, à un clic de chaque résultat.",
+    "Elle a aussi ses propres réglages : quand l’afficher et quand la vider."
+  ],
+  "1.7.14+40": [
+    "Chaque génération montre ses étapes et le temps passé.",
+    "Un petit message vous prévient quand une longue génération est prête, ou si elle échoue."
+  ],
+  "1.7.14+38": [
+    "Le Grammar Lab, le quiz des actualités et Daily French utilisent désormais le même écran de quiz."
+  ]
+}

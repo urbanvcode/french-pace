@@ -1,8 +1,8 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+import appPackage from "../../../package.json";
+import appUpdates from "@/lib/app-updates.json";
 import { parseActivities } from "@/lib/dashboard-summary";
 import { db } from "@/lib/db";
-import { latestUpdate, type ServerNotice } from "@/lib/notifications";
+import { updateNotice, type ServerNotice } from "@/lib/notifications";
 import { localDate } from "@/lib/schedule/planner";
 import { loadPatterns } from "@/lib/server/answer-patterns";
 
@@ -90,27 +90,9 @@ async function mistakeNotices(now: Date): Promise<ServerNotice[]> {
   ];
 }
 
-async function updateNotices(): Promise<ServerNotice[]> {
-  const update = latestUpdate(await fs.readFile(path.join(process.cwd(), "CHANGELOG.md"), "utf8"));
-  if (!update) return [];
-  return [
-    {
-      id: `update:${update.version}`,
-      kind: "update",
-      title: "FrenchPrep a changé",
-      line: `Version ${update.version.replace("+", ".")}`,
-      details: update.bullets,
-    },
-  ];
-}
-
 /** One source failing leaves the others. Nothing here writes, and nothing calls an AI. */
 export async function loadServerNotices(now = new Date()): Promise<ServerNotice[]> {
-  const parts = await Promise.allSettled([
-    planNotices(now),
-    wordNotices(now),
-    mistakeNotices(now),
-    updateNotices(),
-  ]);
-  return parts.flatMap((part) => (part.status === "fulfilled" ? part.value : []));
+  const parts = await Promise.allSettled([planNotices(now), wordNotices(now), mistakeNotices(now)]);
+  const update = updateNotice(appPackage.version, appUpdates);
+  return [...parts.flatMap((part) => (part.status === "fulfilled" ? part.value : [])), ...(update ? [update] : [])];
 }

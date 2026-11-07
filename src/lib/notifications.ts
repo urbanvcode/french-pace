@@ -108,17 +108,26 @@ export const markRead = (store: NoticeStore, notices: Notice[]): NoticeStore => 
   read: notices.map((notice) => notice.id),
 });
 
-// ---- App updates, from CHANGELOG.md ------------------------------------------------------------
+// ---- App updates, in French, from app-updates.json --------------------------------------------
 
-/** The newest entry a learner would care about. Lines marked "Internal:" don't count. */
-export function latestUpdate(changelog: string, keep = 5): { version: string; bullets: string[] } | null {
-  const entries = changelog.split(/^## /m).slice(1);
-  for (const entry of entries) {
-    const version = entry.match(/^(\S+)/)?.[1];
-    const bullets = [...entry.matchAll(/^- (.+)$/gm)]
-      .map((match) => match[1].trim())
-      .filter((bullet) => !/^internal\b/i.test(bullet));
-    if (version && bullets.length) return { version, bullets: bullets.slice(0, keep) };
-  }
-  return null;
+export type AppUpdates = Record<string, string[]>;
+
+/** Only the version running now, and only if it has lines: most versions have nothing to tell. */
+export function updateNotice(version: string, updates: AppUpdates): ServerNotice | null {
+  const lines = updates[version];
+  if (!lines?.length) return null;
+  return {
+    id: `update:${version}`,
+    kind: "update",
+    title: "FrenchPrep a changé",
+    line: "Découvrez ce qui est nouveau",
+    details: lines,
+  };
 }
+
+/** What the small notice was doing when the learner dealt with it, so the bell needn't say it again. */
+export const NOTICE_HANDLED = "frenchprep:job-notice-handled";
+export type NoticeHandled = { id: string; kind: JobEvent["kind"]; retried: boolean };
+export const noticeHandledId = ({ id, kind }: NoticeHandled) => `job:${id}:${kind}`;
+export const markOneRead = (store: NoticeStore, id: string): NoticeStore =>
+  store.read.includes(id) ? store : { ...store, read: [...store.read, id] };

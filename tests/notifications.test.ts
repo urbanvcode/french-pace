@@ -8,12 +8,15 @@ import {
   addJobEvents,
   allNotices,
   jobNotice,
-  latestUpdate,
+  markOneRead,
   markRead,
+  noticeHandledId,
   unreadOf,
+  updateNotice,
   withoutJob,
   type NoticeStore,
 } from "../src/lib/notifications";
+import appUpdates from "../src/lib/app-updates.json";
 import { addDays, localDate } from "../src/lib/schedule/planner";
 import { loadServerNotices } from "../src/lib/server/notifications";
 import { learnerProfileSchema, savedLearnerProfile, saveLearnerProfile } from "../src/lib/server/learner-profile";
@@ -65,11 +68,33 @@ test("what ended while away is announced from the saved list, and only once", ()
   assert.equal(jobEventsBetween(back.known, [item("completed")], 100).events.length, 0);
 });
 
-test("the newest update a learner would care about, with internal lines left out", () => {
-  const log = `# Changelog\n\n## 1.2.3+4 — 2026-11-07\n\n- Internal: tests.\n\n## 1.2.3+3 — 2026-11-07\n\n- Internal: more.\n- A new button.\n- Another.\n\n## 1.2.3+2 — 2026-11-06\n\n- Older.\n`;
-  assert.deepEqual(latestUpdate(log), { version: "1.2.3+3", bullets: ["A new button.", "Another."] });
-  assert.equal(latestUpdate("# Changelog\n\n## 1.0.0\n\n- Internal: only.\n"), null);
-  assert.equal(latestUpdate(""), null);
+test("an update is announced only for the running version, and only if it has lines", () => {
+  const updates = { "1.2.3+4": ["Une nouveauté."], "1.2.3+3": ["Une autre."], "1.2.3+2": [] };
+  assert.deepEqual(updateNotice("1.2.3+4", updates)?.details, ["Une nouveauté."]);
+  assert.equal(updateNotice("1.2.3+4", updates)?.id, "update:1.2.3+4");
+  assert.equal(updateNotice("1.2.3+5", updates), null, "no line, no announcement");
+  assert.equal(updateNotice("1.2.3+2", updates), null, "an empty entry says nothing");
+});
+
+test("the update lines are short plain French, with no development terms", () => {
+  const entries = Object.entries(appUpdates as Record<string, string[]>);
+  assert.ok(entries.length > 0);
+  for (const [version, lines] of entries) {
+    assert.match(version, /^\d+\.\d+\.\d+(\+\d+)?$/);
+    assert.ok(lines.length > 0 && lines.length <= 4, version);
+    for (const line of lines) {
+      assert.ok(line.length <= 160, line);
+      assert.doesNotMatch(line, /\b(api|lottie|commit|branch|token|spec|bug|css|flag|fix|job|queue|the|internal|prisma|recipe)\b/i, line);
+    }
+  }
+});
+
+test("dealing with the small notice reads its notification, and only that one", () => {
+  const store = addJobEvents(EMPTY, [event("a", "ready"), event("b", "ready")]);
+  const id = noticeHandledId({ id: "a", kind: "ready", retried: false });
+  const read = markOneRead(store, id);
+  assert.deepEqual(unreadOf(allNotices(read, []), read.read).map((notice) => notice.job!.id), ["b"]);
+  assert.equal(markOneRead(read, id), read);
 });
 
 test("the plan, a missed day, words due and the update, from real rows", async () => {
@@ -117,8 +142,6 @@ test("the plan, a missed day, words due and the update, from real rows", async (
     assert.match(of("missed")!.title, /^Un jour/);
     assert.match(of("review")!.title, /mots? à revoir/);
     assert.equal(of("review")?.href, "/flashcards?mode=vocabulary");
-    assert.match(of("update")!.id, /^update:\d/);
-    assert.ok(of("update")!.details!.length > 0);
 
     // A plan made today asks nothing of the days before it.
     await db.studySchedule.update({ where: { id: plan.id }, data: { createdAt: new Date() } });

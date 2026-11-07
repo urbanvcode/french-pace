@@ -8,12 +8,16 @@ import {
   addJobEvents,
   allNotices,
   knownJobs,
+  markOneRead,
   markRead,
+  NOTICE_HANDLED,
+  noticeHandledId,
   readNoticeStore,
   saveNoticeStore,
   unreadOf,
   withoutJob,
   type Notice,
+  type NoticeHandled,
   type NoticeStore,
   type ServerNotice,
 } from "@/lib/notifications";
@@ -78,13 +82,20 @@ export function useNotifications() {
     const otherTab = (event: StorageEvent) => {
       if (event.key === "frenchprep:notifications") setStoreState(readNoticeStore());
     };
+    const handled = (event: Event) => {
+      const detail = (event as CustomEvent<NoticeHandled>).detail;
+      // Retried, it's back in the queue: its row goes, as Réessayer in the panel does.
+      change((now) => (detail.retried ? withoutJob(now, detail.id) : markOneRead(now, noticeHandledId(detail))));
+    };
     window.addEventListener("focus", focused);
     window.addEventListener("storage", otherTab);
+    window.addEventListener(NOTICE_HANDLED, handled);
     return () => {
       live();
       clearInterval(timer);
       window.removeEventListener("focus", focused);
       window.removeEventListener("storage", otherTab);
+      window.removeEventListener(NOTICE_HANDLED, handled);
     };
   }, [change, readServer]);
 
