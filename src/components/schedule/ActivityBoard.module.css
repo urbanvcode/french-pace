@@ -432,3 +432,7 @@
     transition: none;
   }
 }
+/* The home's schedule: when everything is done, the label opens the list, under the bar's own line. */
+.dashboard .completedDivider:first-child {
+  border-top: 0;
+}

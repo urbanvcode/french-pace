@@ -284,7 +284,7 @@
 }
 .side {
   display: grid;
-  align-content: start;
+  grid-auto-rows: minmax(auto, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }

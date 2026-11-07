@@ -6282,3 +6282,31 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 **Not verified.** Not run: `check-green`, the build, the rest of the browser suite. No shots, as nothing changes in how it looks.
 
 **Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
+
+### 12.12, the build (2026-11-07, version left for the manager, review gate)
+
+In plain words: the sample the user chose is now the real home page. The word of the day and the schedule are the two large panels, everything else is smaller below them, and it is glass over a soft wash of colour unless the learner turns that off. Merged the overhaul tip first (`1.7.14+46`). The samples `/design/home`, `/design/home2`, `/design/home3` are gone, and so is the old draft changelog from `docs`.
+
+**The setting.** Réglages, Apparence, in the « Verre » section under the frost slider: **« Accueil en verre »**, hint « Des panneaux en verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni. » (English: "Glass home page"). On by default. Off sets `data-page-glass="off"` on `<html>`; `materials.css` does the rest, so there is one layout. It is saved with the theme in `frenchprep:appearance`, applied before the first paint by a small inline script so the wash never flashes for someone who chose cards, and accepted by the backup restore, whose strict schema would otherwise have refused every later backup holding it.
+
+**Added to the shared system.** `.material-panel` and `.page-wash` in `materials.css`, with a `--wash-share` token; `material="panel"` and `PageWash` in `Surface.tsx`; `ProgressBar` now has a fill that grows on change, over a hidden native `<progress>` that keeps the role, `value` and `max`. The wash uses the `--aura-*` tokens, so U.9's flag colours will reach it, and nothing in it moves.
+
+**The schedule.** `DayRow` (new, in the dashboard folder) replaces the tile that `ActivityBoard` drew for the home; `ActivityBoard` keeps starting, resuming, the details dialog and word actions on titles, so the home and Planifier can't drift. Unfinished activities come first and the next one opens with « Commencer ». A later row's start button shows on hover or focus, and always on touch. `ActivityBoard.tsx` itself still has 1 raw button and its direct icons in the Planifier part, which are 12.13's.
+
+**Contrast, measured on the real page.** `tests/browser/home-contrast.spec.ts` hides the text, shoots the page, and compares each piece of text with the worst pixel behind it, muted text included. It runs light and dark, at 1440 and 390, and with each of the wash's three strongest colours forced over the whole window. **It found a real fault:** muted text directly on the wash in light mode was 3.2 to 3.8. Fixed by token: while the wash is showing, `--ink-muted` and `--muted` take `--material-ink-soft`. The test stays in the suite. The legacy dark rule on the word's small line is gone with the old `p`, as it is now a `span`.
+
+**Also found and fixed.** The « Créer » menu opened under the new panels, which are layers of their own, and flickered shut (`.top` now sits above them; the existing creation spec caught it). Long words overflowed the word's line, caught by `design-9-1c`'s capture test. My own earlier tests deleted the seeded saved words, which made `green-sweep`'s word-card test fail when run after them; they now hide the words and put them back. News pictures are gone from the home, as in the chosen sample; the headlines and their links stay, and pictures remain in Actualités.
+
+**Specs changed, and why.**
+- `dashboard.spec.ts`: the word is now left of the schedule, as the user chose; totals and latest sessions are read after opening the folded strip; « À vous de jouer » became the review panel and the links at the foot; the level is part of the word's small line, not a badge.
+- `design-9-1c.spec.ts` (capture only): the word is a heading of letters, and « Ouvrir la fiche » its own button.
+- `planner.spec.ts` and `schedule-overhaul.spec.ts` needed no change: `ActivityBoard` keeps the labels and `article` they read.
+- New: the setting across a reload and before first paint, the backup accepting it, the phone order with the next activity in view, the tick and bar, the details from a row; `home-contrast.spec.ts`.
+- `home-capture.spec.ts` is rewritten for glass and cards in every state.
+
+**Deliberate breaks, each restored from a commit, all caught:** no muted ink on the wash, no phone order, no inline script, a bar that doesn't move, the menu's layer removed, the wash left on with the setting off, no details from a row, `pageGlass` out of the backup schema, px sizes in the home's CSS.
+
+**Results.** See the report; the numbers are from the final commit. Shots: `E:\Generation\fp-work\12.12-shots\final\`, `<glass|cards>-<state>-<light|dark>-<1440|390>.png`, states `first`, `full`, `progress-open`, `empty`, `many`, `finished`, `no-word`, `no-news`, `loading`, `errors`, plus `setting-light-1440` and `glass-create-menu-light-1440`. Capture again with `FRENCHPREP_HOME_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts`.
+
+**Not verified.** Firefox and Safari, where the frost's look may differ; a screen reader; a real franceinfo or RFI list; a real audio failure; how scrolling feels with frost over the wash on a weak machine; U.9's flag colours on the wash, which are not in yet, so the contrast test must pass again when they land.
+
