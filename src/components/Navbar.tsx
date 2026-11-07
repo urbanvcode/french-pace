@@ -6,20 +6,17 @@ import {
   BookOpen,
   LayoutDashboard,
   Layers,
-  ArrowUpRight,
   Library,
   ChevronRight,
   MessageCircleMore,
   Newspaper,
   CalendarCheck,
   ChevronDown,
-  Sun,
-  Moon,
   ScanText,
   ChevronLeft,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
-import { SettingsIcon, TutorNavIcon } from "@/components/ui/icons";
+import { TutorNavIcon } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import { skillColors } from "@/lib/skill-appearance";
 import "./Navbar.css";
@@ -36,7 +33,6 @@ const navStyle = (href: string) =>
   ({ "--nav-color": navColours[href] || "var(--nav-muted)" }) as CSSProperties;
 export default function Navbar() {
   const path = usePathname();
-  const [darkMode, setDarkMode] = useState(false);
   const [hidden, setHidden] = useState(false);
   // False until the saved sidebar state is read, so the logo reveal waits for a sidebar that is
   // really on screen instead of starting while a phone is about to close it.
@@ -114,48 +110,6 @@ export default function Navbar() {
   useEffect(() => {
     if (competenceActive) setCompetencesOpen(true);
   }, [competenceActive]);
-
-  useEffect(() => {
-    const syncTheme = () =>
-      setDarkMode(document.documentElement.dataset.theme === "dark");
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    syncTheme();
-    window.addEventListener("frenchprep:appearance", syncTheme);
-    window.addEventListener("storage", syncTheme);
-    media.addEventListener("change", syncTheme);
-    return () => {
-      window.removeEventListener("frenchprep:appearance", syncTheme);
-      window.removeEventListener("storage", syncTheme);
-      media.removeEventListener("change", syncTheme);
-    };
-  }, []);
-
-  function toggleDarkMode(enabled: boolean) {
-    const theme = enabled ? "dark" : "light";
-    let preferences: Record<string, unknown> = {};
-    try {
-      preferences = JSON.parse(
-        localStorage.getItem("frenchprep:appearance") || "{}",
-      );
-    } catch {}
-    const accent = ["green", "blue", "violet", "terracotta"].includes(
-      String(preferences.accent),
-    )
-      ? String(preferences.accent)
-      : "green";
-    localStorage.setItem(
-      "frenchprep:appearance",
-      JSON.stringify({ ...preferences, theme, accent }),
-    );
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.dataset.themeChoice = theme;
-    document.documentElement.dataset.accent = accent;
-    document.documentElement.style.colorScheme = theme;
-    setDarkMode(enabled);
-    window.dispatchEvent(
-      new CustomEvent("frenchprep:appearance", { detail: { theme, accent } }),
-    );
-  }
 
   return (
     <>
@@ -361,39 +315,6 @@ export default function Navbar() {
             </div>
           </section>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-theme-control">
-            <span className="sidebar-theme-label">
-              {darkMode ? <Moon size={16} /> : <Sun size={16} />}
-              <span>{darkMode ? "Mode sombre" : "Mode clair"}</span>
-            </span>
-            <label
-              className="sidebar-theme-switch"
-              title="Basculer le mode clair ou sombre"
-            >
-              <input
-                type="checkbox"
-                role="switch"
-                aria-label="Mode sombre"
-                checked={darkMode}
-                onChange={(event) =>
-                  toggleDarkMode(event.currentTarget.checked)
-                }
-              />
-              <span className="sidebar-theme-track" aria-hidden="true" />
-            </label>
-          </div>
-          <Link
-            href="/settings"
-            style={navStyle("/settings")}
-            className={`nav-link ${path === "/settings" ? "active" : ""}`}
-          >
-            <SettingsIcon size={18} /> IA et réglages <ArrowUpRight size={15} />
-          </Link>
-          <div className="local-indicator">
-            <span /> Données locales
-          </div>
-        </div>
       </aside>
     </>
   );

@@ -2,6 +2,22 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+48 — 2026-11-07 · Development
+
+- Link lessons (behind the `link-lesson` flag, still off): a long question set is now written by up to three calls at once, one per section of the source, with a failed section asked again alone, so most lessons finish in under three minutes (6 of 7 measured, median 147 s, against 3 of 7 and 186 s).
+- Link lessons (behind the `link-lesson` flag, still off): a lesson's questions now go ahead of its other parts, a question that keeps failing is dropped instead of taking a slow second repair, and an empty or mislabelled reply no longer costs a section or a repair, so 13 of 14 measured lessons finish within three minutes (median about 100 s).
+
+## 1.7.14+47 — 2026-11-07 · Development
+
+- Three new buttons at the foot of the menu, and on a phone's top strip: notifications, messages and your profile.
+- Notifications list finished jobs with one click to the result, failed jobs with a plain reason and Réessayer, today's plan, a missed day, words and points to review, and what's new, in French. What you've read stays read after a reload.
+- Messages opens a "coming later" panel, for partners and the community after 2.0.
+- The profile menu holds your name and picture, the theme, Réglages and backup. The menu's old "Mode clair / IA et réglages" line is gone.
+- The new buttons are thick tinted glass by default, with plain versions under the same setting as the ring and bars.
+- Every colourful animation now takes the colours of the logo's flag. Right answers stay green.
+- The sound card's play, pause and stop are redrawn, in the same glass or in plain ink.
+- Perles' middle bead now reads white, like the logo's dots.
+
 ## 1.7.14+46 — 2026-11-07 · Development
 
 - A job's details stay open when it starts or moves on by itself, instead of closing on you.

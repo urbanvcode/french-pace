@@ -336,11 +336,10 @@ test("shelf: at 1440 by 900 the whole menu still shows above it, with and withou
     const seen = await page.evaluate(() => {
       const link = [...document.querySelectorAll(".sidebar-modern nav a")].at(-1)!.getBoundingClientRect();
       const shelf = document.querySelector("[data-bar=wide]")!.getBoundingClientRect();
-      const foot = document.querySelector(".sidebar-bottom")!.getBoundingClientRect();
-      return { link: link.bottom, foot: foot.top, shelf: shelf.top, footBottom: foot.bottom };
+      // The menu's foot line is gone (U.9), so only the links are left above the shelf.
+      return { link: link.bottom, shelf: shelf.top };
     });
-    expect(seen.link, scene).toBeLessThanOrEqual(seen.foot);
-    expect(seen.footBottom, scene).toBeLessThanOrEqual(seen.shelf);
+    expect(seen.link, scene).toBeLessThanOrEqual(seen.shelf);
   }
 });
 

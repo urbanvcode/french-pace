@@ -16,11 +16,11 @@ test("changing a planner reading activity to exam format keeps its objective and
     });
   });
   await page.goto("/reading");
-  await page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
-    .first()
-    .click();
-  await expect(page.locator(".lesson-creator")).toBeVisible();
+  // A click before the page has hydrated does nothing, so it is tried again, as the other creator specs do.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30000 });
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("frenchprep:create-lesson", {
@@ -100,11 +100,11 @@ test("planner reading subject reaches generation and progress separates question
     await new Promise(() => {});
   });
   await page.goto("/reading");
-  await page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
-    .first()
-    .click();
-  await expect(page.locator(".lesson-creator")).toBeVisible();
+  // A click before the page has hydrated does nothing, so it is tried again, as the other creator specs do.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30000 });
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("frenchprep:create-lesson", {
