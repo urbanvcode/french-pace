@@ -7,6 +7,7 @@
 //   --jobs N  --max-calls N  --max-minutes N
 //
 // At the time limit, the call budget or the first usage-limit error, no new read starts.
+import Module from "node:module";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
 import { LIVE_MODEL } from "./missionfit-measure-lib";
@@ -25,6 +26,11 @@ const maxCalls = Number(arg("--max-calls") ?? 0);
 const deadline = Date.now() + Number(arg("--max-minutes") ?? 0) * 60_000;
 const only = new Set((arg("--only") ?? "").split(",").filter(Boolean));
 if (!packFile || !out || !maxCalls || deadline <= Date.now()) throw new Error("--pack, --out, --max-calls and --max-minutes are required.");
+
+// The exam route is imported as the app has it. `server-only` is a build-time guard that only Next.js resolves.
+const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
+const load = loader._load;
+loader._load = (request, ...rest) => (request === "server-only" ? {} : load(request, ...rest));
 
 const [{ generate }, { db }, { writingPrompt }, { generateWritingEvaluation }, { freeWritingPrompt, validateFreeWriting }, activity, { generateValidatedJson }, { POST: examRoute }, { isLimitError }, { onGenerationCall }, { codexReasoningFor }] = await Promise.all([
   import("../src/lib/ai/client"),
