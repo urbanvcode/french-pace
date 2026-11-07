@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { lowContrast, settle } from "./capture-helpers";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
+import { shelfCovers } from "./shelf-helpers";
 
 /**
  * U.3: the shelf, on real screens with a real job row and the real player. Shots only with
@@ -239,11 +240,6 @@ test.describe("the three in their place", () => {
 });
 
 test.describe("sound is there only while it plays", () => {
-  const silence = (page: Page) =>
-    page.evaluate(() =>
-      window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: false } })),
-    );
-
   for (const size of sizes)
     test(`${size.width} px: no slot or gap without it, it comes and goes, and nothing else jumps`, async ({ page }) => {
       await page.setViewportSize(size);
@@ -289,8 +285,19 @@ test.describe("sound is there only while it plays", () => {
         expect(during.job.x - during.tutor.x, "the same distance apart").toBe(before.job.x - before.tutor.x);
       }
 
-      await silence(page);
-      await expect(page.locator(".global-audio-pill[data-closing]")).toHaveCount(1);
+      const stayed = await page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            const started = performance.now();
+            window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: false } }));
+            const look = () =>
+              document.querySelector(".global-audio-pill")
+                ? requestAnimationFrame(look)
+                : resolve(performance.now() - started);
+            requestAnimationFrame(look);
+          }),
+      );
+      expect(stayed, "it leaves with its exit, not at once").toBeGreaterThanOrEqual(100);
       await expect(pill).toHaveCount(0);
       await expect(slot).toBeHidden();
       await page.waitForTimeout(400);
@@ -320,6 +327,32 @@ test.describe("sound is there only while it plays", () => {
   });
 });
 
+test.describe("the frozen moments", () => {
+  for (const width of [1440, 1024, 390])
+    for (const look of ["lottie", "drawn"])
+      test(`${width} px, ${look}: every control stays inside its frame`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/design/dock?bare=1&d=shelf&scene=moments&marks=${look}`);
+        await expect(page.locator("[data-moments]")).toBeVisible();
+        const out = await page.locator("[data-moment-frame]").evaluateAll((frames) =>
+          frames.flatMap((frame) => {
+            const box = frame.getBoundingClientRect();
+            const cards = [...frame.querySelectorAll("button")].flatMap((button) => {
+              const own = button.getBoundingClientRect();
+              const card = button.parentElement!.closest("[class*=shelfSound]")?.getBoundingClientRect();
+              return !own.width || !card
+                ? own.right > box.right + 0.5 ? [button.outerHTML.slice(0, 50)] : []
+                : own.right > card.right + 0.5 || own.left < card.left - 0.5
+                  ? [`${button.getAttribute("aria-label")} outside its card`]
+                  : [];
+            });
+            return cards;
+          }),
+        );
+        expect(out).toEqual([]);
+      });
+});
+
 test.describe("nothing covers what the page needs", () => {
   for (const size of sizes) {
     test(`${size.width} px: with the mini docked and sound playing, nothing on a real activity, composer or tutor`, async ({ page }) => {
@@ -340,6 +373,12 @@ test.describe("nothing covers what the page needs", () => {
       const seen = await pageCovered(page, /annuler|continuer|envoyer|commencer|créer|valider|terminer|suivant/);
       expect(seen.found.length, "something to check").toBeGreaterThan(0);
       expect(seen.out).toEqual([]);
+      if (size.width > 780) {
+        // Docked beside the page, not over it.
+        const covered = await shelfCovers(page, ".main button, .main a[href], .main textarea", { dock: true });
+        expect(covered.seen).toBeGreaterThan(0);
+        expect(covered.touching).toEqual([]);
+      }
     });
 
     test(`${size.width} px: the full tutor page's composer and Cancel stay free`, async ({ page }) => {
@@ -417,6 +456,7 @@ test.describe("the look setting", () => {
     await setting.getByRole("tab", { name: "Anneau et barres" }).click();
     await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();
     await page.reload();
+    await expect(page.locator("[data-shelf]")).toHaveAttribute("data-mark-look", "drawn");
     await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();
     await expect(page.locator("[data-mark-look-setting]").getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
   });

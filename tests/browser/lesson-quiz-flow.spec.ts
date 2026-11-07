@@ -4,6 +4,7 @@ import { db } from "../../src/lib/db";
 import { sampleAnalysis, sampleText } from "../../src/lib/sample";
 import { settle } from "./capture-helpers";
 import { expectControlRowsMatch } from "./control-rows";
+import { shelfCovers, showJob, showSound } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -477,6 +478,27 @@ test.describe("pause, clock and a new series", () => {
 });
 
 test.describe("layout", () => {
+  for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const)
+    test(`the shelf covers none of the quiz's buttons or its foot at ${label}`, async ({ page }) => {
+      const { id, rows } = await seedLesson();
+      await page.setViewportSize({ width, height });
+      await open(page, id);
+      await showJob(page);
+      await showSound(page);
+      const clear = async () => {
+        await page.waitForTimeout(300);
+        const { touching, seen } = await shelfCovers(page, ".main button, .main a[href]");
+        expect(seen).toBeGreaterThan(0);
+        expect(touching).toEqual([]);
+      };
+      await clear();
+      await answerAll(page, rows, ["right", "wrong", "right", "wrong", "right"]);
+      await clear();
+      await finish(page).click();
+      await expect(page.locator("[data-results-score]")).toBeVisible();
+      await clear();
+    });
+
   for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const)
     test(`no sideways scroll and one control height at ${label}`, async ({ page }) => {
       const { id, rows } = await seedLesson();

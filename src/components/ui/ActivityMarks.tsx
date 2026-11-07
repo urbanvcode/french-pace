@@ -121,7 +121,7 @@ export function SoundLevels({ playing, frame }: { playing: boolean; frame?: numb
 export function TutorMark({ play = 0, frame }: { play?: number; frame?: number }) {
   const lottie = useContext(MarkLook) === "lottie";
   const bubble = (
-    <svg key={play} viewBox="0 0 24 24" className={s.bubble} data-tutor-mark="drawn">
+    <svg key={play} viewBox="0 0 24 24" className={s.bubble}>
       <path d="M12 3.5c-4.9 0-8.5 3.3-8.5 7.6 0 2.2 1 4.2 2.6 5.6L5.3 20.5l4.2-1.8c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.3 8.5-7.9s-3.6-7.6-8.5-7.6Z" />
       {[8, 12, 16].map((x, order) => (
         <circle
@@ -135,7 +135,12 @@ export function TutorMark({ play = 0, frame }: { play?: number; frame?: number }
       ))}
     </svg>
   );
-  if (!lottie) return <span className={s.tutorDrawn}>{bubble}</span>;
+  if (!lottie)
+    return (
+      <span className={s.tutorDrawn} data-tutor-mark="drawn" aria-hidden="true">
+        {bubble}
+      </span>
+    );
   return (
     <span className={s.tutor} data-tutor-mark="lottie" aria-hidden="true">
       <LottieMark name="tutor" active={false} replay={play} frame={frame} className={s.art} fallback={bubble} />

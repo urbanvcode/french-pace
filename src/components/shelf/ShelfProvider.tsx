@@ -134,6 +134,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
             ref={shelf}
             className={s.shelf}
             data-shelf
+            data-mark-look={look}
             data-floating-whole
             data-place={place}
             data-form={form}
