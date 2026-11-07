@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+49 — 2026-11-07 · Development
+
+- Link lessons: the new way of making a lesson is now the default: one field takes a link, a file or a text, the lesson opens at once and fills in on its own page, with its questions first.
+- A manual exchange keeps the older steps, and `FRENCHPREP_ENGINE_LINK_LESSON=legacy` goes back.
+
 ## 1.7.14+48 — 2026-11-07 · Development
 
 - Link lessons (behind the `link-lesson` flag, still off): a long question set is now written by up to three calls at once, one per section of the source, with a failed section asked again alone, so most lessons finish in under three minutes (6 of 7 measured, median 147 s, against 3 of 7 and 186 s).
