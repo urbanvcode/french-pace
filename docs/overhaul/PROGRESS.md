@@ -5810,7 +5810,7 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 - **The mechanism:** every test waits at most 15 s for its job, and F-D normally takes 0.2–2.4 s. When a test times out, its job stays in the shared database, and the next test's worker takes it, as they share a recipe name: `seen` becomes `[undefined, {level: 1}]`.
 - **So:** a stall over 15 s explains a single failure here, but **I can't reproduce the original or say which test it was.** F-C's own cause is the 1.5 s window, already traced. Nothing in my change touches this file's path. I didn't change the test, since nothing else was to change. A follow-up could wait longer and clear leftovers between tests.
 
-**Checks, on `21f2ec62`, with logs named apart from the earlier failing runs, in `E:\Generationp-work.5e-data`.** `test1.log` and `test2.log` are from an earlier commit, and `test3.log` and `test4.log` from before the note.
+**Checks, on `21f2ec62`, with logs named apart from the earlier failing runs, in `E:\Generation\fp-work\6.5e-data`.** `test1.log` and `test2.log` are from an earlier commit, and `test3.log` and `test4.log` from before the note.
 
 | Check | Result | Log |
 |---|---:|---|
