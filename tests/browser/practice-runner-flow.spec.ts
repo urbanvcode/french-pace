@@ -238,6 +238,12 @@ test.describe("grammar dialog, through /api/practice", () => {
     await dialog.locator("[data-quiz-back-to-results]").click();
     await expect(results.locator(`[data-quiz-result-question="${choice.id}"]`)).toBeFocused();
 
+    // To the page of answers and back: the dialog and its results are still there.
+    await page.goto(`/analyser?source=practice&id=${encodeURIComponent(session.id)}`);
+    await expect(page.locator("main")).toContainText(typed.question.slice(0, 20));
+    await page.goBack();
+    await expect(page.locator("dialog[open] [data-results-score]")).toContainText("6 sur 6");
+
     // A closed quiz reopens on its results, and replaying starts a new session.
     await page.reload();
     const reopened = page.locator("dialog[open]");
