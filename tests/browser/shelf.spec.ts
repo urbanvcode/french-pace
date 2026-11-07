@@ -147,6 +147,22 @@ test.describe("the three in their place", () => {
     expect(seen.last).toBeLessThanOrEqual(seen.navBottom);
   });
 
+  test("a laptop's window keeps its words, and every link stays clear of the shelf", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 780 });
+    await seedJob();
+    await page.goto("/text-analysis");
+    await expect(shelf(page)).toHaveAttribute("data-form", "wide");
+    await showSound(page);
+    await page.waitForTimeout(400);
+    const top = (await shelf(page).boundingBox())!.y;
+    const foot = (await page.locator(".sidebar-bottom").boundingBox())!;
+    expect(foot.y + foot.height).toBeLessThanOrEqual(top);
+    const link = page.locator(".sidebar-modern nav a").last();
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(foot.y + 1);
+  });
+
   test("a short window: one row of marks, and every link can still be reached", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 640 });
     await seedJob();
@@ -220,6 +236,88 @@ test.describe("the three in their place", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       }
     });
+});
+
+test.describe("sound is there only while it plays", () => {
+  const silence = (page: Page) =>
+    page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: false } })),
+    );
+
+  for (const size of sizes)
+    test(`${size.width} px: no slot or gap without it, it comes and goes, and nothing else jumps`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedJob();
+      await page.goto("/text-analysis");
+      await expect(page.locator(".ai-job-bar")).toBeVisible();
+      await expect(entry(page)).toBeVisible();
+      const slot = page.locator("[data-slot=sound]");
+      await expect(slot).toBeEmpty();
+      await expect(slot).toBeHidden();
+      await page.waitForTimeout(300);
+      const places = () =>
+        page.evaluate(() => {
+          const box = (selector: string) => {
+            const r = document.querySelector(selector)!.getBoundingClientRect();
+            return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+          };
+          const shelf = box("[data-shelf]");
+          return { shelf, job: box(".ai-job-bar"), tutor: box("[data-tutor-launcher]") };
+        });
+      const before = await places();
+      const gap = await page.evaluate(() => {
+        const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
+        const pieces = [...document.querySelectorAll("[data-shelf] .ai-job-bar, [data-shelf] [data-tutor-launcher]")].map((piece) => piece.getBoundingClientRect());
+        return { top: Math.min(...pieces.map((r) => r.top)) - shelf.top, left: Math.min(...pieces.map((r) => r.left)) - shelf.left };
+      });
+      expect(gap.top, "no empty room above them").toBeLessThanOrEqual(1);
+      expect(gap.left, "no empty room beside them").toBeLessThanOrEqual(1);
+
+      await showSound(page);
+      const pill = page.locator(".global-audio-pill");
+      await expect(pill).toHaveClass(/motion-enter/);
+      await page.waitForTimeout(500);
+      const during = await places();
+      if (size.width > 780) {
+        expect(during.job).toEqual(before.job);
+        expect(during.tutor).toEqual(before.tutor);
+      } else {
+        // The strip stays centred, and everything in it keeps its size and line.
+        expect(during.job.y).toBe(before.job.y);
+        expect(during.tutor.w).toBe(before.tutor.w);
+        expect(Math.abs(during.shelf.x + during.shelf.w / 2 - 195)).toBeLessThanOrEqual(1);
+        expect(during.job.x - during.tutor.x, "the same distance apart").toBe(before.job.x - before.tutor.x);
+      }
+
+      await silence(page);
+      await expect(page.locator(".global-audio-pill[data-closing]")).toHaveCount(1);
+      await expect(pill).toHaveCount(0);
+      await expect(slot).toBeHidden();
+      await page.waitForTimeout(400);
+      expect(await places()).toEqual(before);
+    });
+
+  test("reduced motion: it comes and goes with no movement", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/text-analysis");
+    await expect(entry(page)).toBeVisible();
+    await showSound(page);
+    const shift = await page.locator(".global-audio-pill").evaluate((pill) => getComputedStyle(pill).getPropertyValue("--motion-shift").trim());
+    expect(shift).toBe("0px");
+  });
+
+  test("the voice in use shows it too, with its answer in reach", async ({ page }) => {
+    await page.setViewportSize(sizes[1]);
+    await page.goto("/text-analysis");
+    await expect(entry(page)).toBeVisible();
+    await expect(page.locator(".global-audio-pill")).toHaveCount(0);
+    await expect(async () => {
+      await page.evaluate(() =>
+        window.dispatchEvent(new CustomEvent("frenchprep_recording_state_changed", { detail: { recording: true } })),
+      );
+      await expect(page.getByRole("button", { name: "Terminer" })).toBeVisible({ timeout: 800 });
+    }).toPass();
+  });
 });
 
 test.describe("nothing covers what the page needs", () => {
@@ -416,7 +514,7 @@ test("shots", async ({ page }) => {
       await prepare(page, theme, "lottie");
       await page.goto("/text-analysis");
       await settle(page, theme);
-      await shoot("job", size, theme);
+      await shoot("no-sound", size, theme);
       await showSound(page);
       await page.waitForTimeout(500);
       await shoot("job-sound", size, theme);
@@ -465,6 +563,12 @@ test("shots", async ({ page }) => {
   await showSound(page);
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(shots!, "short-1280x640-light.png") });
+  await page.setViewportSize({ width: 1440, height: 780 });
+  await page.goto("/text-analysis");
+  await settle(page, "light");
+  await showSound(page);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(shots!, "laptop-1440x780-light.png") });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
   await page.goto("/text-analysis");

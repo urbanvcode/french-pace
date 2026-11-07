@@ -7326,7 +7326,6 @@ html[data-theme="dark"] .settings-language button.active {
   padding: 8px 14px 8px 12px;
   border-radius: 9999px;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  animation: audioPillSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
 }
 

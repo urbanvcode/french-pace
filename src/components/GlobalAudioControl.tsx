@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SoundLevels } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import {
@@ -28,8 +28,11 @@ import {
   AudioSettings,
 } from "@/lib/audioSettings";
 
+import { motionMs } from "@/lib/motion";
 import VoiceOrb from "./VoiceOrb";
 import styles from "./GlobalAudioControl.module.css";
+
+type Mode = "recording" | "analyzing" | "playback";
 
 /**
  * On the shelf: a card with its words at the foot of the menu, or a round mark that opens the same
@@ -40,12 +43,14 @@ function Player({
   label,
   mustShow,
   name,
+  closing,
   children,
 }: {
   mark: ReactNode;
   label: string;
   mustShow: boolean;
   name: string;
+  closing: boolean;
   children: ReactNode;
 }) {
   const { form } = useShelf();
@@ -54,7 +59,8 @@ function Player({
   return (
     <ShelfPiece slot="sound">
       <aside
-        className={`global-audio-pill ${styles.player}`}
+        className={`global-audio-pill ${styles.player} ${closing ? "motion-exit" : "motion-enter"}`}
+        data-closing={closing || undefined}
         role="status"
         aria-live="polite"
         aria-label={label}
@@ -105,6 +111,23 @@ export default function GlobalAudioControl() {
   const [recording, setRecording] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [asrModelName, setAsrModelName] = useState<string | null>(null);
+
+  // What shows. It stays for its exit, as it was, then goes.
+  const active = playing || paused || recording || analyzing;
+  const current: Mode | null = recording ? "recording" : analyzing ? "analyzing" : active ? "playback" : null;
+  const [mode, setMode] = useState<Mode | null>(null);
+  const leavingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (leavingTimer.current) clearTimeout(leavingTimer.current);
+    if (current) {
+      setMode(current);
+      return;
+    }
+    leavingTimer.current = setTimeout(() => setMode(null), motionMs("--motion-exit"));
+    return () => {
+      if (leavingTimer.current) clearTimeout(leavingTimer.current);
+    };
+  }, [current]);
 
   useEffect(() => {
     setSettings(getAudioSettings());
@@ -159,15 +182,15 @@ export default function GlobalAudioControl() {
     return null;
   }
 
-  // If neither playing, recording, nor analyzing, don't show
-  if (!playing && !paused && !recording && !analyzing) {
-    return null;
-  }
+  // Only while sound plays or the voice is in use: otherwise it isn't there at all, with no slot.
+  if (!mode) return null;
+  const leaving = !active;
 
   // Mode 1: Recording Mode Active
-  if (recording) {
+  if (mode === "recording") {
     return (
       <Player
+        closing={leaving}
         mark={<VoiceOrb mode="listening" />}
         label="Enregistrement vocal en cours"
         name="Écoute vocale active"
@@ -199,9 +222,10 @@ export default function GlobalAudioControl() {
   }
 
   // Mode 2: Voice Analysis / Transcription Active
-  if (analyzing) {
+  if (mode === "analyzing") {
     return (
       <Player
+        closing={leaving}
         mark={<VoiceOrb />}
         label="Analyse vocale en cours"
         name="Analyse vocale en cours"
@@ -238,6 +262,7 @@ export default function GlobalAudioControl() {
   const karaoke = settings.karaokeEnabled !== false;
   return (
     <Player
+      closing={leaving}
       mark={<SoundLevels playing={!paused} />}
       label={paused ? "Lecture audio en pause" : "Lecture audio en cours"}
       name={paused ? "Lecture en pause" : "Lecture à voix haute"}

@@ -427,7 +427,11 @@ test.describe("with the new tutor on", () => {
     await ready(page);
     await page.waitForTimeout(400);
     const panel = (await dock(page).boundingBox())!;
-    expect(panel).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+    // The phone's strip stays above it, so the queue, sound and the way out stay in reach.
+    const strip = (await page.locator("[data-shelf]").boundingBox())!;
+    expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
+    expect(panel).toMatchObject({ x: 0, width: 390 });
+    expect(panel.y + panel.height).toBe(844);
     const send = (await dock(page).getByRole("button", { name: "Envoyer" }).boundingBox())!;
     expect(send.y + send.height).toBeLessThanOrEqual(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -77,6 +77,8 @@ const TutorLauncher = forwardRef<
             ref={ref}
             className={`${s.launcherField} material-surface`}
             aria-pressed={open}
+            aria-label={open ? "Fermer le tuteur" : NAME}
+            aria-description={title ? `Sur cette page : ${title}` : undefined}
             onClick={toggle}
             {...wake}
           >
@@ -92,6 +94,7 @@ const TutorLauncher = forwardRef<
             variant="icon"
             size="row"
             tooltip={open ? "Fermer le tuteur" : NAME}
+            aria-label={open ? "Fermer le tuteur" : NAME}
             aria-pressed={open}
             onClick={toggle}
             {...wake}

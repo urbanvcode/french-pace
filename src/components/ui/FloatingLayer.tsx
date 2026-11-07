@@ -59,11 +59,14 @@ function currentClear(dialog: HTMLDialogElement): Clear {
  * over, so a popup comes back once a panel closes; a scroll doesn't, as that would move its content.
  */
 function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement, again: boolean) {
+  // All of this happens before the next paint, so a popup's own transition mustn't play.
+  const transition = dialog.style.transition;
+  dialog.style.transition = "none";
   if (again) dropClear(dialog);
   let clear = currentClear(dialog);
   for (let pass = 0; pass < 4; pass++) {
     const piece = pieceOnControl(dialog, host);
-    if (!piece) return;
+    if (!piece) break;
     clear = clearFor(
       { width: window.innerWidth, height: window.innerHeight },
       { width: dialog.offsetWidth, height: dialog.offsetHeight },
@@ -72,6 +75,8 @@ function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement, again: boo
     );
     setClear(dialog, clear);
   }
+  void dialog.offsetWidth;
+  dialog.style.transition = transition;
 }
 
 /** Every open modal, the last opened at the end, since DOM order can differ from layer order. */
@@ -127,7 +132,9 @@ function startLayer() {
       focused?.focus({ preventScroll: true });
     }
     if (!element.matches(":popover-open")) element.showPopover();
-    if (stack.length || moved) soon();
+    // Most changes in the page have nothing to do with this: start over only for a popup's own.
+    const popupChanged = changes.length === 0 || changes.some((change) => change.attributeName === "open");
+    if (stack.length || moved) soon(popupChanged);
   };
   place();
 

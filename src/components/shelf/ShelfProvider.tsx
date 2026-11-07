@@ -23,8 +23,11 @@ export type ShelfForm = "wide" | "icons";
 type Slot = "sound" | "job" | "tutor";
 
 const PHONE = "(max-width: 780px)";
-/** Under this height the menu's links need the room: the shelf becomes one row of marks. */
-const SHORT = "(max-height: 799px)";
+/**
+ * Under this height the menu's links need the room: the shelf becomes one row of marks. A laptop's
+ * browser window is often about 780 px tall, so that keeps its words; the menu tightens instead.
+ */
+const SHORT = "(max-height: 679px)";
 
 type Shelf = {
   place: ShelfPlace;
@@ -101,6 +104,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
     const element = shelf.current;
     if (!element) return;
     const measure = () => {
+      root.style.setProperty("--shelf-w", `${element.offsetWidth}px`);
       if (place === "menu") root.style.setProperty("--shelf-h", `${element.offsetHeight}px`);
       else root.style.removeProperty("--shelf-h");
     };
@@ -110,6 +114,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
     return () => {
       observer.disconnect();
       root.style.removeProperty("--shelf-h");
+      root.style.removeProperty("--shelf-w");
     };
   }, [place, slots.tutor]);
 

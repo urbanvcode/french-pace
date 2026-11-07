@@ -54,11 +54,11 @@
   bottom: var(--space-3);
   left: var(--space-3);
 }
+/* Centred by its measured width, gliding rather than jumping when a piece comes or goes. */
 .shelf[data-place="strip"] {
   top: var(--space-1);
-  right: 0;
-  left: 0;
-  justify-content: center;
+  left: calc(50% - var(--shelf-w, 0px) / 2);
+  transition: left var(--motion-enter) var(--motion-ease-out);
 }
 /* The menu opened over a phone's page has its own header in this spot. */
 :global(html):has(:global(.sidebar-scrim)) .shelf[data-place="strip"] {
@@ -78,9 +78,10 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.shelf[data-place="strip"][data-form="icons"] {
-  justify-content: center;
-}
 .shelf[data-form="icons"] .capsule:not(:has(> .slot:not(:empty))) {
   display: none;
+}
+/* The queue stays put and sound arrives after it, so nothing beside it moves. */
+.shelf[data-form="icons"] .capsule > [data-slot="sound"] {
+  order: 2;
 }

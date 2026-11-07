@@ -11,7 +11,6 @@
   background: none;
   box-shadow: none;
   transform: none;
-  animation: none;
   color: var(--ink);
   --mark-room: 44px;
 }
