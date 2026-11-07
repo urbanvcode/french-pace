@@ -5541,3 +5541,67 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 **Nothing moved.** No fix, no reader change, no flag, no target. Listening stays on `legacy`. Saved data only, no Luna.
 
 **10.10 follow-up (approved by the user, overhaul tip `33ccfa3e` merged).** The word card's practice panel now fills the card: a stale `.lexical-practice { max-width: 900px !important }` in `globals.css` beat the word card's own `max-width: none`, and is removed (new shot `10.10-shots\word\question-wrong-1440-light`). `easy-news-studio:766` passes on the merged tip. `word-card-refresh:67` still failed, now on a real app fault: U.3's floating shelf moves the word card's backdrop up by 88 px, but the card's own `max-height` ignored it, so on a 720 px screen the card's top left the page (y = -72). `materials.css` now caps a popup centred by a moved backdrop at the room left; the test is unchanged. Runs: typecheck, `check:design` 0, `check-green` 0, `npm test` once (2,658 tests, 2,657 passed, 0 failed, 1 `todo`), and 84 browser tests passed, 4 skipped, retries off (floating layer, word popup and card, popups, shelf, word quiz, easy-news studio).
+
+## Job details and results: Chunk U.4 (2026-11-07, branch `claude/overhaul-u4-job-details`, cut from `1974ae6d`, version left for the manager, review gate)
+
+**In plain language.** Each job in the queue's panel now says what it's doing: its steps, the time so far, why it failed in a plain sentence, Retry, and one click to the result. A small notice appears when a long job ends or any job fails, and the tab's title says so while you're on another tab. The panel was rebuilt on the shared components, and its look follows the U.1 sample the user picked.
+
+**What each kind of job shows.**
+- **Request with stages (Studio, Grammaire Lab, quiz):** the steps it has reported so far. Nothing can say what's ahead, so only those are listed.
+- **Activity on the engine:** Rédaction, Vérification, Enregistrement, with the current one marked and a count.
+- **Lesson and quiz on the engine:** the same three names, but only the ones reached, as not every recipe has a check.
+- **Word:** under the word, with « Mot » as its kind, from its request or its engine parts.
+- **Staged job:** every stage.
+- **Old row:** read-only as before, and it now says so in its details.
+- **Tutor's own turn:** still hidden from the bar, and it fires no event (T.3b's rule, tested).
+
+**One source for finished and failed jobs.** `src/lib/job-events.ts`: the bar compares each read of the list with the last and publishes events. The notice and the tab title each subscribe, and neither knows about the other or the panel. It also keeps the last 30 for a later reader, for U.9. The first read only learns the list, so a reload announces nothing old.
+
+**Different from before on purpose. The manager or user may want to look at these.**
+- **A job's name stays what it started as.** A reported stage used to replace the name in the list, and it's now the step line. The saved `label` still changes as before, so the usage report reads the same.
+- **The notice speaks for a job over 15 s, or any failure.** A translation or lookup ends on the screen that asked for it, so a notice each time would be noise. The event is still published.
+- **No notice while a popup is open or the list is open.** The notice would push a popup aside. The pill still says it, and the event is still published.
+- **A hidden tab with unfinished work now reads the list every 15 s.** It used to read nothing while hidden, which would have left the tab title with nothing to say. With nothing unfinished, it still reads nothing.
+- **« Tout mettre en pause », « Tout arrêter » and « Tout retirer » are a capsule at the panel's foot,** as in the sample, instead of behind a « … » menu.
+- **A row's « … » now opens its details under the row,** where Arrêter and Retirer live. A failure's reason and Retry show without opening anything.
+- **Opening a result closes the list.** It has to listen on the window (`use-link-opened.ts`), as the word card's overlay stops the link's own click.
+- **The ready notice reads « Vie de bureau » then « Prêt · terminé en 1 min 28 s »,** not the sample's « … est prêt », which is wrong for a feminine title.
+- **The panel sits hard against the menu's edge at 1440.** That's U.3's `--shelf-panel-left`, shared with the sound panel, so I left it. Small, and visible in the shots.
+
+**A fault this found, fixed.** With a word card open from `WordCardOverlay`, opening the list pushed the card's Close button off screen. The host `<dialog>` was moved while the card's own fixed backdrop stayed behind. `FloatingLayer` now moves the backdrop in that case (`boxToMove`). A few lines, in a file from U.2.
+
+**Test changes to existing specs.**
+- `ai-generation-queue`, `word-add-feedback`, `job-list-controls`: no longer open the « … » menu first, as the buttons are in the foot.
+- `ai-job-list`: a stage now shows as a step, not as the name.
+- `schedule-overhaul:405`: the selector expected `.ai-job-bar` itself to be a popover. The bar is inside the layer, so I pointed it at the layer. From the code this has been wrong since U.2; I didn't run it on the tip.
+- `shelf:429`: read the tutor mark before its file had loaded, so it compared the drawn stand-in with the animation. It failed once in a run and passed in others, depending on speed. It now waits for the file.
+
+**One design language, by file.** Zero in every `check:design` rule: `AIJobBar`, `WordQueuePanel` and its CSS, `JobQueueRow`, `JobNotice`, `GenerationSparkles` and its new CSS. `check:design` reports counts below its baseline, which I didn't lock in. Files touched lightly gained no hits: `FloatingLayer.tsx`, `icons.ts` (`AutoCloseIcon`). The engine files have no visuals. Nothing for 14.0 from this chunk.
+
+**New tests.** `tests/job-details.test.ts` (30), `tests/browser/job-details.spec.ts` (16 and a shots test), one in `activity-cutover`, and a reach check in `scheduled-activities:1462`.
+
+**Deliberate breaks: 45 runs over five rounds, each with a good copy and a time limit. Every fault is caught in its last run.** 3 got through first, all weak tests, all strengthened and rerun: a follower's repeated write, a bad date, and a hidden tab asking too often (the test waited 6 s against a 15 s gap).
+
+**Results.** On `845748e7`:
+- `npm run typecheck`: 0 errors. `check:design`: 0. `check-green`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,698 tests, 2,697 passed, 0 failed, 1 known TODO, both runs.
+- 17 browser specs with retries off: 188 passed, 0 failed, 54 skipped. The skips I looked at are shot captures behind a variable; `schedule-overhaul` has a conditional skip at its top, and I didn't go through the 54 one by one.
+- After that commit, only one test was added: `activity-cutover` alone, 37 passed. Its break was caught.
+
+**Evidence.** `E:\Generation\fp-work\u4-shots\`, 12 viewport shots, light and dark at 1440 and 390 px. Read at full size: `details-1440-light`, `details-1440-dark`, `details-390-dark`, `notice-failed-1440-light`, `notice-failed-1440-dark`, `notice-failed-390-dark`, `notice-ready-390-light`. Those readings were on earlier runs; the last run replaced the files, with only the list's closing changed since, and I didn't read them again.
+
+**Not verified.**
+- A real provider or any paid call: all fake or blocked. Rows are seeded, or the test recipe really runs.
+- The lesson and quiz followers' step lines: one line each, the same call as the activity's, which has a test. Neither has its own.
+- A really hidden tab: the test sets `document.hidden`. A browser may read less often than every 15 s in a background tab, which only delays the title.
+- A real engine word running in the browser: its row is tested at unit level.
+- The manual reply's full send: `ManualExchange` is the retired notice, so the test covers opening it and its disabled button.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer."
+- "A finished job opens in one click from the queue, and the list closes as it opens."
+- "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
+- "A job keeps its name in the queue while it runs; the step it's on is shown under it."
+- "Opening the queue over a word card no longer pushes the card's Close button off the screen."
