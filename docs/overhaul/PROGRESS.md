@@ -6650,3 +6650,24 @@ Sample: `/design/wash` shows every competence, and `/design/wash?skill=listening
 
 **One choice to know.** The existing green Éclosion was the obvious tick bloom, but finishing an activity isn't a right answer, so `TickBloom` was made instead.
 
+**Results of the standard, on `013cec18` and merged tip `1.7.14+48`.** Typecheck 0 errors, `check:design` 0 with no entry for any file this chunk owns, `check-green` 0, build exit 0, `npm test` twice at 2,845 tests, 2,844 passed, 0 failed, 1 known TODO. Browser, retries off: `dashboard`, `page-wash`, `home-contrast`, `design-system` 43 of 43; `planner`, `schedule-overhaul`, `storage-blocked`, `green-sweep`, `brand-logo`, `floating-layer`, `shelf`, `control-row-heights`, `design-foundation` 130 passed, 0 failed, 11 skipped (not gone through one by one).
+
+Lowest contrast against a minimum of 4.5, as the page is, then with the wash at its strongest over the window, and the wash's hue:
+
+| Competence | Light | Hue | Dark | Hue |
+|---|---|---|---|---|
+| Compréhension orale | 4.97, 4.92 | 227 | 9.5, 9.48 | 223 |
+| Expression orale | 5.31, 5.28 | 293 | 9.24, 9.33 | 286 |
+| Compréhension écrite | 5.58, 5.58 | 196 | 7.85, 7.94 | 200 |
+| Expression écrite | 5.55, 5.51 | 16 | 8.97, 8.97 | 13 |
+| Grammaire | 5.53, 5.5 | 249 | 8.69, 8.69 | 255 |
+| Vocabulaire | 5.21, 5.21 | 336 | 8.81, 8.81 | 338 |
+
+Home with the flag wash, after U.9: light 6.12, and 5.15 on a phone and with the red at its strongest; dark 9.7 or more. Listening set the skill share: at 0.3 it passed by only 0.01, so it is 0.26. The test fails any wash with a hue from 80 to 170.
+
+**Breaks of the standard, all caught:** a `skill` prop that does nothing, a wash that loops while idle, a share too strong to read, a competence turned green (hue 150), a bloom that never leaves.
+
+**Evidence.** `E:\Generation\fp-work\12.12-shots\final\`: as listed above, plus `wash-all-light`, `wash-all-dark`, `moment-tick-*`, `moment-finish-*` and the video `home.webm`, about 14 s by its script. The motion was read from those stills; the video was not watched through.
+
+**Not verified, added to the list above.** The other screens, which don't use the wash yet; how the moments feel at full speed to a person.
+
