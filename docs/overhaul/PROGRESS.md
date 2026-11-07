@@ -5671,3 +5671,33 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
+
+## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
+
+**In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
+
+**Did U.4 widen it? No.** The worker and claim code didn't change between `1974ae6d` and `31d5a77b`. This test uses its own recipe, so it never reaches `runRequestJob` or the writes U.4 added. A real job also counts against the limit from its claim, before those writes.
+
+**Why the test read 2.** A new worker checks for work at once, and the test added its jobs straight after. On a slow moment that first check found them while the limit was still 3, which is allowed, and started two. The test then lowered the limit, and running work isn't stopped when that happens. So it read 2 with no limit broken. Reaching 2 needs that earlier check: a single check under the test's held write can only claim one, then re-reads the limit and stops. The test now waits for the first check to finish before adding its jobs.
+
+**The real gap.** The worker read the limit, then claimed. A limit lowered between the two let one more job start. The AI calls themselves stayed held to the limit at the gateway, so this was one job too many running, not one call too many. `claimNextJob` now reads the limit after its write has the database's lock, in one transaction, and undoes the claim if there's no room. The job stays queued with no lease and starts when a slot frees. Leases and takeover are unchanged, and callers that don't pass a running count keep the plain update.
+
+**A pause needed nothing.** I added the same check for a pause, then a deliberate break showed it did nothing: a job claimed during a pause already hands itself back when its run starts. I removed that check. The test stays, as proof that a pause holds.
+
+**What was forced, with no load, on both commits (`u4-trace-logs`).**
+
+| Forced | `1974ae6d` | `31d5a77b` | With the fix |
+|---|---|---|---|
+| First check held until two jobs exist | 2 running at limit 3, third job queued | the same | the same, as it's allowed |
+| Limit lowered just before the claim | second job starts, 2 running at limit 1 | the same | second job queued, 1 running |
+
+**Not reproduced.** The original failure on its own. Load runs on `1974ae6d` gave 2 passes and 5 failures with no trace lines at all, slow enough to look like timeouts from the load itself, though I didn't confirm that. They say nothing either way, and I stopped them early at the manager's request as the machine was at 100%. `31d5a77b` was never reached under load. So the cause of that one failure is inferred from the forced runs and the code, not seen happening.
+
+**Deliberate breaks.** Taking the running count off the worker's claim fails the new limit test, and only that test. The break of the claim's pause check got through, which is how it was found to be dead code.
+
+**Results, on `ec6d7352`.** Typecheck clean, `check:design` 0. `npm test` twice: 2,710 tests, 2,709 passed, 0 failed, 1 known TODO, both runs, with another session's browser suite running. Not run: `check-green`, the build and browser specs, as this changes only the claim and tests.
+
+**Not verified.** A real worker with a real lowered limit in the running app. Whether an interactive transaction per claim costs anything noticeable: it's only taken when there's a job to claim.
+
+**Draft changelog, for the manager.**
+- "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
