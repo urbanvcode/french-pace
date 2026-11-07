@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { db } from "../../src/lib/db";
+import { readQuizMeta } from "../../src/lib/quiz-attempts";
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import real from "../fixtures/real-practice-questions.json";
 import { settle } from "./capture-helpers";
@@ -400,6 +401,46 @@ test.describe("grammar dialog, through /api/practice", () => {
     await rows(dialog).first().dblclick();
     await expect(verdict(dialog)).toBeVisible();
     expect(posts).toBe(1);
+  });
+
+  test("a double click, and the same answer arriving twice at the server, store one try", async ({ page }) => {
+    const ids = await seedLesson();
+    const sent: { questionId: string; answer?: number; attempt?: number }[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/practice") && request.method() === "POST" && request.postDataJSON().action === "answer")
+        sent.push(request.postDataJSON());
+    });
+    // The server gets every answer twice, as after a lost reply: the second copy is the same request.
+    let atServer = 0;
+    await page.route("**/api/practice", async (route) => {
+      if (route.request().method() !== "POST" || route.request().postDataJSON()?.action !== "answer") return route.continue();
+      const first = await route.fetch();
+      await route.fetch();
+      atServer += 2;
+      return route.fulfill({ response: first });
+    });
+    const dialog = await startInDialog(page, ids);
+    const session = await db.practiceSession.findFirstOrThrow({ where: { grammarExerciseSetId: ids.setId } });
+    const tries = async () => {
+      const row = await db.practiceSession.findUniqueOrThrow({ where: { id: session.id } });
+      return readQuizMeta(row.metaJson).quizAttempts.filter((event) => event.questionId === choice.id);
+    };
+    const wrongIndex = (choice.correctIndex! + 1) % choice.options!.length;
+    await rows(dialog).nth(wrongIndex).dblclick();
+    await expect(verdict(dialog)).toContainText("Faux");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ questionId: choice.id, answer: wrongIndex, attempt: 0 });
+    expect(atServer).toBe(2);
+    expect(await tries()).toHaveLength(1);
+    await dialog.getByRole("button", { name: "Réessayer", exact: true }).click();
+    await rows(dialog).nth(choice.correctIndex!).dblclick();
+    await expect(verdict(dialog)).toContainText("Juste");
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ answer: choice.correctIndex, attempt: 1 });
+    const events = await tries();
+    expect(events).toHaveLength(2);
+    expect(events.map((event) => event.correct)).toEqual([false, true]);
+    expect(await db.practiceAnswer.count({ where: { sessionId: session.id } })).toBe(1);
   });
 
   test("the question list works above the dialog; reduced motion and dark stay usable", async ({ page }) => {
