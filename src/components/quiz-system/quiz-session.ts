@@ -60,6 +60,11 @@ export type QuizSessionConfig<Q, A, G, R> = {
   retryable?: boolean | ((question: Q) => boolean);
   /** Grade as soon as this answer is given, with no separate check (`practice-immediate` only). */
   checkOnAnswer?: (question: Q, answer: A) => boolean;
+  /**
+   * One question on its own, such as a word's practice inside its card: it is checked, it can be
+   * tried again, and that is all. There is nothing to finish, so no result is ever built.
+   */
+  solo?: boolean;
 } & (
   | { mode: "review"; adapter: Pick<QuizAdapter<Q, A, G, R>, "load"> }
   | { mode: "practice-immediate"; adapter: QuizAdapter<Q, A, G, R> }
@@ -453,6 +458,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       if (state.phase === "finishing") return "finish";
       if (state.phase !== "active") return "none";
       if (mode() === "practice-immediate" && !state.grades[question.id]) return "check";
+      if (config.solo) return "none";
       return last || !missing().length ? "finish" : "next";
     },
   };

@@ -10,6 +10,8 @@ import {
   publicLabLesson,
   publicLabCheck,
   normalizeLabAnswer,
+  isLabClickKind,
+  assertClickOnlyChecks,
   type GrammarLabLesson,
 } from "../src/lib/grammar-lab/schema";
 import {
@@ -18,6 +20,7 @@ import {
 } from "../src/lib/grammar-lab/quality";
 import {
   generateLabLesson,
+  generateLabPractice as generatePractice,
   reviewLabContent,
   renewLabExamples,
 } from "../src/lib/grammar-lab/generation";
@@ -28,6 +31,31 @@ import {
 
 const copy = (id = "demo-past-contrast") =>
   structuredClone(demoLesson(id)!.lesson);
+/**
+ * The same lesson with every typed check (gap, transform, repair) made a choice: what a model may
+ * now write. The stored demo lessons keep their typed checks, as stored lessons must still open.
+ */
+const clickCopy = (id?: string) => {
+  const lesson = copy(id);
+  for (const step of lesson.steps)
+    step.checks = step.checks.map((check) =>
+      isLabClickKind(check.kind)
+        ? check
+        : {
+            ...check,
+            kind: "choice" as const,
+            options: [
+              { text: check.expectedAnswer, feedback: check.explanation },
+              { text: `${check.expectedAnswer} (autre forme)`, feedback: check.explanation },
+            ],
+            correctIndex: 0,
+            expectedAnswer: "",
+            acceptedAnswers: [],
+            feedbackRules: [],
+          },
+    );
+  return lesson;
+};
 test("reviewed fixtures cover every grammar family, operation and CEFR level", () => {
   const families = new Set(LAB_DEMOS.flatMap((d) => d.lesson.plan.families));
   for (const family of labFamilies) assert.ok(families.has(family), family);
@@ -251,7 +279,7 @@ test("format-specific public fields cannot leak typed solutions and ordered toke
   );
 });
 test("additional practice keeps objective links and rejects reused question ids", () => {
-  const lesson = copy();
+  const lesson = clickCopy();
   const check = structuredClone(lesson.steps[3].checks[0]);
   assert.throws(
     () => validateAdditionalChecks(lesson, [check]),
@@ -263,7 +291,7 @@ test("additional practice keeps objective links and rejects reused question ids"
   assert.throws(() => validateAdditionalChecks(lesson, [check]), /objectifs/);
 });
 test("generation plans, validates, independently reviews and does not activate drafts", async () => {
-  const lesson = copy(),
+  const lesson = clickCopy(),
     calls: string[] = [],
     stages: string[] = [];
   const result = await generateLabLesson(
@@ -292,7 +320,7 @@ test("generation plans, validates, independently reviews and does not activate d
   assert.equal(result.metadata.review?.approved, true);
 });
 test("editorial failures repair the complete draft and preserve the validated plan", async () => {
-  const lesson = copy();
+  const lesson = clickCopy();
   let call = 0;
   const prompts: string[] = [];
   const result = await generateLabLesson(
@@ -325,7 +353,7 @@ test("editorial failures repair the complete draft and preserve the validated pl
   assert.deepEqual(result.lesson.plan, lesson.plan);
 });
 test("a broken independent reviewer stops instead of endlessly rewriting content", async () => {
-  const lesson = copy();
+  const lesson = clickCopy();
   let call = 0;
   await assert.rejects(
     generateLabLesson(
@@ -398,4 +426,55 @@ test("v1–v4 backups gain empty isolated tables; v5 keeps lab revisions and ses
     grammarLabSession: [{ id: "session" }],
   };
   assert.deepEqual(upgradeLabBackup(5, data), data);
+});
+
+test("new content is click only, and stored lessons that hold a typed check still open", async () => {
+  // Stored: every demo lesson, typed checks included, still parses, passes its teaching rules and is public.
+  const typed = LAB_DEMOS.flatMap((demo) => demo.lesson.steps.flatMap((step) => step.checks)).filter(
+    (check) => !isLabClickKind(check.kind),
+  );
+  assert.ok(typed.length > 0, "the demo lessons keep a typed check, as stored lessons do");
+  for (const demo of LAB_DEMOS) {
+    assert.doesNotThrow(() => labLessonSchema.parse(demo.lesson), demo.id);
+    assert.doesNotThrow(() => publicLabLesson(demo.lesson), demo.id);
+  }
+  // New: a typed check is refused by name, wherever it comes from.
+  assert.doesNotThrow(() => assertClickOnlyChecks(clickCopy().steps.flatMap((step) => step.checks)));
+  for (const kind of ["gap", "transform", "repair"] as const) {
+    const check = typed.find((item) => item.kind === kind);
+    if (!check) continue;
+    assert.throws(() => assertClickOnlyChecks([check]), (error: Error) => error.message.includes(`${check.id} (${kind})`));
+    assert.throws(() => validateAdditionalChecks(clickCopy(), [{ ...check, id: `extra-${kind}` }], 1), /d’un clic/);
+  }
+  // A model that writes a typed check in a new lesson is sent back to rewrite it, then gives up.
+  const lesson = copy();
+  let calls = 0;
+  await assert.rejects(
+    generateLabLesson({ topic: lesson.plan.topic, level: "B1", context: "" }, async () => {
+      calls++;
+      return JSON.stringify(calls === 1 ? lesson.plan : { steps: lesson.steps });
+    }),
+    /d’un clic/,
+  );
+});
+test("the prompts ask for clicks only, and never for typed formats", async () => {
+  const prompts: string[] = [];
+  const lesson = clickCopy();
+  await assert.rejects(
+    generateLabLesson({ topic: lesson.plan.topic, level: "B1", context: "" }, async (prompt) => {
+      prompts.push(prompt);
+      return "{}";
+    }),
+  );
+  await assert.rejects(
+    generatePractice(lesson, 3, "", async (prompt) => {
+      prompts.push(prompt);
+      return "{}";
+    }),
+  );
+  assert.ok(prompts.length >= 2);
+  for (const prompt of prompts.filter((item) => /vérifications|vérification/u.test(item))) {
+    assert.doesNotMatch(prompt, /Pour gap|repair part|transform précise|réponses au clavier/u);
+    assert.match(prompt, /choice, order ou matching|choice, order et matching|choice, order ou matching/u);
+  }
 });

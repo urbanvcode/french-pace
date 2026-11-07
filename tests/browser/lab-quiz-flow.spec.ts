@@ -68,7 +68,7 @@ async function open(page: Page, sessionId: string) {
   await page.goto(url(sessionId));
   await expect(shell(page)).toBeVisible();
   await expect(shell(page)).not.toHaveAttribute("data-quiz-phase", "loading");
-  await whenHydrated(primary(page));
+  await whenHydrated(shell(page));
 }
 const check = async (page: Page) => {
   await primary(page).click();
@@ -83,7 +83,7 @@ const publicChecks = async (page: Page, sessionId: string) =>
 
 async function chooseOption(page: Page, check: LabCheck, right: boolean) {
   const index = right ? check.correctIndex! : check.options.findIndex((_, i) => i !== check.correctIndex);
-  await page.getByRole("radio").nth(index).click();
+  await shell(page).getByRole("radio").nth(index).click();
 }
 async function buildTiles(page: Page, tokens: string[], expected: string, wrong = false) {
   const right = rightTiles(tokens, expected);
@@ -114,7 +114,7 @@ test.describe("a series of clicks", () => {
     await check(page);
     await expect.poll(async () => (await stored(id))["q-choice"]?.correct).toBe(false);
     expect((await stored(id))["q-choice"].choice).toBe(choice.options.findIndex((_, i) => i !== choice.correctIndex));
-    await expect(feedback(page)).toContainText(choice.options[choice.correctIndex!].text.slice(0, 12));
+    await expect(shell(page).locator('[data-state="right"]')).toHaveCount(1);
 
     // Another try counts and keeps the first one, as the route always did.
     await page.getByRole("button", { name: "Réessayer" }).click();
@@ -140,13 +140,13 @@ test.describe("a series of clicks", () => {
 
     await primary(page).click();
     await expect(page.locator("[data-quiz-results]")).toBeVisible();
-    await expect(page.locator("[data-quiz-results]")).toContainText("2 réponses justes");
+    await expect(page.locator("[data-quiz-results]")).toContainText("2 sur 3");
     await expect.poll(async () => (await db.grammarLabSession.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
 
     // Reopened, a finished series opens on its results, with each answer beside its key.
     await page.reload();
     await expect(page.locator("[data-quiz-results]")).toBeVisible();
-    await expect(page.locator("[data-quiz-results]")).toContainText("2 réponses justes");
+    await expect(page.locator("[data-quiz-results]")).toContainText("2 sur 3");
   });
 
   test("the series is restored where it was, with its marked answers", async ({ page }) => {
@@ -163,7 +163,7 @@ test.describe("a series of clicks", () => {
     await expect(count(page)).toHaveText("Question 2 sur 2");
     await page.getByRole("button", { name: "Question précédente" }).click();
     await expect(feedback(page)).toBeVisible();
-    await expect(page.getByRole("radio").nth(choice.correctIndex!)).toHaveAttribute("aria-checked", "true");
+    await expect(shell(page).getByRole("radio").nth(choice.correctIndex!)).toHaveAttribute("aria-checked", "true");
   });
 
   test("« Voir la réponse » shows the answer, counts as consulted and keeps the first try wrong", async ({ page }) => {
@@ -172,11 +172,12 @@ test.describe("a series of clicks", () => {
     await open(page, id);
     await page.locator("[data-lab-reveal]").click();
     await expect(feedback(page)).toBeVisible();
-    await expect(feedback(page)).toContainText(choice.options[choice.correctIndex!].text.slice(0, 12));
+    // The right answer is marked in its row; nothing is shown as the learner's own pick.
+    await expect(shell(page).locator('[data-state="right"]')).toHaveCount(1);
     await expect.poll(async () => (await stored(id))["v-choice"]?.revealed).toBe(true);
     expect((await stored(id))["v-choice"]).toMatchObject({ firstCorrect: false, attempts: 0 });
     // Nothing is shown as the learner's pick.
-    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+    await expect(shell(page).getByRole("radio", { checked: true })).toHaveCount(0);
     await primary(page).click();
     await expect(page.locator("[data-quiz-results]")).toContainText("Réponse consultée");
   });
@@ -189,7 +190,7 @@ test.describe("a series of clicks", () => {
     await buildTiles(page, publicOrder.tokens, order.expectedAnswer, true);
     await check(page);
     await primary(page).click();
-    await expect(page.locator("[data-quiz-results]")).toContainText("0 réponse juste");
+    await expect(page.locator("[data-quiz-results]")).toContainText("0 sur 1");
     expect((await stored(id))["w-order"].correct).toBe(false);
   });
 });
@@ -228,7 +229,7 @@ test.describe("stored checks answered by typing", () => {
     });
     await open(page, id);
     await expect(page.locator("[data-quiz-results]")).toBeVisible();
-    await expect(page.locator("[data-quiz-results]")).toContainText("1 réponse juste");
+    await expect(page.locator("[data-quiz-results]")).toContainText("1 sur 1");
   });
 });
 

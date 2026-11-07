@@ -158,6 +158,8 @@ export function labReply(question: LabQuizQuestion, answer: LabQuizAnswer): { re
 }
 
 export function labIsAnswered(question: LabQuizQuestion, answer: LabQuizAnswer | undefined) {
+  // An old typed question has no answer to give: « Voir la réponse » is all there is.
+  if (question.kind === "legacyTyped") return true;
   if (answer === undefined) return false;
   if (isLabRevealed(answer)) return true;
   switch (question.kind) {
@@ -167,9 +169,8 @@ export function labIsAnswered(question: LabQuizQuestion, answer: LabQuizAnswer |
       return Array.isArray(answer) && answer.length === question.tokens.length;
     case "match":
       return typeof answer === "object" && !Array.isArray(answer) && question.lefts.every((left) => typeof (answer as MatchAnswer)[left] === "string");
-    // An old typed question has no answer to give: "Voir la réponse" is all there is.
     default:
-      return true;
+      return false;
   }
 }
 
@@ -207,9 +208,18 @@ export function labReviewItem(
     section: null,
     explanation: feedback.explanation || null,
     comment: null,
-    // The lab counts a consulted answer as wrong. An old typed one that was only read has no answer to judge.
-    verdict: typedUnanswered ? ("ungraded" as const) : grade.verdict,
-    ...(consulted ? { verdictWord: "Réponse consultée" } : {}),
+    // The lab counts what is right at the first try, and a consulted answer as wrong. A right answer after
+    // another try is told apart, not half a point. An old typed one that was only read has no answer to judge.
+    verdict: typedUnanswered
+      ? ("ungraded" as const)
+      : grade.verdict === "correct" && !feedback.firstCorrect
+        ? ("partial" as const)
+        : grade.verdict,
+    ...(consulted
+      ? { verdictWord: "Réponse consultée" }
+      : grade.verdict === "correct" && !feedback.firstCorrect
+        ? { verdictWord: "Juste après un nouvel essai" }
+        : {}),
   };
   switch (question.kind) {
     case "choice": {
