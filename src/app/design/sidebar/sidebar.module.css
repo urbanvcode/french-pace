@@ -1,10 +1,10 @@
-/* Chunk 12.20 samples. Everything from tokens; the frame holds the real page behind the menu. */
+/* Chunk 12.20 sample: the menu the user chose. Everything from tokens; the frame holds the real page. */
 .stage {
   --sample-flag-a: var(--flag-1);
   --sample-flag-b: var(--flag-3);
-  --sample-rail-w: calc(var(--control-capsule-icon) * 2 + var(--space-3));
-  --sample-rail-gutter: calc(var(--sample-rail-w) + var(--space-3) + var(--space-5));
-  --sample-column-gutter: calc(var(--control-capsule-icon) + var(--space-5) + var(--space-5));
+  --sample-gutter-full: calc(var(--shelf-menu-w) + var(--space-7));
+  /* Keeps the page clear of the shelf's row in the corner, at the home's width. */
+  --sample-gutter-compact: calc(var(--space-7) * 2 + var(--space-5));
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -22,21 +22,13 @@
   border: 0;
   background: var(--surface-page);
 }
-/* The real menu steps aside. The real shelf stays and sits over the sample. */
+/* The real menu steps aside. Its side tabs and the real shelf stay, and work. */
 :global(html[data-sidebar-sample]) :global(#app-sidebar),
-:global(html[data-sidebar-sample]) :global(.sidebar-reopen),
-:global(html[data-sidebar-sample]) :global(.sidebar-edge-close) {
+:global(html[data-sidebar-sample]) body > :global(.sidebar-scrim) {
   display: none !important;
 }
 
-.switcher {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-7);
-  z-index: 3;
-}
-
-/* ------------------------------------------- A and B: a list ---------------------------------------- */
+/* ------------------------------------------- The full menu ------------------------------------------ */
 
 .menu {
   position: absolute;
@@ -49,16 +41,10 @@
   width: calc(var(--shelf-menu-w) + var(--space-5));
   /* The shelf says how tall it is, and the rows scroll in what's left. */
   padding: var(--space-4) var(--space-3) calc(var(--space-2) + var(--shelf-h, 0px));
+  border-radius: var(--r-xl);
   box-sizing: border-box;
 }
-.menu[data-menu="a"] {
-  border-radius: var(--r-xl);
-}
 .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
   flex: none;
   padding: 0 var(--space-1) var(--space-2) var(--space-2);
 }
@@ -105,12 +91,20 @@
   width: calc(var(--icon-lg) + var(--space-1));
   height: calc(var(--icon-lg) + var(--space-1));
   border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--row) 13%, transparent);
   color: var(--row);
 }
 .mark svg {
   width: var(--icon-md);
   height: var(--icon-md);
   stroke-width: var(--icon-stroke);
+}
+.row[data-active] .mark {
+  background: var(--row);
+  color: var(--surface-card);
+}
+.row[data-group] .mark {
+  background: transparent;
 }
 .name {
   flex: 1;
@@ -136,7 +130,6 @@
   min-height: 0;
   overflow: hidden;
 }
-
 /* The one moving piece: it glides to the current row and takes that row's colour. */
 .pill {
   position: absolute;
@@ -145,190 +138,130 @@
   z-index: 0;
   border-radius: var(--r-pill);
   box-sizing: border-box;
+  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
+  box-shadow:
+    var(--shadow-control),
+    inset 0 0 0 1px color-mix(in srgb, var(--row) 18%, transparent);
   transition:
     transform var(--motion-enter) var(--motion-ease-out),
     background var(--motion-enter) var(--motion-ease-out);
 }
 
-/* A: every row has its colour in a soft round mark, and the panel is the home's own glass. */
-.menu[data-menu="a"] .mark {
-  background: color-mix(in srgb, var(--row) 13%, transparent);
+/* ------------------------------------------- The compact menu --------------------------------------- */
+
+.compact {
+  --drop-size: var(--control-capsule-icon);
+  --drop-gap: var(--space-1);
+  --drop-step: calc(var(--drop-size) + var(--drop-gap));
+  /* Clear of the real side tab's strip at the window's edge. */
+  position: absolute;
+  z-index: 2;
+  top: var(--space-3);
+  left: calc(var(--space-3) + var(--space-2));
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: var(--control-row-h);
 }
-.menu[data-menu="a"] .row[data-active] .mark {
+.compact .circle {
+  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--row) 22%, var(--line));
+  box-shadow: var(--shadow-capsule);
+}
+.circleFace {
+  display: grid;
+  place-items: center;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--drop-gap);
+}
+/* Down out of the circle one after another, and back up the same way, last one first. */
+.dropItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--drop-size);
+  height: var(--drop-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc((var(--drop-order) + 1) * var(--drop-step) * -1)) scale(0.6);
+  transition:
+    transform var(--motion-enter) var(--motion-ease-in),
+    opacity var(--motion-enter) var(--motion-ease-in),
+    visibility 0s linear calc(var(--motion-enter) + var(--drop-rest) * var(--motion-stagger) / 2);
+  transition-delay: calc(var(--drop-rest) * var(--motion-stagger) / 2);
+}
+.dropItem[data-section-start] {
+  margin-top: var(--space-2);
+}
+.compact[data-open] .dropItem {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    transform var(--motion-enter) var(--motion-ease-out),
+    opacity var(--motion-enter) var(--motion-ease-out),
+    visibility 0s;
+  transition-delay: calc(var(--drop-order) * var(--motion-stagger) / 2);
+}
+.dropMark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--row) 13%, var(--surface-card));
+  box-shadow: var(--shadow-control);
+  color: var(--row);
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+.dropMark svg {
+  stroke-width: var(--icon-stroke);
+}
+.dropItem[data-active] .dropMark {
   background: var(--row);
   color: var(--surface-card);
 }
-.menu[data-menu="a"] .row[data-group] .mark {
-  background: transparent;
-}
-.menu[data-menu="a"] .pill {
-  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
-  box-shadow:
-    var(--shadow-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--row) 18%, transparent);
-}
-
-/* B: nothing round the list. Larger words in full ink, colour only where it means something. */
-.menu[data-menu="b"]:not(:global(.material-frost)) {
-  --ink-muted: var(--material-ink-soft);
-}
-.menu[data-menu="b"] .row {
-  font-size: var(--type-md);
-  font-weight: 500;
-}
-.menu[data-menu="b"] .mark {
+/* Its name slides out beside it. */
+.dropName {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-2));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
   color: var(--ink);
-}
-.menu[data-menu="b"] .row[data-skill] .mark,
-.menu[data-menu="b"] .row[data-active] .mark {
-  color: var(--row);
-}
-.menu[data-menu="b"] .label {
-  margin-top: var(--space-4);
-  color: var(--ink);
-  font-size: var(--type-xs);
-  font-weight: 600;
-}
-.menu[data-menu="b"] .pill {
-  background: color-mix(in srgb, var(--row) 10%, var(--surface-card) 62%);
-}
-
-/* A folded: one round button, and the shelf's row in its corner. */
-.opener {
-  position: absolute;
-  z-index: 2;
-  top: var(--space-3);
-  left: var(--space-3);
-}
-.phoneOpener {
-  position: absolute;
-  z-index: 2;
-  top: var(--space-1);
-  left: var(--space-2);
-}
-
-/* B folded: the marks stand on the wash. */
-.column {
-  position: absolute;
-  z-index: 2;
-  top: var(--space-3);
-  left: var(--space-3);
-  display: grid;
-  width: var(--control-row-h);
-  gap: var(--space-1);
-  justify-items: center;
-}
-.column .columnMark {
-  color: var(--row);
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-.column .columnMark[data-active] {
-  background: color-mix(in srgb, var(--row) 16%, var(--surface-card));
-  box-shadow: var(--shadow-control);
-}
-
-/* ----------------------------------------------- C: rail -------------------------------------------- */
-
-.rail {
-  position: absolute;
-  z-index: 2;
-  top: var(--space-3);
-  bottom: var(--space-3);
-  left: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  width: var(--sample-rail-w);
-  padding: var(--space-3) var(--space-1);
-  border-radius: var(--r-xl);
-  box-sizing: border-box;
-}
-.railPlaces {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-}
-.railPlace {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--ink-muted);
-  transition: background var(--motion-enter) var(--motion-ease-out);
-}
-.railPlace > span:first-child {
-  display: grid;
-}
-.railPlace:hover,
-.railPlace[data-open] {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--ink);
-}
-.railPlace[data-active] {
-  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row) 18%, transparent);
-}
-.railPlace[data-active] svg {
-  color: var(--row);
-}
-.railName {
-  font-size: var(--type-xxs);
-  line-height: 1.15;
-  text-align: center;
-}
-.flyout {
-  position: absolute;
-  z-index: 3;
-  top: var(--space-3);
-  left: calc(var(--sample-rail-w) + var(--space-3) + var(--space-2));
-  display: grid;
-  gap: var(--space-1);
-  width: calc(var(--shelf-menu-w) - var(--space-3));
-  padding: var(--space-3);
-  border-radius: var(--r-lg);
-  box-sizing: border-box;
-}
-.flyoutTitle {
-  margin: 0 0 var(--space-1);
-  padding: 0 var(--space-2);
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(calc(var(--space-2) * -1), -50%);
+  transition:
+    opacity var(--motion-enter) var(--motion-ease-out),
+    transform var(--motion-enter) var(--motion-ease-out);
 }
-.flyout .mark {
-  background: color-mix(in srgb, var(--row) 13%, transparent);
+.dropItem:is(:hover, :focus-visible) .dropName {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
-.flyout .row[data-active] {
-  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
+.dropItem:is(:hover, :focus-visible) .dropMark {
+  transform: scale(1.1);
 }
-
-/* C, and B folded: the real shelf stands up under the marks, as one column. */
-:global(html[data-sidebar-sample-column="c"]) {
-  --sample-shelf-column: calc(var(--control-capsule-icon) * 2 + var(--space-3));
-}
-:global(html[data-sidebar-sample-column="b"]) {
-  --sample-shelf-column: var(--control-row-h);
-}
-:global(html[data-sidebar-sample-column]) {
-  --shelf-panel-left: calc(var(--sample-shelf-column) + var(--space-5));
-  --shelf-panel-bottom: var(--space-3);
-}
-:global(html[data-sidebar-sample-column]) :global([data-shelf][data-place="corner"]) {
-  bottom: calc(var(--space-3) + var(--space-2));
-  left: var(--space-3);
-  width: var(--sample-shelf-column);
-  flex-direction: column-reverse;
-  align-items: center;
-}
-:global(html[data-sidebar-sample-column]) :global([data-shelf][data-place="corner"] [role="group"]) {
-  flex-direction: column;
+/* A short window: the icons sit closer, so they all clear the shelf's row. */
+@media (max-height: 759px) {
+  .compact {
+    --drop-size: calc(var(--control-capsule-icon) - var(--space-1));
+    --drop-gap: 0px;
+  }
+  .dropItem[data-section-start] {
+    margin-top: var(--space-1);
+  }
 }
 
 /* ---------------------------------------------- A phone --------------------------------------------- */
@@ -338,46 +271,16 @@
   z-index: 1;
 }
 @media (max-width: 780px) {
+  /* The same box as the real menu's, so the real close tab sits on its edge. */
   .menu {
     top: var(--space-2);
     bottom: var(--space-2);
     left: var(--space-2);
-    width: min(calc(var(--shelf-menu-w) + var(--space-6)), calc(100vw - var(--space-7)));
+    width: min(292px, calc(100vw - 40px));
     padding-bottom: var(--space-3);
-  }
-  .menu:global(.material-frost) {
-    border-radius: var(--r-xl);
   }
   .row {
     padding-block: var(--space-2);
-  }
-  .switcher {
-    display: none;
-  }
-  /* C on a phone: the rail lies down as a dock at the foot, and a group rises above it. */
-  .rail {
-    top: auto;
-    right: var(--space-3);
-    bottom: var(--space-3);
-    flex-direction: row;
-    width: auto;
-    padding: var(--space-1);
-    border-radius: var(--r-pill);
-  }
-  .railPlaces {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-1);
-  }
-  .railPlace {
-    padding: var(--space-1) 0;
-    border-radius: var(--r-pill);
-  }
-  .flyout {
-    top: auto;
-    right: var(--space-3);
-    bottom: calc(var(--space-3) + var(--space-7) + var(--space-3));
-    left: var(--space-3);
-    width: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -385,7 +288,20 @@
   .row,
   .reveal,
   .chevron,
-  .railPlace {
+  .dropMark,
+  .dropName {
     transition: none;
   }
+  .dropItem,
+  .compact[data-open] .dropItem {
+    transform: none;
+    transition: opacity var(--motion-enter) linear, visibility 0s;
+    transition-delay: 0s;
+  }
+}
+:global(html[data-reduced-motion="true"]) .dropItem,
+:global(html[data-reduced-motion="true"]) .compact[data-open] .dropItem {
+  transform: none;
+  transition: opacity var(--motion-enter) linear, visibility 0s;
+  transition-delay: 0s;
 }

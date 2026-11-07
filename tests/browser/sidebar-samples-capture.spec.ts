@@ -7,17 +7,16 @@ import { localDate } from "../../src/lib/schedule/planner";
 import { card } from "../fixtures/vocabulary-card";
 
 /**
- * Review-gate evidence for the menu's three directions (Chunk 12.20). Runs only with
+ * Review-gate evidence for the menu the user chose, full and compact (Chunk 12.20). Runs only with
  * FRENCHPREP_SIDEBAR_SHOTS_DIR, and writes outside the repository:
  *   FRENCHPREP_SIDEBAR_SHOTS_DIR=... node scripts/run-isolated-tests.mjs browser tests/browser/sidebar-samples-capture.spec.ts
- * Each sits over the real home with the real shelf. Sound is the player's own state event, and the job
+ * It sits over the real home with the real shelf. Sound is the player's own state event, and the job
  * is a paused row: nothing here can spend anything.
  */
 const dir = process.env.FRENCHPREP_SIDEBAR_SHOTS_DIR;
 test.skip(!dir, "Set FRENCHPREP_SIDEBAR_SHOTS_DIR to capture the samples.");
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
-const directions = ["a", "b", "c"] as const;
 const themes = ["light", "dark"] as const;
 
 async function seed() {
@@ -116,16 +115,19 @@ const showSound = (page: Page) =>
     await expect(page.locator(".global-audio-pill")).toBeVisible({ timeout: 800 });
   }).toPass();
 
-async function open(page: Page, query: string, theme: string, width: number, height: number) {
+async function open(page: Page, query: string, theme: string, width: number, height: number, compact = false) {
   await page.setViewportSize({ width, height });
-  await page.addInitScript((theme) => {
-    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green", pageGlass: true }));
-    localStorage.removeItem("frenchprep:sidebar-hidden");
-  }, theme);
-  await page.goto(`/design/sidebar?bare=1&${query}`);
+  await page.addInitScript(
+    ([theme, compact]) => {
+      localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green", pageGlass: true }));
+      if (compact === "yes") localStorage.setItem("frenchprep:sidebar-hidden", "true");
+      else localStorage.removeItem("frenchprep:sidebar-hidden");
+    },
+    [theme, compact ? "yes" : "no"],
+  );
+  await page.goto(`/design/sidebar?${query}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  const frame = page.frameLocator("iframe");
-  await expect(frame.locator(".main").first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.frameLocator("iframe").locator(".main").first()).toBeVisible({ timeout: 90_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1200);
 }
@@ -137,99 +139,104 @@ test.beforeAll(async () => {
   await seed();
 });
 
-for (const d of directions) {
-  for (const theme of themes) {
-    test(`${d} ${theme}: open, collapsed, competence, phone`, async ({ page }) => {
-      await open(page, `d=${d}`, theme, 1440, 900);
-      await shot(page, `${d}-home-${theme}-1440`);
-      await open(page, `d=${d}&page=listening`, theme, 1440, 900);
-      await expect(page.frameLocator("iframe").locator("[data-wash-sample]")).toBeVisible();
-      await shot(page, `${d}-listening-${theme}-1440`);
-      if (d === "c") {
-        await open(page, `d=c&open=1`, theme, 1440, 900);
-        await shot(page, `c-group-open-${theme}-1440`);
-      } else {
-        await open(page, `d=${d}&collapsed=1`, theme, 1440, 900);
-        await shot(page, `${d}-collapsed-${theme}-1440`);
-      }
-      await open(page, `d=${d}`, theme, 390, 844);
-      await shot(page, `${d}-home-${theme}-390`);
-      await open(page, `d=${d}&open=1`, theme, 390, 844);
-      await shot(page, `${d}-menu-open-${theme}-390`);
-    });
-  }
+for (const theme of themes) {
+  test(`${theme}: full, compact, tabs, phone`, async ({ page }) => {
+    await open(page, "", theme, 1440, 900);
+    await shot(page, `full-home-${theme}-1440`);
+    await open(page, "page=listening", theme, 1440, 900);
+    await shot(page, `full-listening-${theme}-1440`);
+    // The real tab goes from full to compact, and back.
+    await page.locator(".sidebar-edge-close").click();
+    await expect(page.locator("[data-menu-circle]")).toBeVisible();
+    await page.waitForTimeout(500);
+    await shot(page, `compact-listening-closed-${theme}-1440`);
+    await page.locator(".sidebar-reopen").click();
+    await expect(page.locator("[data-menu-circle]")).toBeHidden();
+
+    await open(page, "", theme, 1440, 900, true);
+    await shot(page, `compact-closed-${theme}-1440`);
+    await page.locator("[data-menu-circle]").click();
+    await page.waitForTimeout(160);
+    await shot(page, `compact-coming-down-${theme}-1440`);
+    await page.waitForTimeout(900);
+    await shot(page, `compact-open-${theme}-1440`);
+    await page.locator('[data-drop="reading"]').hover();
+    await page.waitForTimeout(400);
+    await shot(page, `compact-hover-${theme}-1440`);
+    await page.locator('[data-drop="reading"]').click();
+    await expect(page.frameLocator("iframe").locator("[data-wash-sample]")).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(700);
+    await shot(page, `compact-after-click-${theme}-1440`);
+
+    await open(page, "", theme, 390, 844);
+    await shot(page, `phone-closed-${theme}-390`);
+    await page.locator(".sidebar-reopen").click();
+    await page.waitForTimeout(500);
+    await shot(page, `phone-open-${theme}-390`);
+  });
 }
 
-test("with a job and sound: the room at 1440 by 900, and a short window", async ({ page }) => {
+test("with a job and sound: the room, and where every icon lands", async ({ page }) => {
   await seedJob();
   const report: Record<string, unknown> = {};
-  for (const d of directions) {
-    for (const [width, height] of [[1440, 900], [1440, 780], [1280, 640]] as const) {
-      for (const query of d === "c" ? [`d=c`] : [`d=${d}`, `d=${d}&page=listening`]) {
-        await open(page, query, "light", width, height);
-        await expect(page.locator(".ai-job-bar")).toBeVisible();
-        await showSound(page);
-        await page.waitForTimeout(500);
-        if (width === 1440 && height === 900) await shot(page, `${query.replace(/\W+/g, "-")}-busy-light-1440`);
-        if (height !== 900) await shot(page, `${query.replace(/\W+/g, "-")}-busy-light-${width}x${height}`);
-        report[`${query} ${width}x${height}`] = await page.evaluate(() => {
-          const scroller = document.querySelector<HTMLElement>("[data-sidebar-stage] nav");
-          const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
-          const links = [...document.querySelectorAll("[data-sidebar-stage] nav a")];
-          return {
-            scrolls: scroller ? scroller.scrollHeight - scroller.clientHeight : null,
-            navBottom: scroller?.getBoundingClientRect().bottom,
-            lastLink: links.at(-1)?.getBoundingClientRect().bottom,
-            shelfTop: shelf.top,
-            shelfHeight: shelf.height,
-            form: document.querySelector("[data-shelf]")!.getAttribute("data-form"),
-          };
-        });
-      }
+  for (const [width, height] of [[1440, 900], [1440, 780], [1280, 640]] as const) {
+    for (const query of ["", "page=listening"]) {
+      await open(page, query, "light", width, height);
+      await expect(page.locator(".ai-job-bar")).toBeVisible();
+      await showSound(page);
+      await page.waitForTimeout(500);
+      await shot(page, `full-${query ? "listening" : "home"}-busy-light-${width}x${height}`);
+      report[`full ${query} ${width}x${height}`] = await page.evaluate(() => {
+        const scroller = document.querySelector<HTMLElement>("[data-sidebar-stage] nav")!;
+        return { scrolls: scroller.scrollHeight - scroller.clientHeight, shelfHeight: document.querySelector("[data-shelf]")!.getBoundingClientRect().height };
+      });
     }
+    await open(page, "open=1", "light", width, height, true);
+    await showSound(page);
+    await page.waitForTimeout(900);
+    await shot(page, `compact-open-busy-light-${width}x${height}`);
+    report[`compact ${width}x${height}`] = await page.evaluate(() => {
+      const last = [...document.querySelectorAll("[data-drop]")].at(-1)!.getBoundingClientRect();
+      const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
+      return { lastIconBottom: last.bottom, shelfTop: shelf.top, clear: last.bottom <= shelf.top };
+    });
   }
   fs.writeFileSync(path.join(dir!, "room.json"), JSON.stringify(report, null, 2));
 });
 
-test("short videos of what moves", async ({ browser, baseURL }) => {
-  for (const d of directions) {
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 1440, height: 900 },
-      recordVideo: { dir: path.join(dir!, `video-${d}`), size: { width: 1440, height: 900 } },
-    });
-    const page = await context.newPage();
-    await page.addInitScript(() => {
-      localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green", pageGlass: true }));
-    });
-    await page.goto(`/design/sidebar?bare=1&d=${d}`);
-    await expect(page.frameLocator("iframe").locator(".main").first()).toBeVisible({ timeout: 90_000 });
-    await page.waitForTimeout(1500);
-    const stage = page.locator("[data-sidebar-stage]");
-    if (d === "c") {
-      await stage.getByRole("button", { name: "Apprendre" }).hover();
-      await page.waitForTimeout(700);
-      await stage.getByRole("link", { name: "Actualités faciles" }).click();
-      await page.waitForTimeout(800);
-      await stage.getByRole("button", { name: "Compétences" }).click();
-      await page.waitForTimeout(700);
-      await stage.getByRole("link", { name: "Compréhension orale" }).click();
-      await page.waitForTimeout(1500);
-      await stage.getByRole("button", { name: "Votre espace" }).click();
-      await page.waitForTimeout(700);
-      await stage.getByRole("link", { name: "Planifier" }).click();
-    } else {
-      for (const name of ["Actualités faciles", "Planifier", "Tuteur IA"]) {
-        await stage.getByRole("link", { name }).click();
-        await page.waitForTimeout(800);
-      }
-      await stage.getByRole("button", { name: "Compétences" }).click();
-      await page.waitForTimeout(600);
-      await stage.getByRole("link", { name: "Compréhension orale" }).click();
-      await page.waitForTimeout(1500);
-      await stage.getByRole("link", { name: "Tableau de bord" }).click();
-    }
-    await page.waitForTimeout(1500);
-    await context.close();
+test("a short video of what moves", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1440, height: 900 },
+    recordVideo: { dir: path.join(dir!, "video"), size: { width: 1440, height: 900 } },
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green", pageGlass: true }));
+  });
+  await page.goto("/design/sidebar");
+  await expect(page.frameLocator("iframe").locator(".main").first()).toBeVisible({ timeout: 90_000 });
+  await page.waitForTimeout(1500);
+  const stage = page.locator("[data-sidebar-stage]");
+  for (const name of ["Actualités faciles", "Planifier", "Tableau de bord"]) {
+    await stage.getByRole("link", { name }).click();
+    await page.waitForTimeout(800);
   }
+  await page.locator(".sidebar-edge-close").click();
+  await page.waitForTimeout(800);
+  await page.locator("[data-menu-circle]").click();
+  await page.waitForTimeout(1200);
+  for (const id of ["tutor", "grammar", "reading", "plan"]) {
+    await page.locator(`[data-drop="${id}"]`).hover();
+    await page.waitForTimeout(600);
+  }
+  await page.locator('[data-drop="plan"]').click();
+  await page.waitForTimeout(1000);
+  await page.locator("[data-menu-circle]").click();
+  await page.waitForTimeout(1000);
+  await page.locator("[data-menu-circle]").click();
+  await page.waitForTimeout(800);
+  await page.locator(".sidebar-reopen").click();
+  await page.waitForTimeout(1000);
+  await context.close();
 });

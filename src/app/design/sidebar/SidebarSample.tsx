@@ -1,30 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CalendarCheck,
   ChevronDown,
-  GraduationCap,
   LayoutDashboard,
   Library,
-  Menu,
   MessageCircleMore,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
-import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
-import { AnalyseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
-import LiquidGlass from "@/components/ui/LiquidGlass";
+import ControlButton from "@/components/ui/ControlButton";
+import { AnalyseIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
 import s from "./sidebar.module.css";
 
-export type Direction = "a" | "b" | "c";
 type Icon = React.ComponentType<{ size?: number | string }>;
 type Item = { id: string; href: string; name: string; icon: Icon; colour: string; skill?: SkillId };
-export type SamplePage = string;
 
 const FLAG_BLUE = "var(--sample-flag-a)";
 const FLAG_RED = "var(--sample-flag-b)";
@@ -60,12 +53,6 @@ const own: Item[] = [
 ];
 const everything = [home, ...learn, ...competences, ...own];
 
-const groups = [
-  { id: "learn", name: "Apprendre", icon: GraduationCap, items: learn },
-  { id: "competences", name: "Compétences", icon: WordIcon, items: competences },
-  { id: "own", name: "Votre espace", icon: Library, items: own },
-];
-
 /** Which real page sits behind the menu: the home, or a competence's own wash. */
 const frameFor = (item: Item) => (item.skill ? `/design/wash?skill=${item.skill}` : "/");
 
@@ -74,9 +61,8 @@ const FRAME_CSS = `
 #app-sidebar, .sidebar-reopen, .sidebar-edge-close, .sidebar-scrim, [data-floating-layer], [data-shelf] { display: none !important; }
 @media (min-width: 781px) {
   html body:has(.sidebar-glass) .main, html body .main { margin-left: var(--sample-gutter) !important; }
-  html[data-sidebar-hidden="true"] .main > .topbar { padding-left: calc(var(--space-7) + var(--space-5)); }
+  html[data-sidebar-hidden="true"] .main > .topbar { padding-left: var(--space-7) !important; }
 }
-@media (max-width: 780px) { html body .main { padding-bottom: var(--sample-foot, 0px); } }
 `;
 
 function usePhone() {
@@ -89,6 +75,20 @@ function usePhone() {
     return () => media.removeEventListener("change", read);
   }, []);
   return phone;
+}
+
+/** The real menu's own state: its side tab is the real one, so full or compact is whatever it says. */
+function useMenuHidden() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => setHidden(root.dataset.sidebarHidden === "true");
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(root, { attributes: true, attributeFilter: ["data-sidebar-hidden"] });
+    return () => watch.disconnect();
+  }, []);
+  return hidden;
 }
 
 const rowStyle = (item: Item) => ({ "--row": item.colour }) as CSSProperties;
@@ -118,7 +118,7 @@ function Row({ item, active, onPick }: { item: Item; active: boolean; onPick: (i
 }
 
 /** One moving piece under the current row: it glides on change and rests still. */
-function ActivePill({ host, active, glass }: { host: React.RefObject<HTMLElement | null>; active: Item; glass: boolean }) {
+function ActivePill({ host, active }: { host: React.RefObject<HTMLElement | null>; active: Item }) {
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   // A plain effect: the parent's ref isn't attached yet during a child's layout effect.
   useEffect(() => {
@@ -145,345 +145,186 @@ function ActivePill({ host, active, glass }: { host: React.RefObject<HTMLElement
     width: box.width,
     height: box.height,
   } as CSSProperties;
-  return glass ? (
-    <LiquidGlass overReading carriesText className={s.pill} style={style} aria-hidden="true" />
-  ) : (
-    <span className={s.pill} style={style} aria-hidden="true" />
-  );
+  return <span className={s.pill} style={style} aria-hidden="true" />;
 }
 
-/** The rows of A and B: one list, the one foldable group, and the current row's moving pill. */
-function RowList({ active, onPick, glass }: { active: Item; onPick: (item: Item) => void; glass: boolean }) {
+/** The full menu: the home's own glass, one list, and the one foldable group. */
+function FullMenu({ active, onPick, phone }: { active: Item; onPick: (item: Item) => void; phone: boolean }) {
   const list = useRef<HTMLElement>(null);
   const inCompetences = competences.some((item) => item.id === active.id);
   const [open, setOpen] = useState(inCompetences);
   useEffect(() => {
     if (inCompetences) setOpen(true);
   }, [inCompetences]);
+  // Over a phone's reading text it is frost; on a computer it is the same panel as the page's.
   return (
-    <nav ref={list} className={s.list} aria-label="Parcourir FrenchPrep">
-      <ActivePill host={list} active={active} glass={glass} />
-      <Row item={home} active={active.id === home.id} onPick={onPick} />
-      <p className={s.label}>Apprendre</p>
-      {learn.map((item) => (
-        <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
-      ))}
-      <SurfaceButton
-        className={s.row}
-        data-group
-        aria-expanded={open}
-        style={rowStyle({ ...home, colour: "var(--ink-muted)" })}
-        onClick={() => setOpen((now) => !now)}
-      >
-        <span className={s.mark}>
-          <WordIcon size={iconSize.md} />
-        </span>
-        <span className={s.name}>Compétences</span>
-        <ChevronDown className={s.chevron} size={iconSize.sm} data-open={open || undefined} />
-      </SurfaceButton>
-      <div className={s.reveal} data-open={open || undefined} inert={!open}>
-        <div className={s.revealInner}>
-          {competences.map((item) => (
-            <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
-          ))}
-        </div>
-      </div>
-      <p className={s.label}>Votre espace</p>
-      {own.map((item) => (
-        <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
-      ))}
-    </nav>
-  );
-}
-
-function ListMenu({
-  direction,
-  active,
-  onPick,
-  onCollapse,
-  phone,
-  onClose,
-}: {
-  direction: "a" | "b";
-  active: Item;
-  onPick: (item: Item) => void;
-  onCollapse: () => void;
-  phone: boolean;
-  onClose: () => void;
-}) {
-  // Over a phone's reading text every menu is frost; on a computer only A is a panel, and B is nothing.
-  const material = phone ? "material-frost" : direction === "a" ? "material-panel" : "";
-  return (
-    <aside className={`${s.menu} ${material} ${phone ? "motion-fade-in" : ""}`} data-menu={direction} aria-label="Navigation principale">
+    <aside className={`${s.menu} ${phone ? "material-frost motion-fade-in" : "material-panel"}`} aria-label="Navigation principale">
       <header className={s.head}>
         <Brand variant="logo" size="md" />
-        <ControlButton
-          variant="icon"
-          tooltip={phone ? "Fermer la navigation" : "Masquer la navigation"}
-          onClick={phone ? onClose : onCollapse}
-        >
-          <PanelLeftClose size={iconSize.md} />
-        </ControlButton>
       </header>
-      <RowList active={active} onPick={onPick} glass={direction === "b"} />
-    </aside>
-  );
-}
-
-/** B, folded: the same marks standing on the wash, one column, nothing round them. */
-function BareColumn({ active, onPick, onOpen }: { active: Item; onPick: (item: Item) => void; onOpen: () => void }) {
-  return (
-    <aside className={s.column} aria-label="Navigation principale">
-      <ControlButton variant="icon" tooltip="Afficher la navigation" onClick={onOpen}>
-        <PanelLeftOpen size={iconSize.md} />
-      </ControlButton>
-      {[...everything].map((item) => {
-        const Glyph = item.icon;
-        return (
-          <ControlButton
-            key={item.id}
-            variant="icon"
-            tooltip={item.name}
-            className={s.columnMark}
-            style={rowStyle(item)}
-            data-active={active.id === item.id || undefined}
-            onClick={() => onPick(item)}
-          >
-            <Glyph size={iconSize.md} />
-          </ControlButton>
-        );
-      })}
-    </aside>
-  );
-}
-
-/** C: four places in a slim rail; each group opens beside it, or above the dock on a phone. */
-function Rail({
-  active,
-  onPick,
-  phone,
-  initiallyOpen,
-}: {
-  active: Item;
-  onPick: (item: Item) => void;
-  phone: boolean;
-  initiallyOpen: boolean;
-}) {
-  const [group, setGroup] = useState<string | null>(initiallyOpen ? "learn" : null);
-  const closing = useRef<number | undefined>(undefined);
-  const shown = groups.find((one) => one.id === group);
-  useEffect(() => {
-    if (initiallyOpen) setGroup("learn");
-  }, [initiallyOpen]);
-  useEffect(() => {
-    if (!group) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setGroup(null);
-    };
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [group]);
-  const keep = () => window.clearTimeout(closing.current);
-  const leave = () => {
-    if (phone) return;
-    keep();
-    closing.current = window.setTimeout(() => setGroup(null), 240);
-  };
-  const place = (id: string, name: string, Glyph: Icon, colour: string | null, onPress: () => void, onEnter?: () => void) => (
-    <SurfaceButton
-      key={id}
-      className={s.railPlace}
-      style={colour ? ({ "--row": colour } as CSSProperties) : undefined}
-      data-active={colour ? true : undefined}
-      data-open={group === id || undefined}
-      aria-expanded={id === "home" ? undefined : group === id}
-      onClick={onPress}
-      onPointerEnter={onEnter}
-    >
-      <span key={String(Boolean(colour))} className={colour ? "motion-mark" : ""}>
-        <Glyph size={iconSize.lg} />
-      </span>
-      <span className={s.railName}>{name}</span>
-    </SurfaceButton>
-  );
-  return (
-    <div onPointerLeave={leave} onPointerEnter={keep}>
-      <aside className={`${s.rail} ${phone ? "material-liquid" : "material-panel"}`} aria-label="Navigation principale">
-        {!phone && <Brand variant="mark" size="md" />}
-        <nav className={s.railPlaces} aria-label="Parcourir FrenchPrep">
-          {place("home", home.name, home.icon, active.id === "home" ? home.colour : null, () => {
-            setGroup(null);
-            onPick(home);
-          })}
-          {groups.map((one) =>
-            place(
-              one.id,
-              one.name,
-              one.icon,
-              one.items.some((item) => item.id === active.id) ? active.colour : null,
-              // On a computer the pointer has already opened it, so a click mustn't shut it again.
-              () => setGroup((now) => (phone && now === one.id ? null : one.id)),
-              phone ? undefined : () => setGroup(one.id),
-            ),
-          )}
-        </nav>
-      </aside>
-      {shown && (
-        <>
-          {phone && <div className={`sidebar-scrim ${s.scrim}`} onClick={() => setGroup(null)} />}
-          <section key={shown.id} className={`${s.flyout} material-panel motion-fade-in`} aria-label={shown.name}>
-            <h2 className={s.flyoutTitle}>{shown.name}</h2>
-            {shown.items.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                active={active.id === item.id}
-                onPick={(picked) => {
-                  setGroup(null);
-                  onPick(picked);
-                }}
-              />
+      <nav ref={list} className={s.list} aria-label="Parcourir FrenchPrep">
+        <ActivePill host={list} active={active} />
+        <Row item={home} active={active.id === home.id} onPick={onPick} />
+        <p className={s.label}>Apprendre</p>
+        {learn.map((item) => (
+          <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
+        ))}
+        <SurfaceButton
+          className={s.row}
+          data-group
+          aria-expanded={open}
+          style={rowStyle({ ...home, colour: "var(--ink-muted)" })}
+          onClick={() => setOpen((now) => !now)}
+        >
+          <span className={s.mark}>
+            <WordIcon size={iconSize.md} />
+          </span>
+          <span className={s.name}>Compétences</span>
+          <ChevronDown className={s.chevron} size={iconSize.sm} data-open={open || undefined} />
+        </SurfaceButton>
+        <div className={s.reveal} data-open={open || undefined} inert={!open}>
+          <div className={s.revealInner}>
+            {competences.map((item) => (
+              <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
             ))}
-          </section>
-        </>
-      )}
-    </div>
+          </div>
+        </div>
+        <p className={s.label}>Votre espace</p>
+        {own.map((item) => (
+          <Row key={item.id} item={item} active={active.id === item.id} onPick={onPick} />
+        ))}
+      </nav>
+    </aside>
   );
 }
 
-const GUTTERS: Record<Direction, string> = {
-  a: "calc(var(--shelf-menu-w) + var(--space-7))",
-  b: "calc(var(--shelf-menu-w) + var(--space-5))",
-  c: "var(--sample-rail-gutter)",
-};
+/**
+ * Compact: one circle in the corner. Pressed, the icons come down out of it one after another and go
+ * back up the same way. Hovering or focusing one slides its name out beside it.
+ */
+function CompactMenu({ active, onPick, initiallyOpen }: { active: Item; onPick: (item: Item) => void; initiallyOpen: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const host = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !host.current?.contains(event.target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  return (
+    <aside ref={host} className={s.compact} data-open={open || undefined} aria-label="Navigation principale" style={rowStyle(active)}>
+      <ControlButton
+        variant="icon"
+        size="row"
+        className={s.circle}
+        tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
+        aria-expanded={open}
+        data-menu-circle
+        onClick={() => setOpen((now) => !now)}
+      >
+        <span key={String(open)} className={`${s.circleFace} motion-mark`}>
+          {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="mark" size="sm" />}
+        </span>
+      </ControlButton>
+      <nav className={s.drop} aria-label="Parcourir FrenchPrep" inert={!open}>
+        {everything.map((item, index) => {
+          const Glyph = item.icon;
+          return (
+            <SurfaceButton
+              key={item.id}
+              href={item.href}
+              className={s.dropItem}
+              style={{ ...rowStyle(item), "--drop-order": index, "--drop-rest": everything.length - 1 - index } as CSSProperties}
+              data-drop={item.id}
+              data-active={active.id === item.id || undefined}
+              data-section-start={item === learn[0] || item === competences[0] || item === own[0] || undefined}
+              aria-label={item.name}
+              aria-current={active.id === item.id ? "page" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                onPick(item);
+              }}
+            >
+              <span className={s.dropMark}>
+                <Glyph size={iconSize.md} />
+              </span>
+              <span className={`${s.dropName} material-frost`} aria-hidden="true">
+                {item.name}
+              </span>
+            </SurfaceButton>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
 
-export default function SidebarSample({
-  direction,
-  initialPage,
-  initiallyCollapsed,
-  initiallyOpen,
-  bare,
-}: {
-  direction: Direction;
-  initialPage: SamplePage;
-  initiallyCollapsed: boolean;
-  initiallyOpen: boolean;
-  bare: boolean;
-}) {
+export default function SidebarSample({ initialPage, initiallyOpen }: { initialPage: string; initiallyOpen: boolean }) {
   const phone = usePhone();
+  const hidden = useMenuHidden();
   const [active, setActive] = useState<Item>(everything.find((item) => item.id === initialPage) ?? home);
-  const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const [phoneOpen, setPhoneOpen] = useState(initiallyOpen);
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
 
-  // The real shelf goes where a folded menu sends it: for C, always.
-  const folded = direction === "c" || collapsed;
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.sidebarSample = direction;
-    // C always, and B when folded: the real shelf stands up as a column under the marks.
-    if (direction === "c" || (direction === "b" && collapsed)) root.dataset.sidebarSampleColumn = direction;
-    else delete root.dataset.sidebarSampleColumn;
-    const force = () => {
-      const want = String(folded);
-      if (root.dataset.sidebarHidden !== want) root.dataset.sidebarHidden = want;
-    };
-    force();
-    const watch = new MutationObserver(force);
-    watch.observe(root, { attributes: true, attributeFilter: ["data-sidebar-hidden"] });
+    root.dataset.sidebarSample = "chosen";
     return () => {
-      watch.disconnect();
       delete root.dataset.sidebarSample;
-      delete root.dataset.sidebarSampleColumn;
     };
-  }, [direction, folded, collapsed]);
-
-  const gutter = direction === "b" && collapsed ? "var(--sample-column-gutter)" : collapsed ? "0px" : GUTTERS[direction];
+  }, []);
 
   // The page in the frame keeps its own wash, panels and theme; only its menu and shelf step aside.
   const dress = () => {
     const doc = frame.current?.contentDocument;
-    if (!doc?.head) return;
+    const probe = stage.current;
+    if (!doc?.head || !probe) return;
     if (!doc.getElementById("sidebar-sample-dress")) {
       const style = doc.createElement("style");
       style.id = "sidebar-sample-dress";
       style.textContent = FRAME_CSS;
       doc.head.append(style);
     }
-    const root = doc.documentElement;
-    root.style.setProperty("--sample-gutter", gutter === "0px" ? "0px" : measure(gutter));
-    root.style.setProperty("--sample-foot", direction === "c" ? "var(--space-7)" : "0px");
-  };
-  const measure = (value: string) => {
-    const probe = stage.current;
-    if (!probe) return value;
-    probe.style.setProperty("--sample-probe", value);
+    const name = hidden ? "--sample-gutter-compact" : "--sample-gutter-full";
     const box = document.createElement("div");
-    box.style.width = "var(--sample-probe)";
+    box.style.width = `var(${name})`;
     probe.append(box);
-    const width = box.getBoundingClientRect().width;
+    doc.documentElement.style.setProperty("--sample-gutter", `${box.getBoundingClientRect().width}px`);
     box.remove();
-    return `${width}px`;
   };
   useEffect(dress);
 
+  // A phone keeps the drawer, opened and closed by the real tab, as today.
+  const closeOnPhone = () => document.querySelector<HTMLElement>(".sidebar-edge-close")?.click();
   const pick = (item: Item) => {
     setActive(item);
-    if (phone) setPhoneOpen(false);
+    if (phone) closeOnPhone();
   };
 
-  let menu: ReactNode = null;
-  if (direction === "c") {
-    menu = <Rail active={active} onPick={pick} phone={phone} initiallyOpen={initiallyOpen} />;
-  } else if (phone) {
-    menu = phoneOpen ? (
-      <>
-        <div className={`sidebar-scrim ${s.scrim}`} onClick={() => setPhoneOpen(false)} />
-        <ListMenu direction={direction} active={active} onPick={pick} onCollapse={() => {}} phone onClose={() => setPhoneOpen(false)} />
-      </>
-    ) : (
-      <span className={s.phoneOpener}>
-        <ControlButton variant="icon" size="row" tooltip="Afficher la navigation" onClick={() => setPhoneOpen(true)}>
-          <Menu size={iconSize.md} />
-        </ControlButton>
-      </span>
-    );
-  } else if (collapsed) {
-    menu =
-      direction === "b" ? (
-        <BareColumn active={active} onPick={pick} onOpen={() => setCollapsed(false)} />
-      ) : (
-        <span className={s.opener}>
-          <ControlButton variant="icon" size="row" tooltip="Afficher la navigation" onClick={() => setCollapsed(false)}>
-            <PanelLeftOpen size={iconSize.md} />
-          </ControlButton>
-        </span>
-      );
-  } else {
-    menu = (
-      <ListMenu direction={direction} active={active} onPick={pick} onCollapse={() => setCollapsed(true)} phone={false} onClose={() => {}} />
-    );
-  }
-
   return (
-    <div ref={stage} className={s.stage} data-sidebar-stage data-d={direction}>
+    <div ref={stage} className={s.stage} data-sidebar-stage>
       <iframe ref={frame} className={s.frame} src={frameFor(active)} title="La page derrière le menu" onLoad={dress} />
-      {menu}
-      {!bare && (
-        <ControlGroup className={s.switcher} aria-label="Directions">
-          {(["a", "b", "c"] as const).map((one) => (
-            <ControlLink
-              key={one}
-              href={`/design/sidebar?d=${one}`}
-              size="row"
-              variant={one === direction ? "primary" : "quiet"}
-              icon={<LayoutDashboard size={iconSize.sm} />}
-            >
-              {{ a: "A · Le panneau", b: "B · Sur le voile", c: "C · Le rail" }[one]}
-            </ControlLink>
-          ))}
-        </ControlGroup>
+      {phone ? (
+        !hidden && (
+          <>
+            <div className={`sidebar-scrim ${s.scrim}`} onClick={closeOnPhone} />
+            <FullMenu active={active} onPick={pick} phone />
+          </>
+        )
+      ) : hidden ? (
+        <CompactMenu active={active} onPick={pick} initiallyOpen={initiallyOpen} />
+      ) : (
+        <FullMenu active={active} onPick={pick} phone={false} />
       )}
     </div>
   );

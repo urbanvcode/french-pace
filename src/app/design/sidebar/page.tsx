@@ -1,25 +1,16 @@
-import SidebarSample, { type Direction, type SamplePage } from "./SidebarSample";
+import SidebarSample from "./SidebarSample";
 
 /**
- * Chunk 12.20: three ways to remake the menu, samples only. Each sits over the real home page in a
- * frame, with the real shelf above it, so the fit and the room are the real ones.
- *   ?d=a|b|c  ?page=<item id>  ?collapsed=1  ?open=1 (a phone's menu, or c's group)  ?bare=1 (no switcher)
+ * Chunk 12.20: the menu the user chose, as a sample, full and compact, with the real side tab
+ * switching between them. It sits over the real home page in a frame, with the real shelf above it,
+ * so the fit and the room are the real ones. The three first directions are in commit 9c652cb2.
+ *   ?page=<item id>  ?open=1 (compact: the icons already down)
  */
 export default async function SidebarSamplePage({
   searchParams,
 }: {
-  searchParams: Promise<{ d?: string; page?: string; collapsed?: string; open?: string; bare?: string }>;
+  searchParams: Promise<{ page?: string; open?: string }>;
 }) {
-  const { d, page, collapsed, open, bare } = await searchParams;
-  const direction: Direction = d === "b" || d === "c" ? d : "a";
-  return (
-    <SidebarSample
-      key={direction}
-      direction={direction}
-      initialPage={(page ?? "home") as SamplePage}
-      initiallyCollapsed={collapsed === "1"}
-      initiallyOpen={open === "1"}
-      bare={bare === "1"}
-    />
-  );
+  const { page, open } = await searchParams;
+  return <SidebarSample initialPage={page ?? "home"} initiallyOpen={open === "1"} />;
 }
