@@ -162,7 +162,8 @@ const claimable = (now: Date) => ({
   OR: [{ status: "queued" }, { ...orphaned(now), deadlineAt: { gt: now } }],
 });
 
-/** The limit came down or the list was paused while a claim was on its way: the claim is undone. */
+/** The limit came down while a claim was on its way: the claim is undone. A pause needs no such
+ * check, as a job claimed during one gives itself back when its run starts. */
 class NoRoomForClaim extends Error {}
 
 /** One conditional UPDATE, so of two workers racing for a job only one sees a count of 1. */
@@ -221,7 +222,7 @@ export async function claimNextJob(
                 // The caller read the limit before this write waited for the lock, and it may have
                 // come down since. Read here, nothing can change it before this commits.
                 const limit = readSharedSettings(await tx.practiceSession.findUnique({ where: { id: QUEUE_SETTINGS_ID } }));
-                if (limit.paused || running >= limit.maxConcurrent) throw new NoRoomForClaim();
+                if (running >= limit.maxConcurrent) throw new NoRoomForClaim();
                 return taken;
               },
               { maxWait: 15_000, timeout: 30_000 },

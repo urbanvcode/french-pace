@@ -652,7 +652,7 @@ for (const change of [
   { name: "the limit comes down", apply: () => setQueueConcurrency(1), undo: () => setQueueConcurrency(3) },
   { name: "the list is paused", apply: () => changeAIQueue("pause"), undo: () => changeAIQueue("resume") },
 ]) {
-  test(`if ${change.name} between a check's reading and its claim, the job stays queued and starts later`, async () => {
+  base(`if ${change.name} between a check's reading and its claim, the job stays queued and starts later`, { timeout: 30_000 }, async (t) => {
     // The check has read the old settings, and only the claim's own look for candidates runs after.
     await setQueueConcurrency(3);
     let running = 0;
@@ -670,6 +670,10 @@ for (const change of [
       ],
     ]);
     const worker = createGenerationWorker({ recipes, pollMs: 2 ** 31 - 1, wakeWhenFree: true, sweepUnknownRecipes: false });
+    t.after(async () => {
+      gates.splice(0).forEach((open) => open());
+      await worker.close();
+    });
     await worker.wake();
     const seed = (id: string) =>
       db.generationJob.create({ data: { id, owner: "cap", recipe: "cap-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
@@ -697,17 +701,12 @@ for (const change of [
     } finally {
       jobs.findMany = original;
     }
-    try {
-      await change.undo();
-      if (change.name === "the limit comes down") await setQueueConcurrency(1);
-      gates.splice(0).forEach((open) => open());
-      await until("the waiting job to start", () => gates.length === 1 && running === 1);
-      assert.equal((await row("job-cap-2")).status, "processing");
-      assert.equal(peak, 1);
-    } finally {
-      gates.splice(0).forEach((open) => open());
-      await worker.close();
-    }
+    await change.undo();
+    if (change.name === "the limit comes down") await setQueueConcurrency(1);
+    gates.splice(0).forEach((open) => open());
+    await until("the waiting job to start", () => gates.length === 1 && running === 1);
+    assert.equal((await row("job-cap-2")).status, "processing");
+    assert.equal(peak, 1);
   });
 }
 
