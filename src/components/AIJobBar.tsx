@@ -4,7 +4,7 @@ import type { WordContextResult } from "@/lib/word-context-result";
 import WordQueuePanel, { type QueueItem } from "./WordQueuePanel";
 import queueStyles from "./WordQueuePanel.module.css";
 import { jobListItems, type JobSnapshot } from "@/lib/job-list";
-import { createPortal } from "react-dom";
+import FloatingLayer from "./ui/FloatingLayer";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The learner's own choice to open the bar, kept for the browser session (survives a reload). */
@@ -39,8 +39,6 @@ export default function AIJobBar() {
     setExpandedState(value);
     storeOpenChoice(value);
   }, []);
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const polling = useRef(false);
   const knownCompleted = useRef<Set<string> | null>(null);
   const firstSnapshot = useRef(true);
@@ -122,54 +120,6 @@ export default function AIJobBar() {
     // Nothing left to show: close it, so later work appears as the quiet pill.
     if (!visible && !firstSnapshot.current) setExpanded(false);
   }, [visible, setExpanded]);
-  useEffect(() => {
-    // Modal dialogs make the rest of the document inert. Portal into the active
-    // modal, then use a manual popover to sit above its backdrop and clipping.
-    let stack: HTMLDialogElement[] = [];
-    const syncHost = (mutations: MutationRecord[] = []) => {
-      const dialogs = [
-        ...document.querySelectorAll<HTMLDialogElement>("dialog:modal"),
-      ];
-      stack = stack.filter((dialog) => dialogs.includes(dialog));
-      for (const dialog of dialogs)
-        if (!stack.includes(dialog)) stack.push(dialog);
-      // Track opening order, since DOM order can differ from modal layer order.
-      for (const mutation of mutations) {
-        const dialog = mutation.target;
-        if (
-          mutation.attributeName === "open" &&
-          dialog instanceof HTMLDialogElement &&
-          dialogs.includes(dialog)
-        )
-          stack = [...stack.filter((item) => item !== dialog), dialog];
-      }
-      setHost(stack.at(-1) || document.body);
-    };
-    syncHost();
-    const observer = new MutationObserver(syncHost);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["open"],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const element = panel.current;
-    if (
-      visible &&
-      element &&
-      typeof element.showPopover === "function" &&
-      !element.matches(":popover-open")
-    )
-      element.showPopover();
-    return () => {
-      if (element?.matches(":popover-open")) element.hidePopover();
-    };
-  }, [visible, host]);
-
   return (
     <>
       {contextResult && (
@@ -178,14 +128,9 @@ export default function AIJobBar() {
           onClose={() => setContextResult(null)}
         />
       )}
-      {visible &&
-        host &&
-        createPortal(
-          <div
-            ref={panel}
-            popover="manual"
-            className={`ai-job-bar material-frost ${queueStyles.dock}`}
-          >
+      {visible && (
+        <FloatingLayer>
+          <div className={`ai-job-bar material-frost ${queueStyles.dock}`} data-floating-piece>
             <WordQueuePanel
               jobs={items}
               expanded={expanded}
@@ -194,9 +139,9 @@ export default function AIJobBar() {
               onChange={refresh}
               onSnapshot={apply}
             />
-          </div>,
-          host,
-        )}
+          </div>
+        </FloatingLayer>
+      )}
     </>
   );
 }

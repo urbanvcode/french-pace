@@ -20,10 +20,19 @@ import {
 } from "@/lib/audioSettings";
 
 import VoiceOrb from "./VoiceOrb";
+import FloatingLayer from "@/components/ui/FloatingLayer";
 import TooltipButton from "@/components/ui/TooltipButton";
 import styles from "./GlobalAudioControl.module.css";
 
 export default function GlobalAudioControl() {
+  return (
+    <FloatingLayer>
+      <AudioPill />
+    </FloatingLayer>
+  );
+}
+
+function AudioPill() {
   const [settings, setSettings] = useState<AudioSettings>(() =>
     getAudioSettings(),
   );
@@ -104,6 +113,7 @@ export default function GlobalAudioControl() {
   if (recording) {
     return (
       <aside
+        data-floating-piece
         className={`global-audio-pill material-frost ${styles.player} ${styles.recording}`}
         role="status"
         aria-live="polite"
@@ -138,6 +148,7 @@ export default function GlobalAudioControl() {
   if (analyzing) {
     return (
       <aside
+        data-floating-piece
         className={`global-audio-pill material-frost ${styles.player}`}
         role="status"
         aria-live="polite"
@@ -173,6 +184,7 @@ export default function GlobalAudioControl() {
   // Mode 3: Playback Mode Active
   return (
     <aside
+        data-floating-piece
       className={`global-audio-pill material-frost ${styles.player}`}
       role="status"
       aria-live="polite"

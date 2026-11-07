@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+23 — 2026-11-07 · Development
+
+- The job bar, the sound popup and « Demander au tuteur » now stay sharp and usable above any popup, so you can stop sound without closing it.
+- A popup moves aside rather than letting one of them cover its buttons, and comes back afterwards.
+
 ## 1.7.14+22 — 2026-11-07 · Development
 
 - The reading size cards now show each size growing in step, with room around them.

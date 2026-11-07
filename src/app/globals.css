@@ -48338,8 +48338,6 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
 /* Vocabulary access is indicated on hover, without underlining reading text. */
 .interactive-word, .interactive-word:hover { border-bottom: 0; text-decoration: none; }
 
-/* The global AI status stays crisp and interactive above native modal backdrops. */
-.ai-job-bar[popover]:not(:popover-open) { display: none; }
 .ai-job-bar { isolation: isolate; }
 .ai-job-copy { flex: 1; }
 .ai-job-copy > span { min-width: 0; }
