@@ -53,7 +53,8 @@ test("the rule finds what it should: a thin bar, a colour, a drawn thumb, but no
 });
 
 test("the shared stylesheet uses the tokens, with the standard pair only where ::-webkit-scrollbar is missing", () => {
-  const source = fs.readFileSync(SHARED, "utf8");
+  // Git may check this file out with CRLF on Windows, and the block match below looks for line ends.
+  const source = fs.readFileSync(SHARED, "utf8").replace(/\r\n/g, "\n");
   for (const token of ["--scrollbar-size", "--scrollbar-inset", "--scrollbar-track", "--scrollbar-thumb", "--scrollbar-thumb-hover"])
     assert.ok(source.includes(`var(${token})`), token);
   assert.ok(!/#[\da-f]{3,8}\b|rgba?\(|hsla?\(/i.test(source.replace(/\/\*[\s\S]*?\*\//g, "")), "no colour literal");
