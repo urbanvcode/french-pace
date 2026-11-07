@@ -214,24 +214,34 @@ export default function PatternsView() {
           Ce qui revient dans vos tentatives corrigées, calculé sur ce qui est déjà enregistré. Aucun appel à l’IA.
         </p>
         <div className={s.filters}>
-          <ChipRow label="Période">
-            {PERIODS.map((period) => (
-              <Chip key={period.label} selected={days === period.days} onClick={() => choose({ days: period.days })}>
-                {period.label}
-              </Chip>
-            ))}
-          </ChipRow>
-          {data && data.formats.length > 1 && (
-            <ChipRow label="Format">
-              <Chip selected={!format} onClick={() => choose({ format: null })}>
-                Tout
-              </Chip>
-              {data.formats.map((entry) => (
-                <Chip key={entry.label} selected={format === entry.label} count={entry.count} onClick={() => choose({ format: entry.label })}>
-                  {entry.label}
+          <div className={s.filter}>
+            <span className={s.filterLabel} aria-hidden="true">
+              Période
+            </span>
+            <ChipRow label="Période">
+              {PERIODS.map((period) => (
+                <Chip key={period.label} selected={days === period.days} onClick={() => choose({ days: period.days })}>
+                  {period.label}
                 </Chip>
               ))}
             </ChipRow>
+          </div>
+          {data && data.formats.length > 1 && (
+            <div className={s.filter}>
+              <span className={s.filterLabel} aria-hidden="true">
+                Format
+              </span>
+              <ChipRow label="Format">
+                <Chip selected={!format} onClick={() => choose({ format: null })}>
+                  Tout
+                </Chip>
+                {data.formats.map((entry) => (
+                  <Chip key={entry.label} selected={format === entry.label} count={entry.count} onClick={() => choose({ format: entry.label })}>
+                    {entry.label}
+                  </Chip>
+                ))}
+              </ChipRow>
+            </div>
           )}
         </div>
       </header>

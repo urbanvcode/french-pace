@@ -340,7 +340,7 @@ test.describe("screenshots", () => {
             await expect(page.locator("[data-patterns-state=ready], [data-analysis-source]")).toBeVisible({ timeout: 30_000 });
             if (view.table) await page.locator("[data-chart-view]").first().click();
             await settle(page, theme);
-            await page.screenshot({ path: path.join(dir!, `${view.name}-${size.width}-${theme}.png`) });
+            await page.screenshot({ path: path.join(dir!, `${view.name}-${size.width}-${theme}.png`), fullPage: view.url.includes("tendances") });
           }
         }
     };
