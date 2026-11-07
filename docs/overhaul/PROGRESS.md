@@ -6047,3 +6047,47 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 **Not verified.** A real job end to end with the note and the writing rule: the panel hasn't read any set generated with them, so their effect on the 8 is untested. The note is shown in the result's defects by test, and I haven't looked at it on a screen, as listening is on `legacy`. Fable and Opus read about 100k tokens each for the 23. Luna this round: 62 calls, all `gpt-6-luna`, under the lock.
 
 **Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
+
+## Run next and reorder: Chunk U.6 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.5 and the overhaul tip at `1.7.14+42`, version left for the manager, review gate)
+
+**In plain language.** Jobs waiting in the queue now read in the order they'll start: « Passe ensuite », then « En attente · 2ᵉ » and so on. Each one that isn't first has « Lancer ensuite » and « Monter d’une place » beside it. The order is saved in the database, so it holds across a restart. A running job is never interrupted.
+
+**The column.** One nullable `queueRank` on `GenerationJob`, set only by these two actions and read only when claiming. Migration `20261107200000_job_queue_rank` adds it.
+
+**This migration must run before the code does.** `claimNextJob` reads the column, so any database without it stops every job from being claimed. That applies to the real database with the switch steps, as the plan says, and also to any copy the user tries the overhaul on. I ran no migration on any real database: the tests build theirs from the schema, so the migration file itself has not been run.
+
+**How the claim changed.** Moved jobs go first, then by age. An orphaned engine job goes ahead of both, read separately, so neither a long queue nor a moved job can starve it. The claim is still the same conditional update and the limit check from the trace, so leases, the worker cap and takeover are untouched, and tests say so. A worker with takeover off still never claims an orphan.
+
+**What a move does.** It changes only the rank: no lease, deadline or age. Every job ahead of the moved one gets a rank too, or an unranked one would fall behind it for good. It runs in one transaction that takes the write lock first, and two moves at once both land. Only a queued job can move; anything else answers 409 with a plain sentence.
+
+**A retried job goes back to the normal order,** as the plan says. A job paused and resumed keeps its place, which the plan didn't say. A job paused by itself is skipped in the meantime, and I thought losing its place would surprise.
+
+**Pools, plainly.**
+- « Lancer ensuite » means next in its own pool, and it never holds back a job in another. A row's details say so in a sentence.
+- With several pools waiting, more than one row can read « Passe ensuite ». That's true, as each has its own slots.
+- Requests move among ownerless requests, so the tutor's turn and a word's request aren't moved along.
+- Engine words move among their own recipe and owner. **This is narrower than the plan's "engine pool":** other engine jobs don't show in the list, so there's nothing to move them against. A moved job's rank still sorts with them in a shared worker.
+- Word rows keep their rank in the row's JSON and sort in code, as planned. It's gone once the word runs, and a retried word goes back to the normal order.
+
+**On the screen.** Waiting jobs now read in start order, not newest first. The two buttons are a capsule in the row, as in the U.1 sample, and only show on a job that can move. The first in a pool shows none, and a job alone in its pool shows none and reads « En attente » as before. Pause stays in the row beside them. At 390 px a long title wraps to give them room (`order-390-dark`).
+
+**One design language, by file.** Zero in every `check:design` rule: `JobQueueRow`, `WordQueuePanel` and its CSS, `Tabs` and its CSS. Nothing for 14.0 from this chunk.
+
+**New tests.** `tests/job-queue-order.test.ts` (22), `tests/browser/job-order.spec.ts` (5 and a shots test). One browser test really runs the jobs at a limit of 1 and reads the order they started in. The restart test closes one worker and starts another from the database; it isn't a real server restart.
+
+**Deliberate breaks: 22 run, 22 caught,** each with a good copy and a time limit, on `5a8a26db`, before the merges of the U.5 fix and the overhaul tip, neither of which changes what they test.
+
+**Results, on `2a28a9b2`, merged with the overhaul tip at `1.7.14+42`.**
+- `npm run typecheck`: 0 errors. `check:design`: 0. `check-green`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,780 tests, 2,779 passed, 0 failed, 1 known TODO, both runs.
+- 19 browser specs with retries off: 210 passed, 0 failed, 54 skipped. The skips I looked at are shot captures; I didn't go through the 54 one by one.
+
+**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Read at full size: `order-1440-light`, `order-390-dark`. Those were read on the run before the last merges. The last run didn't retake them, as it ran without the shots flag's new files changing; the other two weren't read.
+
+**Not verified.**
+- The migration on a real database, or on any database at all: see above.
+- A real server restart with jobs waiting.
+- A moved engine job in a shared worker alongside a real activity job: only its unit order is tested, with fake recipes.
+- A real engine word moved in the browser: its code path is `moveQueuedJob`, tested on other rows.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
