@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createQuizSession, type QuizAdapter, type QuizSessionConfig } from "../src/components/quiz-system/quiz-session";
-import { choiceReviewItem } from "../src/components/quiz-system/client-review";
+import { choiceReviewItem } from "../src/lib/quiz/client-review";
 import { summarize } from "../src/components/quiz-system/results";
 import {
   firstUnanswered,

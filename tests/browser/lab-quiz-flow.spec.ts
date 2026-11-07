@@ -195,6 +195,54 @@ test.describe("a series of clicks", () => {
   });
 });
 
+test.describe("creating a series", () => {
+  test("« Créer ma série » opens the new series on the shell and keeps its place in the address", async ({ page }) => {
+    await ready(page);
+    await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "gemini", configured: true }] }));
+    const choice = make("choice", "g-choice"),
+      order = make("order", "g-order");
+    const id = await seed([choice, order]);
+    let asked: Record<string, unknown> | null = null;
+    // The model is the one thing replaced: the route answers as it does, with a stored series.
+    await page.route(`**/api/grammar-lab/${lessonId}/practice/generate`, async (route) => {
+      asked = route.request().postDataJSON();
+      await route.fulfill({
+        json: { id: lessonId, sessionId: id, revisionId, checks: await publicChecks(page, id), answers: {} },
+      });
+    });
+    await page.goto(`/grammar-lab/${lessonId}?revision=${revisionId}&view=practice`);
+    await expect(page.getByRole("heading", { name: "Une nouvelle situation, le même savoir-faire." })).toBeVisible();
+    await expect(shell(page)).toHaveCount(0);
+    await page.getByLabel("Un point à travailler davantage ?").fill("le passé composé");
+    await page.getByRole("button", { name: "Créer ma série" }).click();
+    await expect(shell(page)).toBeVisible();
+    await expect(count(page)).toHaveText("Question 1 sur 2");
+    expect(asked).toMatchObject({ revisionId, count: 5, focus: "le passé composé" });
+    // The series is in the address, so a reload or a return opens it again.
+    await expect(page).toHaveURL(new RegExp(`session=${id}`));
+    await page.reload();
+    await expect(shell(page)).toBeVisible();
+    await expect(count(page)).toHaveText("Question 1 sur 2");
+  });
+
+  test("a series kept earlier is opened from « Vos séries » with its answers", async ({ page }) => {
+    const choice = make("choice", "h-choice"),
+      order = make("order", "h-order");
+    const id = await seed([choice, order]);
+    await open(page, id);
+    await chooseOption(page, choice, true);
+    await check(page);
+    await expect.poll(async () => (await stored(id))["h-choice"]?.correct).toBe(true);
+    // Another visit, with no session in the address: the history lists it.
+    await page.goto(`/grammar-lab/${lessonId}?revision=${revisionId}&view=practice`);
+    await expect(shell(page)).toHaveCount(0);
+    const history = page.getByRole("button", { name: new RegExp(`2 questions[\s\S]*1/2 réponses enregistrées`) });
+    await history.first().click();
+    await expect(shell(page)).toBeVisible();
+    await expect(count(page)).toHaveText("Question 2 sur 2");
+  });
+});
+
 test.describe("stored checks answered by typing", () => {
   test("open to be read, with no field to type in, and one way on: « Voir la réponse »", async ({ page }) => {
     const typed = make("gap", "t-gap");

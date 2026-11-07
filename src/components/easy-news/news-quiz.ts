@@ -1,5 +1,5 @@
 import type { ChoiceGrade, ChoiceQuestionData } from "@/components/quiz-system/choice";
-import { choiceReviewItem } from "@/components/quiz-system/client-review";
+import { choiceReviewItem } from "@/lib/quiz/client-review";
 import type { ReviewItem } from "@/components/quiz-system/results";
 import type { EasyNewsStudyPack } from "@/lib/easy-news";
 

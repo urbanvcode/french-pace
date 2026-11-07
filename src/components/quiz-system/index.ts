@@ -21,7 +21,6 @@ export { reviewViews } from "./ReviewViews";
 export type { ReviewBodyKind, ReviewViewProps, ReviewViews } from "./ReviewViews";
 export { analysisHref, asLeftBlank, sectionBreakdown, summarize, toReviewItem, visibleItems } from "./results";
 export type { ResultsFilter, ReviewItem } from "./results";
-export { choiceReviewItem } from "./client-review";
 export { default as OrderQuestion, OrderFeedback } from "./OrderQuestion";
 export { default as ClassifyQuestion, ClassifyFeedback } from "./ClassifyQuestion";
 export { default as MatchQuestion, MatchFeedback } from "./MatchQuestion";

@@ -1,10 +1,10 @@
-import type { ReviewItem } from "./results";
+import type { ReviewItem } from "@/components/quiz-system/results";
 
 /**
  * A review line for a quiz whose key is already in the browser, such as a short lesson quiz that
  * marks its own answers: there is no stored attempt to analyse, so the line is made here, with the
  * same shape the shared results read. A quiz graded on a server sends its lines with the finished
- * attempt instead, and never uses this.
+ * attempt instead, and never uses this. It lives outside `quiz-system/`, which holds no key.
  */
 export function choiceReviewItem(input: {
   id: string;
