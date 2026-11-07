@@ -177,7 +177,7 @@ test("direct help stays beside the source, reuses session results and isolates c
       "font-size",
       "14px",
     );
-    await expect(page.locator(".smart-tutor.open")).toHaveCount(0);
+    await expect(page.locator("[data-tutor-dock]")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(panels).toHaveCount(0);
     await expect(menu).toBeVisible();
@@ -225,7 +225,7 @@ test("direct help stays beside the source, reuses session results and isolates c
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
     original,
   );
-  await expect(page.locator(".smart-tutor.open")).toHaveCount(0);
+  await expect(page.locator("[data-tutor-dock]")).toHaveCount(0);
   await expect(panels).toHaveCSS("opacity", "1");
   await screenshotPanel(page, "test-results/integrated-simple-phrase.png");
   await page.keyboard.press("Escape");

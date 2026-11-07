@@ -20,7 +20,7 @@ import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import type { GenerationRecipe, PartRunContext, RecipePart } from "../engine/recipe";
 import { RunnerInterrupt } from "../runner/jobs";
-import { listeningLengthDefects, missionVoices, settleDelivery, voicesAgainstMission } from "./document-checks";
+import { dayWordDefects, listeningLengthDefects, missionVoices, settleDelivery, voicesAgainstMission } from "./document-checks";
 import { FACTUAL_DEFECT, auditFacts } from "./listening-factual";
 import { assembleListeningExercise, listeningQuestionParts, type AssembledQuestions } from "./listening-questions";
 import {
@@ -493,6 +493,7 @@ export async function checkListeningDocument(
     if (flat.length) defects.push({ code: "flat_emotion", severity: "note", message: flat.join(" ; ") });
   }
   defects.push(...listeningLengthDefects(document, activity.cefrLevel || "B1"));
+  defects.push(...(await dayWordDefects(document, activity)));
   // A remark only, not a repair (manager's decision, 2026-11-06): on real replies no repair
   // fixed it, most firings looked false, and three repairs left the draft worse.
   const repeats = repeatedPoints(document.turns);
@@ -579,7 +580,11 @@ export const listeningPlanPart = (reasoning: ListeningReasoning = {}): RecipePar
     });
     const parsed = planSchema.safeParse(parseReply(reply));
     if (!parsed.success) throw shapeDefect("plan_shape", parsed.error);
-    const { plan, cleaned } = cleanPlanText(parsed.data);
+    // A label code can simply set. As a repair it could flip with another fault: a repair fixed the
+    // speakers and changed the type, the next fixed the type and undid the speakers (6.5c, a failed job).
+    const wantedType = context.activity.listeningType;
+    const typed = wantedType && parsed.data.listeningType !== wantedType ? { ...parsed.data, listeningType: wantedType } : parsed.data;
+    const { plan, cleaned } = cleanPlanText(typed);
     return {
       ...plan,
       cleaned,

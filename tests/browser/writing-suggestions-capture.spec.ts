@@ -34,7 +34,7 @@ async function open(page: Page, theme: (typeof themes)[number], width = 1100) {
   }, theme);
   await page.goto("/text-analysis?mode=writing");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
+  await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
   await page.evaluate(() => document.fonts.ready);
   const editor = page.getByRole("textbox", { name: "Votre texte libre en français" });
   const list = page.getByRole("listbox", { name: "Suggestions de mots et expressions" });

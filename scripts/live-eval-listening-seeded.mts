@@ -27,6 +27,7 @@ const cleanCopies = Number(arg("--clean-copies") ?? 1);
 const maxCalls = Number(arg("--max-calls") ?? 12);
 const jobsAtOnce = Number(arg("--jobs") ?? 3);
 const listOnly = process.argv.includes("--list");
+const neutralWhy = process.argv.includes("--neutral-why");
 
 const [{ exerciseToQuizItems }, { questionReviewPart }, providers, { isLimitError }] = await Promise.all([
   import("../src/lib/quiz/activity-adapter"),
@@ -52,8 +53,12 @@ for (const file of reports) {
     for (let copy = 0; copy < cleanCopies; copy += 1)
       cases.push({ id: `${name}/clean${copy}`, fault: "clean", target: null, exercise, items, change: "" });
     for (const target of sorting) {
-      const seeded = (fault: string, replacement: QuizItem, change: string) =>
-        cases.push({ id: `${name}/${target.id}/${fault}`, fault, target: target.id, exercise, items: items.map((item) => (item.id === target.id ? replacement : item)), change });
+      // --neutral-why: a real wrong key comes with an explanation that agrees with it, and a planted
+      // one doesn't, so a reader could lean on the explanation. This takes that away from the test.
+      const seeded = (fault: string, replacement: QuizItem, change: string) => {
+        const shown = neutralWhy ? { ...replacement, rationale: { ...replacement.rationale, whyCorrect: "Les répliques du document établissent cette solution." } } : replacement;
+        cases.push({ id: `${name}/${target.id}/${fault}`, fault, target: target.id, exercise, items: items.map((item) => (item.id === target.id ? shown : item)), change });
+      };
       if (target.kind === "order") {
         const key = target.correctOrder;
         const near = [...key];

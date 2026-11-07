@@ -1,7 +1,4 @@
 /* The sample page around the directions: its picker and the lesson behind the mini window. */
-:global(body):has(.root) :global(.smart-tutor) {
-  display: none;
-}
 :global(.page):has(.root[data-form="full"]) {
   max-width: none;
   padding: 0;

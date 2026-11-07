@@ -28,20 +28,7 @@ export default function DataSectionStats({
         return 0;
       }
     };
-    if (section === "tutor")
-      setLocal([
-        metric(
-          "anciennes conversations",
-          "old conversations",
-          size("frenchprep:tutor-history-v1"),
-        ),
-        metric(
-          "brouillon enregistré",
-          "saved draft",
-          localStorage.getItem("frenchprep:tutor-draft") ? 1 : 0,
-        ),
-      ]);
-    else if (section === "preferences")
+    if (section === "preferences")
       setLocal([
         metric(
           "préférences enregistrées",

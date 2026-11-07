@@ -539,7 +539,7 @@ test.describe("screenshots", () => {
           await page.goto(target.url);
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           await expect(count(page).or(page.locator("[data-quiz-results]"))).toBeVisible();
-          await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+          await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
         };
 
         // Reading: the texts, then its question.
