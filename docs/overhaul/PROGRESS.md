@@ -5625,6 +5625,8 @@ So the honest range is **5 to 6 of 7** with split calls. Every miss across the t
 
 **The v2 spec that failed, fixed (`link-lesson-flow.spec.ts:120`).** The test was wrong and not the app: it demanded a passing card, « Votre leçon se prépare », on a link that fails at once, and with no hold a DNS error can settle the lesson before the page paints, so the card rightly never shows. It now waits on the outcome, the empty lesson with its French sentence and the pasted text finishing it, on any timing and with no outside setting. The card itself is still checked by the two specs that keep a lesson filling in (lines 117 and 189).
 
+**After merging the overhaul at `1.7.14+42`.** `typecheck` exit 0, `npm test` once 2,758 tests: 2,757 passed, 0 failed, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 23 passed, 8 skipped, 1 failed. **That failure, `reading-creation.spec.ts:71`, is the test's:** it clicks « Créer une leçon » once, and a click before the page has hydrated does nothing; the machine was busy at the time. The other creator specs retry that click, and now both of this file's do too. Nothing of 7.7 reaches that screen.
+
 Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, `lessons-run1` to `lessons-run3`, `summary.cjs`, logs). Nothing downloaded is committed.
 
 
