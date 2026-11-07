@@ -181,9 +181,27 @@ function PlaybackPanel({
           {children}
           {view.status === "loading" ? "Chargement…" : paused ? "Lecture en pause" : "Lecture en cours"}
         </span>
-        <ControlButton variant="icon" tooltip="Réduire" onClick={onClose}>
-          <CloseIcon size={iconSize.sm} />
-        </ControlButton>
+        {/* Up here so stop stays in view when the panel scrolls, as it does above a popup. */}
+        <ControlGroup aria-label="Lecture">
+          <ControlButton
+            variant="icon"
+            tooltip={karaoke ? "Désactiver le karaoké" : "Activer le karaoké"}
+            aria-pressed={karaoke}
+            onClick={() => saveAudioSettings({ karaokeEnabled: !karaoke })}
+          >
+            <KaraokeIcon size={iconSize.sm} />
+          </ControlButton>
+          <ControlButton
+            variant="icon"
+            tooltip="Arrêter toute lecture audio"
+            onClick={view.stop}
+          >
+            <SoundStopIcon size={iconSize.xs} fill="currentColor" />
+          </ControlButton>
+          <ControlButton variant="icon" tooltip="Réduire" onClick={onClose}>
+            <CloseIcon size={iconSize.sm} />
+          </ControlButton>
+        </ControlGroup>
       </header>
       <div className={styles.what} aria-live="off">
         <p className={styles.title} data-sound-title>
@@ -260,32 +278,17 @@ function PlaybackPanel({
           {reason}
         </p>
       ))}
-      <div className={styles.panelFoot}>
-        {back ? (
-          <ControlLink href={back} size="row" icon={<BackIcon size={iconSize.sm} />} data-sound-back>
-            Revenir à la page
-          </ControlLink>
-        ) : (
-          <span />
-        )}
-        <ControlGroup aria-label="Lecture">
-          <ControlButton
-            variant="icon"
-            tooltip={karaoke ? "Désactiver le karaoké" : "Activer le karaoké"}
-            aria-pressed={karaoke}
-            onClick={() => saveAudioSettings({ karaokeEnabled: !karaoke })}
-          >
-            <KaraokeIcon size={iconSize.sm} />
-          </ControlButton>
-          <ControlButton
-            variant="icon"
-            tooltip="Arrêter toute lecture audio"
-            onClick={view.stop}
-          >
-            <SoundStopIcon size={iconSize.xs} fill="currentColor" />
-          </ControlButton>
-        </ControlGroup>
-      </div>
+      {back && (
+        <ControlLink
+          href={back}
+          size="row"
+          icon={<BackIcon size={iconSize.sm} />}
+          className={styles.back}
+          data-sound-back
+        >
+          Revenir à la page
+        </ControlLink>
+      )}
     </>
   );
 }
