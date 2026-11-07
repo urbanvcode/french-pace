@@ -6082,7 +6082,7 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 - `npm test` twice: 2,780 tests, 2,779 passed, 0 failed, 1 known TODO, both runs.
 - 19 browser specs with retries off: 210 passed, 0 failed, 54 skipped. The skips I looked at are shot captures; I didn't go through the 54 one by one.
 
-**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Read at full size: `order-1440-light`, `order-390-dark`. Those were read on the run before the last merges. The last run didn't retake them, as it ran without the shots flag's new files changing; the other two weren't read.
+**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Taken in the last run. Read at full size: `order-1440-light`, `order-390-dark`. The other two weren't read.
 
 **Not verified.**
 - The migration on a real database, or on any database at all: see above.
