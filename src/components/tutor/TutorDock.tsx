@@ -10,7 +10,7 @@ import { useTutor } from "./TutorProvider";
 import TutorSurface from "./TutorSurface";
 import s from "./TutorPage.module.css";
 
-const FULL_PAGES = ["/tutor", "/design/tutor/live"];
+const FULL_PAGES = ["/tutor"];
 
 /** With no sender to say otherwise, the tutor sees the page the learner is on: its title and its text. */
 function currentScreen(pathname: string): ContextPack | null {
