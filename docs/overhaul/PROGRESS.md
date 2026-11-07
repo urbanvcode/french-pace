@@ -5698,3 +5698,24 @@ In plain words: the home page (« Aujourd'hui ») is rebuilt on the shared desig
 **Not verified.** Firefox, Safari, a screen reader, a real franceinfo or RFI list (the shots use a seeded edition), a real audio failure (a blocked route stands in), the full browser suite, weak hardware.
 
 **Draft changelog.** In `docs/overhaul/CHANGELOG-DRAFT-12.12.md`, bullets only.
+
+### 12.12, round 2: three home directions, samples only (2026-11-07, review gate)
+
+The user looked at the clean-up and chose « rethink the layout », including « Le mot du jour »; they kept the « 2/4 » badge beside one progress bar, and asked for nicer animations and a livelier page. Nothing on the live home page changed in this round.
+
+**Where:** `/design/home?d=cap|journal|mosaique` (`&bare=1` hides the picker). `src/app/design/home/`: `data.ts` (one set of data for all three), `use-plan.ts` (a live programme), `parts.tsx` (shared parts and motion helpers), `Cap.tsx`, `Journal.tsx`, `Mosaique.tsx`, `home.module.css`. **The programme is live:** tick an activity and the progress, the next step and the finished state follow; « Rejouer » resets it. In « Le cap », « Commencer » finishes the step, so the next one can be seen.
+
+**Built on the shared system, nothing hardcoded:** tokens, `Surface`, `ControlButton` (with `emphasis` for the done tick, which also fixes it in dark), `SkillMark`, `Badge`, the Papier `SkillGraphic` and `StateGraphic`, `LottieMark` (`correct` on every tick, `results` when the day is complete), the `motion-*` classes, `--motion-order` staggers. Only opacity and transform move, and reduced motion drops it. `check:design` 0, typecheck 0 errors. No browser suite run, as asked.
+
+**New motion, all samples:** a hero that changes colour and picture with the next activity; a count-up on numbers; sections that rise as they scroll into view; segments, a rail and a ring that fill; sound bars while the word is spoken; the word's letters rising one by one and lighting in turn; a flashcard deck that fans out under the pointer; tiles that arrive one by one and lift on hover.
+
+**The three:**
+- **Le cap:** one thing leads, the next step, as a large panel in its competence's colour with its illustration, as the approved landing A. Resume sits in the panel as a second action; the rest of the programme, the review and a compact word strip sit below; totals are folded.
+- **Le journal:** one calm column. The word of the day opens the page, large, then the day as a thread with a rail, resume and review, one lead headline, totals folded.
+- **La mosaïque:** everything on one screen in tiles of different weight: programme with a ring, a tall word tile (relations, translate toggle), a single dark tile for the review, news, totals as numbers, shortcuts as a tile.
+
+**Found and fixed while building:** legacy dark rules paint `b`, `small` and every button, so on the dark review tile text went pale on pale (`b` and `small` replaced by spans with their own colour) and the done tick turned hollow (now `ControlButton`'s `emphasis`). Worth knowing for the build.
+
+**Evidence:** `E:\Generation\fp-work\12.12-shots\samples\`: `<direction>-<light|dark>-<1440|390>.png` and motion frames `strip-*`. Capture again with `FRENCHPREP_HOME_SAMPLES_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home-samples.spec.ts`.
+
+**Not verified:** Firefox, Safari, reduced-motion frames, a screen reader, weak hardware, and the white text on the hero for all six competence colours (only listening, writing, grammar and vocabulary were looked at; the 9.1b contrast figures cover the rest).
