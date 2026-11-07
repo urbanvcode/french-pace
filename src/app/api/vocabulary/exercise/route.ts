@@ -6,6 +6,7 @@ import { generate, providers } from "@/lib/ai/client";
 import { parseJson } from "@/lib/schemas";
 import { failure, jsonBody } from "@/lib/http";
 import { vocabularyExerciseFrom } from "@/lib/quiz/generator-adapters";
+import { exerciseOutcome } from "@/lib/server/exercise-outcome";
 import { EXERCISE_CHOICE_TYPES } from "@/lib/generation/recipes/practice-questions";
 import { practiceOnEngine, quizEngineOn, wordReferenceText } from "@/lib/server/quiz-engine";
 import { FRENCH_CORPUS } from "@/lib/corpus";
@@ -330,19 +331,21 @@ async function queuedPOST(req: Request) {
     if (body.exercise.type === "listen_repeat") {
       if (body.answer !== "repeated")
         throw new Error("Confirmez que vous avez répété la phrase.");
+      const repeated = {
+        verdict: "correct" as const,
+        corrected: body.exercise.audioText,
+        correctedEnglish: body.exercise.questionEnglish,
+        explanation:
+          "Pratique terminée : vous avez confirmé avoir répété la phrase. La prononciation n’a pas été évaluée.",
+        explanationEnglish:
+          "Practice completed: you confirmed repeating the phrase. Pronunciation was not assessed.",
+        mistakes: [],
+        naturalAlternative: "",
+        naturalAlternativeEnglish: "",
+      };
       return Response.json({
-        correction: {
-          verdict: "correct",
-          corrected: body.exercise.audioText,
-          correctedEnglish: body.exercise.questionEnglish,
-          explanation:
-            "Pratique terminée : vous avez confirmé avoir répété la phrase. La prononciation n’a pas été évaluée.",
-          explanationEnglish:
-            "Practice completed: you confirmed repeating the phrase. Pronunciation was not assessed.",
-          mistakes: [],
-          naturalAlternative: "",
-          naturalAlternativeEnglish: "",
-        },
+        correction: repeated,
+        outcome: exerciseOutcome(body.exercise, body.answer, repeated),
       });
     }
     if (body.exercise.type === "listening_gaps") {
@@ -355,30 +358,32 @@ async function queuedPOST(req: Request) {
         undefined,
         body.answer,
       );
+      const gaps = {
+        verdict: assessment.verdict,
+        corrected: body.exercise.audioText,
+        correctedEnglish: body.exercise.questionEnglish,
+        explanation: assessment.correctionNote || body.exercise.explanation,
+        explanationEnglish: body.exercise.explanationEnglish,
+        mistakes: [],
+        naturalAlternative: "",
+        naturalAlternativeEnglish: "",
+      };
       return Response.json({
-        correction: {
-          verdict: assessment.verdict,
-          corrected: body.exercise.audioText,
-          correctedEnglish: body.exercise.questionEnglish,
-          explanation: assessment.correctionNote || body.exercise.explanation,
-          explanationEnglish: body.exercise.explanationEnglish,
-          mistakes: [],
-          naturalAlternative: "",
-          naturalAlternativeEnglish: "",
-        },
+        correction: gaps,
+        outcome: exerciseOutcome(body.exercise, body.answer, gaps),
       });
     }
     const prompt = `Tu es professeur de français. Analyse la réponse de l'apprenant à cet exercice: ${JSON.stringify(body.exercise)}. Réponse: ${JSON.stringify(body.answer)}. Retourne uniquement JSON conforme à ${JSON.stringify(z.toJSONSchema(correction))}. Accepte toute réponse correcte et naturelle, même différente du modèle. Si le sens et la grammaire sont corrects mais qu’il reste seulement une petite faute de frappe ou un accent manquant/erroné, verdict=partial (tous les points sont accordés pour cette faute mineure) : donne la correction exacte et distingue cette réponse d’une réponse entièrement correcte. Une erreur de mot, de sens, de négation, de conjugaison ou d’accord doit avoir verdict=incorrect, jamais partial. Pour un QCM, explique précisément pourquoi le choix ne convient pas dans cette phrase. Pour une réponse écrite, indique les segments erronés et leur correction, avec raison concrète. Si la phrase est valide, ne crée aucune erreur; une variante plus naturelle peut être suggérée séparément. Réponds en français avec traduction anglaise pré-générée de chaque explication et correction.`;
     if (body.provider === "manual" && !body.response)
       return Response.json({ prompt });
-    return Response.json({
-      correction: correction.parse(
-        parseJson(
-          body.response ??
-            (await generate(body.provider, prompt, { feature: "vocabulary-exercise", task: "study-content" })),
-        ),
+    const corrected = correction.parse(
+      parseJson(
+        body.response ??
+          (await generate(body.provider, prompt, { feature: "vocabulary-exercise", task: "study-content" })),
       ),
-    });
+    );
+    // The grade with its key and the review line for the shared results, now that the answer is read.
+    return Response.json({ correction: corrected, outcome: exerciseOutcome(body.exercise, body.answer, corrected) });
   } catch (error) {
     return failure(error);
   }

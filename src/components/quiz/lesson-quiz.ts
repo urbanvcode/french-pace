@@ -189,3 +189,46 @@ export function readStoredAttempt(attempt: Pick<QuizAttempt, "answersJson">, fal
     return empty;
   }
 }
+
+/**
+ * What a stored letter means for one question: the option's position, as the quiz numbers it (1 to 4),
+ * and its words. `unmatched` is an answer that is there but can't be tied to this question's options.
+ */
+export type StoredAnswerView =
+  | { kind: "answered"; number: number; text: string }
+  | { kind: "blank" }
+  | { kind: "unmatched"; why: "letter" | "question" };
+
+export function describeStoredAnswer(question: PublicQuestion | null, letter: unknown): StoredAnswerView {
+  if (letter === undefined || letter === null || letter === "") return { kind: "blank" };
+  const position = indexOfLetter(letter);
+  if (position < 0) return { kind: "unmatched", why: "letter" };
+  const options = question ? [question.optionA, question.optionB, question.optionC, question.optionD] : [];
+  const text = options[position];
+  if (typeof text !== "string" || !text.trim()) return { kind: "unmatched", why: "question" };
+  return { kind: "answered", number: position + 1, text };
+}
+
+export type StoredAttemptRow = {
+  id: string;
+  /** Null for an answer whose question is no longer here. */
+  question: PublicQuestion | null;
+  answer: StoredAnswerView;
+};
+
+/**
+ * The rows of one stored attempt, in the order of its questions. Answers to questions that can't be
+ * found any more (a plain attempt reads the lesson's current questions) get a row of their own, so an
+ * answer that was given is never shown as "not answered".
+ */
+export function storedAttemptRows(stored: StoredAttempt): StoredAttemptRow[] {
+  const rows: StoredAttemptRow[] = stored.questions.map((question) => ({
+    id: question.id,
+    question,
+    answer: describeStoredAnswer(question, stored.answers[question.id]),
+  }));
+  const known = new Set(stored.questions.map((question) => question.id));
+  for (const [id, letter] of Object.entries(stored.answers))
+    if (!known.has(id)) rows.push({ id, question: null, answer: describeStoredAnswer(null, letter) });
+  return rows;
+}

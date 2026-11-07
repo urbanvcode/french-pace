@@ -102,6 +102,18 @@ export function createLessonQuizAdapter(deps: Deps) {
     return toLessonGrade(reply.question, answer);
   }
 
+  /**
+   * Names one try at writing this attempt. It stays the same when the same answers are sent again after
+   * a lost reply, so the server saves one attempt; changed answers, or another run, get another name.
+   */
+  const nonce = globalThis.crypto.randomUUID();
+  const requestKey = (kind: "finish" | "replace", answers: Record<string, string>) => {
+    const text = JSON.stringify([kind, deps.sessionId, Object.entries(answers).sort(([a], [b]) => (a < b ? -1 : 1))]);
+    let hash = 2166136261;
+    for (let at = 0; at < text.length; at++) hash = Math.imul(hash ^ text.charCodeAt(at), 16777619) >>> 0;
+    return `${nonce}.${hash.toString(36)}`;
+  };
+
   const adapter: LessonQuizAdapter = {
     async load() {
       const draft = deps.draft;
@@ -150,6 +162,7 @@ export function createLessonQuizAdapter(deps: Deps) {
     },
     async finish(snapshot) {
       last = snapshot;
+      const sent = lettersFor(questions, snapshot.answers);
       const reply = await deps.post<{
         score: number;
         total: number;
@@ -157,8 +170,9 @@ export function createLessonQuizAdapter(deps: Deps) {
         results?: LessonQuizResults | null;
       }>("/api/quiz", {
         lessonId: deps.lessonId,
-        answers: lettersFor(questions, snapshot.answers),
+        answers: sent,
         sessionId: deps.sessionId || undefined,
+        requestId: requestKey("finish", sent),
       });
       finished = true;
       attemptId = reply.attempt?.id;
@@ -174,6 +188,7 @@ export function createLessonQuizAdapter(deps: Deps) {
 
   return {
     adapter,
+    requestKey,
     /** Where the learner has got to. */
     snapshot: () => last,
     /** Writes the clock's time and pause with the answers: they change between saves. */

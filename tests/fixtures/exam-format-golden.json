@@ -1,0 +1,2584 @@
+{
+ "plans": {
+  "tcf/listening/short": [
+   {
+    "id": "u1",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u4",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u5",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u6",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u7",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u8",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u9",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u10",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u11",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u12",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/listening/full": [
+   {
+    "id": "u1",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u2",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u3",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u4",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u5",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A1"
+   },
+   {
+    "id": "u6",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A1"
+   },
+   {
+    "id": "u7",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A1"
+   },
+   {
+    "id": "u8",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u9",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u10",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u11",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u12",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u13",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "A2"
+   },
+   {
+    "id": "u14",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u15",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u16",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u17",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u18",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u19",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u20",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u21",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u22",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u23",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u24",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u25",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u26",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u27",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u28",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u29",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u30",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u31",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u32",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u33",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u34",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u35",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u36",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u37",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u38",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u39",
+    "type": "reportage",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   }
+  ],
+  "tcf/listening/source": [
+   {
+    "id": "u1",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u4",
+    "type": "spoken_propositions",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u5",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u6",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u7",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u8",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u9",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u10",
+    "type": "spoken_responses",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "spoken",
+    "preview": 0,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u11",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u12",
+    "type": "conversation",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/writing/short": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 60,
+    "max": 120,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 150,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 180,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/writing/full": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 60,
+    "max": 120,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 150,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 180,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/writing/source": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 60,
+    "max": 120,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 150,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 0,
+    "prep": 0,
+    "min": 120,
+    "max": 180,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/speaking/short": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 120,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 210,
+    "prep": 120,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 270,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/speaking/full": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 120,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 210,
+    "prep": 120,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 270,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tcf/speaking/source": [
+   {
+    "id": "u1",
+    "type": "task1",
+    "count": 0,
+    "seconds": 120,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "task2",
+    "count": 0,
+    "seconds": 210,
+    "prep": 120,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "task3",
+    "count": 0,
+    "seconds": 270,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/listening/short": [
+   {
+    "id": "u1",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u4",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u5",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u6",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u7",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u8",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u9",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u10",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u11",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u12",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   }
+  ],
+  "tef/listening/full": [
+   {
+    "id": "u1",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u2",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u3",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u4",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u5",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u6",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A1"
+   },
+   {
+    "id": "u7",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u8",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u9",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u10",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u11",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u12",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "A2"
+   },
+   {
+    "id": "u13",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u14",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u15",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u16",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u17",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u18",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u19",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u20",
+    "type": "street_interview",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 5,
+    "response": 15,
+    "level": "B2"
+   },
+   {
+    "id": "u21",
+    "type": "reportage",
+    "count": 2,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 20,
+    "response": 30,
+    "level": "B2"
+   },
+   {
+    "id": "u22",
+    "type": "reportage",
+    "count": 2,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 20,
+    "response": 30,
+    "level": "B2"
+   },
+   {
+    "id": "u23",
+    "type": "reportage",
+    "count": 2,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 20,
+    "response": 30,
+    "level": "B2"
+   },
+   {
+    "id": "u24",
+    "type": "reportage",
+    "count": 2,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 20,
+    "response": 30,
+    "level": "B2"
+   },
+   {
+    "id": "u25",
+    "type": "reportage",
+    "count": 2,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 20,
+    "response": 30,
+    "level": "C1"
+   },
+   {
+    "id": "u26",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u27",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u28",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u29",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u30",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C1"
+   },
+   {
+    "id": "u31",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u32",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u33",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u34",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   },
+   {
+    "id": "u35",
+    "type": "miscellaneous",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "C2"
+   }
+  ],
+  "tef/listening/source": [
+   {
+    "id": "u1",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u3",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u4",
+    "type": "picture_dialogue",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "visual",
+    "preview": 5,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u5",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u6",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u7",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u8",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u9",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u10",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u11",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   },
+   {
+    "id": "u12",
+    "type": "announcement",
+    "count": 1,
+    "seconds": 0,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 10,
+    "level": "B1"
+   }
+  ],
+  "tef/writing/short": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 1500,
+    "prep": 0,
+    "min": 80,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 2100,
+    "prep": 0,
+    "min": 200,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/writing/full": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 1500,
+    "prep": 0,
+    "min": 80,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 2100,
+    "prep": 0,
+    "min": 200,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/writing/source": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 1500,
+    "prep": 0,
+    "min": 80,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 2100,
+    "prep": 0,
+    "min": 200,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/speaking/short": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 300,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 600,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/speaking/full": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 300,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 600,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ],
+  "tef/speaking/source": [
+   {
+    "id": "u1",
+    "type": "sectionA",
+    "count": 0,
+    "seconds": 300,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   },
+   {
+    "id": "u2",
+    "type": "sectionB",
+    "count": 0,
+    "seconds": 600,
+    "prep": 0,
+    "min": null,
+    "max": null,
+    "presentation": "written",
+    "preview": 10,
+    "response": 15,
+    "level": "B1"
+   }
+  ]
+ },
+ "durations": {
+  "tcf/listening/short": 900,
+  "tcf/listening/full": 2100,
+  "tcf/listening/source": 900,
+  "tcf/writing/short": 3600,
+  "tcf/writing/full": 3600,
+  "tcf/writing/source": 3600,
+  "tcf/speaking/short": 720,
+  "tcf/speaking/full": 720,
+  "tcf/speaking/source": 720,
+  "tef/listening/short": 900,
+  "tef/listening/full": 2400,
+  "tef/listening/source": 900,
+  "tef/writing/short": 3600,
+  "tef/writing/full": 3600,
+  "tef/writing/source": 3600,
+  "tef/speaking/short": 900,
+  "tef/speaking/full": 900,
+  "tef/speaking/source": 900
+ },
+ "nclc": {
+  "tcf/reading": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    342,
+    "4"
+   ],
+   [
+    375,
+    "5"
+   ],
+   [
+    406,
+    "6"
+   ],
+   [
+    453,
+    "7"
+   ],
+   [
+    499,
+    "8"
+   ],
+   [
+    524,
+    "9"
+   ],
+   [
+    549,
+    "10+"
+   ]
+  ],
+  "tcf/listening": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    331,
+    "4"
+   ],
+   [
+    369,
+    "5"
+   ],
+   [
+    398,
+    "6"
+   ],
+   [
+    458,
+    "7"
+   ],
+   [
+    503,
+    "8"
+   ],
+   [
+    523,
+    "9"
+   ],
+   [
+    549,
+    "10+"
+   ]
+  ],
+  "tcf/writing": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    4,
+    "4"
+   ],
+   [
+    6,
+    "5"
+   ],
+   [
+    7,
+    "6"
+   ],
+   [
+    10,
+    "7"
+   ],
+   [
+    12,
+    "8"
+   ],
+   [
+    14,
+    "9"
+   ],
+   [
+    16,
+    "10+"
+   ]
+  ],
+  "tcf/speaking": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    4,
+    "4"
+   ],
+   [
+    6,
+    "5"
+   ],
+   [
+    7,
+    "6"
+   ],
+   [
+    10,
+    "7"
+   ],
+   [
+    12,
+    "8"
+   ],
+   [
+    14,
+    "9"
+   ],
+   [
+    16,
+    "10+"
+   ]
+  ],
+  "tef/reading": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    306,
+    "4"
+   ],
+   [
+    352,
+    "5"
+   ],
+   [
+    393,
+    "6"
+   ],
+   [
+    434,
+    "7"
+   ],
+   [
+    462,
+    "8"
+   ],
+   [
+    503,
+    "9"
+   ],
+   [
+    546,
+    "10"
+   ],
+   [
+    573,
+    "11"
+   ],
+   [
+    615,
+    "12"
+   ]
+  ],
+  "tef/listening": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    306,
+    "4"
+   ],
+   [
+    352,
+    "5"
+   ],
+   [
+    393,
+    "6"
+   ],
+   [
+    434,
+    "7"
+   ],
+   [
+    462,
+    "8"
+   ],
+   [
+    503,
+    "9"
+   ],
+   [
+    546,
+    "10"
+   ],
+   [
+    573,
+    "11"
+   ],
+   [
+    615,
+    "12"
+   ]
+  ],
+  "tef/writing": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    268,
+    "4"
+   ],
+   [
+    330,
+    "5"
+   ],
+   [
+    379,
+    "6"
+   ],
+   [
+    428,
+    "7"
+   ],
+   [
+    472,
+    "8"
+   ],
+   [
+    512,
+    "9"
+   ],
+   [
+    558,
+    "10"
+   ],
+   [
+    577,
+    "11"
+   ],
+   [
+    619,
+    "12"
+   ]
+  ],
+  "tef/speaking": [
+   [
+    0,
+    "<4"
+   ],
+   [
+    328,
+    "4"
+   ],
+   [
+    387,
+    "5"
+   ],
+   [
+    422,
+    "6"
+   ],
+   [
+    456,
+    "7"
+   ],
+   [
+    494,
+    "8"
+   ],
+   [
+    518,
+    "9"
+   ],
+   [
+    556,
+    "10"
+   ],
+   [
+    592,
+    "11"
+   ],
+   [
+    642,
+    "12"
+   ]
+  ]
+ },
+ "cefr": {
+  "tcf/reading": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    101,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ],
+  "tcf/listening": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    101,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ],
+  "tcf/writing": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    1,
+    "A1"
+   ],
+   [
+    2,
+    "A2"
+   ],
+   [
+    6,
+    "B1"
+   ],
+   [
+    10,
+    "B2"
+   ],
+   [
+    14,
+    "C1"
+   ],
+   [
+    18,
+    "C2"
+   ]
+  ],
+  "tcf/speaking": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    1,
+    "A1"
+   ],
+   [
+    2,
+    "A2"
+   ],
+   [
+    6,
+    "B1"
+   ],
+   [
+    10,
+    "B2"
+   ],
+   [
+    14,
+    "C1"
+   ],
+   [
+    18,
+    "C2"
+   ]
+  ],
+  "tef/reading": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    100,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ],
+  "tef/listening": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    100,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ],
+  "tef/writing": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    100,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ],
+  "tef/speaking": [
+   [
+    0,
+    "<A1"
+   ],
+   [
+    100,
+    "A1"
+   ],
+   [
+    200,
+    "A2"
+   ],
+   [
+    300,
+    "B1"
+   ],
+   [
+    400,
+    "B2"
+   ],
+   [
+    500,
+    "C1"
+   ],
+   [
+    600,
+    "C2"
+   ]
+  ]
+ }
+}

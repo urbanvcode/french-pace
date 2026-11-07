@@ -45,16 +45,21 @@ const within = (target: KeyTarget, selector: string) => Boolean(target.closest?.
 export function quizKeyIntent(
   event: QuizKeyEvent,
   isInsideQuiz: (target: unknown) => boolean,
+  /** The quiz can live in a popup: that popup isn't another layer, it is the quiz's whole page. */
+  holdsQuiz: (layer: unknown) => boolean = () => false,
 ): QuizKeyIntent | null {
   // A held key repeats; it must not pick or step again and again.
   if (event.defaultPrevented || event.repeat || event.isComposing) return null;
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
   const target = (event.target ?? {}) as KeyTarget;
-  if (within(target, TEXT_ENTRY) || within(target, OTHER_LAYER)) return null;
+  if (within(target, TEXT_ENTRY)) return null;
+  const layer = target.closest?.(OTHER_LAYER);
+  const inHolder = Boolean(layer) && holdsQuiz(layer);
+  if (layer && !inHolder) return null;
   // With nothing focused the event comes from the page itself. A control elsewhere on the page,
   // such as the side menu, keeps its keys.
   const nothingFocused = target.tagName === "BODY" || target.tagName === "HTML";
-  if (!nothingFocused && !isInsideQuiz(event.target)) return null;
+  if (!nothingFocused && !inHolder && !isInsideQuiz(event.target)) return null;
 
   if (/^[1-4]$/.test(event.key)) return { kind: "pick", number: Number(event.key) };
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

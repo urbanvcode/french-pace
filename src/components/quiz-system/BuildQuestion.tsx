@@ -71,6 +71,8 @@ export default function BuildQuestion({ question, answer, setAnswer, locked, rev
         assist={assist}
         englishAtStart={englishAtStart}
         headingId={headingId}
+        // A sentence to hear is the answer: old questions also wrote it out after the instruction.
+        hideSentence={Boolean(question.audioText)}
       />
       {question.audioText && (
         <div>
