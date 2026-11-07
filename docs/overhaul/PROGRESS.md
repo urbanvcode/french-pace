@@ -4625,6 +4625,8 @@ The user's words: no hardcoded stuff, unify the design language so it's easier t
 
 **In plain language.** `/design/shelf-buttons` shows the three new buttons in liquid glass, in the colours of the logo's flag, where they will sit on the shelf. Nothing is connected, and no live screen changes. A production build answers 404.
 
+**The user's pick (2026-11-07): A · Teinté.** Still open: whether "type" means the language set, the menu's foot line, and going live across all animations.
+
 **The user changed the brief three times in this chat, directly.**
 1. The first set (Verre in Lottie, Galet, Trait) was rejected: "make it nicer liquidglass". It's gone, Lottie files included; it's in this branch's history if wanted.
 2. "The colours should correspond to the French logo flag, so depends on the type it changes, all the liquidglass and animations old and new."
