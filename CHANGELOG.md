@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+48 — 2026-11-07 · Development
+
+- Link lessons (behind the `link-lesson` flag, still off): a long question set is now written by up to three calls at once, one per section of the source, with a failed section asked again alone, so most lessons finish in under three minutes (6 of 7 measured, median 147 s, against 3 of 7 and 186 s).
+- Link lessons (behind the `link-lesson` flag, still off): a lesson's questions now go ahead of its other parts, a question that keeps failing is dropped instead of taking a slow second repair, and an empty or mislabelled reply no longer costs a section or a repair, so 13 of 14 measured lessons finish within three minutes (median about 100 s).
+
 ## 1.7.14+47 — 2026-11-07 · Development
 
 - Three new buttons at the foot of the menu, and on a phone's top strip: notifications, messages and your profile.
