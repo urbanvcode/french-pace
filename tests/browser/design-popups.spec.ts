@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 
 // Dialogs, popups, tooltips and motion, on the /design/motion sample.
 const moment = (page: Page, name: string) =>
@@ -157,6 +157,8 @@ test("a tooltip waits on hover, appears at once on keyboard focus, and Escape di
   page,
 }) => {
   const button = page.getByRole("button", { name: "Plus d’actions" });
+  // A hover before React has taken over the page is dropped and never sent again.
+  await whenHydrated(button);
   await button.hover();
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await expect(page.getByRole("tooltip")).toHaveText("Plus d’actions");

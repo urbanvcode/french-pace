@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import {
   speakingActivity,
@@ -687,12 +687,13 @@ test.describe("speaking workshop in Épuré", () => {
     const oral = page.getByRole("region", {
       name: "Atelier d’expression orale",
     });
-    await oral
-      .getByRole("button", {
-        name: "Voix premium pour la conversation et les choix",
-        exact: true,
-      })
-      .click();
+    const premium = oral.getByRole("button", {
+      name: "Voix premium pour la conversation et les choix",
+      exact: true,
+    });
+    // A click before React has taken over the page can be lost, leaving the free voice chosen.
+    await whenHydrated(premium);
+    await premium.click();
     await expect(
       oral.getByRole("button", { name: "Studio audio", exact: true }),
     ).toBeVisible();
