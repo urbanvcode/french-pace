@@ -3,14 +3,12 @@
 import { useEffect } from "react";
 import { DEFAULT_LEARNING_PREFERENCES, LEARNING_PREFERENCES_KEY } from "@/components/settings/LearningPreferences";
 import { applyFrost, normalizeFrost } from "@/lib/frost";
+import { APPEARANCE_KEY, resolveAppearance } from "@/lib/theme-boot";
 
-const APPEARANCE_KEY="frenchprep:appearance";
 function applyAppearance() {
   try {
     const value=JSON.parse(localStorage.getItem(APPEARANCE_KEY)||"{}");
-    const theme=["light","dark","system"].includes(value.theme)?value.theme:"light";
-    const accent=["green","blue","violet","terracotta"].includes(value.accent)?value.accent:"green";
-    const dark=theme==="dark"||(theme==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const {theme,accent,dark}=resolveAppearance(value,window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme=dark?"dark":"light"; document.documentElement.dataset.accent=accent; document.documentElement.dataset.themeChoice=theme;
     document.documentElement.style.colorScheme=dark?"dark":"light";
     applyFrost(normalizeFrost(value.frost));

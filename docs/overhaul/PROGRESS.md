@@ -6803,3 +6803,31 @@ Rerun alone after the run: 6 failed alone, 4 passed alone (two of the 8 and two 
 ### Checks on the last commit
 
 Typecheck: exit 0. `npm test` once on this commit: 2,958 tests, 2,957 passed, 0 failed, 1 TODO. `check:design` 0 and `check-green` 0 on the code commit before this log. No build and no browser run on this commit.
+## The white flash in dark mode (2026-11-08, branch `claude/overhaul-theme-flash`, cut from `29470061` at `1.7.15+4`, version left for the manager)
+
+**In plain language.** Opening or reloading any page in dark mode painted a few light frames before the page turned dark. The theme is now on the page before its first paint, so there are none. Light mode had no flash to begin with, and it still has none.
+
+**The cause, and it is not only the dev server.** The theme was applied only by `AppPreferences`, a client effect that runs after the app has loaded. Until then `<html>` had no `data-theme`, so the first paint was the light tokens. `<head>` had one script, for the logo's reveal, and nothing for the theme. The same on a production build and on the dev server; the dev server is just slower to reach the effect.
+
+**Measured with a frame sampler** (`tests/browser/theme-flash-helpers.ts`: Chrome's screencast, every painted frame's mean brightness, a dark page about 40 and a light one about 245; the old page stays on screen until the new page's first paint, so a bright frame in dark is a real flash). Hard reload of a page, then a hard load of another, per route:
+
+| Dark mode, frames in the light theme | Dev server, before | Production build, before | After, both |
+|---|---|---|---|
+| `/settings` | 5 | 2 | 0 |
+| `/vocabulary` | 6 | 3 | 0 |
+| `/grammar` | 7 | 2 | 0 |
+| Home | 7 | 3 | 0 |
+
+Each load is about 50 frames; the production run (`E:\Generation\fp-work\u8-data\flash-prod-before.json`, `-after.json`) also loaded the other page by address, 2 to 4 bright frames before, 0 after. Light mode: 0 dark frames before and after, in both builds.
+
+**In-app moves.** Clicking to Réglages in dark mode also flashed before the fix (a 4-frame light burst in the middle of the move, on the dev server): that link is a full page load. The links to Vocabulaire and Grammaire didn't in the dev run; they stay on the same page. A route's `loading` state painted no light frame: the only `loading.tsx` shows a row on the page's own background.
+
+**The fix, at the root.** `src/lib/theme-boot.ts`: `THEME_BOOT_SCRIPT`, put first in `<head>` by `layout.tsx`. Before anything is painted it sets `data-theme`, `data-accent`, `data-theme-choice` and `color-scheme` on `<html>` from what's saved, honouring « Système » through the device's setting, and also `--frost`, text size and reduced motion, which also shifted the page after load. `AppPreferences` still applies the same on every change, now with the shared `resolveAppearance` (so the lists of themes and accents live once), and a unit test runs the script against it for ten kinds of saved value, broken storage included.
+
+**Tests.** `tests/browser/theme-flash.spec.ts`, 12: both directions, four routes, reload and a hard load of another page, in-app moves to four pages, « système » following a dark and a light device, and the theme being on `<html>` with every script of the app blocked. `tests/theme-boot.test.ts`, 5.
+
+**Deliberate break, with a good copy:** the script left out of the layout. 7 of 12 browser tests fail, all the dark ones (reloads, the in-app move, « système », and the script-blocked check); the 5 light ones pass, as light was never wrong. Restored from the copy.
+
+**Results.** Typecheck clean, `check:design` 0 (`theme-boot.ts`, `layout.tsx`, `AppPreferences.tsx` at zero), `check-green` 0. `npm test` once: 2,960 tests, 2,959 passed, 0 failed, 1 known TODO. Eleven browser specs with retries off (`theme-flash`, `brand-logo`, `design-foundation`, `design-shell`, `design-system`, `sidebar-refresh`, `data-controls`, `shelf-buttons`, `shelf`, `floating-layer`, `animation-look`): 159 passed, 0 failed, 18 skipped (shot-only tests and the ones that wait for a folder variable; I didn't open each). I didn't run the full browser suite or the build as a check; the production builds above were for the measurement.
+
+**Not verified.** Firefox and Safari, where the frame sampler doesn't work: the script is plain and runs before paint there too, but nothing was measured. A slow device. The dark flash that Chrome itself can show for a blank page before any HTML arrives (the very first load of an address, from nothing), which the page can't control; I measured only loads from a page already open. A hard load with storage blocked, which falls back to light as before.
