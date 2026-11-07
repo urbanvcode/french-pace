@@ -173,9 +173,9 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 | 9 | 8.2, 8.3 | Paid audio blocks aren't paid for twice; clearer audio errors |
 | 10 | 6.7, 6.8, 10.6–10.10, 11.4 | LessonCreator and the remaining quizzes moved over |
 | 11 | 8.1, 8.4, 8.5 | Voix premium on every listening path |
-| 12 | 12.1–12.6 | Skill screens rebuilt |
+| 12 | 12.1–12.6, 12.9–12.11 | Skill screens, vocabulary, Réglages and Grammar Studio rebuilt |
 | 13 | 13.1–13.9, 12.7, 12.8 | Exams and the two largest speaking screens |
-| 14 | 14.1–14.4 | Final check, cleanup and switch |
+| 14 | 14.0, 14.2, 14.2a, 14.1, 14.3, 14.4 | Every screen on the one system with nothing hardcoded, then final check, cleanup and switch. 14.1 runs after 14.2a |
 | Later | 15.1, then tutor, hover, word features and per-profile settings | The user's later list, on the gateway; not sized |
 
 **Changed by the user on 2026-11-05 after [AUDIT.md](AUDIT.md):** activities move ahead of link lessons, and steps 3a, 3b, 4a and 5a are new. **Decisions accepted the same day:** free conversation uses the chosen connection, shows a clear error and never invents a reply or score; Grammar Studio gets the gateway only for now; a question that can't be fixed is dropped if the set still meets its minimum; the review part must catch at least 90% of seeded faults and wrongly block under 10% of clean sets, revised after the first live run; prepare-ahead keeps today's limit; unused features aren't deleted yet.
@@ -185,7 +185,8 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 - **Competences:** one colour, icon and label source. The user chooses the final ones from the 9.1 samples.
 - **Keep, moved onto the system only:** dashboard, sidebar and shell, Activités, audio studio, speaking workshop and home, Daily French, Actualités, Analyse de texte, shared dialogs, word card and help panels, Planifier, grammar lessons, Search, audio pill, job bar, word queue.
 - **Rebuild, features kept:** landings, library, study desk, `FreeFlowConversation`, recorder and pronunciation, listening player, quizzes and results, exams, vocabulary, word lists and Essentials, tutor (timing to check against the later list), Réglages, lesson creator (12.1), Révision (10.6), writing editor (12.5). Each still needs screenshot approval.
-- **Grammar Studio:** left for now, to revisit with 6.0's data.
+- **Grammar Studio:** in scope since 2026-11-07, see 12.11. Before that it was left for now, to revisit with 6.0's data.
+- **No hardcoding, the whole app (user, 2026-11-07):** "we don't want any hardcoded stuff, we want to unify the design language so it's easier to change or update or redesign." Every screen ends on the one system, proved by zero counts and a token swap test. New chunks 12.9, 12.10, 12.11, 14.0 and 14.2a. `check:design` passing only means no count rose, so it isn't the proof until the counts reach zero.
 - **Liquid glass:** Chromium first, with real rim bending; other browsers get blur and a bright rim; only on a few floating pieces, sample approved first.
 - **Consistent motion and popups (user, 2026-11-05), added to 9.1b:** one set of motion rules for the whole app, and one shared component each for dialogs, loading and creating popups, other popups, and in-app tooltips. All respect reduced motion and are shown in the 9.1b samples. Screens move onto them in 9.1c and the rebuilds, not in 9.1b.
 - **Nicer animations and graphics (user, 2026-11-05):** 9.1b also samples richer animations for key moments (generating, correct answer, results, screen changes). 9.3 grows into a richer illustrated and animated set for landings and empty or success states, built right after 9.1b's approval so it uses the chosen competence colours and icons, with its own sample approval.
@@ -558,6 +559,9 @@ Before committing each chunk, put screenshots (light, dark, desktop, phone) in `
 | **12.6** | Expression orale: landing, `SpeakingScriptMode`, `SpeakingActivityPlayer` and its four stages | M | Std |
 | **12.7** | `FreeFlowConversation` (3483 lines): split, rebuild, remove 81 inline styles and indigo/pink gradients | M | Deep |
 | **12.8** | `VoiceRecorder` (1346 lines) and `SpeakingLessonSession`: rebuild, remove 53 inline styles | M | Deep |
+| **12.9** | Vocabulary and word lists: `app/vocabulary`, its `workspace.css`, word lists and Essentials' screens. Added by the user on 2026-11-07. Needs 10.9 | M | Std |
+| **12.10** | Réglages: `app/settings`, `settings/audio-lab`, `AudioSettingsPanel`. Added by the user on 2026-11-07. Keeps 2.5's connection and diagnostic sections and the frost slider. Needs U.5 | M | Std |
+| **12.11** | Grammar Studio: `grammar-lab/studio`, `StudioViewer`, `StudioLessonLibrary`, `GrammarPracticeStudio`, onto the system with features kept. Added by the user on 2026-11-07 | M | Std |
 
 If 12.7 grows, split it by conversation setup, transcript and controls, each as its own chunk.
 
@@ -600,13 +604,19 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 
 ### Stage 14: Finish
 
-**14.1 Whole-flow check** · M · Deep — full test suite, full live eval, hue check, leak search, e2e across all skills, screenshots across themes and widths. Fix findings or list them.
+**14.0 Whole-app design walk** · L, split by screen group · Std — added by the user on 2026-11-07. After Stages 10, 12 and 13, walk every route in light and dark at 1440 and 390 px, including popups, empty, loading and error states. Anything off the system is fixed, not listed. Shots go to the user by group. No new features and no feature removed.
+- Done when: `check:design` is at zero in `colour-literal`, `backdrop-filter`, `raw-button`, `direct-icon`, `ai-icon` and `inline-colour` outside the system's own source files, with any exception named and approved by the user; and a **token swap test** passes: changing the shared tokens for colour, radius, type, material and motion changes every route's look, with nothing left behind. That test stays in the suite, so a later redesign can be done from the shared system.
+
+**14.1 Whole-flow check** · M · Deep — runs after 14.2a, so it checks the final code. Full test suite, full live eval, hue check, leak search, e2e across all skills, screenshots across themes and widths. Fix findings or list them.
 
 **14.2 Remove old code** · M · Std — after an import check: flags set to v2, old pipeline paths, `validateFreshExercise`, `activityRepairPrompt`, the old players, results, exam routes and timer, unused `/api/analyze` UI paths, `PronunciationLab`, `ReadingGenerator`, `WritingGenerator`, `GuidedSpeakingLesson`.
 - **Dead files and leftovers sweep (user, 2026-11-06):** also find anything else no longer needed: unused files, components, scripts, styles, dependencies and temporary leftovers from the overhaul.
 - **Working functions stay.** Nothing goes on "looks unused". Each removal needs evidence that nothing reaches it: no imports, routes, scripts, tests, dynamic loads or string references. Code that reads old saved content stays, so old lessons and attempts keep opening.
 - **The user approves first.** Show the list of proposed removals, each with its evidence, before anything is deleted. Nothing under `data/`, no database and none of the user's files is in scope.
 - **Small batches.** Remove in separate commits that can each be reverted, with unit tests, typecheck and build after each batch, and the full browser suite before moving to 14.3.
+
+**14.2a `globals.css` cleanup** · M · Std — added by the user on 2026-11-07. After 14.2's removals, take out or move every remaining hard-coded colour and one-off rule in `globals.css` (about 2,770 colours on 2026-11-07), keeping only what the shared system owns. Each batch is a separate commit, with before and after shots on the screens that used those rules. Nothing a learner sees changes except by the user's approval. Needs 14.0 and 14.2.
+- Done when: `globals.css` holds no hard-coded colour, and the token swap test still passes.
 
 **14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 
@@ -635,4 +645,4 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 - **Targets and sizes are estimates** until Stage 1 produces real numbers.
 
 ## 11. Out of scope
-Grammar Studio, except that its calls go through the gateway (revisit with 6.0's data); rebuilding approved pages beyond the green sweep and quiz dialog; a full `globals.css` cleanup; logins and roles; multi-process workers.
+Logins and roles; multi-process workers. **Changed by the user on 2026-11-07:** Grammar Studio and the full `globals.css` cleanup are now in scope, see 12.11 and 14.2a.

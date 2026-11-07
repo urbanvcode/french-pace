@@ -4614,3 +4614,9 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 **Left for U.3, all waiting for the manager's go.** Placement, the play button that spills out of its box, the tutor's animation, the collapsed menu and short windows.
 
 **Draft changelog, for the manager.** "The job bar, the sound popup and « Demander au tuteur » now stay usable above any popup, so you can stop sound without closing it. A popup moves aside rather than letting one of them cover its buttons."
+
+## Whole-app design scope added (7 Nov 2026, manager, docs and baseline only, version left alone)
+
+The user asked whether every screen ends up on the one design system. The plan didn't guarantee it: vocabulary, word lists and Réglages had no rebuild chunk, Grammar Studio and `globals.css` were out of scope, and `check:design` only stops counts rising. On 1.7.14+23 the counts were 3,760 hard-coded colours (about 2,770 of them in `globals.css`), 888 raw buttons, 380 direct icons, 81 AI icons, 266 inline colours and 35 `backdrop-filter`.
+
+The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
