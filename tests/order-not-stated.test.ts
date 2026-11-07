@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { questionReviewPart } from "../src/lib/generation/recipes/question-review";
 import { listeningQuestionRules } from "../src/lib/generation/recipes/listening-questions";
 import type { QuestionDocument } from "../src/lib/quiz/question-prompt";
-import { needsSecondLook, neutralSortingIds, orderIsStated, readReviewReply, reviewPrompt, reviewReplySchemaFor } from "../src/lib/quiz/review";
+import { ORDER_NOT_STATED, neutralSortingIds, orderIsStated, readReviewReply, reviewPrompt, reviewReplySchemaFor, REVIEW_BLOCKING } from "../src/lib/quiz/review";
 import type { QuizItem } from "../src/lib/quiz/schema";
 import type { Activity } from "../src/lib/schedule/planner";
 
@@ -40,20 +41,85 @@ const choice = {
 } as unknown as QuizItem;
 const reply = (entry: object) => JSON.stringify({ solved: [{ id: "q1", answer: null, quote: "Je lis le matin", ...entry }, { id: "q2", answer: 1, quote: "Le voisin arrose ses plantes" }], findings: [] });
 const read = (entry: object) => readReviewReply({ reply: reply(entry), document, items: [order(), choice] });
+const blocking = (verdict: ReturnType<typeof readReviewReply>) => verdict.findings.filter((finding) => finding.severity === "blocking").map((finding) => `${finding.id}:${finding.code}`);
+const orderNotes = (verdict: ReturnType<typeof readReviewReply>) => verdict.findings.filter((finding) => finding.severity === "note" && finding.reason.includes(ORDER_NOT_STATED)).map((finding) => finding.id);
 
-test("order not stated blocks that question, with no second reader", () => {
+test("order not stated is a note on that question, with a quote, and blocks nothing", () => {
   const verdict = read({ order: null, orderStated: false });
-  const found = verdict.findings.filter((finding) => finding.severity === "blocking");
-  assert.deepEqual(found.map(({ id, code }) => ({ id, code })), [{ id: "q1", code: "order_not_stated" }]);
-  assert.equal(needsSecondLook(found[0], verdict, [order(), choice]), false);
+  assert.deepEqual(blocking(verdict), []);
+  assert.deepEqual(orderNotes(verdict), ["q1"]);
+  assert.equal(verdict.findings[0].quote, "Je lis le matin");
+  assert.equal(verdict.findings[0].code, "note");
+  assert.ok(!("order_not_stated" in REVIEW_BLOCKING), "it isn't on the closed list");
 });
 
-test("every step needs a mark found in the document, whatever orderStated says", () => {
-  const stated = (links: (string | null)[]) => read({ order: ["e3", "e2", "e1"], orderStated: true, orderLinks: links }).findings.map((finding) => finding.code);
-  assert.deepEqual(stated(["le matin", "le soir"]), []);
-  assert.deepEqual(stated(["le matin", null]), ["order_not_stated"]);
-  assert.deepEqual(stated(["le matin", "le lendemain"]), ["order_not_stated"]);
-  assert.deepEqual(stated(["le matin"]), ["order_not_stated"]);
+test("in a job: one review call, no second look, no repair, and the note ships visible", async () => {
+  const prompts: string[] = [];
+  const part = questionReviewPart({ read: (output) => (output as { items: unknown }).items, allowedKinds: () => ["choice", "order"] });
+  const drafts = (await part.run({
+    input: {},
+    deps: { document, questions: { items: [order(), choice] } },
+    jobInput: {},
+    signal: new AbortController().signal,
+    repair: null,
+    complete: async (request: { prompt: string }) => {
+      prompts.push(request.prompt);
+      return { text: reply({ order: null, orderStated: false }) };
+    },
+  } as never)) as { code: string; severity: string; partKey: string; path: string; message: string }[];
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(drafts.map(({ severity, path }) => ({ severity, path })), [{ severity: "note", path: "q1" }]);
+  assert.match(drafts[0].message, /order_not_stated/u);
+  assert.match(drafts[0].message, /ne marque pas l’ordre/u);
+});
+
+test("told there is no order, nothing is compared: no guess and no wrong_key of its own can block", () => {
+  const verdict = readReviewReply({
+    reply: JSON.stringify({
+      solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: ["e1", "e2", "e3"], orderStated: false }, { id: "q2", answer: 1 }],
+      findings: [{ id: "q1", code: "wrong_key", severity: "blocking", quote: "Je lis le matin", reason: "Faux." }],
+    }),
+    document,
+    items: [order(), choice],
+  });
+  assert.deepEqual(blocking(verdict), []);
+  assert.deepEqual(orderNotes(verdict), ["q1"]);
+});
+
+test("every other fault on the same question still blocks", () => {
+  const verdict = readReviewReply({
+    reply: JSON.stringify({
+      solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: null, orderStated: false }, { id: "q2", answer: 1 }],
+      findings: [{ id: "q1", code: "french_error", severity: "blocking", quote: "Dans quel ordre Nora", reason: "Faute." }],
+    }),
+    document,
+    items: [order(), choice],
+  });
+  assert.deepEqual(blocking(verdict), ["q1:french_error"]);
+  assert.deepEqual(orderNotes(verdict), ["q1"]);
+});
+
+test("a stated order is compared with the key as before, through the neutral ids", () => {
+  // Sorted by text: c is e1, b is e2, a is e3. So the key a, b, c reads e3, e2, e1.
+  assert.deepEqual(read({ order: ["e3", "e2", "e1"], orderStated: true }).findings, []);
+  assert.deepEqual(blocking(read({ order: ["e1", "e2", "e3"], orderStated: true })), ["q1:wrong_key"]);
+});
+
+test("a step with no mark leaves a note, and a solved order that differs from the key still blocks", () => {
+  const same = read({ order: ["e3", "e2", "e1"], orderStated: true, orderLinks: ["le matin", null] });
+  assert.deepEqual(blocking(same), []);
+  assert.deepEqual(orderNotes(same), ["q1"]);
+  const differs = read({ order: ["e1", "e2", "e3"], orderStated: true, orderLinks: ["le matin", null] });
+  assert.deepEqual(blocking(differs), ["q1:wrong_key"]);
+  assert.deepEqual(orderNotes(differs), ["q1"]);
+});
+
+test("every step needs a word of time or sequence, really in the document", () => {
+  const notes = (links: (string | null)[]) => orderNotes(read({ order: ["e3", "e2", "e1"], orderStated: true, orderLinks: links }));
+  assert.deepEqual(notes(["le matin", "le soir"]), []);
+  assert.deepEqual(notes(["le matin", null]), ["q1"]);
+  assert.deepEqual(notes(["le matin", "le lendemain"]), ["q1"]);
+  assert.deepEqual(notes(["le matin"]), ["q1"]);
   assert.equal(orderIsStated({ orderStated: true }, 3, "texte"), true);
   assert.equal(orderIsStated({ orderStated: null, orderLinks: null }, 3, "texte"), true);
   assert.equal(orderIsStated({ orderStated: false, orderLinks: ["texte", "texte"] }, 3, "texte"), false);
@@ -68,7 +134,7 @@ test("a mark has to be a word of time or sequence, not the event's own words", (
   assert.equal(orderIsStated({ orderLinks: ["mainte", "puis"] }, 3, `${text} mainte`), false);
 });
 
-test("named only as a finding, it is a note: only the blind solve blocks on this", () => {
+test("named only as a finding, it stays a note", () => {
   const verdict = readReviewReply({
     reply: JSON.stringify({
       solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: ["e3", "e2", "e1"], orderStated: true }, { id: "q2", answer: 1 }],
@@ -80,27 +146,9 @@ test("named only as a finding, it is a note: only the blind solve blocks on this
   assert.deepEqual(verdict.findings.map(({ code, severity }) => ({ code, severity })), [{ code: "note", severity: "note" }]);
 });
 
-test("order not stated wins over an order given anyway, and over a reader's own wrong_key", () => {
-  const verdict = readReviewReply({
-    reply: JSON.stringify({
-      solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: ["e3", "e2", "e1"], orderStated: false }, { id: "q2", answer: 1 }],
-      findings: [{ id: "q1", code: "wrong_key", severity: "blocking", quote: "Je lis le matin", reason: "Faux." }],
-    }),
-    document,
-    items: [order(), choice],
-  });
-  assert.deepEqual(verdict.findings.map((finding) => finding.code), ["order_not_stated"]);
-});
-
-test("a stated order is compared with the key as before, through the neutral ids", () => {
-  // Sorted by text: c is e1, b is e2, a is e3. So the key a, b, c reads e3, e2, e1.
-  assert.deepEqual(read({ order: ["e3", "e2", "e1"], orderStated: true }).findings, []);
-  assert.deepEqual(read({ order: ["e1", "e2", "e3"], orderStated: true }).findings.map((finding) => finding.code), ["wrong_key"]);
-});
-
 test("a reply with no orderStated, or in the real ids, reads as it did", () => {
   assert.deepEqual(read({ order: ["a", "b", "c"] }).findings, []);
-  assert.deepEqual(read({ order: ["b", "a", "c"], orderStated: null }).findings.map((finding) => finding.code), ["wrong_key"]);
+  assert.deepEqual(blocking(read({ order: ["b", "a", "c"], orderStated: null })), ["q1:wrong_key"]);
 });
 
 test("orderStated false means nothing on a question that doesn't put things in order", () => {
@@ -125,7 +173,7 @@ test("the prompt shows neutral ids in a neutral order, and asks about the order 
   assert.ok(prompt.includes('{"id":"e3","text":"Zéro : elle lit"}'));
   assert.ok(!prompt.includes('"id":"a"'));
   assert.match(prompt, /orderStated vaut false/u);
-  assert.doesNotMatch(prompt, /order_not_stated/u);
+  assert.doesNotMatch(prompt, /order_not_stated|bloque la question/u);
   assert.doesNotMatch(reviewPrompt({ document, items: [choice], allowedKinds: ["choice"] }), /orderStated/u);
 });
 
@@ -143,7 +191,7 @@ test("neutral ids don't depend on the order the items came in", () => {
   assert.equal(toReal("a"), "a");
 });
 
-test("the writing rule asks for marked order only, and names what never has one", () => {
+test("the writing rule stays: marked order only, and it names what never has one", () => {
   const rules = listeningQuestionRules({ listeningType: "chronology", title: "", objective: "" } as unknown as Activity, true);
   assert.match(rules, /marque l’ordre/u);
   assert.match(rules, /d’abord, puis, ensuite/u);

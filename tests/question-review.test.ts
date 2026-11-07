@@ -160,8 +160,7 @@ test("the prompt shows the questions without the key, then the key at the end, w
   const explanation = prompt.indexOf(items[0].rationale.whyCorrect);
   assert.ok(stem > 0 && key > stem && explanation > key, "questions first, key and explanations after");
   assert.ok(prompt.slice(0, key).indexOf(items[0].rationale.whyCorrect) < 0, "no explanation before the key");
-  // An unstated order blocks only through the blind solve, so a reviewer isn't offered it as a finding.
-  for (const [code] of Object.entries(REVIEW_BLOCKING)) assert.equal(prompt.includes(`- ${code} :`), code !== "order_not_stated", code);
+  for (const [code] of Object.entries(REVIEW_BLOCKING)) assert.ok(prompt.includes(`- ${code} :`), code);
   assert.match(prompt, /severity "note", jamais "blocking"/u);
   assert.ok(isStrictSchema(reviewReplySchema), "Codex would take this schema");
 });

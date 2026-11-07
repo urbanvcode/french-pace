@@ -21,7 +21,6 @@ export const REVIEW_BLOCKING = {
   answer_leak: "l’énoncé de cette question ou d’une autre donne la réponse sans qu’il soit nécessaire de lire le document",
   french_error: "une vraie faute de français (accord, conjugaison, orthographe, genre, syntaxe) dans un texte que voit l’apprenant",
   forbidden_format: "la question demande d’écrire, de saisir, de rédiger, de dire ou d’enregistrer une réponse au lieu de cliquer, ou son type n’est pas autorisé",
-  order_not_stated: "une remise en ordre porte sur des éléments dont le document ne marque pas l’ordre",
 } as const;
 export type ReviewBlockingCode = keyof typeof REVIEW_BLOCKING;
 export const isReviewBlockingCode = (code: string): code is ReviewBlockingCode => code in REVIEW_BLOCKING;
@@ -31,6 +30,9 @@ const keyFields = new Set(["correctIndex", "correctOrder", "correctCategories", 
 /** What marks an order in a document, for whoever solves a question to sort. Plain code is too weak for this (6.5d). */
 export const ORDER_MARKS =
   "Le document marque un ordre par un mot de temps ou d’enchaînement (d’abord, puis, ensuite, après, avant, une fois que, à la fin, du coup), une date ou une heure. Des habitudes, des définitions, des faits sans lien de temps et la simple succession des phrases ne font pas un ordre.";
+
+/** The label of the note an order nobody marked leaves on a question. */
+export const ORDER_NOT_STATED = "Ordre non marqué (order_not_stated)";
 
 /** Asked of whoever solves an order, so that "marked" is checked step by step and not felt overall. */
 export const ORDER_LINKS_RULE =
@@ -116,14 +118,14 @@ ${documentBlock(document)}
 ÉTAPE 1 : RÉSOUS. Pour chaque question ci-dessous, cherche toi-même la réponse dans le document, sans regarder le corrigé qui vient plus bas, et note la phrase du document qui la prouve.
 QUESTIONS
 ${items.map(blindView).join("\n")}
-${sorting ? "Une question de tri (order, classify) se résout entièrement ici, d’après les mots de temps, de cause et de catégorie du document : son corrigé n’est jamais montré, l’application le compare à ta solution.\n" : ""}${ordering ? `Pour une question order, décide d’abord si le document marque l’ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null : ne devine pas un ordre seulement probable, l’application bloque la question d’elle-même. ${ORDER_LINKS_RULE}\n` : ""}
+${sorting ? "Une question de tri (order, classify) se résout entièrement ici, d’après les mots de temps, de cause et de catégorie du document : son corrigé n’est jamais montré, l’application le compare à ta solution.\n" : ""}${ordering ? `Pour une question order, décide d’abord si le document marque l’ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null : ne devine pas un ordre seulement probable, l’application le signale d’elle-même. ${ORDER_LINKS_RULE}\n` : ""}
 ÉTAPE 2 : COMPARE. Voici le corrigé et ce que lit l’apprenant après avoir répondu. Vérifie chaque explication, phrase par phrase, contre le document : qui dit quoi, quel chiffre, quel fait. Relis ensuite mot à mot tout ce que voit l’apprenant (énoncés, options, explications) en cherchant les fautes : accord, genre (son, sa, le, la), conjugaison, orthographe.
 ${items.map((item) => keyView(item, true)).join("\n")}
 
 ÉTAPE 3 : CACHE LE DOCUMENT. Relis chaque bonne réponse à côté de tous les énoncés. Si un énoncé, celui de sa question ou celui d’une autre, contient ou paraphrase cette réponse au point qu’on la reconnaît sans lire le document, c’est answer_leak, sur l’id de la question dont la réponse est donnée, avec cet énoncé comme quote. Une bonne option qui reprend le document est normale : ce n’est jamais answer_leak.
 ${kept.length ? `\nQUESTIONS DÉJÀ RELUES, qui restent dans la série. Ne les relis pas ; sers-t’en seulement pour voir si une question ci-dessus en révèle la réponse ou si l’une d’elles révèle la sienne :\n${kept.map((item) => `- ${item.prompt.text}${answerOf(item) ? ` → ${answerOf(item)}` : ""}`).join("\n")}\n` : ""}${hints.length ? `\nINDICES DU CONTRÔLE AUTOMATIQUE, peut-être à tort. Vérifie-les dans le document, ils ne prouvent rien seuls :\n${hints.map((hint) => `- ${hint.questionId} : ${hint.message}`).join("\n")}\n` : ""}
 DÉFAUTS BLOQUANTS (liste fermée, severity "blocking") :
-${Object.entries(REVIEW_BLOCKING).filter(([code]) => code !== "order_not_stated").map(([code, meaning]) => `- ${code} : ${meaning}`).join("\n")}
+${Object.entries(REVIEW_BLOCKING).map(([code, meaning]) => `- ${code} : ${meaning}`).join("\n")}
 Réponses autorisées : clic uniquement (${allowedKinds.join(", ")}).
 
 CE QUI N’EST PAS BLOQUANT :
@@ -205,8 +207,6 @@ const replySchema = z.object({
  * opinion either. */
 export function needsSecondLook(finding: ReviewFinding, verdict: ReviewVerdict, all: QuizItem[]) {
   if (finding.severity !== "blocking") return false;
-  // Only ever found while solving blind, like a differing solution: a second reader shown the key set those aside.
-  if (finding.code === "order_not_stated") return false;
   if (finding.code === "wrong_key") return verdict.solved.find((entry) => entry.id === finding.id)?.matchesKey !== false;
   if (finding.code !== "answer_leak") return true;
   const answer = all.find((item) => item.id === finding.id);
@@ -381,9 +381,8 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
       findings.push({ id: finding.id, code: "note", severity: "note", quote, reason: finding.reason });
       continue;
     }
-    // Anything off the closed list is a note, whatever severity it claims. An unstated order
-    // blocks only through the blind solve below: that's a step-by-step check, a finding isn't.
-    if (!isReviewBlockingCode(finding.code) || finding.code === "order_not_stated") {
+    // Anything off the closed list is a note, whatever severity it claims.
+    if (!isReviewBlockingCode(finding.code)) {
       findings.push({ id: finding.id, code: "note", severity: "note", quote, reason: `${finding.code} : ${finding.reason}` });
       continue;
     }
@@ -429,10 +428,15 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
         reason: `D’après le document, la réponse est ${JSON.stringify(mine)}, mais le corrigé dit ${JSON.stringify(item.options[item.correctIndex])}.`,
       });
     }
+    // A note, by the user's choice (6.5e): as a block it stopped 7 of 10 saved order questions on one
+    // read, 2 of them fine, and each block costs a repair. So it starts no repair and no second look.
     if (item.kind === "order" && !orderIsStated(entry, item.items.length, documentText(document))) {
-      findings.splice(0, findings.length, ...findings.filter((finding) => finding.id !== item.id));
-      findings.push({ id: item.id, code: "order_not_stated", severity: "blocking", quote: entry.quote?.trim() || item.prompt.text, reason: "Résolu sans voir le corrigé : le document ne marque pas l’ordre de ces éléments." });
-      return { id: item.id, answer, matchesKey: null };
+      findings.push({ id: item.id, code: "note", severity: "note", quote: entry.quote?.trim() || item.prompt.text, reason: `${ORDER_NOT_STATED} : résolu sans voir le corrigé, le document ne marque pas l’ordre de ces éléments.` });
+      // Told there is no order, there's nothing to compare with the key, and a guess at one proves nothing.
+      if (entry.orderStated === false) {
+        findings.splice(0, findings.length, ...findings.filter((finding) => !(finding.id === item.id && finding.code === "wrong_key")));
+        return { id: item.id, answer, matchesKey: null };
+      }
     }
     if (isSortingItem(item)) {
       const compared = compareSorting(item, entry);
