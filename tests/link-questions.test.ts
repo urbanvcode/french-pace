@@ -4,6 +4,7 @@ import { POST as analyze } from "../src/app/api/analyze/route";
 import { analysisPrompt } from "../src/lib/ai/prompts";
 import { db } from "../src/lib/db";
 import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
+import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
   createLinkQuestionsRecipe,
@@ -830,15 +831,15 @@ test("reading: a section is named by its first and last words", async () => {
 });
 
 test("a question without an id costs that question, not the whole set: the code gives it one", async () => {
-  // All of them left without ids, as on the real ARTE lesson, whose repair took 146 s.
+  // As on the real ARTE lesson: its first reply gave q1 to q5 ids and left the other ten without, and its repair took 146 s.
   const id = await newLesson({ text: LONG_TEXT });
-  const { writes } = fake((request) => sectionReply(sectionOf(request)).map(({ id: _id, ...rest }) => rest));
+  const { writes } = fake((request) => sectionReply(sectionOf(request)).map((item, index) => (index < 2 ? item : (({ id: _id, ...rest }) => rest)(item))));
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   assert.equal(writes().length, 3, "no repair");
   assert.equal((await savedStems(id)).length, 15);
 
   const short = await newLesson();
-  const one = fake(() => set(5).map(({ id: _id, ...rest }) => rest));
+  const one = fake(() => set(5).map((item, index) => (index < 2 ? item : (({ id: _id, ...rest }) => rest)(item))));
   assert.equal((await run(short, { targetQuestionCount: 5 })).status, "done");
   assert.equal(one.writes().length, 1, "the same when it is one call");
 });
@@ -988,6 +989,7 @@ test("a usage limit in one section ends the job at once: it isn't asked again", 
   assert.notEqual(outcome.status, "done");
   assert.equal(sectionCalls(requests).filter((request) => sectionOf(request) === 2).length, 1);
   assert.equal((await snapshot(id)).quizQuestions.length, 0);
+  resetCallLimits(); // A limit error pauses every later call for its cooldown.
 });
 
 test("a short set is still one call, on the set's own rule", async () => {
