@@ -168,6 +168,18 @@ test("a table holds every target, with the same figures", async ({ page }) => {
   await expect(page.locator("[data-chart-row]")).toHaveCount(3);
 });
 
+test("on a phone the table keeps its name column readable, and the figures scroll instead", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await patterns(page);
+  await page.locator("[data-chart-view]").click();
+  const name = page.locator("[data-chart-table-row]").first().locator("th");
+  const box = (await name.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(140);
+  expect(box.height).toBeLessThan(60);
+  await expect(page.getByRole("columnheader", { name: "Cible" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("a period narrows what is counted, and lives in the address", async ({ page }) => {
   await patterns(page);
   await page.getByRole("button", { name: "7 jours" }).click();

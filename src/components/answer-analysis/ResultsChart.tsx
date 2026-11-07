@@ -35,6 +35,7 @@ export default function ResultsChart({
   title,
   note,
   limit = 8,
+  rowLabel = "Cible",
   id,
 }: {
   groups: ResultGroup[];
@@ -43,6 +44,8 @@ export default function ResultsChart({
   note?: string;
   /** Bars shown before the table; the table always has them all. */
   limit?: number;
+  /** The table's first column: what each row is, such as « Cible » or « Partie ». */
+  rowLabel?: string;
   id?: string;
 }) {
   const [view, setView] = useState<"chart" | "table">("chart");
@@ -109,7 +112,7 @@ export default function ResultsChart({
           <table className={s.table}>
             <thead>
               <tr>
-                <th scope="col">{title}</th>
+                <th scope="col">{rowLabel}</th>
                 <th scope="col">Justes</th>
                 <th scope="col">En partie</th>
                 <th scope="col">Fausses</th>

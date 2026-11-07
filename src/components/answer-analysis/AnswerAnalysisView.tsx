@@ -397,9 +397,9 @@ function Analysis({
   // By part when the attempt has several, else by what the questions train: either says where the misses are.
   const chart = useMemo(() => {
     const parts = groupResults(analysis.questions, "section");
-    if (parts.length) return { title: "Par partie", groups: parts };
+    if (parts.length) return { title: "Par partie", rowLabel: "Partie", groups: parts };
     const targets = groupResults(analysis.questions, "target");
-    return targets.length ? { title: "Par cible", groups: targets } : null;
+    return targets.length ? { title: "Par cible", rowLabel: "Cible", groups: targets } : null;
   }, [analysis]);
   const hasDocuments = analysis.documents.length > 0;
   const [activeId, setActiveId] = useState(
@@ -540,7 +540,7 @@ function Analysis({
         <AttemptBar ai={ai} />
         {chart && (
           <Surface padding="regular" className={s.chart}>
-            <ResultsChart id="attempt" title={chart.title} groups={chart.groups} />
+            <ResultsChart id="attempt" title={chart.title} rowLabel={chart.rowLabel} groups={chart.groups} />
           </Surface>
         )}
         <ChipRow label="Afficher">
