@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+37 — 2026-11-07 · Development
+
+- Internal: listening's measure was calibrated; nothing changes for a learner.
+
 ## 1.7.14+36 — 2026-11-07 · Development
 
 - New page « Mes tendances »: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question.
