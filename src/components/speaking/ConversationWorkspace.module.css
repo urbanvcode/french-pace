@@ -262,7 +262,6 @@
   overflow: auto;
   padding: 8px 1px 1px;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .topicChoice {
   display: flex;
@@ -778,8 +777,6 @@
 .workspace.workspace > .coach {
   padding: 22px !important;
   gap: 20px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 .coach > div:first-child {
   padding-bottom: 14px !important;

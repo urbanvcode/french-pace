@@ -532,7 +532,6 @@
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--paper);
-  scrollbar-width: thin;
 }
 .tableScroll table {
   width: 100%;

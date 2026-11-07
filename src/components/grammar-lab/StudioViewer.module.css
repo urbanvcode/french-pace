@@ -2602,7 +2602,6 @@
   overflow-x: auto;
   align-items: stretch;
   gap: 2px;
-  scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
 .pillars button {

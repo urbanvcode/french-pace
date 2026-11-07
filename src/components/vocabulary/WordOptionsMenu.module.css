@@ -10,7 +10,6 @@
     0 20px 55px #0000001f,
     0 3px 10px #0000000a !important;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   transform-origin: var(--word-menu-origin-x, 50%)
     var(--word-menu-origin-y, 20%);
   animation: menuOpen 240ms cubic-bezier(0.16, 1, 0.3, 1);

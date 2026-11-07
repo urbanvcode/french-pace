@@ -1,0 +1,47 @@
+/* The one scrollbar for the whole app (the tokens are in tokens.css: --scrollbar-*).
+ *
+ * Thin, rounded, no arrows, a clear track, a calm thumb that firms up on hover, light and dark.
+ * Every scroller gets it from here: don't style a scrollbar anywhere else. A scroller that must
+ * hide its bar (a rail of chips) says `scrollbar-width: none` and hides ::-webkit-scrollbar itself.
+ *
+ * Chromium and Safari: ::-webkit-scrollbar, which draws the same bar on every platform. Chromium
+ * 121 and later ignore these pseudo-elements on any scroller that sets scrollbar-width or
+ * scrollbar-color, so those two are never set where the pseudo-elements are drawn.
+ * Firefox has no ::-webkit-scrollbar: it gets the standard pair, so a thin bar in the same
+ * colours. Its thumb is its own shape, so it keeps square ends and no hover change.
+ */
+@supports selector(::-webkit-scrollbar) {
+  *::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+    background: transparent;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    /* The transparent border insets the pill from the edge, so it reads thinner than its lane. */
+    border: var(--scrollbar-inset) solid transparent;
+    border-radius: var(--r-pill);
+    background: var(--scrollbar-thumb);
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}

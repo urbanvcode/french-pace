@@ -51,7 +51,6 @@
   max-height: min(70vh, 640px);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding: 14px;
   border-radius: var(--r-xl);
   color: var(--ink);
@@ -795,7 +794,6 @@
   max-height: 200px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .directionList li {
   border-top: 1px solid var(--line);

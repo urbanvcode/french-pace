@@ -123,8 +123,6 @@
   max-height: 100%;
   overflow: auto;
   padding: 10px 0;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 .endScreen > span {
   font-size: 9px;
@@ -633,8 +631,6 @@
   display: flex;
   gap: 7px;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding-bottom: 4px;
 }
 .chapters > button {

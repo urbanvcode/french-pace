@@ -62,7 +62,6 @@
   max-height: min(45dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);

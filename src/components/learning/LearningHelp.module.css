@@ -7,7 +7,6 @@
   color: var(--ink);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   animation: helpOpen 220ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left 25%;
 }

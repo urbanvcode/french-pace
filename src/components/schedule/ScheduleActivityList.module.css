@@ -71,7 +71,6 @@
   background: var(--paper-solid, var(--paper));
   box-shadow: 0 16px 40px rgb(23 25 40 / 0.12);
   z-index: 4;
-  scrollbar-width: thin;
 }
 .options [role="radiogroup"] {
   flex-direction: column;
@@ -168,19 +167,6 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 18px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--soft-strong) transparent;
-}
-.scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scroll::-webkit-scrollbar-thumb {
-  border-radius: 8px;
-  background: var(--soft-strong);
-}
-.scroll::-webkit-scrollbar-button {
-  display: none;
 }
 .scroll table {
   width: 100%;

@@ -1364,7 +1364,6 @@
   min-height: 210px;
   max-height: 380px;
   overflow: auto;
-  scrollbar-width: thin;
 }
 .historyRow {
   display: flex;

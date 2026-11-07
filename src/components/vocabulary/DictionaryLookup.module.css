@@ -60,27 +60,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 26px 30px;
-  scrollbar-color: #c9c9c9 transparent;
-  scrollbar-width: thin;
-}
-.body::-webkit-scrollbar {
-  width: 8px;
-}
-.body::-webkit-scrollbar-track {
-  background: transparent;
-}
-.body::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: #c9c9c9;
-  background-clip: padding-box;
-}
-.body::-webkit-scrollbar-thumb:hover {
-  background: #a6a6a6;
-  background-clip: padding-box;
-}
-.body::-webkit-scrollbar-button {
-  display: none;
 }
 .badges {
   display: flex;
@@ -355,17 +334,6 @@
 }
 :global(html[data-theme="dark"]) .shell {
   background: var(--paper);
-}
-:global(html[data-theme="dark"]) .body {
-  scrollbar-color: #717171 transparent;
-}
-:global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb {
-  background: #717171;
-  background-clip: padding-box;
-}
-:global(html[data-theme="dark"]) .body::-webkit-scrollbar-thumb:hover {
-  background: #959595;
-  background-clip: padding-box;
 }
 :global(html[data-theme="dark"]) .top {
   border-bottom-color: var(--line);

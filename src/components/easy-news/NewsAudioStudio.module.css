@@ -86,8 +86,6 @@
   flex: 1;
   min-height: 0;
   padding: 18px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   overscroll-behavior: contain;
 }
 .identity {

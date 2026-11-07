@@ -19,6 +19,7 @@ import appPackage from "../../package.json";
 import chrome from "@/components/ShellChrome.module.css";
 import "@/styles/tokens.css";
 import "@/styles/materials.css";
+import "@/styles/scrollbars.css";
 import "@/styles/motion.css";
 import "./globals.css";
 import "./flashcards/revision.css";

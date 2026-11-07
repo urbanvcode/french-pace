@@ -68,7 +68,6 @@
   border-radius: var(--r-lg);
   color: var(--ink);
   pointer-events: auto;
-  scrollbar-width: thin;
 }
 .head {
   display: flex;
