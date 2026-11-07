@@ -2,7 +2,6 @@
 
 import { useCallback, useContext, useId, useRef, useState, type SVGProps } from "react";
 import { MarkLook } from "./mark-look-context";
-import s from "./GlassMarks.module.css";
 
 /**
  * The shelf's own marks, in the look the user chose (U.9, A · Teinté): thick tinted glass in the
@@ -122,17 +121,17 @@ function Glass({ id, part, name, shadow = true }: { id: string; part: Part; name
         draw(part.shape, {
           fill: `url(#${id}-body)`,
           filter: `url(#${id}-soft)`,
-          className: s.cast,
+          className: "shelf-mark-cast",
         })}
       {draw(part.shape, { fill: `url(#${id}-body)` })}
       <clipPath id={clip}>{draw(part.shape, {})}</clipPath>
       <g clipPath={`url(#${clip})`}>
-        <ellipse {...part.glow} className={s.glow} filter={`url(#${id}-soft)`} />
-        <ellipse {...part.sheen} className={s.sheen} filter={`url(#${id}-soft)`} />
-        <rect x="-20" y="0" width="14" height="48" fill={`url(#${id}-sweep)`} data-part="sweep" className={s.sweep} />
+        <ellipse {...part.glow} className="shelf-mark-glow" filter={`url(#${id}-soft)`} />
+        <ellipse {...part.sheen} className="shelf-mark-sheen" filter={`url(#${id}-soft)`} />
+        <rect x="-20" y="0" width="14" height="48" fill={`url(#${id}-sweep)`} data-part="sweep" className="shelf-mark-sweep" />
       </g>
-      {draw(part.shape, { fill: "none", stroke: `url(#${id}-rim)`, className: s.rim })}
-      {part.glint && <path d={part.glint} className={s.glint} />}
+      {draw(part.shape, { fill: "none", stroke: `url(#${id}-rim)`, className: "shelf-mark-rim" })}
+      {part.glint && <path d={part.glint} className="shelf-mark-glint" />}
     </>
   );
 }
@@ -154,13 +153,13 @@ function GlassGlyph({ kind, id }: { kind: MarkKind; id: string }) {
       <>
         <Glass id={id} part={mailBody} name="body" />
         {/* The fold stays, and the flap lifts away from it: open, that's a roof over a fold. */}
-        <path d={mailFold} className={s.fold} />
+        <path d={mailFold} className="shelf-mark-fold" />
         <g data-part="mail-flap">
           <Glass id={id} part={mailFlap} name="flap" shadow={false} />
-          <path d={mailFold} className={s.fold} />
+          <path d={mailFold} className="shelf-mark-fold" />
         </g>
         <g data-part="mail-seal">
-          <circle {...mailSeal.shape} className={s.seal} />
+          <circle {...mailSeal.shape} className="shelf-mark-seal" />
         </g>
       </>
     );
@@ -179,8 +178,8 @@ function GlassGlyph({ kind, id }: { kind: MarkKind; id: string }) {
 function Ripples({ stroke, r }: { stroke: string; r: number }) {
   return (
     <>
-      <circle data-part="ripple" className={s.ripple} cx={r + 3} cy={r + 3} r={r} stroke={stroke} />
-      <circle data-part="ripple-late" className={s.ripple} cx={r + 3} cy={r + 3} r={r} stroke={stroke} />
+      <circle data-part="ripple" className="shelf-mark-ripple" cx={r + 3} cy={r + 3} r={r} stroke={stroke} />
+      <circle data-part="ripple-late" className="shelf-mark-ripple" cx={r + 3} cy={r + 3} r={r} stroke={stroke} />
     </>
   );
 }
@@ -265,7 +264,7 @@ export function ShelfMark({
   const glass = look === "lottie";
   return (
     <span
-      className={`${s.mark} ${glass ? s.glassLook : s.plainLook}`}
+      className={`shelf-mark ${glass ? "shelf-mark-look-glass" : "shelf-mark-look-plain"}`}
       data-mark={kind}
       data-look={glass ? "glass" : "plain"}
       data-gesture={gesture ?? undefined}
@@ -276,7 +275,7 @@ export function ShelfMark({
       }}
     >
       {glass ? (
-        <svg viewBox="0 0 48 48" className={s.glass}>
+        <svg viewBox="0 0 48 48" className="shelf-mark-glass">
           <Defs id={id} tint={colours[kind]} />
           {kind !== "user" && <Ripples stroke={colours[kind].middle} r={21} />}
           <g data-part="jelly">
@@ -284,7 +283,7 @@ export function ShelfMark({
           </g>
         </svg>
       ) : (
-        <svg viewBox="2 2 20 20" className={s.glyph}>
+        <svg viewBox="2 2 20 20" className="shelf-mark-glyph">
           <PlainGlyph kind={kind} />
         </svg>
       )}
@@ -303,14 +302,14 @@ function SoundMark({ parts, tint }: { parts: Part[]; tint: Colours }) {
   const id = useId().replace(/\W/g, "");
   if (look !== "lottie")
     return (
-      <svg viewBox="0 0 48 48" className={s.soundInk} aria-hidden="true">
+      <svg viewBox="0 0 48 48" className="shelf-mark-sound-ink" aria-hidden="true">
         {parts.map((part, index) => (
           <path key={index} d={(part.shape as { d: string }).d} />
         ))}
       </svg>
     );
   return (
-    <svg viewBox="0 0 48 48" className={s.soundGlass} aria-hidden="true">
+    <svg viewBox="0 0 48 48" className="shelf-mark-sound-glass" aria-hidden="true">
       <Defs id={id} tint={tint} />
       {parts.map((part, index) => (
         <Glass key={index} id={id} part={part} name={`part${index}`} />

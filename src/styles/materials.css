@@ -252,3 +252,140 @@ dialog[data-floating-clear]:modal,
     filter: none;
   }
 }
+
+/* The shelf's marks (ui/GlassMarks): how they're painted. How they move is in motion.css. */
+.shelf-mark {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  transition: transform var(--motion-fast) var(--motion-ease);
+  /* The button's: a press that starts on the art is still a click on the button. */
+  pointer-events: none;
+}
+button:active .shelf-mark {
+  transform: scale(var(--mark-press));
+}
+
+/* How far things go, on each look's grid. */
+.shelf-mark-look-glass {
+  --mark-flap-open: scaleY(-0.62);
+  --mark-seal-open: translateY(-19px) scale(0.92);
+  --mark-seal-new: translateY(-3px) scale(1.35);
+  --mark-rise: 3.6px;
+}
+.shelf-mark-look-plain {
+  --mark-flap-open: scaleY(-1);
+  --mark-seal-open: translateY(-8.6px) scale(1.1);
+  --mark-seal-new: translateY(-2px) scale(1.4);
+  --mark-rise: 1.8px;
+  color: var(--ink);
+}
+
+.shelf-mark-glass {
+  width: calc(var(--control-capsule-icon) - var(--space-1));
+  height: calc(var(--control-capsule-icon) - var(--space-1));
+  overflow: visible;
+}
+.shelf-mark-glyph {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  overflow: visible;
+}
+.shelf-mark-glyph path,
+.shelf-mark-glyph rect {
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shelf-mark-sound-glass {
+  width: calc(var(--icon-lg) + var(--space-1));
+  height: calc(var(--icon-lg) + var(--space-1));
+  overflow: visible;
+}
+.shelf-mark-sound-ink {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  fill: var(--ink);
+}
+
+/* ---- The glass ---- */
+.shelf-mark-cast {
+  opacity: 0.36;
+  transform: translateY(1.6px);
+}
+.shelf-mark-glow {
+  fill: var(--aura-glow);
+  opacity: 0.62;
+}
+.shelf-mark-sheen {
+  fill: var(--aura-glow);
+  opacity: 0.5;
+}
+.shelf-mark-rim {
+  stroke-width: 1;
+}
+.shelf-mark-glint {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+.shelf-mark-seal {
+  fill: var(--aura-glow);
+}
+.shelf-mark-fold {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+.shelf-mark-sweep {
+  opacity: 0;
+  transform: skewX(-18deg);
+}
+.shelf-mark-ripple {
+  fill: none;
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* What each part turns around. */
+.shelf-mark-look-glass [data-part="bell-body"],
+.shelf-mark-look-glass [data-part="bell-clapper"] {
+  transform-origin: 24px 6px;
+}
+.shelf-mark-look-plain [data-part="bell-body"],
+.shelf-mark-look-plain [data-part="bell-clapper"] {
+  transform-origin: 12px 3.2px;
+}
+.shelf-mark-look-glass [data-part="mail-flap"] {
+  transform-origin: 24px 10px;
+}
+.shelf-mark-look-plain [data-part="mail-flap"] {
+  transform-origin: 12px 7.6px;
+}
+.shelf-mark [data-part="mail-seal"],
+.shelf-mark [data-part="user-head"],
+.shelf-mark [data-part="user-body"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.shelf-mark [data-part="jelly"] {
+  transform-origin: 24px 24px;
+}
+
+/* The menu is open: the envelope stays open. */
+.shelf-mark[data-open] [data-part="mail-flap"] {
+  transform: var(--mark-flap-open);
+}
+.shelf-mark[data-open] [data-part="mail-seal"] {
+  transform: var(--mark-seal-open);
+}
