@@ -963,8 +963,7 @@ test("a quote run over a line into the next row takes its longest piece, at no r
   const id = await newLesson({ text: LONG_TEXT, skill: "listening" });
   const { writes } = fake((request) => {
     const reply = sectionReply(sectionOf(request));
-    if (sectionOf(request) === 1) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: `${LONG_PARAGRAPHS[0]}
-Le dossier1` }] } };
+    if (sectionOf(request) === 1) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: `${LONG_PARAGRAPHS[0]}\nLe dossier1` }] } };
     return reply;
   });
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
