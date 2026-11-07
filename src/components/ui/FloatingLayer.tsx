@@ -41,7 +41,9 @@ function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
     .filter((box): box is Box => !!box);
   for (const piece of host.querySelectorAll("[data-floating-piece]")) {
     const box = piece.getBoundingClientRect();
-    if (box.width && box.height && controls.some((control) => overlaps(box, control))) return box;
+    if (!box.width || !box.height) continue;
+    if (controls.some((control) => overlaps(box, control))) return box;
+    if (piece.closest("[data-floating-whole]") && overlaps(box, popup)) return box;
   }
   return null;
 }
@@ -179,7 +181,8 @@ let users = 0;
  *
  * The layer covers the viewport and lets clicks through. Each piece sets its own place and carries
  * `data-floating-piece`, which takes clicks back and makes an open popup keep its own controls
- * clear of it: the popup moves aside, only when a piece would otherwise sit on them.
+ * clear of it: the popup moves aside, only when a piece would otherwise sit on them. Inside
+ * `data-floating-whole`, a piece keeps clear of the whole popup.
  */
 export default function FloatingLayer({ children }: { children: ReactNode }) {
   // Once the layer exists, a new piece lands in it at once, so it can take focus on mounting.

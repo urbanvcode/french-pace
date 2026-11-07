@@ -51,8 +51,8 @@
   background: transparent;
   color: var(--ink);
 }
-.fresh .art :global(svg),
-.wave .art :global(svg) {
+.fresh .art,
+.wave .art {
   transform: scale(var(--mark-lottie-crop));
 }
 .failed {
