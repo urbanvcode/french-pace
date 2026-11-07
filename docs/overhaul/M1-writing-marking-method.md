@@ -90,3 +90,7 @@ Fable and Opus through the Agent tool, `Explore`, model set, told to read only o
 - This runs on Luna at the app's settings, on the 1848d27e prompts. Nothing here tells how another provider marks.
 - Activity is measured on one mission, whereas real missions are narrower.
 - TCF tasks and short samples only. No TEF, and oral isn't touched.
+
+## Change during the run, before scoring or reading any reply (8 Nov 2026)
+
+After 57 reads I had looked at call counts only. **Activity took about 2.3 calls a read, the others about 1,** so all 234 reads would take about 300 calls, over the hard stop of 260. No reply has been read or scored. The hard stop stays. The rest of the run now reads Practice, Free and Exam first, then Activity, with planted copies first, then the simple set, then the level set, until 260. So Activity may lose level-set reads, and I'll state how many. That many repairs is itself a finding to trace.

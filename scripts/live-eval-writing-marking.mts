@@ -54,6 +54,11 @@ const smokeJobs: Job[] = ["practice", "free", "activity", "exam"].flatMap((marke
   [1, 2].map((read) => ({ job: `${marker}:SMOKE::${read}`, marker: marker as Job["marker"], ids: ["SMOKE"], read })),
 );
 const queue = [...jobs, ...smokeJobs].filter((job) => (only.size ? only.has(job.job) : !job.ids.includes("SMOKE")) && !done.has(job.job));
+// Activity costs over twice the calls of the others, so with --activity-last it goes after them, planted and clean copies first.
+if (process.argv.includes("--activity-last")) {
+  const rank = (job: Job) => (job.marker !== "activity" ? 0 : /^P\d/.test(job.ids[0]) ? 1 : job.ids[0].startsWith("S-") ? 2 : 3);
+  queue.sort((x, y) => rank(x) - rank(y));
+}
 console.log(`Planned ${queue.length} reads, ${done.size} already saved.`);
 
 let sent = 0;
@@ -200,6 +205,10 @@ async function worker() {
     } catch (error) {
       if (isLimitError(error)) stopReason = `Usage-limit error: ${(error as Error).message}`;
       line = { ...job, ok: false, calls: raw.length, error: (error as Error).message?.slice(0, 2000) };
+      if ((error as Error).message === "Call budget reached.") {
+        console.log(`Not saved, budget reached: ${job.job}`);
+        continue;
+      }
     }
     if (stopReason.startsWith("Usage-limit") && !line.ok) {
       console.log(`Not saved, usage limit: ${job.job}`);
