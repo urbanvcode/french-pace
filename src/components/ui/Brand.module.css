@@ -36,6 +36,9 @@
 .root[data-size="lg"] {
   --brand-height: var(--brand-logo-lg);
 }
+.root[data-brand="initial"] {
+  --brand-height: var(--icon-xl);
+}
 .root[data-brand="mark"][data-size="sm"],
 .root[data-brand="loader"][data-size="sm"] {
   --brand-height: var(--brand-mark-sm);
@@ -52,6 +55,7 @@
   aspect-ratio: calc(var(--logo-w) / var(--logo-h));
 }
 .root[data-brand="mark"],
+.root[data-brand="initial"],
 .root[data-brand="loader"] {
   aspect-ratio: 1;
 }
@@ -64,6 +68,12 @@
   background-size: 100% 100%;
 }
 
+.initial {
+  background-image: url("/brand/initial-light.svg");
+}
+:global(html[data-theme="dark"]) .initial {
+  background-image: url("/brand/initial-dark.svg");
+}
 .logo {
   background-image: url("/brand/logo-light.svg");
 }

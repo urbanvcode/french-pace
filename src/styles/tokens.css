@@ -166,6 +166,8 @@
   /* The marks on the shelf: width of the menu's foot, room for a mark with art to show, and how far
      Goutte and Onde are enlarged inside their frame so they read at that size. */
   --shelf-menu-w: 248px;
+  /* The tutor's mini window, docked to the right. */
+  --tutor-dock-w: clamp(360px, 34vw, 460px);
   --mark-lottie-crop: 1.75;
   /* Perles' beads fill its frame sideways but a quarter of it up and down, so where the shelf has
      room sideways, its mark is this wide and its art stays centred, unchanged. */

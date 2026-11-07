@@ -64,9 +64,10 @@ test("an old browser choice imports once and the current connection is visible a
     await context.close();
   }
 
-  await page
-    .getByRole("button", { name: "Masquer la barre latérale", exact: true })
-    .click();
+  await page.evaluate(() => {
+    localStorage.setItem("frenchprep:sidebar-hidden", "true");
+    window.dispatchEvent(new Event("frenchprep:menu-layout"));
+  });
   await expect(page.locator("html")).toHaveAttribute(
     "data-sidebar-hidden",
     "true",
@@ -275,9 +276,10 @@ test("desktop review captures show test results, failed tests and failed reads",
     }),
   );
   await page.goto("/settings?tab=ai");
-  await page
-    .getByRole("button", { name: "Masquer la barre latérale", exact: true })
-    .click();
+  await page.evaluate(() => {
+    localStorage.setItem("frenchprep:sidebar-hidden", "true");
+    window.dispatchEvent(new Event("frenchprep:menu-layout"));
+  });
   await expect(page.locator("html")).toHaveAttribute(
     "data-sidebar-hidden",
     "true",

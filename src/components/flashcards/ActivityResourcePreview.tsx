@@ -40,7 +40,7 @@ export default function ActivityResourcePreview({
       const style = doc.createElement("style");
       style.id = "activity-resource-preview-style";
       style.textContent = `
-        .sidebar, .topbar, .footer, [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
+        .app-menu, .compact-menu, .topbar, .footer, [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
         a[href="/grammar#lecons-enregistrees"] { display: none !important; }
         .main { margin: 0 !important; min-height: 100vh !important; padding: 0 !important; }
         .page { max-width: 1440px !important; padding: 30px 40px !important; }

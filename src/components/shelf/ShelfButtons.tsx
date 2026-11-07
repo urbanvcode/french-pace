@@ -9,7 +9,7 @@ import LiquidGlass from "@/components/ui/LiquidGlass";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import NotificationsPanel from "./NotificationsPanel";
 import ProfilePanel, { useLearnerProfile } from "./ProfilePanel";
-import { ShelfPiece, useShelf } from "./ShelfProvider";
+import { ShelfPiece } from "./ShelfProvider";
 import { useNotifications } from "./useNotifications";
 import { LaterPanel } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
@@ -79,7 +79,6 @@ function ShelfButton({
  * reading text, so it has the glass's rim and blur, and never bends what's behind it.
  */
 export default function ShelfButtons() {
-  const { form } = useShelf();
   const pathname = usePathname();
   const [open, setOpen] = useState<MarkKind | null>(null);
   const notifications = useNotifications();
@@ -143,7 +142,7 @@ export default function ShelfButtons() {
     <>
       <ShelfPiece slot="tools">
         <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
-        <LiquidGlass overReading className={s.capsule} data-form={form} data-shelf-surface>
+        <LiquidGlass overReading className={s.capsule} data-shelf-surface>
           <ControlGroup bare aria-label="Notifications, messages et profil" className={s.row}>
             <ShelfButton
               kind="bell"

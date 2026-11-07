@@ -266,7 +266,7 @@ test("the panel and the notice keep a small gap from the menu, through the shelf
   const id = await seedJob("Un écart", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
   await page.goto("/schedule");
   await expect(queueOf(page)).toBeVisible();
-  const menuRight = () => page.locator(".sidebar-modern").evaluate((menu) => menu.getBoundingClientRect().right);
+  const menuRight = () => page.locator("#app-sidebar").evaluate((menu) => menu.getBoundingClientRect().right);
   const gap = await page.evaluate(() => {
     const probe = document.createElement("div");
     probe.style.width = "var(--space-2)";

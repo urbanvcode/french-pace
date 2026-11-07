@@ -1,20 +1,32 @@
-/* The shelf: at the foot of the menu, along a phone's top strip, or in a corner. Its panels open
- * where these say; each panel sets only its width and what's in it. */
-:global(html[data-shelf-place="menu"]) {
-  --shelf-panel-top: auto;
-  --shelf-panel-right: auto;
-  --shelf-panel-bottom: var(--space-3);
-  --shelf-panel-left: calc(var(--shelf-menu-w) + var(--space-5) + var(--space-3) + var(--space-2));
-  --shelf-panel-w: 420px;
-  --shelf-panel-max: calc(100dvh - var(--space-6));
-}
+/* The shelf: a row at the foot of the window on a computer, on the side chosen in Réglages; along the
+ * top on a phone. Its panels open where these say; each panel sets only its width and what's in it. */
 :global(html[data-shelf-place="corner"]) {
+  --shelf-panel-w: 420px;
   --shelf-panel-top: auto;
   --shelf-panel-right: auto;
   --shelf-panel-bottom: calc(var(--control-row-h) + var(--space-5));
   --shelf-panel-left: var(--space-3);
-  --shelf-panel-w: 420px;
   --shelf-panel-max: calc(100dvh - var(--control-row-h) - var(--space-7));
+  /* Room the tutor's mini window takes at the right, for what would sit under it. */
+  --shelf-tutor-room: 0px;
+}
+:global(html[data-shelf-place="corner"]):has(:global([data-tutor-dock])) {
+  --shelf-tutor-room: var(--tutor-dock-w);
+}
+/* Beside the full menu, on the left: the panel opens clear of the menu, from the window's foot. */
+:global(html[data-shelf-place="corner"][data-shelf-side="left"][data-sidebar-hidden="false"]) {
+  --shelf-panel-bottom: var(--space-3);
+  --shelf-panel-left: calc(var(--menu-w) + var(--space-3) + var(--space-2));
+  --shelf-panel-max: calc(100dvh - var(--space-6));
+}
+:global(html[data-shelf-place="corner"][data-shelf-side="center"]) {
+  --shelf-panel-left: calc(
+    var(--page-gutter) + (100vw - var(--page-gutter) - var(--shelf-tutor-room)) / 2 - var(--shelf-panel-w) / 2
+  );
+}
+:global(html[data-shelf-place="corner"][data-shelf-side="right"]) {
+  --shelf-panel-right: calc(var(--shelf-tutor-room) + var(--space-3));
+  --shelf-panel-left: auto;
 }
 :global(html[data-shelf-place="strip"]) {
   --shelf-panel-top: calc(var(--control-row-h) + var(--space-3));
@@ -36,6 +48,10 @@
 .shelf {
   position: fixed;
   display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
   pointer-events: none;
 }
 .slot {
@@ -49,14 +65,23 @@
   pointer-events: auto;
 }
 
-.shelf[data-place="menu"] {
-  bottom: var(--space-5);
-  left: var(--space-5);
-  width: var(--shelf-menu-w);
-}
+/* Not transformed: a transform would capture the fixed panels opened from inside the row. */
 .shelf[data-place="corner"] {
   bottom: var(--space-3);
   left: var(--space-3);
+  transition:
+    left var(--motion-enter) var(--motion-ease-out),
+    right var(--motion-enter) var(--motion-ease-out);
+}
+:global(html[data-shelf-side="center"]) .shelf[data-place="corner"] {
+  /* The middle of the page, not of the window, so it sits under what it belongs to. */
+  left: calc(
+    var(--page-gutter) + (100vw - var(--page-gutter) - var(--shelf-tutor-room)) / 2 - var(--shelf-w, 0px) / 2
+  );
+}
+:global(html[data-shelf-side="right"]) .shelf[data-place="corner"] {
+  right: calc(var(--shelf-tutor-room) + var(--space-3));
+  left: auto;
 }
 /* Centred by its measured width, gliding rather than jumping when a piece comes or goes. */
 .shelf[data-place="strip"] {
@@ -68,33 +93,15 @@
 :global(html):has(:global(.sidebar-scrim)) .shelf[data-place="strip"] {
   display: none;
 }
-
-.shelf[data-form="wide"] {
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.shelf[data-form="wide"] .capsule {
-  display: contents;
-}
-.shelf[data-form="icons"] {
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-/* One row inside the menu, even with sound and a job: it takes the menu's width, closer together. */
-.shelf[data-place="menu"][data-form="icons"] {
-  left: calc(var(--space-3) + var(--space-2));
-  width: auto;
-  gap: var(--space-1);
-}
-.shelf[data-place="menu"][data-form="icons"] [data-shelf-capsule] > * {
-  padding-inline: var(--space-1);
-}
-.shelf[data-form="icons"] .capsule:not(:has(> .slot:not(:empty))) {
+.capsule:not(:has(> .slot:not(:empty))) {
   display: none;
 }
 /* The queue stays put and sound arrives after it, so nothing beside it moves. */
-.shelf[data-form="icons"] .capsule > [data-slot="sound"] {
+.capsule > [data-slot="sound"] {
   order: 2;
+}
+/* A mark swaps its drawing when it starts to move. Pressing the drawing as it swaps loses the click, so
+ * the press always lands on the button. */
+.shelf button * {
+  pointer-events: none;
 }

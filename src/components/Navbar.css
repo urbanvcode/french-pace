@@ -1,362 +1,378 @@
-/* Shared navigation mechanics. The glass panel composition is defined below. */
-/* The sidebar is one frost surface (material-frost, set in Navbar.tsx): fill, blur, rim and
-   * shadow come from the material and follow the frost slider. Only its colours are named here. */
-html body .sidebar.sidebar-modern {
-  --nav-paper: var(--surface-card);
-  --nav-ink: var(--ink);
-  --nav-hover: color-mix(in srgb, var(--surface-raised) 55%, transparent);
-  --nav-selected: var(--surface-raised);
-  --nav-muted: var(--ink-muted);
-  --nav-line: var(--line);
-  width: 248px;
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 80;
-  display: flex !important;
-  flex-direction: column;
-  padding: 24px 14px 16px;
-  color: var(--nav-ink);
-  overflow-y: auto;
-  overflow-x: hidden;
-  transition:
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 380ms;
-  visibility: visible;
+/* The menu: full, compact, and a phone's drawer. Everything from tokens. Full or compact is set in
+ * Réglages, Apparence; html[data-sidebar-hidden] says which, from before the first paint. */
+:root {
+  --menu-flag-a: var(--flag-1);
+  --menu-flag-b: var(--flag-3);
+  --menu-w: calc(var(--shelf-menu-w) + var(--space-5));
+  /* Beside the full menu the page starts here. Compact: nothing, so the page is centred in the window. */
+  --page-gutter: calc(var(--shelf-menu-w) + var(--space-7));
 }
+html[data-theme="dark"] {
+  --menu-flag-a: var(--flag-1-bright);
+  --menu-flag-b: var(--flag-3-bright);
+}
+html[data-sidebar-hidden="true"] {
+  --page-gutter: 0px;
+}
+@media (max-width: 780px) {
+  :root {
+    --page-gutter: 0px;
+  }
+}
+
 html body .main {
-  margin-left: 248px;
-  transition: margin-left 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-left: var(--page-gutter);
+  transition: margin-left var(--motion-enter) var(--motion-ease-out);
 }
-html[data-sidebar-hidden="true"] body .sidebar.sidebar-modern {
-  transform: translateX(-100%);
-  visibility: hidden;
-}
-html[data-sidebar-hidden="true"] body .main {
-  margin-left: 0 !important;
-}
-.sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  min-height: 41px;
-  margin-bottom: 26px;
-  flex-shrink: 0;
-}
-/* The logo is the shared Brand component (src/components/ui/Brand.tsx); the link only holds it. */
-html body .sidebar-modern .brand {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-.sidebar-hide,
-.sidebar-reopen {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  color: var(--ink-muted);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    transform 0.2s;
-}
-.sidebar-hide:hover {
-  background: color-mix(in srgb, var(--ink-muted) 8%, transparent);
-  color: inherit;
-}
-.sidebar-hide:active,
-.sidebar-reopen:active {
-  transform: scale(0.93);
-}
-.sidebar-reopen {
+
+/* ------------------------------------------- The full menu ------------------------------------------ */
+
+.app-menu {
   position: fixed;
-  left: 15px;
-  top: 16px;
-  z-index: 79;
-  width: 38px;
-  height: 38px;
-  color: var(--ink-muted);
-  background: var(--surface-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-control);
-  animation: sidebar-control-in 0.25s ease-out;
+  z-index: 80;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--menu-w);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  transition:
+    transform var(--motion-enter) var(--motion-ease-out),
+    visibility var(--motion-enter);
 }
-.sidebar-reopen[hidden] {
-  display: none !important;
+/* On the left the row of marks has the corner to itself, so it isn't part of the menu. */
+html[data-shelf-side="left"] .app-menu {
+  bottom: calc(var(--space-3) + var(--control-row-h) + var(--space-2));
 }
-html[data-sidebar-hidden="true"] .main > .topbar {
-  padding-left: 76px;
+html[data-sidebar-hidden="true"] .app-menu {
+  visibility: hidden;
+  transform: translateX(calc(-100% - var(--space-5)));
 }
-html body .sidebar-modern > nav {
-  display: block !important;
+.app-menu-head {
+  flex: none;
+  padding: 0 var(--space-1) var(--space-4) var(--space-2);
+}
+.menu-logo {
+  display: inline-flex;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+}
+.app-menu-list {
+  position: relative;
   flex: 1;
   min-height: 0;
-  margin: 0;
-  overflow: visible;
-  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
-html body .sidebar-modern .nav-label {
-  display: block !important;
-  margin: 10px 12px 9px;
-  color: var(--nav-muted) !important;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
+.menu-label {
+  margin: var(--space-3) 0 var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+  font-weight: 500;
 }
-html body .sidebar-modern .nav-label-section {
-  margin-top: 23px;
-}
-html body .sidebar-modern .nav-link {
-  --nav-color: var(--nav-muted);
+.menu-row {
   position: relative;
-  display: flex !important;
+  z-index: 1;
+  display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 11px;
-  min-height: 40px;
-  padding: 7px 11px;
-  margin: 3px 0;
-  border: 0 !important;
-  border-radius: 10px;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--nav-muted) !important;
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.5;
-  white-space: normal;
-  text-decoration: none;
-  text-align: left;
+  gap: var(--space-2);
   width: 100%;
-  transition:
-    background 220ms ease,
-    color 220ms,
-    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-html body .sidebar-modern .nav-link > svg:first-child {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  padding: 0;
-  border-radius: 0;
-  stroke-width: 1.65;
-  color: var(--nav-color);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--r-pill);
   background: transparent;
-  transition:
-    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 250ms;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.2;
+  transition: background var(--motion-enter) var(--motion-ease-out);
 }
-html body .sidebar-modern .nav-link > span {
+.menu-row:hover:not([data-current]) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.menu-row[data-current] {
+  font-weight: 600;
+}
+.menu-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--icon-lg) + var(--space-1));
+  height: calc(var(--icon-lg) + var(--space-1));
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--row) 13%, transparent);
+  color: var(--row);
+}
+.menu-mark svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+.menu-row[data-current] .menu-mark {
+  background: var(--row);
+  color: var(--surface-card);
+}
+.menu-row[data-menu-group] .menu-mark {
+  background: transparent;
+  color: var(--ink-muted);
+}
+.menu-row-name {
   flex: 1;
   min-width: 0;
 }
-html body .sidebar-modern .nav-link .nav-arrow {
-  width: 12px;
-  flex-shrink: 0;
-  opacity: 0;
-  transform: translateX(-3px);
-  color: var(--nav-muted);
-  background: none;
-  padding: 0;
-  transition:
-    opacity 0.22s,
-    transform 0.3s;
+.menu-chevron {
+  flex: none;
+  color: var(--ink-muted);
+  transition: transform var(--motion-enter) var(--motion-ease-out);
 }
-html body .sidebar-modern .nav-link:hover {
-  background: var(--nav-hover) !important;
-  color: var(--nav-ink) !important;
-  transform: none;
+.menu-chevron[data-open] {
+  transform: rotate(180deg);
 }
-html body .sidebar-modern .nav-link:hover > svg:first-child {
-  transform: none;
-}
-html body .sidebar-modern .nav-link.active {
-  background: var(--nav-selected) !important;
-  box-shadow: var(--shadow-control) !important;
-  color: var(--nav-ink) !important;
-  font-weight: 500;
-}
-html body .sidebar-modern .nav-link.active .nav-arrow,
-html body .sidebar-modern .nav-link:hover .nav-arrow {
-  opacity: 0.7;
-  transform: none;
-}
-html body .sidebar-modern .nav-link.active > svg:first-child {
-  background: transparent;
-}
-html body .sidebar-modern .nav-group-toggle > svg:first-child {
-  color: var(--nav-muted);
-  background: transparent;
-}
-html body .sidebar-modern .nav-group-chevron {
-  margin-left: auto;
-  transition: transform 0.3s;
-  color: var(--nav-muted);
-  width: 14px;
-  min-width: 14px;
-}
-.nav-competence-reveal {
+.menu-reveal {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    grid-template-rows 350ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s,
-    visibility 0.35s;
+  transition: grid-template-rows var(--motion-enter) var(--motion-ease-out);
 }
-.nav-competence-reveal[data-open="true"] {
+.menu-reveal[data-open] {
   grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
 }
-html body .sidebar-modern .nav-competence-children {
+.menu-reveal-inner {
   min-height: 0;
   overflow: hidden;
-  display: block !important;
-  margin: 0;
-  padding: 0 0 0 13px;
-  border: 0;
 }
-html body .sidebar-modern .nav-child {
-  font-size: 11px;
-  min-height: 38px;
-  gap: 7px;
-  padding-left: 8px;
+/* The one moving piece: it glides to the current row and takes that row's colour. */
+.menu-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
+  box-shadow:
+    var(--shadow-control),
+    inset 0 0 0 1px color-mix(in srgb, var(--row) 18%, transparent);
+  transition:
+    transform var(--motion-enter) var(--motion-ease-out),
+    background var(--motion-enter) var(--motion-ease-out);
 }
-html body .sidebar-modern .nav-child > svg:first-child {
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  padding: 0;
-}
-html body .sidebar-modern .sidebar-bottom {
-  display: block !important;
-  margin-top: auto;
-  padding-top: 18px;
-  flex-shrink: 0;
-}
-html body .sidebar-modern .sidebar-theme-control {
-  margin: 0 0 9px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--nav-hover) !important;
-  gap: 9px;
-}
-html body .sidebar-modern .sidebar-theme-label {
-  color: var(--nav-muted) !important;
-  font-size: 11px;
-  font-weight: 400;
-  gap: 8px;
-}
-html body .sidebar-modern .sidebar-theme-label > svg {
-  color: var(--nav-muted);
-}
-html body .sidebar-modern .sidebar-theme-track {
-  border: 0;
-  background: var(--nav-line);
-  width: 34px;
-  height: 20px;
-}
-html body .sidebar-modern .sidebar-theme-track::after {
-  width: 16px;
-  height: 16px;
-  left: 2px;
-  top: 2px;
-  background: var(--nav-paper);
-}
-html
-  body
-  .sidebar-modern
-  .sidebar-theme-switch
-  input:checked
-  + .sidebar-theme-track {
-  background: var(--ink-muted);
-  border-color: var(--ink-muted);
-}
-html
-  body
-  .sidebar-modern
-  .sidebar-theme-switch
-  input:checked
-  + .sidebar-theme-track::after {
-  transform: translateX(14px);
-}
-html body .sidebar-modern .local-indicator {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 9px;
-  color: var(--nav-muted);
-  margin-top: 12px;
-}
-html body .sidebar-modern .local-indicator > span {
-  background: var(--ink-faint);
-  width: 4px;
-  height: 4px;
-}
-.sidebar-scrim {
+
+/* ------------------------------------------ The compact menu ---------------------------------------- */
+
+.compact-menu {
+  --drop-size: var(--control-capsule-icon);
+  --drop-gap: var(--space-1);
+  --drop-step: calc(var(--drop-size) + var(--drop-gap));
+  position: fixed;
+  z-index: 80;
+  top: var(--space-3);
+  left: var(--space-3);
   display: none;
+  justify-items: center;
+  gap: var(--space-2);
+  width: var(--control-row-h);
 }
-html body .sidebar-modern :is(a, button):focus-visible,
-.sidebar-reopen:focus-visible {
-  outline: 2px solid var(--ink-muted);
-  outline-offset: 3px;
+html[data-sidebar-hidden="true"] .compact-menu {
+  display: grid;
 }
-@keyframes sidebar-control-in {
-  from {
-    opacity: 0;
-    transform: translateX(-8px);
+.compact-menu .compact-circle {
+  background: var(--surface-card);
+  color: var(--ink);
+  box-shadow: var(--shadow-capsule);
+}
+.compact-face {
+  display: grid;
+  place-items: center;
+}
+.compact-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--drop-gap);
+}
+/* Down out of the circle one after another, and back up the same way, last one first. */
+.compact-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--drop-size);
+  height: var(--drop-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc((var(--drop-order) + 1) * var(--drop-step) * -1)) scale(0.6);
+  transition:
+    transform var(--motion-enter) var(--motion-ease-in),
+    opacity var(--motion-enter) var(--motion-ease-in),
+    visibility 0s linear calc(var(--motion-enter) + var(--drop-rest) * var(--motion-stagger) / 2);
+  transition-delay: calc(var(--drop-rest) * var(--motion-stagger) / 2);
+}
+.compact-item[data-section-start] {
+  margin-top: var(--space-2);
+}
+.compact-menu[data-open] .compact-item {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    transform var(--motion-enter) var(--motion-ease-out),
+    opacity var(--motion-enter) var(--motion-ease-out),
+    visibility 0s;
+  transition-delay: calc(var(--drop-order) * var(--motion-stagger) / 2);
+}
+.compact-mark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--row) 13%, var(--surface-card));
+  box-shadow: var(--shadow-control);
+  color: var(--row);
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+.compact-mark svg {
+  stroke-width: var(--icon-stroke);
+}
+.compact-item[data-current] .compact-mark {
+  background: var(--row);
+  color: var(--surface-card);
+}
+/* Its name slides out beside it. */
+.compact-name {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-2));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(calc(var(--space-2) * -1), -50%);
+  transition:
+    opacity var(--motion-enter) var(--motion-ease-out),
+    transform var(--motion-enter) var(--motion-ease-out);
+}
+.compact-item:is(:hover, :focus-visible) .compact-name {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.compact-item:is(:hover, :focus-visible) .compact-mark {
+  transform: scale(1.1);
+}
+/* A short window: the icons sit closer, and scroll if they still can't all clear the row of marks. */
+@media (max-height: 759px) {
+  .compact-menu {
+    --drop-size: calc(var(--control-capsule-icon) - var(--space-1));
+    --drop-gap: 0px;
   }
-  to {
-    opacity: 1;
-    transform: none;
+  .compact-item[data-section-start] {
+    margin-top: var(--space-1);
   }
+}
+/* The page's top line starts clear of the circle, on every screen. */
+@media (min-width: 781px) {
+  html[data-sidebar-hidden="true"] .main > .topbar {
+    padding-left: calc(var(--space-3) + var(--control-row-h) + var(--space-5));
+  }
+}
+
+/* ------------------------------------------- A phone's drawer --------------------------------------- */
+
+.sidebar-scrim,
+.sidebar-reopen,
+.sidebar-edge-close {
+  display: none;
 }
 @media (max-width: 780px) {
   html body .main {
-    margin-left: 0 !important;
-    padding-top: 58px;
-    /* The sidebar overlays here; snap to full width instead of animating. */
-    transition: none !important;
+    padding-top: calc(var(--control-row-h) + var(--space-3));
+    /* The menu overlays here; the page doesn't move. */
+    transition: none;
   }
-  html body .sidebar.sidebar-modern {
-    width: min(280px, calc(100vw - 50px));
-    padding: 18px 14px;
+  .compact-menu,
+  html[data-sidebar-hidden="true"] .compact-menu {
+    display: none;
+  }
+  .app-menu,
+  html[data-shelf-side="left"] .app-menu {
     z-index: 82;
+    top: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    width: min(calc(var(--menu-w) + var(--space-5)), calc(100vw - var(--space-6) - var(--space-2)));
   }
-  html body .sidebar-modern .nav-label {
-    display: block !important;
+  .menu-row {
+    padding-block: var(--space-2);
   }
   .sidebar-scrim {
     display: block;
     position: fixed;
-    inset: 0;
     z-index: 81;
-    background: var(--material-scrim);
+    inset: 0;
     border: 0;
     padding: 0;
-    animation: sidebar-control-in 0.2s ease-out;
+    background: var(--material-scrim);
   }
+  /* A quiet strip on the edge, reachable at every scroll position. */
   .sidebar-reopen {
-    top: 10px;
-    left: 14px;
+    position: fixed;
     z-index: 80;
+    inset: 0 auto 0 0;
+    display: grid;
+    align-items: center;
+    width: var(--space-4);
+    height: 100dvh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    touch-action: pan-y;
   }
-  /* Only universal search stays, as a round button opposite the reopen control. */
+  .sidebar-edge-close {
+    position: fixed;
+    z-index: 83;
+    top: 50%;
+    left: calc(var(--space-2) + min(calc(var(--menu-w) + var(--space-5)), calc(100vw - var(--space-6) - var(--space-2))));
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transform: translateY(-50%);
+  }
+  .sidebar-reopen[hidden],
+  .sidebar-edge-close[hidden] {
+    display: none;
+  }
+  .sidebar-edge-grip {
+    display: grid;
+    place-items: center;
+    width: var(--space-3);
+    height: calc(var(--space-7) + var(--space-4));
+    border: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0 var(--r-xs) var(--r-xs) 0;
+    background: var(--surface-card);
+    color: var(--ink-muted);
+  }
+  .sidebar-edge-close .sidebar-edge-grip {
+    width: var(--space-4);
+  }
+  /* Only universal search stays, as a round button opposite the tab. */
   html body .main > .topbar {
     position: fixed;
-    top: 10px;
-    right: 14px;
     z-index: 80;
+    top: var(--space-2);
+    right: var(--space-3);
     display: block;
     width: auto;
     height: auto;
@@ -369,531 +385,39 @@ html body .sidebar-modern :is(a, button):focus-visible,
     display: none;
   }
   html body .main > .topbar button[aria-label="Recherche universelle"] {
-    width: 40px;
-    height: 40px;
+    width: var(--control-row-h);
+    height: var(--control-row-h);
     padding: 0;
     justify-content: center;
-    border-radius: 999px;
-    color: var(--nav-ink);
+    border-radius: var(--r-pill);
+    color: var(--ink);
     box-shadow: var(--shadow-control);
   }
-  html
-    body
-    .main
-    > .topbar
-    button[aria-label="Recherche universelle"]
-    > :not(svg) {
+  html body .main > .topbar button[aria-label="Recherche universelle"] > :not(svg) {
     display: none;
   }
-  html body .sidebar-modern .nav-link {
-    font-size: 12px;
-    gap: 10px;
-    min-height: 43px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  html body .sidebar.sidebar-modern,
   html body .main,
-  .sidebar-modern *,
-  .sidebar-reopen,
-  .sidebar-scrim {
-    animation: none !important;
-    transition: none !important;
-  }
-  .sidebar-modern .nav-link:hover {
-    transform: none !important;
-  }
-}
-
-/* Retire the old app's green active state (border and dark-mode text) left in globals.css. */
-html body .sidebar.sidebar-modern .nav-link.active {
-  border-color: transparent !important;
-}
-html[data-theme="dark"] body .sidebar.sidebar-modern .nav-link.active {
-  background: var(--nav-selected) !important;
-  color: var(--nav-ink) !important;
-}
-
-/* A quiet edge target remains reachable at every scroll position. */
-html body .sidebar-reopen {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 16px;
-  height: 100dvh;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  animation: none;
-  transform: none;
-  touch-action: pan-y;
-}
-.sidebar-edge-grip {
-  display: grid;
-  place-items: center;
-  width: 10px;
-  height: 64px;
-  border: 1px solid var(--line);
-  border-left: 0;
-  border-radius: 0 6px 6px 0;
-  background: var(--paper);
-  color: var(--muted);
-  transition:
-    width 0.15s,
-    background 0.15s;
-}
-.sidebar-edge-grip svg {
-  opacity: 0;
-}
-.sidebar-reopen:hover .sidebar-edge-grip,
-.sidebar-reopen:focus-visible .sidebar-edge-grip {
-  width: 16px;
-  background: color-mix(in srgb, var(--muted) 14%, var(--paper));
-}
-.sidebar-reopen:hover .sidebar-edge-grip svg,
-.sidebar-reopen:focus-visible .sidebar-edge-grip svg {
-  opacity: 1;
-}
-html body .sidebar-reopen:focus-visible {
-  outline: none;
-}
-.sidebar-reopen:focus-visible .sidebar-edge-grip {
-  outline: 2px solid var(--muted);
-  outline-offset: 1px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-edge-grip {
+  .app-menu,
+  .menu-pill,
+  .menu-row,
+  .menu-reveal,
+  .menu-chevron,
+  .compact-mark,
+  .compact-name {
     transition: none;
   }
-}
-
-/* Attach the close tab outside the rail, clear of the navigation rows. */
-html body .sidebar-edge-close {
-  position: fixed;
-  inset: 50% auto auto 248px;
-  z-index: 83;
-  width: 20px;
-  min-width: 0;
-  height: 64px;
-  padding: 0;
-  border: 0;
-  border-radius: 0 9px 9px 0;
-  background: transparent;
-  box-shadow: none;
-  transform: translateY(-50%);
-}
-.sidebar-edge-close[hidden] {
-  display: none !important;
-}
-.sidebar-edge-close .sidebar-edge-grip {
-  box-sizing: border-box;
-  width: 20px;
-  height: 64px;
-  border: 1px solid var(--line);
-  border-left: 0;
-  border-radius: 0 9px 9px 0;
-  background: var(--paper);
-  color: var(--muted);
-}
-.sidebar-edge-close .sidebar-edge-grip svg {
-  opacity: 0.65;
-}
-.sidebar-edge-close:hover .sidebar-edge-grip,
-.sidebar-edge-close:focus-visible .sidebar-edge-grip {
-  background: color-mix(in srgb, var(--muted) 14%, var(--paper));
-}
-.sidebar-edge-close:hover .sidebar-edge-grip svg,
-.sidebar-edge-close:focus-visible .sidebar-edge-grip svg {
-  opacity: 1;
-}
-.sidebar-edge-close:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: 2px;
-}
-@media (max-width: 780px) {
-  html body .sidebar-edge-close {
-    left: min(280px, calc(100vw - 50px));
-  }
-}
-
-/* Floating atelier: a separate glass object, with its own header, scroll area
-   and bottom shelf. Colour belongs to skills; the surrounding chrome is neutral. */
-html body .sidebar.sidebar-glass {
-  width: 272px;
-  inset: 12px auto 12px 12px;
-  height: calc(100dvh - 24px);
-  padding: 22px 12px 12px;
-  border-radius: 26px;
-  overflow: hidden;
-}
-html body:has(.sidebar-glass) .main {
-  margin-left: 296px;
-}
-html[data-sidebar-hidden="true"] body .sidebar.sidebar-glass {
-  transform: translateX(calc(-100% - 20px));
-}
-html body .sidebar-glass .sidebar-header {
-  margin: 0 5px;
-  min-height: 38px;
-}
-.sidebar-caption {
-  margin: 3px 0 25px 5px;
-  color: var(--nav-muted);
-  font-size: 10px;
-  letter-spacing: 0.01em;
-}
-html body .sidebar-glass > nav {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px 4px 12px;
-  scroll-padding-block: 6px;
-}
-.sidebar-glass .nav-section + .nav-section {
-  margin-top: 20px;
-}
-html body .sidebar-glass .nav-label {
-  margin: 0 10px 8px;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-html body .sidebar-glass .nav-overview {
-  display: block;
-}
-html body .sidebar-glass .nav-overview .nav-link {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  margin: 0;
-  padding: 13px;
-  border-radius: 14px;
-  background: var(--nav-hover) !important;
-  box-shadow: inset 0 0 0 1px var(--nav-line) !important;
-  font-size: 12px;
-  color: var(--nav-ink) !important;
-  line-height: 1.4;
-}
-html body .sidebar-glass .nav-overview .nav-link > span {
-  flex: 1;
-}
-html body .sidebar-glass .nav-overview .nav-arrow {
-  display: none;
-}
-html body .sidebar-glass .nav-link {
-  min-height: 39px;
-  padding: 8px 11px;
-  margin: 2px 0;
-  border-radius: 11px;
-  font-size: 12px;
-  gap: 12px;
-}
-html body .sidebar.sidebar-glass .nav-link.active,
-html[data-theme="dark"] body .sidebar.sidebar-glass .nav-link.active {
-  background: var(--nav-selected) !important;
-  box-shadow:
-    var(--shadow-control),
-    inset 0 0 0 1px var(--nav-line) !important;
-  font-weight: 600;
-}
-html body .sidebar-glass .nav-link > svg:first-child {
-  width: 18px;
-  min-width: 18px;
-  height: 18px;
-  stroke-width: 1.7;
-  color: var(--nav-muted);
-}
-html body .sidebar-glass .nav-link.active > svg:first-child {
-  color: var(--nav-color);
-}
-html body .sidebar-glass :is(a, button):focus-visible {
-  outline: 2px solid var(--nav-muted);
-  outline-offset: -3px;
-}
-.sidebar-glass .nav-learning-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-html body .sidebar-glass .nav-learning-links .nav-link {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  min-height: 82px;
-  height: 100%;
-  padding: 13px 11px;
-  margin: 0;
-  gap: 12px;
-  border-radius: 14px;
-  background: var(--nav-hover) !important;
-  box-shadow: inset 0 0 0 1px var(--nav-line) !important;
-  font-size: 11px;
-  line-height: 1.35;
-}
-html body .sidebar-glass .nav-learning-links .nav-link > span {
-  flex: none;
-}
-html body .sidebar-glass .nav-learning-links .nav-arrow {
-  display: none;
-}
-html body .sidebar-glass .nav-link .nav-arrow {
-  width: 10px;
-}
-html body .sidebar-glass .nav-group-toggle {
-  margin-top: 7px;
-}
-html body .sidebar-glass .nav-group-chevron.open {
-  transform: rotate(180deg);
-}
-html body .sidebar-glass .nav-competence-children {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 4px 2px 2px;
-}
-html body .sidebar-glass .nav-child {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
-  min-height: 77px;
-  padding: 11px 10px;
-  margin: 0;
-  background: var(--nav-hover) !important;
-  border-radius: 12px;
-  font-size: 10px;
-  line-height: 1.4;
-}
-html body .sidebar-glass .nav-child > span {
-  flex: none;
-}
-html body .sidebar-glass .nav-child .nav-arrow {
-  display: none;
-}
-html body .sidebar-glass .nav-personal {
-  padding-top: 0;
-  border-top: 0;
-}
-.sidebar-glass .nav-personal-links {
-  padding: 5px;
-  border: 1px solid var(--nav-line);
-  border-radius: 17px;
-  background: var(--nav-hover);
-}
-html body .sidebar-glass .nav-personal-links .nav-link {
-  min-height: 43px;
-  margin: 0;
-  padding: 10px 9px;
-  font-size: 11px;
-}
-html body .sidebar-glass .nav-personal-links .nav-link + .nav-link {
-  border-top: 1px solid var(--nav-line) !important;
-  border-radius: 0;
-}
-html body .sidebar-glass .nav-personal-links .nav-link.active {
-  border-radius: 11px;
-}
-html body .sidebar-glass .sidebar-bottom {
-  margin-top: 0;
-  padding: 10px 7px 1px;
-  border-top: 1px solid var(--nav-line);
-  background: transparent;
-}
-html body .sidebar-glass .sidebar-bottom > .nav-link {
-  margin: 0;
-  min-height: 35px;
-  padding: 6px 3px;
-  font-size: 11px;
-}
-html body .sidebar-glass .sidebar-bottom > .nav-link > svg:last-child {
-  margin-left: auto;
-  width: 13px;
-  color: var(--nav-muted);
-}
-html body .sidebar-glass .sidebar-theme-control {
-  padding: 2px 3px 8px;
-  margin: 0;
-  background: none !important;
-}
-html body .sidebar-glass .sidebar-theme-label {
-  font-size: 10px;
-}
-html body .sidebar-glass .sidebar-theme-track::after {
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-control);
-}
-html body .sidebar-glass .local-indicator {
-  justify-content: flex-start;
-  font-size: 8px;
-  margin: 8px 3px 0;
-  opacity: 0.8;
-}
-html body:has(.sidebar-glass) .sidebar-edge-close {
-  left: 284px;
-  width: 16px;
-}
-/* Pressing the edge tab must retain its vertical centring transform. */
-html body .sidebar-edge-close:active {
-  transform: translateY(-50%) scale(0.96);
-}
-html body .sidebar-glass .nav-link {
-  transition:
-    background 180ms ease,
-    color 180ms ease,
-    box-shadow 200ms ease,
-    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-html body .sidebar-glass .nav-link:active {
-  transform: scale(0.975);
-}
-@keyframes nav-icon-wave {
-  0%,
-  100% {
-    transform: rotate(0) translateY(0);
-  }
-  35% {
-    transform: rotate(-9deg) translateY(-2px);
-  }
-  70% {
-    transform: rotate(5deg) translateY(-1px);
-  }
-}
-html body .sidebar-glass .nav-link:focus-visible > svg:first-child {
-  animation: nav-icon-wave 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@media (hover: hover) and (pointer: fine) {
-  html body .sidebar.sidebar-glass .nav-link:hover {
-    background: var(--nav-selected) !important;
-    transform: translateY(-2px);
-    box-shadow:
-      var(--shadow-control),
-      inset 0 0 0 1px var(--nav-line) !important;
-    border-radius: 11px;
-  }
-  html body .sidebar-glass .nav-link:hover > svg:first-child {
-    animation: nav-icon-wave 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  html body .sidebar.sidebar-glass .nav-link:active {
-    transform: translateY(0) scale(0.975);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html body .sidebar.sidebar-glass .nav-link:is(:hover, :active) {
+  .compact-item,
+  .compact-menu[data-open] .compact-item {
     transform: none;
+    transition: opacity var(--motion-enter) linear, visibility 0s;
+    transition-delay: 0s;
   }
 }
-html body:has(.sidebar-glass) .sidebar-edge-close .sidebar-edge-grip {
-  width: 16px;
-  height: 54px;
-  border-color: var(--line);
-}
-@media (max-width: 780px) {
-  html body .sidebar.sidebar-glass {
-    inset: 8px auto 8px 8px;
-    width: min(292px, calc(100vw - 40px));
-    height: calc(100dvh - 16px);
-    border-radius: 24px;
-    padding: 18px 12px 12px;
-  }
-  html body:has(.sidebar-glass) .main {
-    margin-left: 0 !important;
-  }
-  html body .sidebar.sidebar-glass nav .nav-link {
-    flex-direction: row;
-    align-items: center;
-    text-align: left;
-  }
-  html body .sidebar.sidebar-glass nav .nav-link > svg {
-    margin: 0;
-  }
-  html body .sidebar.sidebar-glass nav .nav-link > span {
-    display: block;
-  }
-  html body .sidebar.sidebar-glass nav .nav-link .nav-arrow {
-    margin-left: auto;
-  }
-  html
-    body
-    .sidebar.sidebar-glass
-    nav
-    :is(.nav-learning-links .nav-link, .nav-child) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  html body .sidebar.sidebar-glass .sidebar-bottom > .nav-link {
-    flex-direction: row;
-    align-items: center;
-  }
-  html body:has(.sidebar-glass) .sidebar-edge-close {
-    left: calc(8px + min(292px, calc(100vw - 40px)));
-  }
-}
-
-/* The shelf (components/shelf) sits at the foot of the menu, and says how tall it is. The links
- * scroll in what's left, and its tiles give up some height. Its foot is the capsule now (U.9). */
-@media (min-width: 781px) {
-  html body .sidebar.sidebar-glass {
-    padding-bottom: calc(var(--space-2) + var(--shelf-h, 0px));
-    /* Sound on the shelf comes and goes: the menu's foot makes room smoothly. */
-    transition:
-      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 380ms,
-      padding-bottom var(--motion-enter) var(--motion-ease-out);
-  }
-  html body .sidebar-glass > nav {
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-  html body .sidebar-glass .sidebar-header {
-    margin-bottom: var(--space-2);
-  }
-  html body .sidebar-glass .sidebar-bottom {
-    display: flex !important;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-1) var(--space-2);
-  }
-  html body .sidebar-glass .sidebar-theme-control {
-    flex: 1;
-    padding: 0;
-    white-space: nowrap;
-  }
-  html body .sidebar-glass .sidebar-theme-label > svg,
-  html body .sidebar-glass .sidebar-bottom > .nav-link > svg:last-child,
-  html body .sidebar-glass .local-indicator {
-    display: none;
-  }
-  html body .sidebar-glass .sidebar-bottom > .nav-link {
-    flex: none;
-    white-space: nowrap;
-  }
-}
-/* A laptop's window: each tile becomes one line, with its icon beside its name. */
-@media (min-width: 781px) and (max-height: 859px) {
-  html body .sidebar-glass .nav-learning-links .nav-link {
-    flex-direction: row !important;
-    align-items: center;
-    min-height: 38px !important;
-    gap: var(--space-1);
-    padding-inline: 6px;
-    white-space: normal;
-    line-height: 1.15;
-  }
-  html body .sidebar-glass .sidebar-caption {
-    display: none;
-  }
-}
-@media (min-width: 781px) and (max-height: 959px) {
-  html body .sidebar-glass .nav-learning-links .nav-link {
-    min-height: 52px;
-    padding-block: var(--space-1);
-    gap: 2px;
-  }
-  html body .sidebar-glass .nav-label {
-    margin-block: var(--space-1);
-  }
-  html body .sidebar-glass .nav-section {
-    margin-block: 0;
-  }
+html[data-reduced-motion="true"] .compact-item,
+html[data-reduced-motion="true"] .compact-menu[data-open] .compact-item {
+  transform: none;
+  transition: opacity var(--motion-enter) linear, visibility 0s;
+  transition-delay: 0s;
 }

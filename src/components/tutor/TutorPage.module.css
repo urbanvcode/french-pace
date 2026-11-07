@@ -206,6 +206,12 @@
   margin: 0 auto;
   padding: 0 var(--space-5) 20px;
 }
+/* The tutor's page: wherever the row of marks can fall over the composer, the composer stands above it. */
+@media (min-width: 781px) {
+  :global(html:not([data-shelf-side="left"][data-sidebar-hidden="false"])) .root .dock {
+    padding-bottom: calc(var(--control-row-h) + var(--space-5));
+  }
+}
 .composer {
   display: grid;
   gap: var(--space-2);
@@ -492,8 +498,10 @@
   :global(body):has(.root) {
     --tutor-bar-top: 0px;
   }
+  /* The page starts under the shelf's strip, so its header's controls are never under it. */
   .root {
-    --tutor-top: 0px;
+    --tutor-top: calc(var(--control-row-h) + var(--space-2));
+    margin-top: var(--tutor-top);
   }
   .aside {
     flex: 1;
@@ -532,54 +540,10 @@
 
 /* The launcher: where the mini form opens from, on the shelf (components/shelf). */
 .launcher {
-  display: flex;
-}
-.launcher[data-form="wide"] {
-  width: 100%;
-  --mark-room: 40px;
-}
-.launcher[data-form="icons"] {
   --mark-room: var(--control-capsule-icon);
-}
-.launcherField {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 56px;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  border-radius: var(--r-pill);
-  color: var(--ink);
-  transition: border-color var(--motion-base) var(--motion-ease);
 }
-.launcherField:hover,
-.launcherField[aria-pressed="true"] {
-  border-color: var(--line-strong);
-}
-.launcherWords {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-}
-.launcherName {
-  overflow: hidden;
-  font-size: var(--type-md);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.launcherPage {
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
-:global(body):has(.panel) {
-  --tutor-dock-w: clamp(360px, 34vw, 460px);
-}
 :global(body):has(.panel) :global(.main) {
   margin-right: var(--tutor-dock-w);
 }
@@ -692,15 +656,9 @@
   }
 }
 
-/* A phone's strip stays above the mini, which starts under it. On the full page, which has its own
- * header at the top, what's on the shelf sits just under that header. */
+/* A phone's strip stays above the mini, which starts under it, and above the full page (.root). */
 @media (max-width: 780px) {
   .panel {
     top: calc(var(--control-row-h) + var(--space-2));
-  }
-  :global(html):has(.root) :global([data-shelf][data-place="strip"]) {
-    top: calc(var(--tutor-bar-top) + var(--space-1));
-    justify-content: flex-end;
-    padding-right: var(--space-2);
   }
 }

@@ -6717,6 +6717,30 @@ What is still different from `/api/lessons/start`:
 
 **The wash's slider (the user: "maybe we add a slider to make it softer? but keep it as shown").** In Réglages, Apparence, under « Verre et voile de couleur »: **« Voile de couleur »**, from « Aucun » to « Plein », with today's strength as the top and the default, so the page is exactly as approved until someone moves it. It's the shared `Slider`, saved as `washStrength` with the theme, applied before the first paint, and accepted by the backup restore. It sets one token, `--wash-strength`, which multiplies the wash's share, so every later screen follows it with no code. At « Aucun » the glass stays on a plain page; with the setting off it is disabled and the page is white cards. Text only gains contrast as it goes down, as the full strength is what was measured.
 
+
+## The menu's remake: Chunk 12.20, samples (2026-11-08, branch `claude/overhaul-12-20-sidebar`, cut from `claude/overhaul-12-12-home`, version left for the manager, review gate: nothing live changed)
+
+**In plain words.** Three directions were built over the real home with the real shelf (commit `9c652cb2`, shots `E:\Generation\fp-work\12.20-shots\final`): A a glass panel with one list, B no container on the wash, C a slim rail. The user tried them live and chose: **A as the full menu, and a compact version**, switching between them, with **the old side tab back** and no button beside the logo.
+
+**The user's words on compact.** A circle in the top-left corner; clicking it brings the icons down, animated; hovering one shows its name, animated; they can be clicked. Built that way in the sample at `/design/sidebar`. Theme and Réglages stay in Profil, as the user said.
+
+**What the build has to do, and hasn't.** The sample stands over the live menu: it hides `#app-sidebar` and reads the real `data-sidebar-hidden`, and the real tabs and shelf are used as they are. `Navbar.tsx` and `Navbar.css` aren't changed. The current row's colour echoes `PageWash`; the rows don't really navigate in the sample.
+
+**Room, measured with job and sound.** 1440 × 900: no scrolling, Compétences open or folded. 1440 × 780: none folded; with Compétences open the list scrolls, which it may. 1280 × 640: the same, with the shelf in its one row. Compact: every icon clears the shelf at all three.
+
+**Not verified.** Contrast wasn't measured (typecheck and `check:design` are the bar at this stage). Firefox and Safari; a screen reader; compact under about 560 px tall, where the icons would reach the shelf's row. On a phone only the drawer is sampled, as the user's compact was about a computer.
+
+**The user then moved the shelf (same day).** "i also just prefer these icons/buttons just at the bottom insteaad corner always instead of being part of the sidebar, with settings to change left center and right". So in the sample the shelf is always its one row at the foot of the window, full or compact, with Gauche, Centre and Droite. This replaces the room figures above for the full menu: at 1440 × 900 and 1440 × 780 no scrolling even with Compétences open and a job and sound showing; at 1280 × 640 only with Compétences open, by 60 px. On the left the menu ends above the row, so the corner is the row's own; the row with job and sound is 275 px wide, 3 px past the menu's edge.
+
+**What that costs, for the build.**
+- The job's name and the sound's title are no longer on the shelf: both are marks that open a panel. The wide form goes on computers; the sample shows this by forcing the real shelf's corner place.
+- At Centre and Droite the row floats over the page, and covers reading text as it scrolls past (`full-busy-Centre-light-1440`). Page ends get room for it, in the sample through the frame's padding. Bending stays off, as it can be over reading text.
+- At Droite, whether it meets the tutor's mini window or anything fixed bottom right isn't checked; the capsule and shelf specs need all three sides. The setting is a stand-in at the top of the sample, and belongs in Réglages, Apparence.
+- Shots: `E:\Generation\fp-work\12.20-shots\shelf-row`.
+
+**Later the same day, from the user and through the manager.** "lets put that thing in settings, isntead of haivng the thing o side": read as full or compact and the row's side both being settings, with no tab on the menu's side on a computer. The user had asked for the old tab shortly before, so this overrides that. In the sample a round Réglages button stands in for Réglages, Apparence; a phone keeps its tab. "if we dont use sidebar or use compact one we should optimize it to make our thing center": compact has no gutter now, and the home measures 140 px on each side at 1440. The build must do this for every screen, not only home. "our logo looks similar with the tuteur icon": the corner is now the logo's own F and flag dot on a neutral circle, drawn from the logo's paths, with the colours through `--flag-*`; `marks-side-by-side-light` and `-dark` in `12.20-shots\settings`. The build gives it a place in `Brand`, and each language set needs its own.
+
+**The row is live in the sample.** Bell, messages, profile, job and sound open the real panels, and the tutor entry opens the real tutor, each clicked by the capture spec. "Lancer un son" plays through the real player and the free voice (`engine: edge`; the route has no paid engine). A paused job is seeded in this worktree's database. Not live: the tutor answers nothing and jobs can't run, as AI is blocked; a speaker on the page in the frame plays in the frame, so the row's sound card doesn't see it. Sending to the tutor and resuming a job weren't tried.
 ## The colourful set and the setting, with their cost: Chunk U.8 (2026-11-07, branch `claude/overhaul-u8-animations`, cut from `8388f0ad` at `1.7.14+47`, version left for the manager, review gate)
 
 **In plain language.** The job, sound and tutor marks are the colourful set (Perles, Goutte, Onde, Bulle, in the flag's colours) by default, and the setting for the ring and bars now lives in the queue's own Réglages. Perles has room to read, a hidden tab draws nothing, and the colourful loops cost less to run. Nothing on the shelf animates, or asks the browser for a frame, while nothing is happening.
@@ -7057,3 +7081,50 @@ Each load is about 50 frames; the production run (`E:\Generation\fp-work\u8-data
 
 **Not verified.** Dark `.material-dialog` where it renders inside `main`: it matches a `-dialog` legacy rule the same way, read from the selector and not measured. `ui/Dialog` portals out of `main`; `PlannerPrimitives`, `NewsDialog`, `SpotlightSearch`, `TextHistory` and `WordContextResultDialog` also use the class and were not checked. Left alone here as this chunk doesn't own them.
 
+
+### 12.20, the build (2026-11-08, version left for the manager, review gate)
+
+In plain words: the sample is gone and this is the real menu. On a computer it is either the glass panel or one circle in the corner, chosen in Réglages. The tutor, jobs, sound, notifications, messages and profile are one row at the foot of the window, on the left, in the middle or on the right, also chosen there. In compact the page is centred in the window. The user asked to check real things, not mockups, so `http://localhost:3120/` served this from the first working version.
+
+**What changed.**
+- `Navbar.tsx` and `Navbar.css` are rewritten: `FullMenu` (the panel, one list, the moving pill), `CompactMenu` (the circle, the icons coming down and going back up, each name sliding out). `#app-sidebar` stays; `.sidebar-modern`, `.sidebar-glass`, `.nav-link` and the tiles are gone. Their old rules remain in `globals.css`, unused, for 14.0.
+- The hidden state became compact, with the same key, so a learner who hid the menu gets compact. A phone has its own drawer state and no longer writes that key.
+- `lib/menu-layout.ts`: both choices, and a script that sets them before the first paint. The side travels in a backup (`shelfSide` in the appearance schema).
+- `components/settings/MenuLayoutSetting.tsx`: « Menu et boutons » in Réglages, Apparence, using the shared `Tabs`.
+- The shelf has one form on a computer. The words on the job row and the sound card are gone with the wide form, so a job's name and a sound's title and its stop are in the panels their marks open. `Shelf.module.css` is rewritten for the three sides.
+- `Brand variant="initial"`: the word's first letter and the logo's flag stop, built by `docs/brand/build-logos.py` for all four language sets (`initial-light/dark.svg`).
+- `--tutor-dock-w` moved to `tokens.css`, so the row can stand clear of the mini window.
+
+**The open checks.**
+- **Centre and Droite over reading text:** at the end of each of the 15 screens nothing is left under the row. While scrolling it does pass over text, as any floating piece does. That is the user's choice, and it's why the side is a setting.
+- **The tutor's own page:** its composer stood under the row at Centre, found by the sweep. Wherever the row can fall over it, the composer now stands above it.
+- **Droite and Centre against the mini tutor:** the row moves clear at 1440 and 1024.
+- **Every screen's top line:** no text under the circle on any of the 15 screens, and the page is centred within 1 px.
+- **A logo mark per language:** built and copied for each set. Only French is served.
+- **Contrast:** the menu's words at `/`, `/grammar` and `/settings`, and a compact icon's name, light and dark, all reach the minimum.
+
+**Specs changed, and why.**
+- `sidebar-refresh.spec.ts`: no hide button on a computer, so it tests the setting; the edge drag moved to a phone, the only place it exists now.
+- `shelf.spec.ts`: « at the foot of the menu », the wide tests and the laptop tests became the row's own. The whole menu at 1440 × 900 is now tested with Compétences open, which is harder. The stop is in the panel.
+- `shelf-buttons.spec.ts`: `.sidebar-modern` and the menu's foot are gone; the row is measured against the page.
+- `job-details.spec.ts`, `design-dock.spec.ts`: only the selector, now `#app-sidebar`.
+- `ai-provider-settings.spec.ts`: compact through the setting's own event, as there is no button to press.
+- `floating-layer.spec.ts`, `sound-player.spec.ts`: the stop is in the panel the sound's mark opens.
+- New: `sidebar.spec.ts`.
+
+**Deliberate breaks, all caught, each restored from a commit, run in a spare worktree so the live copy was never touched:** no script before the first paint, compact keeping its gutter, the top line under the circle, the row ignoring the mini window, shut icons reachable by keyboard, the side out of the backup, the composer under the row, a panel over the full menu, a name that never shows, nothing marked current, the menu running under the row, the tutor-like mark in the circle.
+
+**A lost press, found by the suite.** The first click on the tutor's mark could do nothing: a mark swaps its drawing as it starts to move, and a press on a drawing that is replaced mid-press is dropped. Words used to take the press in the wide form. Now the press always lands on the button (`.shelf button *`).
+
+**Results.** On `3bdd4a8d`: typecheck 0 errors, `check:design` 0 with no entry for any file this chunk owns, `check-green` 0, `npm test` twice at 2,957 tests, 2,956 passed, 0 failed, 1 known TODO. Browser, retries off: `sidebar`, `sidebar-refresh`, `shelf`, `shelf-buttons`, `shelf-surface`, `floating-layer`, `job-details`, `sound-player`, `brand-logo`, `design-dock`, `ai-provider-settings`, `dashboard`, `page-wash`, `home-contrast`, `design-tutor`, `motion-runs`, `confirmation-dialog`: 337 passed, 1 failed (the lost press above), 23 skipped (not gone through one by one). After the fix, on `f6574caf`: `floating-layer`, `shelf`, `shelf-buttons`, `job-details`, `sound-player`, `sidebar`: 155 passed, 0 failed, 12 skipped. `FRENCHPREP_BLOCK_AI=1 next build` exit 0, run directly as `prisma generate` can't replace its engine while the live copy holds it; on the commit before the fix, which changed one CSS rule. Sweep with the row at Centre and at Droite: `revision-flow` and `lesson-quiz-flow`'s « the shelf covers » tests, 6 of 6 each.
+
+**Not verified.** The rest of the browser suite. Firefox and Safari. A screen reader. Bottom controls on screens other than the 15 and those quizzes. Compact under about 560 px tall, where the icons reach the row. A real voice through the row's sound card was not heard, and with AI blocked the tutor answers nothing and jobs don't run on the live copy. The old `.sidebar`, `.nav-link` rules in `globals.css` are unused, left for 14.0.
+
+**Three more found while trying it (2026-11-08).**
+- **Between a phone and a computer:** the manager saw the page clipped in a window about 800 px wide, which shots at 390 and 1440 can't show. I couldn't reproduce that clipping exactly on this branch: at 800 the page was 504 px wide beside the menu. So under 1100 px the full menu now closes itself to the circle and the page takes the window, whatever was chosen; the choice isn't changed and comes back as the window grows (`MENU_NARROW`). Tested at 800, 1024 and 1100 on all 15 screens, and the drawer at 768. Text in rows that scroll sideways isn't counted as clipped.
+- **A phone's strip over the tutor's header:** the strip covered the level control, so a click on it was refused. The tutor's page now starts under the strip. A new test checks nothing clickable is under the strip on the 15 screens, at 390 and 320, resting and scrolled, with the tutor first.
+- **Scrollbars:** `Navbar.css` only has `scrollbar-width: none`, which `scrollbar-rules.test.ts` allows.
+
+**An accident to know about.** Deleting build folders and the spare worktree emptied `node-lefff` in this worktree's `node_modules`, likely through links in the build folder (not proved). `npm ci` repaired it, and the results below come after that repair. The results above were run before the damage.
+
+**Results on `e0151e7b`.** Browser, retries off: `sidebar`, `sidebar-refresh`, `shelf`, `shelf-buttons`, `floating-layer`, `design-tutor`, `job-details`, `sound-player`: 209 passed, 0 failed, 13 skipped. Two more breaks caught: the menu never closing itself, the tutor's page under the strip.

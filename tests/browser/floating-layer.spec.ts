@@ -269,7 +269,9 @@ test("real sound from a word card: its popup stays open while the sound popup st
     await expect(pill).toBeVisible();
     expect(await reachable(page, ".global-audio-pill button")).toBe("ok");
     await expect.poll(() => coveredControls(page)).toEqual([]);
-    await pill.getByRole("button", { name: /Arrêter/ }).click();
+    // The row shows the sound as one mark; its stop is in the panel the mark opens.
+    await pill.locator("[data-sound-entry]").click();
+    await pill.getByRole("button", { name: /Arrêter/ }).first().click();
     await expect(page.locator(".global-audio-pill")).toHaveCount(0);
     await expect(popup).toBeVisible();
   } finally {
