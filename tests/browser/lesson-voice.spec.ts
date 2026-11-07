@@ -194,6 +194,16 @@ test("U.7: the sound popup is the lesson player: its speed shows in the lesson's
   await sound.getByRole("button", { name: "0,85×" }).click();
   await expect(page.locator("[aria-label=\"Vitesse de lecture audio\"]")).toContainText("0.85");
   expect(await audio.evaluate((element: HTMLAudioElement) => element.playbackRate)).toBe(0.85);
+  // This route has no byte ranges, so the browser won't really move: what counts is that it's told to.
+  await audio.evaluate((element: HTMLAudioElement) => {
+    Object.defineProperty(element, "currentTime", {
+      configurable: true,
+      get: () => (window as unknown as { __at?: number }).__at ?? 0,
+      set: (value: number) => {
+        (window as unknown as { __at?: number }).__at = value;
+      },
+    });
+  });
   await sound.getByRole("slider", { name: /Position/ }).focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
