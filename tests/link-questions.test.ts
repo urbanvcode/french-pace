@@ -823,7 +823,7 @@ test("reading: a section is named by its first and last words", async () => {
   const { requests } = fake((request) => sectionReply(sectionOf(request)));
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   const first = sectionCalls(requests).find((request) => sectionOf(request) === 1)!;
-  const named = first.prompt.match(/de « (La ville de Lyon a ouvert lundi une nouvelle) » à « ([^»]+) »/u);
+  const named = first.prompt.match(/de « (La ville de Lyon a ouvert lundi une) » à « ([^»]+) »/u);
   assert.ok(named, first.prompt.slice(-900));
   assert.equal(named[2].split(" ").length, 8);
   assert.ok(PARAGRAPHS.some((paragraph) => paragraph.endsWith(named[2])), named[2]);
