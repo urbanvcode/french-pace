@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+11 — 2026-11-08 · Development
+
+- The menu is rebuilt in the new look, as a full panel or a compact one, chosen in Réglages, Apparence: compact is a circle in the corner whose icons come down, with each name on hover.
+- The bell, messages, profile, tutor, queue and sound marks sit in one row at the foot of the window, on the left, centre or right.
+- In compact, pages centre in the window and their top line clears the circle. Under 1100 px the full menu closes itself to the circle, and your choice returns when the window grows.
+- The job's name, the sound's title and its stop now live in the panels their marks open.
+- The logo's own mark, per language set, is the corner circle, clearly different from the tutor's icon.
+- On a phone, the tutor's page starts under the top strip, so its level control can be tapped.
+
 ## 1.7.15+10 — 2026-11-08 · Development
 
 - The home page is rebuilt around two things: the word of the day and today's schedule, side by side, with everything else smaller below them.
