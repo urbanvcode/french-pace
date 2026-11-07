@@ -5155,3 +5155,47 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 - **The user judges as a learner, not an expert.** So the pack now has English under every line, which can be hidden, plain meanings of each click and a short English reason for each marked answer. I translated all of it myself, faithfully but unchecked. The translations and reasons may sway a judgement, because a reason argues for the marked answer. That's a known limit on the result.
 - **"Not sure" is reported separately.** It counts as neither good nor a fault, and those questions stay out of the question comparison, with their number stated.
 - **A separate blind Sol read may be added**, depending on the user's answers. If it is, it's shown apart. The user's verdict stays the one that counts.
+
+### 6.5d calibration: result and options (7 Nov 2026)
+
+**Result first. `missionFit` shouldn't be read as a fault rate any more, but this doesn't give the true fault rate.** The user's view stands in as the verdict: they looked over the questions and think much the same as the AI reviews, but didn't judge question by question. All 8 sets count as good. The reader rejects `missionFit` on **53.9% of reads on those sets** (range 31–76%, 6 sets, 47 reads): firm reject 7/8 and 6/7, in between 5/8 and 4/8, firm pass 2/8 and 1/8. `answerSupport` rejects 83.3%.
+
+**By the rule stated beforehand:** that's the top band, at least 50%, "too strict to stand alone". It only just lands there, and the low end of the range is in the "partly too strict" band. No set was marked not good, so the method's own clause applies: good and not-good sets can't be separated. Weighted across the bands to all 41 sets, the same rates give about 68%, close to the measured 66.3%. So the 66% is about what this reader gives sets judged good.
+
+| 8 sets, 42 questions | Result |
+|---|---:|
+| Sets rated good by each of Gemini, Sol, Fable, Opus | 8 of 8 |
+| Questions all four fault | 2 (B q1, F q2) |
+| Questions one alone faults | 2 (G q3 Sol, G q4 Fable) |
+| All four rate good | 38 |
+| Reader's 11 recurring complaints (6 sets with reads) | all four fault 1, one faults 1, **all four dismiss 9** |
+
+**Caveats.**
+
+- Every AI saw the marked key, with no "not sure", and their reasons mostly restate the key, so they may be anchored or lenient. None has been tested on planted faults.
+- They share one prompt. I didn't run Sol, Gemini, Fable or Opus, so I can't confirm models or settings.
+- 6 of 8 sets have reads, and the sets were chosen, shortest first, not at random.
+- The user's view is informal, by their own words, and doesn't check any question. G q4 stays open: Fable and my own earlier reading see a second answer, the other three don't.
+- This can't support a claim that the sets meet the target: 0 of 8 not good only shows under about 31%. Counting any set with a fault all four name, it's 2 of 8, 25% (range 3–65%).
+
+**The two faults across the saved sets.**
+
+- **Clue matching with nothing keyed (B q1):** 0 of 17 sorting questions in the 41 new-engine sets; 1 of 7 in the 19 old-generator sets stored. It's the old generator's, so the new engine needs at most a small check that a sorting stem asks only what the task can do (no « associez »). I wouldn't fix the old generator.
+- **Order that isn't in the document (F q2):** 10 order questions in the 41 sets. Word overlap between items doesn't find it, and it misses F q2 itself. Items sharing a turn doesn't separate it either: all 10 share one. Reading all 10 myself: **2 clear** (`h-explainer-B1` q2, `03-12-2` q3, three habits with no order at all), **3 arguable** (`04-16-2` q2, `06-15-2` q2, `h-chronology-A2` q1), 5 fine. One reader. So it's about 5% of sets clearly, up to 12% with the arguable ones. The reader names both clear ones in 8 of 8 reads, so it's right here, though it names 14 of 17 sorting questions overall.
+- **Proposed fix, not built:** the order task's prompt says to use an order only where the document marks it (d'abord, puis, ensuite, a date or a time), never for habits, definitions or sentence order. The blind sorting solve gains "order not stated", which blocks. Plain code is too weak here. Test it on these 10 and on planted cases.
+
+**What should measure question fit. The user's under-15% target stays as a number: sets the measure rejects.**
+
+| Option | What | Honest test | Cost |
+|---|---|---|---|
+| **1. Changed reader (recommended first)** | `missionFit` covers only objectives and deliverable. Question complaints go to `answerSupport`, each with a quote. Key hidden on first read, as sorting already does. | 6 clean sets and 12 planted copies (second answer, no support, wrong key, unstated order), 3 reads each. Pass: at most 15% of clean reads reject, at least 90% of planted caught. | 54 Luna reads, about 4 min |
+| **2. Panel of models** | The four AIs as a gate-time reference only, never in a job. | The same 18 sets, one read each, to learn whether "all good" means anything. | 4 reads of a large file on Sol, Gemini, Fable and Opus; the panel's limits, not Luna |
+| **3. A person's fault count** | Most trusted, but the user has said time is short. | About 30 minutes per 8 sets. Only for sets the panel splits on, such as G q4. | User's time |
+
+- **Order:** run option 1's test and option 2 on the same planted pack, as this shows which is better and whether the panel can be trusted as the reference. If the reader passes, read the 41 saved sets 3 times each: 123 Luna reads, about 9 minutes. Total about 180 reads.
+- **Sample:** showing under 15% firmly takes about 20 sets with none rejected, or at most 1 of 41. The target isn't lowered either way.
+- **Limits:** clean sets are clean only by the panel's word, and planted faults I write may be easier than real ones.
+
+**Plainer rule's re-test: still needed, but not on this reader.** More reads with the same reader would only narrow the +14.3 points, and we now can't tell whether that counts real faults. Run it on whichever measure passes: 39 shared cells, 2 reads a side, 156 reads, about 11 minutes. The rule stays on until then, by the user's choice.
+
+**Nothing moved.** No fix, no reader change, no flag, no target. Listening stays on `legacy`. Saved data only, no Luna.
