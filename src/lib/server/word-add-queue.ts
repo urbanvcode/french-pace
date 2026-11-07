@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
+import type { JobStep } from "@/lib/job-steps";
 import { normalizeWord } from "@/lib/vocabulary";
 import {
   withWordQueueOwner,
@@ -28,6 +29,10 @@ export type WordAddJob = {
   status: string;
   createdAt: string;
   startedAt?: number;
+  /** Set on an engine word; a word on its AI request takes these from the request. */
+  runStartedAt?: number;
+  endedAt?: string;
+  steps?: JobStep[];
   prompt?: string;
   error?: string;
   saved?: { id: string; french: string };
@@ -55,11 +60,13 @@ const view = (row: {
   createdAt: Date;
   questionsJson: string;
   metaJson: string | null;
+  completedAt?: Date | null;
 }): WordAddJob => ({
   id: row.id,
   word: (JSON.parse(row.questionsJson) as WordAddRequest).query,
   status: row.status,
   createdAt: row.createdAt.toISOString(),
+  ...(row.completedAt ? { endedAt: row.completedAt.toISOString() } : {}),
   ...metadata(row.metaJson),
 });
 export async function listWordAddJobs() {

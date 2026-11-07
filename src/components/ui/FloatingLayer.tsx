@@ -34,6 +34,16 @@ function fakePopup() {
   return box;
 }
 
+/**
+ * A <dialog> that only hosts a popup with its own fixed backdrop, as the word card's overlay does.
+ * Moving the host would leave the backdrop where it is, cut off by the host, so the backdrop moves.
+ */
+function boxToMove(dialog: HTMLDialogElement): HTMLElement {
+  let box = dialog.querySelector<HTMLElement>("[aria-modal='true']:not(dialog)");
+  while (box && box !== dialog && getComputedStyle(box).position !== "fixed") box = box.parentElement;
+  return box && box !== dialog ? box : dialog;
+}
+
 function setClear(dialog: HTMLElement, clear: Clear) {
   dialog.dataset.floatingClear = "";
   for (const side of ["top", "right", "bottom", "left"] as const)
@@ -146,7 +156,8 @@ function startLayer() {
 
   const keepClear = () => {
     frame = 0;
-    const top = stack.at(-1) ?? fakePopup();
+    const modal = stack.at(-1);
+    const top = modal ? boxToMove(modal) : fakePopup();
     if (moved && moved !== top) dropClear(moved);
     moved = top;
     if (top) keepPopupClear(top, element, again);

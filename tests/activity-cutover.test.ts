@@ -856,6 +856,29 @@ test("Stop on the queue row stops the job; retry goes on from what was finished"
   assert.equal((await jobsOf(attempt.id)).length, 1, "the same job");
 });
 
+test("the queue row names the step the activity's job is on, under the name it started with", async () => {
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("steps");
+  const gate = held();
+  fakes.reading.on = async (kind) => {
+    if (kind === "questions") await gate.opened;
+    return undefined;
+  };
+  const asked = request(schedule.id, planned.reading);
+  const running = runAIJob("Activité en étapes", () => generateActivityAttempt(asked));
+  const row = async () => (await listAIQueueJobs()).find((job) => job.label === "Activité en étapes");
+  await waitFor("its first step", async () => (await row())?.steps?.some((step) => step.state === "running"));
+  assert.deepEqual((await row())!.steps, [
+    { label: "Rédaction", state: "running" },
+    { label: "Vérification", state: "todo" },
+    { label: "Enregistrement", state: "todo" },
+  ]);
+  gate.release();
+  await running;
+  assert.ok((await row())!.steps!.every((step) => step.state === "done"));
+});
+
 test("pause on the queue row holds the job with no further call, and resume finishes it", async () => {
   flagsOn();
   const fakes = installFakes();

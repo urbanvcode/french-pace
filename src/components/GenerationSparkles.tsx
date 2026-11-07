@@ -1,7 +1,7 @@
 "use client";
-import { Sparkles } from "lucide-react";
+import { AiIcon, iconSize } from "@/components/ui/icons";
 import LottieMark from "@/components/ui/LottieMark";
-import s from "./WordQueuePanel.module.css";
+import s from "./GenerationSparkles.module.css";
 
 export default function GenerationSparkles({
   variant = "task",
@@ -16,7 +16,7 @@ export default function GenerationSparkles({
         name={variant === "queue" ? "queue" : "generating"}
         active={active}
         className={s.animation}
-        fallback={<Sparkles size={22} />}
+        fallback={<AiIcon size={iconSize.lg} />}
       />
     </span>
   );

@@ -17,6 +17,7 @@ import {
 import { WORD_CARD_RECIPE, type WordCardResult } from "@/lib/generation/recipes/word-card";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "@/lib/generation/runner/jobs";
 import { bootGenerationWorker, registerGenerationRecipe } from "@/lib/generation/runner/worker";
+import { stepsOfParts, type JobStep } from "@/lib/job-steps";
 import { normalizeWord } from "@/lib/vocabulary";
 import { savedAIProvider } from "./ai-provider-setting";
 import type { GeneratedCard, SearchBody } from "./vocabulary-search";
@@ -262,6 +263,9 @@ export type EngineWordJob = {
   status: string;
   createdAt: string;
   startedAt?: number;
+  runStartedAt?: number;
+  endedAt?: string;
+  steps?: JobStep[];
   error?: string;
   saved?: { id: string; french: string };
 };
@@ -274,11 +278,16 @@ const isDismissed = (row: JobRow) => !!(readTelemetry(row.telemetryJson) as { di
 async function wordJobView(row: JobRow): Promise<EngineWordJob> {
   const telemetry = readTelemetry(row.telemetryJson);
   const saved = row.status === "completed" ? ((await readGenerationResult(row.id))?.value as WordAddResult | undefined)?.saved ?? undefined : undefined;
+  const parts = await db.generationPart.findMany({ where: { jobId: row.id }, select: { key: true, status: true, createdAt: true } });
+  const steps = stepsOfParts(parts, row.status);
   return {
     id: row.id,
     word: addInputOf(row).query ?? "",
     status: row.status === "pausing" ? "processing" : row.status,
     createdAt: row.createdAt.toISOString(),
+    ...(parts.length ? { runStartedAt: Math.min(...parts.map((part) => part.createdAt.getTime())) } : {}),
+    ...(isTerminal(row.status) ? { endedAt: row.updatedAt.toISOString() } : {}),
+    ...(steps.length ? { steps } : {}),
     ...(telemetry.error ? { error: telemetry.error.message } : {}),
     ...(saved ? { saved } : {}),
   };

@@ -4,7 +4,7 @@
   --shelf-panel-top: auto;
   --shelf-panel-right: auto;
   --shelf-panel-bottom: var(--space-3);
-  --shelf-panel-left: calc(var(--shelf-menu-w) + var(--space-5) + var(--space-3));
+  --shelf-panel-left: calc(var(--shelf-menu-w) + var(--space-5) + var(--space-3) + var(--space-2));
   --shelf-panel-w: 420px;
   --shelf-panel-max: calc(100dvh - var(--space-6));
 }
