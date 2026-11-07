@@ -418,7 +418,7 @@ These come from [AUDIT.md](AUDIT.md) section 11. Recipes 6.1–6.5 and 6.6 also 
 
 ### Queue, sound and tutor entry
 
-The three things always on screen, redesigned together. Added by the user on 2026-11-07. **The user's pick (2026-11-07):** C · L'étagère, with B's top strip on phones, and the colourful set by default with a setting for the ring and bars.
+The three floating pieces, redesigned together. The queue and tutor entry stay on screen; the sound popup shows only while sound is playing or the voice is in use, so it keeps no permanent slot (user, 2026-11-07). Added by the user on 2026-11-07. **The user's pick (2026-11-07):** C · L'étagère, with B's top strip on phones, and the colourful set by default with a setting for the ring and bars.
 
 **U.1 Direction samples** · M · Deep — `/design/dock`: three directions for the three together, with both animation looks, light and dark, at 1440 and 390 px. No live behaviour changes. Review gate. Needs Q.2.
 - Done when: the user has picked a direction and an animation look from the shots in `E:\Generation\fp-work\u1-shots`.
