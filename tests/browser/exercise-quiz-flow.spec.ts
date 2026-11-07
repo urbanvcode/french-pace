@@ -181,6 +181,8 @@ test("a choice exercise: made by the route, chosen, checked by the AI route, tri
   await expect(page.locator('[data-state="right"], [data-state="wrong"]')).toHaveCount(0);
   // Nothing is sent by choosing.
   await (await optionOf(page, "plage")).click();
+  // Nothing is saved between answers here, so the header doesn't say it is.
+  await expect(page.locator("[data-quiz-save-status]")).toHaveCount(0);
   expect(seen.filter((entry) => entry.action === "correct")).toHaveLength(0);
   await primary(page).click();
   await expect(feedback(page)).toBeVisible();
@@ -387,6 +389,7 @@ test.describe("Essentials", () => {
     await expect(page.locator('[data-state="right"], [data-state="wrong"]')).toHaveCount(0);
     await pickAt(page, (questions[0].correctIndex + 1) % 4);
     expect(await db.practiceAnswer.count({ where: { sessionId: session.id } })).toBe(0);
+    await expect(page.locator("[data-quiz-save-status]")).toHaveCount(0);
     await primary(page).click();
     await expect(feedback(page)).toBeVisible();
     await expect(page.locator('[data-state="right"]')).toBeVisible();
