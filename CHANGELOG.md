@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+3 — 2026-11-08 · Development
+
+- TCF writing and speaking estimates now place each level at the middle of its official score band. A2 on every task gives 4/20 (it gave 5/20), with a range of 2 to 6 instead of 2 to 7. When the tasks average between A1 and B1, a few results come out one level lower than before (B1 with NCLC 5 becomes A2 with NCLC 4). TEF estimates and the reading and listening estimates are unchanged.
+- A result you already have keeps the score, level and NCLC it was given. Where the official TCF grid has since been corrected so that the same score reads as a different level, the result says so beside the stored level instead of changing it.
+- Each new estimate now records which scoring version and table versions it was worked out with, the NCLC at each end of its range, and the counts behind it: right and total per question level and per question group for reading and listening, and the level given to each task for writing and speaking.
+- When no level can be given, the reason is now recorded, for example a series that was not complete or a task level that was missing. The wording shown is unchanged.
+- Practice scoring now lives in one place with one entry point and a versioned history, and is covered by pinned results for reading, listening, writing and speaking on both exams.
+
 ## 1.7.15+2 — 2026-11-08 · Development
 
 - Exams now run on one server-side session engine, with no change to how they play.
