@@ -18,6 +18,7 @@ import {
   BookOpenText,
   CalendarDays,
   CalendarPlus,
+  ChartNoAxesColumn,
   ChevronRight,
   CircleDashed,
   CircleDot,
@@ -29,6 +30,7 @@ import {
   ImagePlus,
   Languages,
   LayoutGrid,
+  ListChecks,
   Link2,
   ListStart,
   Maximize2,
@@ -38,6 +40,7 @@ import {
   PanelRight,
   PanelTop,
   Pencil,
+  Repeat2,
   Rewind,
   Save,
   ScanText,
@@ -46,6 +49,7 @@ import {
   SpellCheck,
   Unlink,
   StickyNote,
+  Table2,
   Target,
   Unplug,
   Eye,
@@ -148,6 +152,11 @@ export const SpeedIcon = Gauge;
 export const KaraokeIcon = Target;
 export const RunNextIcon = ListStart;
 export const NoticeIcon = Bell;
+// Results by target (11.4): the chart and its table, the misses that come back, what to review.
+export const ChartIcon = ChartNoAxesColumn;
+export const TableIcon = Table2;
+export const RecurringIcon = Repeat2;
+export const ReviewNextIcon = ListChecks;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

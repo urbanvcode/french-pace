@@ -5041,6 +5041,50 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 
 **Draft changelog, for the manager.** "Vocabulary exercises and the Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again. Every answer is a click; old saved exercises still open, and an old typed exercise can be read with its model answer."
 
+## Patterns across attempts: Chunk 11.4 (2026-11-07, branch `claude/overhaul-11-4-patterns`, cut from `eb470ae0`, version left alone). **Review gate.**
+
+**In plain language.** A new page, `/analyser/tendances` ("Mes tendances"), shows results across all finished attempts by what each question trains: a bar per target, what keeps coming back, and what to review next, each miss opening its own question in its attempt. Each attempt's page also gets a small chart by part, or by target when it has no parts. All of it reads what is already stored: no AI is called, opening it is free, and it works the same on old and new attempts. Nothing is switched on or off: it needs no flag.
+
+**What the learner sees.**
+- **Results by target:** one bar per target (right, partly right, wrong), the counts in words beside it, an icon and a word for each colour in the key, a "Voir en tableau" view with every figure. Eight bars at most; the table has the rest.
+- **Ce qui revient:** a target missed in at least 2 attempts and in at least 30% of its answers, with "Juste la dernière fois" when the newest attempt settled it.
+- **À revoir ensuite:** up to 3 targets (recurring and still missed first), each with its 3 latest misses, as the question's stem and a link to that question in its attempt.
+- **Filters** for period (Tout, 30 jours, 7 jours) and format (only when there is more than one), held in the address. Back from a question returns to the same view.
+- **Beside the shared results:** "Mes tendances" next to "Analyser mes réponses", and on each attempt's page.
+
+**Decisions.**
+- **A target** is read from what the question stores: a skill code (reading exam skills, listening objectives), else the grammar task, else the first grammar point. A question that stores none takes its activity's objective (« Déduire le sens en contexte »), which is shared across activities of one kind. A question's own free-text learning objective is not used: each is worded for one question. Without the objective fallback, 268 of 487 real answers had no target; with it, 1.
+- **Priority** is misses times miss rate, so two misses out of two don't outrank ten out of twenty-three. That is my judgement, not measured against anything. The thresholds (2 attempts, 30%) are too: on the real copy they give 6 recurring targets of 34.
+- **Not counted:** a choice that wasn't kept, or has no verdict, stays out of every count, as in the results. A lesson quiz is counted under its skill; a reading exam is counted once, not again as the quiz row it leaves behind. Writing and speaking attempts are left out.
+- **Limit:** the 150 newest attempts are read; the page says when older ones are left out.
+- **The reply** holds names, counts and question stems only: no key, source text or options (a test checks).
+
+**Real data.** A copy of the real database (10.9's, 7 Nov): 61 finished attempts, 487 counted answers, all read in 190-270 ms with no call. Formats: Exercices 36, Compréhension écrite 12, orale 6, Grammaire 5, Examen 2 (reading exam; the listening exam's answers weren't kept, so they aren't counted). 34 targets, 6 recurring. Partly-right answers appear in tests only (the real copy has none).
+
+**What exists.** `src/lib/quiz/targets.ts`, `src/lib/quiz/patterns.ts` (pure), `src/lib/server/answer-patterns.ts` and `GET /api/answer-patterns?days=&format=`, `ResultsChart.tsx`, `PatternsView.tsx`, `src/app/analyser/tendances/page.tsx`; `AnalysisQuestion.target` (11.1's type, additive) with the activity-objective fallback in `analyseItem`; 4 icons in `icons.ts`; the new chart stylesheet on the soft-green readers list in `tests/design-tokens.test.ts`. The dataviz skill's rules applied: the results' own verdict tokens (never on text), a key with icons and words, a table view, selective labels, shares on one scale. **I didn't run the skill's palette validator:** the colours aren't a new palette but the shared state tokens, already used for the same verdicts.
+
+**Changes to `quiz-system/`, listed.** `QuizResults.tsx`: one added `ControlLink` ("Mes tendances") in the actions row, shown only where `analysisAttempt` is given. `tests/design-quiz-results.spec.ts`: 2 assertions on it. `tests/browser/fixtures.ts` untouched.
+
+**Tests.** `tests/answer-patterns.test.ts` (22: targets, groups, recurrence, ordering, filters, real rows including the limit, the lesson quiz and the exam's mirrored quiz row, the reply holding no key, the endpoint's refusals) and `tests/browser/answer-patterns.spec.ts` (20 plus a capture run): bars and widths, table, filters in the address, Back from a question, a failed load and retry, no write and no AI call, the attempt chart by part and by target, the phone table, light and dark at 1440 and 390 with no sideways scroll or low contrast. **The unit tests read only their own rows**, since test files share one database and run side by side.
+
+**Deliberate breaks.** Each one line, run with a timeout, restored from git (src was clean after every pass). Unit 31: first pass 27 caught, 4 missed. Two were real gaps (a target seen only on an answer that wasn't kept counted as an attempt; partly-right answers ignored in the miss rate): tests added, both now caught. Two are redundant guards, not test gaps: the query's "completed" filter and its period filter repeat what the loader and `buildPatterns` already refuse, so no behaviour changes. Browser 15: 14 caught, 1 missed (the "sans cible connue" line), a test added, now caught. **Not rerun after the late changes:** the 41 other breaks ran before the phone-table fix and the tests added after them. The phone-table test was checked by reverting its CSS fix (it fails).
+
+**Found in the shots.** On a phone the table's first column squeezed to one letter wide (a 17,000 px page on real data). Fixed with a minimum width. **Review fix:** the figures still ran off the right edge on a phone and « Fausses » was cut off. Where the card is narrow (under 520 px, a container query), « En partie » and « Fausses » now fold into one column, « À revoir » (both kinds of miss), and « Comptées » is « Total », so Cible, Justes, À revoir and Total fit at 390 and 360 px with no sideways scroll. Wide screens keep the separate columns. The test fails if any header or cell is cut off, at both phone widths and on the attempt's own table; checked by breaking the container rule.
+
+**Results, final code, run one at a time.** Typecheck 0. `check:design` 0 violations; every file I created or touched is at zero in the baseline, so nothing is listed for 14.0. `check-green` 0. `npm test` twice: 2,600 tests, 2,599 passed, 0 failed, 1 TODO (the known one) both times. `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off: `answer-patterns`, `design-quiz-results`, `answer-analysis`, `answer-analysis-ai`, `activity-quiz-flow`: 148 passed, 11 skipped (capture runs). I did not run the full browser suite. A first final run overlapped with a script I had stopped and was thrown away, then rerun clean.
+
+**Evidence.** `E:\Generation\fp-work\11.4-shots\`: 44 shots, 11 views at 1440 and 390 px, light and dark; the trends pages are full-page. `real-` names use the real copy, `made-up-` invented attempts. Data and logs in `E:\Generation\fp-work\11.4-data\`. Not committed.
+
+**Review gate, the shots to look at first** (I read 9 of the 44 at full size, across both themes and widths).
+1. `real-trends-1440-light.png`: the whole page on the real copy.
+2. `real-trends-390-dark.png`: the same on a phone.
+3. `real-attempt-chart-parts-1440-light.png`: an attempt's own chart by part.
+4. `real-trends-table-390-dark.png`: the table on a phone.
+
+**Not verified.** Partly-right answers and a "settled" badge on real data (none exist; tests only). Whether the priority order and thresholds match what a learner would call "what to review", from one learner's 61 attempts. The results' new link on the real mounts (10.5 to 10.9): seen on the sample page and through `activity-quiz-flow`, not clicked on each. Firefox, Safari, a screen reader. The page isn't in the main menu: only the two links above lead to it, so its place in navigation is for the 14.0 walk. A real browser's Back button, as opposed to Playwright's `goBack`.
+
+**Draft changelog, for the manager.** "Mes tendances: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question. Each attempt's page also shows a chart by part or by target. It reads what is already saved and calls no AI."
+
 ## Practice runner on the quiz shell: Chunk 10.7 (2026-11-07, branch `claude/overhaul-10-7-practice`, version left alone, review gate: not merged)
 
 **In plain language.** The grammar lesson's quiz dialog and the Studio's quiz now run on the shared quiz frame, with the shared results. A pick is still graded at once and the other formats are checked with « Vérifier ». Every answer is a click. An old typed question can only be read, with any answer it already has, and no longer stops a quiz from ending. The dialog keeps its width and place: 920 px, centred, the whole screen on a phone.
