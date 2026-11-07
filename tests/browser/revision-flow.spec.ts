@@ -58,8 +58,8 @@ const conversation = (id: string) => ({
   options: [],
   optionsEnglish: [],
   turns: [
-    { speaker: "A", text: "Tu viens {{g1}} ?" },
-    { speaker: "B", text: "Oui, j’arrive." },
+    { speaker: "A", french: "Tu viens {{g1}} ?", english: "Are you coming {{g1}}?" },
+    { speaker: "B", french: "Oui, j’arrive.", english: "Yes, I am coming." },
   ],
   gaps: [{ id: "g1", options: ["demain", "hier", "jamais"], correctIndex: 0 }],
 });
@@ -258,8 +258,6 @@ test("every click format is answered on the server's grader", async ({ page }) =
 
   // Match: right cards first, with the server's stable mix.
   await expect(page.locator("[data-quiz-count]")).toHaveText("Question 2 sur 4");
-  const lefts = await question(page).locator("[data-match-left]").count();
-  expect(lefts).toBeGreaterThanOrEqual(0);
   const body = await page.evaluate(async (id) => {
     const reply = await fetch(`/api/practice?sessionId=${id}`);
     return (await reply.json()).session.questions[1].matchRight;
@@ -270,8 +268,8 @@ test("every click format is answered on the server's grader", async ({ page }) =
   }, session.id);
   expect(again).toEqual(body);
   for (const [left, right] of [["un chat", "a cat"], ["un chien", "a dog"], ["un loup", "a wolf"]]) {
-    await question(page).getByRole("button", { name: new RegExp(left) }).first().click();
-    await question(page).getByRole("button", { name: new RegExp(right) }).first().click();
+    await question(page).getByRole("button", { name: new RegExp(`^Indice .*${left}`) }).click();
+    await question(page).getByRole("button", { name: new RegExp(`^Mot .*${right}`) }).click();
   }
   await check.click();
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
@@ -516,7 +514,7 @@ test.describe("old stored sessions still open", () => {
     await expect(page.locator("[data-results-headline]")).toContainText("1 question sans choix enregistré");
     await page.locator("[data-results-filter=all]").click();
     await expect(page.locator("[data-quiz-result-question]")).toHaveCount(8);
-    await expect(page.locator('[data-quiz-result-question="old-typed"]')).toContainText("Il fait de la pluie.");
+    await expect(page.locator('[data-quiz-result-question="old-typed"]')).toContainText("Il tombe de la pluie.");
     await expect(page.locator('[data-quiz-result-question="old-near"]')).toContainText("Tous les points sont accordés");
     await expect(page.locator('[data-quiz-result-question="old-revealed"]')).toContainText("Réponse révélée");
     await expect(page.locator('[data-quiz-result-question="old-missing"]')).toContainText("Choix non enregistré");
@@ -633,7 +631,7 @@ test.describe("Analyser and back", () => {
     const session = await finished();
     await noSound(page);
     await page.goto("/flashcards?tab=history");
-    await page.getByRole("button", { name: /Ouvrir|Voir|Vocabulaire/ }).first().click();
+    await page.getByRole("link", { name: /Ouvrir la révision/ }).first().click();
     await expect(page.locator("[data-results-score]")).toContainText("1 sur 3");
     await expect(page).toHaveURL(new RegExp(`tab=history&session=${session.id}`));
     await page.locator("[data-results-analysis]").getByRole("link", { name: "Analyser mes réponses" }).click();
@@ -663,7 +661,7 @@ test("keys, focus, row heights and no sideways scroll, on a phone too", async ({
   await page.keyboard.press("2");
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Faux");
   await expect(page.locator("[data-quiz-feedback]")).toBeFocused();
-  await expectControlRowsMatch(page.locator("[data-quiz-question] ~ footer"));
+  await expectControlRowsMatch(page);
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-quiz-count]")).toHaveText("Question 2 sur 2");
   await expect(question(page)).toBeFocused();
@@ -711,7 +709,7 @@ test("screenshots", async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.addInitScript((t) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: t, accent: "green" })), theme);
       const snap = async (name: string) => {
-        await settle(page);
+        await settle(page, theme);
         await page.mouse.move(0, 0);
         await page.screenshot({ path: path.join(shots!, `${name}-${width}-${theme}.png`) });
       };

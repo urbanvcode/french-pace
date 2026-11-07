@@ -13,6 +13,7 @@ import VisualOptions from "@/components/ui/VisualOptions";
 import PracticeFormatIcon from "@/components/PracticeFormatIcon";
 import PracticeTargetControls from "@/components/PracticeTargetControls";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
@@ -177,7 +178,6 @@ export default function RevisionStudio({
   initialActivityId,
   initialAttemptId,
   initialReport,
-  initialSessionId,
 }: {
   topics: Topic[];
   series: SeriesOption[];
@@ -191,19 +191,23 @@ export default function RevisionStudio({
   initialActivityId?: string;
   initialAttemptId?: string;
   initialReport?: boolean;
-  initialSessionId?: string;
 }) {
   const { provider, ready } = useAIProvider();
+  // Coming back from another page, the router reuses the props from before this page changed its
+  // address, so only the address itself knows which session was open.
+  const address = useSearchParams();
+  const [openedSessionId] = useState(() => address.get("session"));
+  const [openedTab] = useState(() => address.get("tab") ?? initialTab);
   const [view, setView] = useState<
     "setup" | "quiz" | "results" | "history" | "detail" | "activities"
   >(
-    initialSessionId
-      ? initialTab === "history"
+    openedSessionId
+      ? openedTab === "history"
         ? "detail"
         : "results"
-      : initialTab === "history"
+      : openedTab === "history"
         ? "history"
-        : initialTab === "revision" ||
+        : openedTab === "revision" ||
             initialSeriesId ||
             initialTopicId ||
             initialFocus
@@ -556,9 +560,9 @@ export default function RevisionStudio({
 
   // A finished session has its own address, so coming back from another page reopens its results.
   useEffect(() => {
-    if (!initialSessionId) return;
+    if (!openedSessionId) return;
     let stale = false;
-    void getJson<{ session: RevisionSession }>(`/api/practice?sessionId=${encodeURIComponent(initialSessionId)}`)
+    void getJson<{ session: RevisionSession }>(`/api/practice?sessionId=${encodeURIComponent(openedSessionId)}`)
       .then((result) => {
         if (stale) return;
         setSession(result.session);
@@ -566,13 +570,13 @@ export default function RevisionStudio({
       })
       .catch((cause) => {
         if (stale) return;
-        setView(initialTab === "history" ? "history" : "setup");
+        setView(openedTab === "history" ? "history" : "setup");
         setError(cause instanceof Error ? cause.message : "Impossible d’ouvrir cette révision.");
       });
     return () => {
       stale = true;
     };
-  }, [initialSessionId, initialTab]);
+  }, [openedSessionId, openedTab]);
   useEffect(() => {
     if (view !== "results" && view !== "detail" && !new URLSearchParams(window.location.search).has("session")) return;
     const url = new URL(window.location.href);
