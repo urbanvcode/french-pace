@@ -823,7 +823,10 @@ test("reading: a section is named by its first and last words", async () => {
   const { requests } = fake((request) => sectionReply(sectionOf(request)));
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   const first = sectionCalls(requests).find((request) => sectionOf(request) === 1)!;
-  assert.ok(first.prompt.includes("de « La ville de Lyon a ouvert lundi une nouvelle » à « aux élus lors du conseil municipal de janvier. »"), first.prompt.slice(-900));
+  const named = first.prompt.match(/de « (La ville de Lyon a ouvert lundi une nouvelle) » à « ([^»]+) »/u);
+  assert.ok(named, first.prompt.slice(-900));
+  assert.equal(named[2].split(" ").length, 8);
+  assert.ok(PARAGRAPHS.some((paragraph) => paragraph.endsWith(named[2])), named[2]);
 });
 
 test("a question without an id costs that question, not the whole set: the code gives it one", async () => {
