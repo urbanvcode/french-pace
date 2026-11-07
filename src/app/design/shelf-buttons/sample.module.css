@@ -165,7 +165,10 @@
   box-shadow: var(--shadow-control);
   color: var(--ink);
 }
-.soundCard,
+.soundCard {
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
+}
 .jobRow {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--r-md);
@@ -200,9 +203,8 @@
   font-size: var(--type-xs);
 }
 .soundTools {
-  display: inline-flex;
-  gap: var(--space-3);
-  padding-top: var(--space-1);
+  flex: none;
+  gap: 0;
 }
 
 /* The queue and the sound are held still here: only the three new marks are on trial. */

@@ -14,11 +14,9 @@ import {
   iconSize,
   MoreIcon,
   NoticeIcon,
-  PauseIcon,
   RefreshIcon,
   SaveIcon,
   SettingsIcon,
-  StopIcon,
   WarningIcon,
 } from "@/components/ui/icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -37,7 +35,7 @@ import {
   type FlagId,
   type SceneId,
 } from "./content";
-import ShelfMark, { useGesture, type Gesture, type MarkFamily, type MarkKind } from "./marks";
+import ShelfMark, { SoundMark, useGesture, type Gesture, type MarkFamily, type MarkKind } from "./marks";
 import Bulle from "./Bulle";
 import s from "./sample.module.css";
 
@@ -158,12 +156,17 @@ function WideShelf({ shelf, foot }: { shelf: ShelfState; foot: "line" | "row" })
           <SoundLevels playing frame={45} />
         </span>
         <span className={s.words}>
-          <span className={s.wordsName}>{sampleSound}</span>
-          <span className={s.soundTools}>
-            <PauseIcon size={icon} />
-            <StopIcon size={icon} />
-          </span>
+          <span className={s.wordsName}>{samplePage.title}</span>
+          <span className={s.wordsLine}>{sampleSound}</span>
         </span>
+        <ControlGroup bare aria-label="Lecture" className={s.soundTools}>
+          <ControlButton variant="icon" tooltip="Mettre en pause" tabIndex={-1} data-sound-control="pause">
+            <SoundMark kind="pause" family={shelf.family} />
+          </ControlButton>
+          <ControlButton variant="icon" tooltip="Arrêter" tabIndex={-1} data-sound-control="stop">
+            <SoundMark kind="stop" family={shelf.family} />
+          </ControlButton>
+        </ControlGroup>
       </div>
       <SurfaceButton className={s.jobRow} tabIndex={-1}>
         <JobMark state="running" progress={0.5} frame={30} />

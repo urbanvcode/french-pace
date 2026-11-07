@@ -86,6 +86,17 @@ button:active .mark,
   fill: currentColor;
 }
 
+.soundGlass {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  overflow: visible;
+}
+.soundInk {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  fill: currentColor;
+}
+
 /* ---- The glass ---- */
 .cast {
   opacity: 0.36;

@@ -355,6 +355,55 @@ function PlainMark({ kind }: { kind: MarkKind }) {
   );
 }
 
+/* ------------------------------------- The sound card's controls ---------------------------------- */
+
+const pill = (x: number): Part => ({
+  shape: { d: `M${x + 4.5} 10a4.5 4.5 0 0 1 4.5 4.5v19a4.5 4.5 0 0 1-9 0v-19a4.5 4.5 0 0 1 4.5-4.5Z` },
+  glow: { cx: x + 4.5, cy: 37, rx: 3.4, ry: 2 },
+  sheen: { cx: x + 3.6, cy: 13, rx: 3, ry: 2 },
+});
+const square: Part = {
+  shape: { d: "M18 11h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7V18a7 7 0 0 1 7-7Z" },
+  glow: { cx: 24, cy: 36, rx: 10, ry: 3 },
+  sheen: { cx: 22, cy: 13, rx: 9, ry: 2.6 },
+  glint: "M15.6 21c.2-2.4 1.5-4.2 3.8-5",
+};
+
+/** Pause and stop, the same glass in the flag's blue and red, or solid ink in the plain look. */
+export function SoundMark({ kind, family }: { kind: "pause" | "stop"; family: MarkFamily }) {
+  const id = useId().replace(/\W/g, "");
+  if (family === "plain")
+    return (
+      <span className={`${s.mark} ${s.plain}`}>
+        <svg viewBox="0 0 48 48" className={s.soundInk} aria-hidden="true">
+          {kind === "pause" ? (
+            <>
+              <path d={(pill(13).shape as { d: string }).d} />
+              <path d={(pill(26).shape as { d: string }).d} />
+            </>
+          ) : (
+            <path d={(square.shape as { d: string }).d} />
+          )}
+        </svg>
+      </span>
+    );
+  return (
+    <span className={`${s.mark} ${s.liquid}`}>
+      <svg viewBox="0 0 48 48" className={s.soundGlass} aria-hidden="true">
+        <Defs id={id} kind={kind === "pause" ? "mail" : "bell"} />
+        {kind === "pause" ? (
+          <>
+            <Tinted id={id} part={pill(13)} name="left" />
+            <Tinted id={id} part={pill(26)} name="right" />
+          </>
+        ) : (
+          <Tinted id={id} part={square} name="stop" />
+        )}
+      </svg>
+    </span>
+  );
+}
+
 /* ---------------------------------------------- One mark ----------------------------------------- */
 
 const reduced = () =>

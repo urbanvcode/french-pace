@@ -177,6 +177,11 @@ test.describe("the three buttons", () => {
     const shelf = (await page.locator("[data-shelf]").boundingBox())!;
     expect(foot.y + foot.height).toBeLessThanOrEqual(shelf.y + 1);
     await open(page, "look=plain&scene=lecture");
+    // The sound bars keep their own small size in the plain look.
+    const bars = (await page.locator("[data-shelf] [data-sound-levels]").first().boundingBox())!;
+    expect(bars.width).toBeLessThanOrEqual(20);
+    for (const name of ["Mettre en pause", "Arrêter"])
+      await expect(page.locator("[data-shelf]").getByRole("button", { name })).toBeVisible();
     const disc = await page
       .locator("[data-shelf] [data-tutor-mark]")
       .first()
