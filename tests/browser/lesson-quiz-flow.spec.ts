@@ -359,7 +359,9 @@ test.describe("what the browser kept, and what the server holds", () => {
     for (const attempt of [plainRow, envelope, replaced]) await history.locator(`[data-quiz-attempt="${attempt.id}"] summary`).click();
     const plainBox = history.locator(`[data-quiz-attempt="${plainRow.id}"]`);
     await expect(plainBox.locator("[data-attempt-question]")).toHaveCount(rows.length);
-    await expect(plainBox.locator("[data-attempt-question]").first()).toContainText("Votre réponse : A");
+    const firstRow = plainBox.locator("[data-attempt-question]").first();
+    await expect(firstRow.locator('[data-attempt-answer="answered"]')).toContainText(`Votre réponse : 1 ${rows[0].optionA}`);
+    await expect(firstRow).not.toContainText("Votre réponse : A");
     const envelopeBox = history.locator(`[data-quiz-attempt="${envelope.id}"]`);
     await expect(envelopeBox).toContainText("2 / 3 questions correctes");
     await expect(envelopeBox.locator("[data-attempt-question]").first()).toContainText("Question de la nouvelle série numéro 1");
@@ -383,6 +385,67 @@ test.describe("what the browser kept, and what the server holds", () => {
       expect(response?.status()).toBe(200);
       await expect(page.getByText("Quiz de la leçon").first()).toBeVisible();
     }
+  });
+});
+
+test.describe("the history in words, and one attempt per finish", () => {
+  test("each answer is shown as its number and words, and what can't be matched says so", async ({ page }) => {
+    const { id, rows } = await seedLesson();
+    const answers = { [rows[0].id]: "C", [rows[1].id]: "Z", gone: "B" };
+    const attempt = await db.quizAttempt.create({ data: { lessonId: id, answersJson: JSON.stringify(answers), score: 0, total: rows.length } });
+    await open(page, id);
+    const box = page.locator(`[data-quiz-attempt="${attempt.id}"]`);
+    await box.locator("summary").click();
+    const list = box.locator("[data-attempt-question]");
+    await expect(list).toHaveCount(rows.length + 1);
+    await expect(list.nth(0).locator("[data-attempt-answer]")).toHaveAttribute("data-attempt-answer", "answered");
+    await expect(list.nth(0)).toContainText(`3 ${rows[0].optionC}`);
+    await expect(list.nth(1).locator("[data-attempt-answer]")).toHaveAttribute("data-attempt-answer", "unmatched");
+    await expect(list.nth(1)).toContainText("illisible");
+    await expect(list.nth(2).locator("[data-attempt-answer]")).toHaveAttribute("data-attempt-answer", "blank");
+    await expect(list.nth(2)).toContainText("Non répondu");
+    await expect(list.last().locator("[data-attempt-answer]")).toHaveAttribute("data-attempt-answer", "unmatched");
+    await expect(list.last()).toContainText("la question a changé");
+    await expect(list.last()).toContainText("Cette question n’est plus dans le quiz.");
+    // No row shows a bare letter to match against the numbers 1 to 4.
+    await expect(box.locator("[data-attempt-answer]").filter({ hasText: /Votre réponse : [A-D]\b/ })).toHaveCount(0);
+  });
+
+  test("two identical finish posts over the real route save one attempt and answer the same", async ({ request }) => {
+    const { id, rows } = await seedLesson();
+    const key = `req-${Date.now()}.browser`;
+    const body = { lessonId: id, answers: Object.fromEntries(rows.map((row) => [row.id, row.correctOption])), requestId: key };
+    const [first, second] = await Promise.all([request.post("/api/quiz", { data: body }), request.post("/api/quiz", { data: body })]);
+    expect(first.status()).toBe(200);
+    expect(second.status()).toBe(200);
+    const [a, b] = [await first.json(), await second.json()];
+    expect(a.attempt.id).toBe(b.attempt.id);
+    expect(a.score).toBe(rows.length);
+    expect(b.score).toBe(rows.length);
+    expect(await db.quizAttempt.count({ where: { lessonId: id } })).toBe(1);
+  });
+
+  test("a lost reply on the finish, then Réessayer, leaves one attempt in the history", async ({ page }) => {
+    const { id, rows } = await seedLesson();
+    let lose = true;
+    await page.route("**/api/quiz", async (route) => {
+      const request = route.request();
+      const body = request.method() === "POST" ? (request.postDataJSON() as { questionId?: string; interrupted?: boolean }) : {};
+      if (request.method() !== "POST" || body.questionId || body.interrupted || !lose) return route.continue();
+      lose = false;
+      // The server gets it and saves it; only the reply is lost.
+      await route.fetch();
+      return route.abort("connectionreset");
+    });
+    await open(page, id);
+    await answerAll(page, rows, ["right", "right", "right", "right", "right"]);
+    await finish(page).click();
+    await expect(page.locator('[data-quiz-alert="finish"]')).toBeVisible();
+    await expect.poll(() => db.quizAttempt.count({ where: { lessonId: id } })).toBe(1);
+    await page.locator('[data-quiz-alert="finish"]').getByRole("button", { name: "Réessayer" }).click();
+    await expect(page.locator("[data-results-score]")).toContainText("5 sur 5");
+    expect(await db.quizAttempt.count({ where: { lessonId: id } })).toBe(1);
+    await expect(page.locator("[data-quiz-history]")).toContainText("1 essai");
   });
 });
 
@@ -434,6 +497,10 @@ test.describe("pause, clock and a new series", () => {
       generated++;
       return route.fulfill({ json: { sessionId: series.sessionId, questions: series.publicRows } });
     });
+    const replaceBodies: { interrupted?: boolean; requestId?: string }[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/quiz" && request.postDataJSON().interrupted) replaceBodies.push(request.postDataJSON());
+    });
     await open(page, id);
     await answerCurrent(page, rows, "right");
     await next(page).click();
@@ -443,6 +510,8 @@ test.describe("pause, clock and a new series", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Créer une nouvelle série" }).click();
     await expect(count(page)).toHaveText("Question 1 sur 3");
     expect(generated).toBe(1);
+    expect(replaceBodies).toHaveLength(1);
+    expect(replaceBodies[0].requestId).toMatch(/^[\w.-]{8,80}$/u);
     await expect(page.locator("[data-quiz-history]")).toContainText("1 essai");
     await expect(page.locator("[data-quiz-history]")).toContainText("Remplacé · 2/5 réponses · 1 correcte");
     const [interrupted] = await db.quizAttempt.findMany({ where: { lessonId: id } });

@@ -8,7 +8,9 @@ import {
   formatElapsedTime,
   lettersFor,
   readLessonDraft,
+  describeStoredAnswer,
   readStoredAttempt,
+  storedAttemptRows,
   toLessonGrade,
   toLessonQuizQuestion,
   writeLessonDraft,
@@ -142,6 +144,28 @@ test("a stored attempt reads in its three shapes, and in none of the others", ()
   for (const bad of ["pas du json", "[]", "null", "5"]) assert.deepEqual(readStoredAttempt({ answersJson: bad }, fallback).answers, {}, bad);
 });
 
+test("a stored letter is shown as the option's number and words, and what can't be matched says so", () => {
+  const question = publicOf([row("a")])[0];
+  assert.deepEqual(describeStoredAnswer(question, "C"), { kind: "answered", number: 3, text: "Réponse C de a" });
+  assert.deepEqual(describeStoredAnswer(question, undefined), { kind: "blank" });
+  assert.deepEqual(describeStoredAnswer(question, ""), { kind: "blank" });
+  assert.deepEqual(describeStoredAnswer(question, "Z"), { kind: "unmatched", why: "letter" });
+  assert.deepEqual(describeStoredAnswer(question, 2), { kind: "unmatched", why: "letter" });
+  assert.deepEqual(describeStoredAnswer(null, "B"), { kind: "unmatched", why: "question" });
+  assert.deepEqual(describeStoredAnswer({ ...question, optionB: "  " }, "B"), { kind: "unmatched", why: "question" });
+});
+
+test("an answer to a question that is gone gets its own row, never 'not answered'", () => {
+  const questions = publicOf([row("a"), row("b")]);
+  const rows = storedAttemptRows({ answers: { a: "D", gone: "B", junk: "?" }, questions, interrupted: false, elapsedSeconds: null });
+  assert.deepEqual(rows.map((entry) => entry.id), ["a", "b", "gone", "junk"]);
+  assert.equal(rows[0].answer.kind, "answered");
+  assert.equal(rows[1].answer.kind, "blank");
+  assert.deepEqual(rows[2].answer, { kind: "unmatched", why: "question" });
+  assert.equal(rows[2].question, null);
+  assert.deepEqual(rows[3].answer, { kind: "unmatched", why: "letter" });
+});
+
 /* ---- The adapter: the same routes, the same storage ---- */
 
 function fakeStorage(initial: string | null = null, writable = true) {
@@ -268,7 +292,8 @@ test("finishing writes the attempt once with letters, remembers it, and hands th
   const snapshot = { answers: { a: 1, b: 2, c: 0 }, grades: {}, attempts: {}, flags: [], index: 2 };
   const done = await handle.adapter.finish(snapshot);
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].body, { lessonId: "lesson-x", answers: { a: "B", b: "C", c: "A" }, sessionId: "sess-1" });
+  assert.deepEqual({ ...calls[0].body, requestId: undefined }, { lessonId: "lesson-x", answers: { a: "B", b: "C", c: "A" }, sessionId: "sess-1", requestId: undefined });
+  assert.match(calls[0].body.requestId, /^[\w.-]{8,80}$/u);
   assert.equal(done.result.attemptId, "att-1");
   assert.equal(done.result.score, 2);
   assert.equal(done.grades?.a.verdict, "correct");
@@ -277,6 +302,23 @@ test("finishing writes the attempt once with letters, remembers it, and hands th
   // Nothing written later can take the attempt back out of the draft.
   handle.touch();
   assert.equal(JSON.parse(kept.value()!).attemptId, "att-1");
+});
+
+test("the same answers sent again carry the same request id; changed answers or another run carry another", async () => {
+  const first = adapterFor({});
+  const snapshot = { answers: { a: 1, b: 2, c: 0 }, grades: {}, attempts: {}, flags: [], index: 0 };
+  await first.handle.adapter.finish(snapshot);
+  await first.handle.adapter.finish({ ...snapshot, flags: ["a"], index: 2 });
+  await first.handle.adapter.finish({ ...snapshot, answers: { c: 0, b: 2, a: 1 } });
+  await first.handle.adapter.finish({ ...snapshot, answers: { a: 0, b: 2, c: 0 } });
+  const ids = first.calls.map((call) => call.body.requestId as string);
+  assert.equal(ids[0], ids[1], "a flag or a place changes nothing");
+  assert.equal(ids[0], ids[2], "the order of the answers changes nothing");
+  assert.notEqual(ids[0], ids[3], "another answer is another try");
+  const other = adapterFor({});
+  await other.handle.adapter.finish(snapshot);
+  assert.notEqual(other.calls[0].body.requestId, ids[0], "another run is another try");
+  assert.notEqual(first.handle.requestKey("replace", { a: "B" }), first.handle.requestKey("finish", { a: "B" }));
 });
 
 test("a finish that fails leaves nothing remembered, so a retry is a clean try", async () => {
@@ -419,6 +461,85 @@ test("a series is checked and written from its own session, and the session is c
   assert.equal(stopped.interrupted, true);
   assert.equal(JSON.parse(stopped.attempt.answersJson).elapsedSeconds, 12);
   assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: other.id } })).status, "interrupted");
+});
+
+const finishBody = (lessonId: string, rows: { id: string }[], requestId?: string, letter = "A") => ({
+  lessonId,
+  answers: Object.fromEntries(rows.map((item) => [item.id, letter])),
+  ...(requestId ? { requestId } : {}),
+});
+
+test("two identical finish posts at the same moment save one attempt and return the same result", async () => {
+  const { lessonId, rows } = await lesson();
+  const before = await db.quizAttempt.count({ where: { lessonId } });
+  const key = `req-${Date.now()}.abc123`;
+  const [first, second] = await Promise.all([
+    quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, key))),
+    quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, key))),
+  ]);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  const [a, b] = [await first.json(), await second.json()];
+  assert.equal(a.attempt.id, key);
+  assert.equal(b.attempt.id, key);
+  assert.equal(a.score, b.score);
+  assert.equal(a.total, b.total);
+  assert.deepEqual(a.results.review.map((item: { verdict: string }) => item.verdict), b.results.review.map((item: { verdict: string }) => item.verdict));
+  assert.equal(await db.quizAttempt.count({ where: { lessonId } }), before + 1);
+  // A third, after the reply was lost for good, gives the stored attempt back as it was.
+  const third = await (await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, key)))).json();
+  assert.equal(third.attempt.id, key);
+  assert.equal(third.score, a.score);
+  assert.equal(await db.quizAttempt.count({ where: { lessonId } }), before + 1);
+});
+
+test("a repeat returns the score that was saved, even if the answers sent are different", async () => {
+  const { lessonId, rows } = await lesson();
+  const key = `req-${Date.now()}.same`;
+  const saved = await (await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, key, "B")))).json();
+  const again = await (await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, key, "D")))).json();
+  assert.equal(again.score, saved.score);
+  assert.equal(again.attempt.id, saved.attempt.id);
+  assert.equal(await db.quizAttempt.count({ where: { lessonId } }), 1);
+});
+
+test("another request id, or none, still makes another attempt, as before, and old rows stay as they are", async () => {
+  const { lessonId, rows } = await lesson();
+  const old = await db.quizAttempt.create({ data: { lessonId, answersJson: JSON.stringify({ [rows[0].id]: "A" }), score: 0, total: 3 } });
+  const snapshot = JSON.stringify(old);
+  await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, "req-one-aaaa.1")));
+  await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows, "req-two-bbbb.1")));
+  await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows)));
+  await quizPost(request("POST", "/api/quiz", finishBody(lessonId, rows)));
+  assert.equal(await db.quizAttempt.count({ where: { lessonId } }), 5);
+  assert.equal(JSON.stringify(await db.quizAttempt.findUniqueOrThrow({ where: { id: old.id } })), snapshot);
+});
+
+test("a request id that belongs to another lesson, or is not an id, is refused and writes nothing", async () => {
+  const one = await lesson();
+  const two = await lesson();
+  const key = `req-${Date.now()}.other`;
+  assert.equal((await quizPost(request("POST", "/api/quiz", finishBody(one.lessonId, one.rows, key)))).status, 200);
+  const stolen = await quizPost(request("POST", "/api/quiz", finishBody(two.lessonId, two.rows, key)));
+  assert.equal(stolen.status, 400);
+  assert.equal(await db.quizAttempt.count({ where: { lessonId: two.lessonId } }), 0);
+  for (const bad of ["short", "has space in it", "a".repeat(81), "../../etc/passwd"]) {
+    const reply = await quizPost(request("POST", "/api/quiz", finishBody(two.lessonId, two.rows, bad)));
+    assert.equal(reply.status, 400, bad);
+  }
+});
+
+test("a replaced series sent twice is one attempt, and its session is written once", async () => {
+  const lessonId = `series-twice-${Date.now()}`;
+  const rows = [row("t1", "C", lessonId), row("t2", "A", lessonId)];
+  const session = await db.practiceSession.create({
+    data: { kind: "lesson_quiz", reference: lessonId, status: "in_progress", questionsJson: JSON.stringify(rows), questionCount: 2 },
+  });
+  const body = { lessonId, sessionId: session.id, answers: { t1: "C" }, interrupted: true, elapsedSeconds: 12, requestId: `req-${Date.now()}.replace` };
+  const [a, b] = await Promise.all([quizPost(request("POST", "/api/quiz", body)), quizPost(request("POST", "/api/quiz", body))]);
+  assert.equal((await a.json()).attempt.id, (await b.json()).attempt.id);
+  assert.equal(await db.quizAttempt.count({ where: { lessonId } }), 1);
+  assert.equal((await db.practiceSession.findUniqueOrThrow({ where: { id: session.id } })).status, "interrupted");
 });
 
 /* ---- What was removed and what the screen stands on ---- */
