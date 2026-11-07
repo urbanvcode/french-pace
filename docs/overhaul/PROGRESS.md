@@ -5623,6 +5623,8 @@ So the honest range is **5 to 6 of 7** with split calls. Every miss across the t
 2. 13 calls a lesson instead of 10 for this time. Acceptable?
 3. Outro questions: tell the last section to stay off a source's ending, at the risk of fewer questions? Not done, since it would need another timed run.
 
+**The v2 spec that failed, fixed (`link-lesson-flow.spec.ts:120`).** The test was wrong and not the app: it demanded a passing card, « Votre leçon se prépare », on a link that fails at once, and with no hold a DNS error can settle the lesson before the page paints, so the card rightly never shows. It now waits on the outcome, the empty lesson with its French sentence and the pasted text finishing it, on any timing and with no outside setting. The card itself is still checked by the two specs that keep a lesson filling in (lines 117 and 189).
+
 Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, `lessons-run1` to `lessons-run3`, `summary.cjs`, logs). Nothing downloaded is committed.
 
 
