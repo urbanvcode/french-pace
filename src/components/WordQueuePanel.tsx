@@ -22,7 +22,10 @@ import s from "./WordQueuePanel.module.css";
 export type { QueueItem };
 
 const icon = iconSize.sm;
-const active = (status: string) => ["queued", "processing", "paused", "pausing", "waiting_input"].includes(status);
+const active = (status: string) =>
+  ["queued", "processing", "paused", "pausing", "waiting_input"].includes(
+    status,
+  );
 const GROUPS = [
   { title: "En cours", statuses: ["processing", "pausing"] },
   { title: "En attente", statuses: ["queued"] },
@@ -88,7 +91,9 @@ export default function WordQueuePanel({
   const ready = jobs.filter((job) => job.status === "completed").length;
   const featured =
     jobs.find((job) => job.status === "processing") ||
-    jobs.find((job) => ["queued", "paused", "pausing", "waiting_input"].includes(job.status)) ||
+    jobs.find((job) =>
+      ["queued", "paused", "pausing", "waiting_input"].includes(job.status),
+    ) ||
     jobs.find((job) => job.status === "failed");
   const failed = jobs.filter((job) => job.status === "failed").length;
   // Stopped by the learner: not an error, but still waiting to be resumed.
@@ -119,65 +124,87 @@ export default function WordQueuePanel({
     ...group,
     jobs: jobs
       .filter((job) => group.statuses.includes(job.status))
-      .sort((a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "")),
+      .sort(
+        (a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
+      ),
   })).filter((group) => group.jobs.length > 0);
   return (
     <section
       className={s.queue}
       data-expanded={expanded}
-      data-queue-state={failed ? "failed" : pending ? "running" : interrupted ? "stopped" : "idle"}
+      data-queue-state={
+        failed
+          ? "failed"
+          : pending
+            ? "running"
+            : interrupted
+              ? "stopped"
+              : "idle"
+      }
       aria-label="File des générations IA"
     >
-      <SurfaceButton
-        className={s.summary}
-        aria-label={expanded ? "Réduire la file" : "Afficher la file"}
-        aria-expanded={expanded}
-        onClick={onExpand}
-      >
-        <JobMark
-          state={
-            failed || interrupted
-              ? "failed"
-              : pending && !settings.paused
-                ? "running"
-                : settings.paused
-                  ? "paused"
-                  : "done"
-          }
-          progress={jobProgress(featured)}
-          fresh={justFinished}
-        />
-        <span className={s.summaryText}>
-          <strong>{expanded ? "Vos générations" : featured?.title || "Générations terminées"}</strong>
-          <small aria-live="polite">
-            {settings.paused || pending || failed ? (
-              <>
-                {settings.paused
-                  ? "File en pause"
-                  : pending === 1 && featured?.progress
-                    ? featured.progress
-                    : pending > 0 && `${pending} en cours ou en attente`}
-                {(settings.paused || pending > 0) && failed > 0 && " · "}
-                {failed > 0 && (
-                  <span className={s.failedText}>
-                    {failed === 1 ? "1 n’a pas abouti" : `${failed} n’ont pas abouti`}
-                  </span>
-                )}
-              </>
-            ) : interrupted ? (
-              `${interrupted} à reprendre`
-            ) : (
-              `${ready} ${ready === 1 ? "prête" : "prêtes"}`
-            )}
-          </small>
-        </span>
-        {pending + failed + interrupted > 0 && (
-          <i className={s.count} aria-hidden="true">
-            {pending + failed + interrupted}
-          </i>
-        )}
-        <MoreIcon size={iconSize.md} className={s.summaryChevron} data-open={expanded || undefined} />
-      </SurfaceButton>
+      <header>
+        <SurfaceButton
+          className={s.summary}
+          aria-label={expanded ? "Réduire la file" : "Afficher la file"}
+          aria-expanded={expanded}
+          onClick={onExpand}
+        >
+          <JobMark
+            state={
+              failed || interrupted
+                ? "failed"
+                : pending && !settings.paused
+                  ? "running"
+                  : settings.paused
+                    ? "paused"
+                    : "done"
+            }
+            progress={jobProgress(featured)}
+            fresh={justFinished}
+          />
+          <span className={s.summaryText}>
+            <strong>
+              {expanded
+                ? "Vos générations"
+                : featured?.title || "Générations terminées"}
+            </strong>
+            <small aria-live="polite">
+              {settings.paused || pending || failed ? (
+                <>
+                  {settings.paused
+                    ? "File en pause"
+                    : pending === 1 && featured?.progress
+                      ? featured.progress
+                      : pending > 0 && `${pending} en cours ou en attente`}
+                  {(settings.paused || pending > 0) && failed > 0 && " · "}
+                  {failed > 0 && (
+                    <span className={s.failedText}>
+                      {failed === 1
+                        ? "1 n’a pas abouti"
+                        : `${failed} n’ont pas abouti`}
+                    </span>
+                  )}
+                </>
+              ) : interrupted ? (
+                `${interrupted} à reprendre`
+              ) : (
+                `${ready} ${ready === 1 ? "prête" : "prêtes"}`
+              )}
+            </small>
+          </span>
+          {pending + failed + interrupted > 0 && (
+            <i className={s.count} aria-hidden="true">
+              {pending + failed + interrupted}
+            </i>
+          )}
+          <MoreIcon
+            size={iconSize.md}
+            className={s.summaryChevron}
+            data-open={expanded || undefined}
+          />
+        </SurfaceButton>
+      </header>
       <div
         className={`${s.reveal} material-frost`}
         data-open={expanded}
@@ -195,11 +222,20 @@ export default function WordQueuePanel({
                 aria-pressed={settings.autoClose}
                 className={settings.autoClose ? s.selected : undefined}
                 disabled={!!busy}
-                onClick={() => void change({ action: "auto_close", enabled: !settings.autoClose }, "auto_close")}
+                onClick={() =>
+                  void change(
+                    { action: "auto_close", enabled: !settings.autoClose },
+                    "auto_close",
+                  )
+                }
               >
                 <AutoCloseIcon size={icon} />
               </ControlButton>
-              <ControlButton variant="icon" tooltip="Fermer la file" onClick={onExpand}>
+              <ControlButton
+                variant="icon"
+                tooltip="Fermer la file"
+                onClick={onExpand}
+              >
                 <CloseIcon size={icon} />
               </ControlButton>
             </span>
@@ -207,7 +243,11 @@ export default function WordQueuePanel({
           {rowsShown && (
             <div className={s.groups}>
               {groups.map((group) => (
-                <details key={group.title} className={s.group} open={group.title === "Terminées" ? undefined : true}>
+                <details
+                  key={group.title}
+                  className={s.group}
+                  open={group.title === "Terminées" ? undefined : true}
+                >
                   <summary className={s.groupTitle}>
                     <MoreIcon size={iconSize.xs} className={s.groupChevron} />
                     {group.title}
@@ -221,7 +261,10 @@ export default function WordQueuePanel({
                         now={now}
                         busy={!!busy}
                         onChange={(action, row) =>
-                          void change({ action, id: row.id, target: row.target }, row.id)
+                          void change(
+                            { action, id: row.id, target: row.target },
+                            row.id,
+                          )
                         }
                         onRespond={respond}
                       />
@@ -235,11 +278,22 @@ export default function WordQueuePanel({
             <ControlGroup aria-label="Actions sur toute la file">
               <ControlButton
                 variant="icon"
-                tooltip={settings.paused ? "Tout reprendre" : "Tout mettre en pause"}
+                tooltip={
+                  settings.paused ? "Tout reprendre" : "Tout mettre en pause"
+                }
                 disabled={!!busy || (!pending && !settings.paused)}
-                onClick={() => void change({ action: settings.paused ? "resume" : "pause" }, "all")}
+                onClick={() =>
+                  void change(
+                    { action: settings.paused ? "resume" : "pause" },
+                    "all",
+                  )
+                }
               >
-                {settings.paused ? <PlayIcon size={icon} /> : <PauseIcon size={icon} />}
+                {settings.paused ? (
+                  <PlayIcon size={icon} />
+                ) : (
+                  <PauseIcon size={icon} />
+                )}
               </ControlButton>
               <ControlButton
                 variant="icon"

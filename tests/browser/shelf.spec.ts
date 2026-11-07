@@ -432,6 +432,8 @@ test.describe("the tutor's mark", () => {
     await page.goto("/text-analysis");
     const art = page.locator('[data-tutor-mark="lottie"] svg').first();
     await expect(art).toBeVisible();
+    // Until its file has loaded, the mark shows its drawn stand-in, which isn't the mark moving.
+    await expect(art.locator("defs")).not.toHaveCount(0);
     const rest = await art.innerHTML();
     await entry(page).hover();
     await page.waitForTimeout(600);

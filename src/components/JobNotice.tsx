@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import { CloseIcon, iconSize, OpenIcon, RestartIcon } from "@/components/ui/icons";
-import { subscribeJobEvents, worthANotice, type JobEvent } from "@/lib/job-events";
+import {
+  CloseIcon,
+  iconSize,
+  OpenIcon,
+  RestartIcon,
+} from "@/components/ui/icons";
+import {
+  subscribeJobEvents,
+  worthANotice,
+  type JobEvent,
+} from "@/lib/job-events";
 import { formatElapsed, jobReason } from "@/lib/job-list";
 import s from "./WordQueuePanel.module.css";
 
@@ -13,7 +22,8 @@ const icon = iconSize.sm;
 const SHOWN_MS = 10_000;
 
 /** A popup has the learner's attention, and this would push it aside: the list still says it. */
-const popupOpen = () => !!document.querySelector("dialog:modal, [aria-modal='true']");
+const popupOpen = () =>
+  !!document.querySelector("dialog:modal, [aria-modal='true']");
 
 /**
  * The small notice when a job ends. It reads the shared job events and knows nothing about the
@@ -31,10 +41,14 @@ export default function JobNotice({
   onRetry: (event: JobEvent) => void;
 }) {
   const [event, setEvent] = useState<JobEvent | null>(null);
+  // Read when an event arrives: one kept while the list was open would show when it closes.
+  const quiet = useRef(silent);
+  quiet.current = silent;
   useEffect(
     () =>
       subscribeJobEvents((next) => {
-        if (worthANotice(next) && !popupOpen()) setEvent(next);
+        if (worthANotice(next) && !quiet.current && !popupOpen())
+          setEvent(next);
       }),
     [],
   );
@@ -58,47 +72,62 @@ export default function JobNotice({
     >
       <JobMark state={failed ? "failed" : "done"} fresh={!failed} />
       <span className={s.noticeText}>
-        <span className={s.noticeTitle}>{failed ? `${event.title} n’a pas abouti` : `${event.title} est prêt`}</span>
+        <span className={s.noticeTitle}>
+          {failed ? `${event.title} n’a pas abouti` : event.title}
+        </span>
         <span className={s.rowLine}>
-          {failed && event.error
-            ? jobReason(event.error)
-            : event.elapsedMs !== undefined
-              ? `Terminé en ${formatElapsed(event.elapsedMs)}`
-              : "Enregistré"}
+          {failed
+            ? jobReason(event.error ?? "")
+            : event.elapsedMs === undefined
+              ? "Prêt · enregistré"
+              : `Prêt · terminé en ${formatElapsed(event.elapsedMs)}`}
         </span>
       </span>
-      {failed ? (
+      <span className={s.noticeActions}>
+        {failed ? (
+          <ControlButton
+            variant="primary"
+            size="row"
+            icon={<RestartIcon size={icon} />}
+            onClick={() => {
+              close();
+              onRetry(event);
+            }}
+          >
+            Réessayer
+          </ControlButton>
+        ) : event.contextResult ? (
+          <ControlButton
+            variant="primary"
+            size="row"
+            icon={<OpenIcon size={icon} />}
+            onClick={() => {
+              close();
+              onOpen(event);
+            }}
+          >
+            Ouvrir
+          </ControlButton>
+        ) : event.href ? (
+          <ControlLink
+            href={event.href}
+            variant="primary"
+            size="row"
+            icon={<OpenIcon size={icon} />}
+            onClick={close}
+          >
+            Ouvrir
+          </ControlLink>
+        ) : null}
         <ControlButton
-          variant="primary"
+          variant="icon"
           size="row"
-          icon={<RestartIcon size={icon} />}
-          onClick={() => {
-            close();
-            onRetry(event);
-          }}
+          tooltip="Fermer la notification"
+          onClick={close}
         >
-          Réessayer
+          <CloseIcon size={icon} />
         </ControlButton>
-      ) : event.contextResult ? (
-        <ControlButton
-          variant="primary"
-          size="row"
-          icon={<OpenIcon size={icon} />}
-          onClick={() => {
-            close();
-            onOpen(event);
-          }}
-        >
-          Ouvrir
-        </ControlButton>
-      ) : event.href ? (
-        <ControlLink href={event.href} variant="primary" size="row" icon={<OpenIcon size={icon} />} onClick={close}>
-          Ouvrir
-        </ControlLink>
-      ) : null}
-      <ControlButton variant="icon" size="row" tooltip="Fermer la notification" onClick={close}>
-        <CloseIcon size={icon} />
-      </ControlButton>
+      </span>
     </div>
   );
 }

@@ -105,7 +105,6 @@ test("Pause and resume: one job, then the whole list", async ({ page }) => {
   await page.waitForTimeout(2_500);
   expect(await statusOf(id)).toBe("queued");
 
-  await queue.getByRole("button", { name: "Actions de la file", exact: true }).click();
   await queue.getByRole("button", { name: "Tout reprendre", exact: true }).click();
   await expect.poll(() => statusOf(id), { timeout: 30_000 }).toBe("failed");
 });
@@ -116,10 +115,8 @@ test("Pause all and stop all reach request jobs from the list's own menu", async
   await page.goto("/schedule");
   const queue = queueOf(page);
   await open(page);
-  await queue.getByRole("button", { name: "Actions de la file", exact: true }).click();
   await queue.getByRole("button", { name: "Tout mettre en pause", exact: true }).click();
   await expect(queue).toContainText("File en pause");
-  await queue.getByRole("button", { name: "Actions de la file", exact: true }).click();
   await queue.getByRole("button", { name: "Tout arrêter", exact: true }).click();
   await expect.poll(() => statusOf(paused)).toBe("stopped");
   await expect.poll(() => statusOf(second)).toBe("stopped");
