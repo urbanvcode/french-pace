@@ -32,3 +32,24 @@ export const FUSION_MIN_SIZE = 40;
 export function animationForSize(name: AnimationName, width: number): AnimationName {
   return name === "generating" && width < FUSION_MIN_SIZE ? "queue" : name;
 }
+
+/**
+ * Reduced motion, from the system or from Réglages (`data-reduced-motion` on the page). Every
+ * Lottie mark asks here, and `REDUCED_MOTION_WATCH` is what to watch so a change made while a mark
+ * is running stops it at once. The CSS marks stop on the same two signals in motion.css.
+ */
+export const REDUCED_MOTION_WATCH = {
+  query: "(prefers-reduced-motion: reduce)",
+  attribute: "data-reduced-motion",
+} as const;
+
+/**
+ * Lottie draws a frame on every display frame (60 times a second or more) unless told to draw only
+ * the file's own frames. Ours are authored at 30 a second, so this draws exactly those and no
+ * in-between ones: the same animation for half the work. Set it to true to go back.
+ */
+export const LOTTIE_SUBFRAME = false;
+
+export const motionReduced = () =>
+  window.matchMedia(REDUCED_MOTION_WATCH.query).matches ||
+  document.documentElement.dataset.reducedMotion === "true";

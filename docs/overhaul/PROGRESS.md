@@ -6741,3 +6741,162 @@ What is still different from `/api/lessons/start`:
 **Later the same day, from the user and through the manager.** "lets put that thing in settings, isntead of haivng the thing o side": read as full or compact and the row's side both being settings, with no tab on the menu's side on a computer. The user had asked for the old tab shortly before, so this overrides that. In the sample a round Réglages button stands in for Réglages, Apparence; a phone keeps its tab. "if we dont use sidebar or use compact one we should optimize it to make our thing center": compact has no gutter now, and the home measures 140 px on each side at 1440. The build must do this for every screen, not only home. "our logo looks similar with the tuteur icon": the corner is now the logo's own F and flag dot on a neutral circle, drawn from the logo's paths, with the colours through `--flag-*`; `marks-side-by-side-light` and `-dark` in `12.20-shots\settings`. The build gives it a place in `Brand`, and each language set needs its own.
 
 **The row is live in the sample.** Bell, messages, profile, job and sound open the real panels, and the tutor entry opens the real tutor, each clicked by the capture spec. "Lancer un son" plays through the real player and the free voice (`engine: edge`; the route has no paid engine). A paused job is seeded in this worktree's database. Not live: the tutor answers nothing and jobs can't run, as AI is blocked; a speaker on the page in the frame plays in the frame, so the row's sound card doesn't see it. Sending to the tutor and resuming a job weren't tried.
+## The colourful set and the setting, with their cost: Chunk U.8 (2026-11-07, branch `claude/overhaul-u8-animations`, cut from `8388f0ad` at `1.7.14+47`, version left for the manager, review gate)
+
+**In plain language.** The job, sound and tutor marks are the colourful set (Perles, Goutte, Onde, Bulle, in the flag's colours) by default, and the setting for the ring and bars now lives in the queue's own Réglages. Perles has room to read, a hidden tab draws nothing, and the colourful loops cost less to run. Nothing on the shelf animates, or asks the browser for a frame, while nothing is happening.
+
+**What was already there, and what this chunk added.** U.3 built the default and the setting, U.9 the glass marks and the flag colours (`--aura-*`, untouched). U.8 added:
+- **The setting in the queue's Réglages.** `MarkLookSetting` is now a row of `QueueSettings`, so it shows in the queue's panel (Réglages tab) and in Réglages under « File des générations », once. It is gone from the page's other spot, so there aren't two. It reaches other open tabs through the `storage` event (`lib/mark-look.ts`).
+- **Reduced motion from Réglages now stops a running Lottie at once.** Before, only the system setting did; the in-app switch, which sets `data-reduced-motion` on the page, stopped it at the next repaint. `animations.ts` now holds the one `motionReduced()` that `LottieMark` and `GlassMarks` share.
+- **Perles has room to read** (`--mark-perles-w` in `tokens.css`, `.perles` in `ActivityMarks.module.css`). Its beads fill the frame sideways but only a quarter of it up and down, so its mark is 40 px wide on the shelf (34 px in the phone's round button, from 28), with the art centred and unchanged. On the phone the job count sat on the third bead; it moved out to the corner.
+- **A hidden tab waits.** `LottieMark` pauses in a tab nobody sees and carries on when it's seen.
+- **The colourful loops draw the file's own frames** (`LOTTIE_SUBFRAME = false` in `animations.ts`). Our files are authored at 30 a second, and Lottie by default also draws every in-between display frame. See the cost below. One constant puts it back.
+- **`data-look`** on `JobMark` and `SoundLevels`, so a spec can tell which look it is. No visual change.
+
+`motion.css` is unchanged: its rules for the ring and bars already stop under both kinds of reduced motion, and a spec now proves it.
+
+**Decisions to look at.**
+- **`LOTTIE_SUBFRAME = false`.** It changes how the loops are drawn, not the files: the same authored frames, none of the in-between ones. It's a cost choice you didn't ask for by name, so say if you'd rather have it off.
+- **The look stays per device,** as the frost slider does, while the rest of the queue's settings are saved on the server. The hint under the setting says « Sur cet appareil ».
+- **At rest the queue is read every 1.8 s, with nothing running.** 33 requests a minute to `/api/ai/queue` on an idle page, in both looks. It isn't an animation and it isn't new, but it is the one thing that happens when nothing happens. A back-off while nothing is unfinished (10 s, say) would end it. I left it: it's the queue's, not this chunk's.
+
+**The cost, measured on a production build** (`E:\Generation\fp-work\u8-shots\cost-before.json` and `cost-after.json`; the script is `E:\Generation\fp-work\u8-data\cost.mjs`). `/vocabulary`, Chrome headless at 1440 × 900, its own throwaway database, queue answers and sound state as in the specs, nothing paid. Idle 5 minutes in each look for « before » and 2 for « after »; each other state 1 minute; the rest of the machine was running other work. The counters are the browser's: main-thread task time, layouts, style recalcs, animation frames asked for, requests.
+
+| | Main thread, ms per minute, before | after | Layouts per minute, before → after |
+|---|---|---|---|
+| **Idle** (no job, no sound), colourful | 38 | 41 | 0 → 0 |
+| Idle, ring and bars | 38 | 49 | 0 → 0 |
+| Job running, colourful | 15,439 | 3,720 | 12,044 → 1,500 |
+| Job running, ring and bars | 271 | 267 | 0 |
+| Sound playing, colourful | 21,064 | 4,365 | 14,371 → 1,800 |
+| Sound playing, ring and bars | 518 | 624 | 0 |
+| Both, colourful | 21,434 | 7,115 | 14,383 → 3,300 |
+| Both, ring and bars | 737 | 723 | 0 |
+| Both, reduced motion (colourful, ring and bars) | 65, 75 | 73, 72 | 0 |
+
+- **At rest, both looks cost the same as a page with nothing on it:** about 40 ms a minute (0.07 % of one core), no animation frame, no layout, no style recalc, no long task, and the memory didn't grow (5 minutes each, so not a long run).
+- **While something runs, the colourful set costs far more than the ring and bars.** Before this chunk, 15 to 21 seconds of main thread a minute against under one. After, 4 to 7 seconds a minute for job, sound or both: about 6 % of one core in this browser. The ring and bars stay under 1 second.
+- **Why I trust the saving less than the numbers say.** This headless Chrome asks for 230 frames a second on a blank page (measured), so the « before » is the cost at 230 Hz. Per frame, Lottie costs about 1 ms before and about 2.5 ms after, because the frames it draws are now spread out. At a normal 60 Hz screen the « before » would be about a quarter of what's shown, close to the « after ». So **the real gain is on 120 to 240 Hz screens, and the change holds the cost the same whatever the screen.** The loop still wakes on every display frame (14,380 a minute here) and draws on about 1 in 8 to 10 of them, which is Lottie's own loop, and I didn't touch it.
+- **Containment didn't help.** `contain: layout paint style`, `strict` on the three mark hosts, and on the whole shelf all cost the same as before (about 19 s a minute): the time is Lottie's own drawing, not what the layout does around it. Tried on the built page, not kept.
+- **A tab out of sight,** with its job still unfinished: the queue is read every 15 s (3 requests in 90 s), as U.5 built it; with no job, none. The tab was made hidden by the page's own flag, as headless Chrome doesn't hide tabs, so a real background tab isn't measured here. A real one has its frames stopped by the browser as well; the page now stops them itself.
+- **Page load on `/vocabulary`:** 7 requests to `/api`: the queue twice, `notifications` and `settings/profile` (U.9's), `vocabulary/updates`, `vocabulary/expressions` and `settings/ai-provider`. They happen once, and nothing repeats except the queue.
+
+**Reduced motion, checked in both looks.**
+- **System setting:** no running loop, no animation frame, and the marks' pictures unchanged over 2.5 s, with a job and sound showing.
+- **Réglages' switch while a loop is running:** it stops at once, then runs again when switched back. For the colourful set, this was the gap fixed above (breaking that fix is caught).
+- **Both layers for the ring and bars are needed to be proven.** `motion.css` has a rule and `globals.css` has a blanket one; removing only the first isn't caught, as the second still stops everything. Removing both is.
+
+**Tests.** New `tests/browser/animation-look.spec.ts`, 14 tests and a shots test, all on real screens with the queue's own answer and the player's own state event:
+- the setting: in the queue's panel, default colourful, switches the job, sound, tutor and the capsule's three marks, survives a reload; once in Réglages and agreeing with the panel; another tab follows;
+- nothing runs at rest, in both looks; a job and sound move and then stop with nothing left behind; the two kinds of reduced motion;
+- room to read: Perles at least 34 px wide on a computer and a phone, the count never over the beads;
+- the cost: the loop draws only the file's own frames; a hidden tab draws nothing.
+
+**Deliberate breaks: 14 runs, each with a good copy kept and a 4-minute limit, put back from the copy.** 13 were caught on the first run, each by the test meant for it (setting missing, default plain, choice not kept, the sound staying colourful in the plain look, no storage event, Réglages' switch ignored by `LottieMark`, the system setting ignored by `LottieMark`, the system setting ignored by the CSS, Perles' room off, the count back on the beads, the tutor's mark looping at rest, the loop drawing every display frame, no pause when hidden). 1 was not: removing `motion.css`'s in-app reduced-motion rule, for the reason above. Removing it and `globals.css`'s together is caught.
+
+**Results, on the last commit.** Typecheck clean. `check:design` 0 violations. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,816 tests, 2,815 passed, 0 failed, 1 known TODO, both runs. Nine browser specs with retries off (`animation-look`, `shelf`, `floating-layer`, `shelf-buttons`, `job-queue-settings`, `ai-generation-queue`, `ai-job-bar`, `design-dock`, `motion-runs`): 170 passed, 0 failed, 5 skipped, all five being shot-only tests that wait for their own folder variable. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `AppearanceSettings.tsx`: one import and one line removed, still carrying its old 4 colour literals, 4 raw buttons, 1 direct icon and 1 AI icon. Every other file I changed or created is at zero in every `check:design` rule: `QueueSettings.tsx` and its CSS, `MarkLookSetting` and its CSS, `ActivityMarks.tsx` and its CSS, `animations.ts`, `LottieMark.tsx`, `GlassMarks.tsx`, `lib/mark-look.ts`, `tokens.css`, `WordQueuePanel.module.css`.
+
+**Evidence.** `E:\Generation\fp-work\u8-shots\final\`: 32 viewport and close-up shots of real screens, both looks, light and dark, 1440 and 390 px: the shelf with a job and sound, the queue's panel on its Réglages tab, and Goutte's resting picture, plus `perles-390-zoom.png`. Read at full size: `setting-lottie-390-dark`, `setting-drawn-1440-dark`, `goutte-close-lottie-1440-dark`, `perles-390-zoom` (4× of the phone's strip), and, from the run before the last, `shelf-close-lottie-390-light` and `-1440-light` and `-1440-dark`, `shelf-close-drawn-390-light` and `-1440-light`, `setting-lottie-1440-light`, `shelf-lottie-390-dark`. The rest I didn't open. Best: `setting-lottie-390-dark`, `perles-390-zoom`, `shelf-close-lottie-1440-light`, `setting-drawn-1440-dark`.
+
+**Not verified.**
+- **A real 60 Hz screen.** The cost is measured where the browser runs at 230 Hz, so the saving at 60 Hz is derived, not measured.
+- **A long run.** The idle runs are 5 minutes in each look, not hours, and a job or sound ran for a minute at a time.
+- **A real hidden tab,** a real job finishing and real sound: the page's own flag, the queue's answer and the player's state event stand in.
+- **How the 30-frame drawing looks to the eye,** against 60. The same authored frames, but I compared no clip.
+- **Firefox, Safari, a screen reader,** and the setting in two different browsers (it's per device).
+- **The full browser suite.**
+
+**Draft changelog and the learner's line.** In `E:\Generation\fp-work\u8-shots\changelog.md`, bullets only. For `src/lib/app-updates.json`: « Les animations de la file, du son et du tuteur sont colorées par défaut. Un réglage, dans la file, permet de revenir à l’anneau et aux barres. »
+
+## One exam session engine: Chunk 13.2 (2026-11-08, branch `claude/overhaul-13-2-exam-engine`, cut from `39b117ef`, version left alone, no screens)
+
+`src/lib/exams/session/` is now the one server-side state machine for start, sync, save, navigate, listen, audio-ended, interrupt, advance, finish and reading's correct. `api/exams/session` and `api/reading/exam/session` are adapters of a few lines. `exam-attempt.ts` and `reading-exam-session.ts` only re-export, until 13.7 and 13.8 change the players' type imports.
+
+- **`machine.ts`:** one `step` with no database: stored practice time, the learner's action, the phase clock, the overall deadline, closing. Two tracks say what those mean: phases for listening, writing and speaking; one sitting for reading.
+- **`state.ts`:** `stateVersion: 1`. Storage and shapes stay as they were, because answer-analysis, answer-patterns and the history read those columns: competency attempts in `metaJson`, reading answers in `questionsJson`. An old attempt moves to version 1 at its next write, never by being read. A newer version or an unreadable row is refused in words and left untouched.
+- **`views.ts`:** the only code that builds a reply, so the one place to check for keys.
+- **`marking.ts`:** `gradeExam` and `markListening`, moved with no change. 13.4 owns what sits behind them.
+
+**Behaviour changed on purpose. Nothing else moved:**
+
+1. **No more silent re-grade, asked for by the manager for 13.4.** A finished reading attempt is now read as stored and never written. Before, one stored as "insufficient" or at another `scoringVersion` was re-graded and overwritten on opening. A learner would see a difference only on an attempt that the re-grade would have raised to provisional: it now stays as stored. On the database copy that is 0 of 1 finished reading attempts (provisional, `practice-ability-v2`). The study app's database wasn't looked at, as it is off limits.
+2. **Reading's `correct` needs a saved answer.** It used to return the key to any question in practice. The player only asks once a question is answered, so no screen changes. It now follows the same rule as listening's `practiceCorrections`.
+3. **`difficultyReason` no longer reaches the browser,** from `publicExam` or `publicUnits`. No screen reads it, and the solver wrote it knowing the answer: stored text includes "la réponse est contenue textuellement dans le script". This touches `reading-exam.ts` and `competency-exam.ts`: one field and the types.
+4. **One clock per reading request.** Reading took several `Date.now()` readings per request; it now takes one, as the competency route did. Not visible.
+
+**Keys in practice mode, as a decision to see:** the stage's rule is "no key before a session ends". A simulation holds to it strictly. Practice still sends a key early for a question the learner has already answered, because that is the immediate correction practice offers; removing it would change what a learner sees. `sourceIds` also stays public: for comparison and graph units it lists all four documents, and elsewhere the generator gives a unit one document, so it gives nothing away today. 13.5 should keep that true.
+
+**Tests, written before the move.** `tests/exam-session.test.ts` was written and passed 65 of 65 on the untouched routes (commit `ff511492`) and kept passing through the move. Since then the re-grade test was replaced by 3 byte-identical tests (stored as `practice-ability-v2` provisional, as `practice-ability-v2` insufficient, and at another version), and 2 were added for gaps below. `tests/exam-session-engine.test.ts`: keys in every reply of every action, versions, two windows, and restarts. `tests/browser/exam-session.spec.ts`, 8 tests, searches every page and reply the browser receives for keys while a session is open.
+
+**A server restart.** Three proofs: each step run in a process of its own, killed with no clean exit once its reply is out; deadlines passing while nothing runs; and the real `next dev` server on a copy of real attempts, killed with its process tree and started again. An answer and a place saved before the kill came back the same.
+
+**Old attempts, on real data.** A SQLite backup of `french-prep-competences\prisma\dev.db`, source read-only, in `fp-work\13.2-data\real`: 10 attempts, 5 finished, 5 in progress. Replies of the old routes were captured before the move with the clock held, then compared after it: across 30 entries, the only differences are `stateVersion`, the `difficultyReason` text in the review, and the 4 reading attempts in progress being rewritten by their `save` with `stateVersion`. All 10 attempts' pages answer 200 on the real server, with no key words in the 5 unfinished pages.
+
+**Deliberate breaks, each time-limited with the good copy put back:** 78 one-line breaks on the unit tests and 3 on the browser spec. First round: 74 of 78 reported caught, and each of the 4 misses was a real gap, now tested and caught: a listen with no preview, a finish with the phase's time up, an old reading attempt's version at its next write, and the reading write's check on `metaJson`. A parse check of all 78 then showed one "caught" break was only a syntax error; it was rewritten and is now caught for the right reason, and all 78 parse. The browser spec missed a bare `correctOption`, as it only searched for marked text; it now searches for the field too, and catches it.
+
+**Results.** `npm test` twice: 2,936 tests, 2,935 passed, 0 failed, 0 skipped, 1 `todo` (the known one), each. Typecheck clean and `FRENCHPREP_BLOCK_AI=1 npm run build` passes; typecheck had the stale generated `.next-e2e/dev/types/validator.ts` set aside and put back, as in 13.1. `check:design` 0, `check-green` 0. Browser with retries off (`exam-session`, `answer-analysis`, `reading-creation`, `data-controls`, `design-quiz-results`): 92 passed, 5 skipped, 0 failed; the 5 are screenshot capture runs. `exam-session` was run once more alone after its search was widened: 8 passed. One test fix: the browser spec looked for a saved draft inside a folded `<details>`; the app was right and the test now opens it.
+
+**Not verified.** The whole-suite runs came before that last widening of the browser spec, which changed only that spec. `turn`, `record` and `evaluate` still read `metaJson` themselves: they keep `stateVersion` when they write, as they rewrite the whole object, but they don't go through the version check, and neither does the exam page's `initial`; 13.6 to 13.8 move them. A listening exam's real audio wasn't played in a browser: the fixtures have no audio file, so that path was driven through the routes. Nothing was run against live AI, paid audio or the study app.
+## Practice scoring: Chunk 13.4 (2026-11-07, branch `claude/overhaul-13-4-scoring`, cut from `1.7.14+49`, version left alone, review gate: one score change goes to the user)
+
+**In plain language.** All practice scoring now lives in `src/lib/exams/scoring/`: pure, versioned functions that read 13.1's tables, with one entry point, `scoreExam`. `exam-scoring.ts` keeps its old names and every one goes through `scoreExam`. New estimates also carry their reason when no level is given, the NCLC at each end of the range, the data versions used, and a breakdown by question level and group (reading, listening) or by task (writing, speaking). An old attempt shows the score, range, level and NCLC it was stored with. One expression anchor moved, with stated reasons below, and that one is the user's to see.
+
+**What's here.**
+- **`scoring/index.ts`:** `scoreExam(input)`, three input kinds (`comprehension`, `expression`, `withheld`), and the folder's exports. Nothing outside the folder may reach its other files: a test checks it.
+- **`comprehension.ts`:** the ability model, as it was, with its numbers named (`slope`, `rangeHalfWidth`, `minimumQuestions`, `minimumLevels`) and marked as the app's choices. The guessing floor is now `1 / choicesPerQuestion` from the format data (4 choices on both exams, so 0.25 as before).
+- **`expression.ts`:** the anchors are now read from the CEFR table in the format data: the middle of each official band, rounded up.
+- **`estimate.ts`, `official.ts`, `breakdown.ts`:** the shapes every estimate takes, the table lookups, the counts.
+- **`display.ts`:** `displayEstimate`: the stored estimate itself plus `restated`, today's official labels for the same stored score where they differ.
+- **`versions.ts`:** `scoringVersion = "practice-ability-v3"` and a history list. It is stored on each new attempt as `estimate.version` (the field old attempts already have), together with `estimate.basis` (format version, NCLC table id, CEFR table id).
+- **`ExamResults.tsx`:** shows `estimate.cefr` and `estimate.nclc` as stored instead of working them out again from the central score. When today's table reads the score differently it adds one line: « Le niveau affiché est celui calculé lors de cette tentative. Depuis, la grille officielle a été corrigée : ce score correspond maintenant à A2 (NCLC <4). »
+
+**The ability model (the old `:145-155` and the anchors at `:188`): reviewed, one change.**
+- **Comprehension kept as it was.** 157 pinned cases (both exams, both skills, 39 and 40 questions) give identical numbers before and after. Reasons to keep: a question at a level's midpoint with a learner at that midpoint is the model's 62.5% point, and the centre `100 + 100 theta` puts the learner at the middle of their band, so the scale is consistent with the official bands. I simulated 10 abilities × 400 learners who answer by the model's own curve (39 questions, even spread): the fixed ±80 range held the true ability **92.7%** of the time (94.1% at 40 questions), the centre's error was **44.8 points RMS**, and bias was 3 to 8 points. So the range is a fair model sensitivity, **provided the question levels are right**. It says nothing about questions the AI wrote at the wrong level, which is why it stays « ni un intervalle statistique calibré ni un score officiel ». Perfect scores give 699 and a range of 619 to 699; none right gives 100 (below A1) and 20 to 180.
+- **Expression: the mean of task levels stays**, and so do ±2 on /20 and ±70 on /699. No source says how the owners weigh tasks or combine them, so any weighting would be a guess.
+- **One change: the TCF A2 anchor goes from 4.5 to 4.** Reason: the anchors were the middle of each official band rounded up (the old bands were 1 to 3, 4 to 5, 6 to 9, 10 to 13, 14 to 17, 18 to 20: 2.5, 4.5, 8, 12, 16, 19). 13.1 replaced A1 and A2 with the official 1 and 2 to 5, fixed the A1 anchor to 1 and left the A2 anchor at 4.5, the middle of a band that no longer exists. The middle of 2 to 5 is 3.5, rounded up to 4. Reading the anchors from the table makes every other anchor come out as it was (TCF 1, 8, 12, 16, 19; TEF 150, 250, 350, 450, 550, 650), so a later table correction moves them with it.
+- **What a learner would see change, TCF writing and speaking only** (TEF and all comprehension are identical; 338 expression patterns checked, 30 differ):
+
+| Tasks' levels (TCF) | Before | After |
+|---|---|---|
+| A2 on every task | 5/20 · A2 · NCLC 4 · range 2 to 7 | 4/20 · A2 · NCLC 4 · range 2 to 6 |
+| A2, B1 | 6/20 · B1 · NCLC 5 · range 4 to 9 | 6/20 · B1 · NCLC 5 · range 4 to 8 |
+| A1, A1, A2 | 2/20 · A2 · NCLC <4 · range 0 to 5 | 2/20 · A2 · NCLC <4 · range 0 to 4 |
+| **A2, A2, B1** (average 1.33) | **6/20 · B1 · NCLC 5** · range 3 to 8 | **5/20 · A2 · NCLC 4** · range 3 to 8 |
+| **A1, B1, B1** | **6/20 · B1 · NCLC 5** | **5/20 · A2 · NCLC 4** |
+| **A1, A1, C1** and **A1, A2, B2** | **6/20 · B1 · NCLC 5** | **5/20 · A2 · NCLC 4** |
+
+  22 of the 30 change only the centre or the top of the range; **8 change the level shown (B1 to A2, NCLC 5 to 4)**, four task patterns on each of writing and speaking. Revert: `Math.ceil` in `expressionAnchors` plus the `4.5`; the golden fixture's `v2` column holds the old numbers.
+- **Proposed, not built: widen the expression range when the tasks disagree** (two tasks at A2 and B2 average B1, and ±2 hides that). It would change what learners see for mixed results, and the new `breakdown.byTask` already shows the tasks. The user's call.
+
+**Do the /20 bands apply to TCF Canada? Yes as far as the official sources go; the grid never names TCF Canada.** France Éducation international's « Comprendre mes résultats au TCF », section TCF Canada (read in the built-in browser today), says the results are a score for each comprehension test and a **note sur 20 for each expression test**, each translated into CEFR levels « pouvant aller de niveau A1 non atteint au niveau C2 », and its related documents list the one grid, « Grilles de niveaux du TCF » (the copy in `13.1-data`: A1 1, A2 2 to 5, B1 6 to 9, B2 10 to 13, C1 14 to 17, C2 18 to 20, comprehension 101 to 199 and up). IRCC's TCF Canada NCLC table is on the same /20 and its row starts (6, 10, 14, 16) fall on the grid's band starts, so the two don't contradict each other. **Not confirmed:** a page that says in words that this grid is the one printed on the TCF Canada attestation. The attestation model (« Modèle attestation TCF Canada », a PDF) would settle it; it is a file download, so I didn't fetch it.
+
+**Stored labels or recalculated? Stored.** An attempt shows what it was given, with today's reading beside it when the two differ, so the result is never silently different from what the learner saw. 13.1's corrections change a stored label at: TCF /20 scores 2 and 3 (A1 then, A2 now), and 100 on /699 (A1 then, below A1 now). Before this chunk `ExamResults` recomputed both labels from the central score, so those old attempts already showed today's label with no note; now they show the stored label and the note.
+
+**Found, not mine to fix: the reading session route recalculates stored attempts.** `api/reading/exam/session/route.ts:123-140` (13.2's file) re-grades a finished reading attempt whenever its stored estimate is insufficient **or its `version` differs from `scoringVersion`**, and writes the new result over the stored one, whenever the new estimate is provisional. That is a silent recalculation of a stored attempt. Today it would do nothing visible for comprehension (v3 gives v2's numbers for the same answers), but it would still overwrite the stored labels with 13.1's corrected ones and add the new fields, and any future model change would re-grade every old reading attempt. **13.2 should drop the block**, or keep it for stored `insufficient` results only if the manager wants those re-scored, and say so. I changed nothing there.
+
+**Not built, noted for 13.9, as approved:** a plain line on TEF results about Express Entry's « Équivalence ancien score » column: IRCC tells Express Entry applicants to type the certificate's older-scale column, because the /699 column doesn't fit its profile; the app's NCLC from /699 means the same level but the number to type is different.
+
+**Tests.**
+- `tests/exam-scoring.test.ts`, 19 tests: the 157 comprehension and 338 expression pinned cases (`tests/fixtures/exam-scoring-golden.json`, with the pre-13.4 numbers captured from the code at `1.7.14+49` beside the new ones), comprehension unchanged, expression differing only on TCF between A1 and B1 averages (30 cases, 8 level changes), anchors written out apart from the data and each inside its own band, hand-checked cases, every insufficient reason, wording, stored version and basis through the real graders (`gradeExam`, `markListening`), the range coverage simulation, breakdowns, part-of-question lookups, stored-attempt display, purity (no clock, no random, no server import), and one way in.
+- `tests/browser/exam-stored-scores.spec.ts`, 3 tests, real routes and database: an old A1 at 3/20 shows A1, NCLC <4, range 1–5 and the note; a current attempt shows no note; the exams page shows the stored label.
+
+**Not verified.** No full browser suite. The results screen was exercised only by the three specs above, with no screenshot looked at. The note's wording is new learner-visible text. A real evaluation or listening session was not run end to end. The stored-attempt display was checked on seeded attempts, not on the learner's own database. The 13.1 open questions are untouched.
+
+**Final runs, on the finished source.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
+- `npm test`, twice: 2,863 tests, 2,862 passed, 0 failed, 0 skipped, 1 `todo` (the known one), each.
+- Browser, retries off: `exam-stored-scores.spec.ts` (3) and `reading-creation.spec.ts` (2, the one existing spec that touches the exam generator): 5 passed. No existing browser spec renders an exam result, so the full browser suite was not run.
+
+**Deliberate breaks, with the good copy put back every time.** 39 applied, 39 caught, after the first round missed 2: the anchors (rounding, the A2 band, the top band's end), every model number (guessing floor, slope, range, minimums, clamp, grid), both insufficient checks and each reason, the stored version and basis, the NCLC range, rounding, the level and part counts, the question-part lookup, `displayEstimate` (showing a recalculated estimate, never reporting a restatement, comparing only the level, not flagging an earlier version), the entry point's checks, a server import and a clock read inside scoring, the facade computing its own value, a caller reaching into an internal file, the results screen recalculating the level, and its note being dropped. **The two first-round misses:** the restatement that compared only the CEFR level and not the NCLC (a real gap: a test now has a score whose level agrees and whose NCLC doesn't), and the note being dropped, which a unit test can't see: the browser spec catches it (run by hand, `1 failed`; the results-screen recalculation break is caught the same way). Two slips of my driver, not app faults: a browser run through the driver finished in 3 s without running, and one break's text no longer matched after Prettier reformatted `index.ts`; both were run again by hand.
+
+**Mistakes of mine, named.** The browser spec's first seed gave a current-looking attempt an NCLC that didn't match its own score, so its « no note » test failed on a correct note: the test was wrong, not the app. Its first locator matched the whole workspace and so saw the note inside it: also the test. Nothing of the learner's or the study app's was touched.
+
+**Decisions for the manager.**
+1. **The TCF A2 anchor** (table above): approve, or revert to 4.5.
+2. **The stored-attempt note's wording** (« Le niveau affiché est celui calculé lors de cette tentative… »): new learner-visible text, shown on old TCF attempts whose corrected score reads differently.
+3. **13.2 drops the re-grade block** in the reading route (above).
+4. **Range widening for disagreeing tasks:** proposed, not built.
+
+**Draft changelog:** `E:\Generation\fp-work\13.4-data\changelog.md`. Logs and the pre-13.4 numbers are in `E:\Generation\fp-work\13.4-data\`.

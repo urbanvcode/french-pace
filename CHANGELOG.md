@@ -2,6 +2,34 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+4 — 2026-11-08 · Development
+
+- The band of light that spilled outside the bell, mail and profile marks is gone.
+- The queue, tutor and button marks in the shelf now share one surface, in light and dark.
+
+## 1.7.15+3 — 2026-11-08 · Development
+
+- TCF writing and speaking estimates now place each level at the middle of its official score band. A2 on every task gives 4/20 (it gave 5/20), with a range of 2 to 6 instead of 2 to 7. When the tasks average between A1 and B1, a few results come out one level lower than before (B1 with NCLC 5 becomes A2 with NCLC 4). TEF estimates and the reading and listening estimates are unchanged.
+- A result you already have keeps the score, level and NCLC it was given. Where the official TCF grid has since been corrected so that the same score reads as a different level, the result says so beside the stored level instead of changing it.
+- Each new estimate now records which scoring version and table versions it was worked out with, the NCLC at each end of its range, and the counts behind it: right and total per question level and per question group for reading and listening, and the level given to each task for writing and speaking.
+- When no level can be given, the reason is now recorded, for example a series that was not complete or a task level that was missing. The wording shown is unchanged.
+- Practice scoring now lives in one place with one entry point and a versioned history, and is covered by pinned results for reading, listening, writing and speaking on both exams.
+
+## 1.7.15+2 — 2026-11-08 · Development
+
+- Exams now run on one server-side session engine, with no change to how they play.
+- A finished reading exam keeps its stored result when opened, instead of being re-graded silently.
+- Exam pages no longer send the notes on why a question is rated at its level, which could hint at the answer.
+- Reading exam practice now gives a correction only for a question with a saved answer.
+- An exam attempt that can't be read, or that comes from a newer version, now says so and is left untouched.
+
+## 1.7.15+1 — 2026-11-08 · Development
+
+- The queue's, the sound player's and the tutor's animations are the colourful set by default: Perles, Goutte, Onde and Bulle, in the logo's colours. A new setting in the queue's Réglages, also under « File des générations » in Réglages, switches them all, the glass marks included, to the plain ring and bars. It's kept on this device and reaches your other open tabs.
+- Perles, the beads on the queue's mark, is wider and larger, and on a phone the job count no longer sits on its beads.
+- Reduced motion from Réglages now stops the colourful animations at once, as the system's setting already did.
+- The colourful animations draw only the animation file's own 30 frames a second, and wait in a tab you're not looking at. Nothing on the shelf moves, or asks the browser for a frame, while nothing is happening.
+
 ## 1.7.14+49 — 2026-11-07 · Development
 
 - Link lessons: the new way of making a lesson is now the default: one field takes a link, a file or a text, the lesson opens at once and fills in on its own page, with its questions first.
