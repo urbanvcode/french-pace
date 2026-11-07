@@ -624,7 +624,13 @@ If 12.7 grows, split it by conversation setup, transcript and controls, each as 
 - A recipe replacing `api/exams/generate` comprehension and `api/reading/exam/generate`, plus `api/exams/from-source`: format-driven level spread, documents, then questions. Keeps the independent solver (`reading/exam/generate:122`, `exams/generate:287`) as a required check. Listening uses `server/exam-audio.ts` through the audio registry.
 - Done when: eval passes with zero critical defects, and level distribution matches the spec.
 
-**13.6 Expression generator and evaluation** · M · Deep
+**M.1 Measure writing marking (user, 2026-11-07)** · M · Deep — before 12.5 and 13.6. Four separate markers judge writing (practice, free writing, written activities, exams), none ever measured, so one text could get different levels. Measure consistency, planted errors caught, false corrections, level accuracy against a stated reference, agreement across markers, and whether corrections and next steps help. Method and proposed targets committed before any read. Live Luna only, no paid credits. No change to how the app marks.
+- Done when: the user has the numbers per marker against the targets, with real examples, and chooses the targets for M.2.
+
+**M.2 One writing judgement (user, 2026-11-07)** · M · Deep — after the reset, needs M.1. One shared core for level and criteria, each screen showing what it needs, so a text gets one level everywhere; fixes from M.1's findings; old saved corrections keep opening; recurring writing mistakes reach Analyser and Mes tendances, which skip writing today. The oral exam shares the exam route and needs its own check.
+- Done when: re-measured on M.1's method against the user's targets, and the user has the numbers.
+
+**13.6 Expression generator and evaluation** · M · Deep — uses M.2's core for written tasks.
 - Writing and speaking exam tasks as recipes using the task catalogues. Move `api/exams/evaluate` and `api/exams/turn` onto the provider layer with typed errors and partial results. Keep `api/exams/record`.
 - Done when: a failed evaluation never loses the learner's writing or recording, and can be retried alone.
 
