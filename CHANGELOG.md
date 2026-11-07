@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+2 — 2026-11-08 · Development
+
+- Exams now run on one server-side session engine, with no change to how they play.
+- A finished reading exam keeps its stored result when opened, instead of being re-graded silently.
+- Exam pages no longer send the notes on why a question is rated at its level, which could hint at the answer.
+- Reading exam practice now gives a correction only for a question with a saved answer.
+- An exam attempt that can't be read, or that comes from a newer version, now says so and is left untouched.
+
 ## 1.7.15+1 — 2026-11-08 · Development
 
 - The queue's, the sound player's and the tutor's animations are the colourful set by default: Perles, Goutte, Onde and Bulle, in the logo's colours. A new setting in the queue's Réglages, also under « File des générations » in Réglages, switches them all, the glass marks included, to the plain ring and bars. It's kept on this device and reaches your other open tabs.
