@@ -545,9 +545,11 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(back - 5);
 
   // What the screen says it's playing at is what the file really plays at, from the first.
-  const shownRate = await panel.locator("[aria-pressed=true]", { hasText: "×" }).innerText();
+  const screenSays = await player.getByText("adapté au niveau").innerText();
+  const screenRate = Number(screenSays.match(/[\d.]+(?=×)/)![0]);
+  expect(screenRate, "a speed other than the browser's default, or this proves nothing").not.toBe(1);
   const realRate = () => page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.playbackRate);
-  expect(await realRate()).toBe(Number(shownRate.replace("×", "").replace(",", ".")));
+  expect(await realRate()).toBe(screenRate);
   // Speed from the popup is the screen's speed, saved where the screen keeps it.
   await panel.getByRole("button", { name: "1,15×" }).click();
   await expect.poll(realRate).toBe(1.15);

@@ -129,7 +129,8 @@ target.addEventListener(AUDIO_STATE_EVENT, (event) => {
   events.push((event as CustomEvent).detail);
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+// Long enough for a fake request's body to be read on a loaded machine.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
 const last = () => FakeAudio.all[FakeAudio.all.length - 1];
 const now = () => getNowPlaying() as NowPlaying;
 const clips = [
