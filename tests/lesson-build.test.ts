@@ -272,6 +272,9 @@ test("the questions' calls go first: the other parts wait behind them, and a ret
     Object.fromEntries(
       (await db.generationJob.findMany({ where: { id: { in: jobs } } })).map((job) => [job.recipe, JSON.parse(job.telemetryJson).background === true]),
     );
+  const jobs = await db.generationJob.findMany({ where: { id: { in: jobsOfLastBuild(id) } }, include: { parts: true } });
+  const asked = jobs.find((job) => job.recipe === "link-questions")!.parts.find((part) => part.key === "questions")!.createdAt.getTime();
+  for (const job of jobs) if (job.recipe !== "link-questions") assert.ok(job.createdAt.getTime() >= asked, `${job.recipe} started behind the questions`);
   assert.deepEqual(await backgroundOf(jobsOfLastBuild(id)), {
     "link-questions": false,
     "link-translations": true,

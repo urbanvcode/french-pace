@@ -114,9 +114,25 @@ function anchorEvidence(reply: string, sentences: readonly { id: string; text: s
   return JSON.stringify(parsed);
 }
 
+/**
+ * A link question is always a choice. One with its four options and its key that says `kind: "inference"`,
+ * or nothing, has only put its skill in the wrong field: on a real lesson that cost two repairs and 105 s.
+ */
+function withChoiceKind(reply: string) {
+  const list = repliedQuestions(reply);
+  if (!list?.some((item) => item.kind !== "choice" && Array.isArray(item.options) && typeof item.correctIndex === "number" && item.kind !== "legacyTyped")) return reply;
+  return JSON.stringify(
+    list.map((item) => {
+      if (item.kind === "choice" || !Array.isArray(item.options) || typeof item.correctIndex !== "number" || item.kind === "legacyTyped") return item;
+      const targets = (item.targets ?? {}) as { skill?: unknown };
+      return { ...item, kind: "choice", targets: { ...targets, ...(typeof item.kind === "string" && !targets.skill ? { skill: item.kind } : {}) } };
+    }),
+  );
+}
+
 /** The reply as the stage should read it: quotes on their sentences, and the schema version ours. */
 export function tidyLinkReply(reply: string, sentences: readonly { id: string; text: string }[], document: string, listening: boolean) {
-  const anchored = anchorEvidence(reply, sentences, listening);
+  const anchored = anchorEvidence(withChoiceKind(reply), sentences, listening);
   return anchorEvidence(tidyReply(anchored, document), sentences, listening);
 }
 

@@ -1027,6 +1027,22 @@ test("a repair that passes its re-read stays: only a question still blocked goes
   assert.ok(stems.includes("Question refaite sur un point précis ?"));
 });
 
+test("a choice question that names its skill as its kind, or no kind, is still a choice, at no repair", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) !== 3) return reply;
+    reply[0] = { ...reply[0], kind: "inference", targets: {} as Question["targets"] };
+    const { kind: _kind, ...noKind } = reply[1];
+    return [reply[0], noKind, ...reply.slice(2)];
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3, "no repair");
+  const rows = (await snapshot(id)).quizQuestions;
+  assert.equal(rows.length, 15);
+  assert.ok(rows.some((row) => row.targetSkill === "inference"));
+});
+
 test("a section writing more than its share is cut to it", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {

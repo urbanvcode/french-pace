@@ -207,15 +207,19 @@ async function run(lessonId: string, entry: Entry, only: BuildStage[] | undefine
     const exam = examFromTags(lesson.tagsJson);
     const wanted = (key: BuildStage) => !only || only.includes(key);
     const tasks: Promise<void>[] = [];
-    // The questions start first: they are what the lesson is for.
+    // The questions start first: they are what the lesson is for, and its time is theirs. The other
+    // parts join once those calls are going out: earlier, they take the free turns ahead of them.
+    let questionsAsking = () => {};
+    const inLine = new Promise<void>((resolve) => (questionsAsking = resolve));
     if (wanted("questions"))
       tasks.push(
         stage("questions", () =>
-          makeLessonQuestions({ lessonId, provider: options.provider, targetQuestionCount: options.questionCount, exam, signal }),
+          makeLessonQuestions({ lessonId, provider: options.provider, targetQuestionCount: options.questionCount, exam, signal, onAsking: questionsAsking }).finally(questionsAsking),
         ),
       );
+    else questionsAsking();
     for (const part of ["translations", "vocabulary", "connectors"] as EnrichmentPart[])
-      if (wanted(part)) tasks.push(stage(part, () => enrichLesson({ lessonId, provider: options.provider, parts: [part], signal, behindQuestions: wanted("questions") })));
+      if (wanted(part)) tasks.push(stage(part, () => inLine.then(() => enrichLesson({ lessonId, provider: options.provider, parts: [part], signal, behindQuestions: wanted("questions") }))));
     await Promise.all(tasks);
   } catch (error) {
     if (!signal.aborted) console.error("[lesson-build] stopped by an error", error);
