@@ -1,0 +1,848 @@
+/*
+ * The click-and-choose formats (order, classify, match, gap text, build, repeat) and their read-only
+ * reviews: flat, neutral, tokens only. Colour stays with the right, wrong and partial states, which
+ * always come with an icon and words. Every pressable thing here is a shared control or a
+ * SurfaceButton, so the dark-mode block near the end only repeats the states the legacy button rule
+ * would otherwise repaint.
+ */
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The stem: the same as the choice question's, so a quiz reads as one thing. */
+.stemBlock {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.section {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.situation {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.situationLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.situationText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.stemRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stem {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.heading[data-long] {
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.instruction {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.sentenceBlock {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.speaker {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.emphasis {
+  font-style: normal;
+  font-weight: 600;
+}
+.blank {
+  display: inline-block;
+  width: 4ch;
+  height: 1em;
+  margin: 0 0.15em;
+  border-bottom: 2px solid var(--ink-muted);
+  vertical-align: baseline;
+}
+.english {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+.soundError {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.progressNote {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+
+/* Quiet round tools, as in the choice question. The repeated class outranks the bare group's full ink. */
+.tools.tools.tools :global(button) {
+  color: var(--ink-muted);
+}
+.tools.tools.tools :global(button):hover:not(:disabled),
+.tools.tools.tools :global(button):focus-visible,
+.tools.tools.tools :global(button)[aria-pressed="true"] {
+  color: var(--ink);
+}
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button) {
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button):focus-visible,
+:global(html[data-theme="dark"]) .tools.tools.tools :global(button)[aria-pressed="true"] {
+  color: var(--ink) !important;
+  background: var(--soft) !important;
+}
+
+/* The states: one vocabulary for every format. */
+.step,
+.statement,
+.matchCard,
+.gap,
+.tile,
+.sentenceZone,
+.expectedBox,
+.correction,
+.reviewLine {
+  --paint-bg: var(--surface-card);
+  --paint-line: var(--line);
+  --paint-ink: var(--ink);
+}
+.step[data-state="picked"],
+.statement[data-state="picked"],
+.sentenceZone[data-state="picked"] {
+  --paint-line: var(--line-strong);
+}
+.step[data-state="right"],
+.statement[data-state="right"],
+.matchCard[data-state="right"],
+.gap[data-state="right"],
+.sentenceZone[data-state="right"],
+.expectedBox[data-state="right"],
+.correction[data-state="right"],
+.reviewLine[data-state="right"] {
+  --paint-bg: var(--state-correct-soft);
+  --paint-line: transparent;
+  --paint-ink: var(--state-correct-ink);
+}
+.step[data-state="wrong"],
+.statement[data-state="wrong"],
+.matchCard[data-state="wrong"],
+.gap[data-state="wrong"],
+.sentenceZone[data-state="wrong"],
+.correction[data-state="wrong"],
+.reviewLine[data-state="wrong"] {
+  --paint-bg: var(--state-incorrect-soft);
+  --paint-line: transparent;
+  --paint-ink: var(--state-incorrect-ink);
+}
+.matchCard[data-state="picked"],
+.gap[data-state="picked"],
+.tile[data-state="placed"] {
+  --paint-line: var(--action);
+}
+.matchCard[data-state="active"],
+.gap[data-state="active"] {
+  --paint-line: var(--action);
+  --paint-bg: var(--surface-soft);
+}
+.gap[data-state="idle"] {
+  --paint-line: var(--ink-muted);
+}
+.tile[data-state="used"] {
+  --paint-bg: var(--surface-soft);
+  --paint-ink: var(--ink-muted);
+}
+
+/* Order */
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 58px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-base);
+  line-height: 1.4;
+}
+.position {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.step[data-state="right"] .position {
+  background: var(--state-correct);
+  color: var(--surface-card);
+}
+.step[data-state="wrong"] .position {
+  background: var(--state-incorrect);
+  color: var(--surface-card);
+}
+.stepText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.stepTools {
+  flex-shrink: 0;
+}
+.expected {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.expectedBox {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+}
+.expectedLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.expectedList {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.expectedList li + li {
+  margin-top: var(--space-1);
+}
+.expectedSentence {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+
+/* Classify */
+.statements {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.statement {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+}
+.statementText {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-base);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.statementMark {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pills :global(button)[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Match */
+.matchColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+.matchColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.columnHeading {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cardRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cardNote {
+  grid-column: 1 / -1;
+  padding-left: var(--space-4);
+}
+.cardTools {
+  align-self: center;
+}
+.matchCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 58px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-base);
+  line-height: 1.4;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.matchCard:hover:not([aria-disabled="true"]) {
+  background: var(--surface-soft);
+}
+.matchCard[aria-disabled="true"] {
+  cursor: default;
+}
+.cardKey {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.matchCard[data-state="active"] .cardKey,
+.matchCard[data-state="picked"] .cardKey {
+  background: var(--action);
+  color: var(--on-action);
+}
+.matchCard[data-state="right"] .cardKey {
+  background: var(--state-correct);
+  color: var(--surface-card);
+}
+.matchCard[data-state="wrong"] .cardKey {
+  background: var(--state-incorrect);
+  color: var(--surface-card);
+}
+.cardText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.pairTag {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  /* One column on a phone: the clues, then their words. */
+  .matchColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+/* Gap text */
+.turns {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.turn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.turnRight {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.bubble {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.turnRight .bubble {
+  background: var(--surface-soft);
+}
+.speakerName {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.turnText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 2;
+  overflow-wrap: break-word;
+}
+.turnEnglish {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.turnTools {
+  align-self: center;
+}
+.document {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.documentHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.documentHeader small {
+  margin-right: var(--space-1);
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+.documentTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.paragraph {
+  display: grid;
+  gap: 2px;
+}
+.gap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  margin: 0 2px;
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--paint-line);
+  border-radius: var(--r-pill);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-md);
+  font-weight: 500;
+  line-height: 1.2;
+  vertical-align: baseline;
+}
+.gap[data-state="active"],
+.gap[data-state="picked"],
+.gap[data-state="right"],
+.gap[data-state="wrong"] {
+  border-style: solid;
+}
+.gap[aria-disabled="true"] {
+  cursor: default;
+}
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.choicesLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.choiceRows {
+  display: grid;
+  gap: var(--space-2);
+}
+.choicesNote {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.corrections {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.correction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-md);
+}
+.correctionNumber {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.correctionText {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Build */
+.buildHeading {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.sentenceZone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 62px;
+  padding: var(--space-3);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+}
+.builtText {
+  font-size: var(--type-lg);
+  line-height: 1.6;
+}
+.placeholder {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tile {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-pill);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-base);
+  line-height: 1.2;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.tile:hover:not([aria-disabled="true"]) {
+  background: var(--surface-soft);
+  border-color: var(--line-strong);
+}
+.tile[aria-disabled="true"] {
+  cursor: default;
+}
+.tile[data-state="used"] {
+  border-style: dashed;
+}
+.buildTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Repeat */
+.repeatCard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.repeatPhrase {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.repeatNote {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+
+/* The correction under a question */
+.feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.feedbackHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+.feedbackLine {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* Read-only reviews, for a results screen */
+.reviewList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reviewLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--paint-line);
+  border-radius: var(--r-md);
+  background: var(--paint-bg);
+  color: var(--paint-ink);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.reviewMark {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 14px;
+  padding-top: 3px;
+}
+.reviewBody {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+.reviewLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  overflow-wrap: break-word;
+}
+/* Your answer beside the right one, as a choice question has them; a phone stacks them. */
+.reviewPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.reviewPair[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reviewAnswer,
+.reviewRight {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.reviewWho {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.reviewNone {
+  color: var(--ink-muted);
+}
+.typedText {
+  white-space: pre-wrap;
+}
+.legacyNote {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+@media (max-width: 640px) {
+  .reviewPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * A legacy dark rule paints every button on a page. These keep each card's own states, as the
+ * shared answer row and chip do; remove with them when that rule goes (9.1c).
+ */
+:global(html[data-theme="dark"]) .matchCard,
+:global(html[data-theme="dark"]) .gap,
+:global(html[data-theme="dark"]) .tile {
+  background-color: var(--paint-bg) !important;
+  border-color: var(--paint-line) !important;
+  color: var(--paint-ink) !important;
+}
+:global(html[data-theme="dark"]) .matchCard:hover:not([aria-disabled="true"]),
+:global(html[data-theme="dark"]) .tile:hover:not([aria-disabled="true"]) {
+  background-color: var(--surface-soft) !important;
+}
+:global(html[data-theme="dark"]) .matchCard[data-state="active"],
+:global(html[data-theme="dark"]) .gap[data-state="active"] {
+  background-color: var(--surface-soft) !important;
+}
+:global(html[data-theme="dark"]) .matchCard .cardKey {
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .matchCard[data-state="active"] .cardKey,
+:global(html[data-theme="dark"]) .matchCard[data-state="picked"] .cardKey {
+  color: var(--on-action) !important;
+}
+:global(html[data-theme="dark"]) .matchCard[data-state="right"] .cardKey,
+:global(html[data-theme="dark"]) .matchCard[data-state="wrong"] .cardKey {
+  color: var(--surface-card) !important;
+}

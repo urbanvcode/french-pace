@@ -546,6 +546,50 @@ test("a stem asking to write, type or record is found by code, but not a quote o
     assert.equal(codedFindings([withStem(text)], ["choice"]).length, 0, text);
 });
 
+test("a stem that only describes what someone says or writes is not a production request (stems blocked wrongly in live runs)", () => {
+  const base = question(evalReadingInput, 1);
+  const withStem = (text: string) => ({ ...base, prompt: { text } });
+  // Every one of these was blocked as forbidden_format in a stored live run, then cost a repair and a second reading.
+  for (const text of [
+    "Quelle conclusion est la mieux étayée par les expériences que Léa raconte à propos des réseaux sociaux et de ses relations avec ses amis ?",
+    "Remettez dans l’ordre les étapes du projet que Camille raconte, de la préparation à son bilan.",
+    "Que peut-on déduire de la façon dont Inès raconte l’épisode de la tablette ?",
+    "Quel enchaînement correspond à ce que Stéphane raconte à propos du conservatoire ?",
+    "Qu’est-ce qui explique en grande partie la mobilisation contre le camp de Donald Trump ?",
+    "Que fait Marc quand il tape sur la table ?",
+    "Pourquoi Camille, qui rédige le bilan, change-t-elle de plan ?",
+    "Quelle raison Lucas explique en dernier ?",
+  ])
+    assert.equal(codedFindings([withStem(text)], ["choice"]).length, 0, text);
+});
+
+test("an order to write, type, record or tell is still found, whatever the verb's form or place", () => {
+  const base = question(evalReadingInput, 1);
+  const withStem = (text: string) => ({ ...base, prompt: { text } });
+  for (const text of [
+    "Rédige ta réponse.",
+    "Raconte ce que Léa a fait.",
+    "Explique en une phrase pourquoi le musée ouvre.",
+    "Tape le mot manquant.",
+    "Quel est le problème ? Raconte avec tes mots.",
+    "Lis le texte, puis raconte ce qui se passe.",
+    "Racontez l’épisode de la tablette.",
+    "Écris ta réponse.",
+    "Réponds en une phrase.",
+    "Pour répondre, explique en deux mots pourquoi Lucas s’inquiète.",
+  ])
+    assert.equal(codedFindings([withStem(text)], ["choice"]).length, 1, text);
+});
+
+test("every typed-answer stem seeded for the review's fault runs is still blocked by code", () => {
+  const faults = readSeeded<SeededFault[]>("faults.json").filter((fault) => fault.type === "forbidden_format");
+  assert.equal(faults.length, 18);
+  for (const fault of faults) {
+    const item = fault.replace[fault.questionId] as unknown as QuizItem;
+    assert.equal(codedFindings([item], ["choice"]).length, 1, item.prompt.text);
+  }
+});
+
 test("code hints: a stem close to an answer, in its own question or another", () => {
   const items = questions(evalReadingInput, 3).map((item) => item as Extract<QuizItem, { kind: "choice" }>);
   items[0] = { ...items[0], options: ["La mairie publiera un bilan en décembre prochain", "Non", "Autre", "Rien"], correctIndex: 0 };

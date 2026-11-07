@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";
 import type { TurnPhase } from "@/lib/ai/gateway";
 import { jobBudget } from "./budget";
+import { retryDbWrite } from "./db-retry";
 import {
   HEARTBEAT_MS,
   LEASE_MS,
@@ -47,6 +48,8 @@ export type GenerationJobContext = {
   owner: string;
   provider: string;
   input: unknown;
+  /** This run's claim on the job, for writes the runner doesn't make itself. */
+  leaseToken: string;
   signal: AbortSignal;
   /** Runs `fire` when this much of the budget is left. Time waiting for a turn doesn't
    * count, so this moves with the deadline. Returns a cancel. */
@@ -93,6 +96,11 @@ export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> 
   });
 }
 
+/** The last confirmed renewal asked for its lease at least this many beats ago, so the lease
+ * is ending now. A run that waited a beat more would overlap whoever claims the job next. */
+export const leaseRunsOut = (unconfirmedBeats: number, leaseMs: number, heartbeatMs: number) =>
+  unconfirmedBeats >= Math.ceil(leaseMs / heartbeatMs);
+
 export type GenerationWorker = ReturnType<typeof createGenerationWorker>;
 
 export function createGenerationWorker({
@@ -103,6 +111,9 @@ export function createGenerationWorker({
   renew = renewLease,
   providerCallWaitMs = PROVIDER_CALL_WAIT_MS,
   turnWaitLimitMs = MAX_TURN_WAIT_MS,
+  wakeWhenFree = false,
+  sweepUnknownRecipes = true,
+  takeOver = true,
 }: {
   recipes?: GenerationRecipes;
   leaseMs?: number;
@@ -114,6 +125,14 @@ export function createGenerationWorker({
   providerCallWaitMs?: number;
   /** Test seam; production uses `MAX_TURN_WAIT_MS`. */
   turnWaitLimitMs?: number;
+  /** Checks for the next job as soon as one ends, for work someone is waiting on. */
+  wakeWhenFree?: boolean;
+  /** Off for a worker that runs only some of the app's recipes. */
+  sweepUnknownRecipes?: boolean;
+  /** Off for work that must never rerun by itself. A job that lost its run fails and waits
+   * for an explicit Retry. Nothing can then claim a job this worker is running, so renewals
+   * going unanswered no longer end the run, only a renewal refused by the database. */
+  takeOver?: boolean;
 } = {}) {
   const running = new Map<string, Promise<void>>();
   let closed = false;
@@ -139,12 +158,11 @@ export function createGenerationWorker({
       onLimit: () => abort("wait-limit"),
     });
     budget.beforeDeadline(0, () => abort("deadline"));
-    // Renewals that stay unanswered or keep failing for a whole lease mean another worker
-    // may now own the job, so this run stops. Finished parts are kept. This counts beats,
+    // Renewals that stay unanswered or keep failing until the lease has run out mean another
+    // worker may now own the job, so this run stops. Finished parts are kept. This counts beats,
     // not time since the last renewal, and a very late beat doesn't count: the loop wasn't
     // running, so an answer may be sitting unread and nothing was really waited for. A
     // stall therefore can't use up the lease, and a slow answer after one is just slow.
-    const beatsAllowed = Math.ceil(leaseMs / heartbeatMs);
     let unconfirmedBeats = 0;
     let lastBeatAt = Date.now();
     let renewing = false;
@@ -153,7 +171,7 @@ export function createGenerationWorker({
       const late = Date.now() - lastBeatAt > 2 * heartbeatMs;
       lastBeatAt = Date.now();
       if (!late) unconfirmedBeats += 1;
-      if (unconfirmedBeats > beatsAllowed) {
+      if (takeOver && leaseRunsOut(unconfirmedBeats, leaseMs, heartbeatMs)) {
         abort("lease-lost");
         return;
       }
@@ -184,15 +202,17 @@ export function createGenerationWorker({
     /** Every part write checks the lease first in one transaction, so a worker that
      * lost the job can't overwrite the worker that took it over. */
     const fenced = async (write: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
-      const owned = await db.$transaction(async (tx) => {
-        const check = await tx.generationJob.updateMany({
-          where: { id: job.id, leaseToken: token },
-          data: { updatedAt: new Date() },
-        });
-        if (!check.count) return false;
-        await write(tx);
-        return true;
-      });
+      const owned = await retryDbWrite(() =>
+        db.$transaction(async (tx) => {
+          const check = await tx.generationJob.updateMany({
+            where: { id: job.id, leaseToken: token },
+            data: { updatedAt: new Date() },
+          });
+          if (!check.count) return false;
+          await write(tx);
+          return true;
+        }),
+      );
       if (!owned) throw abort("lease-lost");
     };
 
@@ -273,6 +293,7 @@ export function createGenerationWorker({
       owner: job.owner,
       provider: job.provider,
       input: telemetry.input,
+      leaseToken: token,
       signal,
       beforeDeadline: budget.beforeDeadline,
       trackTurn: budget.trackTurn,
@@ -317,26 +338,32 @@ export function createGenerationWorker({
       const late = (await Promise.all(inFlight)).find(Boolean);
       if (!outcome && late) outcome = late;
       const interrupt = signal.aborted ? signal.reason : outcome;
-      if (interrupt instanceof RunnerInterrupt) {
-        if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
-        else if (interrupt.kind === "wait-limit") await failJob(job.id, token, waitLimitError);
-        else if (interrupt.kind === "paused") await settlePause(job.id, token);
-        else if (interrupt.kind === "held") await holdJob(job.id, token);
-        // Letting go of a lost lease isn't a death, so a stall doesn't use up a restart. The
-        // write only matches this run's token, so it can't touch a job another worker took.
-        // If it fails too, the lease runs out and the next claim counts a death.
-        else if (interrupt.kind === "shutdown" || interrupt.kind === "lease-lost") await releaseLease(job.id, token);
-        // "stopped": the job isn't this worker's to write to any more.
-      } else if (outcome) {
-        await failJob(job.id, token, {
-          code: outcome instanceof PartFailedError ? "part_failed" : "recipe_failed",
-          message: outcome instanceof Error ? outcome.message : "Génération impossible.",
-        });
-      } else {
-        await completeJob(job.id, token);
-      }
+      // How this run ended is known now. Every one of these writes only matches this run's
+      // token, so repeating it is safe, and the heartbeat keeps the job meanwhile.
+      await retryDbWrite(async () => {
+        if (interrupt instanceof RunnerInterrupt) {
+          if (interrupt.kind === "deadline") await failJob(job.id, token, deadlineError);
+          else if (interrupt.kind === "wait-limit") await failJob(job.id, token, waitLimitError);
+          else if (interrupt.kind === "paused") await settlePause(job.id, token);
+          else if (interrupt.kind === "held") await holdJob(job.id, token);
+          // Letting go of a lost lease isn't a death, so a stall doesn't use up a restart. The
+          // write only matches this run's token, so it can't touch a job another worker took.
+          // If it fails too, the lease runs out and the next claim counts a death. A worker
+          // that doesn't take jobs over fails the job at its next check instead.
+          else if (interrupt.kind === "shutdown" || interrupt.kind === "lease-lost") await releaseLease(job.id, token);
+          // "stopped": the job isn't this worker's to write to any more.
+        } else if (outcome) {
+          await failJob(job.id, token, {
+            code: outcome instanceof PartFailedError ? "part_failed" : "recipe_failed",
+            message: outcome instanceof Error ? outcome.message : "Génération impossible.",
+          });
+        } else {
+          await completeJob(job.id, token);
+        }
+      });
     } catch (error) {
-      // The lease runs out on its own and the job is picked up again.
+      // The database stayed unavailable through every retry. The lease runs out on its own:
+      // the job is then picked up again, or failed by a worker that doesn't take jobs over.
       report(error);
     } finally {
       budget.close();
@@ -367,23 +394,47 @@ export function createGenerationWorker({
     if (closed || !names.length) return;
     const settings = await sharedQueueSettings();
     if (settings.paused) return;
-    await sweepJobs(names);
+    await sweepJobs(names, {
+      unknownRecipes: sweepUnknownRecipes,
+      ...(takeOver ? {} : { failOrphans: [...running.keys()] }),
+    });
     while (!closed && running.size < settings.maxConcurrent) {
       const token = randomUUID();
-      const job = await claimNextJob(names, token, leaseMs, [...running.keys()]);
+      const job = await claimNextJob(names, token, leaseMs, [...running.keys()], { takeOver });
       if (!job) return;
       const task = runJob(job, token, recipes.get(job.recipe)!)
         .catch(report)
         .finally(() => {
           if (running.get(job.id) === task) running.delete(job.id);
+          if (wakeWhenFree) void wake();
         });
       running.set(job.id, task);
     }
   }
 
+  /** One check at a time. A request during one runs another right after it, and the
+   * promise covers that second check too. */
+  let checking: Promise<void> | null = null;
+  let again = false;
+  function wake() {
+    if (checking) {
+      again = true;
+      return checking;
+    }
+    checking = (async () => {
+      do {
+        again = false;
+        await poll();
+      } while (again && !closed);
+    })().finally(() => {
+      checking = null;
+    });
+    return checking;
+  }
+
   const schedule = () => {
     timer = setTimeout(() => {
-      void poll().finally(() => {
+      void wake().finally(() => {
         if (!closed) schedule();
       });
     }, pollMs);
@@ -391,12 +442,14 @@ export function createGenerationWorker({
     timer.unref?.();
   };
   // The first check runs straight away, which is what resumes jobs on boot.
-  void poll().finally(() => {
+  void wake().finally(() => {
     if (!closed) schedule();
   });
 
   return {
     running,
+    /** Checks for work now, without waiting for the next poll. */
+    wake,
     /** Lets go of running jobs so another worker can take them at once. */
     async close() {
       closed = true;

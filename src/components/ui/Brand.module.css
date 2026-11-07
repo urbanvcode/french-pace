@@ -1,0 +1,154 @@
+/* The FrenchPrep logo (Brand.tsx). Sizes come from the --brand-* tokens in tokens.css.
+ * The artwork keeps its own colours, so this file names files, not colours.
+ * Language: public/brand holds the French set. Another language replaces those files
+ * (docs/brand/build-logos.py builds each set); nothing here changes.
+ *
+ * Light or dark follows html[data-theme], the app's own choice. Reduced motion follows the device
+ * setting and Réglages (html[data-reduced-motion="true"]) alike.
+ */
+
+/* The logo and the reveal are drawn in different frames. The reveal files leave extra room above
+ * the word for the bouncing dot, so the reveal is placed over the logo box by their viewBoxes and
+ * both show the same word in the same place. Numbers are the viewBox values of the SVGs:
+ *   logo-*.svg          0 -72.73 547.44 93.18
+ *   logo-reveal-*.svg  -4 -122   555.44 146 */
+.root {
+  --logo-x: 0;
+  --logo-y: -72.73;
+  --logo-w: 547.44;
+  --logo-h: 93.18;
+  --reveal-x: -4;
+  --reveal-y: -122;
+  --reveal-w: 555.44;
+  --reveal-h: 146;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  height: var(--brand-height);
+}
+.root[data-size="sm"] {
+  --brand-height: var(--brand-logo-sm);
+}
+.root[data-size="md"] {
+  --brand-height: var(--brand-logo-md);
+}
+.root[data-size="lg"] {
+  --brand-height: var(--brand-logo-lg);
+}
+.root[data-brand="mark"][data-size="sm"],
+.root[data-brand="loader"][data-size="sm"] {
+  --brand-height: var(--brand-mark-sm);
+}
+.root[data-brand="mark"][data-size="md"],
+.root[data-brand="loader"][data-size="md"] {
+  --brand-height: var(--brand-mark-md);
+}
+.root[data-brand="mark"][data-size="lg"],
+.root[data-brand="loader"][data-size="lg"] {
+  --brand-height: var(--brand-mark-lg);
+}
+.root[data-brand="logo"] {
+  aspect-ratio: calc(var(--logo-w) / var(--logo-h));
+}
+.root[data-brand="mark"],
+.root[data-brand="loader"] {
+  aspect-ratio: 1;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+.logo {
+  background-image: url("/brand/logo-light.svg");
+}
+:global(html[data-theme="dark"]) .logo {
+  background-image: url("/brand/logo-dark.svg");
+}
+.mark {
+  background-image: url("/brand/app-mark-light.svg");
+}
+:global(html[data-theme="dark"]) .mark {
+  background-image: url("/brand/app-mark-dark.svg");
+}
+.loader {
+  background-image: url("/brand/typing-loader-light.svg");
+}
+:global(html[data-theme="dark"]) .loader {
+  background-image: url("/brand/typing-loader-dark.svg");
+}
+
+/* A surface that keeps its own look whatever the app theme (the news stage) picks a tone. */
+.root[data-tone="light"] .logo {
+  background-image: url("/brand/logo-light.svg");
+}
+.root[data-tone="dark"] .logo {
+  background-image: url("/brand/logo-dark.svg");
+}
+.root[data-tone="light"] .mark {
+  background-image: url("/brand/app-mark-light.svg");
+}
+.root[data-tone="dark"] .mark {
+  background-image: url("/brand/app-mark-dark.svg");
+}
+
+/* The loader at rest is the app mark: the same tile, with the three dots still. */
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    background-image: url("/brand/app-mark-light.svg");
+  }
+  :global(html[data-theme="dark"]) .loader {
+    background-image: url("/brand/app-mark-dark.svg");
+  }
+}
+:global(html[data-reduced-motion="true"]) .loader {
+  background-image: url("/brand/app-mark-light.svg");
+}
+:global(html[data-reduced-motion="true"][data-theme="dark"]) .loader {
+  background-image: url("/brand/app-mark-dark.svg");
+}
+
+/* Reveal. Until the page script or the component has decided, the logo area stays empty (it keeps
+ * its size, so nothing shifts). Once the reveal has played, or when there is none, the still logo
+ * shows. While it plays, the reveal covers the still logo, which stays hidden underneath. */
+.root[data-state="pending"] .layer,
+.root[data-state="playing"] .layer {
+  visibility: hidden;
+}
+:global(html[data-brand-reveal="done"]) .root[data-state="pending"] .layer {
+  visibility: visible;
+}
+/* The reveal's last frame fades out over the still logo, which is already in place under it. */
+.root[data-state="settling"] .reveal {
+  animation: revealOut var(--motion-exit) var(--motion-ease-in) both;
+}
+@keyframes revealOut {
+  to {
+    opacity: 0;
+  }
+}
+
+.reveal {
+  position: absolute;
+  max-width: none;
+  width: calc(var(--reveal-w) / var(--logo-w) * 100%);
+  height: calc(var(--reveal-h) / var(--logo-h) * 100%);
+  left: calc((var(--reveal-x) - var(--logo-x)) / var(--logo-w) * 100%);
+  top: calc((var(--reveal-y) - var(--logo-y)) / var(--logo-h) * 100%);
+  pointer-events: none;
+  user-select: none;
+}
+.revealDark {
+  display: none;
+}
+:global(html[data-theme="dark"]) .revealLight {
+  display: none;
+}
+:global(html[data-theme="dark"]) .revealDark {
+  display: block;
+}

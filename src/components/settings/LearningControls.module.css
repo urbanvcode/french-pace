@@ -168,7 +168,23 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin: 12px 0 18px;
+}
+.sizeRow {
+  margin: var(--space-3) 0 var(--space-4);
+}
+/* The previews show the step itself, so they don't follow the setting. One box height keeps the labels level. */
+.tile .sizePreview {
+  display: flex;
+  align-items: flex-end;
+  height: var(--text-size-preview-largest);
+  line-height: 1;
+  font-size: var(--text-size-preview-default);
+}
+.tile .sizePreview[data-size="large"] {
+  font-size: var(--text-size-preview-large);
+}
+.tile .sizePreview[data-size="largest"] {
+  font-size: var(--text-size-preview-largest);
 }
 .footnote {
   font-size: 11px;

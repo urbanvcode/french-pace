@@ -5,6 +5,11 @@ import { requireExercise, EXERCISE_SCHEMA_VERSION } from "@/lib/schedule/read-ex
 import { generate, providers } from "@/lib/ai/client";
 import { activityAudioChoice } from "@/lib/activity-audio-versions";
 import {
+  requireChosenLinesConfirmation,
+  requirePremiumConfirmation,
+} from "@/lib/audio/premium-flow";
+import {
+  activityAudioResumeState,
   activityAudioView,
   deleteActivityAudio,
   inheritedActivityVoices,
@@ -166,16 +171,34 @@ export async function POST(request: Request) {
       );
       return Response.json({ ok: true });
     }
-    if (body.action === "generate")
+    if (body.action === "generate") {
+      const id = z.string().uuid().parse(body.id);
+      // A paid voice starts only with the amount the learner was shown and confirmed.
+      requirePremiumConfirmation(
+        (await listActivityAudio(attemptId, exercise)).find((item) => item.id === id),
+        body.confirmedCredits,
+      );
       return Response.json({
         version: activityAudioView(
           await startActivityAudio(
             attemptId,
             exercise,
-            z.string().uuid().parse(body.id),
+            id,
+            undefined,
+            // Agreeing to pay again for one block is never assumed: only an explicit true counts.
+            { payAgain: body.payAgain === true },
           ),
         ),
       });
+    }
+    if (body.action === "resume-state")
+      return Response.json(
+        await activityAudioResumeState(
+          attemptId,
+          exercise,
+          z.string().uuid().parse(body.id),
+        ),
+      );
     if (body.action === "record-lines") {
       // Only the learner's own chosen lines of an oral activity.
       if (exercise.format !== "speaking")
@@ -194,6 +217,8 @@ export async function POST(request: Request) {
       );
       if (lines.some((line) => !allowed.has(line.text)))
         throw new Error("Seules vos façons de dire de cette activité peuvent être enregistrées.");
+      // These lines are paid for: the amount shown and confirmed has to be the amount charged.
+      requireChosenLinesConfirmation(lines, body.confirmedCredits);
       return Response.json({
         version: await recordActivityAudioLines(attemptId, audioId, lines),
       });

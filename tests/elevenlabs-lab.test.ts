@@ -379,7 +379,7 @@ test("real provider timing validation rejects other voices instead of estimating
         audioBase64: Buffer.alloc(48000).toString("base64"),
         voiceSegments: [],
       }),
-    /Repères/,
+    /repères de dialogue/,
   );
 });
 
@@ -433,5 +433,36 @@ test("provider tail rounding is clamped to actual audio duration within 120 mill
   };
   assert.equal(decodeElevenAudio(short, config, data).segments[0].end, 1);
   data.voiceSegments[0].endTimeSeconds = 1.5;
-  assert.throws(() => decodeElevenAudio(short, config, data), /Repères/);
+  assert.throws(() => decodeElevenAudio(short, config, data), /repères de dialogue/);
+});
+
+test("a paid trial from a screen starts only with the amount its estimate gave (8.5)", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "fp-eleven-confirm-"));
+  const fake = fakeClient();
+  const input = {
+    profileId: "elevenlabs-v4",
+    scenarioId: scenario.id,
+    order: "dialogue" as const,
+    elevenlabs: config,
+  };
+  const options = {
+    directory,
+    elevenClient: async () => fake.client,
+    availability: [{ id: "elevenlabs-v4", available: true, reason: "Test" }],
+  };
+  const estimate = (await quoteEleven(scenario, config, fake.client)).quote.estimatedCredits;
+  assert.ok(estimate > 0);
+  for (const credits of [undefined, 0, estimate - 1, estimate + 1, String(estimate)])
+    await assert.rejects(
+      createLabRun(input, { ...options, confirmation: { credits } }),
+      /Confirmez le coût de la voix premium/,
+      `${String(credits)} is not the estimate`,
+    );
+  await waitForLabRuns();
+  assert.equal(fake.paid, 0, "refused: nothing was sent");
+  assert.deepEqual(await readdir(directory).then((names) => names.filter((n) => n.endsWith(".json"))), []);
+  const run = await createLabRun(input, { ...options, confirmation: { credits: estimate } });
+  await waitForLabRuns();
+  assert.equal((await readLabRun(run.id, directory)).status, "ready");
+  assert.equal(fake.paid, 1);
 });

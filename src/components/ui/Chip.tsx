@@ -1,6 +1,8 @@
 "use client";
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { CloseIcon, iconSize } from "./icons";
+import TooltipButton from "./TooltipButton";
 import s from "./Chip.module.css";
 
 /**
@@ -30,6 +32,40 @@ export default function Chip({
       <span>{children}</span>
       {count !== undefined && <span className={s.count}>{count}</span>}
     </button>
+  );
+}
+
+/**
+ * Something attached that the learner can take off: a label with its own remove button. It isn't a
+ * filter, so it has no selected state, and the two parts stay two separate controls.
+ */
+export function AttachedChip({
+  icon,
+  removeLabel,
+  onRemove,
+  className = "",
+  children,
+}: {
+  icon?: ReactNode;
+  /** Names the action and the thing, for example "Retirer le plan du jour". */
+  removeLabel: string;
+  onRemove: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={`${s.attached} ${className}`}>
+      {icon}
+      <span className={s.attachedText}>{children}</span>
+      <TooltipButton
+        tooltip={removeLabel}
+        aria-label={removeLabel}
+        className={s.remove}
+        onClick={onRemove}
+      >
+        <CloseIcon size={iconSize.xs} />
+      </TooltipButton>
+    </span>
   );
 }
 

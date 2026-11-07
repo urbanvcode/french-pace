@@ -5,6 +5,9 @@ import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { parseJson } from "@/lib/schemas";
 import { failure, jsonBody } from "@/lib/http";
+import { vocabularyExerciseFrom } from "@/lib/quiz/generator-adapters";
+import { EXERCISE_CHOICE_TYPES } from "@/lib/generation/recipes/practice-questions";
+import { practiceOnEngine, quizEngineOn, wordReferenceText } from "@/lib/server/quiz-engine";
 import { FRENCH_CORPUS } from "@/lib/corpus";
 import { expressionCategory } from "@/lib/expressions";
 import { USEFUL_EXPRESSIONS } from "@/lib/expression-packs";
@@ -18,6 +21,7 @@ import {
 } from "@/lib/interactive-practice";
 
 const choice = z.object({ french: z.string(), english: z.string() });
+const typedExerciseTypes: string[] = ["typed", "dialogue", "repair", "sentence", "listen", "translation", "transform", "listening_gaps"];
 const exercise = z.object({
   type: z.enum([
     "blank",
@@ -85,7 +89,8 @@ const request = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("generate"),
     provider: z.enum(providers),
-    type: exercise.shape.type,
+    // Only click formats are made here. An old typed exercise can still be read and corrected below.
+    type: exercise.shape.type.refine((type) => !typedExerciseTypes.includes(type), "Ce format demandait une réponse à saisir : choisissez un format par clic."),
     source: z.enum(["saved", "due", "theme", "expression", "set"]),
     reference: z.string().optional(),
     expressionCategory: z.string().max(40).optional(),
@@ -194,12 +199,39 @@ async function queuedPOST(req: Request) {
               .sort(() => Math.random() - 0.5)
               .slice(0, 30)
           : [];
+      // On the engine the six one-of-four types are checked and read by the AI review (6.8). The
+      // other types need tiles, pairs, gaps or an answer to type, so they keep the old generator.
+      if (quizEngineOn(body.provider, body.response) && (EXERCISE_CHOICE_TYPES as readonly string[]).includes(body.type)) {
+        const targets = body.targetWord
+          ? [{ id: "required", kind: "word", title: body.targetWord, reference: words.find((word) => word.french === body.targetWord) ? wordReferenceText(words.find((word) => word.french === body.targetWord)!) : body.targetWord }]
+          : body.source === "expression"
+            ? examples.slice(0, 20).map((example, at) => ({ id: `e${at}`, kind: "expression", title: example.phrase, reference: `${example.phrase} : ${example.meaning}. Contexte : ${example.context}` }))
+            : words.length
+              ? words.slice(0, 30).map((word, at) => ({ id: `w${at}`, kind: "word", title: word.french, reference: wordReferenceText(word) }))
+              : [{ id: "theme", kind: "theme", title: body.theme || "thème libre", reference: body.theme ? `Thème : ${body.theme}` : "Thème libre : vie quotidienne." }];
+        const made = await practiceOnEngine(
+          {
+            flavor: "exercise",
+            level: body.level,
+            count: 1,
+            targets,
+            exerciseType: body.type,
+            requiredWord: body.targetWord,
+            focus: body.focus || undefined,
+            sourceNote: body.source === "theme" && body.theme ? lessonThemeInstruction(body.theme) : undefined,
+            avoid: body.previous,
+          },
+          body.provider,
+        );
+        const item = made.items[0];
+        const target = targets.find((entry) => entry.id === made.targetOf[item.id]) ?? targets[0];
+        return Response.json({ exercise: vocabularyExerciseFrom(item, body.type, { title: body.targetWord ?? target.title }) });
+      }
       const prompt = `Tu crées UN exercice de français niveau ${body.level}. Type ${body.type}. Focus ciblé: ${JSON.stringify(body.focus || "")}. Source ${body.source}. ${body.source === "theme" ? lessonThemeInstruction(body.theme) : ""} Mot ou expression imposé à pratiquer : ${JSON.stringify(body.targetWord ?? null)}. Mots enregistrés: ${JSON.stringify(words)}. Expressions disponibles: ${JSON.stringify(examples)}. Si la source est expression, utilise une des expressions disponibles. Si un thème est choisi, respecte-le. Questions récentes à éviter: ${JSON.stringify(body.previous)}. Retourne uniquement JSON conforme à ${JSON.stringify(z.toJSONSchema(exercise))}. Tous les textes français ont leur traduction anglaise pré-générée. questionEnglish conserve le trou ___ et ne révèle jamais la réponse. Pour blank et collocation, crée une phrase française en contexte avec un blanc utile; pour connector, choisis le connecteur qui exprime la relation logique; pour paraphrase, choisis une reformulation qui garde le sens; pour register, sélectionne la formulation adaptée au registre demandé; pour dialogue_choice, choisis la réponse naturelle dans la conversation. Ces six types fournissent exactement quatre choix français plausibles et distincts, un seul correct, avec leurs traductions anglaises dans le même ordre; answer doit correspondre exactement au choix correct. Pour order et listen_order, fournis 4 à 18 fragments de phrase dans choices en ordre mélangé (aucun distracteur, tous les fragments forment answer). questionEnglish donne le sens anglais à reconstruire; pour listen_order, audioText contient la phrase française complète. Pour matching, fournis pairs de 3 à 5 paires gauche/droite uniques, choices=[], answer indique les associations. Pour translation, question donne le sens anglais à traduire en français; choices=[]. Pour transform, demande une transformation précise de la phrase et choices=[]. Pour typed, dialogue, repair et sentence, choices est []. Pour listen, question est 'Écoutez et écrivez le mot manquant', audioText contient la phrase française complète et naturelle, answer est le mot manquant, et questionEnglish conserve le trou ___. Pour sentence et dialogue, demande une réponse ouverte avec le mot cible; answer est une réponse modèle, pas la seule réponse possible. Utilise une situation naturelle, évite les simples questions de traduction du mot et donne une explication précise. Le mot cible doit être utile et la question différente des précédentes.`;
       const fullPrompt = [
         "listen_repeat",
         "matching",
         "conversation_gaps",
-        "listening_gaps",
       ].includes(body.type)
         ? prompt + "\n" + interactivePrompt(body.type, body.focus)
         : prompt;

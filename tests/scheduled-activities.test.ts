@@ -100,7 +100,7 @@ test("reading missions require two passages and an answerable quiz", () => {
   assert.throws(() => validateNewReadingQuiz(validateActivityExercise({ ...exercise, questions: [
     ...exercise.questions.slice(0, 5),
     { ...q("6"), practiceFormat: "typed_gap", responseType: "text", options: [], expectedAnswer: "date" },
-  ] })), /six à huit QCM/);
+  ] })), /aucune réponse à saisir/);
   const balanced = balanceChoiceAnswers(validateActivityExercise(exercise), "attempt-123");
   assert.equal(balanced.format, "reading");
   if (balanced.format === "reading") {

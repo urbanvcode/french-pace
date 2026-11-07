@@ -1,0 +1,430 @@
+"use client";
+
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import AnswerRow, { type AnswerState } from "@/components/ui/AnswerRow";
+import ControlButton from "@/components/ui/ControlButton";
+import {
+  ActivityIcon,
+  ContinueIcon,
+  CorrectIcon,
+  EditIcon,
+  ExpressionIcon,
+  FlagIcon,
+  HintIcon,
+  iconSize,
+  LessonIcon,
+  ListenIcon,
+  LoadingIcon,
+  NoteIcon,
+  PlanIcon,
+  RuleIcon,
+  StopIcon,
+  TrapIcon,
+  WarningIcon,
+  WordIcon,
+} from "@/components/ui/icons";
+import WordCollectionAction from "@/components/vocabulary/WordCollectionAction";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
+import { runTutorAction, safeHref, type TutorActionResult } from "@/lib/tutor/actions";
+import { exerciseActions, type TutorAction, type TutorPart } from "@/lib/tutor/parts";
+import { hasSentence, readableText } from "./readable-text";
+import s from "./parts.module.css";
+
+export type OnTutorAction = (action: TutorAction) => Promise<TutorActionResult> | TutorActionResult;
+
+const skillNames = {
+  listening: "Écoute",
+  reading: "Lecture",
+  writing: "Écriture",
+  speaking: "Oral",
+  grammar: "Grammaire",
+  vocabulary: "Vocabulaire",
+} as const;
+
+/* What each part looks like. Its small icon carries the colour; no coloured side borders. */
+const partLook = {
+  word: { icon: WordIcon, label: "Carte de mot", tone: "var(--skill-vocabulary)" },
+  example: { icon: ExpressionIcon, label: "Exemple", tone: "var(--skill-listening)" },
+  rule: { icon: RuleIcon, label: "Règle", tone: "var(--skill-grammar)" },
+  trap: { icon: TrapIcon, label: "Piège", tone: "var(--state-warn)" },
+  tip: { icon: HintIcon, label: "Conseil", tone: "var(--tone-sand)" },
+  quiz: { icon: FlagIcon, label: "Quiz", tone: "var(--skill-grammar)" },
+  exercise: { icon: ActivityIcon, label: "Exercice", tone: "var(--skill-grammar)" },
+} as const;
+
+/** French the learner can click: the shared word menu, with cited terms emphasised. */
+function Words({ text, context }: { text: string; context?: string }) {
+  return <InteractiveText text={text.replace(/ ([?!:;])/gu, " $1")} contextText={context} />;
+}
+
+function PartHead({ kind, children }: { kind: keyof typeof partLook; children?: ReactNode }) {
+  const { icon: Icon, label, tone } = partLook[kind];
+  return (
+    <div className={s.partHead}>
+      <span className={s.partMark} style={{ "--part-tone": tone } as CSSProperties}>
+        <Icon size={iconSize.sm} />
+      </span>
+      <span className={s.partLabel}>{label}</span>
+      {children && <span className={s.partTools}>{children}</span>}
+    </div>
+  );
+}
+
+function ListenButton({ text, what }: { text: string; what: string }) {
+  const [phase, setPhase] = useState<"idle" | "loading" | "playing" | "failed">("idle");
+  return (
+    <>
+      {phase === "failed" && (
+        <span className={s.quiet} role="status">
+          Audio indisponible
+        </span>
+      )}
+      <ControlButton
+        variant="icon"
+        tooltip={phase === "playing" ? "Arrêter" : `Écouter ${what}`}
+        className={s.toolButton}
+        disabled={phase === "loading"}
+        aria-busy={phase === "loading"}
+        onClick={async () => {
+          if (phase === "playing") {
+            stopFrenchAudio();
+            return;
+          }
+          setPhase("loading");
+          try {
+            await playFrenchAudio(text, {
+              onStart: () => setPhase("playing"),
+              onStop: () => setPhase("idle"),
+              onEnded: () => setPhase("idle"),
+            });
+            // It can answer while the audio plays, or after it failed: only a wait ends here.
+            setPhase((now) => (now === "loading" ? "idle" : now));
+          } catch {
+            setPhase("failed");
+          }
+        }}
+      >
+        {phase === "loading" ? (
+          <LoadingIcon size={iconSize.md} className="spin" />
+        ) : phase === "playing" ? (
+          <StopIcon size={iconSize.sm} />
+        ) : (
+          <ListenIcon size={iconSize.md} />
+        )}
+      </ControlButton>
+    </>
+  );
+}
+
+const actionIcons = {
+  "start-activity": ActivityIcon,
+  "open-lesson": LessonIcon,
+  "add-to-plan": PlanIcon,
+  "save-note": NoteIcon,
+} as const;
+
+/** A button the learner presses; the tutor never does this alone. It shows what happened. */
+export function ActionButton({
+  action,
+  onAction,
+  primary = false,
+}: {
+  action: TutorAction;
+  onAction: OnTutorAction;
+  primary?: boolean;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<TutorActionResult | null>(null);
+  const finished = result?.status === "done" || result?.status === "already";
+  const Icon = actionIcons[action.type];
+  const href = safeHref(result?.href);
+  return (
+    <span className={s.actionSlot}>
+      <ControlButton
+        size="comfortable"
+        variant={primary && !finished ? "primary" : "secondary"}
+        icon={
+          finished ? (
+            <CorrectIcon size={iconSize.md} />
+          ) : busy ? (
+            <LoadingIcon size={iconSize.md} className="spin" />
+          ) : (
+            <Icon size={iconSize.md} />
+          )
+        }
+        disabled={busy || finished}
+        aria-busy={busy}
+        data-action={action.type}
+        data-result={result?.status}
+        className={`${s.action} ${finished ? s.actionDone : ""}`}
+        onClick={async () => {
+          setBusy(true);
+          setResult(null);
+          let next: TutorActionResult;
+          try {
+            next = await onAction(action);
+          } catch {
+            next = { status: "failed", message: "Cela n’a pas pu se faire. Réessayez." };
+          }
+          setResult(next);
+          setBusy(false);
+          const target = safeHref(next.href);
+          if (next.go && target) router.push(target);
+        }}
+      >
+        {finished ? result.message : action.label}
+      </ControlButton>
+      {result && !finished && (
+        <span className={`${s.actionNote} motion-fade-in`} role="alert" data-action-note>
+          <span className={s.actionNoteText}>
+            <WarningIcon size={iconSize.sm} className={s.warnIcon} />
+            <span>{result.message}</span>
+          </span>
+          {result.status === "blocked" && href && (
+            <ControlButton
+              size="comfortable"
+              icon={<PlanIcon size={iconSize.md} />}
+              className={s.action}
+              onClick={() => router.push(href)}
+            >
+              Ouvrir Planifier
+            </ControlButton>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function QuizPart({ part }: { part: Extract<TutorPart, { kind: "quiz" }> }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const checked = picked !== null;
+  const stateOf = (index: number): AnswerState =>
+    !checked ? "idle" : index === part.answer ? "right" : index === picked ? "wrong" : "idle";
+  return (
+    <>
+      <p className={s.quizAsk}>
+        <Words text={part.question} />
+      </p>
+      {hasSentence(part.sentence) && (
+        <p className={s.quizQuestion}>
+          <Words text={part.sentence!} />
+        </p>
+      )}
+      <div role="radiogroup" aria-label="Réponses" className={s.quizRows}>
+        {part.options.map((option, index) => (
+          <AnswerRow
+            key={option}
+            number={index + 1}
+            state={stateOf(index)}
+            settle={checked && index === picked && index === part.answer}
+            checked={index === picked}
+            note={checked && index === picked && index !== part.answer ? "Votre réponse" : undefined}
+            aria-disabled={checked || undefined}
+            onClick={() => !checked && setPicked(index)}
+          >
+            {option}
+          </AnswerRow>
+        ))}
+      </div>
+      {checked && (
+        <p className={`${s.quizWhy} motion-fade-in`} data-quiz-why>
+          <Words text={part.why} />
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Saving a word: the shared action, then what became of it. */
+function WordSave({ word, context }: { word: string; context: string }) {
+  const [state, setState] = useState<"idle" | "queued" | "saved">("idle");
+  return (
+    <div className={s.actionRow}>
+      {state === "idle" ? (
+        <WordCollectionAction
+          word={word}
+          context={context}
+          keepOpen
+          control
+          onQueued={() => setState("queued")}
+          onSaved={() => setState("saved")}
+        />
+      ) : (
+        <span className={`${s.savedWord} motion-fade-in`} role="status">
+          <CorrectIcon size={iconSize.sm} />
+          {state === "queued" ? "Fiche en préparation" : "Mot enregistré"}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Prose({ text }: { text: string }) {
+  return (
+    <div className={s.prose} data-part="text">
+      {readableText(text).map((block, index) =>
+        block.heading ? (
+          <strong key={index} className={s.proseHeading}>
+            <Words text={block.text} />
+          </strong>
+        ) : (
+          <p key={index}>
+            <Words text={block.text} />
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+function PartView({ part, onAction }: { part: TutorPart; onAction: OnTutorAction }) {
+  switch (part.kind) {
+    case "text":
+      return <Prose text={part.text} />;
+    case "correction":
+      return (
+        <p className={s.correction} data-part={part.kind}>
+          <EditIcon size={iconSize.sm} className={s.correctionIcon} />
+          <span>
+            <s className={s.wrong}>{part.wrong}</s>
+            <ContinueIcon size={iconSize.xs} className={s.correctionArrow} aria-label="devient" />
+            <strong className={s.right}>{part.right}</strong>
+            <span className={s.correctionWhy}>
+              <Words text={part.why} />
+            </span>
+          </span>
+        </p>
+      );
+    case "word":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="word">
+            <ListenButton text={part.word} what="le mot" />
+          </PartHead>
+          <div className={s.wordRow}>
+            <strong className={s.word}>
+              <Words text={part.word} context={part.meaning} />
+            </strong>
+            <span className={s.quiet}>{[part.grammar, part.register].filter(Boolean).join(" · ")}</span>
+          </div>
+          <p className={s.partText}>
+            <Words text={part.meaning} />
+          </p>
+          {!!part.near?.length && <p className={s.quiet}>Proches : {part.near.join(", ")}</p>}
+          <WordSave word={part.word} context={part.meaning} />
+        </div>
+      );
+    case "example":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="example">
+            <ListenButton text={part.french} what="l’exemple" />
+          </PartHead>
+          <p className={s.exampleText}>
+            <Words text={part.french} />
+          </p>
+          {part.note && (
+            <p className={s.quiet}>
+              <Words text={part.note} />
+            </p>
+          )}
+        </div>
+      );
+    case "rule":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="rule" />
+          <strong className={s.partTitle}>
+            <Words text={part.title} />
+          </strong>
+          <dl className={s.ruleLines}>
+            {part.lines.map((line) => (
+              <div key={line.use} className={s.ruleLine}>
+                <dt>
+                  <Words text={line.use} />
+                </dt>
+                <dd>
+                  <Words text={line.sample} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      );
+    case "trap":
+    case "tip":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind={part.kind} />
+          <strong className={s.partTitle}>
+            <Words text={part.title} />
+          </strong>
+          <p className={s.partText}>
+            <Words text={part.text} />
+          </p>
+        </div>
+      );
+    case "quiz":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="quiz" />
+          <QuizPart part={part} />
+        </div>
+      );
+    case "exercise": {
+      const meta = [
+        skillNames[part.skill],
+        part.minutes && `${part.minutes} min`,
+        part.questions && `${part.questions} questions`,
+      ].filter(Boolean);
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="exercise" />
+          <strong className={s.partTitle}>
+            <Words text={part.title} />
+          </strong>
+          <p className={s.quiet}>{meta.join(" · ")}</p>
+          <div className={s.actionRow}>
+            {exerciseActions(part).map((action, index) => (
+              <ActionButton key={action.type} action={action} onAction={onAction} primary={index === 0} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+    case "actions":
+      return (
+        <div className={s.actionRow} data-part={part.kind}>
+          {part.items.map((action, index) => (
+            <ActionButton key={`${action.type}-${index}`} action={action} onAction={onAction} />
+          ))}
+        </div>
+      );
+  }
+}
+
+/**
+ * A reply, part by part. `onAction` runs a button's action and returns what happened; without it the
+ * buttons use `runTutorAction`, so pass one to add the conversation and the level.
+ */
+export function ReplyParts({
+  parts,
+  onAction = (action) => runTutorAction(action),
+}: {
+  parts: readonly TutorPart[];
+  onAction?: OnTutorAction;
+}) {
+  return (
+    <div className={s.parts} data-reply-parts>
+      {parts.map((part, index) => (
+        <PartView key={`${part.kind}-${index}`} part={part} onAction={onAction} />
+      ))}
+    </div>
+  );
+}
+
+export default ReplyParts;

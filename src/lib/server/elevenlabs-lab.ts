@@ -203,7 +203,7 @@ export function decodeElevenAudio(
   const pcm = Buffer.from(data.audioBase64, "base64");
   if (pcm.length < 2400 || pcm.length % 2 || pcm.length > 48000 * 600)
     throw new Error(
-      "Audio ElevenLabs invalide ; le résultat reçu est conservé pour diagnostic.",
+      "L’audio reçu de la voix premium est invalide ; le résultat reçu est conservé pour diagnostic.",
     );
   const duration = pcm.length / 48000;
   const segments: NonNullable<LabRun["audio"]>["segments"] = scenario.turns.map(
@@ -234,7 +234,7 @@ export function decodeElevenAudio(
               0.05)
       )
         throw new Error(
-          "Repères de dialogue ElevenLabs invalides ; le résultat reçu est conservé. Aucun nouvel essai payant automatique.",
+          "Les repères de dialogue reçus de la voix premium sont invalides ; le résultat reçu est conservé. Aucun nouvel essai payant automatique.",
         );
       return {
         turnIndex: index,

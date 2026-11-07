@@ -22,7 +22,7 @@ export default function LearningChoices({
     <div
       role="radiogroup"
       aria-label={label}
-      className={columns === 3 ? s.threeTiles : size ? s.sizes : s.levels}
+      className={`${columns === 3 ? s.threeTiles : size ? s.sizes : s.levels} ${size ? s.sizeRow : ""}`}
     >
       {options.map((option, index) => (
         <button
@@ -67,7 +67,7 @@ export default function LearningChoices({
         >
           {size ? (
             <>
-              <strong style={{ fontSize: option.value === "large" ? 27 : 21 }}>
+              <strong className={s.sizePreview} data-size={option.value}>
                 Aa
               </strong>
               <b>{option.label}</b>

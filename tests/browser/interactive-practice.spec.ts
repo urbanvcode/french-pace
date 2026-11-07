@@ -73,7 +73,7 @@ test("word-card formats retain selections across families and alternate generate
     .click();
   await page.getByRole("button", { name: "Écrire", exact: true }).click();
   await formats
-    .getByRole("checkbox", { name: "Traduire au clavier", exact: true })
+    .getByRole("checkbox", { name: "Construire la phrase", exact: true })
     .click();
   await page.getByRole("button", { name: /Reconnaître/, exact: false }).click();
   await expect(
@@ -85,7 +85,7 @@ test("word-card formats retain selections across families and alternate generate
   await page
     .getByRole("button", { name: "Nouvel exercice IA", exact: true })
     .click();
-  expect(requested).toEqual(["matching", "translation"]);
+  expect(requested).toEqual(["matching", "order"]);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page
@@ -252,13 +252,13 @@ test("revision sends the selected format and precise focus to its generator", as
     }),
   ).toBeFocused();
   await formats
-    .getByRole("checkbox", { name: "Traduire au clavier", exact: true })
+    .getByRole("checkbox", { name: "Construire la phrase", exact: true })
     .click();
   await formats
     .getByRole("checkbox", { name: "Associer les paires", exact: true })
     .click();
   await expect(
-    formats.getByRole("checkbox", { name: "Traduire au clavier", exact: true }),
+    formats.getByRole("checkbox", { name: "Construire la phrase", exact: true }),
   ).toBeChecked();
   await expect(
     formats.getByRole("checkbox", { name: "Associer les paires", exact: true }),
@@ -282,7 +282,7 @@ test("revision sends the selected format and precise focus to its generator", as
     .click();
   await expect
     .poll(() => generated?.practiceFormat)
-    .toBe("translation,matching");
+    .toBe("sentence_builder,matching");
   expect(generated?.focus).toBe("négation avec jamais et plus");
 });
 
@@ -434,18 +434,18 @@ test("revision supports tile removal, typed and matched answers without modifyin
 test("word practice generates prompts for every interactive format with an exact word and focus", async ({
   request,
 }) => {
+  for (const type of ["typed", "repair", "transform", "translation", "dialogue", "listening_gaps", "sentence", "listen"]) {
+    const refused = await request.post("/api/vocabulary/exercise", {
+      data: { action: "generate", provider: "manual", source: "saved", type, targetWord: "campagne" },
+    });
+    expect(refused.ok(), type).toBeFalsy();
+  }
   for (const type of [
     "order",
-    "typed",
-    "repair",
-    "transform",
     "matching",
     "listen_repeat",
     "listen_order",
-    "translation",
-    "dialogue",
     "conversation_gaps",
-    "listening_gaps",
   ]) {
     const response = await request.post("/api/vocabulary/exercise", {
       data: {

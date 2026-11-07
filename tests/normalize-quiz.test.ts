@@ -13,6 +13,7 @@ import {
   formatSelectionSchema,
   matchesRequestedFormat,
   practiceFormats,
+  typedPracticeFormats,
   unbalancedRequestedFormats,
   validateInteractiveQuestion,
   type InteractiveQuestion,
@@ -29,8 +30,9 @@ test("multiple selected formats do not inherit mixed-quiz response widgets", () 
   const prompt = interactivePrompt(
     "fill_blank,correction,transformation,sentence_builder,matching,listening_gaps,translation,dialogue",
   );
-  assert.ok(prompt.includes("typed_gap, repair, transform, sentence_builder"));
-  assert.ok(prompt.includes("- dialogue: responseType=text"));
+  // Only what can be clicked is asked for, whatever the old choice named.
+  assert.ok(prompt.includes("FORMATS SÉLECTIONNÉS : sentence_builder, matching."));
+  assert.ok(!prompt.includes("responseType=text;"));
   assert.ok(!prompt.includes("- choice:"));
   assert.ok(!prompt.includes("responseType=choice"));
   assert.ok(!prompt.includes("Pour mixed"));
@@ -143,7 +145,8 @@ test("translation format defaults an omitted source language to English", () => 
     explanation: "La nécessité se construit avec il faut que.",
   }) as InteractiveQuestion;
   assert.equal(normalized.questionLanguage, "en");
-  assert.equal(matchesRequestedFormat(normalized, "translation"), true);
+  // Stored ones still read; a generated one is refused.
+  assert.equal(matchesRequestedFormat(normalized, "translation"), false);
   assert.equal(grammarQuestionSchema.safeParse(normalized).success, true);
 });
 test("single-format generation records the user's selection when the model omits its label", () => {
@@ -314,8 +317,8 @@ test("every selectable format keeps its identity and validates against its respo
     },
   ];
   assert.deepEqual(
-    fixtures.map((fixture) => fixture.format),
-    practiceFormats.filter((format) => format !== "mixed"),
+    fixtures.map((fixture) => fixture.format).sort(),
+    [...practiceFormats.filter((format) => format !== "mixed"), ...typedPracticeFormats].sort(),
   );
   for (const fixture of fixtures) {
     const result = question({
@@ -345,14 +348,15 @@ test("every selectable format keeps its identity and validates against its respo
       true,
       `${fixture.format} schema`,
     );
+    // A typed one still reads when stored; generation no longer accepts it.
     assert.equal(
       matchesRequestedFormat(result, fixture.format),
-      true,
+      !(typedPracticeFormats as readonly string[]).includes(fixture.format),
       `${fixture.format} matcher`,
     );
     assert.equal(
       matchesRequestedFormat(result, "mixed"),
-      true,
+      !(typedPracticeFormats as readonly string[]).includes(fixture.format),
       `${fixture.format} mixed matcher`,
     );
   }
@@ -419,7 +423,7 @@ test("same-widget formats cannot satisfy each other by accident", () => {
     explanation: "Use the future.",
   }) as InteractiveQuestion;
   assert.equal(explicitFormat.practiceFormat, "translation");
-  assert.equal(matchesRequestedFormat(explicitFormat, "translation"), true);
+  assert.equal(matchesRequestedFormat(explicitFormat, "translation"), false);
   assert.deepEqual(
     unbalancedRequestedFormats(
       [text("typed_gap"), text("typed_gap"), text("typed_gap")],
@@ -764,13 +768,14 @@ test("gap format matching reads the explicit source instead of the separate inst
     expectedAnswer: "sera arrivée",
     options: [],
   };
-  assert.equal(matchesRequestedFormat(gap, "typed_gap"), true);
+  // Readable when stored, never accepted when generated.
+  assert.equal(matchesRequestedFormat(gap, "typed_gap"), false);
   assert.equal(
     matchesRequestedFormat(
       gap,
       "choice,typed_gap,repair,transform,sentence_builder,matching",
     ),
-    true,
+    false,
   );
   assert.deepEqual(unbalancedRequestedFormats([gap], "typed_gap"), []);
   assert.equal(
@@ -796,7 +801,7 @@ test("gap format matching reads the explicit source instead of the separate inst
       { ...gap, question: "Complétez : Nora ____.", sourceText: undefined },
       "typed_gap",
     ),
-    true,
+    false,
   );
   const formats = [
     "choice",
@@ -828,21 +833,15 @@ test("gap format matching reads the explicit source instead of the separate inst
       questions as InteractiveQuestion[],
       formats.join(","),
     ),
-    [],
+    // The typed ones can't count towards a generated set.
+    ["typed_gap", "repair", "transform"],
   );
 });
 
 test("default mixed variety does not enforce an undisclosed one-of-each quota", async () => {
   const { studioQuizMissingFormats } =
     await import("../src/lib/grammar-lab/studio-quiz-formats");
-  const formats = [
-    "choice",
-    "typed_gap",
-    "repair",
-    "transform",
-    "transform",
-    "matching",
-  ];
+  const formats = ["choice", "choice", "matching", "matching"];
   const questions = formats.map((format) => ({
     practiceFormat: format,
     responseType:
@@ -858,8 +857,8 @@ test("default mixed variety does not enforce an undisclosed one-of-each quota", 
   assert.deepEqual(
     studioQuizMissingFormats(
       questions,
-      "choice,typed_gap,repair,transform,sentence_builder,matching",
+      "choice,sentence_builder,matching",
     ),
-    ["transform", "sentence_builder"],
+    ["sentence_builder"],
   );
 });

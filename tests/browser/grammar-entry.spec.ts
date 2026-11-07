@@ -56,6 +56,18 @@ test("recreation opens the library with the requested topic and level", async ({
   await expect(
     page.getByRole("textbox", { name: "Sujet de la leçon" }),
   ).toHaveValue("Les pronoms Y et EN");
+  // The seeded library holds « Les pronoms adverbiaux Y et EN », which matches this topic. Once the
+  // list of saved lessons has loaded, the page offers that lesson and keeps the level choice behind
+  // « Créer une version personnalisée »; before it loads the choice is shown. Wait for the settled
+  // state, then ask for the custom version, so the check does not depend on which comes first.
+  await expect(
+    page.getByText("Une leçon enregistrée correspond à cette notion", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Créer une version personnalisée", exact: true })
+    .click();
   await expect(
     page
       .getByRole("group", { name: "Niveau de la leçon" })

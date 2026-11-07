@@ -3,17 +3,18 @@ import type { AnalysisSource } from "@/lib/quiz/answer-analysis";
 
 const sources: AnalysisSource[] = ["activity", "practice", "reading_exam", "competency_exam", "quiz"];
 
-/** Analyser mes réponses: one finished attempt, on stored data. `?source=&id=` name the attempt. */
+/** Analyser mes réponses: one finished attempt, on stored data. `?source=&id=` name the attempt, and `&question=` opens at one question. */
 export default async function AnalyserPage({
   searchParams,
 }: {
-  searchParams: Promise<{ source?: string; id?: string }>;
+  searchParams: Promise<{ source?: string; id?: string; question?: string }>;
 }) {
-  const { source, id } = await searchParams;
+  const { source, id, question } = await searchParams;
   return (
     <AnswerAnalysisView
       source={sources.includes(source as AnalysisSource) ? (source as AnalysisSource) : null}
       id={id || null}
+      question={question || null}
     />
   );
 }

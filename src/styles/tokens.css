@@ -158,6 +158,16 @@
   --icon-xl: 28px;
   --icon-stroke: 1.7;
 
+  /* Controls in one row share one height: a capsule (ControlGroup) is its icon, twice its
+     padding and its border, and a pill or round icon beside it takes size="row" to match. */
+  --control-capsule-icon: 34px;
+  --control-capsule-pad: 5px;
+  --control-capsule-border: 1px;
+  --control-row-h: calc(
+    var(--control-capsule-icon) + 2 * var(--control-capsule-pad) + 2 *
+      var(--control-capsule-border)
+  );
+
   /* Motion */
   --motion-fast: 120ms;
   --motion-base: 160ms;
@@ -174,11 +184,25 @@
   --motion-loop: 1600ms;
   --motion-spin: 900ms;
   --motion-ambient: 9s;
+  /* One slow pass of the sound levels. Slow on purpose: they can stay up for hours. */
+  --motion-level: 1800ms;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;
   --motion-mark-from: 0.7;
   --motion-grow-from: 0;
+
+  /* Brand (components/ui/Brand.tsx). Heights of the logo and of the square mark and loader.
+     The SVGs in public/brand keep their own colours; these are only sizes and timing.
+     --brand-reveal is the length of the logo-reveal SVGs; the slack lets a slow start finish. */
+  --brand-logo-sm: 18px;
+  --brand-logo-md: 28px;
+  --brand-logo-lg: 40px;
+  --brand-mark-sm: 20px;
+  --brand-mark-md: 28px;
+  --brand-mark-lg: 44px;
+  --brand-reveal: 3320ms;
+  --brand-reveal-slack: 300ms;
 
   /* Old names. Aliases only; no bulk rename. */
   --bg: var(--surface-page);
@@ -251,6 +275,30 @@ html[data-theme="dark"] {
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
   --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
   --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+:root {
+  /* The « Aa » on each reading size card. */
+  --text-size-preview-default: 20px;
+  --text-size-preview-large: 25px;
+  --text-size-preview-largest: 30px;
+}
+
+/* The reading size in Réglages. Only the steps text is read in grow; labels and titles keep theirs,
+ * so controls and page structure hold. */
+html[data-text-size="large"] {
+  --type-sm: 14px;
+  --type-md: 15px;
+  --type-base: 16px;
+  --type-lg: 17px;
+  --type-xl: 19px;
+}
+html[data-text-size="largest"] {
+  --type-sm: 15px;
+  --type-md: 16px;
+  --type-base: 18px;
+  --type-lg: 19px;
+  --type-xl: 21px;
 }
 
 /* Reduced motion, from the device or from Réglages: a short fade stays, all movement goes. */

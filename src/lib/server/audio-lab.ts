@@ -37,6 +37,7 @@ import {
   decodeElevenAudio,
 } from "./elevenlabs-lab";
 import { elevenLabsProvider } from "../audio/elevenlabs-provider";
+import { PremiumConfirmationRequired, requirePremiumConfirmation } from "../audio/premium-flow";
 import type { ElevenLabConfig } from "../audio-lab-elevenlabs";
 import {
   labPace,
@@ -53,6 +54,8 @@ type Options = {
   renderTurn?: typeof synthesizeListeningTurn;
   elevenClient?: typeof elevenClient;
   availability?: LabAvailability[];
+  /** From the route: a paid trial starts only with the amount the learner confirmed. */
+  confirmation?: { credits: unknown };
 };
 const globalLab = globalThis as typeof globalThis & {
   audioLabState?: {
@@ -273,6 +276,13 @@ async function admitLabRun(
   const scenario = labScenarios.find((item) => item.id === input.scenarioId);
   if (!profile || !scenario)
     throw new Error("Moteur ou scénario de test inconnu.");
+  // From a screen, a paid trial needs a confirmed amount before it is even priced.
+  if (
+    profile.id === "elevenlabs-v4" &&
+    options.confirmation &&
+    typeof options.confirmation.credits !== "number"
+  )
+    throw new PremiumConfirmationRequired();
   if (profile.id === "elevenlabs-v4") input = { ...input, order: "dialogue" };
   validateLabPerformance(scenario);
   const direction = scenario.scene?.performance
@@ -299,6 +309,11 @@ async function admitLabRun(
           options.elevenClient ? await options.elevenClient() : undefined,
         )
       : undefined;
+  if (eleven && options.confirmation)
+    requirePremiumConfirmation(
+      { provider: "elevenlabs", estimatedCredits: eleven.quote.estimatedCredits },
+      options.confirmation.credits,
+    );
   const cast = eleven?.cast ?? labCast(profile, scenario);
   const available = (options.availability || (await labCapabilities())).find(
     (item) => item.id === profile.id,

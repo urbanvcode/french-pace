@@ -11,6 +11,9 @@ export const AUDIO_PROVIDER_IDS = [
   "standard",
 ] as const;
 
+/** The engines that spend credits. A test pins this against the registry's `paid` flag. */
+export const PAID_AUDIO_PROVIDER_IDS = ["elevenlabs"] as const;
+
 /** The paid voice's request settings. `similarity` is sent with every paid request. */
 export const PREMIUM_VOICE = {
   modelId: "eleven_v4",
@@ -39,14 +42,15 @@ export const PREMIUM_RECOMMENDED_VOICE_IDS = [
  * conversation or topic, never options, expressions, single words or instructions. A request
  * with any other purpose is refused before anything is sent. `speaking-chosen-line` is the one
  * line a learner asks to hear in a speaking activity: it existed before this list and is
- * reported in docs/overhaul/PROGRESS.md, Chunk 8.1, for a decision. Do not add a purpose here
- * without the user's say.
+ * reported in docs/overhaul/PROGRESS.md, Chunk 8.1, for a decision. `lesson-text` is a lesson's
+ * whole text, from plan chunk 8.4. Do not add a purpose here without the user's say.
  */
 export const PREMIUM_PURPOSES = [
   "activity-conversation",
   "news-topic",
   "settings-trial",
   "speaking-chosen-line",
+  "lesson-text",
 ] as const;
 
 /**
@@ -76,6 +80,12 @@ export const APP_VOICE_DELIVERY = {
   rate: 1,
   exaggeration: 0.4,
 } as const;
+
+/** The free voice a lesson gets when the learner asks for one. */
+export const LESSON_APP_VOICE = "standard" as const;
+
+/** A lesson's longest spoken line, in characters, leaving room below the paid line limit for cues. */
+export const LESSON_LINE_MAX = 1500;
 
 /** Silence after a line of an app voice when the script sets none. */
 export const APP_VOICE_DEFAULT_PAUSE_MS = 260;

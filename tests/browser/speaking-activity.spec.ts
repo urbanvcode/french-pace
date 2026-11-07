@@ -17,7 +17,10 @@ import {
 
 const shots = ".tmp-ui/speaking-rebuild";
 
-async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
+async function mockSpeaking(
+  page: Page,
+  { readyAudio = false, optionClips = false } = {},
+) {
   const wave = Buffer.alloc(3244);
   wave.write("RIFF", 0);
   wave.writeUInt32LE(wave.length - 8, 4);
@@ -187,12 +190,33 @@ async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
       })),
     },
   };
+  let optionClipRequests = 0;
+  await page.route("**/mock-option.wav", (route) => {
+    optionClipRequests++;
+    return route.fulfill({ body: wave, contentType: "audio/wav" });
+  });
+  if (optionClips)
+    // A version made with the premium voice holds every way of answering, traps included.
+    (ready.audio as Record<string, unknown>).extras = Array.from(
+      new Set(
+        tcfSpeakingExercise.turns.flatMap((turn) =>
+          turn.options.map((option) => option.french.trim()),
+        ),
+      ),
+    ).map((text) => ({
+      speakerId: "you",
+      text,
+      url: "/mock-option.wav",
+      duration: 1,
+    }));
   let recordedLines: string[] = [];
+  let recordedConfirmed: unknown;
   await page.route("**/api/scheduled-activities/audio/versions**", (route) => {
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON();
       if (body.action === "record-lines") {
         recordedLines = body.lines.map((line: { text: string }) => line.text);
+        recordedConfirmed = body.confirmedCredits;
         ready.audio = {
           ...ready.audio,
           extras: recordedLines.map((text) => ({
@@ -285,7 +309,9 @@ async function mockSpeaking(page: Page, { readyAudio = false } = {}) {
       notesRequests,
       addedWords,
       clipRequests,
+      optionClipRequests,
       recordedLines,
+      recordedConfirmed,
     }),
   };
 }
@@ -698,11 +724,58 @@ test.describe("speaking workshop in Épuré", () => {
     const offer = oral.getByRole("button", { name: /^Les enregistrer/ });
     await expect(offer).toBeVisible();
     await offer.click();
+    // These lines are paid for: the cost is asked first, and nothing is sent before the yes.
+    const characters = tcfSpeakingExercise.turns[0].options[variant].french.length;
+    const ask = page.getByRole("alertdialog");
+    await expect(ask).toContainText(`environ ${characters} crédits`);
+    expect(mock.state().recordedLines).toEqual([]);
+    await ask.getByRole("button", { name: "Pas maintenant" }).click();
+    expect(mock.state().recordedLines).toEqual([]);
+    await offer.click();
+    await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
     await expect(offer).toHaveCount(0);
     expect(mock.state().recordedLines).toEqual([
       tcfSpeakingExercise.turns[0].options[variant].french,
     ]);
+    expect(mock.state().recordedConfirmed).toBe(characters);
     await page.screenshot({ path: `${shots}/voice-eleven-learn.png` });
+  });
+
+  test("step 1 plays every way of answering, traps included, with the premium voice when the version holds them", async ({
+    page,
+  }) => {
+    const mock = await mockSpeaking(page, { readyAudio: true, optionClips: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(
+      "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2",
+    );
+    const oral = page.getByRole("region", {
+      name: "Atelier d’expression orale",
+    });
+    await oral
+      .getByRole("button", {
+        name: "Voix premium pour la conversation et les choix",
+        exact: true,
+      })
+      .click();
+    await expect.poll(() => mock.state().clipRequests).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    // Nothing is missing, so the page offers nothing to record.
+    await expect(oral.getByRole("button", { name: /^Les enregistrer/ })).toHaveCount(0);
+    const turn = tcfSpeakingExercise.turns[0];
+    const trap = turn.options.findIndex((option) => !option.fits);
+    expect(trap).toBeGreaterThanOrEqual(0);
+    for (const position of [0, trap]) {
+      const before = mock.state().optionClipRequests;
+      await oral
+        .getByRole("button", { name: `Écouter : façon ${position + 1}`, exact: true })
+        .click();
+      await expect
+        .poll(() => mock.state().optionClipRequests, { message: `option ${position + 1}` })
+        .toBeGreaterThan(before);
+    }
+    // The app voice was never asked for an option.
+    expect(mock.state().audioRequests).toBe(0);
   });
 
   test("phone layout keeps the moment readable", async ({ page }) => {

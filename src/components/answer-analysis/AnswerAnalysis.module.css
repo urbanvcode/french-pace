@@ -575,6 +575,327 @@
   background: var(--surface-card);
 }
 
+/* The whole attempt's analysis: the click, its progress, how it ended */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.progress {
+  display: grid;
+  flex: 1 1 240px;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 480px;
+}
+.progressLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+/* One series, named in words beside it. Neutral: progress isn't a right answer. */
+.progressTrack {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--ink-muted);
+  transition: width var(--motion-base) var(--motion-ease);
+}
+.savedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.barNotice {
+  flex-basis: 100%;
+}
+.cardStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* One question's analysis */
+.aiPanel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.aiTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.aiTitle svg {
+  color: var(--ink-muted);
+}
+.failure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* The decision path: steps joined by a rail, across when there's room and down when there isn't */
+.pathFrame {
+  container-type: inline-size;
+  min-width: 0;
+}
+.path {
+  --path-node: 32px;
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+}
+.pathStep {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--path-node) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--r-sm);
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.pathStep[data-lit] {
+  background: var(--state-partial-soft);
+}
+.pathStep > :not(.pathNode):not(.pathArrow) {
+  grid-column: 2;
+}
+.pathNode {
+  position: relative;
+  z-index: 1;
+  grid-row: 1 / span 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--path-node);
+  height: var(--path-node);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--ink);
+}
+/* The rail to the next step */
+.pathStep:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-1) + var(--path-node));
+  bottom: calc(-1 * var(--space-4) - var(--space-1));
+  left: calc(var(--space-1) + var(--path-node) / 2);
+  width: 1px;
+  background: var(--line-strong);
+}
+.pathArrow {
+  position: absolute;
+  z-index: 1;
+  top: calc(-1 * var(--space-4) + 1px);
+  left: calc(var(--space-1) + var(--path-node) / 2);
+  display: inline-flex;
+  color: var(--ink-faint);
+  background: var(--surface-card);
+  transform: translateX(-50%) rotate(90deg);
+}
+.pathStep:first-child .pathArrow {
+  display: none;
+}
+.pathLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.pathText {
+  font-size: var(--type-base);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@container (min-width: 620px) {
+  .path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .pathStep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pathStep > :not(.pathNode):not(.pathArrow) {
+    grid-column: 1;
+  }
+  .pathNode {
+    grid-row: auto;
+    margin-bottom: var(--space-2);
+  }
+  .pathStep:not(:last-child)::after {
+    top: calc(var(--space-1) + var(--path-node) / 2);
+    bottom: auto;
+    left: calc(var(--space-1) + var(--path-node));
+    right: calc(-1 * var(--space-3) - var(--space-1));
+    width: auto;
+    height: 1px;
+  }
+  .pathArrow {
+    top: calc(var(--space-1) + var(--path-node) / 2);
+    left: calc(-1 * var(--space-3) / 2);
+    transform: translate(-50%, -50%);
+  }
+}
+.path[data-ghost] .pathNode {
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+.ghostLine {
+  display: block;
+  height: 10px;
+  margin-top: var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.ghostLine[data-short] {
+  width: 60%;
+}
+
+/* What tempted, why it fails, why the right answer works */
+.reasons {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+}
+.reason {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-1);
+  border-radius: var(--r-sm);
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.reason[data-lit] {
+  background: var(--state-partial-soft);
+}
+.reasonIcon {
+  display: inline-flex;
+  padding-top: 3px;
+  color: var(--ink-muted);
+}
+.reason[data-reason="right"] .reasonIcon {
+  color: var(--state-correct-ink);
+}
+.reason[data-reason="fails"] .reasonIcon {
+  color: var(--state-incorrect-ink);
+}
+.reasonText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.change {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+}
+.changeLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  overflow-wrap: anywhere;
+}
+.changeLine svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+/* Numbers that join a step to its passage */
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.reason > .chips {
+  margin-top: 0;
+}
+.evidenceChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  background: var(--state-partial-soft);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.evidenceChip:hover,
+.evidenceChip[data-lit] {
+  border-color: var(--state-partial);
+}
+.evidenceChip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.markNumber {
+  margin-left: 2px;
+  font-size: var(--type-xxs);
+  font-weight: 700;
+  line-height: 0;
+  color: var(--state-partial-ink);
+}
+.evidenceMark[data-lit] {
+  outline: 2px solid var(--state-partial);
+  outline-offset: 1px;
+}
+.citations {
+  display: grid;
+  gap: var(--space-2);
+}
+.citationList {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+.citation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.citationText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* The source sits beside the questions when both fit. */
 @media (min-width: 1100px) {
   .layout[data-with-documents] {

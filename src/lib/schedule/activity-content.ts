@@ -258,7 +258,7 @@ Retourne uniquement un objet JSON. Le champ racine "format" doit être exactemen
 writing: {"format":"writing","title":"...","instructions":"...","suggestedWords":60,"hints":["..."]}
 interactive: {"format":"interactive","title":"...","instructions":"...","hints":["..."],"questions":[...]}
 reading: {"format":"reading","title":"...","instructions":"Lisez les deux textes, puis répondez aux questions en vous appuyant sur les passages.","passages":[{"title":"Texte A — ...","text":"..."},{"title":"Texte B — ...","text":"..."}],"hints":["..."],"questions":[...]}
-Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive peut utiliser choice, typed_gap, repair, transform, translation ou dialogue. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
+Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive utilise uniquement des réponses par clic : choice, sentence_builder, listen_build, matching ou conversation_gaps ; aucune réponse à saisir. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
   if (singleText) prompt = prompt
     .replaceAll("des deux textes", "du texte")
     .replaceAll("les deux textes", "le texte")
@@ -341,9 +341,8 @@ export function validateActivityExercise(
   if (exercise.format === "listening") validateListeningExercise(exercise);
   if (exercise.format === "speaking") return validateSpeakingExercise(exercise);
   if (exercise.format !== "writing") {
-    if (exercise.format === "reading" && exercise.questions.some((q) =>
-      !["choice", "typed_gap"].includes(q.practiceFormat || ""),
-    )) throw new Error("La lecture utilise des questions de compréhension, pas des exercices de grammaire.");
+    if (exercise.format === "reading" && exercise.questions.some((q) => q.practiceFormat !== "choice"))
+      throw new Error("La lecture utilise des QCM de compréhension : aucune réponse à saisir, pas d’exercice de grammaire.");
     if (
       new Set(exercise.questions.map((q) => q.id)).size !==
       exercise.questions.length
@@ -352,21 +351,12 @@ export function validateActivityExercise(
     if (
       exercise.questions.some(
         (q) =>
-          ![
-            "choice",
-            "typed_gap",
-            "repair",
-            "transform",
-            "translation",
-            "dialogue",
-            "sentence_builder",
-            "listen_build",
-            "matching",
-            "conversation_gaps",
-          ].includes(q.practiceFormat || ""),
+          // A sorting task is clicked; `typed_gap` is only how its row is stored.
+          !("task" in q && q.task) &&
+          !["choice", "sentence_builder", "listen_build", "matching", "conversation_gaps"].includes(q.practiceFormat || ""),
       )
     )
-      throw new Error("Format non pris en charge pour cette mission.");
+      throw new Error("Réponses par clic uniquement : remplacez ce format par choice, matching, sentence_builder ou conversation_gaps.");
   }
   return exercise;
 }

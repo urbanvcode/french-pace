@@ -38,7 +38,7 @@ export type AnalysisBody =
   | { kind: "gaps"; passage: AnalysisPassageTurn[]; gaps: AnalysisGap[] }
   | { kind: "pairs"; labelTitle: string; rows: AnalysisCompareRow[] }
   | { kind: "classify"; rows: AnalysisCompareRow[] }
-  | { kind: "sentence"; yours: string | null; expected: string | null; others: string[]; compared: boolean }
+  | { kind: "sentence"; yours: string | null; expected: string | null; others: string[]; compared: boolean; built?: boolean }
   | { kind: "order"; yours: AnalysisOrderRow[] | null; correct: { id: string; text: string }[] }
   | { kind: "repeat"; text: string }
   | { kind: "unreadable" };
@@ -65,6 +65,8 @@ export type AnalysisQuestion = {
   instruction: string | null;
   sourceText: string | null;
   errorRange: TextRange | null;
+  /** The sentence the learner heard, kept in the question's audio. It holds the answer, so it only comes after grading. */
+  heardText: string | null;
   section: string | null;
   verdict: AnalysisVerdict;
   body: AnalysisBody;
@@ -207,6 +209,7 @@ function sentenceBody(references: string[], raw: RawAnswer, verdict: AnalysisVer
       expected: unique[0] ?? null,
       others: unique.slice(1),
       compared: false,
+      built: alwaysCompare,
     };
     return { body, recorded: !!yours };
   }
@@ -223,6 +226,7 @@ function sentenceBody(references: string[], raw: RawAnswer, verdict: AnalysisVer
     expected,
     others: unique.filter((value) => value !== expected),
     compared: alwaysCompare || (verdict !== "correct" && shared >= 0.3),
+    built: alwaysCompare,
   };
   return { body, recorded: true };
 }
@@ -287,6 +291,14 @@ function bodyOf(item: QuizItem, raw: RawAnswer, verdict: AnalysisVerdict, stored
       return sentenceBody(references.length ? references : [stored?.correction ?? ""], raw, verdict, false);
     }
   }
+}
+
+/** A listening question that isn't a repeat: the sentence played to the learner. */
+function heardSentence(item: QuizItem) {
+  if (item.kind === "build") return clean(item.audioText);
+  if (item.kind !== "legacyTyped") return null;
+  const audio = item.source?.fields.audioText;
+  return typeof audio === "string" ? clean(audio) : null;
 }
 
 /** Finds each saved quote in the question's documents, starting with the turn it names. */
@@ -364,6 +376,7 @@ export function analyseItem(input: {
     instruction: clean(item.prompt.instruction),
     sourceText,
     errorRange: sourceText && errorSpan ? findQuote(sourceText, errorSpan) : null,
+    heardText: heardSentence(item),
     section: clean(item.prompt.section),
     verdict,
     body,
@@ -383,6 +396,7 @@ export function unreadableQuestion(id: string, number: number): AnalysisQuestion
     instruction: null,
     sourceText: null,
     errorRange: null,
+    heardText: null,
     section: null,
     verdict: "ungraded",
     body: { kind: "unreadable" },

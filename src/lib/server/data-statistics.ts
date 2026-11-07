@@ -23,6 +23,8 @@ export async function readDataStatistics(): Promise<DataStatistics> {
     assistance,
     speaking,
     speakingResults,
+    tutorConversations,
+    tutorNotes,
     sessions,
     reviews,
     essentials,
@@ -56,6 +58,8 @@ export async function readDataStatistics(): Promise<DataStatistics> {
     db.writingAssistVersion.count(),
     db.speakingPrompt.count(),
     db.speakingSubmission.count(),
+    db.tutorConversation.count(),
+    db.tutorNote.count(),
     db.practiceSession.findMany({
       select: {
         kind: true,
@@ -159,6 +163,12 @@ export async function readDataStatistics(): Promise<DataStatistics> {
         metric("brouillons", "drafts", writingDrafts),
         metric("évaluations", "evaluations", writingResults),
         metric("versions assistées", "assisted versions", assistance),
+      ],
+    },
+    tutor: {
+      metrics: [
+        metric("conversations", "conversations", tutorConversations),
+        metric("notes", "notes", tutorNotes),
       ],
     },
     speaking: {

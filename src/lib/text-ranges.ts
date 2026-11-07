@@ -27,6 +27,22 @@ export function splitAtRanges(text: string, ranges: TextRange[]): TextPiece[] {
   return pieces;
 }
 
+/** A highlighted range, with the numbers of the quotes that fall on it. */
+export type NumberedRange = TextRange & { numbers: number[] };
+
+/** Sorted, with overlapping or touching-inside ranges joined, so two quotes on the same words share one mark. */
+export function mergeRanges(ranges: (TextRange & { numbers?: number[] })[]): NumberedRange[] {
+  const merged: NumberedRange[] = [];
+  for (const range of [...ranges].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const last = merged.at(-1);
+    if (last && range.start < last.end) {
+      last.end = Math.max(last.end, range.end);
+      last.numbers = [...new Set([...last.numbers, ...(range.numbers ?? [])])];
+    } else merged.push({ start: range.start, end: range.end, numbers: [...(range.numbers ?? [])] });
+  }
+  return merged;
+}
+
 const isWordCharacter = (character: string | undefined) => !!character && /[\p{L}\p{M}\p{N}]/u.test(character);
 
 /** Lower case, one apostrophe, single spaces, with each folded character's place in the original. */

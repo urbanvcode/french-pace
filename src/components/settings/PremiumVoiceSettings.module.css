@@ -1,0 +1,98 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.head h3 {
+  margin: 0 0 var(--space-1);
+}
+.head p {
+  margin: 0;
+  max-width: 62ch;
+  line-height: 1.5;
+}
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+}
+.hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+}
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--soft);
+}
+.accountText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.accountText strong {
+  font-size: var(--type-sm);
+}
+.accountLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.accountActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.how {
+  display: grid;
+  gap: var(--space-2);
+}
+.how h4 {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+.how ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.how li strong {
+  color: var(--ink);
+}
+.how p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  line-height: 1.5;
+}
+.how p svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.lab {
+  justify-self: start;
+}

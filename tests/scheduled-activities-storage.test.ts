@@ -289,11 +289,10 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
     const questions = ["renouvelable", "déchets", "biodiversité"].map(
       (word, i) => ({
         id: `q${i}`,
-        question: `Reformulez la phrase avec ${word}.`,
-        practiceFormat: "transform",
-        responseType: "text",
-        expectedAnswer: `Nous protégeons ${word}.`,
-        options: [],
+        question: `Quelle phrase reformule le mieux celle qui parle de ${word} ?`,
+        practiceFormat: "choice",
+        responseType: "choice",
+        options: [`Nous protégeons ${word}.`, `Nous oublions ${word}.`, `Nous vendons ${word}.`, `Nous cachons ${word}.`],
         correctIndex: 0,
         explanation:
           "Cette formulation conserve le sens et évite les répétitions.",
@@ -319,9 +318,9 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       false,
     );
     const responses = {
-      q0: "Nous utilisons une énergie renouvelable.",
-      q1: "Nous trions les déchets.",
-      q2: "Nous préservons la biodiversité.",
+      q0: "Nous protégeons renouvelable.",
+      q1: "Nous protégeons déchets.",
+      q2: "Nous protégeons biodiversité.",
     };
     await service.saveActivityResponses(interactive.attempt.id, responses, 0);
     await assert.rejects(
@@ -354,6 +353,12 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
     );
     assert.equal(evaluated.attempt.status, "completed");
     assert.deepEqual(evaluated.attempt.responses, responses);
+    // Keys and the review arrive with the correction, and only then.
+    assert.equal(interactive.attempt.results, null);
+    assert.equal(evaluated.attempt.results?.review.length, 3);
+    assert.equal(evaluated.attempt.results?.review[0].verdict, "correct");
+    assert.equal(typeof (evaluated.attempt.results?.grades.q0 as { correctIndex?: number }).correctIndex, "number");
+
     await service.evaluateActivityAttempt(
       interactive.attempt.id,
       "gemini",

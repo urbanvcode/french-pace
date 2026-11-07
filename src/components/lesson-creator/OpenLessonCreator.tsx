@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LoadingRow } from "@/components/ui/Progress";
 import type { LessonSkill } from "./LessonCreator";
 
 export default function OpenLessonCreator() {

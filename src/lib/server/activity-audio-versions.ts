@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   readFile,
   readdir,
+  rmdir,
   unlink,
 } from "node:fs/promises";
 import path from "node:path";
@@ -20,13 +21,25 @@ import {
 export { validateRefinedPerformance } from "../voice-direction";
 import { parseGeneratedJson } from "../ai/validated-json";
 import { generate, type Provider } from "../ai/client";
+import { aiQueueStopAllCount } from "../ai/request-queue";
 import {
   activityAudioChoice,
   type ActivityAudioChoice,
   type ActivityAudioVersion,
+  type AudioVersion,
 } from "../activity-audio-versions";
 import type { LabScenario } from "../audio-lab";
 import { audioProvider } from "../audio/registry";
+import {
+  audioBlockKey,
+  audioBlockStore,
+  fileHasSize,
+} from "../audio/block-store";
+import type {
+  AudioBlockRequest,
+  AudioProvider,
+  PremiumPurpose,
+} from "../audio/types";
 import { elevenLabsProvider } from "../audio/elevenlabs-provider";
 import { APP_VOICE_DEFAULT_PAUSE_MS } from "../audio/config";
 export { dialogueBlocks } from "../audio/blocks";
@@ -38,29 +51,74 @@ import { applyListeningEffect } from "./listening-effects";
 import { listeningChannel } from "../listening-scene";
 
 type Exercise = ReturnType<typeof activityAudioExercise>;
-type Stored = ActivityAudioVersion & {
+type StoredFields = {
   choice: ActivityAudioChoice;
   exerciseHash: string;
   scenario: LabScenario;
   inputs: { text: string; voiceId: string }[][];
   requestIds?: string[];
 };
-export function activityAudioView(version: Stored): ActivityAudioVersion {
+type Stored<Version extends AudioVersion = AudioVersion> = Version & StoredFields;
+/** What a recording belongs to. Only this decides its folder and its file names. */
+export type AudioOwner = { kind: "attempt" | "lesson"; id: string };
+/** One owner's recordings, and the scripts they can be made from. */
+export type AudioVersionSource = {
+  owner: AudioOwner;
+  /** The current script first, then any others a saved version may have been made from. */
+  scripts: Exercise[];
+  /** Lines at the end of the first script that also get a clip of their own. */
+  options: { speakerId: string; text: string }[];
+  purpose: PremiumPurpose;
+};
+export function activityAudioView<Version extends AudioVersion>(
+  version: Stored<Version>,
+): Version {
   const { choice, exerciseHash, scenario, inputs, requestIds, ...view } =
     version;
-  return view;
+  return view as unknown as Version;
 }
 const digest = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const directory = (attemptId: string) =>
-  path.join(listeningAudioDir, "versions", digest(attemptId));
-const file = (attemptId: string, id: string) => {
+// An attempt's names are what its saved recordings are already stored under: never change them.
+// A lesson's are built from an array, so they can never equal an attempt's.
+const directory = (owner: AudioOwner) =>
+  path.join(
+    listeningAudioDir,
+    "versions",
+    digest(owner.kind === "attempt" ? owner.id : [owner.kind, owner.id]),
+  );
+const finalAudioId = (owner: AudioOwner, id: string) =>
+  digest(owner.kind === "attempt" ? [owner.id, id] : [owner.kind, owner.id, id]);
+const ownerFields = (owner: AudioOwner) =>
+  owner.kind === "attempt" ? { attemptId: owner.id } : { lessonId: owner.id };
+const ownerOf = (version: AudioVersion): AudioOwner =>
+  "lessonId" in version
+    ? { kind: "lesson", id: version.lessonId }
+    : { kind: "attempt", id: version.attemptId };
+const file = (owner: AudioOwner, id: string) => {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Version inconnue.");
-  return path.join(directory(attemptId), id + ".json");
+  return path.join(directory(owner), id + ".json");
 };
 const atomic = writeFileAtomic;
+const versionBlocks = (owner: AudioOwner, id: string) =>
+  audioBlockStore({
+    directory: path.join(directory(owner), "blocks", id),
+    // Replies already kept under this name by earlier versions of the app stay usable.
+    ...(owner.kind === "attempt"
+      ? {
+          replyFile: (index: number) =>
+            path.join(directory(owner), `${id}-receipt-${index}.json`),
+        }
+      : {}),
+  });
+const clearVersionBlocks = async (version: Stored) => {
+  const owner = ownerOf(version);
+  await versionBlocks(owner, version.id).clear(version.inputs.length);
+  await rmdir(path.join(directory(owner), "blocks")).catch(() => {});
+};
 const save = (version: Stored) =>
-  atomic(file(version.attemptId, version.id), JSON.stringify(version));
+  atomic(file(ownerOf(version), version.id), JSON.stringify(version));
+const attemptOwner = (id: string): AudioOwner => ({ kind: "attempt", id });
 const globalJobs = globalThis as typeof globalThis & {
   activityAudioJobs?: { tail: Promise<void>; active: Set<string> };
 };
@@ -117,7 +175,9 @@ export async function inheritedActivityVoices(
     value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim();
   const byName = new Map<string, string>();
   for (const attemptId of earlierAttemptIds) {
-    const names = await readdir(directory(attemptId)).catch(() => [] as string[]);
+    const names = await readdir(directory(attemptOwner(attemptId))).catch(
+      () => [] as string[],
+    );
     const stored = (
       await Promise.all(
         names
@@ -125,7 +185,10 @@ export async function inheritedActivityVoices(
           .map(async (file) => {
             try {
               return JSON.parse(
-                await readFile(path.join(directory(attemptId), file), "utf8"),
+                await readFile(
+                  path.join(directory(attemptOwner(attemptId)), file),
+                  "utf8",
+                ),
               ) as Stored;
             } catch {
               return null;
@@ -150,26 +213,35 @@ export async function inheritedActivityVoices(
   );
 }
 
-export async function listActivityAudio(
+const activitySource = (
   attemptId: string,
   inputExercise: AudioExercise,
-): Promise<ActivityAudioVersion[]> {
-  const exercise = activityAudioExercise(inputExercise);
-  const legacyExercise = activityAudioExercise(inputExercise, false);
-  const names = await readdir(directory(attemptId)).catch(() => [] as string[]);
+): AudioVersionSource => ({
+  owner: attemptOwner(attemptId),
+  scripts: [
+    activityAudioExercise(inputExercise),
+    activityAudioExercise(inputExercise, false),
+  ],
+  options: speakingAudioOptions(inputExercise),
+  purpose: "activity-conversation",
+});
+
+/** Every readable recording of this owner, for its current script. Newest first. */
+export async function listAudioVersions(
+  source: AudioVersionSource,
+): Promise<AudioVersion[]> {
+  const folder = directory(source.owner);
+  const hashes = new Set(source.scripts.map(identity));
+  const names = await readdir(folder).catch(() => [] as string[]);
   const versions = await Promise.all(
     names
       .filter((name) => /^[a-f0-9-]{36}\.json$/.test(name))
       .map(async (name) => {
         try {
           const version: Stored = JSON.parse(
-            await readFile(path.join(directory(attemptId), name), "utf8"),
+            await readFile(path.join(folder, name), "utf8"),
           );
-          if (
-            version.exerciseHash !== identity(exercise) &&
-            version.exerciseHash !== identity(legacyExercise)
-          )
-            return null;
+          if (!hashes.has(version.exerciseHash)) return null;
           if (
             ["queued", "running"].includes(version.status) &&
             !jobs.active.has(version.id)
@@ -177,25 +249,28 @@ export async function listActivityAudio(
             version.status = "failed";
             version.error =
               "Préparation interrompue. Les audios reçus sont conservés ; aucune nouvelle synthèse automatique.";
+            if (await versionBlocks(source.owner, version.id).anyUnconfirmed())
+              version.error +=
+                " Du crédit a peut-être été utilisé pour le bloc en cours : consultez votre solde avant de reprendre.";
           }
-          const {
-            choice,
-            exerciseHash,
-            scenario,
-            inputs,
-            requestIds,
-            ...view
-          } = version;
-          return view;
+          return activityAudioView(version);
         } catch {
           return null;
         }
       }),
   );
-  const result = versions
-    .filter((value): value is ActivityAudioVersion => !!value)
+  return versions
+    .filter((value): value is AudioVersion => !!value)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const legacy = await savedSessionListeningAudio(attemptId, exercise);
+}
+
+export async function listActivityAudio(
+  attemptId: string,
+  inputExercise: AudioExercise,
+): Promise<ActivityAudioVersion[]> {
+  const source = activitySource(attemptId, inputExercise);
+  const result = (await listAudioVersions(source)) as ActivityAudioVersion[];
+  const legacy = await savedSessionListeningAudio(attemptId, source.scripts[0]);
   if (legacy && !result.some((version) => version.audio?.id === legacy.id))
     result.push({
       id: "legacy",
@@ -213,21 +288,21 @@ export async function listActivityAudio(
     });
   return result;
 }
-export async function quoteActivityAudio(
-  attemptId: string,
-  inputExercise: AudioExercise,
+
+/** Prices `exercise`, one of the source's scripts, and saves it as a version ready to start. */
+export async function quoteAudioVersion(
+  source: AudioVersionSource,
+  exercise: Exercise,
   input: ActivityAudioChoice,
   injectedClient?: ElevenLabsClient,
   provider: Provider = "openai",
   refinementGenerator?: (provider: Provider, prompt: string) => Promise<string>,
 ) {
-  const exercise = activityAudioExercise(inputExercise);
   const choice = activityAudioChoice.parse(input);
   let scenario = activityAudioScenario(exercise);
   const engine = audioProvider(choice.provider, { client: injectedClient });
   if (engine.directed) {
-    const optionCount = speakingAudioOptions(inputExercise).length;
-    const dialogueTurnCount = scenario.turns.length - optionCount;
+    const dialogueTurnCount = scenario.turns.length - source.options.length;
     const dialogue = await refineActivityAudioScenario(
       { ...scenario, turns: scenario.turns.slice(0, dialogueTurnCount) },
       provider,
@@ -239,7 +314,10 @@ export async function quoteActivityAudio(
     };
   }
   const quote = await engine.quote({
-    castSeed: attemptId,
+    castSeed:
+      source.owner.kind === "attempt"
+        ? source.owner.id
+        : `${source.owner.kind}:${source.owner.id}`,
     speakers: exercise.speakers,
     speakerGoals: exercise.dialoguePlan?.speakerGoals,
     scenario,
@@ -249,9 +327,9 @@ export async function quoteActivityAudio(
   const { cast, voiceNames, cues, estimatedCredits, remaining } = quote;
   if (new Set(Object.values(cast)).size !== exercise.speakers.length)
     throw new Error("Chaque personnage doit avoir une voix distincte.");
-  const version: Stored = {
+  const version = {
     id: randomUUID(),
-    attemptId,
+    ...ownerFields(source.owner),
     provider: choice.provider,
     status: "quoted",
     createdAt: new Date().toISOString(),
@@ -265,9 +343,29 @@ export async function quoteActivityAudio(
     exerciseHash: identity(exercise),
     scenario,
     inputs: quote.blocks,
-  };
+  } as Stored;
   await save(version);
   return { version: activityAudioView(version), remaining };
+}
+
+export async function quoteActivityAudio(
+  attemptId: string,
+  inputExercise: AudioExercise,
+  input: ActivityAudioChoice,
+  injectedClient?: ElevenLabsClient,
+  provider: Provider = "openai",
+  refinementGenerator?: (provider: Provider, prompt: string) => Promise<string>,
+) {
+  const source = activitySource(attemptId, inputExercise);
+  const { version, remaining } = await quoteAudioVersion(
+    source,
+    source.scripts[0],
+    input,
+    injectedClient,
+    provider,
+    refinementGenerator,
+  );
+  return { version: version as ActivityAudioVersion, remaining };
 }
 
 export async function refineActivityAudioScenario(
@@ -290,34 +388,186 @@ export async function refineActivityAudioScenario(
     return validateRefinedPerformance(scenario, parseGeneratedJson(raw));
   }
 }
-export async function startActivityAudio(
+/** Why a retry won't spend on its own: the learner has to say yes to paying this block again. */
+export type ActivityAudioPayAgainReason = "may-be-paid" | "failed-check";
+export class ActivityAudioPayAgainRequired extends Error {
+  constructor(
+    readonly reason: ActivityAudioPayAgainReason,
+    readonly blockIndex: number,
+  ) {
+    super(
+      reason === "may-be-paid"
+        ? `La demande du bloc ${blockIndex + 1} n’a jamais été confirmée : elle a peut-être déjà été payée. Consultez votre solde ; reprendre paiera ce bloc une nouvelle fois.`
+        : `Le bloc ${blockIndex + 1} a été payé, mais son audio n’a pas passé la vérification ; il reste conservé. Reprendre demandera ce bloc une nouvelle fois et le paiera à nouveau.`,
+    );
+    this.name = "ActivityAudioPayAgainRequired";
+  }
+}
+
+const findExercise = (source: AudioVersionSource, version: Stored) =>
+  source.scripts.find((script) => identity(script) === version.exerciseHash) ??
+  null;
+
+/** Every request of a saved version, with the key its saved block has to match. */
+function planVersionBlocks(
+  source: AudioVersionSource,
+  version: Stored,
+  exercise: Exercise,
+  engine: AudioProvider,
+) {
+  let firstTurn = 0;
+  return engine
+    .planBlocks({
+      saved: version.inputs,
+      turns: exercise.turns,
+      voices: version.choice.voices,
+    })
+    .map((block, index) => {
+      const request: AudioBlockRequest = {
+        purpose: source.purpose,
+        inputs: block,
+        scenario: version.scenario,
+        firstTurn,
+        voices: version.choice.voices,
+        workingDirectory: path.join(directory(source.owner), "working"),
+      };
+      firstTurn += block.length;
+      return {
+        index,
+        request,
+        key: audioBlockKey({
+          provider: engine.id,
+          settings: engine.blockSettings(),
+          scenario: version.scenario,
+          inputs: block,
+          firstTurn: request.firstTurn,
+          voices: version.choice.voices,
+        }),
+      };
+    });
+}
+
+/**
+ * How far a version got, without sending or changing anything: blocks usable for free (saved, or
+ * a kept reply that passes its check), and whether the next one needs the learner's yes to pay.
+ */
+async function inspectVersionBlocks(
+  version: Stored,
+  plan: ReturnType<typeof planVersionBlocks>,
+  engine: AudioProvider,
+) {
+  const store = versionBlocks(ownerOf(version), version.id);
+  let received = 0;
+  for (const { index, key, request } of plan) {
+    if (await store.block(index, key)) {
+      received++;
+      continue;
+    }
+    const kept = engine.blockFromReply ? await store.reply(index, key) : null;
+    if (kept) {
+      try {
+        engine.blockFromReply!(request, kept.reply);
+        received++;
+        continue;
+      } catch {
+        return { received, payAgain: "failed-check" as const };
+      }
+    }
+    if (engine.paid && (await store.mayAlreadyBePaid(index, key)))
+      return { received, payAgain: "may-be-paid" as const };
+    break;
+  }
+  return { received, payAgain: null };
+}
+
+/** For the learner's screen: what retrying this version would do. Reads only. */
+export async function audioVersionResumeState(
+  source: AudioVersionSource,
+  id: string,
+) {
+  const version: Stored = JSON.parse(
+    await readFile(file(source.owner, id), "utf8"),
+  );
+  const exercise = findExercise(source, version);
+  if (!exercise)
+    throw new Error("Le contenu a changé. Vérifiez une nouvelle estimation.");
+  const engine = audioProvider(version.provider as ActivityAudioChoice["provider"]);
+  const plan = planVersionBlocks(source, version, exercise, engine);
+  const state = await inspectVersionBlocks(version, plan, engine);
+  return { ...state, total: plan.length };
+}
+
+export const activityAudioResumeState = (
   attemptId: string,
   inputExercise: AudioExercise,
   id: string,
+) => audioVersionResumeState(activitySource(attemptId, inputExercise), id);
+
+/**
+ * Starts a quoted version, or picks a stopped, failed or interrupted one up at its first missing
+ * block. Paid requests are only ever sent for blocks with no saved sound and no kept reply. A
+ * block that may already be paid for, or was paid for and failed its check, is sent again only
+ * with `payAgain`, which the learner has to have agreed to.
+ */
+export async function startAudioVersion(
+  source: AudioVersionSource,
+  id: string,
   injectedClient?: ElevenLabsClient,
-) {
-  const withOptions = activityAudioExercise(inputExercise);
-  const legacyExercise = activityAudioExercise(inputExercise, false);
-  const version: Stored = JSON.parse(
-    await readFile(file(attemptId, id), "utf8"),
-  );
-  const exercise =
-    version.exerciseHash === identity(withOptions)
-      ? withOptions
-      : version.exerciseHash === identity(legacyExercise)
-        ? legacyExercise
-        : null;
+  options: { payAgain?: boolean } = {},
+): Promise<Stored> {
+  const { owner } = source;
+  let version: Stored = JSON.parse(await readFile(file(owner, id), "utf8"));
+  const exercise = findExercise(source, version);
   if (!exercise)
     throw new Error("Le contenu a changé. Vérifiez une nouvelle estimation.");
-  if (version.status !== "quoted") return version;
   // Reserve before awaiting disk writes: duplicate clicks join this exact version.
   if (jobs.active.has(id)) return version;
+  if (version.status === "ready") {
+    // A crash can land between the final save and the clean-up.
+    await clearVersionBlocks(version);
+    return version;
+  }
   jobs.active.add(id);
-  version.status = "queued";
-  version.stage = "En attente du moteur";
+  const stopCount = aiQueueStopAllCount();
+  const store = versionBlocks(owner, id);
+  let release: (() => Promise<void>) | null = null;
+  let plan: ReturnType<typeof planVersionBlocks>;
+  let engine: AudioProvider;
+  let payAgainIndex = -1;
   try {
+    release = await store.claim();
+    // Another process has this job, so its work and its spending are joined, not repeated.
+    if (!release) {
+      jobs.active.delete(id);
+      return version;
+    }
+    // What was read before the lock may be out of date: that job may just have finished.
+    version = JSON.parse(await readFile(file(owner, id), "utf8"));
+    if (version.status === "ready") {
+      await release();
+      jobs.active.delete(id);
+      await clearVersionBlocks(version);
+      return version;
+    }
+    engine = audioProvider(version.provider as ActivityAudioChoice["provider"], {
+      client: injectedClient,
+    });
+    plan = planVersionBlocks(source, version, exercise, engine);
+    if (version.status !== "quoted") {
+      const state = await inspectVersionBlocks(version, plan, engine);
+      if (state.payAgain) {
+        if (!options.payAgain)
+          throw new ActivityAudioPayAgainRequired(state.payAgain, state.received);
+        payAgainIndex = state.received;
+      }
+      version.completed = state.received;
+      delete version.error;
+    }
+    version.status = "queued";
+    version.stage = "En attente du moteur";
     await save(version);
   } catch (error) {
+    await release?.();
     jobs.active.delete(id);
     throw error;
   }
@@ -332,50 +582,94 @@ export async function startActivityAudio(
           segments: NonNullable<ActivityAudioVersion["audio"]>["segments"] = [];
         let duration = 0,
           offset = 0;
-        const engine = audioProvider(version.provider, {
-          client: injectedClient,
-        });
-        const current = await engine.currentCost(version.inputs);
-        if (
-          current.credits > version.estimatedCredits ||
-          current.credits > version.choice.maxCredits ||
-          current.credits > current.remaining!
-        )
-          throw new Error(
-            "Le tarif ou le solde a changé. Revérifiez l’estimation avant de générer.",
-          );
-        const blocks = engine.planBlocks({
-          saved: version.inputs,
-          turns: exercise.turns,
-          voices: version.choice.voices,
-        });
-        for (const [index, block] of blocks.entries()) {
-          version.stage = engine.blockStage(index, blocks.length);
-          await save(version);
-          // Only this one request is repeated, and only after it failed: a block that
-          // returned is never requested again (its receipt is saved below).
-          const made = await engine.synthesizeBlock({
-            purpose: "activity-conversation",
-            inputs: block,
-            scenario: version.scenario,
-            firstTurn: offset,
-            voices: version.choice.voices,
-            workingDirectory: path.join(directory(attemptId), "working"),
-            // Durable paid response before decoding: never automatically request a second take.
-            onPaidReply: async (paid) => {
-              await atomic(
-                path.join(directory(attemptId), `${id}-receipt-${index}.json`),
-                JSON.stringify(paid.reply),
-              );
+        // Only what is still to be paid is priced: a retry must not need credit for saved blocks.
+        const toPay = [];
+        for (const { index, key, request } of plan) {
+          const free =
+            index !== payAgainIndex &&
+            ((await store.block(index, key)) ||
+              (engine.blockFromReply && (await store.reply(index, key))));
+          if (!free) toPay.push(request.inputs);
+        }
+        if (toPay.length) {
+          const current = await engine.currentCost(toPay);
+          const spent = version.chargedCredits || 0;
+          if (
+            current.credits > version.estimatedCredits ||
+            current.credits > version.choice.maxCredits ||
+            current.credits > current.remaining!
+          )
+            throw new Error(
+              "Le tarif ou le solde a changé. Revérifiez l’estimation avant de générer.",
+            );
+          if (spent + current.credits > version.choice.maxCredits)
+            throw new Error(
+              `Reprendre dépasserait votre plafond de ${version.choice.maxCredits} crédits : ${spent} déjà utilisés, ${current.credits} encore nécessaires.`,
+            );
+        }
+        for (const { index, key, request } of plan) {
+          let made =
+            index === payAgainIndex ? null : await store.block(index, key);
+          const kept =
+            !made && index !== payAgainIndex && engine.blockFromReply
+              ? await store.reply(index, key)
+              : null;
+          if (kept) {
+            // Saved earlier and never paid again. A crash may have kept its charge out of the totals.
+            if (!kept.counted) {
               version.requestIds ??= [];
-              version.requestIds.push(paid.requestId);
-              if (paid.chargedCredits !== undefined)
+              version.requestIds.push(kept.requestId);
+              if (kept.chargedCredits !== undefined)
                 version.chargedCredits =
-                  (version.chargedCredits || 0) + paid.chargedCredits;
+                  (version.chargedCredits || 0) + kept.chargedCredits;
               await save(version);
-            },
-          });
-          const pcm = made.pcm;
+              await store.markCounted(index);
+            }
+            made = {
+              ...engine.blockFromReply!(request, kept.reply),
+              requestId: kept.requestId,
+              chargedCredits: kept.chargedCredits,
+            };
+            await store.saveBlock(index, key, made);
+            await store.endSend(index);
+          }
+          if (!made) {
+            // Stops here, never mid-request: a request already sent is paid for, so its reply is kept.
+            if (aiQueueStopAllCount() !== stopCount)
+              throw new Error(
+                "Arrêté à votre demande. Les blocs reçus sont conservés : reprendre ne paiera que les blocs manquants.",
+              );
+            version.stage = engine.blockStage(index, plan.length);
+            await save(version);
+            if (engine.paid) await store.beginSend(index, key);
+            try {
+              // Only this one request is repeated, and only after it failed: a block that
+              // returned is never requested again (its receipt is saved below).
+              made = await engine.synthesizeBlock({
+                ...request,
+                // Durable paid response before decoding: never automatically request a second take.
+                onPaidReply: async (paid) => {
+                  await store.saveReply(index, key, paid);
+                  version.requestIds ??= [];
+                  version.requestIds.push(paid.requestId);
+                  if (paid.chargedCredits !== undefined)
+                    version.chargedCredits =
+                      (version.chargedCredits || 0) + paid.chargedCredits;
+                  await save(version);
+                  await store.markCounted(index);
+                },
+              });
+            } catch (error) {
+              // Refused or never processed, so nothing was spent. Anything else stays marked.
+              if (error instanceof ElevenAudioError && !error.outcomeUnknown)
+                await store.endSend(index);
+              throw error;
+            }
+            // Saved as it came, so a retry cannot apply the sound effect below a second time.
+            await store.saveBlock(index, key, made);
+            await store.endSend(index);
+          }
+          const pcm = Buffer.from(made.pcm);
           for (const segment of made.segments) {
             const turnIndex = offset + segment.turnIndex,
               turn = exercise.turns[turnIndex],
@@ -397,22 +691,22 @@ export async function startActivityAudio(
           }
           chunks.push(pcm);
           duration += made.duration;
-          if (engine.pausesBetweenBlocks && index < blocks.length - 1) {
+          if (engine.pausesBetweenBlocks && index < plan.length - 1) {
             const gap =
               exercise.turns[offset].pauseAfterMs ?? APP_VOICE_DEFAULT_PAUSE_MS;
             chunks.push(Buffer.alloc(gap * 48));
             duration += gap / 1000;
           }
-          offset += block.length;
-          version.completed++;
+          offset += request.inputs.length;
+          version.completed = index + 1;
           await save(version);
         }
         version.stage = "Enregistrement durable de l’audio et des repères";
         await save(version);
-        const audioId = digest([attemptId, id]);
+        const audioId = finalAudioId(owner, id);
         const optionLines =
-          version.exerciseHash === identity(withOptions)
-            ? speakingAudioOptions(inputExercise)
+          version.exerciseHash === identity(source.scripts[0])
+            ? source.options
             : [];
         const optionStart = exercise.turns.length - optionLines.length;
         const completePcm = Buffer.concat(chunks);
@@ -456,22 +750,27 @@ export async function startActivityAudio(
           voiceNames: version.voiceNames,
           ...(extras.length ? { extras } : {}),
         };
-        await atomic(
-          path.join(listeningAudioDir, audioId + ".wav"),
-          listeningWav(completePcm),
-        );
+        const finalWav = listeningWav(completePcm);
+        await atomic(path.join(listeningAudioDir, audioId + ".wav"), finalWav);
         await atomic(
           path.join(listeningAudioDir, audioId + ".json"),
           JSON.stringify(audio),
         );
+        if (
+          !(await fileHasSize(
+            path.join(listeningAudioDir, audioId + ".wav"),
+            finalWav.length,
+          ))
+        )
+          throw new Error(
+            "L’enregistrement final n’a pas pu être vérifié. Les blocs reçus sont conservés.",
+          );
         version.audio = audio;
         version.status = "ready";
         version.stage = "Prêt à écouter · enregistrement conservé";
         await save(version);
-        for (let index = 0; index < version.inputs.length; index++)
-          await unlink(
-            path.join(directory(attemptId), `${id}-receipt-${index}.json`),
-          ).catch(() => {});
+        // Only now: until the final file is on disk these blocks are the only copy.
+        await clearVersionBlocks(version);
         // No deletion of older generations: versions remain independently selectable.
       } catch (error) {
         version.status = "failed";
@@ -480,36 +779,46 @@ export async function startActivityAudio(
         version.stage = "Audio non terminé";
         await save(version).catch(() => {});
       } finally {
+        await release?.();
         jobs.active.delete(id);
       }
     });
   return version;
 }
 
+export const startActivityAudio = (
+  attemptId: string,
+  inputExercise: AudioExercise,
+  id: string,
+  injectedClient?: ElevenLabsClient,
+  options: { payAgain?: boolean } = {},
+) =>
+  startAudioVersion(
+    activitySource(attemptId, inputExercise),
+    id,
+    injectedClient,
+    options,
+  ) as Promise<Stored<ActivityAudioVersion>>;
+
 export async function waitForActivityAudioJobs() {
   await jobs.tail;
 }
 
-export async function deleteActivityAudio(
-  attemptId: string,
-  inputExercise: AudioExercise,
-  id: string,
-) {
-  const exercise = activityAudioExercise(inputExercise);
-  const legacyExercise = activityAudioExercise(inputExercise, false);
-  const target = file(attemptId, id);
+export async function deleteAudioVersion(source: AudioVersionSource, id: string) {
+  const { owner } = source;
+  const target = file(owner, id);
   const version: Stored = JSON.parse(await readFile(target, "utf8"));
-  if (
-    version.exerciseHash !== identity(exercise) &&
-    version.exerciseHash !== identity(legacyExercise)
-  )
-    throw new Error("Version inconnue.");
+  if (!findExercise(source, version)) throw new Error("Version inconnue.");
   if (jobs.active.has(id))
     throw new Error(
       "Attendez la fin de cette génération avant de la supprimer.",
     );
+  if (await versionBlocks(owner, id).heldElsewhere())
+    throw new Error(
+      "Attendez la fin de cette génération avant de la supprimer.",
+    );
   await unlink(target);
-  const ownedAudioId = digest([attemptId, id]);
+  const ownedAudioId = finalAudioId(owner, id);
   if (version.audio?.id === ownedAudioId) {
     for (const extension of ["json", "wav"])
       await unlink(
@@ -523,11 +832,14 @@ export async function deleteActivityAudio(
         ).catch(() => {});
     }
   }
-  for (let index = 0; index < version.inputs.length; index++)
-    await unlink(
-      path.join(directory(attemptId), `${id}-receipt-${index}.json`),
-    ).catch(() => {});
+  await clearVersionBlocks(version);
 }
+
+export const deleteActivityAudio = (
+  attemptId: string,
+  inputExercise: AudioExercise,
+  id: string,
+) => deleteAudioVersion(activitySource(attemptId, inputExercise), id);
 
 /** Records lines a version does not hold (a learner's chosen variant) with
  * the voices of that version, one short file per line. Paid by the line, so
@@ -539,12 +851,13 @@ export async function recordActivityAudioLines(
   injectedClient?: ElevenLabsClient,
 ) {
   // The page knows the chosen audio, not its version: find the version.
-  let version: Stored | undefined;
-  for (const name of await readdir(directory(attemptId)).catch(() => [] as string[])) {
+  let version: Stored<ActivityAudioVersion> | undefined;
+  const folder = directory(attemptOwner(attemptId));
+  for (const name of await readdir(folder).catch(() => [] as string[])) {
     if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
     try {
-      const candidate: Stored = JSON.parse(
-        await readFile(path.join(directory(attemptId), name), "utf8"),
+      const candidate: Stored<ActivityAudioVersion> = JSON.parse(
+        await readFile(path.join(folder, name), "utf8"),
       );
       if (candidate.audio?.id === audioId) version = candidate;
     } catch {}

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 
 export type LearningPreferencesValue = {
-  textSize: "default" | "large";
+  textSize: "default" | "large" | "largest";
   reducedMotion: boolean;
   defaultLevel: string;
   translationHints: boolean;
@@ -170,9 +170,10 @@ export default function LearningPreferences() {
         </div>
         <LearningChoices
           size
+          columns={3}
           label={en ? "Text size" : "Taille du texte"}
           value={prefs.textSize}
-          onChange={(value) => update("textSize", value as "default" | "large")}
+          onChange={(value) => update("textSize", value as LearningPreferencesValue["textSize"])}
           options={[
             {
               value: "default",
@@ -187,6 +188,11 @@ export default function LearningPreferences() {
               description: en
                 ? "More comfortable reading"
                 : "Une lecture plus confortable",
+            },
+            {
+              value: "largest",
+              label: en ? "Largest" : "Encore plus grand",
+              description: en ? "The largest reading size" : "La plus grande taille de lecture",
             },
           ]}
         />

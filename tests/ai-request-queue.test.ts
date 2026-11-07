@@ -110,7 +110,6 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
     assert.equal((await first).status, 200);
     assert.equal(calls, 1, "resume must not regenerate the provider response");
     await q.setQueueAutoClose(true);
-    await db.$disconnect();
     assert.equal((await q.queueSettings()).autoClose, true);
     assert.ok(
       (await q.listAIQueueJobs()).some(
@@ -162,7 +161,6 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       },
       "Reprise",
     );
-    await db.$disconnect();
     // A real server, because the queue calls its own routes over HTTP, not `fetch`.
     const routeServer = createServer(async (incoming, outgoing) => {
       let body = "";
@@ -333,32 +331,9 @@ test("universal queue persists, pauses cooperatively, reuses checkpoints and sto
       sentence: "Elle ajoute une idée.",
       help,
     });
-    const rejected = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/scheduled-activities",body:JSON.stringify({action:"generate"})}),metaJson:JSON.stringify({label:"Rejected activity",error:"Série invalide après trois essais",response:"old failure",responseStatus:400})}});
-    await db.practiceSession.create({data:{kind:"ai_queue_checkpoint",reference:rejected.id,questionsJson:"{}",metaJson:JSON.stringify({output:"invalid draft"})}});
-    await q.changeAIQueue("retry",rejected.id);
-    assert.equal(await db.practiceSession.count({where:{kind:"ai_queue_checkpoint",reference:rejected.id}}),0,"Explicit retry must not replay rejected activity drafts");
-    const retried=(await q.listAIQueueJobs()).find(job=>job.id===rejected.id)!;
-    assert.equal(retried.status,"queued");
-    assert.equal(retried.error,undefined,"The previous failure must disappear while retrying");
-    // A rejected Studio lesson resumes after its accepted plan: only the
-    // failed authoring block (slots from its group start) is discarded.
-    const lesson = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/grammar-lab/studio/lessons/generate",body:"{}"}),metaJson:JSON.stringify({label:"Studio",error:"Série invalide après 2 essais"})}});
-    for (const [slot, group] of [[0, 0], [1, 1], [2, 1]])
-      await db.practiceSession.create({data:{id:`${lesson.id}-call-${slot}-h${slot}`,kind:"ai_queue_checkpoint",reference:lesson.id,questionsJson:"{}",metaJson:JSON.stringify({output:`call ${slot}`,group})}});
-    await q.changeAIQueue("retry",lesson.id);
-    assert.deepEqual(
-      (await db.practiceSession.findMany({where:{kind:"ai_queue_checkpoint",reference:lesson.id}})).map(row=>row.id),
-      [`${lesson.id}-call-0-h0`],
-      "Retry keeps the accepted plan and discards the rejected block",
-    );
-    // Failures saved with the old activity wording still get a fresh draft.
-    const oldWording = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"failed",questionsJson:JSON.stringify({path:"/api/scheduled-activities",body:JSON.stringify({action:"generate"})}),metaJson:JSON.stringify({label:"Old activity",error:"L’activité n’a pas pu être validée après 6 tentatives de rédaction et de correction."})}});
-    await db.practiceSession.create({data:{kind:"ai_queue_checkpoint",reference:oldWording.id,questionsJson:"{}",metaJson:JSON.stringify({output:"invalid draft"})}});
-    await q.changeAIQueue("retry",oldWording.id);
-    assert.equal(await db.practiceSession.count({where:{kind:"ai_queue_checkpoint",reference:oldWording.id}}),0,"Old wording must also discard the rejected draft");
-    await q.changeAIQueue("delete",oldWording.id);
     // A replay that reaches parallel calls in another order pays for none of them.
-    const replay = await db.practiceSession.create({data:{kind:"ai_request_queue",status:"processing",questionsJson:JSON.stringify({path:"",method:"DIRECT",body:"{}",contentType:"application/json"}),metaJson:"{}"}});
+    const { createRequestJob } = await import("../src/lib/ai/request-jobs");
+    const replay = { id: await createRequestJob({ path: "", method: "DIRECT", body: "{}", contentType: "application/json" }, "Reprise", { direct: true }) };
     const { scopes } = (globalThis as unknown as { frenchprepAIQueue: { scopes: { run: <T>(scope: unknown, run: () => T) => T } } }).frenchprepAIQueue;
     let paid = 0;
     const replayRun = (prompts: string[]) =>

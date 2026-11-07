@@ -179,10 +179,8 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     .click();
   await expect(queue.getByText("musée", { exact: true })).toHaveCount(0);
   await queue.getByRole("button", { name: "Réduire la file" }).click();
-  await page.getByRole("button", { name: "A Le musée", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "A Le musée", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("radio", { name: /Le musée/ }).click();
+  await expect(page.getByRole("radio", { name: /Le musée/ })).toHaveAttribute("aria-checked", "true");
   await queue.getByRole("button", { name: "Afficher la file" }).click();
   jobs[0].status = "failed";
   jobs[0].error = "La famille n’a pas pu être préparée.";

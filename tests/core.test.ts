@@ -5,7 +5,8 @@ import { alignAnalysisToSource, alignQuizEvidence, normalizeAnalysisInput, parse
 import { sampleAnalysis, sampleText } from "../src/lib/sample";
 import { parseRfi, checkRfiUrl } from "../src/lib/ingestion/rfi";
 import { youtubeId } from "../src/lib/ingestion/youtube";
-import { cliArgs, extractCliResponse } from "../src/lib/ai/local-cli";
+import { cliArgs } from "../src/lib/ai/local-cli";
+import { codexAnswer } from "../scripts/codex-answer";
 const now = new Date("2026-09-21T12:00:00Z");
 const card = { repetitions: 0, intervalDays: 0, easeFactor: 2.5 };
 test("SM-2 advances 1 day, 6 days, then easiness-scaled intervals", () => {
@@ -94,40 +95,21 @@ test("ingestion rejects local URLs, credentials, ports, and disguised hosts", ()
     youtubeId("https://youtube.com.evil.com/watch?v=abcdefghijk"),
   );
 });
-test("local CLI adapters extract final JSON and reject failed turns", () => {
-  assert.equal(
-    extractCliResponse(
-      "gemini-cli",
-      JSON.stringify({ response: '{"ok":true}' }),
-    ),
-    '{"ok":true}',
-  );
-  assert.equal(
-    extractCliResponse(
-      "codex-cli",
-      '{"type":"thread.started"}\n{"type":"item.completed","item":{"type":"agent_message","text":"done"}}',
-    ),
-    "done",
-  );
-  assert.throws(() =>
-    extractCliResponse("codex-cli", '{"type":"turn.failed"}'),
-  );
+test("the spikes read Codex's answer as the app does, and the CLI runs read-only with no tools", () => {
+  const message = '{"type":"item.completed","item":{"type":"agent_message","text":"done"}}';
+  assert.equal(codexAnswer(`{"type":"thread.started"}
+${message}`), "done");
+  assert.throws(() => codexAnswer('{"type":"turn.failed"}'));
   // A reconnect notice followed by a completed turn keeps the answer.
   assert.equal(
-    extractCliResponse(
-      "codex-cli",
-      '{"type":"error","message":"Reconnecting... 1/5"}\n{"type":"item.completed","item":{"type":"agent_message","text":"done"}}\n{"type":"turn.completed"}',
-    ),
+    codexAnswer(`{"type":"error","message":"Reconnecting... 1/5"}
+${message}
+{"type":"turn.completed"}`),
     "done",
   );
-  assert.throws(
-    () =>
-      extractCliResponse(
-        "codex-cli",
-        '{"type":"error","message":"stream disconnected before completion"}',
-      ),
-    /stream disconnected/,
-  );
+  assert.throws(() => codexAnswer('{"type":"error","message":"stream disconnected before completion"}'), /stream disconnected/);
+  assert.throws(() => codexAnswer("not json"), /not readable/);
+  assert.throws(() => codexAnswer('{"type":"turn.completed"}'), /no final answer/);
   assert.ok(cliArgs("codex-cli").includes("read-only"));
   assert.ok(cliArgs("codex-cli").includes("shell_tool"));
 });

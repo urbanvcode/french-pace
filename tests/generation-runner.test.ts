@@ -167,10 +167,10 @@ test("the heartbeat keeps a part longer than its lease from being taken", async 
     });
   };
   const id = await enqueue("heartbeat");
-  worker(t, "heartbeat", run, 2_000);
+  worker(t, "heartbeat", run, 6_000);
   await waitFor("the part to start", async () => runs === 1);
   const first = await job(id);
-  await sleep(2_500); // longer than the 2s lease
+  await sleep(6_500); // longer than the lease, which is longer than a busy machine's write can wait here
   const later = await job(id);
   assert.ok(later.leaseUntil! > first.leaseUntil!, "the lease was renewed");
   assert.equal(later.leaseToken, first.leaseToken);

@@ -350,7 +350,7 @@ export default function GrammarPracticeStudio({
           role="group"
           aria-label="Format des exercices"
         >
-          {FORMATS.map(({ id, label, detail }) => (
+          {FORMATS.filter(({ id }) => !["fill_blank", "correction", "transformation"].includes(id)).map(({ id, label, detail }) => (
             <TooltipButton
               type="button"
               key={id}

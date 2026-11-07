@@ -1,0 +1,512 @@
+/* The pieces all three tutor directions share. A direction sets --part-* to change the card look. */
+.quiet {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+.mutedIcon {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.warnIcon {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+
+/* Reply text */
+.prose {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--tutor-text, var(--type-base));
+  line-height: 1.6;
+}
+
+/* A short correction: one line, no card. */
+.correction {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--tutor-text, var(--type-base));
+  line-height: 1.55;
+}
+.correctionIcon {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--state-incorrect);
+}
+.wrong {
+  color: var(--ink-muted);
+  text-decoration-color: var(--state-incorrect);
+}
+.right {
+  font-weight: 600;
+}
+.correctionArrow {
+  display: inline;
+  margin: 0 5px;
+  color: var(--ink-muted);
+  vertical-align: -1px;
+}
+.correctionWhy {
+  margin-left: 10px;
+  color: var(--ink-muted);
+}
+
+/* A part of a reply */
+.part {
+  display: grid;
+  gap: var(--part-gap, 8px);
+  padding: var(--part-padding, 14px 16px);
+  border: var(--part-border, 1px solid var(--line));
+  border-radius: var(--part-radius, var(--r-md));
+  background: var(--part-fill, var(--surface-card));
+}
+.partHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.partMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--part-tone) var(--tint-share), var(--surface-card));
+  color: var(--part-tone);
+}
+.partLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+.partTools {
+  display: inline-flex;
+  margin-left: auto;
+}
+.partTitle {
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.partText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.55;
+}
+.wordRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.word {
+  color: var(--ink);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.exampleText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.ruleLines {
+  display: grid;
+  margin: 0;
+}
+.ruleLine {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-md);
+  line-height: 1.45;
+}
+.ruleLine:last-child {
+  padding-bottom: 0;
+}
+.ruleLine dt {
+  color: var(--ink);
+}
+.ruleLine dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.quizAsk {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.quizQuestion {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.quizRows {
+  display: grid;
+  gap: 8px;
+}
+.quizWhy {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* Buttons the learner presses */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.action {
+  max-width: 100%;
+}
+.toolButton.toolButton {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+:global(html[data-theme="dark"]) .toolButton.toolButton:hover:not(:disabled) {
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+}
+.replyTools {
+  display: flex;
+  gap: 2px;
+  margin-left: -6px;
+}
+
+/* What the tutor sees */
+.attached {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .attached {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .attached > * {
+    flex-shrink: 0;
+  }
+}
+.attachedPopover {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 4px;
+}
+.moreAttached {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+.moreAttached:hover {
+  background: var(--surface-soft);
+}
+.moreAttached:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+:global(html[data-theme="dark"]) .moreAttached {
+  background: var(--surface-card) !important;
+  color: var(--ink) !important;
+}
+
+/* The level and language control: size="row" gives it the height of the capsule beside it. */
+.levelButton {
+  white-space: nowrap;
+}
+.levelPopover {
+  display: grid;
+  gap: 12px;
+  width: min(300px, calc(100vw - 48px));
+  padding: 6px;
+}
+
+/* The writing area */
+.composer {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.composerTop {
+  min-width: 0;
+}
+.composerRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 140px;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-base);
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+.input::placeholder {
+  color: var(--ink-muted);
+}
+.input:focus {
+  outline: none;
+}
+.input:disabled {
+  cursor: not-allowed;
+}
+
+/* Wait, error, no connection */
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+}
+.noticeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.noticeText {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 1px;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+.noticeText strong {
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.quietNotice {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* Starters */
+.starters {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.starter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 8px;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.35;
+  text-align: left;
+  transition: background var(--motion-base);
+}
+.starter:hover {
+  background: var(--surface-soft);
+}
+.starterText {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.starterGroup {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* History */
+.history {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+  height: 100%;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  cursor: text;
+}
+.search:focus-within {
+  border-color: var(--line-strong);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-sm);
+}
+.search input:focus {
+  outline: none;
+}
+.search input::placeholder {
+  color: var(--ink-muted);
+}
+.historyList {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.historyGroup {
+  display: grid;
+  gap: 1px;
+}
+.historyHeading {
+  margin: 0 0 3px;
+  padding: 0 10px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+.historyRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-sm);
+  transition: background var(--motion-base);
+}
+.historyRow:hover {
+  background: var(--surface-soft);
+}
+.historyRow[data-active] {
+  background: var(--surface-strong);
+}
+.historyOpen {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 40px 8px 10px;
+  text-align: left;
+}
+.historyTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.historyMeta {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.35;
+}
+.historyDelete.historyDelete {
+  position: absolute;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.historyRow:hover .historyDelete,
+.historyDelete:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .historyDelete.historyDelete {
+    opacity: 1;
+  }
+}
+:global(html[data-theme="dark"]) .historyDelete.historyDelete {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+.noteRow {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+}
+.noteText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+
+/* A legacy dark rule paints every button and input inside a page; keep these rows see-through, so
+ * hover and the open conversation still show. */
+:global(html[data-theme="dark"]) .starter,
+:global(html[data-theme="dark"]) .historyOpen,
+:global(html[data-theme="dark"]) .input,
+:global(html[data-theme="dark"]) .search input {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .starter:hover {
+  background: var(--surface-soft) !important;
+}

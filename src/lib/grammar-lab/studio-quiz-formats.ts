@@ -10,9 +10,6 @@ export function studioQuizAuthoringFormats(format: string, count: number) {
   if (format !== "mixed") return format;
   return [
     "choice",
-    "typed_gap",
-    "repair",
-    "transform",
     "sentence_builder",
     "matching",
   ]

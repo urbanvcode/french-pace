@@ -295,27 +295,41 @@ export async function generateOnEngine({
   ensureActivityEngine();
   const { requestId } = attempt;
   const owner = ownerOfAttempt(attempt.id);
-  const claim = async () => {
-    const free = await db.scheduledActivityAttempt.updateMany({
-      where: { id: attempt.id, OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] },
-      data: { leaseToken: randomUUID(), leaseUntil: new Date(Date.now() + ATTEMPT_LEASE_MS), status: "generating", error: null },
-    });
-    if (!free.count) throw new Error("Cette pratique est déjà en préparation. Reprenez-la dans quelques instants.");
+  /** Puts the attempt in the generating state under a new lease, unless its exercise is already
+   * saved: a request that read the attempt before another one's job finished comes here after the
+   * save, and must neither start a job nor put a saved attempt back to « generating ». The read is
+   * in the same transaction as the write, so it sees what the job saved, and the write is undone.
+   * Returns false when it was already saved. `free` narrows which attempts may be taken. */
+  const hold = async (free: object, data: { leaseToken: string }) => {
+    const alreadySaved = new Error("already saved");
+    try {
+      await db.$transaction(async (tx) => {
+        const taken = await tx.scheduledActivityAttempt.updateMany({
+          where: { id: attempt.id, ...free },
+          data: { ...data, leaseUntil: new Date(Date.now() + ATTEMPT_LEASE_MS), status: "generating", error: null },
+        });
+        if (!taken.count) throw new Error("Cette pratique est déjà en préparation. Reprenez-la dans quelques instants.");
+        const row = await tx.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+        if (readExercise(row).status === "readable") throw alreadySaved;
+      });
+    } catch (error) {
+      if (error === alreadySaved) return false;
+      throw error;
+    }
+    return true;
   };
+  const claim = () => hold({ OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }] }, { leaseToken: randomUUID() });
   const latest = await db.generationJob.findFirst({ where: { owner }, orderBy: { createdAt: "desc" } });
   let jobId = latest?.id;
   if (latest && ACTIVE_JOB.includes(latest.status)) {
     // A second request, or a resume after a pause or a restart, follows the job already there.
-    await db.scheduledActivityAttempt.updateMany({
-      where: { id: attempt.id },
-      data: { status: "generating", error: null, leaseToken: attempt.leaseToken ?? randomUUID(), leaseUntil: new Date(Date.now() + ATTEMPT_LEASE_MS) },
-    });
+    if (!(await hold({}, { leaseToken: attempt.leaseToken ?? randomUUID() }))) return;
     if (["paused", "pausing"].includes(latest.status)) await changeGenerationJob("resume", latest.id);
   } else if (latest && latest.status !== "completed" && !(await failedOnItsResult(latest.id))) {
-    await claim();
+    if (!(await claim())) return;
     await changeGenerationJob("retry", latest.id);
   } else {
-    await claim();
+    if (!(await claim())) return;
     jobId = await enqueueGenerationJob({
       owner,
       recipe: activity.skill,

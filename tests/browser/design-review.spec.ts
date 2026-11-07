@@ -50,7 +50,7 @@ async function open(page: Page, theme: Theme, url: string, frost?: number) {
 
 /** The floating tutor button covers samples in full-page shots; it isn't part of them. */
 const hideTutor = (page: Page) =>
-  page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+  page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
 
 const shot = (page: Page, name: string, fullPage = true) =>
   page.screenshot({

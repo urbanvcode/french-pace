@@ -12,7 +12,7 @@ import { speakingRecipe } from "../src/lib/generation/recipes/speaking";
 import { termFound, writingRecipe } from "../src/lib/generation/recipes/writing";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import type { GenerationRecipe } from "../src/lib/generation/engine";
-import { activityJobInput, activityEngineOn, closeActivityEngine, ensureActivityEngine, useActivityRecipe } from "../src/lib/server/activity-engine";
+import { activityJobInput, activityEngineOn, closeActivityEngine, ensureActivityEngine, generateOnEngine, useActivityRecipe } from "../src/lib/server/activity-engine";
 import { saveGeneratedExercise } from "../src/lib/server/activity-attempt-save";
 import { ownerOfAttempt } from "../src/lib/server/activity-jobs";
 import { saveLearnerAddress, savedLearnerAddress } from "../src/lib/server/learner-address-setting";
@@ -923,6 +923,56 @@ test("a double request makes one attempt and one job, and pays once", async () =
   assert.equal((await jobsOf(row.id)).length, 1);
   assert.equal(fakes.writing.calls.filter((call) => call.kind === "consigne").length, 1);
   assert.equal(await db.writingPrompt.count({ where: { id: row.writingPromptId! } }), 1);
+});
+
+test("a request that read the attempt before the job finished makes no second job and no second call", async () => {
+  // The race of the double request, forced: the second request read the attempt while it was
+  // still unsaved, then stalled (a busy database) until the first one's job had finished and
+  // saved. It reaches the engine with that old reading and finds the job completed.
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("stalled");
+  const asked = request(schedule.id, planned.writing);
+  const stale = await db.scheduledActivityAttempt.upsert({
+    where: { requestId: asked.requestId },
+    update: {},
+    create: { requestId: asked.requestId, scheduleId: schedule.id, activityId: planned.writing.id, activityJson: JSON.stringify(planned.writing), provider: "gemini" },
+  });
+  await generateActivityAttempt(asked);
+  const saved = await attemptOf(asked.requestId);
+  assert.equal(saved.status, "in_progress");
+  assert.equal((await jobsOf(saved.id)).length, 1);
+  const gathered = { threadContext: "", recent: [], worked: [], storyVersions: [], sameDay: [], availableScenes: [], preferredScenes: [] };
+  await generateOnEngine({ attempt: stale, activity: planned.writing, provider: "gemini", gathered });
+  assert.equal((await jobsOf(saved.id)).length, 1, "no second job");
+  assert.equal(fakes.writing.calls.filter((call) => call.kind === "consigne").length, 1, "no second call");
+  const after = await attemptOf(asked.requestId);
+  assert.equal(after.generatedJson, saved.generatedJson, "the saved exercise is not replaced");
+  assert.equal(after.status, "in_progress");
+  assert.equal(after.leaseToken, null, "no lease is left behind");
+  assert.equal(await db.writingPrompt.count({ where: { id: after.writingPromptId! } }), 1);
+});
+
+test("a request that follows a running job after it saved leaves the saved attempt alone", async () => {
+  // The follow branch of the same race, forced: the job is still on the queue (or finishing), the
+  // attempt is already saved, and a request that read it earlier arrives. It must not put the saved
+  // attempt back to « generating » under a new lease for 15 minutes, nor wake the job to a new call.
+  flagsOn();
+  const fakes = installFakes();
+  const { schedule, planned } = await plan("follow-saved");
+  const saved = await oldAttempt(schedule.id, planned.reading, oldReading, { status: "in_progress", completedAt: null, responseJson: "{}" });
+  const empty = { threadContext: "", recent: [], worked: [], storyVersions: [], sameDay: [], availableScenes: [], preferredScenes: [] };
+  const jobId = await enqueueGenerationJob({ owner: ownerOfAttempt(saved.id), recipe: "reading", provider: "codex-cli", input: activityJobInput(planned.reading, saved.requestId, empty, null) });
+  const stale = { id: saved.id, requestId: saved.requestId, leaseToken: null, leaseUntil: null };
+  await generateOnEngine({ attempt: stale, activity: planned.reading, provider: "codex-cli", gathered: empty });
+  const after = await attemptOf(saved.requestId);
+  assert.equal(after.status, "in_progress", "a saved attempt is not generating again");
+  assert.equal(after.leaseToken, null);
+  assert.equal(after.leaseUntil, null);
+  assert.equal(after.generatedJson, saved.generatedJson);
+  await waitFor("job end", async () => ["completed", "failed", "stopped"].includes((await db.generationJob.findUniqueOrThrow({ where: { id: jobId } })).status));
+  assert.equal(fakes.reading.calls.length, 0, "no call");
+  assert.equal((await attemptOf(saved.requestId)).status, "in_progress");
 });
 
 test("a second request while the job runs follows it, and gets the same attempt", async () => {

@@ -33,11 +33,14 @@ export default function LottieMark({
   active = true,
   className,
   fallback,
+  frame,
 }: {
   name: AnimationName;
   active?: boolean;
   className?: string;
   fallback?: ReactNode;
+  /** Hold one frame instead of playing, to show a moment of the animation in a sample. */
+  frame?: number;
 }) {
   const host = useRef<HTMLSpanElement>(null);
   // The mark's real width decides between Fusion and Perles (animationForSize).
@@ -46,12 +49,15 @@ export default function LottieMark({
   const item = useRef<AnimationItem | null>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const frameRef = useRef(frame);
+  frameRef.current = frame;
   const [loaded, setLoaded] = useState(false);
 
   const sync = () => {
     const animation = item.current;
     if (!animation) return;
-    if (motionReduced() || !activeRef.current) animation.goToAndStop(art.still, true);
+    if (frameRef.current !== undefined) animation.goToAndStop(frameRef.current, true);
+    else if (motionReduced() || !activeRef.current) animation.goToAndStop(art.still, true);
     else animation.play();
   };
 
@@ -120,7 +126,7 @@ export default function LottieMark({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [art, width === null]);
 
-  useEffect(sync, [active, art]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(sync, [active, art, frame]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

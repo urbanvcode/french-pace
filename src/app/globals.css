@@ -189,30 +189,6 @@ h3 {
   flex-direction: column;
   z-index: 20;
 }
-.brand {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -1px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.brand > span:not(.brand-icon) {
-  font-weight: 400;
-  margin-left: -9px;
-}
-.brand i {
-  width: 6px;
-  height: 6px;
-  background: var(--orange);
-  border-radius: 50%;
-  margin-left: -7px;
-  margin-top: 15px;
-}
-.brand-icon {
-  color: var(--green);
-  display: flex;
-}
 .nav-label {
   font-size: 9px;
   color: #99a1a9;
@@ -1267,6 +1243,10 @@ summary {
   .study-grid {
     grid-template-columns: 1fr;
   }
+  /* The tools panel's width is set inline; on a phone it would cover the lesson. */
+  .study-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
   .sticky {
     position: static;
   }
@@ -1284,9 +1264,6 @@ summary {
   }
   .main {
     margin-left: 185px;
-  }
-  .brand {
-    font-size: 21px;
   }
   .nav-link {
     font-size: 12px;
@@ -1307,9 +1284,6 @@ summary {
     border-bottom: 1px solid var(--line);
     border-right: 0;
     display: block;
-  }
-  .brand {
-    font-size: 24px;
   }
   .sidebar nav {
     display: flex;
@@ -4776,9 +4750,8 @@ body[data-settings-language="en"] .english-setup-guide {
 html[data-text-size="large"] body {
   font-size: 17px;
 }
-html[data-text-size="large"] .small,
-html[data-text-size="large"] small {
-  font-size: 1.06em;
+html[data-text-size="largest"] body {
+  font-size: 18px;
 }
 html[data-reduced-motion="true"] *,
 html[data-reduced-motion="true"] *::before,
@@ -23485,6 +23458,8 @@ html[data-theme="dark"]
 .audio-settings-panel {
   --accent: var(--green-strong);
   --accent-soft: var(--soft);
+  /* A grid item sizes to its widest content unless told it may shrink; this one made the page scroll sideways on a phone. */
+  min-width: 0;
 }
 .audio-settings-heading h2 {
   display: flex;

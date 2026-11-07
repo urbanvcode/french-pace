@@ -36,6 +36,7 @@ import {
   createQuizSession,
   type QuizGradeBase,
   type QuizMode,
+  type QuizPhase,
   type QuizQuestionBase,
   type QuizSession,
   type QuizSessionConfig,
@@ -62,8 +63,15 @@ export type QuizResultsContext<Q, A, G, R> = {
   questions: Q[];
   answers: Record<string, A>;
   grades: Record<string, G>;
-  startReview: () => void;
+  /** Opens the questions to read, at this question if it is named. */
+  startReview: (questionId?: string) => void;
+  /** Kept while the learner reads the questions, so the results reopen as they left them. */
+  resultsView: string | null;
+  setResultsView: (view: string) => void;
 };
+
+/** Where the learner is, for what a screen draws around the quiz, such as a passage. */
+export type QuizViewChange = { phase: QuizPhase; index: number };
 
 export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   /** Names the quiz for screen readers. */
@@ -76,6 +84,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   renderResults: (context: QuizResultsContext<Q, A, G, R>) => ReactNode;
   /** What pressing a number means here. Leave it out for formats where numbers mean nothing. */
   keyAnswer?: (question: Q, number: number, answer: A | undefined) => A | undefined;
+  /** In a quiz of mixed formats, whether numbers mean anything for this question. */
+  numbersApply?: (question: Q) => boolean;
   /** More round utilities for the capsule, such as a hint, and anything like a timer. */
   tools?: ReactNode;
   onExit?: () => void;
@@ -84,6 +94,7 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   keyboard?: boolean;
   /** Words on the button that ends the attempt, when the default doesn't fit. */
   finishLabel?: string;
+  onViewChange?: (view: QuizViewChange) => void;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -117,6 +128,10 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     void session.load();
   }, [session]);
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getInitialState);
+  const { onViewChange } = props;
+  useEffect(() => {
+    onViewChange?.({ phase: state.phase, index: state.index });
+  }, [onViewChange, state.phase, state.index]);
 
   const root = useRef<HTMLElement>(null);
   const questionBox = useRef<HTMLDivElement>(null);
@@ -125,6 +140,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
   const finishButton = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [waitingEnter, setWaitingEnter] = useState(false);
+  const [resultsView, setResultsView] = useState<string | null>(null);
 
   const { mode, keyboard = true } = props;
   const question = state.questions[state.index];
@@ -178,7 +194,13 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     wasGrading.current = state.grading;
     if (state.phase === "finished" && shownPhase.current === "finishing") resultsBox.current?.focus();
     if (state.phase === "reviewing" && shownPhase.current === "finished") questionBox.current?.focus();
-    if (state.phase === "finished" && shownPhase.current === "reviewing") resultsBox.current?.focus();
+    // Back from reading a question: to that question in the results, if they show it.
+    if (state.phase === "finished" && shownPhase.current === "reviewing") {
+      const row = question
+        ? resultsBox.current?.querySelector<HTMLElement>(`[data-quiz-result-question="${CSS.escape(question.id)}"]`)
+        : null;
+      (row ?? resultsBox.current)?.focus();
+    }
     shownPhase.current = state.phase;
   });
 
@@ -268,6 +290,8 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             answers: state.answers,
             grades: state.grades,
             startReview: session.startReview,
+            resultsView,
+            setResultsView,
           })}
         </div>
       </section>
@@ -313,7 +337,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     ? ""
     : reviewing
       ? "Flèches pour changer de question"
-      : props.keyAnswer
+      : props.keyAnswer && (props.numbersApply?.(question) ?? true)
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
 
@@ -374,6 +398,11 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
               />
             )}
           </Popover>
+          {reviewing && state.result !== null && (
+            <ControlButton variant="icon" tooltip="Retour aux résultats" onClick={session.closeReview} data-quiz-back-to-results>
+              <BackIcon size={16} />
+            </ControlButton>
+          )}
           {props.onExit && (
             <ControlButton variant="icon" tooltip={props.exitLabel ?? "Quitter"} onClick={props.onExit}>
               <CloseIcon size={16} />
@@ -485,7 +514,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           {!state.notice && !(waitingEnter && action === "finish") && <span className={s.keyHint}>{keyHint}</span>}
         </span>
         {mode === "practice-immediate" && props.retryable && view.grade && !reviewing && (
-          <ControlButton size="comfortable" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
+          <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
             Réessayer
           </ControlButton>
         )}
@@ -493,7 +522,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           <ControlButton
             ref={finishButton}
             variant={checkReady ? "primary" : "secondary"}
-            size="comfortable"
+            size="row"
             icon={primaryIcon}
             aria-busy={busy || undefined}
             aria-disabled={!checkReady || busy || undefined}

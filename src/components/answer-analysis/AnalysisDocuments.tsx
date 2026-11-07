@@ -6,26 +6,59 @@ import Surface from "@/components/ui/Surface";
 import { JumpIcon, ReturnIcon, iconSize } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import type { AnalysisBlock, AnalysisDocument, AnalysisEvidence, AnalysisQuestion } from "@/lib/quiz/answer-analysis";
-import { splitAtRanges, type TextRange } from "@/lib/text-ranges";
+import { mergeRanges, splitAtRanges, type NumberedRange, type TextRange } from "@/lib/text-ranges";
+import { marksFrom, type EvidenceLinks } from "./AnalysisEvidenceMarks";
 import s from "./AnswerAnalysis.module.css";
 
 /** The saved words of a block, with the evidence marked and every word still open to the word card. */
-export function MarkedText({ text, ranges }: { text: string; ranges: TextRange[] }) {
-  const sorted = [...ranges].sort((a, b) => a.start - b.start);
-  const separate = sorted.filter((range, index) => index === 0 || range.start >= sorted[index - 1].end);
+export function MarkedText({
+  text,
+  ranges = [],
+  marks = [],
+  questionId,
+  lit = [],
+  onLight,
+}: {
+  text: string;
+  /** Plain highlights, saved with the question. */
+  ranges?: TextRange[];
+  /** The analysis's quotes: each shows its number, and lights its step. */
+  marks?: NumberedRange[];
+  questionId?: string;
+  lit?: number[];
+  onLight?: (numbers: number[] | null) => void;
+}) {
+  const merged = mergeRanges([...ranges, ...marks]);
+  let at = -1;
   return (
     <>
-      {splitAtRanges(text, separate).map((piece, index) =>
-        piece.marked ? (
-          <mark key={index} className={s.evidenceMark} data-evidence>
+      {splitAtRanges(text, merged).map((piece, index) => {
+        if (piece.marked) at++;
+        const numbers = piece.marked ? merged[at].numbers : [];
+        return piece.marked ? (
+          <mark
+            key={index}
+            className={s.evidenceMark}
+            data-evidence
+            data-evidence-of={numbers.length ? questionId : undefined}
+            data-evidence-numbers={numbers.join(" ") || undefined}
+            data-lit={numbers.some((number) => lit.includes(number)) || undefined}
+            onPointerEnter={numbers.length && onLight ? () => onLight(numbers) : undefined}
+            onPointerLeave={numbers.length && onLight ? () => onLight(null) : undefined}
+          >
             <InteractiveText text={piece.text} contextText={text} />
+            {numbers.length > 0 && (
+              <sup className={s.markNumber} aria-label={`Passage ${numbers.join(", ")}`}>
+                {numbers.join(",")}
+              </sup>
+            )}
           </mark>
         ) : (
           <Fragment key={index}>
             <InteractiveText text={piece.text} contextText={text} />
           </Fragment>
-        ),
-      )}
+        );
+      })}
     </>
   );
 }
@@ -106,19 +139,23 @@ function DocumentBlock({
   index,
   dialogue,
   ranges,
+  marks,
+  links,
   jumped,
 }: {
   block: AnalysisBlock;
   index: number;
   dialogue: boolean;
   ranges: TextRange[];
+  marks: NumberedRange[];
+  links: EvidenceLinks | null;
   jumped: boolean;
 }) {
   return (
     <p
       id={blockDomId(block.id)}
       className={s.documentBlock}
-      data-marked={ranges.length > 0 || undefined}
+      data-marked={ranges.length + marks.length > 0 || undefined}
       data-jumped={jumped || undefined}
       data-turn={dialogue ? index + 1 : undefined}
       tabIndex={-1}
@@ -130,7 +167,7 @@ function DocumentBlock({
         </span>
       )}
       <span>
-        <MarkedText text={block.text} ranges={ranges} />
+        <MarkedText text={block.text} ranges={ranges} marks={marks} questionId={links?.questionId} lit={links?.lit} onLight={links?.light} />
       </span>
     </p>
   );
@@ -141,11 +178,14 @@ export default function AnalysisDocuments({
   documents,
   question,
   jumpedBlock,
+  links,
   onReturn,
 }: {
   documents: AnalysisDocument[];
   question: AnalysisQuestion | null;
   jumpedBlock: string | null;
+  /** The active question's analysis, whose quotes are numbered here too. */
+  links: EvidenceLinks | null;
   onReturn: () => void;
 }) {
   const shown = question ? documents.filter((document) => question.documentIds.includes(document.id)) : documents;
@@ -180,6 +220,8 @@ export default function AnalysisDocuments({
               index={index}
               dialogue={document.kind === "dialogue"}
               ranges={rangesIn(block.id)}
+              marks={marksFrom(links?.evidence ?? [], (location) => location.target === "document" && location.blockId === block.id)}
+              links={links}
               jumped={jumpedBlock === block.id}
             />
           ))}

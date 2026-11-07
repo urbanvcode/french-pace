@@ -65,6 +65,6 @@ console.log(`Isolated test data: ${root}`);
 const files = args.length ? args : fs.readdirSync('tests').filter(x => x.endsWith('.test.ts')).map(x => `tests/${x}`);
 const child = browser
   ? spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args], { env, stdio: 'inherit' })
-  : spawnSync(process.execPath, ['--import', 'tsx', '--import', './scripts/test-bootstrap.mjs', '--test', '--test-concurrency=4', ...files], { env, stdio: 'inherit' });
+  : spawnSync(process.execPath, ['--import', 'tsx', '--import', './scripts/test-bootstrap.mjs', '--test', '--test-concurrency=4', '--test-timeout=300000', ...files], { env, stdio: 'inherit' });
 // Keep failed artifacts for inspection; this never removes a directory.
 process.exitCode = child.status ?? 1;

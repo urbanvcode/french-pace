@@ -2,6 +2,180 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+22 — 2026-11-07 · Development
+
+- The reading size cards now show each size growing in step, with room around them.
+
+## 1.7.14+21 — 2026-11-07 · Development
+
+- The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive.
+- Pictures can be sent on connections that accept them.
+- Backups include the tutor, and newer backups can be restored from the browser again.
+- Reading size has a third, larger step that reaches reading text across the app.
+
+## 1.7.14+20 — 2026-11-07 · Development
+
+- Create an activity on a phone: the small step title no longer shows at heading size and pushes the first step out of its space.
+
+## 1.7.14+19 — 2026-11-07 · Development
+
+- Activities: a typed question with no answer no longer counts as wrong in your stored score or the mistakes the next activity builds on.
+- New activities, practice, revision, lesson quizzes, Studio and word exercises now offer click formats only; old typed questions still open.
+
+## 1.7.14+18 — 2026-11-07 · Development
+
+- Fixed a rare failure when adding a word or starting an AI request while other work was finishing: the request could fail with a connection error, or a paused word's request could fail when it should wait.
+
+## 1.7.14+17 — 2026-11-07 · Development
+
+- Tutor: the wait line now says what the tutor is really doing, checking or rewriting its quiz.
+
+## 1.7.14+16 — 2026-11-07 · Development
+
+- Samples for the queue, sound popup and tutor entry on a review page, with one shared way to stay usable above popups.
+
+## 1.7.14+15 — 2026-11-07 · Development
+
+- Activités now run reading, listening and practice questions on the new quiz, with the shared results; everything is click and choose, with no dragging.
+- Old typed questions with no click form show read-only, with any saved answer still corrected as before.
+
+## 1.7.14+14 — 2026-11-07 · Development
+
+- Analyser mes réponses: AI actions now use the shared AI icon, and buttons that only open saved answers keep the analyser's own icon.
+
+## 1.7.14+13 — 2026-11-07 · Development
+
+- The premium voice now shows what it costs in plain words and asks before spending anything, on activities, lessons and a speaking line you choose to hear.
+- It never opens preselected, and Réglages sets which voice is offered first, with credits and how a version is prepared.
+- When a recording stops, resuming says what it would cost and warns if a block could be paid twice.
+- Answer choices in speaking step 1 are voiced by the premium voice.
+- The news recording, its signature and the voice lab's paid trials now show what they cost and ask before spending credits, like every other premium voice.
+
+## 1.7.14+12 — 2026-11-07 · Development
+
+- Tutor: the new tutor is now live on this branch, at /tutor and docked beside every page with the lesson still readable, sharing one conversation.
+- Every "ask the tutor" button, the selection toolbar, the word menu and wrong quiz answers open it with what you're looking at attached.
+
+## 1.7.14+11 — 2026-11-07 · Development
+
+- Tutor (not visible yet): a quiz that fails its check gets one rewrite and one recheck before it's removed, and the wait line says what the tutor is doing.
+
+## 1.7.14+10 — 2026-11-07 · Development
+
+- Analyser mes réponses, behind its option: per-question AI analysis on click, with the reasoning as a step diagram, numbered passages highlighted in the source, and its own wait and retry for each question.
+- Analyser mes réponses, behind its option: plain messages for a limit, a refused sign-in or Stop, and free reopening.
+- Old heard-gaps questions are no longer wrongly flagged, and the analysis uses the learner's level.
+
+## 1.7.14+9 — 2026-11-07 · Development
+
+- Old AI queue removed: earlier requests stay visible and can be cleared, but can no longer be retried; any left unfinished now show as failed.
+
+## 1.7.14+8 — 2026-11-07 · Development
+
+- A request that arrives just after an activity was saved no longer starts a second paid call or replaces the saved exercise.
+
+## 1.7.14+7 — 2026-11-07 · Development
+
+- Tutor (not visible yet): every reply part rendered in the chosen design.
+- Tutor (not visible yet): start an activity, open a lesson, add a task to the plan and save a note, each only on the learner's click.
+- Tutor (not visible yet): each quiz reread by AI first, and removed with a short note if it fails.
+
+## 1.7.14+6 — 2026-11-07 · Development
+
+- A lesson with no audio can now be given a voice, and a lesson with real audio keeps it, with any voice as a choice beside it.
+- Text following, jumping to a sentence and repeating all follow the chosen audio.
+- On a phone, the tools panel no longer covers the lesson.
+
+## 1.7.14+5 — 2026-11-07 · Development
+
+- Fewer false stops on click-only questions: words like « raconte » and « explique en » used as plain verbs no longer block a question.
+- A second request for the same activity can no longer start a second paid call.
+
+## 1.7.14+4 — 2026-11-07 · Development
+
+- Job bar: only the new tutor's own turn is hidden from the bar; other jobs stay visible and clear of Cancel and the writing area.
+
+## 1.7.14+3 — 2026-11-07 · Development
+
+- Quiz results: in match, order and classify questions, your answer now sits beside the right one on a computer, so long questions take less room.
+
+## 1.7.14+2 — 2026-11-07 · Development
+
+- Tutor (review only, at /design/tutor/live): the new one-column page, with conversations saved in the database, a wait line with elapsed time and a cancel that really stops the job, errors that keep your question, and history search.
+
+## 1.7.14+1 — 2026-11-07 · Development
+
+- Quiz generators: Révision, Essentials, vocabulary quizzes and exercises, and new quizzes for a lesson can now run on the shared question pipeline, behind a switch that is off, so nothing changes yet.
+
+## 1.7.13+48 — 2026-11-06 · Development
+
+- Quiz sample: new results screen with one score, right, partial and wrong told apart, and a breakdown by part.
+- Quiz sample: your answer beside the right one in every format, with À revoir and Tout filters.
+- Quiz sample: a plain note where a choice wasn't recorded.
+
+## 1.7.13+47 — 2026-11-06 · Development
+
+- Generations are safer when the database is busy: a request is no longer repeated by itself.
+- A Retry won't pay twice for a reply still on its way.
+- Jobs no longer get stuck after a slow save.
+
+## 1.7.13+46 — 2026-11-06 · Development
+
+- Paid audio is no longer lost when a job fails: each block is kept as it's made, and a retry pays only for what's missing.
+- When a block may already have been paid for, the retry asks first.
+
+## 1.7.13+45 — 2026-11-06 · Development
+
+- YouTube lessons: videos whose automatic captions have almost no punctuation now get proper sentences before the lesson is built (one extra AI step), so rows, translations and quoted proofs follow real sentences.
+- A video with no French captions now says so first.
+
+## 1.7.13+44 — 2026-11-06 · Development
+
+- Labelled buttons and round icon buttons that sit beside a button capsule are now the capsule's height, in the tutor samples, Easy News, Daily French and Text analysis.
+
+## 1.7.13+43 — 2026-11-06 · Development
+
+- Tutor (not visible yet): typed replies, a warmer French-only prompt, what the tutor can see, and conversations and notes saved in the database, added beside today's tutor.
+
+## 1.7.13+42 — 2026-11-06 · Development
+
+- AI requests now run as jobs in one list: the generations bar reads everything from one place.
+- Stop, Retry and Pause work the same for every kind of job, including « Tout arrêter » for staged generations.
+
+## 1.7.13+41 — 2026-11-06 · Development
+
+- Tutor samples: three directions for the mini and full tutor on a review page, with a remove button for attached items, a one-line wait with elapsed time and cancel, and a charcoal send button in the shared kit.
+
+## 1.7.13+40 — 2026-11-06 · Development
+
+- Create a lesson: reading, writing and speaking exercises can now be made on the new generator, one switch for each. Every switch is off, so nothing changes yet.
+
+## 1.7.13+39 — 2026-11-06 · Development
+
+- Quiz sample: a wrong built sentence now shows your words plainly, in the order you placed them, next to the expected sentence.
+
+## 1.7.13+38 — 2026-11-06 · Development
+
+- Analyser mes réponses, behind its option and not yet on any screen: an AI analysis of each question, saved so reopening it is instant and free.
+
+## 1.7.13+37 — 2026-11-06 · Development
+
+- Quiz sample: the other question formats on the shared quiz frame: put steps in order, sort statements into groups, match clues with words, fill the gaps of a dialogue, message or text, build a sentence from words, and say a sentence aloud.
+- Quiz sample: old typed answers can be read next to the right ones.
+
+## 1.7.13+36 — 2026-11-06 · Development
+
+- YouTube links: videos whose captions failed because of extra translated caption tracks now import.
+- A machine-translated French track is no longer used as the video's French.
+- Sound notes such as [Musique] no longer appear in the text.
+- A video over 30 minutes now says so in French.
+
+## 1.7.13+35 — 2026-11-06 · Development
+
+- New FrenchPrep logo in the sidebar, the footer, the news broadcast, the browser tab and a phone's home screen.
+- The logo plays a short animation the first time you open the app in a session, and none under reduced motion.
+- A matching loading animation for short waits.
+
 ## 1.7.13+34 — 2026-11-06 · Development
 
 - Leçons à partir d’un lien (derrière l’option link-lesson) : un seul champ pour un lien, un texte ou un fichier audio ; la leçon s’ouvre aussitôt et se remplit sous vos yeux, avec « Réessayer » pour chaque partie et « Arrêter ».

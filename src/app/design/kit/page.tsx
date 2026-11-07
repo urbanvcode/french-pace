@@ -86,7 +86,7 @@ export default function ComponentKit() {
           </ControlButton>
         </div>
         <div className={s.kitRow}>
-          <ControlButton variant="icon" tooltip="Copier">
+          <ControlButton variant="icon" size="row" tooltip="Copier">
             <CopyIcon size={16} />
           </ControlButton>
           <ControlGroup aria-label="Outils">

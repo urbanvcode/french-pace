@@ -425,9 +425,14 @@ function compareSorting(item: QuizItem, entry: SolvedEntry): { kind: "same" | "u
   return { kind: "differs", reason: `Résolu sans voir le corrigé : ${moved.map((part) => `${JSON.stringify(part.text)} va dans ${label(given.get(part.id))}, le corrigé dit ${label(item.correctCategories[part.id])}`).join(" ; ")}.` };
 }
 
-/** A stem telling the learner to write, type or record. What it quotes from the document doesn't count. */
+/** A stem telling the learner to write, type or record. What it quotes from the document doesn't count.
+ * `-ez`, `-s` and reflexive forms only ever address the learner. */
 const productionRequest =
-  /(?<![\p{L}’'-])(?:rédig(?:e|ez)|écri(?:s|vez)|saisi(?:s|ssez)|tap(?:e|ez)|enregistre[ -]toi|enregistrez[ -]vous|expliquez? en|répond(?:s|ez) en|racontez?)(?![\p{L}-])|en une ou deux phrases|au clavier|à voix haute/iu;
+  /(?<![\p{L}’'-])(?:rédigez|écri(?:s|vez)|saisi(?:s|ssez)|tapez|enregistre[ -]toi|enregistrez[ -]vous|expliquez en|répond(?:s|ez) en|racontez)(?![\p{L}-])|en une ou deux phrases|au clavier|à voix haute/iu;
+/** « rédige », « tape », « explique en » and « raconte » are the same word as the present tense of
+ * « il raconte » (« ce que Stéphane raconte »), so they ask for production only as an order: at the
+ * start of the stem or of a clause. */
+const productionOrder = /(?:^|[.?!:;,—–(])\s*(?:(?:puis|et|ensuite|alors|enfin)\s+)?(?:rédige|tape|explique en|raconte)(?![\p{L}-])/iu;
 
 /** Faults code can see for itself, so they cost no call and can't be missed. `kept` are the
  * questions a re-check doesn't read: a fault is only ever reported on one of `items`. */
@@ -435,7 +440,7 @@ export function codedFindings(items: QuizItem[], allowedKinds: readonly Question
   const found: ReviewFinding[] = items.flatMap((item): ReviewFinding[] => {
     const wrongKind = !(allowedKinds as readonly string[]).includes(item.kind);
     const unquoted = item.prompt.text.replace(/«[^»]*»|"[^"]*"/gu, " ");
-    if (!wrongKind && !productionRequest.test(unquoted)) return [];
+    if (!wrongKind && !productionRequest.test(unquoted) && !productionOrder.test(unquoted)) return [];
     return [
       {
         id: item.id,
