@@ -494,7 +494,9 @@ test("the planner's popup keeps all three above it and off its buttons", async (
     await expect(page.locator("dialog:modal").last().locator("> [data-floating-layer]:popover-open")).toHaveCount(1);
     await expect(page.locator(".ai-job-bar")).toContainText(JOB);
     await expect(entry(page)).toBeVisible();
-    await page.getByRole("button", { name: /Arrêter toute lecture/ }).click();
+    // The row shows the sound as one mark; its stop is in the panel the mark opens.
+    await page.locator("[data-sound-entry]:visible").click();
+    await page.getByRole("button", { name: /Arrêter/ }).first().click();
     await expect(page.locator(".global-audio-pill")).toHaveCount(0);
     await expect(popup).toBeVisible();
   } finally {

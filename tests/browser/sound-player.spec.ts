@@ -344,8 +344,10 @@ test.describe("a long article, read as several clips", () => {
     await expect(panel(page).locator("[data-sound-back]")).toHaveCount(0);
   });
 
-  test("stop ends all of it, from the card and without a clip coming back", async ({ page }) => {
+  test("stop ends all of it, from the panel and without a clip coming back", async ({ page }) => {
     const sound = await startArticle(page);
+    // The row shows the sound as one mark; its stop is in the panel the mark opens.
+    await openPanel(page);
     await pill(page).getByRole("button", { name: /Arrêter/ }).first().click();
     await expect(pill(page)).toHaveCount(0);
     await page.waitForTimeout(400);

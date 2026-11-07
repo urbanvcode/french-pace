@@ -250,12 +250,22 @@ test.describe("the row, on its three sides", () => {
       expect(covered).toEqual([]);
     });
 
-  test("the side goes into a backup and comes back", async ({ request }) => {
-    const backup = await (await request.get("/api/data/backup")).json();
-    const posted = await request.post("/api/data/backup?dryRun=1", {
-      data: { ...backup, preferences: { ...(backup.preferences ?? {}), "frenchprep:appearance": JSON.stringify({ shelfSide: "right" }) } },
-    });
-    expect(posted.status()).toBeLessThan(500);
+  test("a backup holding the side is accepted, and a wrong side is refused", async ({ request }) => {
+    // A real archive's shape, with one bad row, so nothing can be restored over the test data.
+    const names = Object.keys((await (await request.get("/api/data/backup")).json()).database);
+    const restore = (appearance: unknown) =>
+      request.post("/api/data/backup", {
+        data: {
+          format: "frenchprep-portable-backup",
+          version: 6,
+          createdAt: new Date().toISOString(),
+          database: Object.fromEntries(names.map((name, index) => [name, index ? [] : [1]])),
+          media: [],
+          preferences: { "frenchprep:appearance": JSON.stringify(appearance) },
+        },
+      });
+    expect((await (await restore({ shelfSide: "right" })).json()).error).toContain("invalid record");
+    expect((await (await restore({ shelfSide: "top" })).json()).error).toContain("invalid preferences");
   });
 });
 
