@@ -30,7 +30,10 @@ function watchResponses(page: Page) {
   return {
     async withKeys() {
       const seen = await Promise.all(bodies);
-      return seen.filter((b) => b.text.includes(KEY_MARK)).map((b) => b.url);
+      // The marked text, and a key's bare field: a right answer is only "B" or 2, with no mark to find.
+      return seen
+        .filter((b) => b.text.includes(KEY_MARK) || /correctOption|distractorNotes|\\?"answer\\?":/.test(b.text))
+        .map((b) => b.url);
     },
     async count() {
       return (await Promise.all(bodies)).filter((b) => b.text).length;
