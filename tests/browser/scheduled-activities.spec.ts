@@ -1493,6 +1493,12 @@ test("queue word cards preserve the current quiz and also open above an existing
   const full = page.locator(".word-card-overlay-host .lexical-modal");
   await expect(full.getByRole("heading", { name: "ajouter", exact: true })).toBeVisible();
   await expect(page).toHaveURL(url);
+  // Opening a result closes the list. Opened again over the card, it leaves the card's Close in reach.
+  const bar = page.locator(".ai-job-bar");
+  await expect(bar.getByRole("button", { name: "Afficher la file", exact: true })).toBeVisible();
+  await bar.getByRole("button", { name: "Afficher la file", exact: true }).click();
+  await expect(full.getByRole("button", { name: "Fermer la fiche", exact: true })).toBeInViewport({ ratio: 1 });
+  await bar.getByRole("button", { name: "Réduire la file", exact: true }).click();
   await full.getByRole("button", { name: "Fermer la fiche", exact: true }).click();
   await expect(answer).toHaveAttribute("aria-checked", "true");
   expect(await page.evaluate(() => scrollY)).toBe(position);

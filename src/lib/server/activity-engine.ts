@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount } from "@/lib/ai/request-queue";
+import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount, reportAIQueueStep } from "@/lib/ai/request-queue";
+import { ENGINE_STEPS, engineStepOf } from "@/lib/job-steps";
 import type { Provider } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { publicError } from "@/lib/generation/api/jobs";
@@ -271,6 +272,7 @@ async function followJob(jobId: string, requestId: string) {
     if (["completed", "failed", "stopped"].includes(row.status)) return row;
     const parts = await db.generationPart.findMany({ where: { jobId, status: "running" }, select: { key: true, status: true } });
     updateActivityPreparation(requestId, { stage: stageOf(parts) });
+    await reportAIQueueStep(engineStepOf(parts.map((part) => part.key)), ENGINE_STEPS);
     await sleep(WAIT_STEP_MS);
   }
 }

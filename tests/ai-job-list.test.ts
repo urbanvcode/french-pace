@@ -360,7 +360,8 @@ test("a stage name reaches the list while a job runs", async () => {
     return Response.json({});
   });
   const pending = route(post());
-  await until("the stage", async () => !!(await job("Étape · Vérifier")));
+  // The name stays what it was started with, and the stage is its step.
+  await until("the stage", async () => (await job("Étape"))?.steps?.at(-1)?.label === "Vérifier");
   gate.open();
   await pending;
 });

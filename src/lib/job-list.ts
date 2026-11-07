@@ -1,5 +1,7 @@
 import type { AIQueueJob } from "@/lib/ai/request-queue";
 import type { JobView } from "@/lib/generation/api/client";
+import type { JobStep, JobStepState } from "@/lib/job-steps";
+import { serviceError } from "@/lib/service-error";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
 import type { WordContextResult } from "@/lib/word-context-result";
 
@@ -10,9 +12,16 @@ export type JobListItem = {
   id: string;
   target: JobTarget;
   title: string;
+  /** What sort of job it is, where its title doesn't say. */
+  kind?: string;
   status: string;
-  /** Stage summary for a staged generation, such as « Rédaction · 2 sur 4 ». */
+  /** The step it's on, such as « Rédaction · 2 sur 4 ». */
   progress?: string;
+  /** Only the steps its code has really reported. */
+  steps?: JobStep[];
+  /** For the time so far, in milliseconds. A job that hasn't reached a worker has no start. */
+  startedAt?: number;
+  endedAt?: number;
   error?: string;
   href?: string;
   contextResult?: WordContextResult;
@@ -31,7 +40,38 @@ export type JobSnapshot = {
   settings: { paused: boolean; autoClose: boolean };
 };
 
-/** The one list the job bar shows. A word's AI request shows as the word, not as its own row. */
+const time = (value: string | number | undefined) => {
+  if (value === undefined) return undefined;
+  const at = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(at) ? at : undefined;
+};
+/** Left out rather than set to nothing, so a row carries only what it has. */
+const timing = (startedAt: string | number | undefined, endedAt: string | number | undefined) => {
+  const start = time(startedAt);
+  const end = time(endedAt);
+  return {
+    ...(start === undefined ? {} : { startedAt: start }),
+    ...(start !== undefined && end !== undefined ? { endedAt: end } : {}),
+  };
+};
+
+/** The step line of a job. A count only when the steps ahead are known. */
+function stepLine(steps: JobStep[] | undefined) {
+  const current = steps?.find((step) => step.state === "running" || step.state === "failed");
+  if (!steps || !current) return undefined;
+  return steps.some((step) => step.state === "todo")
+    ? `${current.label} · ${steps.indexOf(current) + 1} sur ${steps.length}`
+    : current.label;
+}
+const stepFields = (steps: JobStep[] | undefined) => {
+  const progress = stepLine(steps);
+  return { ...(steps ? { steps } : {}), ...(progress ? { progress } : {}) };
+};
+
+const STAGE_STATE: Record<string, JobStepState> = { pending: "todo", running: "running", done: "done", failed: "failed" };
+
+/** The one list the job bar shows. A word's AI request shows as the word, not as its own row, and
+ * a job with an owner is that owner's: the tutor's own turn never reaches the list. */
 export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobListItem[] {
   const items: JobListItem[] = words.map((word) => {
     const child = [...jobs]
@@ -41,10 +81,13 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       id: word.id,
       target: "word",
       title: word.saved?.french || word.word,
+      kind: "Mot",
       status: word.status === "processing" && child ? child.status : word.status,
       createdAt: word.createdAt,
       error: word.error || child?.error,
       prompt: word.prompt,
+      ...stepFields(word.steps ?? child?.steps),
+      ...timing(word.runStartedAt ?? word.startedAt ?? child?.runStartedAt, word.endedAt),
       href: word.saved
         ? `/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(word.saved.id)}`
         : undefined,
@@ -62,6 +105,8 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       error: job.error,
       href: job.href,
       contextResult: job.contextResult,
+      ...stepFields(job.steps),
+      ...timing(job.runStartedAt ?? job.startedAt, job.endedAt),
       ...(job.archived ? { archived: true } : {}),
     });
   }
@@ -77,7 +122,46 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       createdAt: job.updatedAt,
       error: job.error?.message,
       progress: current ? `${current.label} · ${count}` : job.status === "processing" ? count : undefined,
+      steps: job.stages.map((stage) => ({ label: stage.label, state: STAGE_STATE[stage.status] })),
+      ...timing(job.startedAt, ["completed", "failed", "stopped"].includes(job.status) ? job.updatedAt : undefined),
     });
   }
   return items;
+}
+
+/** A learner-facing sentence only. The original text is in Réglages > Diagnostic. */
+export function jobReason(message: string): string {
+  if (/série invalide ou incomplète|Relecture Studio|JSON invalide/u.test(message))
+    return "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.";
+  if (/Cannot read properties of undefined \(reading '(?:get|set)'\)/.test(message))
+    return "Préparation interrompue pendant une mise à jour. Vous pouvez réessayer.";
+  return serviceError(message);
+}
+
+/** Joins a time's parts with no-break spaces, so a narrow line never leaves a « s » on its own. */
+export const keepTogether = (...parts: (string | number)[]) => parts.join("\u00a0");
+
+/** « 12 s », « 1 min 12 s », « 1 h 02 min », held together. */
+export function formatElapsed(ms: number) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return keepTogether(seconds, "s");
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return keepTogether(minutes, "min", String(seconds % 60).padStart(2, "0"), "s");
+  return keepTogether(Math.floor(minutes / 60), "h", String(minutes % 60).padStart(2, "0"), "min");
+}
+
+/** The time so far, in words: nothing until it has started. */
+export function elapsedLine(job: Pick<JobListItem, "status" | "startedAt" | "endedAt">, now: number) {
+  if (job.startedAt === undefined) return undefined;
+  const spent = formatElapsed((job.endedAt ?? now) - job.startedAt);
+  if (job.status === "completed") return `Terminé en ${spent}`;
+  if (job.endedAt !== undefined) return `Arrêté après ${spent}`;
+  return ["processing", "pausing", "paused", "waiting_input"].includes(job.status) ? `${spent} jusqu’ici` : undefined;
+}
+
+/** How far along it is, from 0 to 1, for the ring. Unknown steps show a quarter, as before. */
+export function jobProgress(job: Pick<JobListItem, "steps" | "progress"> | undefined) {
+  if (job?.steps?.length) return job.steps.filter((step) => step.state === "done").length / job.steps.length;
+  const steps = job?.progress?.match(/(\d+) sur (\d+)/u);
+  return steps ? Number(steps[1]) / Number(steps[2]) : 0.25;
 }

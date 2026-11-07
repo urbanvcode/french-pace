@@ -99,6 +99,10 @@ async function runRequestJob(context: GenerationJobContext) {
       // After a Retry, the stopped run's code may still be finishing its own writes.
       if (earlierRoute) await Promise.race([earlierRoute, sleep(EARLIER_RUN_WAIT_MS)]);
       signal.throwIfAborted();
+      // A job resumed after a pause keeps the time it started.
+      const before = await db.generationJob.findUnique({ where: { id: jobId } });
+      if (before && !requestTelemetry(before).runStartedAt)
+        await patchRequestJob(jobId, { runStartedAt: Date.now() }, context.leaseToken);
       const response = await requestResponse(jobId, seed, controller, context.leaseToken);
       const body = await response.text();
       signal.throwIfAborted();

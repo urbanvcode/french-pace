@@ -1,4 +1,5 @@
-import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount } from "@/lib/ai/request-queue";
+import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount, reportAIQueueStep } from "@/lib/ai/request-queue";
+import { engineStepOf } from "@/lib/job-steps";
 import { db } from "@/lib/db";
 import { publicError } from "@/lib/generation/api/jobs";
 import { compileGenerationRecipe, readGenerationResult, type GenerationRecipe } from "@/lib/generation/engine";
@@ -98,6 +99,8 @@ async function followJob<T>(jobId: string, stop: AbortSignal | undefined, stopAl
     }
     if (row.status === "stopped") throw abortError();
     if (row.status === "failed") throw new Error(publicError(readTelemetry(row.telemetryJson))?.message ?? GENERIC_MESSAGE);
+    const parts = await db.generationPart.findMany({ where: { jobId, status: "running" }, select: { key: true } });
+    await reportAIQueueStep(engineStepOf(parts.map((part) => part.key)));
     await sleep(WAIT_STEP_MS);
   }
 }

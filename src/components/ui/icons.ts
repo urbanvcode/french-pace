@@ -7,6 +7,7 @@ import {
   AudioLines,
   ArrowDown,
   AppWindow,
+  PanelBottomClose,
   Archive,
   ArchiveRestore,
   ArrowLeft,
@@ -99,6 +100,8 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
+/* The job list closes by itself once everything has finished. */
+export const AutoCloseIcon = PanelBottomClose;
 /* The quiz shell: mark a question to come back to, see all questions, a partly right answer. */
 export const FlagIcon = Flag;
 export const RevealIcon = Eye;

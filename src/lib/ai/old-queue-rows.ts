@@ -39,6 +39,8 @@ export async function listOldRows(): Promise<AIQueueJob[]> {
     return {
       ...meta,
       label: displayedQueueLabel(meta.label),
+      runStartedAt: meta.startedAt,
+      ...(row.completedAt ? { endedAt: row.completedAt.toISOString() } : {}),
       // Context explanations are not vocabulary cards. Repair old generic links
       // while reading so already completed results also open in place.
       ...(seed.path === "/api/vocabulary/context" ? { href: undefined } : {}),
