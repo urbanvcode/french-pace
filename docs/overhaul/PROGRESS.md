@@ -5753,3 +5753,79 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 The "any one AI" count is shown beside it by the same table. The target isn't lowered either way, and no flag moves on this.
 
 **Limits, stated now.** Each AI reads each set once, sees the key, and has passed only a test on faults I planted (Fable 12 of 12, Opus and Sol 11 of 12). The 12 sets first read as copies had one question changed or replaced, so those 12 questions aren't counted in any set, which can only lower the count. Sets are the 6.5c gate's and don't include later code. I can't confirm Sol's model or settings.
+
+### 6.5e: the 41 sets on the panel, and order as a note (user's choices, 7 Nov 2026)
+
+**Result first. The panel's rate on all 41 saved sets is 8 of 41, 19.5% (range 8.8–34.9%), with at least two of Fable, Opus and Sol faulting the same question. That's over the under-15% target by the table fixed beforehand, and it doesn't show the true rate is over or under: the range holds both.** Any one AI: 11 of 41, 26.8% (range 14.2–42.9%). The old `missionFit` read 66.3% on these sets. **The 1 of 18 I reported earlier was not a good guide, and I'd called it 5.6% too readily:** the other 23 sets alone came to 7 of 23, 30.4%. No flag or target moved. `listening` stays on `legacy`.
+
+| Rule | The 18 read before, without Gemini | The other 23 | All 41 |
+|---|---:|---:|---:|
+| At least two AIs fault one question | 1 (5.6%, 0.1–27.3%) | 7 (30.4%, 13.2–52.9%) | **8 (19.5%, 8.8–34.9%)** |
+| Any one AI | 2 (11.1%, 1.4–34.7%) | 9 (39.1%, 19.7–61.5%) | 11 (26.8%, 14.2–42.9%) |
+
+- **Taking Gemini out changes nothing on the 18:** still 1 and 2.
+- **229 questions were counted, and 8 sets have one question each that two AIs fault,** so about 3.5% of questions.
+
+**The 8 sets, by kind. I judged none of these myself: this is the panel's word.**
+
+| Kind | Sets | Question |
+|---|---:|---|
+| Order the document doesn't mark | 4 | `h-explainer-B1` q2, `03-12-2` q3, `04-16-2` q2, `06-15-2` q2 |
+| Second answer in a multiple-choice question | 2 | `h-classify-B2` q6, `06-22-1` q2 |
+| Sorting into categories | 2 | `06-01-1` q6, `04-02-2` q8 |
+
+**Half of the 8 are order questions.** Without them it would be 4 of 41, 9.8% (range 2.7–23.1%): likely under 15%, not firm. This is a sum, not a measure, as it assumes the fix works on all four and costs nothing elsewhere.
+
+**Why 18 and 23 differ.** I can't separate this fully. The 18 weren't random: 6 were the shortest in their bands, and the 12 copies had one question replaced or changed, including the only order question in 3 sets, which is the commonest fault here. So the 18 were flattered, as these limits warned. The 41 are also fewer than complete, because those 12 questions still haven't been read, which can only lower the count.
+
+**`04-16-2` q2 and `06-15-2` q2 are the 2 I'd read as "arguable" in 6.5d, and `06-01-1` q6 I'd read as real.** The panel sides against the order on both arguable ones, while `h-chronology-A2` q1, the third, stays good.
+
+**Limits on the rate.** Each AI read each set once, with the key shown. Fable, Opus and Sol have only passed a test on faults I planted. Clean-set evidence is weak, so a fault two AIs name isn't proven real, and the panel's false-alarm rate isn't known. The user ran Sol, so I can't confirm its model or settings. No person has checked these 8. The sets are the 6.5c gate's and don't include later code, so **they don't test the order rule**. Set verdicts barely moved on the 23 (`not_good`: Fable 0, Opus 0, Sol 2), which is more evidence against reading them.
+
+**"Order not stated" is now a note, not a block, by the user's choice.**
+
+- **Why:** as a block it stopped 7 of 10 saved order questions on one read, including 2 that 6.5d and I had read as fine, and each block costs a repair or drops the question. A fine question should never be rewritten for this check.
+- **What it does now:** the blind solve still asks, and a question whose order isn't marked gets a visible note, `Ordre non marqué (order_not_stated)`, in the result. It starts no repair and no second look and adds no call, by test. `order_not_stated` is off the closed list. If the reader says there's no order, nothing is compared with the key. If it solved an order that differs from the key, that still blocks as `wrong_key`, as it did before 6.5e. The writing rule stays.
+
+**What this no longer stops, measured on the same seeded test (62 calls, one read per case):**
+
+| Seeded test | Order as a block | Order as a note |
+|---|---:|---:|
+| Clean sets blocked | 9 of 16 | **1 of 16** |
+| Planted classify keys caught | 14 of 14 | 14 of 14 |
+| Planted order keys caught | 20 of 20, 11 only through this rule | **15 of 20** |
+
+1. **A question with an unmarked order ships, with a note.** That's the kind 4 of the panel's 8 sets have, and the only remaining stop is the writing rule.
+2. **A wrong key on such a question can ship too.** All 5 misses are on `h-chronology-A2`, `h-explainer-B1` and `03-12-2`, where the reader says there's no order to compare. The block was catching these for a reason unrelated to the key.
+3. **The writing rule doesn't cover all of it.** I said 0 of 10 writes had unmarked orders on the new rule. Read with the panel's verdicts in hand, that was too kind. 1 of those 10 keeps what Fable and Opus both faulted (`04-16-2` with « aussi »). 2 more keep what Fable alone faulted (`06-15-2`, café before lunch), while dropping the evening step Opus faulted. So the rule removes the worst and leaves those. **No generated set has been read by the panel, so its effect on the 8 is untested.**
+
+The user chose this before these 23 reads came in, so it's worth them seeing that half of the 8 are this kind. I haven't changed the choice.
+
+**Plainer rule's re-test:** not run, moved to after the 10 Nov reset by the user's choice. The rule stays on.
+
+**The open test failure: traced as far as it goes, not proven.** The failing test from the repeat wasn't captured, because my filter kept only the F-C line and the fail count, so it isn't in any log. All I know is one failure in `generation-engine-prep.test.ts` with F-C passing, in the first of 6 repeats while 7.7 was using Luna.
+
+- **Forced by load, in `engine-prep-trace/`:** no load 0 of 6 runs failed, one busy loop per core 0 of 6, three per core 5 of 6. **Three per core was too much: 96 loops took the user's machine to 100% and overlapped the browser suite. That was my mistake, and the manager has limited it.**
+- **Forced by delay, no load:** holding one test's worker back 16 s fails that test and only that one on F-D and F-A (`Timed out waiting for job`), the same shape as the repeat. On F-B it also fails the next test.
+- **The mechanism:** every test waits at most 15 s for its job, and F-D normally takes 0.2–2.4 s. When a test times out, its job stays in the shared database, and the next test's worker takes it, as they share a recipe name: `seen` becomes `[undefined, {level: 1}]`.
+- **So:** a stall over 15 s explains a single failure here, but **I can't reproduce the original or say which test it was.** F-C's own cause is the 1.5 s window, already traced. Nothing in my change touches this file's path. I didn't change the test, since nothing else was to change. A follow-up could wait longer and clear leftovers between tests.
+
+**Checks, on `21f2ec62`, with logs named apart from the earlier failing runs, in `E:\Generationp-work.5e-data`.** `test1.log` and `test2.log` are from an earlier commit, and `test3.log` and `test4.log` from before the note.
+
+| Check | Result | Log |
+|---|---:|---|
+| `npm test`, first | 2,697 tests, 2,696 passed, 0 failed, 0 skipped, 1 known TODO, exit 0 | `final-test-1.log` |
+| `npm test`, second | 2,697 tests, 2,695 passed, **1 failed**, 0 skipped, 1 known TODO, exit 1 | `final-test-2.log` |
+| `npm run typecheck` | exit 0 | `final-tsc.log` |
+| `FRENCHPREP_BLOCK_AI=1 npm run build` | exit 0 | `final-build.log` |
+| `check:design`, `check-green` | 0 violations each | `final-checks.log` |
+
+**The 1 failure is a job-limit race already fixed on the overhaul branch, not in this chunk's code.** `tests/ai-job-list.test.ts:635`, « a worker that read the limit before it was lowered »: 2 jobs ran under a limit of 1. It fails alone too, 1 of 8 runs (`engine-prep-trace/limit-run*.log`). My branch predates `76c8da24`, where a claim checks the limit in its own write, and the test's own fix on that branch. The whole overhaul tip at `ebceff6e`, without 6.5e, ran that file 16 times with 0 failures (`limit-fixed-run*.log`). **So the two together haven't been run: the merge's own test run is the first to do that.**
+
+**My mistake during that check.** An empty path list made `git checkout` move this worktree to a detached HEAD at `ebceff6e`. That's how the whole tip came to be tested, when I'd meant to apply only the fix's files. I switched back straight away. All commits are present and the tree is clean.
+
+**Deliberate breaks, each restored from git straight after: 17 of 17 caught.** The note blocking again, disappearing or no longer being looked for, a guess still compared, its own wrong key still blocking, and marks with no time word or not in the document, plus the reader's and the ids' from before.
+
+**Not verified.** A real job end to end with the note and the writing rule: the panel hasn't read any set generated with them, so their effect on the 8 is untested. The note is shown in the result's defects by test, and I haven't looked at it on a screen, as listening is on `legacy`. Fable and Opus read about 100k tokens each for the 23. Luna this round: 62 calls, all `gpt-6-luna`, under the lock.
+
+**Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
