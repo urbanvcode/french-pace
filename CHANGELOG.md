@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+7 — 2026-11-08 · Development
+
+- The generation queue is read every 10 seconds, instead of every 1.8 seconds, while nothing is running or waiting. A job started anywhere, in this tab or another, brings the quick reads back at once.
+- The job count on the queue's phone button stays inside its box, clear of the beads.
+
 ## 1.7.15+6 — 2026-11-08 · Development
 
 - In dark mode, a page no longer flashes white for a moment when it opens or reloads, and light mode no longer flashes dark. The theme, accent, glass frosting, text size and reduced-motion choice are on the page before it is first drawn, in every route.
