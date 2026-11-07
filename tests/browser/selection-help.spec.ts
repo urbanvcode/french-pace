@@ -86,7 +86,7 @@ test("full paragraph selections keep all text for translation and integrated hel
   await expect(
     page.getByRole("region", { name: "Phrase en mots simples", exact: true }),
   ).toContainText("Les élèves comprennent mieux leurs erreurs");
-  await expect(page.locator(".smart-tutor.open")).toHaveCount(0);
+  await expect(page.locator("[data-tutor-dock]")).toHaveCount(0);
   const request = await draft;
   expect(request.postDataJSON().text).toBe(paragraph);
 });

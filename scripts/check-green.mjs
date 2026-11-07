@@ -56,7 +56,6 @@ const feedback = new Map([
   ['src/components/PracticeRunner.module.css|:global(html[data-theme="dark"]) .quiz[data-kind="grammar"]', ['#70cea5']],
   ['src/components/quiz/QuizPlayer.tsx|<CheckCircle2 size={24} color="#16a34a" />', ['#16a34a']],
   ['src/components/grammar-lab/StudioExercises.module.css|.writingChange > strong', ['#358b73']],
-  ['src/components/tutor/TutorChatView.tsx|<CheckCircle2 size={15} color="#059669" />', ['#059669']],
   // Exam selected answers and correctness markers. Navigation and correction toggles are decoration.
   ['src/components/exams/ExamWorkspace.module.css|.selected > b', ['#196b53']],
   ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .correctNumber', ['#294b3c', '#b3e9cf', '#568e73']],

@@ -34,15 +34,3 @@ export function openTutor(request: OpenTutorRequest = {}) {
 /** A chip's label from a passage: short, on one line. */
 export const contextTitle = (prefix: string, text: string) =>
   `${prefix} : ${clip(text.replace(/\s+/gu, " ").trim(), 60)}`;
-
-/** The old mini window has no context, so it gets all of it as text. Goes with it in T.3f. */
-export function legacyPrompt({ context, draft }: OpenTutorRequest) {
-  return [
-    draft,
-    context?.text && `Contexte : « ${context.text} »`,
-    context?.learnerAnswer && `Ma réponse : ${context.learnerAnswer}`,
-    context?.rightAnswer && `La bonne réponse : ${context.rightAnswer}`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}

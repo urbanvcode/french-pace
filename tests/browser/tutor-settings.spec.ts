@@ -8,7 +8,7 @@ import { expect, test, type Page } from "./fixtures";
  * T.3e: starters, the picture control, notes, archive, the data page and the reading size.
  * Screenshots run only when FRENCHPREP_TUTOR_SETTINGS_SHOTS_DIR is set.
  */
-const PAGE = "/design/tutor/live";
+const PAGE = "/tutor";
 const dir = process.env.FRENCHPREP_TUTOR_SETTINGS_SHOTS_DIR;
 const PREFS = "frenchprep:learning-preferences";
 

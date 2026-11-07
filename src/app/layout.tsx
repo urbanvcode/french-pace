@@ -4,11 +4,9 @@ import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
-import SmartTutor from "@/components/SmartTutor";
 import SelectionToolbar from "@/components/SelectionToolbar";
 import TutorDock from "@/components/tutor/TutorDock";
 import { TutorProvider } from "@/components/tutor/TutorProvider";
-import { newTutorLive } from "@/lib/tutor/live";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import { engineFor } from "@/lib/generation/flags";
@@ -58,7 +56,7 @@ export default function RootLayout({
         <Navbar />
         <AIJobBar />
         <WordCardOverlay />
-        {newTutorLive() ? <TutorDock /> : <SmartTutor />}
+        <TutorDock />
         <SelectionToolbar />
         <GlobalAudioControl />
         <LessonCreator questionsAlways={engineFor("link-lesson") === "v2"} />
