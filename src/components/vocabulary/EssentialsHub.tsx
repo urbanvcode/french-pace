@@ -3,26 +3,26 @@
 
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Apple, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot, Headphones, Hash, House, Lightbulb, LoaderCircle, MapPin, Palette, Pencil, RefreshCw, Ruler, Search, Shirt, Sparkles, SpellCheck, Utensils, Volume2, X, Image as ImageIcon, Sun, CalendarDays } from "lucide-react";
+import { ArrowRight, Apple, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot, Headphones, Hash, House, Lightbulb, LoaderCircle, Palette, RefreshCw, Ruler, Search, Shirt, Sparkles, SpellCheck, Utensils, Volume2, X, Image as ImageIcon, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { Confirmation } from "@/components/ui/Dialog";
+import EssentialsQuiz from "@/components/vocabulary/EssentialsQuiz";
+import NeighborhoodMap from "@/components/vocabulary/EssentialsMap";
+import type { EssentialSession } from "@/components/vocabulary/essentials-quiz";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import type { EssentialCategory, EssentialExample, EssentialTerm, EssentialTopic } from "@/lib/vocabulary-essentials";
 import type { Provider } from "@/lib/ai/client";
 
-type Answer = { selected: number; responseText: string | null; correct: boolean; revealed: boolean } | null;
-type EssentialQuestion = { id: string; kind: "essentials"; responseType: "choice"; questionType?: string; title: string; topicId: string; topicTitle: string; cefrLevel: string; question: string; questionEnglish: string; options: string[]; optionsEnglish?: string[]; correctIndex: number; expectedAnswer: string; explanation: string; answer: Answer };
-type EssentialSession = { id: string; kind: "essentials"; status: "in_progress" | "completed" | "abandoned"; createdAt: string; completedAt: string | null; questionCount: number; score: number; durationSeconds: number | null; meta: { topicIds?: string[]; topicTitles?: string[]; practiceSource?: "curated" | "ai" }; questions: EssentialQuestion[] };
 type EssentialProgress = { startedAt: string; lastOpenedAt: string; learnedAt: string | null; lastScore: number | null; lastQuestionCount: number | null; lastPracticeAt: string | null };
 type EssentialsData = { categories: { id: EssentialCategory; title: string; description: string }[]; topics: (Omit<EssentialTopic, "drills"> & { drillCount: number })[]; progress: Record<string, EssentialProgress>; activeSession: EssentialSession | null; otherRevisionActive: boolean };
-type View = "browse" | "quiz" | "review";
+type View = "browse" | "quiz";
 type VocabularyImage = { french: string; english: string; imageUrl: string; fileUrl: string; title: string; artist: string; license: string; licenseUrl: string };
 
 const categoryIcons: Record<EssentialCategory, typeof Hash> = { numbers: Hash, dates: Clock3, space: Compass, colors: Palette, amounts: Ruler, alphabet: SpellCheck, clothing: Shirt, kitchen: CookingPot, cooking: Utensils, housing: House, home: House, food: Apple };
 const colorValues: Record<string, string> = { rouge: "#cf4f4f", bleu: "#477db8", vert: "#39855d", jaune: "#ecc94b", orange: "#ed913d", marron: "#8a6249", noir: "#272b2a", blanc: "#fff", gris: "#9aa3a1", rose: "#df8ea6", violet: "#8e6ab0", beige: "#d8c5a3", crème: "#f4e8c8", turquoise: "#37a9a0", bordeaux: "#722f37", marine: "#23395b", ciel: "#87ceeb", olive: "#708238", kaki: "#85804a", doré: "#c9a227", argenté: "#a8abad", écarlate: "#d21f3c", vermillon: "#e34234", corail: "#ff7f50", fuchsia: "#d0008f", indigo: "#4b0082", lavande: "#b57edc", lilas: "#c8a2c8", mauve: "#b784a7", prune: "#701c50", aubergine: "#614051", pêche: "#ffcba4", saumon: "#fa8072", rouille: "#b7410e", sable: "#c2b280", ivoire: "#fffff0", écru: "#c8ad7f", moutarde: "#d4a017", jade: "#00a86b", azur: "#007fff", cyan: "#00ffff", magenta: "#ff00ff", bronze: "#cd7f32", cuivré: "#b87333" };
-const typeLabels: Record<string, string> = { phrase_completion: "Phrase à compléter", number_recognition: "Reconnaître un nombre", contextual_meaning: "En contexte", form_selection: "Choisir la bonne forme", sentence_order: "Se repérer dans une série", preposition_choice: "Repère de position", paraphrase_choice: "Même sens", best_reply: "Réponse naturelle", error_identification: "Repérer la règle", natural_expression: "Expression naturelle", word_choice: "Choisir le mot juste", dialogue_response: "Dans un dialogue" };
 function frenchText(text: string, className?: string) { return <InteractiveText text={text} className={className || ""} />; }
 function formatDate(value?: string | null) { return value ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value)) : ""; }
 function shuffle<T>(items: T[]) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
@@ -40,13 +40,9 @@ export default function EssentialsHub() {
   const [selectedId, setSelectedId] = useState("");
   const [view, setView] = useState<View>("browse");
   const [session, setSession] = useState<EssentialSession | null>(null);
-  const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCloseDialog, setShowCloseDialog] = useState(false);
-  const [editingAnswer, setEditingAnswer] = useState(false);
-  const [manualPrompt, setManualPrompt] = useState("");
-  const [manualResponse, setManualResponse] = useState("");
   const [aiCount, setAiCount] = useState(5);
   const [generatedExamples, setGeneratedExamples] = useState<Record<string, EssentialExample[]>>({});
   const [examplePrompt, setExamplePrompt] = useState("");
@@ -64,8 +60,6 @@ export default function EssentialsHub() {
       if (result.topics?.length) setSelectedId((current) => current || result.topics[0].id);
       if (resume && result.activeSession) {
         setSession(result.activeSession);
-        const firstUnanswered = result.activeSession.questions.findIndex((question: EssentialQuestion) => !question.answer);
-        setIndex(firstUnanswered >= 0 ? firstUnanswered : Math.max(0, result.activeSession.questions.length - 1));
         setView("quiz");
       } else if (resume) { setSession(null); setView("browse"); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de charger le catalogue."); }
@@ -82,11 +76,10 @@ export default function EssentialsHub() {
   const visibleTopics = filtered.slice((topicPage - 1) * topicPageSize, topicPage * topicPageSize);
   useEffect(() => setTopicPage(1), [query, category, level]);
   useEffect(() => { if (topicPage > pageCount) setTopicPage(pageCount); }, [topicPage, pageCount]);
-  const currentQuestion = session?.questions[index] || null;
   const progressFor = (topicId: string) => data?.progress[topicId];
 
   async function chooseTopic(topicId: string) {
-    setSelectedId(topicId); setError(""); setManualPrompt(""); setManualResponse(""); setExamplePrompt(""); setExampleResponse("");
+    setSelectedId(topicId); setError(""); setExamplePrompt(""); setExampleResponse("");
     try {
       const result = await post<{ progress: EssentialProgress }>("/api/vocabulary/essentials", { action: "openTopic", topicId });
       setData((current) => current ? { ...current, progress: { ...current.progress, [topicId]: result.progress } } : current);
@@ -119,36 +112,15 @@ export default function EssentialsHub() {
     finally { setExamplesBusy(false); }
   }
 
-  async function startPractice(source: "curated" | "ai", response?: string) {
+  async function startPractice(source: "curated" | "ai") {
     if (!selected || busy) return;
     setBusy(true); setError("");
     try {
-      const result = await post<{ prompt?: string; session?: EssentialSession }>("/api/vocabulary/essentials", { action: "start", topicId: selected.id, source, count: aiCount, provider: provider as Provider, response });
-      if (result.prompt) { setManualPrompt(result.prompt); return; }
+      const result = await post<{ session?: EssentialSession }>("/api/vocabulary/essentials", { action: "start", topicId: selected.id, source, count: aiCount, provider: provider as Provider });
       if (!result.session) throw new Error("La séance n’a pas pu être préparée.");
-      setSession(result.session); setIndex(0); setManualPrompt(""); setManualResponse(""); setView("quiz");
+      setSession(result.session); setView("quiz");
       setData((current) => current ? { ...current, activeSession: result.session! } : current);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de préparer les questions."); }
-    finally { setBusy(false); }
-  }
-
-  async function submitAnswer(selectedAnswer: number) {
-    if (!session || !currentQuestion || busy) return;
-    setBusy(true); setError("");
-    try {
-      const result = await post<{ session: EssentialSession }>("/api/vocabulary/essentials", { action: "answer", sessionId: session.id, questionId: currentQuestion.id, answer: selectedAnswer });
-      setSession(result.session); setEditingAnswer(false); setData((current) => current ? { ...current, activeSession: result.session } : current);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer votre réponse."); }
-    finally { setBusy(false); }
-  }
-
-  async function finishSession() {
-    if (!session || busy) return;
-    setBusy(true); setError("");
-    try {
-      const result = await post<{ session: EssentialSession }>("/api/vocabulary/essentials", { action: "finish", sessionId: session.id });
-      setSession(result.session); setView("review"); setData((current) => current ? { ...current, activeSession: null } : current); await load(false);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de terminer la séance."); }
     finally { setBusy(false); }
   }
 
@@ -166,24 +138,9 @@ export default function EssentialsHub() {
 
   return <section className="essentials-hub" aria-label="Repères essentiels de français">
     {error && <div className="essentials-error" role="alert"><ErrorMessage message={error} /></div>}
-    {view === "quiz" && session && currentQuestion ? <section className="essentials-quiz panel">
-      <header className="essentials-quiz-header"><button type="button" className="essentials-back" onClick={() => setShowCloseDialog(true)}><ArrowLeft size={15} /> Fermer la séance</button><div className="essentials-quiz-stats"><span><Clock3 size={14} />{session.questions.filter((question) => question.answer).length} / {session.questionCount} traitées</span><span>{session.meta.practiceSource === "ai" ? "Questions IA" : "Pratique guidée"}</span></div></header>
-      <div className="essentials-progress-track"><span style={{ width: `${session.questions.filter((question) => question.answer).length / session.questionCount * 100}%` }} /></div>
-      <div className="essentials-quiz-layout"><main className="essentials-question-card">
-        <div className="essentials-question-meta"><span className="essentials-level">{currentQuestion.cefrLevel}</span><span>{currentQuestion.topicTitle}</span><span>{typeLabels[currentQuestion.questionType || ""] || "Question"}</span><span>Question {index + 1} sur {session.questionCount}</span></div>
-        <h2 lang="fr"><InteractiveText text={currentQuestion.question} /></h2>
-        {currentQuestion.questionEnglish && <p className="essentials-question-en" lang="en">{currentQuestion.questionEnglish}</p>}
-        {currentQuestion.topicId === "espace-positions" && <NeighborhoodMap />}
-        {currentQuestion.answer && <div className={`essentials-answer-feedback ${currentQuestion.answer.correct ? "correct" : "incorrect"}`}><b>{currentQuestion.answer.correct ? <><CheckCircle2 size={16} /> Bonne réponse</> : <>À revoir</>}</b><p>Réponse attendue : <InteractiveText text={currentQuestion.expectedAnswer} /></p><p><Lightbulb size={14} /> <InteractiveText text={currentQuestion.explanation} /></p></div>}
-        <div className="essentials-options" role="radiogroup" aria-label="Choisir une réponse">{currentQuestion.options.map((option, optionIndex) => <button type="button" key={`${currentQuestion.id}-${optionIndex}`} className={`essentials-option ${currentQuestion.answer?.selected === optionIndex ? currentQuestion.answer.correct ? "correct" : "incorrect" : ""} ${currentQuestion.correctIndex === optionIndex && currentQuestion.answer ? "answer-key" : ""}`} aria-pressed={currentQuestion.answer?.selected === optionIndex} disabled={busy || (!!currentQuestion.answer && !editingAnswer)} onClick={() => void submitAnswer(optionIndex)}><span>{String.fromCharCode(65 + optionIndex)}</span><b lang="fr"><InteractiveText text={option} />{currentQuestion.optionsEnglish?.[optionIndex] && <small lang="en">{currentQuestion.optionsEnglish[optionIndex]}</small>}</b>{currentQuestion.answer && currentQuestion.correctIndex === optionIndex && <Check size={16} />}</button>)}</div>
-        {currentQuestion.answer && !editingAnswer && <button type="button" className="essentials-edit-answer" onClick={() => setEditingAnswer(true)}><Pencil size={13} /> Modifier ma réponse</button>}
-        <footer className="essentials-question-nav"><button type="button" className="button" disabled={index === 0} onClick={() => setIndex((current) => current - 1)}><ArrowLeft size={14} /> Précédente</button><div>{session.questions.map((question, questionIndex) => <button type="button" key={question.id} className={`${questionIndex === index ? "current" : ""} ${question.answer ? question.answer.correct ? "correct" : "incorrect" : ""}`} aria-label={`Question ${questionIndex + 1}`} onClick={() => setIndex(questionIndex)}>{questionIndex + 1}</button>)}</div>{index < session.questionCount - 1 ? <button type="button" className="button primary" disabled={!currentQuestion.answer} onClick={() => setIndex((current) => current + 1)}>Suivante <ArrowRight size={14} /></button> : <button type="button" className="button primary" disabled={busy || session.questions.some((question) => !question.answer)} onClick={() => void finishSession()}>{busy ? "Enregistrement…" : "Terminer"}<CheckCircle2 size={15} /></button>}</footer>
-      </main><aside className="essentials-quiz-aside"><span className="eyebrow">VOTRE AVANCEMENT</span><strong>{session.questions.filter((question) => question.answer?.correct).length}<small> / {session.questionCount}</small></strong><p>bonnes réponses</p><Link href="/flashcards">Voir tout l’historique <ArrowRight size={13} /></Link></aside></div>
-      {showCloseDialog && <div className="essentials-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setShowCloseDialog(false); }}><section className="essentials-close-dialog" role="alertdialog" aria-modal="true" aria-labelledby="essentials-close-title"><span className="essentials-dialog-icon"><X size={18} /></span><h2 id="essentials-close-title">Fermer cette séance ?</h2><p>Votre progression actuelle ne sera pas ajoutée à l’historique. Vous pourrez reprendre cette notion plus tard.</p><div><button type="button" className="button" disabled={busy} onClick={() => setShowCloseDialog(false)}>Continuer la séance</button><button type="button" className="button essentials-close-confirm" disabled={busy} onClick={() => void closeSession()}>{busy ? "Fermeture…" : "Fermer sans historique"}</button></div></section></div>}
-    </section> : view === "review" && session ? <section className="essentials-review panel">
-      <button type="button" className="essentials-back" onClick={() => { setSession(null); setView("browse"); void load(); }}><ArrowLeft size={15} /> Retour aux repères</button><span className="eyebrow">SÉANCE TERMINÉE · {session.meta.topicTitles?.[0]}</span><h2>Votre entraînement</h2><div className="essentials-review-score"><strong>{session.score}<small> / {session.questionCount}</small></strong><span>bonnes réponses · {session.durationSeconds ?? 0} s</span></div>
-      <div className="essentials-review-list">{session.questions.map((question, questionIndex) => <article key={question.id} className={question.answer?.correct ? "correct" : "incorrect"}><span>{question.answer?.correct ? <Check size={14} /> : questionIndex + 1}</span><div><small>{typeLabels[question.questionType || ""] || "Question"}</small><h3 lang="fr"><InteractiveText text={question.question} /></h3><p>Votre réponse : <b lang="fr"><InteractiveText text={question.answer ? question.options[question.answer.selected] : "Réponse révélée"} /></b></p><p>Réponse attendue : <b lang="fr"><InteractiveText text={question.expectedAnswer} /></b></p><p className="essentials-explanation"><Lightbulb size={14} /> <InteractiveText text={question.explanation} /></p></div></article>)}</div>
-      <div className="essentials-review-actions"><button type="button" className="button" onClick={() => { setSession(null); setView("browse"); void load(); }}>Fermer</button><Link className="button primary" href="/flashcards">Ouvrir l’historique <ArrowRight size={14} /></Link></div>
+    {view === "quiz" && session ? <section className="essentials-session">
+      <EssentialsQuiz key={session.id} session={session} onExit={() => setShowCloseDialog(true)} onFinished={() => void load(false)} onBack={() => { setSession(null); setView("browse"); void load(); }} />
+      <Confirmation open={showCloseDialog} destructive onCancel={() => { if (!busy) setShowCloseDialog(false); }} onConfirm={() => void closeSession()} title="Fermer cette séance ?" description="Votre progression actuelle ne sera pas ajoutée à l’historique. Vous pourrez reprendre cette notion plus tard." cancelLabel="Continuer la séance" confirmLabel="Fermer sans historique" />
     </section> : <>
       <div className="essentials-heading"><div><span className="eyebrow">APPRENDRE À SON RYTHME</span><h2>Les repères essentiels</h2><p>Nombres, espace et mots pratiques : explorez, écoutez et apprenez à partir de situations concrètes.</p></div><span className="essentials-heading-mark"><Compass size={22} /></span></div>
       {data?.activeSession && <div className="essentials-resume"><span><Clock3 size={18} /></span><div><b>Une séance est en cours</b><small>{data.activeSession.meta.topicTitles?.[0]} · {data.activeSession.questions.filter((question) => question.answer).length} / {data.activeSession.questionCount} questions traitées</small></div><button type="button" className="button primary" onClick={() => { setSession(data.activeSession); setView("quiz"); }}>Reprendre <ArrowRight size={14} /></button></div>}
@@ -203,8 +160,7 @@ export default function EssentialsHub() {
             <section className="essentials-examples"><div className="essentials-examples-heading"><span className="essentials-section-label">EN SITUATION</span><button type="button" className="button small" disabled={examplesBusy || !ready} aria-label="Générer de nouvelles phrases avec les mots de cette notion" onClick={() => void refreshExamples()}>{examplesBusy ? <LoaderCircle size={14} className="essentials-spin" /> : <RefreshCw size={14} />}{examplesBusy ? "Génération…" : "Nouvelles phrases"}</button></div>{examplePrompt && <div className="essentials-manual" ref={exampleExchangeRef} role="region" aria-label="Générer des phrases avec votre compte IA"><p className="muted">Votre fournisseur IA n’est pas connecté. Copiez la demande, collez sa réponse JSON ici : les nouvelles phrases utiliseront les mots de cette notion.</p><ManualExchange prompt={examplePrompt} response={exampleResponse} setResponse={setExampleResponse} placeholder={'{"examples":[{"french":"…","english":"…"},{"french":"…","english":"…"},{"french":"…","english":"…"}]}'} /><button type="button" className="button primary small" disabled={examplesBusy || !exampleResponse.trim()} onClick={() => void refreshExamples(exampleResponse)}>{examplesBusy ? <LoaderCircle size={13} className="essentials-spin" /> : <Sparkles size={13} />}Utiliser ces phrases</button></div>}{(generatedExamples[selected.id] || selected.examples).map((example, exampleIndex) => <ExampleRow key={`${selected.id}-example-${exampleIndex}`} example={example} terms={selected.terms} highlightNumbers={selected.category === "numbers"} />)}</section>
           </div>
           <footer className="essentials-study-footer"><div className="essentials-learn-state"><span>{progressFor(selected.id)?.learnedAt ? <CheckCircle2 size={16} /> : <BookOpen size={16} />}</span><div><b>{progressFor(selected.id)?.learnedAt ? "Notion marquée comme apprise" : "À votre rythme"}</b><small>{progressFor(selected.id)?.lastPracticeAt ? `Dernier entraînement · ${formatDate(progressFor(selected.id)?.lastPracticeAt)}` : "Apprenez d’abord, puis vérifiez vos acquis."}</small></div><button type="button" className="button small" onClick={() => void markLearned(selected, !progressFor(selected.id)?.learnedAt)}>{progressFor(selected.id)?.learnedAt ? "Retirer le statut" : "Marquer comme appris"}</button></div>
-            <div className="essentials-practice-block"><div><span className="essentials-section-label"><Headphones size={14} /> PASSER À LA PRATIQUE</span><p>Des questions contextualisées, avec correction immédiate.</p></div><div className="essentials-practice-actions"><button type="button" className="button" disabled={busy || data?.otherRevisionActive} onClick={() => void startPractice("curated")}><BookOpen size={15} /> Pratique guidée <small>{selected.drillCount} questions</small></button><div className="essentials-ai-controls"><label htmlFor="essentials-ai-count">Questions</label><VisualSelect id="essentials-ai-count" value={aiCount} onChange={(event) => setAiCount(Number(event.target.value))} aria-label="Choix"><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option></VisualSelect><button type="button" className="button primary" disabled={busy || data?.otherRevisionActive || (!ready && provider !== "manual")} onClick={() => void startPractice("ai", manualResponse || undefined)}>{busy ? <LoaderCircle size={15} className="essentials-spin" /> : <Sparkles size={15} />}{manualPrompt ? "Valider et commencer" : "Questions avec l’IA"}</button></div></div></div>
-            {manualPrompt && <div className="essentials-manual"><ManualExchange prompt={manualPrompt} response={manualResponse} setResponse={setManualResponse} placeholder={'{"questions":[…]}'} /></div>}
+            <div className="essentials-practice-block"><div><span className="essentials-section-label"><Headphones size={14} /> PASSER À LA PRATIQUE</span><p>Des questions contextualisées, avec correction immédiate.</p></div><div className="essentials-practice-actions"><button type="button" className="button" disabled={busy || data?.otherRevisionActive} onClick={() => void startPractice("curated")}><BookOpen size={15} /> Pratique guidée <small>{selected.drillCount} questions</small></button><div className="essentials-ai-controls"><label htmlFor="essentials-ai-count">Questions</label><VisualSelect id="essentials-ai-count" value={aiCount} onChange={(event) => setAiCount(Number(event.target.value))} aria-label="Choix"><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option></VisualSelect><button type="button" className="button primary" disabled={busy || data?.otherRevisionActive || (!ready && provider !== "manual")} onClick={() => void startPractice("ai")}>{busy ? <LoaderCircle size={15} className="essentials-spin" /> : <Sparkles size={15} />}Questions avec l’IA</button></div></div></div>
           </footer>
         </> : <div className="essentials-study-empty"><span><Compass size={23} /></span><b>Choisissez une notion à explorer</b><p>Parcourez les thèmes ou recherchez un mot. Chaque fiche propose des explications, des exemples et un entraînement.</p></div>}</section>
       </div>
@@ -313,8 +269,3 @@ function ExampleRow({ example, terms, highlightNumbers }: { example: EssentialEx
   const keyWords = terms.map((term) => ({ french: term.french, english: term.english, cefrLevel: term.level }));
   return <article className="essentials-example-row"><div><p lang="fr"><InteractiveText text={example.french} keyWords={keyWords} highlightKeyWords showKeywordLevelBadge={false} showNumberBadge={false} highlightNumbers={highlightNumbers} /></p><small lang="en">{example.english}</small></div><button type="button" aria-label={`Écouter ${example.french}`} title={`Écouter ${example.french}`} onClick={() => void playFrenchAudio(example.audio || example.french)}><Volume2 size={15} /></button></article>;
 }
-
-function NeighborhoodMap() {
-  return <section className="essentials-map-panel" aria-label="Plan simplifié du quartier"><div><MapPin size={14} /><b>{frenchText("Repères dans le quartier")}</b><small>{frenchText("Observez la position des lieux.")}</small></div><div className="essentials-map-grid"><span className="map-home">🏠<small>{frenchText("Maison")}</small></span><span className="map-bank">🏦<small>{frenchText("Banque")}</small></span><span className="map-park">🌳<small>{frenchText("Parc")}</small></span><span className="map-cafe">☕<small>{frenchText("Café")}</small></span></div><p>{frenchText("Repérez les lieux et décrivez leur position.")}</p></section>;
-}
-

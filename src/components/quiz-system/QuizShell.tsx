@@ -104,6 +104,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
    */
   checkAction?: (context: QuizQuestionContext<Q, A, G>) => QuizCheckAction | null;
   onViewChange?: (view: QuizViewChange) => void;
+  /** False where nothing is kept between answers (a screen that saves each answer when it is checked), so the header doesn't say « Enregistré ». */
+  saveStatus?: boolean;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -367,7 +369,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
                 {props.itemName ?? "Question"} {state.index + 1} sur {total}
               </span>
             </span>
-            {!reviewing && <SaveStatus state={state.save} />}
+            {!reviewing && props.saveStatus !== false && <SaveStatus state={state.save} />}
           </div>
           <span
             className={s.meter}
