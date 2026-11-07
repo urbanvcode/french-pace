@@ -6792,3 +6792,6 @@ What is still different from `/api/lessons/start`:
 
 **Specs changed.** `design-system` and `design-review` now name the frost slider, as the section has two. `page-wash`'s slider test waits for hydration: a value set before React takes over was lost, which failed in the longer run and passed alone.
 
+**Found by trying it live, not by the shots.** Running the real page at the browser pane's width showed the schedule's rows in two columns: between phone and desktop, because `ActivityBoard`'s grid default of two columns applied once the old container rule had gone. It is one column now, with a test at 390, 664, 768, 1024 and 1440 px, which fails at 664 and 768 without the fix. Commit `52d8b5b8`: `dashboard` and `schedule-overhaul` were run, not the build or `npm test`. The shots at 1440 and 390 weren't affected, so they stand. The live copy on port 3121 is in `E:\Generationp-work
+.12-live\` (`serve.mjs`, and `reset-day.mts` to copy into the worktree and run with `npx tsx` to reset the day).
+
