@@ -32,8 +32,13 @@ export function keyLengthCounts(questions: Choice[]) {
     /** Questions with one option visibly longer than all the others, and how many of those are the key. */
     visiblyLongest: { questions: 0, keys: 0 },
     visiblyShortest: { questions: 0, keys: 0 },
+    /** The three wrong options open with the same word and the key with another: that points at it. */
+    keyAloneInOpening: 0,
   };
   for (const { options, correctIndex } of questions) {
+    const opening = (option: string) => option.trim().toLocaleLowerCase("fr").split(/[\s’']/u)[0];
+    const wrongOpenings = new Set(options.filter((_, index) => index !== correctIndex).map(opening));
+    if (options.length === 4 && wrongOpenings.size === 1 && !wrongOpenings.has(opening(options[correctIndex]))) counts.keyAloneInOpening += 1;
     const lengths = options.map((option) => option.length);
     const key = lengths[correctIndex];
     const others = lengths.filter((_, index) => index !== correctIndex);

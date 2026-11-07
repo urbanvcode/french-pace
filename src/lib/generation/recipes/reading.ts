@@ -5,7 +5,8 @@ import { quizItemsToExercise, toExerciseQuestion } from "@/lib/quiz/activity-ada
 import { quoteInDocument } from "@/lib/quiz/checks";
 import { answerPositionCounts, balanceAnswerPositions } from "@/lib/quiz/positions";
 import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt";
-import { quizItemSchema, quizItemVersion, type QuizItem } from "@/lib/quiz/schema";
+import { settleReplyIds, settleReplyVersion } from "@/lib/quiz/reply-version";
+import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { validateQuizQuality } from "@/lib/quiz-quality";
 import { activityEditorialGuidance } from "@/lib/schedule/activity-editorial";
 import {
@@ -323,10 +324,7 @@ export function tidyReply(reply: string, document: string) {
   type Reply = { v?: unknown; versionFrom?: unknown; rationale?: { evidence?: { quote?: unknown; snappedFrom?: string }[] } };
   for (const item of list as (Reply | null)[]) {
     if (!item || typeof item !== "object") continue;
-    if (item.v !== quizItemVersion) {
-      item.versionFrom = item.v ?? "missing";
-      item.v = quizItemVersion;
-    }
+    settleReplyVersion(item);
     const evidence = item.rationale?.evidence;
     if (!Array.isArray(evidence)) continue;
     for (const entry of evidence) {
@@ -337,6 +335,7 @@ export function tidyReply(reply: string, document: string) {
       entry.quote = snapped;
     }
   }
+  settleReplyIds(list);
   return JSON.stringify(parsed);
 }
 
