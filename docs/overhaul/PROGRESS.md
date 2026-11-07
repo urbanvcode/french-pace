@@ -5729,3 +5729,69 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
+
+## Notification, message and profile buttons, stage 2: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, merged with the overhaul at `31d5a77b`, version left for the manager, review gate: the user sees a change)
+
+**In plain language.** Three buttons now sit in a glass capsule at the foot of the menu, and on a phone's top strip. The bell lists what's finished, what failed, today's plan, a missed day, reviews due and the latest update. Messages opens a "coming later" panel. Profil holds the learner's name and picture, the theme, Réglages and backup. Every colourful animation in the app now takes the logo's flag colours.
+
+**The user's choices, as built.**
+- **Marks:** A · Teinté in `ui/GlassMarks.tsx`, with the plain set as the setting's other choice. They read `MarkLook`, so U.3's setting switches them.
+- **Foot line:** gone from `Navbar`. Theme, Réglages and "Données locales" moved into Profil, and the theme's code to `lib/theme-switch.ts`.
+- **Flag everywhere:** `--aura-*` now point at `--flag-*` in `tokens.css`, so every Lottie and every screen naming the aura changes with no animation touched. Right answers stay green: `--state-correct` isn't in the aura.
+- **Perles:** its middle bead fades no longer into red, so it reads white. Only `queue-perles.json` changed when rebuilt.
+- **Pause and stop:** `SoundPauseIcon` and `SoundStopIcon` in `icons.ts` now come from `GlassMarks`, blue and red glass or solid ink. They ignore a caller's size, as glass needs that room to read.
+
+**Notifications.**
+| Kind | From | One click goes | Tested |
+|---|---|---|---|
+| Finished job | `job-events.ts`, with the notice's rule: over 15 s | Its result; a word's result opens in the job bar's dialog | Real row, ending with the page open |
+| Failed job | The same, any length | Réessayer, the queue's own retry, plain reason | Real row; the provider's words never show |
+| Ended while away | The status list saved on this device, read through `jobEventsBetween` | As above | Real row, ended with the app closed. No small notice for these |
+| Today's plan | Active plan's day, unticked activities | `/schedule` | Real rows |
+| Missed day | Latest of the past 7 days left unfinished, never days before the plan was made | `/schedule`, which has catch-up | Real rows, with done, rest and fully ticked days counted out |
+| Words due | The dashboard's count | `/flashcards?mode=vocabulary` | Real rows |
+| Mistakes | 11.4's `next`, from the last 30 attempts in 30 days | `/analyser/tendances` | **Unit level only: not on a seeded attempt in the browser** |
+| Update | Newest `CHANGELOG.md` entry with a line that isn't "Internal:" | Opens in place | Real file |
+
+- **Read state:** in `localStorage`, by id, and it survives a reload. A new day or version has a new id, so it's new again. It's per device, as the mark look is: another browser starts unread.
+- **A job has one notification:** one that fails and then succeeds says only the latest.
+- **The small notice stays,** with its rule. It's silent only while the notifications panel is open, where it would repeat the same words: one selector in `JobNotice.tsx`.
+- **Update text is in English,** as `CHANGELOG.md` is. A French-only learner will see English there.
+
+**Profile.** Name and a small square picture, made in the browser, are kept as the learner's address is, under `learner-profile-setting`, so they should travel with a backup; I didn't test a backup and restore. Only a JPEG, PNG or WebP data address is accepted. No accounts.
+
+**Lines in others' files, as you asked to be told.** `AIJobBar.tsx`: one effect, 8 lines, closing the queue when one of ours opens and opening a word's result. `GlobalAudioControl.tsx`: one effect, 4 lines, closing the sound panel. Neither touches the queue's panel or `/api/ai/queue`. `Shelf.module.css` and `ShelfProvider.tsx`: a `tools` slot, and one row at a short height.
+
+**Real bugs found while testing.**
+- A quick hover and press lost the click: the hover rebuilt the mark, so the pressed element vanished. Marks no longer rebuild and never take the pointer.
+- With the capsule added, the menu at 1440 × 900 with job and sound had to scroll by 2 px. Fixed: with the foot line gone the shelf sits 4 px closer.
+- At 1280 × 640 with job and sound the row spilled out of the menu. It stays one row inside it now, closer together.
+
+**Found, not mine, not fixed.** `/vocabulary` at 320 px scrolls sideways by 29 px, from its A-to-Z letters. The shelf itself stays inside.
+
+**Tests I changed, and why the test and not the app was wrong.**
+- `shelf.spec`, `design-dock.spec`: they measured `.sidebar-bottom`, which the user removed. Each still checks that links clear the shelf.
+- `shelf.spec`: "no empty room above" listed only the job and the tutor. The capsule is a piece of the shelf now, so it's listed.
+- `sidebar-refresh.spec`: the theme switch moved to Profil, where it's now tested.
+- `design-tokens`, `lottie-animations`: the aura is now `var()`. They now check the flag's own values: hex, as Lottie needs, in both themes, and never green.
+- `/design/dock` hides the real capsule, as it already hid the other real pieces.
+
+**Deliberate breaks: 15 of 15 caught,** each put back from git.
+- **First pass, 13 caught, 2 not.** Both needed work:
+  - A panel without `data-floating-piece` passed, as the check itself looked for that attribute. It now measures the panel's box, and catches it.
+  - Reduced motion is guarded twice, in the script and in `motion.css`, so breaking one showed nothing. Breaking both is caught. Each layer alone isn't proven.
+- **Caught:** read state, what ended away, the notice repeating, the art taking the pointer, a mark looping, the aura's colour, Retry, the capsule missing, the picture not kept, short jobs announced, days before the plan, internal lines, any address as a picture.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,715 tests, 2,714 passed, 0 failed, 1 known TODO, both runs. Retries off: `shelf-buttons`, `shelf`, `floating-layer`, `job-details` and `sidebar-refresh`, 96 passed, 3 skipped (shot-only); then `shelf-buttons` and `design-dock` after the last test and sample edits. These last edits came after the build and `npm test` runs, and touch only a test and the sample's CSS. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `Navbar.tsx` (raw buttons, direct icons), `AIJobBar.tsx`, `GlobalAudioControl.tsx`, `JobNotice.tsx`. Dead rules for the old foot are left in `Navbar.css` and `globals.css`: `.sidebar-bottom`, `.sidebar-theme-*`, `.local-indicator`. Files I created are at zero.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\build\`: 35 viewport shots, real screens, light and dark, 1440 and 390 px. The panels, plain set, sound, short height, and News, Daily French and the word page in flag colours. Read at full size: about 15, across light, dark, both looks and both widths. I removed the stage-1 sample, so its shots in `u9-shots` show the earlier sample, not this.
+
+**Not verified.**
+- **Live AI or real sound:** jobs are seeded rows, and sound is the player's state event.
+- **Screens with the old aura beyond three:** the activity preparation and the listening player's aura, and the word card's aura itself (`aura-word` shows the vocabulary page only).
+- **A backup and restore holding the profile.**
+- **Cost on a production build;** the motion is the same as measured in stage 1.
+- **A screen reader, Firefox and Safari.**
+- **The toast's own click marking its notification read:** it doesn't, so the bell still counts that one until opened.
