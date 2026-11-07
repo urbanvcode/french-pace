@@ -53,26 +53,6 @@ button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
-.ai-job-bar {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  z-index: 2147483647;
-  right: 22px;
-  bottom: 82px;
-  width: min(390px, calc(100vw - 36px));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  transition:
-    bottom 0.25s ease,
-    right 0.25s ease,
-    top 0.25s ease;
-}
-
 .ai-job-copy {
   display: flex;
   align-items: center;
@@ -6236,7 +6216,6 @@ html[data-theme="dark"] .settings-language button.active {
   padding: 8px 14px 8px 12px;
   border-radius: 9999px;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  animation: audioPillSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
 }
 

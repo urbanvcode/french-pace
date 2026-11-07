@@ -2,6 +2,29 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+36 — 2026-11-07 · Development
+
+- New page « Mes tendances »: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question.
+- Each attempt's page also shows a chart by part or by target. It reads what is already saved and calls no AI.
+
+## 1.7.14+35 — 2026-11-07 · Development
+
+- The queue, the sound player and « Demander au tuteur » now sit together: at the foot of the menu on a computer, and in a strip at the top on a phone. They no longer cover a page's buttons.
+- The sound player appears only while sound plays or the voice is in use.
+- « Demander au tuteur » has its own animation, which plays only when you reach for it or arrive at a page, at most every five minutes.
+- Réglages can switch the job, sound and tutor animations between the colourful set and a plain ring and bars.
+- A popup moves aside rather than letting any of these sit on its buttons, including the word card.
+- The play button stays inside its box.
+
+## 1.7.14+34 — 2026-11-07 · Development
+
+- The limit on how many AI jobs run at once now holds if you lower it or pause while a job is starting.
+- Changing the pause and the limit at the same moment no longer puts the limit back to its old value.
+
+## 1.7.14+33 — 2026-11-07 · Development
+
+- Internal: a timing test no longer fails by chance under load.
+
 ## 1.7.14+32 — 2026-11-07 · Development
 
 - TCF level bands now match France Éducation International's official grid: A1 on /20 is 1, A2 is 2 to 5, and A1 on /699 starts at 101. Old attempts at those scores show the new level; their scores don't change.

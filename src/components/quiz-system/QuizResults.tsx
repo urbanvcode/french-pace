@@ -3,7 +3,7 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import Badge from "@/components/ui/Badge";
 import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ResultsAnalyseAction, ResultsQuestionAction } from "@/components/answer-analysis/ResultsAnalysisActions";
 import { useSavedAnalysis } from "@/components/answer-analysis/useAttemptAnalysis";
 import {
@@ -12,6 +12,7 @@ import {
   NotRecordedIcon,
   OpenIcon,
   PartialIcon,
+  RecurringIcon,
   WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -269,6 +270,17 @@ export default function QuizResults({
             {wording?.open ?? "Revoir les questions"}
           </ControlButton>
           {actions}
+          {/* 11.4: the patterns across attempts, beside the analysis of this one. */}
+          {analysisAttempt && !analysisAction && (
+            <ControlLink
+              size="row"
+              icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />}
+              href="/analyser/tendances"
+              data-results-patterns
+            >
+              Mes tendances
+            </ControlLink>
+          )}
           {analysis && (
             <span className={s.analysis} data-results-analysis>
               {analysis}

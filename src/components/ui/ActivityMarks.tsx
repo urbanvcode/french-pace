@@ -2,17 +2,18 @@
 
 import { createContext, useContext, type CSSProperties } from "react";
 import { CorrectIcon, iconSize, ListenIcon, PauseIcon, WarningIcon } from "./icons";
+import type { MarkLookName } from "@/lib/mark-look";
 import LottieMark from "./LottieMark";
 import s from "./ActivityMarks.module.css";
 
 export type JobMarkState = "queued" | "running" | "paused" | "done" | "failed";
 
 /**
- * Two looks for these marks, both kept until the user chooses (U.1, 2026-11-07). "drawn" is a ring
- * and four bars in CSS. "lottie" is the app's own Perles, Goutte and Onde (animations.ts).
+ * Two looks for these marks, the user's choice in Réglages (lib/mark-look.ts). "lottie", the
+ * default, is the app's own Perles, Goutte, Onde and Bulle (animations.ts). "drawn" is a ring and
+ * four bars in CSS, with a drawn bubble.
  */
-export type MarkLookName = "drawn" | "lottie";
-export const MarkLook = createContext<MarkLookName>("drawn");
+export const MarkLook = createContext<MarkLookName>("lottie");
 
 /**
  * What a job is doing, as one small round mark. A finished one rests as a neutral check, as green
@@ -108,6 +109,41 @@ export function SoundLevels({ playing, frame }: { playing: boolean; frame?: numb
           style={{ "--motion-phase": `${[-200, -1100, -600, -1500][bar]}ms` } as CSSProperties}
         />
       ))}
+    </span>
+  );
+}
+
+/**
+ * The tutor's mark. It rests unless asked: change `play` to run it once (see TutorLauncher for when
+ * that happens). Colourful: Bulle. Drawn: the same idea in the ink of the page, three dots rising
+ * one after another in a bubble. Under reduced motion neither moves.
+ */
+export function TutorMark({ play = 0, frame }: { play?: number; frame?: number }) {
+  const lottie = useContext(MarkLook) === "lottie";
+  const bubble = (
+    <svg key={play} viewBox="0 0 24 24" className={s.bubble}>
+      <path d="M12 3.5c-4.9 0-8.5 3.3-8.5 7.6 0 2.2 1 4.2 2.6 5.6L5.3 20.5l4.2-1.8c.8.2 1.6.3 2.5.3 4.9 0 8.5-3.3 8.5-7.9s-3.6-7.6-8.5-7.6Z" />
+      {[8, 12, 16].map((x, order) => (
+        <circle
+          key={x}
+          cx={x}
+          cy="11.2"
+          r="1.25"
+          className={play > 0 ? "motion-bulle" : undefined}
+          style={{ "--motion-order": order } as CSSProperties}
+        />
+      ))}
+    </svg>
+  );
+  if (!lottie)
+    return (
+      <span className={s.tutorDrawn} data-tutor-mark="drawn" aria-hidden="true">
+        {bubble}
+      </span>
+    );
+  return (
+    <span className={s.tutor} data-tutor-mark="lottie" aria-hidden="true">
+      <LottieMark name="tutor" active={false} replay={play} frame={frame} className={s.art} fallback={bubble} />
     </span>
   );
 }

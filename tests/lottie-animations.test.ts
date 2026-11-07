@@ -7,7 +7,7 @@ import { greenHue } from "../scripts/check-green.mjs";
 type Json = Record<string, any>;
 
 const LOOPS = ["ai-fusion", "queue-perles", "speaking-onde", "listening-onde"];
-const ONCE = ["correct-eclosion", "results-eclat", "ready-goutte"];
+const ONCE = ["correct-eclosion", "results-eclat", "ready-goutte", "tutor-bulle"];
 const load = (name: string): Json =>
   JSON.parse(fs.readFileSync(`public/animations/${name}.json`, "utf8"));
 

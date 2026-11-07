@@ -83,7 +83,7 @@ test("the pill says plainly that work is running or has failed, and one click re
   const colours = await bar.evaluate((root) => {
     const text = root.querySelector("small[aria-live] span") as HTMLElement;
     const normal = getComputedStyle(root.querySelector("strong")!).color;
-    const icon = root.querySelector("button > svg") as SVGElement;
+    const icon = root.querySelector("[data-job-mark] svg") as SVGElement;
     return {
       textFailed: getComputedStyle(text).color,
       normal,

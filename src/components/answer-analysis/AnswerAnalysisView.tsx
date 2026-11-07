@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
 import {
   AiIcon,
@@ -12,6 +12,7 @@ import {
   LoadingIcon,
   NotRecordedIcon,
   PartialIcon,
+  RecurringIcon,
   SaveIcon,
   StopIcon,
   WarningIcon,
@@ -25,6 +26,7 @@ import type {
   AnalysisVerdict,
   AnswerAnalysis,
 } from "@/lib/quiz/answer-analysis";
+import { groupResults } from "@/lib/quiz/patterns";
 import type { QuestionAnalysis } from "@/lib/server/quiz-diagnosis";
 import AnalysisAnswers, { Notice } from "./AnalysisAnswers";
 import AnalysisDocuments, {
@@ -39,6 +41,7 @@ import {
   type NumberedEvidence,
 } from "./AnalysisEvidenceMarks";
 import QuestionAnalysisPanel from "./QuestionAnalysisPanel";
+import ResultsChart from "./ResultsChart";
 import {
   analysable,
   unanalysed,
@@ -391,6 +394,13 @@ function Analysis({
     [analysis],
   );
   const shown = filter === "all" ? analysis.questions : review;
+  // By part when the attempt has several, else by what the questions train: either says where the misses are.
+  const chart = useMemo(() => {
+    const parts = groupResults(analysis.questions, "section");
+    if (parts.length) return { title: "Par partie", rowLabel: "Partie", groups: parts };
+    const targets = groupResults(analysis.questions, "target");
+    return targets.length ? { title: "Par cible", rowLabel: "Cible", groups: targets } : null;
+  }, [analysis]);
   const hasDocuments = analysis.documents.length > 0;
   const [activeId, setActiveId] = useState(
     analysis.questions.find((question) => question.documentIds.length)?.id ??
@@ -499,6 +509,14 @@ function Analysis({
           {date && ` · ${date}`}
         </p>
         <h1 className={s.title}>{analysis.title}</h1>
+        <ControlLink
+          size="row"
+          icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />}
+          href="/analyser/tendances"
+          data-patterns-link
+        >
+          Mes tendances
+        </ControlLink>
         <div className={s.summary} aria-label="Bilan">
           {(
             [
@@ -520,6 +538,11 @@ function Analysis({
           )}
         </div>
         <AttemptBar ai={ai} />
+        {chart && (
+          <Surface padding="regular" className={s.chart}>
+            <ResultsChart id="attempt" title={chart.title} rowLabel={chart.rowLabel} groups={chart.groups} />
+          </Surface>
+        )}
         <ChipRow label="Afficher">
           <Chip
             selected={filter === "all"}

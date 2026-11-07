@@ -10,7 +10,7 @@ import { useTutor } from "./TutorProvider";
 import TutorSurface from "./TutorSurface";
 import s from "./TutorPage.module.css";
 
-const FULL_PAGES = ["/tutor", "/design/tutor/live"];
+const FULL_PAGES = ["/tutor"];
 
 /** With no sender to say otherwise, the tutor sees the page the learner is on: its title and its text. */
 function currentScreen(pathname: string): ContextPack | null {
@@ -75,14 +75,16 @@ export default function TutorDock() {
   };
 
   if (onFullPage) return null;
-  if (!dockOpen) return <TutorLauncher ref={launcher} />;
   return (
-    <FloatingLayer>
+    <>
+    <TutorLauncher ref={launcher} open={dockOpen} onClose={close} />
+    {dockOpen && <FloatingLayer>
       <aside
         className={`${s.panel} material-surface motion-enter`}
         aria-label="Tuteur"
         data-tutor-dock
         data-floating-piece
+        data-floating-whole
         onKeyDown={(event: KeyboardEvent) => {
           // A popup inside handles its own Escape and stops it there.
           if (event.key !== "Escape") return;
@@ -100,6 +102,7 @@ export default function TutorDock() {
           }}
         />
       </aside>
-    </FloatingLayer>
+    </FloatingLayer>}
+    </>
   );
 }

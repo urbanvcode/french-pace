@@ -11,11 +11,6 @@
 :global(.main):has(.root) :global(.footer) {
   display: none;
 }
-/* The job bar floats low on the right, which is where the writing area and its Cancel are here. */
-:global(body):has(.root) :global(.ai-job-bar) {
-  top: calc(var(--tutor-bar-top) + 56px);
-  bottom: auto;
-}
 :global(body):has(.root) {
   --tutor-bar-top: 80px;
 }
@@ -535,12 +530,50 @@
   }
 }
 
-/* The launcher: where the mini form opens from. Low on the right, under the job bar. */
+/* The launcher: where the mini form opens from, on the shelf (components/shelf). */
 .launcher {
-  position: fixed;
-  z-index: 180;
-  right: 22px;
-  bottom: 22px;
+  display: flex;
+}
+.launcher[data-form="wide"] {
+  width: 100%;
+  --mark-room: 40px;
+}
+.launcher[data-form="icons"] {
+  --mark-room: var(--control-capsule-icon);
+}
+.launcherField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.launcherField:hover,
+.launcherField[aria-pressed="true"] {
+  border-color: var(--line-strong);
+}
+.launcherWords {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.launcherName {
+  overflow: hidden;
+  font-size: var(--type-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launcherPage {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
@@ -549,9 +582,6 @@
 }
 :global(body):has(.panel) :global(.main) {
   margin-right: var(--tutor-dock-w);
-}
-:global(body):has(.panel) :global(.ai-job-bar) {
-  right: calc(var(--tutor-dock-w) + 22px);
 }
 .panel {
   position: fixed;
@@ -647,11 +677,6 @@
   :global(body):has(.panel) :global(.main) {
     margin-right: 0;
   }
-  :global(body):has(.panel) :global(.ai-job-bar) {
-    top: 70px;
-    right: 10px;
-    bottom: auto;
-  }
   .panel {
     border: 0;
     box-shadow: none;
@@ -660,13 +685,22 @@
   :global(dialog:modal) .panel {
     top: auto;
     width: 100%;
-    height: 55dvh;
+    height: 50dvh;
     border-top: 1px solid var(--line);
     border-radius: var(--r-lg) var(--r-lg) 0 0;
     box-shadow: var(--shadow-3);
   }
-  .launcher {
-    right: 12px;
-    bottom: 12px;
+}
+
+/* A phone's strip stays above the mini, which starts under it. On the full page, which has its own
+ * header at the top, what's on the shelf sits just under that header. */
+@media (max-width: 780px) {
+  .panel {
+    top: calc(var(--control-row-h) + var(--space-2));
+  }
+  :global(html):has(.root) :global([data-shelf][data-place="strip"]) {
+    top: calc(var(--tutor-bar-top) + var(--space-1));
+    justify-content: flex-end;
+    padding-right: var(--space-2);
   }
 }
