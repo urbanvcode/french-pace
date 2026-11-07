@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+32 — 2026-11-07 · Development
+
+- TCF level bands now match France Éducation International's official grid: A1 on /20 is 1, A2 is 2 to 5, and A1 on /699 starts at 101. Old attempts at those scores show the new level; their scores don't change.
+- TCF Canada and TEF Canada formats and score tables now live in one place, with a source and check date beside each value.
+
 ## 1.7.14+31 — 2026-11-07 · Development
 
 - Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and results.
