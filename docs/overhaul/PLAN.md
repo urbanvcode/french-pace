@@ -654,7 +654,7 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 
 **14.2c Real failure drills (user, 2026-11-07)** · M · Deep — a real provider failure, a real crash and restart, and a real usage limit, on Luna, no paid credits. Each shows what the learner sees and that nothing is lost. These have been unverified throughout. Runs before 14.3.
 
-**14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
+**14.3 Switch rehearsal** · S · Deep — **Schema (checked on a copy of the real database, 2026-11-07):** use `prisma db push --skip-generate`, not `prisma migrate deploy`. The real database records only 1 of 9 migrations, so deploy stops at "table already exists". Push added U.6's `queueRank` and the new tables, and no existing row count changed. Without `queueRank` no job can be claimed, so this must run before the new code does, at 14.4 too. Take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 
 **14.4 Switch, only when you say so** · S · Std — back up, merge into `main`, apply the additive schema, check your real data. Remove the worktree, removing any data links first. Consolidate `CHANGELOG.md` and prepare a release only if you ask.
 
