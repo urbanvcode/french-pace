@@ -52,8 +52,8 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
         />
         <span className={s.hint}>
           {en
-            ? "Compact is one circle in the corner, and the page takes the whole window."
-            : "Compact : un seul cercle dans le coin, et la page occupe toute la fenêtre."}
+            ? "Compact is one circle in the corner, and the page takes the whole window. A small window always uses it."
+            : "Compact : un seul cercle dans le coin, et la page occupe toute la fenêtre. Une petite fenêtre l’utilise toujours."}
         </span>
       </div>
       <div className={s.choice}>

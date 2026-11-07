@@ -15,7 +15,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import { AnalyseIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { readMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
+import { MENU_NARROW, readMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
 import "./Navbar.css";
 
@@ -243,11 +243,13 @@ export default function Navbar() {
   const path = usePathname();
   const [ready, setReady] = useState(false);
   const [phone, setPhone] = useState(false);
-  const [compact, setCompact] = useState(false);
+  const [chosenCompact, setChosenCompact] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const hideButton = useRef<HTMLButtonElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   const edgeGesture = useRef<{ x: number; y: number } | null>(null);
+  const compact = chosenCompact || narrow;
   const hidden = phone ? !drawerOpen : compact;
 
   useEffect(() => {
@@ -256,14 +258,19 @@ export default function Navbar() {
       setPhone(media.matches);
       setDrawerOpen(false);
     };
-    const readCompact = () => setCompact(readMenuCompact());
+    const narrowMedia = window.matchMedia(MENU_NARROW);
+    const readNarrow = () => setNarrow(narrowMedia.matches);
+    const readCompact = () => setChosenCompact(readMenuCompact());
     readPhone();
+    readNarrow();
     readCompact();
     setReady(true);
     media.addEventListener("change", readPhone);
+    narrowMedia.addEventListener("change", readNarrow);
     const stop = subscribeMenuLayout(readCompact);
     return () => {
       media.removeEventListener("change", readPhone);
+      narrowMedia.removeEventListener("change", readNarrow);
       stop();
     };
   }, []);

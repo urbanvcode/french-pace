@@ -498,8 +498,10 @@
   :global(body):has(.root) {
     --tutor-bar-top: 0px;
   }
+  /* The page starts under the shelf's strip, so its header's controls are never under it. */
   .root {
-    --tutor-top: 0px;
+    --tutor-top: calc(var(--control-row-h) + var(--space-2));
+    margin-top: var(--tutor-top);
   }
   .aside {
     flex: 1;
@@ -654,15 +656,9 @@
   }
 }
 
-/* A phone's strip stays above the mini, which starts under it. On the full page, which has its own
- * header at the top, what's on the shelf sits just under that header. */
+/* A phone's strip stays above the mini, which starts under it, and above the full page (.root). */
 @media (max-width: 780px) {
   .panel {
     top: calc(var(--control-row-h) + var(--space-2));
-  }
-  :global(html):has(.root) :global([data-shelf][data-place="strip"]) {
-    top: calc(var(--tutor-bar-top) + var(--space-1));
-    justify-content: flex-end;
-    padding-right: var(--space-2);
   }
 }

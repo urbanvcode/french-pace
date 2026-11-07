@@ -8,6 +8,11 @@
 const MENU_KEY = "frenchprep:sidebar-hidden";
 const APPEARANCE_KEY = "frenchprep:appearance";
 const CHANGED = "frenchprep:menu-layout";
+/**
+ * Under this width the full menu would leave the page too little, so it closes itself to the circle.
+ * The learner's choice stays as it is and comes back when the window grows.
+ */
+export const MENU_NARROW = "(max-width: 1100px)";
 
 export const SHELF_SIDES = ["left", "center", "right"] as const;
 export type ShelfSide = (typeof SHELF_SIDES)[number];
@@ -63,4 +68,4 @@ export function subscribeMenuLayout(onChange: () => void) {
 }
 
 /** Runs before the first paint, so neither choice flashes the other way on loading a page. */
-export const MENU_LAYOUT_SCRIPT = `try{var r=document.documentElement,s="left";try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}");if(a.shelfSide==="center"||a.shelfSide==="right")s=a.shelfSide}catch(e){}r.dataset.shelfSide=s;r.dataset.sidebarHidden=String(matchMedia("(max-width: 780px)").matches||localStorage.getItem("${MENU_KEY}")==="true")}catch(e){}`;
+export const MENU_LAYOUT_SCRIPT = `try{var r=document.documentElement,s="left";try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}");if(a.shelfSide==="center"||a.shelfSide==="right")s=a.shelfSide}catch(e){}r.dataset.shelfSide=s;r.dataset.sidebarHidden=String(matchMedia("${MENU_NARROW}").matches||localStorage.getItem("${MENU_KEY}")==="true")}catch(e){}`;

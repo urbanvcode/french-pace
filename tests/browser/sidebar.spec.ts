@@ -294,3 +294,134 @@ test.describe("contrast", () => {
       expect(low).toEqual([]);
     });
 });
+
+/** Text cut off by the window, not counting what sits in a row that scrolls sideways. */
+const cutOff = (page: Page) =>
+  page.evaluate(() => {
+    const scrolls = (element: Element | null) => {
+      for (let el = element; el && el !== document.body; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if (/auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth) return true;
+      }
+      return false;
+    };
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!node.textContent?.trim() || !parent) continue;
+      const style = getComputedStyle(parent);
+      if (style.visibility === "hidden" || style.display === "none" || style.position === "absolute") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      if (box.width && (box.left < -1 || box.right > innerWidth + 1) && !scrolls(parent)) found.push(node.textContent.trim().slice(0, 30));
+    }
+    return { found, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+
+test.describe("between a phone and a computer", () => {
+  for (const size of [{ width: 800, height: 700 }, { width: 1024, height: 768 }, { width: 1100, height: 768 }])
+    test(`${size.width}: the menu closes itself to the circle, and nothing is clipped`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize(size);
+      await prepare(page);
+      await page.goto("/");
+      await expect(page.locator("#app-sidebar")).toBeHidden();
+      await expect(page.locator("[data-menu-circle]")).toBeVisible();
+      await expect.poll(() => page.locator(".main").evaluate((main) => main.getBoundingClientRect().left)).toBe(0);
+      for (const route of screens) {
+        await page.goto(route);
+        await page.waitForTimeout(600);
+        const seen = await cutOff(page);
+        expect(seen.found, route).toEqual([]);
+        expect(seen.overflow, route).toBeLessThanOrEqual(0);
+        const line = await page.locator(".main > .topbar span").first().evaluate((text) => (text as HTMLElement).offsetParent ? text.getBoundingClientRect().left : 999);
+        const circle = (await page.locator("[data-menu-circle]").boundingBox())!;
+        expect(line, route).toBeGreaterThan(circle.x + circle.width);
+      }
+      await page.locator("[data-menu-circle]").click();
+      const plan = page.locator('[data-menu-drop="/schedule"]');
+      await expect(plan).toBeVisible();
+      await plan.click();
+      await expect(page).toHaveURL(/\/schedule$/);
+      await shot(page, `between-${size.width}`);
+    });
+
+  test("the learner's full menu comes back when the window grows, and the choice was never changed", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await prepare(page);
+    await page.goto("/settings");
+    await expect(page.locator("[data-menu-circle]")).toBeVisible();
+    await expect(page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Complet" })).toHaveAttribute("aria-selected", "true");
+    await page.setViewportSize(desk);
+    await expect(page.locator("#app-sidebar")).toBeVisible();
+    await expect(page.locator("[data-menu-circle]")).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("frenchprep:sidebar-hidden"))).toBe("false");
+  });
+
+  test("768, a phone's drawer: wholly on screen, over a page that isn't clipped, gone on choosing", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await prepare(page);
+    await page.goto("/");
+    expect((await cutOff(page)).found).toEqual([]);
+    await page.getByRole("button", { name: "Afficher la barre latérale", exact: true }).click();
+    const menu = page.locator("#app-sidebar");
+    await expect(menu).toBeVisible();
+    await page.waitForTimeout(500);
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    await shot(page, "between-768-open");
+    await menu.getByRole("link", { name: "Planifier", exact: true }).click();
+    await expect(page).toHaveURL(/\/schedule$/);
+    await expect(menu).toBeHidden();
+  });
+});
+
+test.describe("a phone's strip", () => {
+  for (const width of [390, 320])
+    test(`${width}: nothing clickable sits under it, on any screen, resting or scrolled`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width, height: 844 });
+      await prepare(page);
+      const covered: string[] = [];
+      for (const route of ["/tutor", ...screens.filter((one) => one !== "/tutor")]) {
+        await page.goto(route);
+        await expect(page.locator("[data-shelf]")).toHaveAttribute("data-place", "strip");
+        await page.waitForTimeout(600);
+        const under = (stuckOnly: boolean) =>
+          page.evaluate((stuckOnly) => {
+            const pieces = [...document.querySelectorAll("[data-shelf] > *")].map((piece) => piece.getBoundingClientRect()).filter((box) => box.width && box.height);
+            const stuck = (control: Element) => {
+              for (let el: Element | null = control; el && el !== document.body; el = el.parentElement)
+                if (/fixed|sticky/.test(getComputedStyle(el).position)) return true;
+              return false;
+            };
+            return [...document.querySelectorAll("main button, main a[href], main input, main textarea, main select, main [role=button]")]
+              .filter((control) => {
+                if (stuckOnly && !stuck(control)) return false;
+                const box = control.getBoundingClientRect();
+                return box.width && box.height && pieces.some((row) => box.left < row.right && row.left < box.right && box.top < row.bottom && row.top < box.bottom);
+              })
+              .map((control) => (control.getAttribute("aria-label") || control.textContent || control.tagName).trim().slice(0, 30));
+          }, stuckOnly);
+        for (const name of await under(false)) covered.push(`${route}: ${name}`);
+        await page.evaluate(() => window.scrollTo(0, 400));
+        await page.waitForTimeout(100);
+        for (const name of await under(true)) covered.push(`${route}, scrolled: ${name}`);
+      }
+      expect(covered).toEqual([]);
+    });
+
+  test("the tutor's level control takes a real click on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepare(page);
+    await page.goto("/tutor");
+    await expect(page.locator("html")).toHaveAttribute("data-shelf-place", "strip");
+    await page.waitForTimeout(500);
+    const level = page.getByRole("button", { name: /B1|niveau/i }).first();
+    await expect(level).toBeVisible();
+    await level.click({ timeout: 5000 });
+    await shot(page, "phone-tutor-level");
+  });
+});
