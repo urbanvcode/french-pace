@@ -89,7 +89,11 @@ test("a link makes the lesson and answers at once, before the source is read", a
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id } });
   assert.deepEqual([lesson.rawText, lesson.sourceType, lesson.sourceUrl, lesson.title], ["", "rfi", "https://www.rfi.fr/fr/france/20260101-un-titre", "rfi.fr"]);
   assert.equal(isBuilding(id), true);
-  const state = await (await readState(new Request("http://x"), ctx(id))).json();
+  const read = async () => (await readState(new Request("http://x"), ctx(id))).json();
+  // The build marks the source as running after its own first database read, so a read made right
+  // after the start can come back first and say « waiting » when the database is slow.
+  let state = await read();
+  for (const end = Date.now() + 3000; state.stages[0].state !== "running" && Date.now() < end; state = await read()) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(state.building, true);
   assert.equal(state.hasText, false);
   assert.equal(state.stages[0].key, "source");

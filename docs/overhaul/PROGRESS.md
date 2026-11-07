@@ -4846,3 +4846,59 @@ The post-gate fixes on a full gate; `reply-version`'s id naming live; other prov
 
 **Draft changelog, for the manager.** "The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again. The test keeps its clock, pause and new series, old unfinished tests still open where you left them, and each earlier attempt now links to its page of answers."
 
+
+
+## Timing rerun on a quiet Luna: 7.3's 4 unclean sources and V.2's series and updates (7 Nov 2026, branch `claude/overhaul-timing-rerun`, cut from `df8440c5` = `1.7.14+26`, version left alone, no flag moved, no target changed)
+
+**Window.** Opened by the manager at about 08:58 UTC, closed by me at 09:22:53 UTC. Everything below ran inside it, one job at a time, from this one process (`codex-cli` only, no other key). Nothing else of mine ran during it: the database copy was made after the first 7.3 job and no test or build ran until it closed. Whether anything else on the shared Luna ran I can't see: the queue wait on every call of the 7.3 jobs was 11 to 18 ms, so nothing queued in front of them.
+
+**The settings took effect (from the saved call telemetry, `generation-calls.jsonl` of each throwaway run).** Every call, 7.3 (8 calls) and V.2 (133 calls): provider `codex-cli`, model `gpt-6-luna`, reasoning `medium`, feature `recipe:link-questions` (parts `questions`, `review`) and `recipe:word-series-pick`, `recipe:word-card` (parts `core`, `family`, `review`), so each ran on the engine's recipe and not the old path. The 7.3 job rows are `link-questions` v1, parts `document`, `questions`, `review`, `assemble`, all `completed`.
+
+### 7.3, the 4 sources the last sample could not run clean (`link-questions-timed2-2026-11-07T09-08-43-404Z.json`)
+
+| Source | Words | Questions part | Questions call | Output | Review call | Calls | Repairs | Questions (asked) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `t-l00` listening | 1,444 | **176.0 s** | 153.3 s | 33,925 chars | 22.2 s | 2 | 0 | 15 (12-15) |
+| `t-r1` reading | 527 | 99.8 s | 79.8 s | 18,040 | 19.4 s | 2 | 0 | **8 (9-11)** |
+| `t-r0` reading | 422 | 80.6 s | 62.0 s | 13,587 | 18.3 s | 2 | 0 | 6 (6-8) |
+| `t-r2` reading | 1,021 | 139.1 s | 125.1 s | 28,136 | 13.7 s | 2 | 0 | 12 (12-15) |
+
+**The breakdown the manager asked for.** The time of a lesson's questions part is the questions call plus the review call, nothing else: the document and assemble parts took 5 and 6 ms, and the queue wait was 11 to 18 ms. The questions call is 78 to 87% of it and runs at **4.4 to 4.6 s for every 1,000 characters it writes** (33,925 chars in 153.3 s, 18,040 in 79.8, 13,587 in 62.0, 28,136 in 125.1), so the time follows how much is written, not the source's length alone. The review is 14 to 22 s. **There was no repair in these 4, so the extra ~146 s a questions repair costs did not enter.** One repair on `t-l00` would have taken it to about 320 s.
+
+| Measure | Target | Result | Verdict |
+|---|---|---|---|
+| Link lesson complete | ≤3 min | **Questions part 80.6 to 176.0 s, all 4 within 3 min (P50 99.8 s, P90 and max 176.0 s).** The other parts run beside it and finished earlier on the last run, but I did not time them here | **Met on the questions part, with 4 s to spare on the long listening source.** The whole lesson was not measured, 4 sources, so the 95% range on 4 of 4 is 40-100% |
+| First content (source) | ≤10 s | max 1.06 s (fetched earlier, the same 6 fetches) | **Met**, but from the sources file, not re-fetched; no YouTube |
+| Calls | at most 4 a lesson | 2.0 on average, 4 of 4 at 2 | **Met** |
+| Repairs | at most 2 | 0 on each | **Met** |
+| Usable | ≥98% | 4 of 4 (95% range 40-100%) | **Not shown**: 4 sources cannot show 98% |
+| Questions asked | the count table | **3 of 4 within the range; `t-r1` wrote 8 where 9-11 were asked** (no drop, no repair; the model wrote fewer) | **A miss on 1 of 4**, as the last sample's `fullCount` |
+| Evidence and ids | all proofs found, sentence ids unchanged | 41 of 41 found, 0 changed | Met |
+| Longest option is the key | near chance (25%) | 8 of 41, 19.5% (9-35%) | Near chance |
+
+Against the earlier unclean times for the same sources: `t-l00` 197.6 s, now 176.0 s; `t-r1` 112.2 s, now 99.8 s; `t-r0` 75.9 s, now 80.6 s; `t-r2` 162.2 s, now 139.1 s. Four sources, one run each: the differences are within what one run varies by.
+
+### V.2, series and updates (`word-series-engine-2026-11-07T09-19-54-504Z.json`, `word-update-engine-2026-11-07T09-22-53-821Z.json`)
+
+**No series or update time target is written in PLAN or AUDIT**, only V.1's for a single word and the old path's figures measured on 6 Nov. I used both and say which.
+
+| Measure | Target or baseline | Series (6 jobs, 24 words) | Update (3 jobs, 12 words) | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s (V.1) | **15.0 s** (P90 21.6, max 29.4) | **13.1 s** (P90 18.4, max 24.8) | **Met** |
+| Time per word | old path 31.7 s series, 78.7 s update (6 Nov, shared Luna, no review); V.1's whole word 31.0 s + 13 s | **26.7 s** a word (jobs: P50 92.0 s, max 164.7 s) | **14.7 s** a word (jobs 51.5, 73.7, 50.9 s) | **Met against both baselines**: no worse than the old path, which writes half the family cards and no review. The 6 Nov shared-Luna figure for the engine's series was 26.8 s, so a quiet Luna did not make it faster |
+| Calls per word | 2.2 (V.1) | **4.25** (102 for 24) | **2.58** (31 for 12) | **Miss, series by nearly 2x.** A series writes core, family and review for each word and picks the words first (1 light call a job) |
+| Review's calls | about +1 a word | 27 for 24 words (1.1); review call P50 11.2 s | 12 for 12 (1.0); P50 6.5 s | Met, +1 a word |
+| Repairs, share of calls | ≤23% | 5 of 102 (4.9%) | 1 of 31 (3.2%) | **Met** |
+| Failed calls | ≤1.6% | 0 of 102 | 0 of 31 | Met; 133 calls cannot show 1.6% (95% upper limit about 2.7%) |
+| Words finished | | 24 of 24 delivered; **1 word failed and was replaced** (`trempé`: « ne correspond à aucune analyse du lexique »: the lexicon reads it as a noun and as a verb, not an adjective), the job and its series completed | 12 of 12 | The one failed word is the engine's own « a failed word does not sink the series » working, and the first real one seen live |
+| Queue wait | | **401 s over 102 calls**, 33 to 107 s a job (summed over the words that ran together, so more than the wait the job itself felt) | 0.9 s | Series: its own up-to-3 words at once wait for a turn on the shared gateway; the time per word above already includes it |
+
+Per series job: `cuisine` 4 words, 13 calls, 0 repairs, 69.4 s; `transports` 4, 16, 1, 93.2 s; `sante` 4, 15, 0, 87.1 s; `travail` 5, 23, 1, 135.1 s; `meteo` 3, 16, 1, 92.0 s; `libre` 4, 19, 2, 164.7 s. Update: 10, 11 and 10 calls.
+
+**What flatters or limits these numbers.** 6 series and 3 update jobs, one run each; the series words are the 6 requests the eval defines, and the updates the first 12 saved words in a fixed order; the review runs Luna on Luna; "usable" here means the engine's own checks passed, and I read no card; the 878-word catalogue is a copy of a 6 Nov database; the series and update quality was not re-read. The step the run cannot show is time with other work running, which the learner has: on shared Luna the same 6 series took 26.8 s a word, so the quiet figure is not a promise.
+
+### The flaky `tests/lesson-build-routes.test.ts:96`
+
+Same race as `lesson-build.test.ts:226` (traces branch): the test reads the build's state through the route right after the start and expects the source stage to be `running`, but the build marks it `running` only after its own first database read, so a slow database gives `waiting`. It now waits up to 3 s for `running` (same loop as the other test); the other assertions are unchanged. It did not fail in 10 runs of the two files together before or after, so this is the same kind by reading, not a reproduction.
+
+**Checks.** See the commit message.
