@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+36 — 2026-11-07 · Development
+
+- New page « Mes tendances »: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question.
+- Each attempt's page also shows a chart by part or by target. It reads what is already saved and calls no AI.
+
 ## 1.7.14+35 — 2026-11-07 · Development
 
 - The queue, the sound player and « Demander au tuteur » now sit together: at the foot of the menu on a computer, and in a strip at the top on a phone. They no longer cover a page's buttons.
