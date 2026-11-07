@@ -21,6 +21,11 @@
   letter-spacing: -0.8px;
   line-height: 1.15;
 }
+/* The attempt's chart (11.4), under the bilan */
+.chart {
+  width: 100%;
+  max-width: 640px;
+}
 .summary {
   display: flex;
   flex-wrap: wrap;

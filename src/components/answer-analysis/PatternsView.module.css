@@ -1,0 +1,127 @@
+/* Mes tendances: tokens only. Neutral surfaces; the verdict colours live in ResultsChart and the shared badge. */
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 880px;
+  margin: 0 auto;
+  color: var(--ink);
+}
+.head {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.eyebrow {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.title {
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+}
+.lead {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.filters {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+.body[data-stale] {
+  opacity: 0.6;
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.summary {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+.block {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.block > * {
+  max-width: 100%;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.heading svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+.note {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* A target and what is said about it */
+.list {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  list-style: none;
+}
+.item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.item + .item {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.itemName {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.itemText {
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* The latest misses, each opening its question in its attempt */
+.misses {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+}
+.miss {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+}
+.missText {
+  font-size: var(--type-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

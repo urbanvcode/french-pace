@@ -57,8 +57,16 @@ export function groupResults(questions: AnalysisQuestion[], by: GroupBy): Result
   return [...groups.values()].sort((a, b) => Number(a.id === OTHER.id) - Number(b.id === OTHER.id));
 }
 
+export const misses = (group: ResultGroup) => group.partial + group.wrong;
+
 /** The share of a group's counted answers that weren't right. */
-export const missRate = (group: ResultGroup) => (group.scored ? (group.partial + group.wrong) / group.scored : 0);
+export const missRate = (group: ResultGroup) => (group.scored ? misses(group) / group.scored : 0);
+
+/**
+ * How much a target deserves the learner's time: misses weighted by how often they happen. Two misses out of
+ * two weigh less than ten out of twenty-three, and a target missed once in fifty answers weighs almost nothing.
+ */
+export const priority = (group: ResultGroup) => misses(group) * missRate(group);
 
 // Across attempts
 
@@ -93,11 +101,11 @@ export type Patterns = {
   right: number;
   /** Counted questions whose format stores no target. They are in the totals, not in a bar. */
   withoutTarget: number;
-  /** Weakest first. */
+  /** Most worth the learner's time first: see `priority`. */
   targets: PatternTarget[];
-  /** Missed in two or more attempts. */
+  /** Missed in at least `RECURRING_ATTEMPTS` attempts, and in `RECURRING_RATE` of the answers. */
   recurring: PatternTarget[];
-  /** Up to three: the recurring ones that are still missing first, then the ones missed last time. */
+  /** Up to three: the recurring ones still missing last time, then others missed last time, each by `priority`. */
   next: PatternTarget[];
   /** The formats found in the period, to filter by, before any format filter. */
   formats: { label: string; count: number }[];
@@ -109,6 +117,9 @@ const DAY = 86_400_000;
 const MAX_MISSED = 3;
 const MAX_NEXT = 3;
 const MAX_PROMPT = 140;
+/** A target comes back when it was missed in at least this many attempts, and at least this share of its answers. */
+export const RECURRING_ATTEMPTS = 2;
+export const RECURRING_RATE = 0.3;
 
 const finishedTime = (attempt: AnswerAnalysis) => (attempt.finishedAt ? Date.parse(attempt.finishedAt) : Number.NEGATIVE_INFINITY);
 
@@ -182,10 +193,10 @@ export function buildPatterns(analyses: AnswerAnalysis[], filter: PatternFilter 
 
   const ranked = [...targets.values()]
     .filter((entry) => entry.scored > 0)
-    .sort((a, b) => missRate(b) - missRate(a) || b.partial + b.wrong - (a.partial + a.wrong) || b.scored - a.scored || a.label.localeCompare(b.label, "fr"));
-  const recurring = ranked.filter((entry) => entry.missedAttempts >= 2);
+    .sort((a, b) => priority(b) - priority(a) || misses(b) - misses(a) || b.scored - a.scored || a.label.localeCompare(b.label, "fr"));
+  const recurring = ranked.filter((entry) => entry.missedAttempts >= RECURRING_ATTEMPTS && missRate(entry) >= RECURRING_RATE);
   const byUrgency = (a: PatternTarget, b: PatternTarget) =>
-    Number(b.stillMissing) - Number(a.stillMissing) || b.missedAttempts - a.missedAttempts || missRate(b) - missRate(a);
+    priority(b) - priority(a) || b.missedAttempts - a.missedAttempts;
   const next = [...recurring.filter((entry) => entry.stillMissing).sort(byUrgency), ...ranked.filter((entry) => !recurring.includes(entry) && entry.stillMissing).sort(byUrgency)];
   return {
     attempts: shown.length,

@@ -364,8 +364,10 @@ export function analyseItem(input: {
   graded: "correct" | "partial" | "incorrect" | null;
   stored?: StoredCorrection;
   documents?: AnalysisDocument[];
+  /** What the whole activity trains, for a question that stores no target of its own. */
+  fallbackTarget?: QuestionTarget | null;
 }): AnalysisQuestion {
-  const { item, number, raw, graded, stored, documents = [] } = input;
+  const { item, number, raw, graded, stored, documents = [], fallbackTarget = null } = input;
   const judged = graded ?? stored?.verdict ?? "ungraded";
   const { body, recorded } = bodyOf(item, raw, judged, stored);
   const verdict: AnalysisVerdict = recorded && !raw.revealed ? judged : "not_recorded";
@@ -381,7 +383,7 @@ export function analyseItem(input: {
     errorRange: sourceText && errorSpan ? findQuote(sourceText, errorSpan) : null,
     heardText: heardSentence(item),
     section: clean(item.prompt.section),
-    target: targetOf(item.targets),
+    target: targetOf(item.targets) ?? fallbackTarget,
     verdict,
     body,
     explanation: words(clean(item.rationale.whyCorrect)),
