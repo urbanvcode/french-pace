@@ -1,0 +1,91 @@
+/* A revision session around the shared quiz: tokens only, colour stays with the rows and their marks. */
+.quiz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.reveal {
+  justify-self: start;
+  margin-top: var(--space-3);
+}
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-bottom: var(--space-4);
+}
+.resultsMeta {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+/* A card */
+.flashcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.section {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.card {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  text-align: center;
+}
+.front {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.back {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.meaning {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+.context,
+.notes {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}

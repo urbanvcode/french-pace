@@ -70,6 +70,8 @@ export type QuizResultsContext<Q, A, G, R> = {
   setResultsView: (view: string) => void;
 };
 
+export type QuizCheckAction = { label: string; icon?: ReactNode; ready?: boolean; onPress?: () => void };
+
 /** Where the learner is, for what a screen draws around the quiz, such as a passage. */
 export type QuizViewChange = { phase: QuizPhase; index: number };
 
@@ -94,6 +96,11 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   keyboard?: boolean;
   /** Words on the button that ends the attempt, when the default doesn't fit. */
   finishLabel?: string;
+  /**
+   * What the main button does in place of "Vérifier" on this question, such as turning a card over.
+   * With no `onPress` it still checks. `ready: false` keeps it neutral until there is something to check.
+   */
+  checkAction?: (context: QuizQuestionContext<Q, A, G>) => QuizCheckAction | null;
   onViewChange?: (view: QuizViewChange) => void;
 };
 
@@ -157,8 +164,19 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     else void session.finish();
   };
 
+  const contextOf = (current: Q, currentView: NonNullable<typeof view>): QuizQuestionContext<Q, A, G> => ({
+    question: current,
+    number: state.index + 1,
+    answer: state.answers[current.id],
+    setAnswer: (answer) => session.answer(current.id, answer),
+    locked: currentView.locked,
+    revealed: currentView.revealed,
+    grade: currentView.grade,
+  });
+  const checkAction = action === "check" && question && view ? (props.checkAction?.(contextOf(question, view)) ?? null) : null;
+
   const runPrimary = (fromKey: boolean) => {
-    if (action === "check") return void session.check();
+    if (action === "check") return checkAction?.onPress ? checkAction.onPress() : void session.check();
     if (action === "next") return session.moveTo(state.index + 1);
     if (action === "exit") {
       if (state.result !== null) session.closeReview();
@@ -298,24 +316,16 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     );
   if (!question || !view) return null;
 
-  const context: QuizQuestionContext<Q, A, G> = {
-    question,
-    number: state.index + 1,
-    answer: state.answers[question.id],
-    setAnswer: (answer) => session.answer(question.id, answer),
-    locked: view.locked,
-    revealed: view.revealed,
-    grade: view.grade,
-  };
+  const context = contextOf(question, view);
   const doneCount = session.doneCount();
   const meterValue = reviewing ? state.index + 1 : doneCount;
   const busy = state.phase === "finishing" || state.grading === question.id;
-  const checkReady = action !== "check" || session.hasAnswer(question);
+  const checkReady = action !== "check" || (checkAction ? checkAction.ready !== false : session.hasAnswer(question));
   const finishWord = mode === "review" ? "" : (props.finishLabel ?? defaultFinishLabel[mode]);
   const canExit = state.result !== null || Boolean(props.onExit);
   const primaryLabel =
     action === "check"
-      ? "Vérifier"
+      ? (checkAction?.label ?? "Vérifier")
       : action === "finish"
         ? finishWord
         : action === "exit"
@@ -325,6 +335,8 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           : "Suivant";
   const primaryIcon = busy ? (
     <LoadingIcon size={16} className="motion-turn" />
+  ) : checkAction?.icon ? (
+    checkAction.icon
   ) : action === "next" ? (
     <ContinueIcon size={16} />
   ) : action === "exit" ? (

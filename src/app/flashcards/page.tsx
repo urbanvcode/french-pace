@@ -8,7 +8,7 @@ function key(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-export default async function Flashcards({ searchParams }: { searchParams: Promise<{ mode?: string; series?: string; topic?: string; focus?: string; tab?: string; schedule?: string; activity?: string; attempt?: string; report?: string }> }) {
+export default async function Flashcards({ searchParams }: { searchParams: Promise<{ mode?: string; series?: string; topic?: string; focus?: string; tab?: string; schedule?: string; activity?: string; attempt?: string; report?: string; session?: string }> }) {
   await connection();
   const search = await searchParams;
   const categoryTitles = new Map(GRAMMAR_CATEGORIES.map((category) => [category.id, category.title]));
@@ -33,5 +33,5 @@ export default async function Flashcards({ searchParams }: { searchParams: Promi
       return Array.isArray(tags) && tags.some((tag) => typeof tag === "string" && vocabularyThemeMatches(theme, tag));
     } catch { return false; }
   }).length]));
-  return <RevisionStudio initialTab={search.tab || (search.mode || search.series || search.topic || search.focus ? "revision" : undefined)} initialScheduleId={search.schedule} initialActivityId={search.activity} initialAttemptId={search.attempt} initialReport={search.report === "1"} key={`${search.tab || ""}:${search.schedule || ""}:${search.activity || ""}:${search.attempt || ""}:${search.report || ""}:${search.mode || ""}:${search.series || ""}:${search.topic || ""}:${search.focus || ""}`} topics={topics} series={series} vocabularyThemeCounts={vocabularyThemeCounts} initialMode={search.mode === "grammar" ? "grammar" : "vocabulary"} initialSeriesId={series.some((item) => item.id === search.series) ? search.series : undefined} initialTopicId={topics.some((item) => item.id === search.topic) ? search.topic : undefined} initialFocus={search.focus?.slice(0, 600)} />;
+  return <RevisionStudio initialTab={search.tab || (search.mode || search.series || search.topic || search.focus ? "revision" : undefined)} initialScheduleId={search.schedule} initialActivityId={search.activity} initialAttemptId={search.attempt} initialReport={search.report === "1"} initialSessionId={search.session} key={`${search.session || ""}:${search.tab || ""}:${search.schedule || ""}:${search.activity || ""}:${search.attempt || ""}:${search.report || ""}:${search.mode || ""}:${search.series || ""}:${search.topic || ""}:${search.focus || ""}`} topics={topics} series={series} vocabularyThemeCounts={vocabularyThemeCounts} initialMode={search.mode === "grammar" ? "grammar" : "vocabulary"} initialSeriesId={series.some((item) => item.id === search.series) ? search.series : undefined} initialTopicId={topics.some((item) => item.id === search.topic) ? search.topic : undefined} initialFocus={search.focus?.slice(0, 600)} />;
 }

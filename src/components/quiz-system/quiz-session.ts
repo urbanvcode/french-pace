@@ -58,6 +58,8 @@ export type QuizSessionConfig<Q, A, G, R> = {
   isAnswered?: (question: Q, answer: A | undefined) => boolean;
   /** Offer another try at a graded question (`practice-immediate` only). */
   retryable?: boolean;
+  /** Grade as soon as this answer is given, with no separate check (`practice-immediate` only). */
+  checkOnAnswer?: (question: Q, answer: A) => boolean;
 } & (
   | { mode: "review"; adapter: Pick<QuizAdapter<Q, A, G, R>, "load"> }
   | { mode: "practice-immediate"; adapter: QuizAdapter<Q, A, G, R> }
@@ -275,6 +277,8 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       gradeFailed: state.gradeFailed === questionId ? null : state.gradeFailed,
     });
     requestSave();
+    const question = current();
+    if (question?.id === questionId && config.checkOnAnswer?.(question, value)) void check();
   }
 
   function toggleFlag(questionId: string) {
