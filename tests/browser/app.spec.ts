@@ -102,7 +102,7 @@ test("imported lesson keeps a validated analysis, quiz and saved vocabulary", as
   await page.goto(`/study/${id}`);
   await expect(page.getByText("la gratuité").first()).toBeVisible();
   await expect(
-    page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("button", { name: /^B Faciliter/ }),
+    page.locator('[data-lesson-quiz] [role="radio"]').filter({ hasText: "Faciliter l’accès au centre-ville" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Retenir la gratuité", exact: true }).click();
   await expect
