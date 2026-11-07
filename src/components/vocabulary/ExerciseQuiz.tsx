@@ -150,6 +150,7 @@ export default function ExerciseQuiz({
     <QuizShell<ActivityQuizQuestion, ActivityQuizAnswer, ActivityQuizGrade, Result>
       mode="practice-immediate"
       retryable
+      saveStatus={false}
       adapter={adapter}
       label="Exercice de vocabulaire"
       skill="vocabulary"

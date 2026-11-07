@@ -90,6 +90,7 @@ export default function EssentialsQuiz({
     <QuizShell<ChoiceQuestionData, number, ChoiceGrade, Result>
       mode="practice-immediate"
       retryable
+      saveStatus={false}
       adapter={adapter}
       label={`Pratique : ${session.meta.topicTitles?.[0] ?? "repères essentiels"}`}
       skill="vocabulary"

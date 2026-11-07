@@ -300,8 +300,12 @@ for (const type of ["order", "matching", "conversation_gaps", "listen_repeat"] a
     if (type === "matching") expect(JSON.parse(sent.answer!)).toEqual((item.pairs as unknown[]));
     if (type === "conversation_gaps") expect(JSON.parse(sent.answer!)).toEqual([{ id: "g1", answer: "ville" }, { id: "g2", answer: "campagne" }, { id: "g3", answer: "calme" }]);
     if (type === "listen_repeat") expect(sent.answer).toBe("repeated");
-    await retry(page).click();
-    await expect(feedback(page)).toHaveCount(0);
+    // The route's grade carries this format's key, and its review line reaches the shared results.
+    await primary(page).click();
+    const results = page.locator("[data-quiz-results]");
+    await expect(results.locator("[data-results-score]")).toContainText("1 sur 1");
+    await results.locator('[data-results-filter="all"]').click();
+    await expect(results.locator(`[data-review-kind="${{ order: "sentence", matching: "pairs", conversation_gaps: "gaps", listen_repeat: "repeat" }[type]}"]`)).toBeVisible();
   });
 }
 
