@@ -2,8 +2,9 @@ import { z } from "zod";
 
 /**
  * The old full tutor's browser history (`frenchprep:tutor-history-v1`), for importing into the
- * database. Runs in the browser and on the server, so both agree on what counts. T.3b sends it once;
- * the old key stays until T.3f, because the old tutor still reads it.
+ * database. Runs in the browser and on the server, so both agree on what counts. It is sent once.
+ * Nothing reads the old key any more and nothing deletes it: the learner's device keeps it until they
+ * clear the tutor history in Réglages.
  */
 export const LEGACY_HISTORY_KEY = "frenchprep:tutor-history-v1";
 /** Set by T.3b once the import has been accepted, so it isn't sent on every load. */

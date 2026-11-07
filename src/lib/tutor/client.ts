@@ -197,8 +197,9 @@ export function legacyImportBatches(raw: string): unknown[][] {
 }
 
 /**
- * Brings the old browser history over, once. The old key stays until T.3f, as the old tutor still
- * reads it. A failure leaves the mark unset, so the next visit tries again, and that changes nothing
+ * Brings the old browser history over, once. The old key is left in the browser, untouched, so a
+ * failed or partial import can be tried again and the learner's device is never emptied behind their
+ * back. A failure leaves the mark unset, so the next visit tries again, and that changes nothing
  * that is already there.
  */
 let importing: Promise<boolean> | null = null;

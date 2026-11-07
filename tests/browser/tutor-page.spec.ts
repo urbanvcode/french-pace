@@ -6,12 +6,12 @@ import { expectControlRowsMatch } from "./control-rows";
 import { expect, test, type Page } from "./fixtures";
 
 /**
- * T.3b: the new tutor page at /design/tutor/live, on its real routes and the test database. Behaviour
+ * T.3b: the tutor page at /tutor, on its real routes and the test database. Behaviour
  * tests always run. Screenshots run only when FRENCHPREP_TUTOR_PAGE_SHOTS_DIR is set:
  *   FRENCHPREP_TUTOR_PAGE_SHOTS_DIR=... node scripts/run-isolated-tests.mjs browser tests/browser/tutor-page.spec.ts
  * AI is blocked in this run, so a real send fails for real; a good reply is the one thing mocked.
  */
-const PAGE = "/design/tutor/live";
+const PAGE = "/tutor";
 const dir = process.env.FRENCHPREP_TUTOR_PAGE_SHOTS_DIR;
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Votre message au tuteur" });
@@ -105,22 +105,14 @@ test.beforeEach(async ({ page }) => {
   await db.vocabularyItem.deleteMany({ where: { english: "t3b-test" } });
 });
 
-test("first open: empty, with starters, and the old floating tutor out of the way", async ({ page }) => {
+test("first open: empty, with starters, and no launcher or dock on the page that holds the conversation", async ({ page }) => {
   await open(page);
   await expect(page.locator("[data-empty]")).toBeVisible();
   await expect(page.locator("[data-starters] li")).toHaveCount(4);
-  await expect(page.locator(".smart-tutor")).toBeHidden();
+  await expect(page.locator("[data-tutor-launcher], [data-tutor-dock]")).toHaveCount(0);
   await expect(page.locator("[data-starters]")).not.toContainText(/[«»]/);
   await expect(page.locator("[data-wait], [data-failure], [data-offline]")).toHaveCount(0);
   await expect(sendButton(page)).toBeDisabled();
-});
-
-test("today's tutor is untouched: /tutor is still the old page", async ({ page }) => {
-  test.skip(process.env.FRENCHPREP_TUTOR_V2 !== "0", "Only with FRENCHPREP_TUTOR_V2=0.");
-  await page.goto("/tutor");
-  await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toBeVisible();
-  await expect(page.locator("[data-tutor-page]")).toHaveCount(0);
-  await expect(page.locator(".smart-tutor")).toBeAttached();
 });
 
 test("a turn sends version 2, Enter sends, Shift+Enter doesn't, and the reply appears", async ({ page }) => {
