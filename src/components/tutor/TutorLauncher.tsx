@@ -96,6 +96,7 @@ const TutorLauncher = forwardRef<
             tooltip={open ? "Fermer le tuteur" : NAME}
             aria-label={open ? "Fermer le tuteur" : NAME}
             aria-pressed={open}
+            data-shelf-surface
             onClick={toggle}
             {...wake}
           >
