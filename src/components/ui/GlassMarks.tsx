@@ -105,11 +105,6 @@ function Defs({ id, tint }: { id: string; tint: Colours }) {
         <stop offset="0.45" style={{ stopColor: "var(--aura-glow)", stopOpacity: 0.16 }} />
         <stop offset="1" style={{ stopColor: "var(--aura-glow)", stopOpacity: 0.72 }} />
       </linearGradient>
-      <linearGradient id={`${id}-sweep`} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" style={{ stopColor: "var(--aura-glow)", stopOpacity: 0 }} />
-        <stop offset="0.5" style={{ stopColor: "var(--aura-glow)", stopOpacity: 0.8 }} />
-        <stop offset="1" style={{ stopColor: "var(--aura-glow)", stopOpacity: 0 }} />
-      </linearGradient>
       <filter id={`${id}-soft`} x="-40%" y="-40%" width="180%" height="180%">
         <feGaussianBlur stdDeviation="1.3" />
       </filter>
@@ -133,7 +128,6 @@ function Glass({ id, part, name, shadow = true }: { id: string; part: Part; name
       <g clipPath={`url(#${clip})`}>
         <ellipse {...part.glow} className="shelf-mark-glow" filter={`url(#${id}-soft)`} />
         <ellipse {...part.sheen} className="shelf-mark-sheen" filter={`url(#${id}-soft)`} />
-        <rect x="-20" y="0" width="14" height="48" fill={`url(#${id}-sweep)`} data-part="sweep" className="shelf-mark-sweep" />
       </g>
       {draw(part.shape, { fill: "none", stroke: `url(#${id}-rim)`, className: "shelf-mark-rim" })}
       {part.glint && <path d={part.glint} className="shelf-mark-glint" />}
