@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+5 — 2026-11-08 · Development
+
+- Dialogs beside the shelf keep their full height when they can sit next to it, so a dialog's main button is no longer cut off below the bottom edge on a laptop window; the activity-creation dialog is narrower on short windows so this works there too.
+- The word card, opened while the queue panel is open, now fits the room left, so its close button can no longer end up above the screen.
+- With browser storage blocked (a locked-down or private window), every screen now loads with its defaults instead of showing « Impossible de charger cette page » on Vocabulaire, Activités and Réglages.
+- The listening player's play button stays disabled until its audio is loaded, instead of showing enabled for one frame.
+- Text typed in the speaking conversation before its session starts is no longer wiped when the session opens.
+- The exercise studio's « Reprendre le dernier exercice sauvegardé » button wraps on a phone instead of running past the screen edge.
+- The tutor design sample starts below the phone strip, so its question pager can be pressed.
+
 ## 1.7.15+4 — 2026-11-08 · Development
 
 - The band of light that spilled outside the bell, mail and profile marks is gone.
