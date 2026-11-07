@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
+import TickBloom from "@/components/ui/TickBloom";
 import { CorrectIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -40,20 +42,30 @@ export default function DayRow({
 }) {
   const skill = (activity.skill in skills ? activity.skill : "reading") as SkillId;
   const minutes = formatMinutes(activity.minutes);
+  // The tick blooms when the activity becomes done, which is after a save that worked.
+  const [blooms, setBlooms] = useState(0);
+  const wasChecked = useRef(!!activity.checked);
+  useEffect(() => {
+    if (activity.checked && !wasChecked.current) setBlooms((count) => count + 1);
+    wasChecked.current = !!activity.checked;
+  }, [activity.checked]);
   return (
     <>
       {onToggle && (
-        <ControlButton
-          variant="icon"
-          className={s.tick}
-          tooltip={activity.checked ? "Annuler la validation" : "Valider après votre pratique"}
-          aria-label={`${activity.checked ? "Décocher" : "Terminer"} : ${activity.title}`}
-          aria-pressed={!!activity.checked}
-          disabled={pending}
-          onClick={onToggle}
-        >
-          <CorrectIcon size={iconSize.md} className={activity.checked ? "motion-mark" : ""} />
-        </ControlButton>
+        <span className={s.tickPlace}>
+          <ControlButton
+            variant="icon"
+            className={s.tick}
+            tooltip={activity.checked ? "Annuler la validation" : "Valider après votre pratique"}
+            aria-label={`${activity.checked ? "Décocher" : "Terminer"} : ${activity.title}`}
+            aria-pressed={!!activity.checked}
+            disabled={pending}
+            onClick={onToggle}
+          >
+            <CorrectIcon size={iconSize.md} className={activity.checked ? "motion-mark" : ""} />
+          </ControlButton>
+          <TickBloom trigger={blooms} />
+        </span>
       )}
       <div className={s.body}>
         <SurfaceButton

@@ -423,10 +423,10 @@ test.describe("home page surfaces", () => {
     const where = await panel.boundingBox();
 
     await page.goto("/settings");
-    const setting = page.getByRole("switch", { name: /Accueil en verre/ });
+    const setting = page.getByRole("switch", { name: /Verre et voile de couleur/ });
     await expect(setting).toBeChecked();
     // The switch's whole label is the control, and the input itself sits under its track.
-    await page.locator("label", { hasText: "Accueil en verre" }).click();
+    await page.locator("label", { hasText: "Verre et voile de couleur" }).click();
     await expect(setting).not.toBeChecked();
 
     await page.goto("/");
@@ -455,7 +455,7 @@ test.describe("home page surfaces", () => {
 
     // Turned back on, the glass returns.
     await page.goto("/settings");
-    await page.locator("label", { hasText: "Accueil en verre" }).click();
+    await page.locator("label", { hasText: "Verre et voile de couleur" }).click();
     await page.goto("/");
     await expect(wash).toBeVisible();
   });
@@ -482,6 +482,93 @@ test("a backup holding the setting is accepted, and a wrong value is refused", a
   expect((await good.json()).error).toContain("invalid record");
   const bad = await restore({ theme: "light", pageGlass: "maybe" });
   expect((await bad.json()).error).toContain("invalid preferences");
+});
+
+test.describe("home animations", () => {
+  const ok = (page: import("./fixtures").Page) =>
+    page.route("**/api/schedule/*/day", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+
+  test("a tick blooms once and goes; finishing the day plays its moment and the wash settles", async ({
+    page,
+  }) => {
+    await installDashboardPlan();
+    await ok(page);
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    const bloom = plan.locator('[data-moment="tick"]');
+    await expect(bloom).toHaveCount(1);
+    // Gone again, so it never sits on the tick.
+    await expect(bloom).toHaveCount(0, { timeout: 5000 });
+    // Finishing work is not a right answer, so green stays out of it.
+    await expect(plan.locator('[data-moment="correct"]')).toHaveCount(0);
+    await plan.getByRole("button", { name: "Terminer : Révision 2" }).click();
+    await expect(plan.locator('[data-moment="results"]')).toHaveCount(1);
+    const wash = page.locator(".page-wash");
+    await expect(wash).toHaveClass(/motion-wash-swell/);
+    await expect(plan.locator('[data-moment="results"]')).toHaveCount(0, { timeout: 5000 });
+    await expect(wash).not.toHaveClass(/motion-wash-swell/, { timeout: 6000 });
+    expect(await wash.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  });
+
+  test("a failed save blooms nothing", async ({ page }) => {
+    await installDashboardPlan();
+    await page.route("**/api/schedule/*/day", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await expect(plan.getByText("Impossible d’enregistrer")).toBeVisible();
+    await expect(plan.locator("[data-moment]")).toHaveCount(0);
+  });
+
+  test("a finished row glides to its new place", async ({ page }) => {
+    await installDashboardPlan();
+    await page.route("**/api/schedule/*/day", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await expect
+      .poll(() =>
+        plan.locator("article").first().evaluate((el) =>
+          el.parentElement!.querySelectorAll("article").length,
+        ),
+      )
+      .toBe(2);
+    await expect
+      .poll(() =>
+        plan.evaluate((el) =>
+          [...el.querySelectorAll("article")].some((row) => row.getAnimations().length > 0),
+        ),
+        { timeout: 2000, intervals: [20, 50] },
+      )
+      .toBe(true);
+  });
+
+  test("under reduced motion the page stands finished: no moments, no glide, no rising letters", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installDashboardPlan();
+    await ok(page);
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await plan.getByRole("button", { name: "Terminer : Révision 2" }).click();
+    await expect(plan.getByText("Programme terminé. Bravo.")).toBeVisible();
+    await expect(plan.locator("[data-moment]")).toHaveCount(0);
+    expect(
+      await plan.evaluate((el) =>
+        [...el.querySelectorAll("article")].filter((row) => row.getAnimations().length > 0).length,
+      ),
+    ).toBe(0);
+    const word = page.getByRole("region", { name: "Le mot du jour" }).locator(".motion-letter").first();
+    if (await word.count())
+      expect(await word.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
 });
 
 test.describe("home schedule", () => {

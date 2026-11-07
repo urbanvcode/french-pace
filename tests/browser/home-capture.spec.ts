@@ -337,6 +337,83 @@ for (const surface of surfaces)
       });
     }
 
+/** About 14 seconds of the page: it opens, the word is heard, the day moves on and finishes. */
+test("home video", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  await seedWords();
+  await seedPlan(2);
+  await seedNews();
+  await seedActivity();
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1440, height: 900 },
+    recordVideo: { dir: path.join(dir!, "raw"), size: { width: 1440, height: 900 } },
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "light", accent: "green" }));
+  });
+  const page = await context.newPage();
+  await page.route("**/api/schedule/*/day", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+  );
+  // Sound is out of the picture here: a short, silent answer.
+  await page.route("**/api/tts**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "audio/wav",
+      body: Buffer.concat([
+        Buffer.from("RIFF", "ascii"),
+        Buffer.from([36, 0x7d, 0, 0]),
+        Buffer.from("WAVEfmt ", "ascii"),
+        Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]),
+        Buffer.from("data", "ascii"),
+        Buffer.from([0, 0x7d, 0, 0]),
+        Buffer.alloc(32000, 128),
+      ]),
+    }),
+  );
+  await page.goto("/");
+  await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
+  await page.waitForTimeout(2600);
+  const plan = page.getByRole("region", { name: "Programme du jour" });
+  await page.getByRole("button", { name: /^Écouter/ }).click();
+  await page.waitForTimeout(2600);
+  await plan.getByRole("button", { name: /^Terminer :/ }).first().click();
+  await page.waitForTimeout(2800);
+  await plan.getByRole("button", { name: /^Terminer :/ }).first().click();
+  await page.waitForTimeout(3600);
+  await page.getByRole("region", { name: "Statistiques d’apprentissage" }).locator("summary").click();
+  await page.waitForTimeout(1600);
+  const video = page.video();
+  await context.close();
+  await video?.saveAs(path.join(dir!, "home.webm"));
+  await video?.delete();
+});
+
+test("home moments", async ({ page }) => {
+  await seedWords();
+  await seedPlan(2);
+  await seedNews();
+  await page.route("**/api/schedule/*/day", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+  );
+  await open(page, "light", sizes[0]);
+  const plan = page.getByRole("region", { name: "Programme du jour" });
+  const frame = (name: string) =>
+    page.screenshot({ path: path.join(dir!, `moment-${name}.png`), animations: "allow" });
+  await plan.getByRole("button", { name: /^Terminer :/ }).first().click();
+  await page.waitForTimeout(350);
+  await frame("tick-early");
+  await page.waitForTimeout(500);
+  await frame("tick-late");
+  await page.waitForTimeout(2200);
+  await plan.getByRole("button", { name: /^Terminer :/ }).first().click();
+  await page.waitForTimeout(500);
+  await frame("finish-early");
+  await page.waitForTimeout(800);
+  await frame("finish-late");
+});
+
 test("home create menu and the setting", async ({ page }) => {
   await seedWords();
   await seedPlan(1);

@@ -1,0 +1,14 @@
+.bloom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bloom i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--aura-sky);
+  border-radius: var(--r-circle);
+}
+.bloom i + i {
+  border-color: var(--aura-rose);
+}

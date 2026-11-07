@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import {
   AddIcon,
   AiIcon,
@@ -176,6 +176,17 @@ export default function ComponentKit() {
           onChange={setVolume}
           valueLabel={`${Math.round(volume * 100)} %`}
         />
+      </section>
+
+      <section className={s.kitGroup} aria-label="Voile et verre">
+        <h2 className={s.sectionTitle}>Voile et verre</h2>
+        <p>
+          PageWash derrière la page et Surface material=&quot;panel&quot; pour ses panneaux : le
+          standard de la page d’accueil, avec une identité par écran ou par compétence.
+        </p>
+        <ControlLink href="/design/wash" size="comfortable" icon={<ContinueIcon size={16} />}>
+          Voir le voile et le verre
+        </ControlLink>
       </section>
 
       <section className={s.kitGroup} aria-label="Surfaces et cartes">

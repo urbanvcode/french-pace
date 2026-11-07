@@ -45,9 +45,9 @@ export function saveFrost(frost: number) {
 }
 
 /**
- * « Accueil en verre »: glass panels over a wash of colour (the default), or white cards on the
- * plain page. It only sets an attribute; src/styles/materials.css does the rest, so there is one
- * layout whichever it is.
+ * « Verre et voile de couleur », for the whole app: glass panels over a wash of colour (the
+ * default), or white cards on the plain page. It only sets an attribute; src/styles/materials.css
+ * does the rest, so a screen needs no code for it and there is one layout whichever it is.
  */
 export function readPageGlass(): boolean {
   return readAppearance().pageGlass !== false;

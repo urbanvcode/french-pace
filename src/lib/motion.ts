@@ -11,7 +11,9 @@ export function parseDuration(value: string) {
 }
 
 /** The current value of a --motion-* duration token, in milliseconds. */
-export function motionMs(token: "--motion-enter" | "--motion-exit") {
+export function motionMs(
+  token: "--motion-enter" | "--motion-exit" | "--motion-emphasis" | "--motion-moment",
+) {
   return parseDuration(
     getComputedStyle(document.documentElement).getPropertyValue(token),
   );

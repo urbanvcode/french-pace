@@ -359,6 +359,57 @@
   animation: motion-mark-jelly var(--motion-mark-arrive) var(--motion-ease);
 }
 
+/* A word's letters rise one after the other, and light in turn when it is spoken (AnimatedWord). */
+@keyframes motion-letter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--motion-shift) * 2));
+  }
+}
+@keyframes motion-letter-light {
+  from {
+    opacity: 0.3;
+  }
+}
+.motion-letter,
+.motion-letter > span {
+  display: inline-block;
+}
+.motion-letter {
+  animation: motion-letter-rise var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+.motion-letter-lit {
+  animation: motion-letter-light var(--motion-emphasis) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-bulle-step));
+}
+
+/* Something was finished: a ring opens from it and fades (TickBloom). */
+@keyframes motion-bloom {
+  from {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.motion-bloom {
+  animation: motion-bloom var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger) * 3);
+}
+
+/* The page's one big moment: the wash behind it swells once and settles (swellWash). */
+@keyframes motion-wash-swell {
+  50% {
+    transform: scale(1.16);
+  }
+}
+.motion-wash-swell i {
+  animation: motion-wash-swell calc(var(--motion-slow-reveal) * 3) var(--motion-ease) both;
+}
+
 /* Nothing keeps moving under reduced motion. The words beside a spinner say what is happening. */
 @media (prefers-reduced-motion: reduce) {
   .motion-turn,
@@ -381,4 +432,18 @@ html[data-reduced-motion="true"] .motion-bulle {
 html[data-reduced-motion="true"] [data-mark],
 html[data-reduced-motion="true"] [data-mark] * {
   animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-letter,
+  .motion-letter-lit,
+  .motion-bloom,
+  .motion-wash-swell i {
+    animation: none;
+  }
+}
+html[data-reduced-motion="true"] .motion-bloom,
+html[data-reduced-motion="true"] .motion-letter,
+html[data-reduced-motion="true"] .motion-letter-lit,
+html[data-reduced-motion="true"] .motion-wash-swell i {
+  animation: none;
 }

@@ -1,4 +1,4 @@
-import type { ElementType, HTMLAttributes, ReactNode } from "react";
+import type { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
 import s from "./Surface.module.css";
 
 type SurfaceProps = HTMLAttributes<HTMLElement> & {
@@ -6,12 +6,13 @@ type SurfaceProps = HTMLAttributes<HTMLElement> & {
   /**
    * "surface" for anything with long text. "frost" for dialogs, popovers and floating panels.
    * "panel" for a page's own panels over PageWash: glass, or a white card if the learner turned
-   * « Accueil en verre » off.
+   * « Verre et voile de couleur » off.
    */
   material?: "surface" | "frost" | "sunken" | "panel";
   padding?: "none" | "compact" | "regular" | "roomy";
   /** Adds the hover response of a clickable card. The caller provides the link or button. */
   interactive?: boolean;
+  ref?: Ref<HTMLElement>;
 };
 
 /** One card and panel surface, on the materials from src/styles/materials.css. */
@@ -59,16 +60,5 @@ export function Card({
       </div>
       {children && <div className={s.body}>{children}</div>}
     </Surface>
-  );
-}
-
-/** The still wash of colour behind a page whose panels are material="panel". */
-export function PageWash() {
-  return (
-    <div className="page-wash" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </div>
   );
 }

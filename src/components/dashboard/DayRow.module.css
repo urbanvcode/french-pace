@@ -22,12 +22,16 @@
 .tick:focus-visible svg {
   opacity: 0.5;
 }
-[data-done] > .tick {
+.tickPlace {
+  position: relative;
+  display: inline-flex;
+}
+[data-done] .tick {
   --paper: var(--surface-strong);
   --soft: var(--line-strong);
   --line: transparent;
 }
-[data-done] > .tick svg {
+[data-done] .tick svg {
   opacity: 1;
 }
 .body {

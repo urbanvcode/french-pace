@@ -8,7 +8,8 @@ import {
   RevisionIcon,
   iconSize,
 } from "@/components/ui/icons";
-import Surface, { PageWash } from "@/components/ui/Surface";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import TodayPlanCard from "./TodayPlanCard";
@@ -34,7 +35,7 @@ const ways = [
 /**
  * The home page: the word of the day and the schedule lead, side by side on their own panels.
  * Everything else is smaller and sits below them. Panels are glass over a wash of colour, or white
- * cards when the learner turns « Accueil en verre » off, on this one layout.
+ * cards when the learner turns « Verre et voile de couleur » off, on this one layout.
  */
 export default function Dashboard({
   data,
@@ -134,7 +135,7 @@ export default function Dashboard({
             <span className={s.kicker}>Mes progrès</span>
             <small>{data.completedTotal} séances terminées au total</small>
           </summary>
-          <div className={s.foldBody}>
+          <div className={`${s.foldBody} motion-enter`}>
             <ul className={s.totals}>
               <li>
                 <Link href="/vocabulary">

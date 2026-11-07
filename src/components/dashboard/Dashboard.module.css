@@ -122,32 +122,6 @@
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
-.letter {
-  display: inline-block;
-  animation: wordRise var(--motion-slow-reveal) var(--motion-ease-out) both;
-  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
-}
-.letterInk {
-  display: inline-block;
-}
-.wordLine[data-speaking] .letterInk {
-  animation: wordSpoken var(--motion-emphasis) var(--motion-ease-out) both;
-  animation-delay: calc(var(--motion-order, 0) * var(--motion-bulle-step));
-}
-@keyframes wordRise {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--motion-shift) * 2));
-  }
-}
-@keyframes wordSpoken {
-  0% {
-    opacity: 0.3;
-  }
-  100% {
-    opacity: 1;
-  }
-}
 .wordMeta {
   display: block;
   margin-top: var(--space-3);
@@ -247,12 +221,14 @@
   flex-direction: column;
 }
 .scheduleHead {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
 }
 .count {
+  position: relative;
   font-size: var(--type-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -488,15 +464,4 @@
     display: grid;
     gap: 0;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .letter,
-  .wordLine[data-speaking] .letterInk {
-    animation: none;
-  }
-}
-:global(html[data-reduced-motion="true"]) .letter,
-:global(html[data-reduced-motion="true"]) .wordLine[data-speaking] .letterInk {
-  animation: none;
 }

@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import MomentMark from "@/components/ui/MomentMark";
 import { ProgressBar } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
+import { swellWash } from "@/lib/page-wash";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
+import { useGlide } from "@/lib/use-glide";
 import type { HomePlanPreview } from "@/lib/dashboard-summary";
 import s from "./Dashboard.module.css";
 
@@ -18,6 +21,9 @@ export default function TodayPlanCard({
   const [plan, setPlan] = useState(initialPlan);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The day just finished: a moment over the count, and the wash swells once.
+  const [finishes, setFinishes] = useState(0);
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => setPlan(initialPlan), [initialPlan]);
   const checkedCount = plan.activities.filter(
     (activity) => activity.checked,
@@ -28,6 +34,8 @@ export default function TodayPlanCard({
   const canUpdate = !!plan.scheduleId && !!plan.dateKey;
   const finished =
     plan.activities.length > 0 && checkedCount === plan.activities.length;
+  // A finished row moves down to the others: it glides there rather than jumping.
+  useGlide(panel, "article", checkedCount);
 
   async function toggleActivity(id: string) {
     if (!plan.scheduleId || !plan.dateKey || busy) return;
@@ -64,6 +72,10 @@ export default function TodayPlanCard({
         activities,
         dayCompleted: completed,
       }));
+      if (completed) {
+        setFinishes((count) => count + 1);
+        swellWash();
+      }
     } catch {
       setError("Impossible d’enregistrer votre progression. Réessayez.");
     } finally {
@@ -74,6 +86,7 @@ export default function TodayPlanCard({
   return (
     <Surface
       as="section"
+      ref={panel}
       material="panel"
       padding="none"
       className={`${s.panel} ${s.schedule} motion-enter`}
@@ -85,6 +98,7 @@ export default function TodayPlanCard({
         {plan.activities.length > 0 && (
           <span className={s.count} aria-hidden="true">
             {checkedCount}/{plan.activities.length}
+            <MomentMark name="results" trigger={finishes} size="lg" />
           </span>
         )}
       </div>

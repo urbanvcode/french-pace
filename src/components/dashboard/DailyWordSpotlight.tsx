@@ -1,12 +1,13 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
+import AnimatedWord from "@/components/ui/AnimatedWord";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import SoundBars from "@/components/ui/SoundBars";
 import {
   AddIcon,
   ListenIcon,
-  LoadingIcon,
   WarningIcon,
   WordIcon,
   iconSize,
@@ -29,6 +30,10 @@ export default function DailyWordSpotlight({
   const [selected, setSelected] = useState<CollectionWord | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [audioError, setAudioError] = useState("");
+  // The letters light once for each press, however long the sound itself takes to arrive.
+  const [lit, setLit] = useState(false);
+  const litTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (litTimer.current && clearTimeout(litTimer.current)), []);
   const [featured, ...others] = words;
   const example = featured?.details?.examples[0];
   const definition =
@@ -37,6 +42,9 @@ export default function DailyWordSpotlight({
     if (!featured || speaking) return;
     setSpeaking(true);
     setAudioError("");
+    setLit(true);
+    if (litTimer.current) clearTimeout(litTimer.current);
+    litTimer.current = setTimeout(() => setLit(false), 2200);
     try {
       await playFrenchAudio(featured.french, { source: { title: "Mot du jour" } });
     } catch {
@@ -58,22 +66,10 @@ export default function DailyWordSpotlight({
         <>
           <div
             className={s.wordLine}
-            data-speaking={speaking || undefined}
             style={{ "--word-length": featured.french.length } as CSSProperties}
           >
             <h2 aria-label={featured.french} data-word-title>
-              {[...featured.french].map((letter, index) => (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className={s.letter}
-                  style={{ "--motion-order": index } as CSSProperties}
-                >
-                  <span className={s.letterInk}>
-                    {letter === " " ? " " : letter}
-                  </span>
-                </span>
-              ))}
+              <AnimatedWord text={featured.french} lit={lit} />
             </h2>
             <ControlButton
               variant="icon"
@@ -82,11 +78,7 @@ export default function DailyWordSpotlight({
               disabled={speaking}
               onClick={() => void listen()}
             >
-              {speaking ? (
-                <LoadingIcon size={iconSize.lg} className="motion-turn" />
-              ) : (
-                <ListenIcon size={iconSize.lg} />
-              )}
+              {speaking ? <SoundBars /> : <ListenIcon size={iconSize.lg} />}
             </ControlButton>
           </div>
           <span className={s.wordMeta}>

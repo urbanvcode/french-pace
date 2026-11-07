@@ -6573,9 +6573,9 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 
 In plain words: the sample the user chose is now the real home page. The word of the day and the schedule are the two large panels, everything else is smaller below them, and it is glass over a soft wash of colour unless the learner turns that off. Merged the overhaul tip first (`1.7.14+46`). The samples `/design/home`, `/design/home2`, `/design/home3` are gone, and so is the old draft changelog from `docs`.
 
-**The setting.** Réglages, Apparence, in the « Verre » section under the frost slider: **« Accueil en verre »**, hint « Des panneaux en verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni. » (English: "Glass home page"). On by default. Off sets `data-page-glass="off"` on `<html>`; `materials.css` does the rest, so there is one layout. It is saved with the theme in `frenchprep:appearance`, applied before the first paint by a small inline script so the wash never flashes for someone who chose cards, and accepted by the backup restore, whose strict schema would otherwise have refused every later backup holding it.
+**The setting.** Réglages, Apparence, in the « Verre » section under the frost slider: **« Verre et voile de couleur »**, for the whole app, hint « Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni. » (English: "Glass and colour wash"). Today only the home page has a wash, so only it changes. On by default. Off sets `data-page-glass="off"` on `<html>`; `materials.css` does the rest, so there is one layout. It is saved with the theme in `frenchprep:appearance`, applied before the first paint by a small inline script so the wash never flashes for someone who chose cards, and accepted by the backup restore, whose strict schema would otherwise have refused every later backup holding it.
 
-**Added to the shared system.** `.material-panel` and `.page-wash` in `materials.css`, with a `--wash-share` token; `material="panel"` and `PageWash` in `Surface.tsx`; `ProgressBar` now has a fill that grows on change, over a hidden native `<progress>` that keeps the role, `value` and `max`. The wash uses the `--aura-*` tokens, so U.9's flag colours will reach it, and nothing in it moves.
+**Added to the shared system.** `.material-panel` and `.page-wash` in `materials.css`, with a `--wash-share` token; `material="panel"` in `Surface.tsx`; `PageWash.tsx`, with a `skill` prop; `ProgressBar` now has a fill that grows on change, over a hidden native `<progress>` that keeps the role, `value` and `max`. The wash uses the `--aura-*` tokens, so U.9's flag colours will reach it, and nothing in it moves.
 
 **The schedule.** `DayRow` (new, in the dashboard folder) replaces the tile that `ActivityBoard` drew for the home; `ActivityBoard` keeps starting, resuming, the details dialog and word actions on titles, so the home and Planifier can't drift. Unfinished activities come first and the next one opens with « Commencer ». A later row's start button shows on hover or focus, and always on touch. `ActivityBoard.tsx` itself still has 1 raw button and its direct icons in the Planifier part, which are 12.13's.
 
@@ -6590,7 +6590,7 @@ In plain words: the sample the user chose is now the real home page. The word of
 - New: the setting across a reload and before first paint, the backup accepting it, the phone order with the next activity in view, the tick and bar, the details from a row; `home-contrast.spec.ts`.
 - `home-capture.spec.ts` is rewritten for glass and cards in every state.
 
-**Deliberate breaks, each restored from a commit, all caught:** no muted ink on the wash, no phone order, no inline script, a bar that doesn't move, the menu's layer removed, the wash left on with the setting off, no details from a row, `pageGlass` out of the backup schema, px sizes in the home's CSS.
+**Deliberate breaks, each restored from a commit, all caught (the first 9; the standard's own are below):** no muted ink on the wash, no phone order, no inline script, a bar that doesn't move, the menu's layer removed, the wash left on with the setting off, no details from a row, `pageGlass` out of the backup schema, px sizes in the home's CSS.
 
 **An intermittent failure, traced.** `schedule-overhaul:102` failed in 1 of 2 runs after `planner`, on the word's hover tooltip, and passed 3 of 3 alone. It hovers straight after loading, and a hover before React takes over is dropped, as `fixtures.ts` documents; this is on `/schedule`, not code from this chunk. A temporary test meant to prove it by slowing the scripts timed out and proved nothing, so the cause rests on where it failed and on the fix: `whenHydrated` before the hover, then 4 of 4 runs of `planner` and `schedule-overhaul` passed.
 
@@ -6619,3 +6619,34 @@ In plain words: the sample the user chose is now the real home page. The word of
 **A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
 
 **Mistakes** now have a browser test on a real seeded attempt, with its click target.
+
+### How a screen adopts the design standard (for every later chunk)
+
+The user chose the home page's glass and wash as the standard for all screens, each with its own twist: same philosophy and elements, not the same layout. Clean and calm, no fancy graphics, no green except right answers, frost rather than bending behind reading text, motion only on change.
+
+**To adopt it:**
+1. Put `<PageWash />` at the top of the screen: `import PageWash from "@/components/ui/PageWash"`. A screen, tab or activity of one competence passes `<PageWash skill="listening" />`. A screen with no one skill leaves it off and gets the flag wash.
+2. Use `<Surface as="section" material="panel" padding="none">` for its panels, with your own padding and radius from the tokens. Don't paint a panel by hand.
+3. That is all for the setting: « Verre et voile de couleur » switches `PageWash` and `material="panel"` everywhere through `materials.css`. No code in the screen, and no second layout.
+4. A tab or feature with an identity that isn't a competence sets `--wash-a`, `--wash-b` and `--wash-c` through `PageWash`'s `style`, from tokens.
+5. Muted text directly on the wash is taken care of: `--ink-muted` darkens while a wash shows.
+6. Measure your screen: `measureTextContrast(page, ["<your selector>"])` from `tests/browser/text-contrast.ts`, as in `home-contrast.spec.ts` and `page-wash.spec.ts`. Trap: legacy dark rules paint `p`, `b` and `small`, and legacy `*-card` or `-panel` class names match blanket rules; use a `span` or a higher selector if a colour won't take.
+7. Panels are layers of their own, so a menu opening over a later panel needs its parent above them (see `.top` in `Dashboard.module.css`).
+
+Sample: `/design/wash` shows every competence, and `/design/wash?skill=listening` one as a whole page, linked from `/design/kit`.
+
+**Animations to reuse.** Nothing loops while idle, and reduced motion still looks finished.
+- `motion.css` classes: `motion-enter` with `--motion-order`, `motion-fade-in`, `motion-step-forward`, `motion-settle`, `motion-mark`, `motion-grow`, `motion-unfold`, `motion-level`, and new here `motion-letter`, `motion-letter-lit`, `motion-bloom`, `motion-wash-swell`.
+- `AnimatedWord` (new): a word's letters rise, and with `lit` light in turn as it is spoken.
+- `TickBloom` (new): two rings in the flag colours, once, for work marked done. Use this for "done", not the next one.
+- `LottieMark name="correct"`: the green Éclosion, for right answers only.
+- `MomentMark` (new): any Lottie from `animations.ts` played once and removed, so it never sits on what it celebrated. Home uses `results` (Éclat) when the day is finished. `ready`, `queue`, `voice`, `listening`, `generating` and `tutor` are the rest of the set.
+- `SoundBars` (new): sound is playing.
+- `swellWash()` in `lib/page-wash.ts` (new): the wash swells once, for a moment that deserves the whole page. Use it rarely.
+- `useGlide` in `lib/use-glide.ts` (new): a re-ordered list glides instead of jumping.
+- `ProgressBar`: its fill grows on change.
+
+**Competence washes, measured.** On `/design/wash?skill=` at `--wash-skill-share` 0.26 in light and 0.18 in dark, both as the page is and with the wash at its strongest over the whole window. Every colour reaches the minimum, and none reads as green: the closest is reading, at hue 197 to 200, a blue teal. Exact numbers are in the report.
+
+**One choice to know.** The existing green Éclosion was the obvious tick bloom, but finishing an activity isn't a right answer, so `TickBloom` was made instead.
+

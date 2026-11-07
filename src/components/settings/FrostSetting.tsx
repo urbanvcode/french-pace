@@ -121,11 +121,11 @@ export default function FrostSetting({ en }: { en: boolean }) {
           setPageGlass(event.target.checked);
           savePageGlass(event.target.checked);
         }}
-        label={en ? "Glass home page" : "Accueil en verre"}
+        label={en ? "Glass and colour wash" : "Verre et voile de couleur"}
         hint={
           en
-            ? "Clear glass panels over a soft wash of colour. Off: white cards on a plain background."
-            : "Des panneaux en verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
+            ? "Pages use clear glass panels over a soft wash of colour. Off: white cards on a plain background."
+            : "Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
         }
       />
     </section>
