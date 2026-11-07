@@ -34,6 +34,8 @@ const numbers = (value: unknown): number[] =>
 
 const tokens = fs.readFileSync("src/styles/tokens.css", "utf8");
 const dark = tokens.slice(tokens.indexOf('\nhtml[data-theme="dark"] {'));
+const flagLight = tokens.slice(tokens.indexOf("--flag-1:"));
+const flagDark = tokens.slice(tokens.search(/:root\[data-theme="dark"\] \{\s*--flag-1:/));
 const value = (block: string, name: string) =>
   block.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]?.trim();
 
@@ -134,9 +136,13 @@ test("green appears only in the right-answer animation, and the aura palette has
     );
     assert.equal(usesGreen, name === "correct-eclosion", name);
   }
-  for (const token of ["sky", "indigo", "violet", "rose", "peach", "depth"]) {
-    for (const block of [tokens, dark]) {
-      assert.equal(greenHue(value(block, `--aura-${token}`) as string), false, token);
+  // The aura takes the logo's flag (U.9): none of the flag's steps is green, in either theme.
+  for (const slot of [1, 2, 3]) {
+    for (const step of ["", "-bright", "-deep"]) {
+      for (const block of [flagLight, flagDark]) {
+        assert.equal(greenHue(value(block, `--flag-${slot}${step}`) as string), false, `${slot}${step}`);
+      }
     }
   }
+  assert.match(tokens, /--aura-indigo:\s*var\(--flag-1\)/);
 });

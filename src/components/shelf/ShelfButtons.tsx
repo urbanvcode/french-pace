@@ -1,0 +1,189 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import FloatingLayer from "@/components/ui/FloatingLayer";
+import { ShelfMark, useGesture, type MarkKind } from "@/components/ui/GlassMarks";
+import LiquidGlass from "@/components/ui/LiquidGlass";
+import { useLinkOpened } from "@/lib/use-link-opened";
+import NotificationsPanel from "./NotificationsPanel";
+import ProfilePanel, { useLearnerProfile } from "./ProfilePanel";
+import { ShelfPiece, useShelf } from "./ShelfProvider";
+import { useNotifications } from "./useNotifications";
+import { LaterPanel } from "./ShelfPanels";
+import s from "./ShelfButtons.module.css";
+
+const NAMES: Record<MarkKind, string> = { bell: "Notifications", mail: "Messages", user: "Profil" };
+/** Only one panel at a time sits in this spot: the queue and the sound close theirs on this. */
+export const SHELF_PANEL_OPENED = "frenchprep:shelf-panel-opened";
+
+function ShelfButton({
+  kind,
+  label,
+  open,
+  unread = 0,
+  arrivals = 0,
+  picture,
+  onToggle,
+}: {
+  kind: MarkKind;
+  label: string;
+  open: boolean;
+  unread?: number;
+  arrivals?: number;
+  picture?: string | null;
+  onToggle: () => void;
+}) {
+  const { gesture, n, play, done } = useGesture();
+  useEffect(() => {
+    if (arrivals) play("arrive", true);
+  }, [arrivals, play]);
+  return (
+    <span className={s.item}>
+      <ControlButton
+        variant="icon"
+        tooltip={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-shelf-button={kind}
+        onPointerEnter={() => play("hover")}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) play("hover");
+        }}
+        onClick={() => {
+          if (!open) play("open", true);
+          else if (kind === "mail") play("close", true);
+          onToggle();
+        }}
+      >
+        {picture ? (
+          // A data address the learner chose: there's nothing for the image optimiser to do.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={picture} alt="" className={s.picture} data-profile-picture />
+        ) : (
+          <ShelfMark kind={kind} gesture={gesture} n={n} open={open} onDone={done} />
+        )}
+      </ControlButton>
+      {!!unread && (
+        <span key={unread} className={`${s.count} motion-mark`} data-unread>
+          {unread}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Notifications, messages and the learner, in one capsule on the shelf. It can float over a phone's
+ * reading text, so it has the glass's rim and blur, and never bends what's behind it.
+ */
+export default function ShelfButtons() {
+  const { form } = useShelf();
+  const pathname = usePathname();
+  const [open, setOpen] = useState<MarkKind | null>(null);
+  const notifications = useNotifications();
+  const profile = useLearnerProfile();
+  const capsule = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const { refresh, notices, readAll } = notifications;
+
+  const close = useCallback((returnFocus = false) => {
+    setOpen((now) => {
+      if (now && returnFocus)
+        capsule.current?.querySelector<HTMLElement>(`[data-shelf-button="${now}"]`)?.focus();
+      return null;
+    });
+  }, []);
+
+  const toggle = (kind: MarkKind) => {
+    if (open === kind) return close();
+    window.dispatchEvent(new Event(SHELF_PANEL_OPENED));
+    if (kind === "bell") void refresh();
+    setOpen(kind);
+  };
+
+  // A link inside goes somewhere: the panel's job is done.
+  useLinkOpened(panel, () => close());
+  useEffect(() => close(), [pathname, close]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target instanceof Node ? event.target : null;
+      if (target && !panel.current?.contains(target) && !capsule.current?.contains(target)) close();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close(true);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open, close]);
+
+  // Seen as soon as it's open. What was new stays marked in the list until it closes.
+  const [wasNew, setWasNew] = useState<string[]>([]);
+  useEffect(() => {
+    if (open !== "bell") return setWasNew([]);
+    setWasNew((before) => [...new Set([...before, ...notifications.unread.map((notice) => notice.id)])]);
+    if (notifications.unread.length) readAll(notices);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, notifications.unread.length, notices.length]);
+
+  const unread = notifications.unread.length;
+  return (
+    <>
+      <ShelfPiece slot="tools">
+        <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
+        <LiquidGlass overReading className={s.capsule} data-form={form}>
+          <ControlGroup bare aria-label="Notifications, messages et profil" className={s.row}>
+            <ShelfButton
+              kind="bell"
+              label={unread ? `${NAMES.bell} : ${unread} non ${unread === 1 ? "lue" : "lues"}` : NAMES.bell}
+              open={open === "bell"}
+              unread={open === "bell" ? 0 : unread}
+              arrivals={notifications.arrivals}
+              onToggle={() => toggle("bell")}
+            />
+            <ShelfButton kind="mail" label={NAMES.mail} open={open === "mail"} onToggle={() => toggle("mail")} />
+            <ShelfButton
+              kind="user"
+              label={profile.saved.name ? `${NAMES.user} : ${profile.saved.name}` : NAMES.user}
+              open={open === "user"}
+              picture={profile.saved.picture}
+              onToggle={() => toggle("user")}
+            />
+          </ControlGroup>
+        </LiquidGlass>
+        </div>
+      </ShelfPiece>
+      {open && (
+        <FloatingLayer>
+          <section
+            ref={panel}
+            role="dialog"
+            aria-label={NAMES[open]}
+            className={`${s.panel} material-frost motion-enter`}
+            data-floating-piece
+            data-shelf-panel={open}
+          >
+            {open === "bell" && (
+              <NotificationsPanel
+                notices={notices}
+                wasNew={wasNew}
+                retry={notifications.retry}
+                onClose={() => close(true)}
+                onOpened={() => close()}
+              />
+            )}
+            {open === "mail" && <LaterPanel onClose={() => close(true)} />}
+            {open === "user" && <ProfilePanel profile={profile} onClose={() => close(true)} />}
+          </section>
+        </FloatingLayer>
+      )}
+    </>
+  );
+}

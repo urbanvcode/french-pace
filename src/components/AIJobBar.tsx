@@ -80,6 +80,17 @@ export default function AIJobBar() {
     setExpandedState(value);
     storeOpenChoice(value);
   }, []);
+  // Asked by the shelf's buttons (U.9): one panel at a time here, and a word's result opens below.
+  useEffect(() => {
+    const closed = () => setExpanded(false);
+    const opened = (event: Event) => setContextResult((event as CustomEvent<WordContextResult>).detail);
+    window.addEventListener("frenchprep:shelf-panel-opened", closed);
+    window.addEventListener("frenchprep:open-job-result", opened);
+    return () => {
+      window.removeEventListener("frenchprep:shelf-panel-opened", closed);
+      window.removeEventListener("frenchprep:open-job-result", opened);
+    };
+  }, [setExpanded]);
   const polling = useRef(false);
   const lastPoll = useRef(0);
   const anyUnfinished = useRef(false);

@@ -42,9 +42,12 @@ test("sidebar hides, reclaims space and remembers visibility without losing navi
   await expect(
     sidebar.getByRole("link", { name: "Grammaire", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await sidebar.locator(".sidebar-theme-switch").click();
+  // The theme moved to the Profil menu (U.9).
+  await page.locator('[data-shelf-button="user"]').click();
+  const theme = page.locator('[data-shelf-panel="user"]').getByRole("switch", { name: "Mode sombre" });
+  await theme.click({ force: true });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await sidebar.locator(".sidebar-theme-switch").click();
+  await theme.click({ force: true });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

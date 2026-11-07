@@ -22,9 +22,10 @@ const icon = iconSize.sm;
 /** Long enough to read and reach. What it said stays in the list. */
 const SHOWN_MS = 10_000;
 
-/** A popup has the learner's attention, and this would push it aside: the list still says it. */
+/** A popup has the learner's attention, and this would push it aside: the list still says it.
+ * The open notifications panel says the same thing itself, so this would only repeat it. */
 const popupOpen = () =>
-  !!document.querySelector("dialog:modal, [aria-modal='true']");
+  !!document.querySelector("dialog:modal, [aria-modal='true'], [data-shelf-panel='bell']");
 
 /**
  * The small notice when a job ends. It reads the shared job events and knows nothing about the

@@ -1,0 +1,134 @@
+/* The shelf's marks. How they're painted is here; how they move is in motion.css. */
+.mark {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+:global(button):active .mark {
+  transform: scale(var(--mark-press));
+}
+
+/* How far things go, on each look's grid. */
+.glassLook {
+  --mark-flap-open: scaleY(-0.62);
+  --mark-seal-open: translateY(-19px) scale(0.92);
+  --mark-seal-new: translateY(-3px) scale(1.35);
+  --mark-rise: 3.6px;
+}
+.plainLook {
+  --mark-flap-open: scaleY(-1);
+  --mark-seal-open: translateY(-8.6px) scale(1.1);
+  --mark-seal-new: translateY(-2px) scale(1.4);
+  --mark-rise: 1.8px;
+  color: var(--ink);
+}
+
+.glass {
+  width: calc(var(--control-capsule-icon) - var(--space-1));
+  height: calc(var(--control-capsule-icon) - var(--space-1));
+  overflow: visible;
+}
+.glyph {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  overflow: visible;
+}
+.glyph path,
+.glyph rect {
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.soundGlass {
+  width: calc(var(--icon-lg) + var(--space-1));
+  height: calc(var(--icon-lg) + var(--space-1));
+  overflow: visible;
+}
+.soundInk {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  fill: var(--ink);
+}
+
+/* ---- The glass ---- */
+.cast {
+  opacity: 0.36;
+  transform: translateY(1.6px);
+}
+.glow {
+  fill: var(--aura-glow);
+  opacity: 0.62;
+}
+.sheen {
+  fill: var(--aura-glow);
+  opacity: 0.5;
+}
+.rim {
+  stroke-width: 1;
+}
+.glint {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+.seal {
+  fill: var(--aura-glow);
+}
+.fold {
+  fill: none;
+  stroke: var(--aura-glow);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.95;
+}
+.sweep {
+  opacity: 0;
+  transform: skewX(-18deg);
+}
+.ripple {
+  fill: none;
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* What each part turns around. */
+.glassLook [data-part="bell-body"],
+.glassLook [data-part="bell-clapper"] {
+  transform-origin: 24px 6px;
+}
+.plainLook [data-part="bell-body"],
+.plainLook [data-part="bell-clapper"] {
+  transform-origin: 12px 3.2px;
+}
+.glassLook [data-part="mail-flap"] {
+  transform-origin: 24px 10px;
+}
+.plainLook [data-part="mail-flap"] {
+  transform-origin: 12px 7.6px;
+}
+.mark [data-part="mail-seal"],
+.mark [data-part="user-head"],
+.mark [data-part="user-body"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mark [data-part="jelly"] {
+  transform-origin: 24px 24px;
+}
+
+/* The menu is open: the envelope stays open. */
+.mark[data-open] [data-part="mail-flap"] {
+  transform: var(--mark-flap-open);
+}
+.mark[data-open] [data-part="mail-seal"] {
+  transform: var(--mark-seal-open);
+}

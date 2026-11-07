@@ -16,11 +16,11 @@ import FloatingLayer from "@/components/ui/FloatingLayer";
 import { readMarkLook, subscribeMarkLook, type MarkLookName } from "@/lib/mark-look";
 import s from "./Shelf.module.css";
 
-/** Where the three go: the menu's foot, a phone's top strip, or a corner when the menu is hidden. */
+/** Where they go: the menu's foot, a phone's top strip, or a corner when the menu is hidden. */
 export type ShelfPlace = "menu" | "strip" | "corner";
 /** "wide" has words. "icons" is one row of round marks, and what they hold opens as a panel. */
 export type ShelfForm = "wide" | "icons";
-type Slot = "sound" | "job" | "tutor";
+type Slot = "tools" | "sound" | "job" | "tutor";
 
 const PHONE = "(max-width: 780px)";
 /**
@@ -76,7 +76,7 @@ function usePlace() {
 }
 
 /**
- * The job list, the sound player and the tutor's entry, together in one place above every popup.
+ * The job list, the sound player, the tutor's entry and the three buttons, in one place above every popup.
  * Each stays its own component and asks for its slot with ShelfPiece. The menu's links scroll in
  * what the shelf leaves them: the shelf says its height in --shelf-h on <html>.
  */
@@ -122,7 +122,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
   const slot = useMemo(() => {
     const keep = (name: Slot) => (element: HTMLDivElement | null) =>
       setSlots((now) => (now[name] === element ? now : { ...now, [name]: element }));
-    return { sound: keep("sound"), job: keep("job"), tutor: keep("tutor") };
+    return { tools: keep("tools"), sound: keep("sound"), job: keep("job"), tutor: keep("tutor") };
   }, []);
 
   return (
@@ -139,6 +139,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
             data-place={place}
             data-form={form}
           >
+            <div ref={slot.tools} className={s.slot} data-slot="tools" />
             <ControlGroup
               bare={form === "wide"}
               aria-label="Travaux et lecture"

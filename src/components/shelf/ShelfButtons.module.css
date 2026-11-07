@@ -1,0 +1,204 @@
+/* The capsule on the shelf, and the panels it opens. Panels open where Shelf.module.css says. */
+.host {
+  display: flex;
+  width: 100%;
+}
+[data-form="icons"] .host {
+  width: auto;
+}
+.capsule {
+  padding: var(--control-capsule-pad) var(--space-2);
+  border-radius: var(--r-pill);
+}
+.capsule[data-form="wide"] {
+  width: 100%;
+}
+.row {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--control-capsule-gap);
+}
+.item {
+  position: relative;
+  display: inline-grid;
+}
+.count {
+  position: absolute;
+  top: calc(var(--space-1) / -2);
+  right: calc(var(--space-1) / -2);
+  display: grid;
+  place-items: center;
+  min-width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  pointer-events: none;
+}
+.picture {
+  width: calc(var(--control-capsule-icon) - var(--space-1));
+  height: calc(var(--control-capsule-icon) - var(--space-1));
+  border-radius: var(--r-circle);
+  object-fit: cover;
+}
+.pictureLarge {
+  flex: none;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border-radius: var(--r-circle);
+  object-fit: cover;
+}
+
+.panel {
+  position: fixed;
+  top: var(--shelf-panel-top);
+  right: var(--shelf-panel-right);
+  bottom: var(--shelf-panel-bottom);
+  left: var(--shelf-panel-left);
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  width: var(--shelf-panel-w);
+  max-height: var(--shelf-panel-max);
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+
+.notices {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.noticeColumn {
+  display: grid;
+  gap: var(--space-1);
+}
+.noticeStatic,
+.noticeLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+.noticeLink:hover {
+  background: var(--soft);
+}
+.kindMark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--ink-muted);
+}
+.words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.wordsName {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wordsLine {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.newDot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--r-circle);
+  background: var(--flag-3);
+}
+.quiet {
+  flex: none;
+  color: var(--ink-muted);
+}
+.details {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2) var(--space-7);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.refused {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-xs);
+}
+
+.later,
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.laterWords {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.nameField {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.nameInput {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-sm);
+}
+.nameInput:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -1px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

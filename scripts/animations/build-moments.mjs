@@ -66,7 +66,8 @@ function perles() {
     const phase = (t - i / 3 + 1) % 1;
     return phase < 0.5 ? Math.sin(Math.PI * phase * 2) ** 2 : 0;
   };
-  const colours = [[SKY, INDIGO], [VIOLET, ROSE], [PEACH, ROSE]];
+  // The logo's three dots: the flag's first colour, its second, its third.
+  const colours = [[SKY, INDIGO], [VIOLET, VIOLET], [PEACH, ROSE]];
   return composition('Perles', F, [0, 1, 2].map(i => bead(F, 15, colours[i], {
     position: sampled(t => [24 + 36 * i, 60 - 6 * lift(i, t), 0], F, 18),
     scale: sampled(t => size(80 + 32 * lift(i, t)), F, 18),

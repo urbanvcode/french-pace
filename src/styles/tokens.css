@@ -112,14 +112,15 @@
   --type-8xl: 104px;
 
   /* Aura: the one deliberate colour mix, for AI and voice animations only. Applied to Lottie at
-   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. */
-  --aura-sky: #6db3f8;
-  --aura-indigo: #6a6ff5;
-  --aura-violet: #a06cf0;
-  --aura-rose: #ef6fb0;
-  --aura-peach: #ffa37a;
+   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. They
+   * take the colours of the logo's flag (--flag-*, below; the user's choice, 2026-11-07). */
+  --aura-sky: var(--flag-1-bright);
+  --aura-indigo: var(--flag-1);
+  --aura-violet: var(--flag-2);
+  --aura-rose: var(--flag-3);
+  --aura-peach: var(--flag-3-bright);
   --aura-glow: #fff;
-  --aura-depth: #3b2f96;
+  --aura-depth: var(--flag-1-deep);
 
   /* Radius */
   --r-xs: 6px;
@@ -161,6 +162,7 @@
   --control-capsule-icon: 34px;
   --control-capsule-pad: 5px;
   --control-capsule-border: 1px;
+  --control-capsule-gap: 3px;
   /* The marks on the shelf: width of the menu's foot, room for a mark with art to show, and how far
      Goutte and Onde are enlarged inside their frame so they read at that size. */
   --shelf-menu-w: 248px;
@@ -191,6 +193,12 @@
   /* The tutor's mark, played once: each dot rises a little after the one before it. */
   --motion-bulle: 700ms;
   --motion-bulle-step: 130ms;
+  /* The shelf's marks (GlassMarks), played once: a gesture, and something new arriving. */
+  --motion-mark-gesture: calc(var(--motion-emphasis) * 2);
+  --motion-mark-arrive: calc(var(--motion-emphasis) * 3);
+  --mark-press: 0.9;
+  --mark-swing: 14deg;
+  --mark-swing-big: 20deg;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;
@@ -269,13 +277,6 @@ html[data-theme="dark"] {
   --tone-orchid: #e3a0c6;
   --tone-clay: #eba98f;
   --tone-sand: #e3b080;
-  --aura-sky: #7cc0ff;
-  --aura-indigo: #7c82ff;
-  --aura-violet: #b184ff;
-  --aura-rose: #ff82c0;
-  --aura-peach: #ffb08c;
-  --aura-glow: #fff;
-  --aura-depth: #2a2170;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
   --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
@@ -433,13 +434,3 @@ html[data-reduced-motion="true"] {
   --flag-3-deep: #9c2330;
 }
 
-/* U.9 sample only, until the user picks: every animation's aura in the flag's colours. At stage 2
- * this moves onto :root. No animation changes: they name these tokens, and only the values move. */
-:root[data-flag-aura] {
-  --aura-sky: var(--flag-1-bright);
-  --aura-indigo: var(--flag-1);
-  --aura-violet: var(--flag-2);
-  --aura-rose: var(--flag-3);
-  --aura-peach: var(--flag-3-bright);
-  --aura-depth: var(--flag-1-deep);
-}

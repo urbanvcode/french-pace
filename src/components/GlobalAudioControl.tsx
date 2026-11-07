@@ -56,6 +56,12 @@ function Player({
   const { form } = useShelf();
   const [open, setOpen] = useState(false);
   const shown = form === "wide" || open || mustShow;
+  // One panel at a time in this spot (U.9).
+  useEffect(() => {
+    const closed = () => setOpen(false);
+    window.addEventListener("frenchprep:shelf-panel-opened", closed);
+    return () => window.removeEventListener("frenchprep:shelf-panel-opened", closed);
+  }, []);
   return (
     <ShelfPiece slot="sound">
       <aside
