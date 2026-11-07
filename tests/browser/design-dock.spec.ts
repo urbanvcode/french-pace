@@ -334,7 +334,7 @@ test("shelf: at 1440 by 900 the whole menu still shows above it, with and withou
   for (const scene of ["one", "audio"]) {
     await open(page, "shelf", scene);
     const seen = await page.evaluate(() => {
-      const link = [...document.querySelectorAll(".sidebar-modern nav a")].at(-1)!.getBoundingClientRect();
+      const link = [...document.querySelectorAll("#app-sidebar nav a")].at(-1)!.getBoundingClientRect();
       const shelf = document.querySelector("[data-bar=wide]")!.getBoundingClientRect();
       // The menu's foot line is gone (U.9), so only the links are left above the shelf.
       return { link: link.bottom, shelf: shelf.top };

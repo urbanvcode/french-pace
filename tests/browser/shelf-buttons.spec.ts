@@ -161,12 +161,11 @@ test.describe("the capsule", () => {
     await expect(panel(page, "bell")).toBeVisible();
   });
 
-  test("the menu's foot is gone: every link is clear of the shelf", async ({ page }) => {
+  test("the row is apart from the menu: every link is clear of it", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page);
     await page.goto("/vocabulary");
-    await expect(page.locator(".sidebar-bottom")).toHaveCount(0);
-    const link = page.locator(".sidebar-modern nav a").last();
+    const link = page.locator("#app-sidebar nav a").last();
     await link.scrollIntoViewIfNeeded();
     const top = (await page.locator("[data-shelf]").boundingBox())!.y;
     const box = (await link.boundingBox())!;
@@ -606,9 +605,9 @@ test.describe("looks and motion", () => {
         window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: true, paused: false, text: "Une phrase." } })),
       );
       await page.waitForTimeout(500);
-      const menu = (await page.locator(".sidebar-modern").boundingBox())!;
+      const main = (await page.locator("main.main").boundingBox())!;
       const right = await page.locator("[data-shelf] [data-shelf-capsule]").evaluate((el) => el.getBoundingClientRect().right);
-      expect(right).toBeLessThanOrEqual(menu.x + menu.width);
+      expect(right, "clear of the page").toBeLessThanOrEqual(main.x);
       expect((await page.locator("[data-shelf]").boundingBox())!.height, "one row").toBeLessThanOrEqual(60);
     });
 

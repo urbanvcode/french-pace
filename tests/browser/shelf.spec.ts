@@ -111,85 +111,65 @@ const sizes = [
 ];
 
 test.describe("the three in their place", () => {
-  test("at the foot of the menu on a computer, clear of the page", async ({ page }) => {
+  test("a row at the window's foot beside the full menu, clear of the page", async ({ page }) => {
     await page.setViewportSize(sizes[0]);
     await seedJob();
     await page.goto("/text-analysis");
-    await expect(shelf(page)).toHaveAttribute("data-place", "menu");
-    await expect(shelf(page)).toHaveAttribute("data-form", "wide");
+    await expect(shelf(page)).toHaveAttribute("data-place", "corner");
     await showSound(page);
     await expect(page.locator(".global-audio-pill")).toBeVisible();
     const box = (await shelf(page).boundingBox())!;
     const main = (await page.locator("main.main").boundingBox())!;
+    const menu = (await page.locator("#app-sidebar").boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(main.x);
+    expect(box.y, "under the menu, not part of it").toBeGreaterThanOrEqual(menu.y + menu.height);
+    expect(box.height, "one row").toBeLessThanOrEqual(60);
     expect(await controlsOutside(page)).toEqual([]);
   });
 
-  test("the whole menu still shows above it at 1440 by 900, with job and sound", async ({ page }) => {
+  test("the whole menu shows above the row at 1440 by 900, with job and sound", async ({ page }) => {
     await page.setViewportSize(sizes[0]);
     await seedJob();
-    await page.goto("/text-analysis");
+    await page.goto("/listening");
     await showSound(page);
     await expect(page.locator(".global-audio-pill")).toBeVisible();
     await page.waitForTimeout(300);
     const seen = await page.evaluate(() => {
-      const links = [...document.querySelectorAll(".sidebar-modern nav a")];
-      const nav = document.querySelector(".sidebar-modern nav")!;
-      return {
-        last: links.at(-1)!.getBoundingClientRect().bottom,
-        navBottom: nav.getBoundingClientRect().bottom,
-        scrolls: nav.scrollHeight - nav.clientHeight,
-        shelf: document.querySelector("[data-shelf]")!.getBoundingClientRect().top,
-      };
+      const links = [...document.querySelectorAll("#app-sidebar nav a")];
+      const nav = document.querySelector("#app-sidebar nav")!;
+      return { last: links.at(-1)!.getBoundingClientRect().bottom, navBottom: nav.getBoundingClientRect().bottom, scrolls: nav.scrollHeight - nav.clientHeight };
     });
-    expect(seen.scrolls).toBeLessThanOrEqual(0);
+    expect(seen.scrolls, "with Compétences open").toBeLessThanOrEqual(0);
     expect(seen.last).toBeLessThanOrEqual(seen.navBottom);
   });
 
-  test("a laptop's window keeps its words, and every link stays clear of the shelf", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 780 });
-    await seedJob();
-    await page.goto("/text-analysis");
-    await expect(shelf(page)).toHaveAttribute("data-form", "wide");
-    await showSound(page);
-    await page.waitForTimeout(400);
-    const top = (await shelf(page).boundingBox())!.y;
-    const link = page.locator(".sidebar-modern nav a").last();
-    await link.scrollIntoViewIfNeeded();
-    const box = (await link.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(top + 1);
-    const spilling = await page.locator(".sidebar-modern .nav-learning-links .nav-link").evaluateAll((tiles) =>
-      tiles.filter((tile) => tile.scrollWidth > tile.clientWidth + 1).map((tile) => tile.textContent),
-    );
-    expect(spilling, "each tile's words stay inside it").toEqual([]);
-  });
+  for (const size of [{ width: 1440, height: 780 }, { width: 1280, height: 640 }])
+    test(`${size.width} by ${size.height}: every link can be reached, clear of the row`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedJob();
+      await page.goto("/listening");
+      await showSound(page);
+      await page.waitForTimeout(400);
+      const top = (await shelf(page).boundingBox())!.y;
+      const link = page.locator("#app-sidebar nav a").last();
+      await link.scrollIntoViewIfNeeded();
+      const box = (await link.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(top + 1);
+    });
 
-  test("a short window: one row of marks, and every link can still be reached", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 640 });
+  test("the panels open clear of the full menu, through the shelf's one value", async ({ page }) => {
+    await page.setViewportSize(sizes[0]);
     await seedJob();
     await page.goto("/text-analysis");
-    await expect(shelf(page)).toHaveAttribute("data-form", "icons");
     await showSound(page);
-    await expect(page.locator(".global-audio-pill")).toBeVisible();
-    await page.waitForTimeout(300);
-    const row = (await shelf(page).boundingBox())!;
-    expect(row.height).toBeLessThanOrEqual(60);
-    const link = page.locator(".sidebar-modern nav a").last();
-    await link.scrollIntoViewIfNeeded();
-    const box = (await link.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(row.y);
-    expect(await controlsOutside(page)).toEqual([]);
-    await page.locator("[data-slot=sound] button").first().click();
-    await expect(page.getByRole("button", { name: /Arrêter toute lecture/ })).toBeVisible();
-    // The sound panel uses the shelf's one value too, so it keeps the same gap from the menu.
-    const menu = (await page.locator(".sidebar-modern").boundingBox())!;
-    const sound = (await page.locator(".global-audio-pill [data-floating-piece]").first().boundingBox())!;
+    await page.locator("[data-sound-entry]:visible").click();
+    await expect(page.locator("[data-panel=sound]")).toBeVisible();
+    const menu = (await page.locator("#app-sidebar").boundingBox())!;
+    const sound = (await page.locator("[data-panel=sound]").boundingBox())!;
     expect(sound.x - (menu.x + menu.width)).toBeGreaterThanOrEqual(8);
-    await page.locator("section[aria-label='File des générations IA'] header button").first().click();
-    await expect(page.getByRole("button", { name: "Réduire la file", exact: true })).toBeVisible();
   });
 
-  test("the menu hidden: they gather in a corner, still reachable", async ({ page }) => {
+  test("the compact menu: the row stays in its corner, still reachable", async ({ page }) => {
     await page.setViewportSize(sizes[0]);
     await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
     await seedJob();
