@@ -525,7 +525,9 @@ test.describe("Studio, through its own routes", () => {
       if (index < total - 1) await quiz.getByRole("button", { name: "Question suivante", exact: true }).click();
     }
     await quiz.locator('[data-quiz-primary="finish"]').click();
-    await expect(quiz.locator("[data-results-score]")).toBeVisible();
+    // Ending waits for the place to be saved on the server first, so the results can't show before it is:
+    // one write that stalls for seconds (this drive does) holds them, and 5 s was too tight.
+    await expect(quiz.locator("[data-results-score]")).toBeVisible({ timeout: 20_000 });
     // A Studio attempt has no page of answers to link to.
     await expect(quiz.locator("[data-results-analysis]")).toHaveCount(0);
     const row = await db.grammarLabSession.findFirstOrThrow({ where: { mode: "studio-quiz-attempt" }, orderBy: { updatedAt: "desc" } });

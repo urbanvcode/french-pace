@@ -5594,3 +5594,13 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - **Not run:** the full browser suite. Skipped tests: the screenshot-capture specs only.
 - **Left alone:** the version (`1.7.14+38`), `next-env.d.ts` (restored), `docs/overhaul/REVIEW/2.5-connection-*.png` (not touched).
 - Draft changelog line: `E:\Generation\fp-work\practice-trace-logs\changelog.md`.
+
+
+### Follow-up: `practice-runner-flow:503` (Studio, « ends past its typed questions »): not my change; the test's 5 s wait was too tight (the manager asked)
+
+**Can `attempt` reach it? No, by reading.** The Studio never calls `answerPractice`. Its answers go to `/api/grammar-lab/studio/exercises` (`answerStudioAttempt`), whose schema is a plain `z.object`, so the new `attempt` key is dropped before anything reads it. Its completion (`studioAttemptDone`) and `saveStudioCursor` are unchanged, and the `answered`, `completedAt` and repeat-reply paths I touched exist only in `answerPractice`. On the client the only difference is one extra key in the body.
+
+**What can make the results late.** `PracticeRunner`'s `finish` writes the place locally, then **awaits the server write of the place** (`saveProgress`, errors swallowed), and only then returns the results. So one slow write holds the results back. The test waited 5 s.
+- **Forced:** a copy of the test (kept in `practice-trace-logs\evidence\`) holding the final progress POST 7 s: fails with the same « results score not found » at 5 s. With the wait at 20 s, the same 7 s stall passes (12 s).
+- **Natural reproduction: not achieved.** The six-file order on this branch, 2 runs: the test passed both. The same order on `1974ae6d`'s `src`, 2 runs: passed both (those runs also fail my new and updated specs, as they should without the fix, and `interactive-practice:32`). Counting every run of it: 1 failure in 7 on this branch's code, 0 in 2 on the old `src`: too few to separate them, so what I can say is that nothing in my change reaches it, and a stalled write reproduces the failure exactly. The machine was busy with other sessions' runs during the failed one, and this file already records seconds-long SQLite stalls on this drive.
+- **Fix:** the test's wait for the results is 20 s, with the reason in a comment. The app is unchanged: showing results only after the place is saved is deliberate (the test then checks the server row is finished). Logs: `practice-trace-logs\studio\`.
