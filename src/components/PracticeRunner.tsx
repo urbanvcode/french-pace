@@ -355,6 +355,8 @@ function PracticeQuiz({
       mode="practice-immediate"
       adapter={quizAdapter}
       retryable
+      // As it has always been here: a pick is graded at once. The other formats wait for « Vérifier ».
+      checkOnAnswer={(question) => question.kind === "choice"}
       readOnly={(question) => question.kind === "legacyTyped"}
       label="Votre quiz"
       skill={kind}

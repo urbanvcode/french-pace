@@ -105,7 +105,6 @@ const verdict = (scope: Locator) => scope.locator("[data-quiz-feedback]");
 
 async function answerChoice(scope: Locator, index: number) {
   await rows(scope).nth(index).click();
-  await check(scope).click();
   await expect(verdict(scope)).toBeVisible();
 }
 const next = (scope: Locator) => scope.locator('[data-quiz-primary="next"]').click();
@@ -161,18 +160,16 @@ test.describe("grammar dialog, through /api/practice", () => {
     const dialog = await startInDialog(page, ids);
     const session = await db.practiceSession.findFirstOrThrow({ where: { grammarExerciseSetId: ids.setId } });
 
-    // Choice: chosen, then checked. The first try is wrong, and a second one is offered.
+    // Choice: a pick is graded at once. The first try is wrong, and a second one is offered.
     const wrongIndex = (choice.correctIndex! + 1) % choice.options!.length;
     await rows(dialog).nth(wrongIndex).click();
-    await expect(verdict(dialog)).toHaveCount(0);
-    await check(dialog).click();
     await expect(verdict(dialog)).toContainText("Faux");
+    await expect(check(dialog)).toHaveCount(0);
     await expect(rows(dialog).nth(choice.correctIndex!)).toHaveAttribute("data-state", "right");
     await expect(rows(dialog).nth(wrongIndex)).toHaveAttribute("data-state", "wrong");
     await dialog.getByRole("button", { name: "Réessayer", exact: true }).click();
     await expect(verdict(dialog)).toHaveCount(0);
     await rows(dialog).nth(choice.correctIndex!).click();
-    await check(dialog).click();
     await expect(verdict(dialog)).toContainText("Juste");
     await next(dialog);
 
@@ -389,12 +386,18 @@ test.describe("grammar dialog, through /api/practice", () => {
     await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 1 sur ${set.length}`);
     await page.keyboard.press("2");
     await expect(rows(dialog).nth(1)).toHaveAttribute("aria-checked", "true");
-    await page.keyboard.press("Enter");
     await expect(dialog.locator('[data-quiz-alert="grade"]')).toBeVisible();
     await expect(rows(dialog).nth(1)).toHaveAttribute("aria-checked", "true");
     fail = false;
     posts = 0;
-    await check(dialog).dblclick();
+    await dialog.locator('[data-quiz-alert="grade"]').getByRole("button", { name: "Réessayer", exact: true }).dblclick();
+    await expect(verdict(dialog)).toBeVisible();
+    expect(posts).toBe(1);
+    // A double press on a row, on the next question with rows, sends one answer too.
+    await dialog.getByRole("button", { name: "Toutes les questions", exact: true }).click();
+    await dialog.locator("[data-quiz-grid]").getByRole("button", { name: `Question ${set.length}, à faire` }).click();
+    posts = 0;
+    await rows(dialog).first().dblclick();
     await expect(verdict(dialog)).toBeVisible();
     expect(posts).toBe(1);
   });
@@ -435,7 +438,6 @@ test.describe("Studio, through its own routes", () => {
     const quiz = page.locator(".practice-runner");
     await expect(quiz.locator("[data-quiz-question]")).toBeVisible();
     await rows(quiz).first().click();
-    await check(quiz).click();
     await expect(verdict(quiz)).toBeVisible();
     expect(answers).toHaveLength(1);
     // The right answer is this same sentence: it isn't written out a second time.
@@ -507,8 +509,6 @@ test.describe("screenshots", () => {
         await dark();
         await shot(page, "dialog-question", width, theme);
         await rows(dialog).nth((choice.correctIndex! + 1) % 4).click();
-        await shot(page, "dialog-chosen", width, theme);
-        await check(dialog).click();
         await expect(verdict(dialog)).toBeVisible();
         await shot(page, "dialog-feedback", width, theme);
         await next(dialog);
@@ -561,7 +561,6 @@ test.describe("screenshots", () => {
         await quiz.scrollIntoViewIfNeeded();
         await shot(page, "studio-question", width, theme);
         await rows(quiz).first().click();
-        await check(quiz).click();
         await expect(verdict(quiz)).toBeVisible();
         await verdict(quiz).scrollIntoViewIfNeeded();
         await shot(page, "studio-feedback", width, theme);

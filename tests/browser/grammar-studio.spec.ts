@@ -49,7 +49,6 @@ test.beforeEach(async ({ page, request }, info) => {
 const answerRows = (page: Page) => page.locator("[data-choice-rows] [role=radio]");
 async function chooseAndCheck(page: Page, index: number) {
   await answerRows(page).nth(index).click();
-  await page.locator('[data-quiz-primary="check"]').click();
   await expect(page.locator("[data-quiz-feedback]")).toBeVisible();
 }
 
