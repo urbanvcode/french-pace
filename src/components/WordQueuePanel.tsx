@@ -148,15 +148,24 @@ export default function WordQueuePanel({
   );
   // Until the learner picks one: what's running, or what ran if nothing is.
   const [picked, setPicked] = useState<Tab | null>(null);
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
   const tab: Tab =
     picked ?? (!current.length && history.length ? "history" : "now");
-  const rowProps = {
+  const rowProps = (job: QueueItem) => ({
+    open: openRows.has(job.id),
+    onOpen: (open: boolean) =>
+      setOpenRows((now) => {
+        const next = new Set(now);
+        if (open) next.add(job.id);
+        else next.delete(job.id);
+        return next;
+      }),
     now,
     busy: !!busy,
     onChange: (action: string, row: QueueItem) =>
       void change({ action, id: row.id, target: row.target }, row.id),
     onRespond: respond,
-  };
+  });
   const groups = GROUPS.map((group) => ({
     ...group,
     jobs: current
@@ -300,7 +309,7 @@ export default function WordQueuePanel({
                   </summary>
                   <ul className={s.rows}>
                     {group.jobs.map((job) => (
-                      <JobQueueRow key={job.id} job={job} {...rowProps} />
+                      <JobQueueRow key={job.id} job={job} {...rowProps(job)} />
                     ))}
                   </ul>
                 </details>
@@ -316,7 +325,7 @@ export default function WordQueuePanel({
                       key={job.id}
                       job={job}
                       ended={endedAgo(job, now)}
-                      {...rowProps}
+                      {...rowProps(job)}
                     />
                   ))}
                 </ul>

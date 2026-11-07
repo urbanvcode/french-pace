@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { JobMark, type JobMarkState } from "@/components/ui/ActivityMarks";
 import ControlButton, {
   ControlGroup,
@@ -74,6 +74,8 @@ export default function JobQueueRow({
   onChange,
   onRespond,
   ended,
+  open,
+  onOpen,
 }: {
   job: QueueItem;
   /** When the list was last read, for the time so far. */
@@ -83,14 +85,15 @@ export default function JobQueueRow({
   onRespond: (job: QueueItem, response: string) => Promise<boolean>;
   /** In the history: when it ended, in place of its state. */
   ended?: string;
+  /** Held by the list: as a job moves on, its row moves to another group and starts afresh. */
+  open: boolean;
+  onOpen: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
   const [response, setResponse] = useState("");
-  // An action settles the row: what it offers changes with its new state.
-  useEffect(() => setOpen(false), [job.status]);
   const act = (action: string) => {
-    setOpen(false);
+    // The learner's own action settles the row. A job only moving on by itself leaves it open.
+    onOpen(false);
     onChange(action, job);
   };
   const time = elapsedLine(job, now);
@@ -214,7 +217,7 @@ export default function JobQueueRow({
             tooltip="Détails et actions"
             aria-label={`Actions pour ${job.title}`}
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onClick={() => onOpen(!open)}
           >
             <MoreIcon
               size={icon}
