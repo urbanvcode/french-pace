@@ -5094,3 +5094,41 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 **For 10.8 and after.** `flashcards/activity-quiz.ts` is now used by three mounts and belongs in `quiz-system/`, but moving it needs a moment when no other session is on it. `PublicQuestion` and `Feedback` live in `practice-quiz.ts`, re-exported from the runner.
 
 **Draft changelog, for the manager.** "Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending. Keyboard shortcuts now work inside the dialog."
+
+## Exam formats and score source: Chunk 13.1 (2026-11-07, branch `claude/overhaul-13-1-formats`, cut from `4106b9a2`)
+
+TCF Canada and TEF Canada are now versioned data in `src/lib/exams/formats/`: sections, question counts, timing, task types, NCLC and level tables. Each value carries a status and its sources, and each source its check date. `exam-scoring.ts` and `competency-exam.ts` read from it and keep no copies.
+
+**Review gate:** `E:\Generation\fp-work\13.1-shots\13.1-format-table.md`, written from the data. The official level grid is copied to `E:\Generation\fp-work\13.1-data\` with its source.
+
+**Checked against official sources.** Confirmed as they were: question counts, durations, task times, word limits and documents for all four tests of both exams; the TEF and TCF NCLC tables, on three IRCC pages for TCF and on two IRCC pages plus the owner's PDF for TEF; NCLC 11 and 12 for TEF, which IRCC doesn't print but Le français des affaires does; the TEF reading groups; the TEF listening timings except at question 21 to 30.
+
+**Two values were wrong and are corrected, from France Éducation international's « Grilles de niveaux du TCF »:**
+
+| TCF value | Was | Official |
+|---|---|---|
+| A1 on /20 | 1 to 3 | 1 |
+| A2 on /20 | 4 to 5 | 2 to 5 |
+| A1 on /699 | 100 to 199 | 101 to 199; 100 is below A1 |
+
+Results a learner sees change at these scores only. `ExamResults` works the level out again from the stored central score when it displays, so **old attempts at those scores show the corrected level too**; their stored score isn't touched. 13.4's "old attempts display their stored score unchanged" still holds for scores; it should decide whether stored level labels should win.
+
+**One model value changed, as 13.4 requires a stated reason:** the TCF A1 anchor at `exam-scoring.ts` goes from 2.5 to 1. With the corrected table, 2.5 would have shown an A1-rated piece of work as A2. `scoringVersion` stays `practice-ability-v2` on purpose: bumping it makes `api/reading/exam/session` re-grade and rewrite finished reading attempts.
+
+**Small side change:** `officialCefr` with a non-number used to return C2 for TCF expression and nothing for the rest; it now returns `<A1`. No caller passes one.
+
+**Left alone for 13.5:** `reading-exam.ts` and `ReadingExamOptions.tsx` still hold their own 39, 40 and 3600, as they weren't in this chunk's files. A test now fails if the reading generator disagrees with the data.
+
+**Open, listed and not guessed:** eight questions, in `open-questions.ts` and the table. The Manuel du Candidat TCF PDF may settle the three TCF ones; it wasn't downloaded, see below.
+
+**How the sources were read.** France Éducation international refuses automated fetches, so its pages were read in the built-in browser. Its PDF link came back as a download and put `grilleniveauxtcf.pdf` in the user's Downloads folder, which was unintended. It was left there and copied to 13.1-data. Nothing else was downloaded to the user's folders.
+
+**Tests.** `tests/exam-formats.test.ts`, 12 tests: official rows written out apart from the data, before-and-after behaviour against `tests/fixtures/exam-format-golden.json`, parts and times adding up, every value and doubt sourced, the reading generator agreeing. The fixture was captured from the old code; the corrections changed exactly four numbers in it.
+
+**Deliberate breaks, with the good copy put back every time:** 30, all caught. The first round found a real gap: a document count was only checked against itself, so it's now pinned to the official number.
+
+**Results.** Typecheck clean and `FRENCHPREP_BLOCK_AI=1 npm run build` passes, both with one stale generated file set aside and put back: `.next-e2e/dev/types/validator.ts` in this folder points at a tutor route from another branch and fails both with or without this work. `check:design` 0. `check-green` 0. `npm test` twice: 2,572 tests, 2,571 passed, 0 failed, 1 `todo` (the known one), each.
+
+**Not verified.** No screen was opened: results and exam screens get the same data but weren't looked at. Listening preview and response times for the TCF have no official source. The Express Entry column question needs a wording decision. Nothing was run against live AI.
+
+**Draft changelog, for the manager.** "TCF results now use the official level grid: A1 is 1/20 and A2 is 2 to 5/20, and 100 on a comprehension test is below A1." "Exam formats and score tables now come from one checked source, with no change to how exams run."

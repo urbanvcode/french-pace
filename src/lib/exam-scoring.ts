@@ -1,5 +1,13 @@
-export type ExamName = "tcf" | "tef";
-export type Competency = "reading" | "listening" | "writing" | "speaking";
+import {
+  cefrFromScore,
+  nclcFromScore,
+  scoreMaximum,
+  sources,
+  type Competency,
+  type ExamName,
+} from "./exams/formats";
+
+export type { Competency, ExamName };
 export const levels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const competencyLabels: Record<Competency, string> = {
   reading: "Compréhension écrite",
@@ -8,54 +16,18 @@ export const competencyLabels: Record<Competency, string> = {
   speaking: "Expression orale",
 };
 export const scoringVersion = "practice-ability-v2";
-export const equivalencySource =
-  "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/caregivers/home-care-worker-immigration-pilots/child-care-home-support/eligibility/language-test.html";
-// Ascending lower boundaries. The IRCC TCF table groups 10 and higher.
-const tcf: Record<Competency, number[]> = {
-  reading: [342, 375, 406, 453, 499, 524, 549],
-  listening: [331, 369, 398, 458, 503, 523, 549],
-  writing: [4, 6, 7, 10, 12, 14, 16],
-  speaking: [4, 6, 7, 10, 12, 14, 16],
-};
-const tef: Record<Competency, number[]> = {
-  reading: [306, 352, 393, 434, 462, 503, 546, 573, 615],
-  listening: [306, 352, 393, 434, 462, 503, 546, 573, 615],
-  writing: [268, 330, 379, 428, 472, 512, 558, 577, 619],
-  speaking: [328, 387, 422, 456, 494, 518, 556, 592, 642],
-};
+export const equivalencySource = sources["ircc-language-test"].url;
 export function officialNclc(exam: ExamName, skill: Competency, score: number) {
-  const max =
-    exam === "tcf" && (skill === "writing" || skill === "speaking") ? 20 : 699;
-  if (!Number.isFinite(score) || score < 0 || score > max)
+  if (
+    !Number.isFinite(score) ||
+    score < 0 ||
+    score > scoreMaximum(exam, skill)
+  )
     throw new Error("Score hors échelle.");
-  const thresholds = (exam === "tcf" ? tcf : tef)[skill];
-  let index = -1;
-  thresholds.forEach((min, i) => {
-    if (score >= min) index = i;
-  });
-  return index < 0
-    ? "<4"
-    : exam === "tcf" && index === 6
-      ? "10+"
-      : String(index + 4);
+  return nclcFromScore(exam, skill, score);
 }
 export function officialCefr(exam: ExamName, skill: Competency, score: number) {
-  if (exam === "tcf" && (skill === "writing" || skill === "speaking")) {
-    return score < 1
-      ? "<A1"
-      : score < 4
-        ? "A1"
-        : score < 6
-          ? "A2"
-          : score < 10
-            ? "B1"
-            : score < 14
-              ? "B2"
-              : score < 18
-                ? "C1"
-                : "C2";
-  }
-  return score < 100 ? "<A1" : levels[Math.min(5, Math.floor(score / 100) - 1)];
+  return cefrFromScore(exam, skill, score);
 }
 export type LevelEstimate = {
   status: "provisional" | "insufficient";
@@ -77,10 +49,7 @@ export function insufficientEstimate(
     cefr: "Estimation insuffisante",
     nclc: "—",
     scoreRange: null,
-    scale:
-      exam === "tcf" && ["writing", "speaking"].includes(skill)
-        ? "/20"
-        : "/699",
+    scale: `/${scoreMaximum(exam, skill)}`,
     explanation,
     version: scoringVersion,
   };
@@ -93,8 +62,7 @@ function estimateRange(
   explanation: string,
   centre = (low + high) / 2,
 ): LevelEstimate {
-  const max =
-    exam === "tcf" && ["writing", "speaking"].includes(skill) ? 20 : 699;
+  const max = scoreMaximum(exam, skill);
   const range: [number, number] = [
     Math.max(0, Math.floor(low)),
     Math.min(max, Math.ceil(high)),
@@ -184,8 +152,9 @@ export function estimateExpression(
       0,
     ) / bands.length;
   // CEFR rubric anchors, not a conversion of the legacy /100 or /10 practice mark.
+  // TCF A1 is exactly 1/20 on the official grid, so its anchor can't sit higher (13.1).
   const anchors =
-    exam === "tcf" ? [2.5, 4.5, 8, 12, 16, 19] : [150, 250, 350, 450, 550, 650];
+    exam === "tcf" ? [1, 4.5, 8, 12, 16, 19] : [150, 250, 350, 450, 550, 650];
   const index = Math.floor(ability),
     fraction = ability - index;
   const centre =
