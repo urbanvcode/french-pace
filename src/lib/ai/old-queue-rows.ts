@@ -71,6 +71,15 @@ export async function endedOldRows() {
   });
 }
 
+/** Finished rows that ended by `before`, for the list's own cleanup. */
+export async function hideFinishedOldRows(before: Date) {
+  const rows = await db.practiceSession.findMany({
+    where: { kind, status: "completed", OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
+    select: { id: true },
+  });
+  for (const row of rows) await clearOldRows(row.id);
+}
+
 /** « Effacer » hides a row and keeps what it was, as the usage report reads this history. */
 export async function clearOldRows(id?: string) {
   const rows = await db.practiceSession.findMany({

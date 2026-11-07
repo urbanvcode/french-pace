@@ -60,6 +60,7 @@ export default function JobQueueRow({
   busy,
   onChange,
   onRespond,
+  ended,
 }: {
   job: QueueItem;
   /** When the list was last read, for the time so far. */
@@ -67,6 +68,8 @@ export default function JobQueueRow({
   busy: boolean;
   onChange: (action: string, job: QueueItem) => void;
   onRespond: (job: QueueItem, response: string) => Promise<boolean>;
+  /** In the history: when it ended, in place of its state. */
+  ended?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
@@ -106,7 +109,7 @@ export default function JobQueueRow({
           )}
           <span className={s.rowLine}>
             {job.kind ? `${job.kind} · ` : ""}
-            {labels[job.status] || job.status}
+            {ended ?? labels[job.status] ?? job.status}
           </span>
           {job.progress && job.status !== "completed" && (
             <span className={s.rowLine} data-generation-progress>

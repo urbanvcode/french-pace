@@ -3,6 +3,7 @@ import type { JobView } from "@/lib/generation/api/client";
 import type { JobStep, JobStepState } from "@/lib/job-steps";
 import { serviceError } from "@/lib/service-error";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
+import type { QueueChoices } from "@/lib/job-queue-settings";
 import type { WordContextResult } from "@/lib/word-context-result";
 
 /** Which control path an item's actions take on `/api/ai/queue`. */
@@ -37,7 +38,8 @@ export type JobSnapshot = {
   words: WordAddJob[];
   /** Left out by older mocks and replies. */
   staged?: JobView[];
-  settings: { paused: boolean; autoClose: boolean };
+  /** Older mocks and replies leave the choices out: read them with `readQueueChoices`. */
+  settings: { paused: boolean; autoClose: boolean } & Partial<QueueChoices>;
 };
 
 const time = (value: string | number | undefined) => {
@@ -157,6 +159,29 @@ export function elapsedLine(job: Pick<JobListItem, "status" | "startedAt" | "end
   if (job.status === "completed") return `Terminé en ${spent}`;
   if (job.endedAt !== undefined) return `Arrêté après ${spent}`;
   return ["processing", "pausing", "paused", "waiting_input"].includes(job.status) ? `${spent} jusqu’ici` : undefined;
+}
+
+/** When a finished job ended, or as near as is known. */
+const endOf = (job: Pick<JobListItem, "endedAt" | "createdAt">) => job.endedAt ?? time(job.createdAt);
+/** A job just ended stays with what's running for a moment, then lives in the history. */
+export const RECENT_MS = 10 * 60_000;
+export const justFinished = (job: Pick<JobListItem, "endedAt" | "createdAt">, now: number) => {
+  const end = endOf(job);
+  return end === undefined || now - end < RECENT_MS;
+};
+export const newestFirst = (a: Pick<JobListItem, "endedAt" | "createdAt">, b: Pick<JobListItem, "endedAt" | "createdAt">) =>
+  (endOf(b) ?? 0) - (endOf(a) ?? 0);
+/** « à l’instant », « il y a 4 min », « il y a 2 h », « hier », « il y a 3 jours ». */
+export function endedAgo(job: Pick<JobListItem, "endedAt" | "createdAt">, now: number) {
+  const end = endOf(job);
+  if (end === undefined) return undefined;
+  const minutes = Math.floor((now - end) / 60_000);
+  if (minutes < 1) return "à l’instant";
+  if (minutes < 60) return `il y a ${keepTogether(minutes, "min")}`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `il y a ${keepTogether(hours, "h")}`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "hier" : `il y a ${keepTogether(days, "jours")}`;
 }
 
 /** How far along it is, from 0 to 1, for the ring. Unknown steps show a quarter, as before. */
