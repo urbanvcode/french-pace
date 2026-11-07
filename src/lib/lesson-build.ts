@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
-import { fillLessonFromSource, lessonTags } from "@/lib/ingestion/lesson-from-source";
+import { fillLessonFromSource, lessonTags, replaceLessonSegments } from "@/lib/ingestion/lesson-from-source";
 import { saveTranscription } from "@/lib/ingestion/lesson-transcript";
 import { askModel, needsPunctuation, punctuateSegments, type Asker, type PunctuationReport } from "@/lib/ingestion/punctuate";
 import { resolveSource } from "@/lib/ingestion/sources";
@@ -98,11 +98,32 @@ const examFromTags = (tagsJson: string): "tcf" | "tef" | "general" =>
 
 const GENERIC_NO_TEXT = "Cette leçon n’a pas encore de texte. Collez le texte de la leçon pour continuer.";
 
+/**
+ * The pass for a lesson that already has its rows: only while no row has a translation yet, since
+ * the rows are replaced. A lesson stopped during the first pass comes back here; one whose parts ran
+ * is never touched.
+ */
+async function punctuateSavedRows(lessonId: string, signal: AbortSignal, options: BuildOptions) {
+  const rows = await db.sentence.findMany({ where: { lessonId }, orderBy: { orderIndex: "asc" } });
+  if (!rows.length || rows.some((row) => row.englishText.trim() || row.startTimeMs === null || row.endTimeMs === null)) return;
+  const segments = rows.map((row) => ({ text: row.frenchText, startTimeMs: row.startTimeMs!, endTimeMs: row.endTimeMs! }));
+  if (!needsPunctuation(segments)) return;
+  const punctuated = await punctuateSegments(segments, (asker ?? askModel)(options.provider), signal);
+  lastPunctuation.set(lessonId, punctuated.report);
+  if (signal.aborted || !punctuated.report.applied) return;
+  await replaceLessonSegments(lessonId, punctuated.segments);
+}
+
 /** Reads the source, or transcribes the audio. True when the lesson has its text afterwards. */
 async function sourceStage(lessonId: string, signal: AbortSignal, options: BuildOptions) {
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id: lessonId } });
   await setSource(lessonId, "pending");
   if (lesson.rawText.trim()) {
+    // A lesson that was stopped while its captions were being punctuated still has its first rows.
+    if (lesson.sourceType === "youtube" && lesson.timingSource === "captions" && options.provider !== "manual") {
+      await punctuateSavedRows(lessonId, signal, options);
+      if (signal.aborted) return false;
+    }
     await setSource(lessonId, "done");
     return true;
   }

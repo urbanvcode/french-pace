@@ -85,3 +85,22 @@ export async function fillLessonFromSource(lessonId: string, source: ResolvedSou
     }),
   ]);
 }
+
+/**
+ * Gives a lesson new sentence rows from timed segments, and the text that goes with them. Only for a
+ * lesson whose rows have no translations yet: the rows it had are removed.
+ */
+export async function replaceLessonSegments(lessonId: string, segments: { text: string; startTimeMs: number; endTimeMs: number }[]) {
+  return db.$transaction([
+    db.sentence.deleteMany({ where: { lessonId } }),
+    db.lesson.update({
+      where: { id: lessonId },
+      data: {
+        rawText: segments.map((s) => s.text).join(" "),
+        sentences: {
+          create: segments.map((s, i) => ({ orderIndex: i, frenchText: s.text, englishText: "", startTimeMs: s.startTimeMs, endTimeMs: s.endTimeMs })),
+        },
+      },
+    }),
+  ]);
+}
