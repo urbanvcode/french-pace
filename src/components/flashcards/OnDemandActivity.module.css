@@ -558,11 +558,6 @@ dialog.dialog[open] {
 :global(html[data-theme="dark"]) .dialog .workspaceHeading p {
   color: var(--muted);
 }
-/* Keep the background activity dock from covering this modal’s start action. */
-:global(body):has(.dialog[open]) :global(.ai-job-bar) {
-  visibility: hidden;
-}
-
 /* Two compact screens instead of one long scrolling sheet. */
 .dialog [hidden] {
   display: none !important;

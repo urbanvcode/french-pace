@@ -2,6 +2,7 @@
 
 import { forwardRef } from "react";
 import ControlButton from "@/components/ui/ControlButton";
+import FloatingLayer from "@/components/ui/FloatingLayer";
 import { AiIcon, iconSize } from "@/components/ui/icons";
 import { openTutor } from "@/lib/tutor/open";
 import s from "./TutorPage.module.css";
@@ -12,17 +13,19 @@ import s from "./TutorPage.module.css";
  */
 const TutorLauncher = forwardRef<HTMLButtonElement>(function TutorLauncher(_props, ref) {
   return (
-    <div className={s.launcher} data-tutor-launcher>
-      <ControlButton
-        ref={ref}
-        size="row"
-        variant="primary"
-        icon={<AiIcon size={iconSize.md} />}
-        onClick={() => openTutor()}
-      >
-        Demander au tuteur
-      </ControlButton>
-    </div>
+    <FloatingLayer>
+      <div className={s.launcher} data-tutor-launcher data-floating-piece>
+        <ControlButton
+          ref={ref}
+          size="row"
+          variant="primary"
+          icon={<AiIcon size={iconSize.md} />}
+          onClick={() => openTutor()}
+        >
+          Demander au tuteur
+        </ControlButton>
+      </div>
+    </FloatingLayer>
   );
 });
 export default TutorLauncher;

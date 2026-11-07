@@ -149,3 +149,32 @@
     animation: none;
   }
 }
+
+/* Until U.3 gives all three one place: each keeps off the others and off the tutor's writing area. */
+:global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
+  bottom: 112px;
+}
+:global(body):has([data-tutor-dock]) .player.player {
+  left: calc((100vw - var(--tutor-dock-w)) / 2);
+  width: min(580px, calc(100vw - var(--tutor-dock-w) - 32px));
+}
+@media (max-width: 900px) {
+  :global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
+    bottom: auto;
+  }
+  :global(body):has([data-tutor-dock]) .player.player {
+    top: 150px;
+    bottom: auto;
+    left: 50%;
+    width: calc(100vw - 32px);
+  }
+}
+/* On a phone the tutor's entry and the job bar sit low on the right, so the player goes above them. */
+@media (max-width: 600px) {
+  .player.player {
+    bottom: 68px;
+  }
+  :global(body):has(.player):not(:has([data-tutor-dock])) :global(.ai-job-bar) {
+    bottom: 160px;
+  }
+}

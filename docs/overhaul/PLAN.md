@@ -417,12 +417,12 @@ These come from [AUDIT.md](AUDIT.md) section 11. Recipes 6.1–6.5 and 6.6 also 
 
 ### Queue, sound and tutor entry
 
-The three things always on screen, redesigned together. Added by the user on 2026-11-07. U.2 to U.8 are proposed: their shape depends on the direction and the animations the user picks from U.1.
+The three things always on screen, redesigned together. Added by the user on 2026-11-07. **The user's pick (2026-11-07):** C · L'étagère, with B's top strip on phones, and the colourful set by default with a setting for the ring and bars.
 
 **U.1 Direction samples** · M · Deep — `/design/dock`: three directions for the three together, with both animation looks, light and dark, at 1440 and 390 px. No live behaviour changes. Review gate. Needs Q.2.
 - Done when: the user has picked a direction and an animation look from the shots in `E:\Generation\fp-work\u1-shots`.
 
-**U.2 Stay above popups** · M · Std — put the job bar, the sound popup and the tutor's entry in one `FloatingLayer`, removing `AIJobBar`'s own portal and popover code and the z-index rules. Add `.floating-clear` to `Dialog` and the 9 other files that call `showModal`. Check screens that fake a modal with a fixed `div` and a high z-index (`ActivityResourcePreview`, `ListeningTaskAnswer`, `TextAnalysisWorkspace`). A panel closes when a popup opens. Needs U.1.
+**U.2 Stay above popups** · M · Std — put the job bar, the sound popup and the tutor's entry in one `FloatingLayer`, removing `AIJobBar`'s own portal and popover code and the z-index rules. Add `.floating-clear` to `Dialog` and the 9 other files that call `showModal`. Check screens that fake a modal with a fixed `div` and a high z-index (`ActivityResourcePreview`, `ListeningTaskAnswer`, `TextAnalysisWorkspace`). A panel moves the popup aside rather than covering its buttons. Needs U.1.
 - Done when: on every real popup all three stay sharp and clickable, the popup's own buttons are never covered, and a browser test proves it for each kind of popup.
 
 **U.3 Placement and the tutor entry** · M · Std — the chosen direction's place at 1440 and 390 px, with the designed entry, its context line and the page room it needs. Depending on the pick, this changes the sidebar's foot or how pages declare a bottom action bar. Keeps T.3b's rule: only the tutor's own turn is hidden from the bar. Needs U.2 and T.3d.
@@ -440,8 +440,8 @@ The three things always on screen, redesigned together. Added by the user on 202
 **U.7 Seek, speed and what's playing** · M · Deep — draggable progress, back and forward 10 s, speed, the title, the current sentence and a click back to the lesson, in `lib/audioSettings.ts` and `GlobalAudioControl`. Recording and analysis keep their modes. Three things to settle: browser speech can't seek or change speed once started, so those controls need an honest disabled state there; long text plays as several clips (`splitTextForTts`), so progress and seek must span them; every caller has to pass a title and a way back. Screens with their own player (`ActivityListeningPlayer`, `NewsAudioStudio`) must stay in step. No paid audio in tests. Needs U.2.
 - Done when: seek and speed work on every audio path that can do them, are disabled with a reason on the ones that can't, and the existing audio tests pass.
 
-**U.8 Animation pass** · S · Std — the chosen look on all three, through `motion.css` and `animations.ts`, remove the other look and its tokens, and measure the idle cost over a long run. Reduced motion checked. Needs U.3, U.4, U.5 and U.7.
-- Done when: reduced motion stops every loop, nothing animates when idle, and the cost is measured on a real page.
+**U.8 Animation pass** · S · Std — the user's choice: the app's colourful set (Perles, Goutte, Onde) by default, given room to read, and a setting in the queue's Réglages to switch to the ring and bars. Both looks stay. On all three, through `motion.css` and `animations.ts`, with the animations themselves unchanged. Measure the idle cost over a long run. Reduced motion checked. Needs U.3, U.4, U.5 and U.7.
+- Done when: the setting survives a reload and switches every mark, reduced motion stops every loop in both looks, nothing animates when idle, and the cost is measured on a real page.
 
 **Does the reorder need a new way to order the job list? Yes, a small one.** Every worker takes the oldest queued job (`orderBy: { createdAt: "asc" }`): `claimNextJob` for engine and request jobs, and `runWordAddQueue` for word rows.
 - **Why not change `createdAt`:** the list, the usage report and an index read it as the real time.

@@ -4577,3 +4577,40 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 **Draft changelog.** "The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive. Pictures can be sent on connections that accept them. Backups include the tutor, older backups restore again from the browser, and reading size has a third, larger step that reaches reading text across the app."
 
 **T.3e follow-up (`claude/overhaul-t3e-size-cards`).** The « Aa » on the reading size cards was hardcoded and shrank on the third card. It now grows in three even steps (20, 25, 30 px, tokens `--text-size-preview-*`), and the row has space above and below. Draft changelog: "The reading size cards now show each size growing in step, with room around them."
+## Stay above popups: Chunk U.2 (2026-11-07, branch `claude/overhaul-u2-popups`, on the overhaul tip with U.1, version left for the manager, review gate: the user sees a change)
+
+**In plain language.** The job bar, the sound popup, « Demander au tuteur » and the docked mini now stay sharp and clickable above any popup, so you can stop sound without closing it. They stay where they were: U.3 gives them their new place. If one of them would sit on a popup's own buttons, the popup moves aside, and it comes back afterwards.
+
+**How.**
+- **`FloatingLayer` is now one shared element for the whole app.** `AIJobBar`'s own portal and popover code is gone. Each piece renders where it did and lands in that element, which moves into the top popup and back without remounting anything.
+- **The popup moves, not the piece** (`src/lib/floating-clear.ts`, with its own unit test). The layer checks each `data-floating-piece` against the open popup's visible controls. Only when one touches does it set room on the popup, on the side that costs least and still fits. This works on any `<dialog>` without touching its code, so the 9 other files that call `showModal` didn't change. This is the fix for the rule that nothing covers a popup's buttons: a panel opened over a popup now moves it aside.
+- **The mini went into the layer too, which wasn't in the plan.** Otherwise the entry could be clicked above a popup while the mini it opened sat behind that popup, unusable. On a phone above a popup it takes the lower 55% rather than the whole screen. Escape closes only the tutor.
+
+**Changes a learner can see, for the user to check.**
+- The sound popup is sharp and usable above popups.
+- A popup can move aside. Shots: `popup-tutor-open-1440-dark`, `popup-list-open-390-dark`.
+- The activity dialog no longer hides the job bar. It used to, so as not to cover its start button; now it moves if it needs to.
+- Until U.3, on a phone the sound popup sits above the entry, and with the mini open each piece keeps off the others and off the writing area. Those were overlaps before.
+- **Not nice yet, for U.3:** on a phone with the mini, the sound and the job bar all open above a popup, the popup gets a short strip that scrolls (`popup-tutor-open-390-light`). Its buttons stay uncovered, but it's tight. U.3's phone strip should give it more room.
+
+**Tests.** New `tests/floating-clear.test.ts` (7) and `tests/browser/floating-layer.spec.ts`: real search, text history and on-demand popups, at 1440 and 390 px, a real job row in the database, real audio from a word card with only the sound file local, the tutor above a popup, the bar never opening by itself, and none sitting on another with the mini open. `ai-job-bar.spec.ts` now names the new place of the bar.
+
+**Results, on `b6d9c8eb`, the merge with the overhaul tip.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,486 tests, 2,485 passed, 0 failed, 1 known TODO, both runs.
+- 18 job, tutor, audio and popup browser specs: 226 passed, 1 failed, 16 skipped.
+  - **The failure:** `tutor-parts.spec.ts:68`, "with no plan it refuses", in the long run only. It reads « Votre plan n'a plus de jour ouvert » where it expects no plan at all, so it looks like an earlier spec left a plan behind. It passed alone on this branch. I didn't run that same order on the base, so I can't say it's unrelated for certain.
+  - **Skipped:** I didn't look into the 16.
+
+**Deliberate breaks: 16, one change at a time with a good copy kept, all caught.** One got through at first because the break was weak: it left the phone tutor short rather than full screen. A stronger one was caught. Testing also found a real bug in my fallback, which could send a popup sideways where it didn't fit; it's fixed and has its own break. They ran before the merge with the overhaul tip and before the last CSS for the mini, so that CSS has its own test but no break.
+
+**Evidence.** `E:\Generation\fp-work\u2-shots\`: 12 viewport shots, three moments at 1440 and 390 px, light and dark. I read 6 at full size, some before the last CSS and the two tutor ones after it. The rest I didn't open.
+
+**Not verified.**
+- The other popups in real use: planner, news, grammar practice, dictionary, vocabulary progress and word context. They use the same mechanism but no test opens them, and neither do the fake modals (`ActivityResourcePreview`, `ListeningTaskAnswer`, `TextAnalysisWorkspace`), which can be covered as they could before.
+- A dialog with fixed-position children, which moving the dialog wouldn't move.
+- The full browser suite. A screen reader, Firefox and Safari.
+
+**Left for U.3, all waiting for the manager's go.** Placement, the play button that spills out of its box, the tutor's animation, the collapsed menu and short windows.
+
+**Draft changelog, for the manager.** "The job bar, the sound popup and « Demander au tuteur » now stay usable above any popup, so you can stop sound without closing it. A popup moves aside rather than letting one of them cover its buttons."
