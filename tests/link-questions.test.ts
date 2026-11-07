@@ -972,6 +972,61 @@ test("a quote run over a line into the next row takes its longest piece, at no r
   assert.ok(saved.includes(LONG_PARAGRAPHS[0].replace(/\.$/u, "")), JSON.stringify(saved.slice(0, 2)));
 });
 
+/** The review keeps blocking one question, whatever its wording. */
+const keepsFailing = (id: string) => (request: CompletionRequest) => {
+  if (isSecondLook(request)) return JSON.stringify({ verdicts: [{ index: 0, confirmed: true, reason: "Confirmé." }] });
+  if (!asked(request.prompt).includes(id)) return null;
+  return JSON.stringify({
+    solved: asked(request.prompt).map((qid) => ({ id: qid, answer: qid === id ? 1 : 0, quote: "phrase" })),
+    findings: [{ id, code: "wrong_key", severity: "blocking", quote: "un point", reason: "La réponse établie diffère du corrigé." }],
+  });
+};
+
+test("a question that fails its re-read goes after one repair while the set stays in range", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes, requests } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    keepsFailing("q12"),
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1, "no second round");
+  assert.equal(requests.filter(isReview).length, 2, "the review, and one re-read of the repaired question");
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 14);
+  assert.ok(!stems.includes("Question refaite sur un point précis ?"));
+  assert.ok(stems.includes("Question 11 sur un point précis du document ?"));
+});
+
+test("at the bottom of the range it still has its second round, and goes only after that", async () => {
+  const id = await newLesson();
+  // Five asked means four at least: four written leaves nothing to spare.
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...question(7), prompt: { text: "Question refaite sur un point précis ?" } }] : set(4)),
+    keepsFailing("q2"),
+  );
+  assert.equal((await run(id, { targetQuestionCount: 5 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 2, "both rounds");
+  assert.equal((await savedStems(id)).length, 3);
+});
+
+test("a repair that passes its re-read stays: only a question still blocked goes", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let flagged = false;
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => {
+      if (flagged) return null;
+      flagged = true;
+      return keepsFailing("q3")(request);
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 15);
+  assert.ok(stems.includes("Question refaite sur un point précis ?"));
+});
+
 test("a section writing more than its share is cut to it", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {

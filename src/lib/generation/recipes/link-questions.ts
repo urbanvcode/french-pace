@@ -347,6 +347,10 @@ export const linkQuestionsPart = (): RecipePart => ({
   items: {
     ...baseQuestions.items!,
     minimum: () => QUESTION_FLOOR,
+    earlyMinimum: (jobInput) => {
+      const { rawText, targetQuestionCount } = linkQuestionsInputSchema.parse(jobInput);
+      return questionCountFor(rawText, targetQuestionCount).min;
+    },
   },
 });
 
@@ -453,6 +457,8 @@ export function createLinkQuestionsRecipe(provider?: GenerationProvider): Genera
   return {
     name: LINK_QUESTIONS_RECIPE,
     ...(provider ? { provider } : {}),
+    // A question that fails its re-read goes while the set stays in range: a second round cost 30 to 60 s.
+    auditRepairRounds: 1,
     parts: [linkDocumentPart(), linkQuestionsPart(), linkReviewPart()],
     assemble: {
       async run({ outputs, audited }) {

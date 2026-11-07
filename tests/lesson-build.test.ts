@@ -16,6 +16,7 @@ import {
   isBuilding,
   punctuationOfLastBuild,
   readLessonBuild,
+  jobsOfLastBuild,
   startBuild,
   startLessonBuild,
   stopBuild,
@@ -261,6 +262,26 @@ test("a failed part costs the others nothing, and its retry runs that part and n
   assert.deepEqual(before, { translations: 1, vocabulary: 1, connectors: 1, questions: 1 }, "the first run asked each once");
   assert.equal(lesson.quizQuestions.length, 3, "the questions are the same rows");
   assert.deepEqual(lesson.quizQuestions.map((q) => q.id).sort(), first.quizQuestions.map((q) => q.id).sort());
+});
+
+test("the questions' calls go first: the other parts wait behind them, and a retry of one part doesn't", async () => {
+  install({ fail: ["vocabulary"] });
+  const id = track(await startLessonBuild({ kind: "text", text: TEXT }, { level: "B1", skill: "reading" }, { provider: "codex-cli" }));
+  await waitForLessonBuild(id);
+  const backgroundOf = async (jobs: string[]) =>
+    Object.fromEntries(
+      (await db.generationJob.findMany({ where: { id: { in: jobs } } })).map((job) => [job.recipe, JSON.parse(job.telemetryJson).background === true]),
+    );
+  assert.deepEqual(await backgroundOf(jobsOfLastBuild(id)), {
+    "link-questions": false,
+    "link-translations": true,
+    "link-vocabulary": true,
+    "link-connectors": true,
+  });
+  install();
+  startBuild(id, { provider: "codex-cli" }, ["vocabulary"]);
+  await waitForLessonBuild(id);
+  assert.deepEqual(await backgroundOf(jobsOfLastBuild(id)), { "link-vocabulary": false }, "nothing is ahead of a part retried alone");
 });
 
 test("a retry of one part leaves another part that failed alone", async () => {

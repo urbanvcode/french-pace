@@ -215,7 +215,7 @@ async function run(lessonId: string, entry: Entry, only: BuildStage[] | undefine
         ),
       );
     for (const part of ["translations", "vocabulary", "connectors"] as EnrichmentPart[])
-      if (wanted(part)) tasks.push(stage(part, () => enrichLesson({ lessonId, provider: options.provider, parts: [part], signal })));
+      if (wanted(part)) tasks.push(stage(part, () => enrichLesson({ lessonId, provider: options.provider, parts: [part], signal, behindQuestions: wanted("questions") })));
     await Promise.all(tasks);
   } catch (error) {
     if (!signal.aborted) console.error("[lesson-build] stopped by an error", error);

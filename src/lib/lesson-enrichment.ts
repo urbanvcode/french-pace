@@ -94,7 +94,7 @@ async function enrichPart(
   lessonId: string,
   part: EnrichmentPart,
   provider: string,
-  lesson: { signal?: AbortSignal; title: string; cefrLevel: string; sentences: { id: string; frenchText: string; englishText: string }[]; done: Set<string> },
+  lesson: { signal?: AbortSignal; behindQuestions?: boolean; title: string; cefrLevel: string; sentences: { id: string; frenchText: string; englishText: string }[]; done: Set<string> },
 ): Promise<EnrichmentOutcome> {
   if (lesson.done.has(part)) return { part, status: "skipped", notes: [] };
   const only = part === "translations" ? lesson.sentences.filter((sentence) => !sentence.englishText.trim()).map((sentence) => sentence.id) : undefined;
@@ -114,6 +114,7 @@ async function enrichPart(
       ...(only ? { only } : {}),
     },
     deadlineMs: ENRICHMENT_DEADLINE_MS,
+    ...(lesson.behindQuestions ? { background: true } : {}),
   });
   const row = await finishedJob(id, lesson.signal);
   if (row.status === "stopped") throw new Error("Génération arrêtée.");
@@ -149,12 +150,15 @@ export async function enrichLesson({
   provider,
   parts = ENRICHMENT_PARTS,
   signal,
+  behindQuestions,
 }: {
   lessonId: string;
   provider: string;
   parts?: readonly EnrichmentPart[];
   /** The learner's Stop: ends the jobs, and comes back as an error rather than a failed part. */
   signal?: AbortSignal;
+  /** The lesson's questions are being made beside these: their calls go first, since a lesson's time is theirs. */
+  behindQuestions?: boolean;
 }): Promise<EnrichmentOutcome[]> {
   // The sentence rows exist before anything points at them, and they stay.
   await ensureLessonSentences(lessonId);
@@ -166,6 +170,6 @@ export async function enrichLesson({
   if (lesson.analysisStatus === "ready") return parts.map((part): EnrichmentOutcome => ({ part, status: "skipped", notes: [] }));
   ensureWorker();
   const done = new Set(lesson.parts.filter((part) => part.status === "done").map((part) => part.part));
-  const context = { signal, title: lesson.title, cefrLevel: lesson.cefrLevel, sentences: lesson.sentences, done };
+  const context = { signal, behindQuestions, title: lesson.title, cefrLevel: lesson.cefrLevel, sentences: lesson.sentences, done };
   return Promise.all(parts.map((part) => enrichPart(lessonId, part, provider, context)));
 }
