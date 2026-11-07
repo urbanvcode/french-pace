@@ -918,7 +918,8 @@ test("repeats are told by their proof or their answer, as on the real lessons, a
     "Nota Bene q8 and q11: other proofs, the same answer",
   );
   assert.deepEqual(repeatedQuestions([item("la mairie annonce vingt mille voyageurs chaque jour", "Vingt mille voyageurs par jour."), item("les commerçants craignent une baisse de clientèle", "Une baisse de leur clientèle.")]), []);
-  assert.deepEqual(repeatedQuestions([item("oui", "Oui."), item("oui", "Oui.")]), [], "too few words to say");
+  assert.deepEqual(repeatedQuestions([item("Le cinquième, car Luxembourg", "Le jardin."), item("le cinquième, car  Luxembourg", "Les librairies.")]), [1], "Easy French q4 and q7: one short quote twice");
+  assert.deepEqual(repeatedQuestions([item("oui", "Oui."), item("non", "Oui.")]), [], "too few words to say");
 });
 
 test("two sections on one point: the later question goes at no call while the set stays in range", async () => {
@@ -1041,6 +1042,24 @@ test("a choice question that names its skill as its kind, or no kind, is still a
   const rows = (await snapshot(id)).quizQuestions;
   assert.equal(rows.length, 15);
   assert.ok(rows.some((row) => row.targetSkill === "inference"));
+});
+
+test("a replacement is told which proofs the kept questions already use", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let flagged = false;
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => {
+      if (flagged) return null;
+      flagged = true;
+      return keepsFailing("q3")(request);
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  const prompt = writes().find(isRepair)!.prompt;
+  const taken = prompt.slice(prompt.indexOf("PREUVES DÉJÀ PRISES"));
+  assert.ok(taken.includes(LONG_PARAGRAPHS[0].replace(/\.$/u, "")), "a kept question's proof");
+  assert.ok(!taken.includes(LONG_PARAGRAPHS[2].replace(/\.$/u, "")), "not the rejected question's own");
 });
 
 test("a section writing more than its share is cut to it", async () => {

@@ -7,7 +7,7 @@ import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { analysisSchema, checkQuizQuestions, normalizeAnalysisInput, type Analysis } from "@/lib/schemas";
 import { PartDefectError } from "../engine/defects";
 import { endsTheJob } from "./link-enrichment";
-import type { GenerationRecipe, PartRunContext, RecipePart } from "../engine/recipe";
+import type { GenerationRecipe, PartRepair, PartRunContext, RecipePart } from "../engine/recipe";
 import type { GenerationProvider } from "../providers/types";
 import { REVIEW_PART, questionReviewPart } from "./question-review";
 import { listeningQuestionRules } from "./listening-questions";
@@ -214,11 +214,26 @@ type WrittenChoice = { options?: unknown; correctIndex?: unknown; rationale?: { 
 const proofOf = (item: WrittenChoice) => item.rationale?.evidence?.[0]?.quote;
 const keyOf = (item: WrittenChoice) => (Array.isArray(item.options) && typeof item.correctIndex === "number" ? item.options[item.correctIndex] : undefined);
 
+/** One quote twice is one point, however short it is. */
+function sameProof(a: unknown, b: unknown) {
+  return typeof a === "string" && typeof b === "string" && !!a.trim() && (folded(collapsed(a)) === folded(collapsed(b)) || samePoint(a, b));
+}
+
 /** The places of the questions that prove the same thing as an earlier one, or give the same answer. */
 export function repeatedQuestions(items: readonly WrittenChoice[]) {
   return items.flatMap((item, at) =>
-    items.slice(0, at).some((earlier) => samePoint(proofOf(item), proofOf(earlier)) || samePoint(keyOf(item), keyOf(earlier))) ? [at] : [],
+    items.slice(0, at).some((earlier) => sameProof(proofOf(item), proofOf(earlier)) || samePoint(keyOf(item), keyOf(earlier))) ? [at] : [],
   );
+}
+
+/** A replacement sees the kept questions' stems. Without their proofs it can land on the same passage, as one real repair did. */
+function takenProofs(repair: PartRepair) {
+  const items = (repair.previous as { items?: unknown } | null)?.items;
+  const quotes = (Array.isArray(items) ? (items as (WrittenChoice & { id?: unknown })[]) : [])
+    .filter((item) => !repair.targets!.includes(String(item?.id)))
+    .map((item) => proofOf(item))
+    .filter((quote): quote is string => typeof quote === "string" && !!quote.trim());
+  return quotes.length ? `\nPREUVES DÉJÀ PRISES par les questions conservées : pose la question remplacée sur un autre point, avec une autre preuve.\n${quotes.map((quote) => `- ${quote}`).join("\n")}` : "";
 }
 
 /** What became of a split set's calls: how many, which were asked twice, which sections gave nothing, how many repeats went. */
@@ -303,7 +318,7 @@ export const linkQuestionsPart = (): RecipePart => ({
       },
       complete: async (request) => {
         if (sections.length < 2) {
-          const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES(WHOLE_SPREAD) + english + rules });
+          const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES(WHOLE_SPREAD) + english + rules + (repair?.targets ? takenProofs(repair) : "") });
           return { ...result, text: tidied(result.text) };
         }
         const askedAgain = new Set<number>();
