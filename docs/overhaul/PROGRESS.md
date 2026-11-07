@@ -6569,3 +6569,28 @@ What is still different from `/api/lessons/start`:
 
 **Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
 
+
+## Measuring writing marking: Chunk M.1 (7 and 8 Nov 2026, branch `claude/overhaul-m1-writing-marking`, cut from `1848d27e`, version left for the manager)
+
+**Measure only. No change to how the app marks, no flag, no target lowered.** Method, fixed and committed before any read: `docs/overhaul/M1-writing-marking-method.md`. Full results: `docs/overhaul/M1-writing-marking-report.md`.
+
+**Result: corrections are good, the level isn't steady across markers.** The three markers that show a level gave a text the same level on 46 of 72 pairs (64%, proposed target 80%), and within one band on all 72.
+
+| Proposed target | Practice | Free | Activity | Exam |
+|---|---:|---:|---:|---:|
+| Same level on repeat, 90% | 91% | 15 of 15 | not measured by the rule | 91% |
+| Planted faults caught, 90% | 94% | 98% | 97% | **85%**, connectors 1 of 8 |
+| Clean reads with a false error, at most 15% | 0 of 15 | 0 of 13 | 0 of 9 | none in 15, by hand |
+| Within one band, published samples, 90% | 12 of 12 | 12 of 12 | not read | 12 of 12 |
+| Within one band, AI panel, 90% | 51 of 51 | 41 of 41 | **17 of 20,** stored field | 51 of 51 |
+| Same level as the panel, shown | 59% | 90% | 55% | 92% |
+
+**The faults found.** Practice's level seems tied to its target: all 9 C1 reads held at B2, and one text moved from B2 to B1 at a lower target with its score unchanged. An off-topic text gets B2 from Practice and A1 from Exam. Activity stores B1 for C1 texts, and that reaches the history list and the tutor. 26 of Activity's 58 calls were repairs of inexact quotes. Exam refused 3 of 35 replies with no repair path, and its criteria labels changed on every read (0 of 18 texts kept one set, 98 labels).
+
+**Proposed for M.2:** Practice's structure with Free's way of judging level, no target in the judgement. Sizes and what each screen needs are in the report, with what Analyser and Mes tendances need. The user decides the targets, and whether an off-topic text keeps its language level.
+
+**Limits.** The level reference is thin: 6 published samples at A1 to B2 from DELF papers, transcribed by hand, and an AI panel. Free and Exam's lead on level rests on that panel. Exam reads a candidate's tasks together, and my candidates wrote all three at one level, so its level may be pulled. Activity lost 11 level-set reads to the call limit. A better reference exists, TCFLE-8 from France Éducation International, but its site refuses automated readers, so a person would have to open it.
+
+**Run.** 223 of 234 jobs on 260 Luna calls, plus 6 for a smoke test, all `gpt-6-luna` at `high`, confirmed from saved lines. Fable and Opus, one read of one file each. No Sol, Gemini or paid credits. The user's writing wasn't used. Published samples stay only under `E:\Generation\fp-work\m1-data`. Typecheck clean. `npm test`: 2849 passed, plus the 7.1 expected failure, and 1 failed, my own new test with a wrong expectation (a word overlap the rule rightly rejects). I fixed the test and re-ran that file, 7 of 7. The suite wasn't re-run in full after that one-line fix.
+
+**Added:** `scripts/live-eval-writing-marking.mts`, `scripts/m1-writing-score.mjs`, `scripts/m1-writing-pack.mjs` (invented texts and plants, rebuilds the same hashes as the method file), `tests/m1-writing-score.test.ts`. The published samples aren't in the repo.

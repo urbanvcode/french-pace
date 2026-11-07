@@ -234,6 +234,23 @@ function main(root, mode) {
   }
   say();
 
+  say("**Every text with at least 2 reads, pairs of reads**\n");
+  say("| Marker | Pairs | Same level | Activity: same `overall` |\n|---|---:|---:|---|");
+  for (const marker of markers) {
+    const byText = new Map();
+    for (const read of of(marker)) byText.set(read.id, [...(byText.get(read.id) ?? []), read]);
+    let pairs = 0, same = 0, overallSame = 0;
+    for (const rows of byText.values())
+      for (let i = 0; i < rows.length; i++)
+        for (let j = i + 1; j < rows.length; j++) {
+          pairs++;
+          if (rows[i].level === rows[j].level) same++;
+          if (rows[i].result.activityAssessment?.overall === rows[j].result.activityAssessment?.overall) overallSame++;
+        }
+    say(`| ${marker} | ${pairs} | ${pct(same, pairs)} | ${marker === "activity" ? pct(overallSame, pairs) : ""} |`);
+  }
+  say();
+
   // 2. Catching errors.
   say("## 2. Planted faults\n");
   const scored = { practice: ["agreement", "tense", "gender", "accent", "register", "connector"], free: ["agreement", "tense", "gender", "accent", "connector"], activity: ["agreement", "tense", "gender", "accent"], exam: ["agreement", "tense", "gender", "accent", "register", "connector"] };
