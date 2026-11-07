@@ -448,7 +448,8 @@ The three floating pieces, redesigned together. The queue and tutor entry stay o
 - **Notifications:** finished jobs say they're ready and one click goes to the result; failed jobs say so plainly and offer Retry; today's plan reminders, including a missed day; words and mistakes due for review; app updates, from `CHANGELOG.md`. Unread marker, read state kept across a reload. Uses U.4's job details, so it replaces U.4's small notice only if the two would repeat each other.
 - **Messages:** the button shows now and opens a "coming later" panel, ready for partners and the community after 2.0. No fake conversations.
 - **User:** a simple menu with name and picture, and links to Réglages, backup and theme. No accounts. Built so 15.1's profiles can slot in later.
-- Needs U.3 and U.4. Done when: each notification kind is tested on real data with its click target, read state survives a reload, nothing covers a popup's buttons, and the user approves shots in light and dark at 1440 and 390 px.
+- **Icons and animations (user, 2026-11-07):** a colourful animated family made for these three, like the app's own set, plus plain counterparts, switched by the same setting as ring and bars. Samples first, for the user's pick by shots; these can start before U.3 merges.
+- Building the buttons needs U.3 and U.4. Done when: each notification kind is tested on real data with its click target, read state survives a reload, nothing covers a popup's buttons, and the user approves shots in light and dark at 1440 and 390 px.
 
 **Does the reorder need a new way to order the job list? Yes, a small one.** Every worker takes the oldest queued job (`orderBy: { createdAt: "asc" }`): `claimNextJob` for engine and request jobs, and `runWordAddQueue` for word rows.
 - **Why not change `createdAt`:** the list, the usage report and an index read it as the real time.
