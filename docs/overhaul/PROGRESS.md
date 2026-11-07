@@ -4679,6 +4679,64 @@ The user asked whether every screen ends up on the one design system. The plan d
 
 The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
 
+## Notification, message and user marks, stage 1: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, cut from `2d8e6112`, version left alone, review gate: nothing merged)
+
+**In plain language.** `/design/shelf-buttons` shows the three new buttons in liquid glass, in the colours of the logo's flag, where they will sit on the shelf. Nothing is connected, and no live screen changes. A production build answers 404.
+
+**The user's choices (2026-11-07, relayed by the manager), for stage 2.**
+- **Marks:** A · Teinté, with the plain set as the setting's other choice.
+- **"Type":** the language set, as read below.
+- **Placement:** the capsule replaces the menu's foot line, and theme and Réglages move into the Profil menu.
+- **Flag colours everywhere:** `--aura-*` is repointed at the flag, including News, Daily French, the job panel, activity preparation, the listening player and the word card. Right answers stay green.
+- **Perles:** its middle bead gets fixed to read white.
+- **When:** stage 2 waits for a message beginning "U.9 build", after U.3 and U.4 merge. Changes the user asks for in this chat go to the manager with the report.
+
+**The user changed the brief three times in this chat, directly.**
+1. The first set (Verre in Lottie, Galet, Trait) was rejected: "make it nicer liquidglass". It's gone, Lottie files included; it's in this branch's history if wanted.
+2. "The colours should correspond to the French logo flag, so depends on the type it changes, all the liquidglass and animations old and new."
+3. The sample's pause and stop icons, and a black block beside them, were disliked. The block was my bug: the plain sound bars had the colourful orb's size.
+
+**How I read "depends on the type".** The logo has four language sets in `docs/brand` (French, Spanish, German, English), each with its own flag. So each mark takes one flag colour, and the language set decides which. French: messages blue, profile white, notifications red. German: black, red, gold. A chip row and `&flag=` switch them. This is my reading, and the user hasn't confirmed it.
+
+**Three directions, all liquid glass, all inline SVG and CSS with no Lottie.**
+- **A · Teinté (my pick):** thick tinted glass, with light gathered low inside and a bright glint. It reads best at real size in both themes.
+- **B · Givré:** pale frosted glass over a coloured piece that shows through blurred, such as a letter behind the envelope. The richest, but the bell's disc is busier at real size.
+- **C · Lentille:** a clear glass drop with the coloured shape inside. The most delicate, and the weakest at real size.
+- **Plain, one set for all three:** the same drawings in the page's ink, for the ring and bars setting. It reads `MarkLook` as U.3's `lib/mark-look.ts` will set it. Stage 1 has only the sample's chip: U.3's setting isn't on this branch.
+
+**Old animations, repainted by tokens only.** `:root[data-flag-aura]` in `tokens.css` points `--aura-*` at the flag, so Fusion, Perles, Goutte, Onde, Éclat and Bulle change colour with their files untouched. The sample sets it on `<html>`, so no live screen changes. Éclosion stays green, by the green rule.
+
+**Motion.** Nothing moves at rest. Hover and opening, 0.84 s: the glass gives a little and a soft band of light crosses it, while the bell swings, the envelope's flap lifts, or the head rises. Something new, 1.26 s: a bigger swing and two rings. An open envelope stays open. A gesture plays through, so a passing pointer can't make it stutter. Under reduced motion nothing plays, and a spec checks the drawing is unchanged.
+
+**Cost, measured on the dev server** (`E:\Generation\fp-work\u9-shots\cost.json`). `/design` doesn't exist in production, so these compare the looks and aren't real-world figures.
+
+| | Capsule nodes | 10 s at rest, busy ms | 3 hovers, busy ms | Worst frame at 4× slower CPU | Frames over 50 ms | Theme change, busy ms |
+|---|---|---|---|---|---|---|
+| A Teinté | 163 | 33.5 | 565 | 63 ms | 2 of 676 | 186 |
+| B Givré | 162 | 40.8 | 638 | 62 ms | 2 of 610 | 239 |
+| C Lentille | 188 | 15.3 | 786 | 75 ms | 3 of 583 | 207 |
+| Plain | 25 | 58.8 | 192 | 54 ms | 2 of 705 | 79 |
+
+- **At rest:** no animation runs in any look. The idle spread is noise, as the plain set comes highest.
+- **Hovering:** glass costs about 3 to 4 times the plain set, roughly 200 ms of work per hover, because blurs repaint. It stayed smooth.
+- **Download:** the marks load no file. `shelf-sample-bulle.json` is only the sample's stand-in.
+- **Stage 2:** one shared set of gradients and blurs per capsule would cut the nodes.
+
+**Placement, a decision for the user.** With sound playing at 900 px, the capsule fits only by replacing the menu's foot line, so theme and Réglages move into the Profil menu (`pied-en-ligne`). Keeping the line and giving the capsule its own row also fits at 900 px, but with no room to spare (`pied-sur-sa-ligne`). When the menu is hidden, on a phone strip and at short heights it sits beside the tutor and queue. At 1280×640 with sound it takes a second row and the menu's links scroll.
+
+**Stage 2 must move into the shared system.** Keyframes and `--mark-*` timings to `motion.css` and `tokens.css`. `--flag-*` stay in `tokens.css`, and the `--aura-*` mapping moves onto `:root`, which also recolours `NewsBroadcast`, `DailyFrench`, `WordQueuePanel`, `ActivityPreparationProgress`, `ActivityListeningPlayer` and `WordCardAura`: these need checking. `Moon` to `icons.ts` as a named icon. The picked marks to `src/components/shelf/`. Delete `Bulle.tsx`, `ShelfLottie.tsx` and `shelf-sample-bulle.json`. Perles' middle bead fades from white into red, so it reads pink: making it a true white means editing the colours in `queue-perles.json`. The real sound card's pause and stop should follow the pick, with U.3 and U.7.
+
+**Also added.** `--flag-*` in `tokens.css`, all new lines. On a light page a flag's white is a deeper pearl than the logo's (`#c3c8d6`), or white glass vanishes.
+
+**Tests.** `tests/browser/design-shelf-buttons.spec.ts`: 26 passed, no retries, shots, clips and cost included. Names and tooltips at 1440, 390 and 320 px, no sideways scroll, nothing moving at rest, a gesture ending on the same picture, reduced motion, opening and closing, the keyboard ring, arrival, flag colours and their change, the menu's foot, tokens only in the marks, text contrast in both themes.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. I didn't run `npm test` or the full browser suite, as only sample files and new tokens changed.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\`: 128 viewport shots, `look-scene-width-theme.png`, frame strips under `mouvements`, and `clip-*.webm`. **How they were read:** about 20 at full size across the rounds, of which 5 from the final run; I didn't go through all 128. I didn't watch the clips, as I can't play video here: the motion evidence I read is the frame strips.
+
+**Not verified.** Real data, a real popup or the real shelf: the queue, sound and tutor are stand-ins, and stage 2 needs U.3 and U.4. Motion on a production build. A screen reader, Firefox and Safari: the blurred clip-paths should work there, but nothing was checked. Sizes between 780 and 1280 px.
+
+**Draft changelog, for the manager.** None for this stage, as nothing changes for a learner. For stage 2: "Notifications, messages and profile buttons at the foot of the menu, in the colours of the logo's flag."
 ## Old tutor removed: Chunk T.3f (2026-11-07, branch `claude/overhaul-t3f-removal`, cut from `642b2486`, version left alone)
 
 In plain words: the old tutor's screens, its request path and its style rules are gone, and so is `FRENCHPREP_TUTOR_V2`, the way back to it. `/tutor` and the docked mini were already the new tutor; nothing a learner can reach changed except two counts in Réglages. **Not merged.** The switch's removal goes to the user first.
@@ -5674,6 +5732,71 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
 
+## Notification, message and profile buttons, stage 2: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, merged with the overhaul at `31d5a77b`, version left for the manager, review gate: the user sees a change)
+
+**In plain language.** Three buttons now sit in a glass capsule at the foot of the menu, and on a phone's top strip. The bell lists what's finished, what failed, today's plan, a missed day, reviews due and the latest update. Messages opens a "coming later" panel. Profil holds the learner's name and picture, the theme, Réglages and backup. Every colourful animation in the app now takes the logo's flag colours.
+
+**The user's choices, as built.**
+- **Marks:** A · Teinté in `ui/GlassMarks.tsx`, with the plain set as the setting's other choice. They read `MarkLook`, so U.3's setting switches them.
+- **Foot line:** gone from `Navbar`. Theme, Réglages and "Données locales" moved into Profil, and the theme's code to `lib/theme-switch.ts`.
+- **Flag everywhere:** `--aura-*` now point at `--flag-*` in `tokens.css`, so every Lottie and every screen naming the aura changes with no animation touched. Right answers stay green: `--state-correct` isn't in the aura.
+- **Perles:** its middle bead fades no longer into red, so it reads white. Only `queue-perles.json` changed when rebuilt.
+- **Pause and stop:** `SoundPauseIcon` and `SoundStopIcon` in `icons.ts` now come from `GlassMarks`, blue and red glass or solid ink. They ignore a caller's size, as glass needs that room to read.
+
+**Notifications.**
+| Kind | From | One click goes | Tested |
+|---|---|---|---|
+| Finished job | `job-events.ts`, with the notice's rule: over 15 s | Its result; a word's result opens in the job bar's dialog | Real row, ending with the page open |
+| Failed job | The same, any length | Réessayer, the queue's own retry, plain reason | Real row; the provider's words never show |
+| Ended while away | The status list saved on this device, read through `jobEventsBetween` | As above | Real row, ended with the app closed. No small notice for these |
+| Today's plan | Active plan's day, unticked activities | `/schedule` | Real rows |
+| Missed day | Latest of the past 7 days left unfinished, never days before the plan was made | `/schedule`, which has catch-up | Real rows, with done, rest and fully ticked days counted out |
+| Words due | The dashboard's count | `/flashcards?mode=vocabulary` | Real rows |
+| Mistakes | 11.4's `next`, from the last 30 attempts in 30 days | `/analyser/tendances` | **Unit level only: not on a seeded attempt in the browser** |
+| Update | Newest `CHANGELOG.md` entry with a line that isn't "Internal:" | Opens in place | Real file |
+
+- **Read state:** in `localStorage`, by id, and it survives a reload. A new day or version has a new id, so it's new again. It's per device, as the mark look is: another browser starts unread.
+- **A job has one notification:** one that fails and then succeeds says only the latest.
+- **The small notice stays,** with its rule. It's silent only while the notifications panel is open, where it would repeat the same words: one selector in `JobNotice.tsx`.
+- **Update text is in English,** as `CHANGELOG.md` is. A French-only learner will see English there.
+
+**Profile.** Name and a small square picture, made in the browser, are kept as the learner's address is, under `learner-profile-setting`, so they should travel with a backup; I didn't test a backup and restore. Only a JPEG, PNG or WebP data address is accepted. No accounts.
+
+**Lines in others' files, as you asked to be told.** `AIJobBar.tsx`: one effect, 8 lines, closing the queue when one of ours opens and opening a word's result. `GlobalAudioControl.tsx`: one effect, 4 lines, closing the sound panel. Neither touches the queue's panel or `/api/ai/queue`. `Shelf.module.css` and `ShelfProvider.tsx`: a `tools` slot, and one row at a short height.
+
+**Real bugs found while testing.**
+- A quick hover and press lost the click: the hover rebuilt the mark, so the pressed element vanished. Marks no longer rebuild and never take the pointer.
+- With the capsule added, the menu at 1440 × 900 with job and sound had to scroll by 2 px. Fixed: with the foot line gone the shelf sits 4 px closer.
+- At 1280 × 640 with job and sound the row spilled out of the menu. It stays one row inside it now, closer together.
+
+**Found, not mine, not fixed.** `/vocabulary` at 320 px scrolls sideways by 29 px, from its A-to-Z letters. The shelf itself stays inside.
+
+**Tests I changed, and why the test and not the app was wrong.**
+- `shelf.spec`, `design-dock.spec`: they measured `.sidebar-bottom`, which the user removed. Each still checks that links clear the shelf.
+- `shelf.spec`: "no empty room above" listed only the job and the tutor. The capsule is a piece of the shelf now, so it's listed.
+- `sidebar-refresh.spec`: the theme switch moved to Profil, where it's now tested.
+- `design-tokens`, `lottie-animations`: the aura is now `var()`. They now check the flag's own values: hex, as Lottie needs, in both themes, and never green.
+- `/design/dock` hides the real capsule, as it already hid the other real pieces.
+
+**Deliberate breaks: 15 of 15 caught,** each put back from git.
+- **First pass, 13 caught, 2 not.** Both needed work:
+  - A panel without `data-floating-piece` passed, as the check itself looked for that attribute. It now measures the panel's box, and catches it.
+  - Reduced motion is guarded twice, in the script and in `motion.css`, so breaking one showed nothing. Breaking both is caught. Each layer alone isn't proven.
+- **Caught:** read state, what ended away, the notice repeating, the art taking the pointer, a mark looping, the aura's colour, Retry, the capsule missing, the picture not kept, short jobs announced, days before the plan, internal lines, any address as a picture.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,715 tests, 2,714 passed, 0 failed, 1 known TODO, both runs. Retries off: `shelf-buttons`, `shelf`, `floating-layer`, `job-details` and `sidebar-refresh`, 96 passed, 3 skipped (shot-only); then `shelf-buttons` and `design-dock` after the last test and sample edits. These last edits came after the build and `npm test` runs, and touch only a test and the sample's CSS. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `Navbar.tsx` (raw buttons, direct icons), `AIJobBar.tsx`, `GlobalAudioControl.tsx`, `JobNotice.tsx`. Dead rules for the old foot are left in `Navbar.css` and `globals.css`: `.sidebar-bottom`, `.sidebar-theme-*`, `.local-indicator`. Files I created are at zero.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\build\`: 35 viewport shots, real screens, light and dark, 1440 and 390 px. The panels, plain set, sound, short height, and News, Daily French and the word page in flag colours. Read at full size: about 15, across light, dark, both looks and both widths. I removed the stage-1 sample, so its shots in `u9-shots` show the earlier sample, not this.
+
+**Not verified.**
+- **Live AI or real sound:** jobs are seeded rows, and sound is the player's state event.
+- **Screens with the old aura beyond three:** the activity preparation and the listening player's aura, and the word card's aura itself (`aura-word` shows the vocabulary page only).
+- **A backup and restore holding the profile.**
+- **Cost on a production build;** the motion is the same as measured in stage 1.
+- **A screen reader, Firefox and Safari.**
+- **The toast's own click marking its notification read:** it doesn't, so the bell still counts that one until opened.
 ## Seek, speed and what's playing: Chunk U.7 (2026-11-07, branch `claude/overhaul-u7-sound`, cut from `1974ae6d`, merged with the overhaul tip at `824975ab`, version left for the manager, review gate)
 
 **In plain language.** The sound card now says what's playing and has a bar you can drag. Clicking it opens a panel with the current sentence, 10 s back and forward, speed, and a click back to the page the sound came from. A long article is one sound, not several in a row. Where something can't seek or change speed, the control is off and the panel says why.
@@ -6215,3 +6338,25 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 **Not verified.** Not run: `check-green`, the build, the rest of the browser suite. No shots, as nothing changes in how it looks.
 
 **Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
+
+### U.9 follow-ups before merging (2026-11-07, merged with the overhaul at `99701cd7`, `1.7.14+44`)
+
+**Updates, in French.** The bell no longer reads `CHANGELOG.md`. It reads `src/lib/app-updates.json`: short plain French lines by version. It announces only the running version, so a version with no lines says nothing. Lines exist for `+44`, `+43`, `+40` and `+38`.
+
+**How each merge adds a line.** When a merge changes something a learner would notice, add its version to `src/lib/app-updates.json` with one or two short French lines, in the same commit as the version bump, and with no development terms. A unit test holds them to that. A version that's only internal needs nothing.
+
+**Sound marks with U.7.** Its new panel and card use `SoundPauseIcon` and `SoundStopIcon`. I added `SoundPlayIcon` as well, as the paused state showed a stock triangle beside the glass. The plain marks now take the button's colour, as U.7's main pause button is charcoal and ink vanished on it.
+
+**The small notice.** Ouvrir, its link, or its close button marks that notification read. Réessayer removes the row, as the job is back in the queue. A notice left to time out stays unread. It's tested across a reload.
+
+
+**The `Error: aborted` lines, traced.** `design-dock` logs them because it moves between pages quickly, and requests still in flight are cancelled. `design-dock` alone, with the capsule: 32. The same run with `<ShelfButtons />` taken out: 8, so the app already did this. My capsule adds about 24, as it reads notifications, the queue and the profile on every full page load. The code is `ECONNRESET`, with no stack in our code. `shelf-buttons`, which waits for pages, logs 0. So they're cancelled reads, which write nothing, and no test failed from them. I didn't identify each request one by one.
+
+**The screens not yet seen in flag colours.** Shots in `u9-shots/build`, `aura-*-1440-light` and `-dark`.
+- **Activity preparation (`aura-preparation`):** Fusion is blue and red, and it reads well. One fix: the current step's tint used `--aura-violet`, which is now the flag's white, so it vanished on a light page. It uses `--aura-indigo` now, through the token. This shot came before that fix, and I didn't retake it.
+- **Listening player (`aura-listening`):** the stage's wash changes from sky and peach to blue and pink on a light page, and to a deep red on a dark one. It's the clearest change in look, but nothing is hard to read, so I left it for the user to judge.
+- **Word card (`aura-wordcard`):** no real change. Its smoke is mostly skill colours; only one of its colours came from the aura. It's a stand-in row and page, not a real lesson.
+
+**A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
+
+**Mistakes** now have a browser test on a real seeded attempt, with its click target.

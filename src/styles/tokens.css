@@ -112,14 +112,15 @@
   --type-8xl: 104px;
 
   /* Aura: the one deliberate colour mix, for AI and voice animations only. Applied to Lottie at
-   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. */
-  --aura-sky: #6db3f8;
-  --aura-indigo: #6a6ff5;
-  --aura-violet: #a06cf0;
-  --aura-rose: #ef6fb0;
-  --aura-peach: #ffa37a;
+   * load time by src/lib/lottie-palette.ts; the JSON files hold token names, not colours. They
+   * take the colours of the logo's flag (--flag-*, below; the user's choice, 2026-11-07). */
+  --aura-sky: var(--flag-1-bright);
+  --aura-indigo: var(--flag-1);
+  --aura-violet: var(--flag-2);
+  --aura-rose: var(--flag-3);
+  --aura-peach: var(--flag-3-bright);
   --aura-glow: #fff;
-  --aura-depth: #3b2f96;
+  --aura-depth: var(--flag-1-deep);
 
   /* Radius */
   --r-xs: 6px;
@@ -161,6 +162,7 @@
   --control-capsule-icon: 34px;
   --control-capsule-pad: 5px;
   --control-capsule-border: 1px;
+  --control-capsule-gap: 3px;
   /* The marks on the shelf: width of the menu's foot, room for a mark with art to show, and how far
      Goutte and Onde are enlarged inside their frame so they read at that size. */
   --shelf-menu-w: 248px;
@@ -191,6 +193,12 @@
   /* The tutor's mark, played once: each dot rises a little after the one before it. */
   --motion-bulle: 700ms;
   --motion-bulle-step: 130ms;
+  /* The shelf's marks (GlassMarks), played once: a gesture, and something new arriving. */
+  --motion-mark-gesture: calc(var(--motion-emphasis) * 2);
+  --motion-mark-arrive: calc(var(--motion-emphasis) * 3);
+  --mark-press: 0.9;
+  --mark-swing: 14deg;
+  --mark-swing-big: 20deg;
   --motion-shift: 8px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;
@@ -269,13 +277,7 @@ html[data-theme="dark"] {
   --tone-orchid: #e3a0c6;
   --tone-clay: #eba98f;
   --tone-sand: #e3b080;
-  --aura-sky: #7cc0ff;
-  --aura-indigo: #7c82ff;
-  --aura-violet: #b184ff;
-  --aura-rose: #ff82c0;
-  --aura-peach: #ffb08c;
   --aura-glow: #fff;
-  --aura-depth: #2a2170;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 5px 18px rgba(0, 0, 0, 0.14);
   --shadow-2: 0 16px 45px rgba(0, 0, 0, 0.32);
@@ -339,3 +341,97 @@ html[data-reduced-motion="true"] {
   --motion-mark-from: 1;
   --motion-grow-from: 1;
 }
+
+/* The logo's flags (docs/brand/build-logos.py), in light and dark, with a brighter and a deeper step
+ * of each colour for glass. French is the app's own; the others follow the logo sets, for later.
+ * On a light page a flag's white is a deeper pearl than the logo's, or white glass would vanish.
+ * Hex only: Lottie reads these through --aura-*, and lottie-palette.ts accepts nothing else. */
+:root {
+  --flag-1: #0b3aa8;
+  --flag-1-bright: #6a92ff;
+  --flag-1-deep: #07266d;
+  --flag-2: #c3c8d6;
+  --flag-2-bright: #eef0f5;
+  --flag-2-deep: #727789;
+  --flag-3: #e3283b;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #941a26;
+}
+html[data-theme="dark"] {
+  --flag-1: #2e5fe8;
+  --flag-1-bright: #6a92ff;
+  --flag-1-deep: #1e3e97;
+  --flag-2: #ffffff;
+  --flag-2-bright: #ffffff;
+  --flag-2-deep: #a6a6a6;
+  --flag-3: #f0364a;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #9c2330;
+}
+:root[data-flag-set="spanish"] {
+  --flag-1: #c8102e;
+  --flag-1-bright: #ff5a6a;
+  --flag-1-deep: #820a1e;
+  --flag-2: #f6b60a;
+  --flag-2-bright: #ffc233;
+  --flag-2-deep: #a07607;
+  --flag-3: #c8102e;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #820a1e;
+}
+:root[data-flag-set="spanish"][data-theme="dark"] {
+  --flag-1: #e8283f;
+  --flag-1-bright: #ff5a6a;
+  --flag-1-deep: #971a29;
+  --flag-2: #ffc61e;
+  --flag-2-bright: #ffc233;
+  --flag-2-deep: #a68114;
+  --flag-3: #e8283f;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #971a29;
+}
+:root[data-flag-set="german"] {
+  --flag-1: #14161c;
+  --flag-1-bright: #9a9da6;
+  --flag-1-deep: #0d0e12;
+  --flag-2: #d9141e;
+  --flag-2-bright: #ff5a6a;
+  --flag-2-deep: #8d0d14;
+  --flag-3: #f2b800;
+  --flag-3-bright: #ffc233;
+  --flag-3-deep: #9d7800;
+}
+:root[data-flag-set="german"][data-theme="dark"] {
+  --flag-1: #565a64;
+  --flag-1-bright: #9a9da6;
+  --flag-1-deep: #383a41;
+  --flag-2: #e8283f;
+  --flag-2-bright: #ff5a6a;
+  --flag-2-deep: #971a29;
+  --flag-3: #ffc61e;
+  --flag-3-bright: #ffc933;
+  --flag-3-deep: #a68114;
+}
+:root[data-flag-set="english"] {
+  --flag-1: #12235a;
+  --flag-1-bright: #7f97e6;
+  --flag-1-deep: #0c173a;
+  --flag-2: #c3c8d6;
+  --flag-2-bright: #eef0f5;
+  --flag-2-deep: #727789;
+  --flag-3: #c8102e;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #820a1e;
+}
+:root[data-flag-set="english"][data-theme="dark"] {
+  --flag-1: #3d5bc0;
+  --flag-1-bright: #7f97e6;
+  --flag-1-deep: #283b7d;
+  --flag-2: #ffffff;
+  --flag-2-bright: #ffffff;
+  --flag-2-deep: #a6a6a6;
+  --flag-3: #f0364a;
+  --flag-3-bright: #ff5a6a;
+  --flag-3-deep: #9c2330;
+}
+

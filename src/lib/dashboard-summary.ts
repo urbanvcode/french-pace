@@ -87,7 +87,7 @@ function parseRevisionMeta(value: string | null) {
   }
 }
 
-function parseActivities(value: string): PlannedActivity[] {
+export function parseActivities(value: string): PlannedActivity[] {
   try {
     const parsed: unknown = JSON.parse(value || "[]");
     return Array.isArray(parsed)

@@ -1,19 +1,14 @@
 "use client";
 
-import { createContext, useContext, type CSSProperties } from "react";
+import { useContext, type CSSProperties } from "react";
 import { CorrectIcon, iconSize, ListenIcon, PauseIcon, WarningIcon } from "./icons";
-import type { MarkLookName } from "@/lib/mark-look";
+import { MarkLook } from "./mark-look-context";
 import LottieMark from "./LottieMark";
 import s from "./ActivityMarks.module.css";
 
 export type JobMarkState = "queued" | "running" | "paused" | "done" | "failed";
 
-/**
- * Two looks for these marks, the user's choice in Réglages (lib/mark-look.ts). "lottie", the
- * default, is the app's own Perles, Goutte, Onde and Bulle (animations.ts). "drawn" is a ring and
- * four bars in CSS, with a drawn bubble.
- */
-export const MarkLook = createContext<MarkLookName>("lottie");
+export { MarkLook };
 
 /**
  * What a job is doing, as one small round mark. A finished one rests as a neutral check, as green

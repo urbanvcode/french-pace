@@ -13,11 +13,11 @@ import {
   BackIcon,
   CloseIcon,
   KaraokeIcon,
-  PlayIcon,
   RecordIcon,
   SeekBackIcon,
   SeekForwardIcon,
   SoundPauseIcon,
+  SoundPlayIcon,
   SoundStopIcon,
   SpeedIcon,
   iconSize,
@@ -243,7 +243,7 @@ function PlaybackPanel({
           onClick={paused ? view.play : view.pause}
         >
           {paused ? (
-            <PlayIcon size={iconSize.md} fill="currentColor" />
+            <SoundPlayIcon size={iconSize.md} fill="currentColor" />
           ) : (
             <SoundPauseIcon size={iconSize.md} fill="currentColor" />
           )}
@@ -307,6 +307,12 @@ function PlaybackPlayer({
 }) {
   const { form } = useShelf();
   const [open, setOpen] = useState(false);
+  // One panel at a time in this spot (U.9).
+  useEffect(() => {
+    const closed = () => setOpen(false);
+    window.addEventListener("frenchprep:shelf-panel-opened", closed);
+    return () => window.removeEventListener("frenchprep:shelf-panel-opened", closed);
+  }, []);
   const paused = view.status === "paused";
   const name = view.title;
   const mark = <SoundLevels playing={view.status === "playing"} />;
@@ -356,7 +362,7 @@ function PlaybackPlayer({
                   onClick={paused ? view.play : view.pause}
                 >
                   {paused ? (
-                    <PlayIcon size={iconSize.sm} fill="currentColor" />
+                    <SoundPlayIcon size={iconSize.sm} fill="currentColor" />
                   ) : (
                     <SoundPauseIcon size={iconSize.sm} fill="currentColor" />
                   )}
