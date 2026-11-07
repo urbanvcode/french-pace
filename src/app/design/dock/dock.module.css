@@ -895,10 +895,12 @@
   max-width: 224px;
 }
 .frozen > * {
+  min-width: 0;
   max-width: 100%;
 }
 .frozen > :global(.motion-enter) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   justify-items: center;
 }
