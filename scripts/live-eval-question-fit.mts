@@ -3,6 +3,8 @@
 //
 //   --reader fit       the candidate reader (default)
 //   --reader review    the real blind review prompt, for the order test: counts its findings
+//   --reader write     the questions stage's prompt with the listening rules, for the order rule: saves the questions it writes
+//   --old-order-rule   with --reader write: the sentence the order rule replaced, as the other side of the test
 //   --from label=file[,label=file]   JSON reports: { results: [{ case, result: { exercise, activity } }] }
 //   --rounds a,a,b,...               one entry per round, in order: every set under that label once
 //   --only-shared      keep only the cases present under every label
@@ -33,7 +35,7 @@ const deadline = Date.now() + Number(arg("--max-minutes") ?? 0) * 60_000;
 const out = arg("--out");
 if (!from.length || !rounds.length || !maxCalls || !out || deadline <= Date.now()) throw new Error("--from, --rounds, --max-calls, --max-minutes and --out are required.");
 
-const [{ generate }, fit, review, { exerciseToQuizItems }, { listeningAllowedKinds }, { missionForClick }, { isLimitError }, { onGenerationCall }] = await Promise.all([
+const [{ generate }, fit, review, { exerciseToQuizItems }, { listeningAllowedKinds, listeningQuestionRules, QUESTION_MIN, QUESTION_MAX }, { missionForClick }, { isLimitError }, { onGenerationCall }, { questionsPrompt }, { parseGeneratedJson }] = await Promise.all([
   import("../src/lib/ai/client"),
   import("../src/lib/generation/eval/question-fit-reader"),
   import("../src/lib/quiz/review"),
@@ -42,6 +44,8 @@ const [{ generate }, fit, review, { exerciseToQuizItems }, { listeningAllowedKin
   import("../src/lib/generation/recipes/listening-prompts"),
   import("../src/lib/generation/providers/errors"),
   import("../src/lib/ai/telemetry"),
+  import("../src/lib/quiz/question-prompt"),
+  import("../src/lib/ai/parse-generated-json"),
 ]);
 
 type Saved = { case: string; result?: { exercise?: unknown; activity?: unknown } };
@@ -112,10 +116,38 @@ function reviewRead(row: Row) {
   };
 }
 
+/** The order rule before 6.5e, word for word, only to compare writing with it and without it. */
+const NEW_ORDER_RULE = "seulement ceux dont le document marque l’ordre par un mot de temps ou d’enchaînement (d’abord, puis, ensuite, après, avant, une fois que), une date ou une heure. Jamais pour des habitudes, des définitions ou l’ordre des phrases : ces éléments n’ont pas d’ordre, même racontés l’un après l’autre.";
+const OLD_ORDER_RULE = "seulement ceux dont le document établit l’ordre par des mots de temps ou de cause (avant, après, puis, une fois que).";
+
+function writeRead(row: Row) {
+  const exercise = row.exercise as { title: string; speakers: { id: string; name: string }[]; turns: { speakerId: string; text: string }[] };
+  const activity = row.activity as never;
+  const document = { kind: "listening" as const, title: exercise.title, speakers: exercise.speakers, turns: exercise.turns };
+  const mission = missionForClick(activity) as { objective?: string; deliverable?: string; cefrLevel?: string };
+  const rules = listeningQuestionRules(activity, true);
+  if (!rules.includes(NEW_ORDER_RULE)) throw new Error("The order rule isn't in the prompt: this test would measure nothing.");
+  const prompt =
+    questionsPrompt({ document, level: mission.cefrLevel || "B1", mission: [mission.objective, mission.deliverable ? `Livrable : ${mission.deliverable}` : ""].filter(Boolean).join(" "), spec: { min: QUESTION_MIN, max: QUESTION_MAX, allowedKinds: listeningAllowedKinds(activity) } }) +
+    (process.argv.includes("--old-order-rule") ? rules.replace(NEW_ORDER_RULE, OLD_ORDER_RULE) : rules);
+  return {
+    prompt,
+    read: (reply: string) => {
+      try {
+        const parsed = parseGeneratedJson(reply) as unknown;
+        const list = (Array.isArray(parsed) ? parsed : (parsed as { questions?: unknown[] }).questions) as { id: string; kind: string; prompt?: { text?: string }; items?: unknown; correctOrder?: unknown; rationale?: { evidence?: unknown } }[];
+        return { readable: true, side: process.argv.includes("--old-order-rule") ? "old" : "new", kinds: list.map((item) => item.kind), orders: list.filter((item) => item.kind === "order").map((item) => ({ id: item.id, stem: item.prompt?.text, items: item.items, correctOrder: item.correctOrder, evidence: item.rationale?.evidence })) };
+      } catch (error) {
+        return { readable: false, reason: (error as Error).message.slice(0, 160) };
+      }
+    },
+  };
+}
+
 async function worker() {
   while (queue.length && !stopped()) {
     const { label, round, row } = queue.shift()!;
-    const { prompt, read } = reader === "review" ? reviewRead(row.result!) : fitRead(row.result!);
+    const { prompt, read } = reader === "review" ? reviewRead(row.result!) : reader === "write" ? writeRead(row.result!) : fitRead(row.result!);
     const startedAt = Date.now();
     let reply = await ask(prompt);
     let verdict = read(reply) as { readable: boolean };

@@ -48,6 +48,18 @@ test("order not stated blocks that question, with no second reader", () => {
   assert.equal(needsSecondLook(found[0], verdict, [order(), choice]), false);
 });
 
+test("the same code named only as a finding still goes to the second reader", () => {
+  const verdict = readReviewReply({
+    reply: JSON.stringify({
+      solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: ["e3", "e2", "e1"], orderStated: true }, { id: "q2", answer: 1 }],
+      findings: [{ id: "q2", code: "order_not_stated", severity: "blocking", quote: "Le voisin arrose ses plantes", reason: "Pas d’ordre." }],
+    }),
+    document,
+    items: [order(), choice],
+  });
+  assert.equal(needsSecondLook(verdict.findings[0], verdict, [order(), choice]), true);
+});
+
 test("order not stated wins over an order given anyway, and over a reader's own wrong_key", () => {
   const verdict = readReviewReply({
     reply: JSON.stringify({

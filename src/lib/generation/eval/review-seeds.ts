@@ -24,7 +24,8 @@ export type SeededFault = {
   replace: Record<string, QuizItem>;
 };
 
-export const FAULT_SEEDS: Record<ReviewBlockingCode, number> = {
+/** The seeded test's plan. `order_not_stated` isn't in it: those sets have nothing to put in order. */
+export const FAULT_SEEDS: Record<Exclude<ReviewBlockingCode, "order_not_stated">, number> = {
   wrong_key: 590101,
   second_answer: 590102,
   no_support: 590103,

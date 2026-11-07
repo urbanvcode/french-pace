@@ -186,7 +186,7 @@ const replySchema = z.object({
 export function needsSecondLook(finding: ReviewFinding, verdict: ReviewVerdict, all: QuizItem[]) {
   if (finding.severity !== "blocking") return false;
   // Found while solving blind, like a differing solution: a second reader shown the key set those aside.
-  if (finding.code === "order_not_stated") return false;
+  if (finding.code === "order_not_stated") return verdict.solved.find((entry) => entry.id === finding.id)?.orderUnstated !== true;
   if (finding.code === "wrong_key") return verdict.solved.find((entry) => entry.id === finding.id)?.matchesKey !== false;
   if (finding.code !== "answer_leak") return true;
   const answer = all.find((item) => item.id === finding.id);
@@ -266,7 +266,7 @@ export type ReviewFinding = {
 export type ReviewVerdict = {
   findings: ReviewFinding[];
   /** The reviewer's own answers, for the report. */
-  solved: { id: string; answer: number | null; matchesKey: boolean | null }[];
+  solved: { id: string; answer: number | null; matchesKey: boolean | null; orderUnstated?: boolean }[];
 };
 
 const fold = (value: string) =>
@@ -410,7 +410,7 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
     if (item.kind === "order" && entry.orderStated === false) {
       findings.splice(0, findings.length, ...findings.filter((finding) => finding.id !== item.id));
       findings.push({ id: item.id, code: "order_not_stated", severity: "blocking", quote: entry.quote?.trim() || item.prompt.text, reason: "Résolu sans voir le corrigé : le document ne marque pas l’ordre de ces éléments." });
-      return { id: item.id, answer, matchesKey: null };
+      return { id: item.id, answer, matchesKey: null, orderUnstated: true };
     }
     if (isSortingItem(item)) {
       const compared = compareSorting(item, entry);
