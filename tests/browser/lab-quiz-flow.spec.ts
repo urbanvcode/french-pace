@@ -236,7 +236,7 @@ test.describe("creating a series", () => {
     // Another visit, with no session in the address: the history lists it.
     await page.goto(`/grammar-lab/${lessonId}?revision=${revisionId}&view=practice`);
     await expect(shell(page)).toHaveCount(0);
-    const history = page.getByRole("button", { name: new RegExp(`2 questions[\s\S]*1/2 réponses enregistrées`) });
+    const history = page.getByRole("button", { name: /2 questions.*1\/2 réponses enregistrées/ });
     await history.first().click();
     await expect(shell(page)).toBeVisible();
     await expect(count(page)).toHaveText("Question 2 sur 2");
