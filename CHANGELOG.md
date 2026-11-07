@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+31 — 2026-11-07 · Development
+
+- Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and results.
+- Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending.
+- Keyboard shortcuts now work inside the dialog.
+- Old listening build questions no longer show the answer on screen.
+
 ## 1.7.14+30 — 2026-11-07 · Development
 
 - The vocabulary exercise studio and Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again.
