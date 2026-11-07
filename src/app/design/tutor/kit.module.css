@@ -252,7 +252,7 @@
 .levelPopover {
   display: grid;
   gap: 12px;
-  width: min(300px, calc(100vw - 48px));
+  width: var(--popover-room);
   padding: 6px;
 }
 
