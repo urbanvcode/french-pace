@@ -6757,3 +6757,11 @@ Logs: `scrollbar-shots\scratch\final\`. Typecheck clean. `check:design` 0, `chec
 4. **Range widening for disagreeing tasks:** proposed, not built.
 
 **Draft changelog:** `E:\Generation\fp-work\13.4-data\changelog.md`. Logs and the pre-13.4 numbers are in `E:\Generation\fp-work\13.4-data\`.
+
+
+### Follow-up: `design-popups:178`, « a tooltip in a scrolling row isn't clipped »: not the scrollbars; the page grew under the pointer (test fixed)
+
+**Traced (the manager asked), on this branch merged with `1.7.15+4` and on `dc5e9fa2`'s own `src`.** The original test, 20 repeats each, retries off: this branch 2 of 20 idle and 1 of 20 with 8 busy loops; the old `src` 0 of 20 both. That alone looked like a difference. A traced copy (hover, then log every scroll, every tooltip change and the button's position every 100 ms), 60 repeats each: **this branch 1 of 60, the old `src` 1 of 60, with the same trace.** Over everything: 5 of 130 here, 1 of 100 there; too few to tell them apart, and the cause below doesn't involve scrollbars.
+- **Cause.** The page (`/design/motion`) grows by 64 px a few hundred ms after it opens: the Lottie sample above the row (`lottieReal`) loads its animation and its box goes from 140 to 204 px. The test hovers as soon as the « windows » moment is visible. If the growth lands between Playwright's scroll-to-the-button and the pointer, or just after, the button moves from under the pointer (once to y = 1026 in a 1000 px window). The tooltip then never opens, or opens and closes at once on `pointerleave` (a tooltip also closes on any scroll event). The two failure messages seen (not found for 5 s, and gone before the `evaluate`) are those two cases.
+- **Forced.** The Lottie files held back 500 ms in a copy of the test: the old test fails 2 of 3 (and 4 of 6 over two delays), the new one passes 6 of 6 (copy in `scrollbar-shots\scratch\tooltip\`).
+- **Fix (test only).** Before hovering, wait for the network to be idle and for the page height to stay the same for 600 ms. The app is unchanged.
