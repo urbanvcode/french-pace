@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+26 — 2026-11-07 · Development
+
+- The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again.
+- The test keeps its clock, pause and new series, and old unfinished tests still open where you left them.
+- Each earlier attempt now links to its page of answers, and the history no longer overflows on a phone.
+
 ## 1.7.14+25 — 2026-11-07 · Development
 
 - Listening's new generator, still switched off for learners, checks sorting questions without seeing the answer and flags a day's words missing from the document.
