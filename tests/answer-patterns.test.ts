@@ -100,6 +100,19 @@ test("one group says nothing a score doesn't, so an attempt with one part or one
   assert.equal(groupResults([question("a", "correct", { target: form }), question("b", "correct", { target: gap })], "target").length, 2);
 });
 
+test("a target only seen on an answer that wasn't kept isn't an attempt of its own, and a partly right answer is a miss", () => {
+  const patterns = buildPatterns([
+    attempt("a1", dated(1), [question("a", "not_recorded", { target: form }), question("b", "partial", { target: gap })]),
+    attempt("a2", dated(2), [question("a", "correct", { target: form }), question("b", "partial", { target: gap }), question("c", "correct", { target: gap })]),
+  ]);
+  const found = Object.fromEntries(patterns.targets.map((entry) => [entry.label, entry]));
+  assert.deepEqual([found["Choisir la forme"].attempts, found["Choisir la forme"].missedAttempts], [1, 0]);
+  const partial = found["Compléter la phrase"];
+  assert.deepEqual([partial.right, partial.partial, partial.wrong, partial.attempts, partial.missedAttempts], [1, 2, 0, 2, 2]);
+  assert.equal(missRate(partial), 2 / 3);
+  assert.deepEqual(patterns.recurring.map((entry) => entry.label), ["Compléter la phrase"]);
+});
+
 test("a choice that wasn't kept is never counted as wrong, in a group or in the totals", () => {
   const [group] = groupResults(
     [question("a", "not_recorded", { target: form }), question("b", "ungraded", { target: form }), question("c", "correct", { target: gap })],

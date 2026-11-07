@@ -276,6 +276,17 @@ test("an attempt with several parts is charted by part, before its targets", asy
   }
 });
 
+test("answers with no known target are counted in the summary, not hidden in a bar", async ({ page }) => {
+  const id = await attempt("Sans cible", 1, [["n1", "", wrong], ["n2", "", right], ["n3", "", right]]);
+  try {
+    await patterns(page);
+    await expect(page.locator("[data-patterns-summary]")).toContainText("3 réponses sans cible connue");
+    await expect(page.locator("[data-chart-row]")).toHaveCount(3);
+  } finally {
+    await db.scheduledActivityAttempt.delete({ where: { id } });
+  }
+});
+
 test("more targets than bars: eight bars, the rest counted, and every target in the table", async ({ page }) => {
   const id = await attempt(
     "Dix cibles",
