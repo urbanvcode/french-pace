@@ -89,7 +89,7 @@ export async function generateCardInJob(body: SearchBody): Promise<GeneratedCard
 
 // ---------- what series and updates show ----------
 
-type JobRow = { id: string; recipe: string; status: string; telemetryJson: string; createdAt: Date; updatedAt: Date };
+type JobRow = { id: string; recipe: string; status: string; telemetryJson: string; createdAt: Date; updatedAt: Date; queueRank?: number | null };
 const isTerminal = (status: string) => ["completed", "failed", "stopped"].includes(status);
 const OUTCOME = /^w\d+\.outcome$/u;
 
@@ -266,6 +266,7 @@ export type EngineWordJob = {
   runStartedAt?: number;
   endedAt?: string;
   steps?: JobStep[];
+  queueRank?: number | null;
   error?: string;
   saved?: { id: string; french: string };
 };
@@ -288,6 +289,7 @@ async function wordJobView(row: JobRow): Promise<EngineWordJob> {
     ...(parts.length ? { runStartedAt: Math.min(...parts.map((part) => part.createdAt.getTime())) } : {}),
     ...(isTerminal(row.status) ? { endedAt: row.updatedAt.toISOString() } : {}),
     ...(steps.length ? { steps } : {}),
+    queueRank: row.queueRank ?? null,
     ...(telemetry.error ? { error: telemetry.error.message } : {}),
     ...(saved ? { saved } : {}),
   };

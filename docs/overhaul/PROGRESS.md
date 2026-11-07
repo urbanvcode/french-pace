@@ -5799,6 +5799,65 @@ The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed
 
 **Draft changelog, for the manager.**
 - "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
+
+## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+
+**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+
+**How each setting behaves.**
+- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
+- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
+- **Effacer les travaux terminés:** see below.
+- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+
+**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
+- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
+- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
+- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
+- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+
+**Decisions to look at.**
+- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
+- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
+- **The panel opens on Historique when nothing is running.**
+- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
+- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
+- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
+- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+
+**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+
+**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+
+**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+
+**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
+- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
+- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+
+**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+
+**Results.**
+- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
+- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
+- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+
+**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+
+**Not verified.**
+- A real database with years of rows: how long the first sweep takes, or a very long list.
+- A really hidden tab with the title off: the test sets `document.hidden`.
+- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
 ## Question-fit measure and order fix: Chunk 6.5e (7 Nov 2026, branch `claude/overhaul-6-5e-question-fit`, version left for the manager)
 
 ### 6.5e question-fit measure: method, fixed before any read was seen
@@ -6087,57 +6146,47 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 
 **Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
 
-## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+## Run next and reorder: Chunk U.6 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.5 and the overhaul tip at `1.7.14+42`, version left for the manager, review gate)
 
-**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+**In plain language.** Jobs waiting in the queue now read in the order they'll start: « Passe ensuite », then « En attente · 2ᵉ » and so on. Each one that isn't first has « Lancer ensuite » and « Monter d’une place » beside it. The order is saved in the database, so it holds across a restart. A running job is never interrupted.
 
-**How each setting behaves.**
-- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
-- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
-- **Effacer les travaux terminés:** see below.
-- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+**The column.** One nullable `queueRank` on `GenerationJob`, set only by these two actions and read only when claiming. Migration `20261107200000_job_queue_rank` adds it.
 
-**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
-- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
-- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
-- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
-- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+**This migration must run before the code does.** `claimNextJob` reads the column, so any database without it stops every job from being claimed. That applies to the real database with the switch steps, as the plan says, and also to any copy the user tries the overhaul on. I ran no migration on any real database: the tests build theirs from the schema, so the migration file itself has not been run.
 
-**Decisions to look at.**
-- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
-- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
-- **The panel opens on Historique when nothing is running.**
-- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
-- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
-- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
-- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+**How the claim changed.** Moved jobs go first, then by age. An orphaned engine job goes ahead of both, read separately, so neither a long queue nor a moved job can starve it. The claim is still the same conditional update and the limit check from the trace, so leases, the worker cap and takeover are untouched, and tests say so. A worker with takeover off still never claims an orphan.
 
-**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+**What a move does.** It changes only the rank: no lease, deadline or age. Every job ahead of the moved one gets a rank too, or an unranked one would fall behind it for good. It runs in one transaction that takes the write lock first, and two moves at once both land. Only a queued job can move; anything else answers 409 with a plain sentence.
 
-**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+**A retried job goes back to the normal order,** as the plan says. A job paused and resumed keeps its place, which the plan didn't say. A job paused by itself is skipped in the meantime, and I thought losing its place would surprise.
 
-**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+**Pools, plainly.**
+- « Lancer ensuite » means next in its own pool, and it never holds back a job in another. A row's details say so in a sentence.
+- With several pools waiting, more than one row can read « Passe ensuite ». That's true, as each has its own slots.
+- Requests move among ownerless requests, so the tutor's turn and a word's request aren't moved along.
+- Engine words move among their own recipe and owner. **This is narrower than the plan's "engine pool":** other engine jobs don't show in the list, so there's nothing to move them against. A moved job's rank still sorts with them in a shared worker.
+- Word rows keep their rank in the row's JSON and sort in code, as planned. It's gone once the word runs, and a retried word goes back to the normal order.
 
-**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+**On the screen.** Waiting jobs now read in start order, not newest first. The two buttons are a capsule in the row, as in the U.1 sample, and only show on a job that can move. The first in a pool shows none, and a job alone in its pool shows none and reads « En attente » as before. Pause stays in the row beside them. At 390 px a long title wraps to give them room (`order-390-dark`).
 
-**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
-- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
-- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+**One design language, by file.** Zero in every `check:design` rule: `JobQueueRow`, `WordQueuePanel` and its CSS, `Tabs` and its CSS. Nothing for 14.0 from this chunk.
 
-**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+**New tests.** `tests/job-queue-order.test.ts` (22), `tests/browser/job-order.spec.ts` (5 and a shots test). One browser test really runs the jobs at a limit of 1 and reads the order they started in. The restart test closes one worker and starts another from the database; it isn't a real server restart.
 
-**Results.**
-- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
-- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
-- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
-- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+**Deliberate breaks: 22 run, 22 caught,** each with a good copy and a time limit, on `5a8a26db`, before the merges of the U.5 fix and the overhaul tip, neither of which changes what they test.
 
-**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+**Results, on `2a28a9b2`, merged with the overhaul tip at `1.7.14+42`.**
+- `npm run typecheck`: 0 errors. `check:design`: 0. `check-green`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,780 tests, 2,779 passed, 0 failed, 1 known TODO, both runs.
+- 19 browser specs with retries off: 210 passed, 0 failed, 54 skipped. The skips I looked at are shot captures; I didn't go through the 54 one by one.
+
+**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Taken in the last run. Read at full size: `order-1440-light`, `order-390-dark`. The other two weren't read.
 
 **Not verified.**
-- A real database with years of rows: how long the first sweep takes, or a very long list.
-- A really hidden tab with the title off: the test sets `document.hidden`.
-- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- The migration on a real database, or on any database at all: see above.
+- A real server restart with jobs waiting.
+- A moved engine job in a shared worker alongside a real activity job: only its unit order is tested, with fake recipes.
+- A real engine word moved in the browser: its code path is `moveQueuedJob`, tested on other rows.
 - A screen reader, Firefox and Safari.
 - The full browser suite.
 
