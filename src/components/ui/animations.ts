@@ -43,6 +43,13 @@ export const REDUCED_MOTION_WATCH = {
   attribute: "data-reduced-motion",
 } as const;
 
+/**
+ * Lottie draws a frame on every display frame (60 times a second or more) unless told to draw only
+ * the file's own frames. Ours are authored at 30 a second, so this draws exactly those and no
+ * in-between ones: the same animation for half the work. Set it to true to go back.
+ */
+export const LOTTIE_SUBFRAME = false;
+
 export const motionReduced = () =>
   window.matchMedia(REDUCED_MOTION_WATCH.query).matches ||
   document.documentElement.dataset.reducedMotion === "true";

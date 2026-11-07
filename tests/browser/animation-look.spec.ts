@@ -231,6 +231,58 @@ test.describe("nothing moves unless something changed", () => {
   }
 });
 
+test.describe("the colourful set's cost while it runs", () => {
+  test("it draws only the file's own frames, about 30 a second, not every display frame", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await prepare(page, "light", "lottie");
+    await page.goto("/vocabulary");
+    await showJob(page);
+    await page.waitForTimeout(1500);
+    // Distinct pictures of Perles over two seconds, read on every display frame.
+    const pictures = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const seen = new Set<string>();
+          const start = performance.now();
+          const read = () => {
+            seen.add(document.querySelector("[data-job-mark] svg")!.innerHTML);
+            if (performance.now() - start < 2000) requestAnimationFrame(read);
+            else resolve(seen.size);
+          };
+          requestAnimationFrame(read);
+        }),
+    );
+    // Authored at 30 a second: about 60 pictures in two seconds at most, and well over 3 (it moves).
+    expect(pictures).toBeGreaterThan(10);
+    expect(pictures).toBeLessThanOrEqual(66);
+  });
+
+  test("a tab out of sight draws nothing, and carries on when it is seen again", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await countFrames(page);
+    await prepare(page, "light", "lottie");
+    await page.goto("/vocabulary");
+    await showJob(page);
+    await showSound(page);
+    await page.waitForTimeout(1500);
+    const hide = (hidden: boolean) =>
+      page.evaluate((hidden) => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+    await hide(true);
+    await page.waitForTimeout(500);
+    const art = await lottieArt(page);
+    const before = await frames(page);
+    await page.waitForTimeout(1500);
+    expect(await lottieArt(page)).toBe(art);
+    expect(await frames(page)).toBe(before);
+    await hide(false);
+    await page.waitForTimeout(1200);
+    expect(await lottieArt(page)).not.toBe(art);
+  });
+});
+
 test.describe("room to read", () => {
   test("each mark has room on the shelf, with a job and sound showing", async ({ page }) => {
     for (const size of [desk, phone]) {

@@ -6,6 +6,7 @@ import { applyLottiePalette, readPageToken } from "@/lib/lottie-palette";
 import {
   animationForSize,
   animations,
+  LOTTIE_SUBFRAME,
   motionReduced,
   REDUCED_MOTION_WATCH,
   type AnimationName,
@@ -63,6 +64,8 @@ export default function LottieMark({
     if (!animation) return;
     if (frameRef.current !== undefined) animation.goToAndStop(frameRef.current, true);
     else if (motionReduced() || !activeRef.current) animation.goToAndStop(art.still, true);
+    // Out of sight it waits where it is: no frame is drawn for a page nobody is looking at.
+    else if (document.hidden) animation.pause();
     else animation.play();
   };
 
@@ -93,6 +96,7 @@ export default function LottieMark({
         animationData: applyLottiePalette(raw, readPageToken),
       });
       item.current = animation;
+      animation.setSubframe(LOTTIE_SUBFRAME);
       animation.addEventListener("DOMLoaded", () => {
         if (disposed) return;
         setLoaded(true);
@@ -105,6 +109,7 @@ export default function LottieMark({
     const repaint = () => start(item.current?.currentFrame);
     const motion = window.matchMedia(REDUCED_MOTION_WATCH.query);
     motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
     // Réglages' own switch sets an attribute on the page: stop or resume at once, not on a repaint.
     const preference = new MutationObserver(sync);
     preference.observe(document.documentElement, {
@@ -130,6 +135,7 @@ export default function LottieMark({
     return () => {
       disposed = true;
       motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
       watcher.disconnect();
       preference.disconnect();
       item.current?.destroy();
