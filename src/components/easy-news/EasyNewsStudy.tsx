@@ -22,7 +22,9 @@ import {
 import { AddIcon, AiIcon, BackIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, SaveIcon } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { EasyNewsCategory } from "@/components/easy-news/EasyNewsCategory";
-import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
+import NewsQuiz from "./NewsQuiz";
+import { readNewsAnswers } from "./news-quiz";
+import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import {
   getKaraokeProgress,
@@ -64,25 +66,6 @@ function dateLabel(value: string | null) {
         new Date(value),
       )
     : "Date non précisée";
-}
-
-function readAnswers(raw: string) {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        ([key, value]) =>
-          /^\d+$/.test(key) &&
-          Number.isInteger(value) &&
-          Number(value) >= 0 &&
-          Number(value) <= 3,
-      ),
-    ) as Record<string, number>;
-  } catch {
-    return {};
-  }
 }
 
 function sourceVersionLabel(version: "original" | "easy" | "both") {
@@ -163,16 +146,11 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
   const [pendingWordCard, setPendingWordCard] = useState<
     EasyNewsStudyPack["keyVocabulary"][number] | null
   >(null);
-  const [answers, setAnswers] = useState<Record<string, number>>(() =>
-    readAnswers(story.answersJson),
-  );
+  const [answers] = useState(() => readNewsAnswers(story.answersJson));
   const [error, setError] = useState("");
   const [analysisError, setAnalysisError] = useState("");
   const [explanationError, setExplanationError] = useState("");
   const [notice, setNotice] = useState("");
-  const [completed, setCompleted] = useState(!!story.completedAt);
-  const [score, setScore] = useState(story.quizScore);
-  const [total, setTotal] = useState(story.quizTotal);
   const explanationStarted = useRef(false);
   const analysisStarted = useRef("");
 
@@ -496,45 +474,6 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
       );
     } finally {
       setSavingWord("");
-    }
-  }
-
-  async function saveAnswers(
-    nextAnswers: Record<string, number>,
-    complete = false,
-  ) {
-    try {
-      const result = await patch<{ quizScore?: number; quizTotal?: number }>(
-        `/api/easy-news/${encodeURIComponent(story.id)}/progress`,
-        {
-          completed: complete,
-          answers: nextAnswers,
-          ...(complete && pack
-            ? {
-                quizScore: pack.questions.reduce(
-                  (sum, question, index) =>
-                    sum +
-                    (nextAnswers[String(index)] === question.correctIndex
-                      ? 1
-                      : 0),
-                  0,
-                ),
-                quizTotal: pack.questions.length,
-              }
-            : {}),
-        },
-      );
-      if (complete && pack) {
-        setCompleted(true);
-        setScore(result.quizScore ?? null);
-        setTotal(result.quizTotal ?? pack.questions.length);
-      }
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "La progression n’a pas pu être enregistrée.",
-      );
     }
   }
 
@@ -1385,107 +1324,13 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 )}
                 {analysisTab === "questions" && (
                   <section className="easy-news-quiz">
-                    <div className="easy-news-subheading">
-                      <h3>
-                        <CircleHelp size={15} /> Vérifiez votre compréhension
-                      </h3>
-                      <small>
-                        {Object.keys(answers).length}/{pack.questions.length}
-                      </small>
-                    </div>
-                    {pack.questions.map((question, questionIndex) => (
-                      <article
-                        key={`${questionIndex}-${question.questionFrench}`}
-                        className="easy-news-question"
-                      >
-                        <span className="easy-news-item-source">
-                          {sourceVersionLabel(question.sourceVersion)}
-                        </span>
-                        <b>
-                          {questionIndex + 1}.{" "}
-                          <InteractiveFrench text={question.questionFrench} />
-                        </b>
-                        <div>
-                          {question.options.map((option, optionIndex) => {
-                            const answered =
-                              answers[String(questionIndex)] !== undefined;
-                            const isCorrect =
-                              optionIndex === question.correctIndex;
-                            const selected =
-                              answers[String(questionIndex)] === optionIndex;
-                            return (
-                              <ControlButton
-                                type="button"
-                                key={`${optionIndex}-${option}`}
-                                className={`${selected ? "selected" : ""} ${answered && isCorrect ? "correct" : ""} ${selected && !isCorrect ? "incorrect" : ""}`}
-                                disabled={answered}
-                                onClick={() => {
-                                  const next = {
-                                    ...answers,
-                                    [String(questionIndex)]: optionIndex,
-                                  };
-                                  setAnswers(next);
-                                  void saveAnswers(next);
-                                }}
-                              >
-                                <span>
-                                  {String.fromCharCode(65 + optionIndex)}
-                                </span>
-                                {option}
-                              </ControlButton>
-                            );
-                          })}
-                        </div>
-                        {answers[String(questionIndex)] !== undefined && (
-                          <p className="easy-news-answer-feedback">
-                            <b>
-                              {answers[String(questionIndex)] ===
-                              question.correctIndex
-                                ? "Bonne réponse."
-                                : "À revoir."}
-                            </b>{" "}
-                            <InteractiveFrench text={question.explanation} />
-                            <small>
-                              Preuve :{" "}
-                              <strong>
-                                <InteractiveFrench
-                                  text={question.evidenceQuote}
-                                />
-                              </strong>
-                            </small>
-                          </p>
-                        )}
-                      </article>
-                    ))}
-                    <ControlButton
-                      variant="primary"
-
-                      type="button"
-                      onClick={() => {
-                        if (
-                          Object.keys(answers).length < pack.questions.length
-                        ) {
-                          setError(
-                            "Répondez à chaque question avant de terminer l’analyse.",
-                          );
-                          return;
-                        }
-                        setError("");
-                        void saveAnswers(answers, true);
-                      }}
-                      disabled={completed}
-                    >
-                      {completed ? (
-                        <>
-                          <CheckCircle2 size={15} /> Analyse terminée
-                          {score !== null && total !== null
-                            ? ` · ${score}/${total}`
-                            : ""}
-                        </>
-                      ) : (
-                        "Terminer"
-                      )}
-                    </ControlButton>
+                    <NewsQuiz
+                      storyId={story.id}
+                      questions={pack.questions}
+                      answers={answers}
+                      completed={!!story.completedAt}
+                      onError={setError}
+                    />
                   </section>
                 )}
               </div>

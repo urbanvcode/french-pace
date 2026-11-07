@@ -1,4 +1,5 @@
 import {
+  assertClickOnlyChecks,
   labCheckSchema,
   labLessonSchema,
   normalizeLabAnswer,
@@ -165,6 +166,8 @@ export function validateAdditionalChecks(
   count?: number,
 ): LabCheck[] {
   const checks = labCheckSchema.array().min(1).max(12).parse(values);
+  // A learner clicks every new question: only an old series holds a typed one.
+  assertClickOnlyChecks(checks);
   if (count !== undefined && checks.length !== count)
     throw new Error(`Fournissez exactement ${count} questions.`);
   if (new Set(checks.map((c) => c.id)).size !== checks.length)

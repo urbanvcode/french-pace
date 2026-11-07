@@ -1,0 +1,9 @@
+/* A grammar lab series around the shared quiz: tokens only, colour stays with the rows and their marks. */
+.reveal {
+  justify-self: start;
+  margin-top: var(--space-3);
+}
+.sentence {
+  margin-top: var(--space-3);
+  min-width: 0;
+}
