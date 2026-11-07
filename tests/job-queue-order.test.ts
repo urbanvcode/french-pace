@@ -143,7 +143,8 @@ test("the worker's cap holds whatever the order", async () => {
     await until("the slots to fill", () => running === 2);
     await sleep(150);
     assert.equal(peak, 2);
-    assert.deepEqual(started, ["d", "a"]);
+    // d was moved ahead, so d and a are claimed. Two claimed jobs can begin in either order.
+    assert.deepEqual([...started].sort(), ["a", "d"]);
   } finally {
     gates.splice(0).forEach((open) => open());
     await worker.close();

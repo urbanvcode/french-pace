@@ -6523,3 +6523,49 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 **A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
 
 **Mistakes** now have a browser test on a real seeded attempt, with its click target.
+
+## The link-lesson flag moves to v2 (7 Nov 2026, branch `claude/overhaul-7-7-link-flag`, cut from `1.7.14+48`, version left alone, chosen by the user: "Move the flag")
+
+**In plain language.** On this branch a new link, file or text lesson now goes through one field and opens at once, filling in on its own page. The 3-minute target stays as written, with Easy French's 203 s on record. `FRENCHPREP_ENGINE_LINK_LESSON=legacy` goes back. No real link run, no Luna, no paid credits.
+
+**What keys off the flag, all read and all now on the new path by default:**
+- `src/app/layout.tsx`: the creator gets `questionsAlways`, so there is one field, no questions choice, and chips that say « jusqu’à ».
+- `src/app/study/[id]/page.tsx`: a lesson that isn't `ready` fills in on the page, with live state.
+- `/api/lessons/start` and `/api/lessons/[id]/build`: answer instead of 404.
+- `/api/analyze`: by parts, questions first (the panel's `AnalysisPanel` retry and the creator's older steps).
+- `/api/ingest`: fetches links in a job.
+
+**Saved lessons.** The study page's rule is only `analysisStatus !== "ready"`, so a `ready` lesson reads as before. A lesson saved as `pending` or `partial` now gets the filling-in card, which `link-lesson-flow.spec.ts:200` and `lesson-parts.spec.ts:131` check.
+
+**Tests that assumed `legacy`:**
+
+| Test | What I did |
+|---|---|
+| `generation-flags`: every recipe on legacy | **Updated:** only `link-lesson` is v2, and it can go back by its setting (one new test) |
+| `link-enrichment`: the parts stay off | **Updated:** v2 by default |
+| `source-resolvers`: stays on the old path | **Updated:** fetches in a job by default |
+| `lesson-build-routes`: on legacy none of the routes works | **Pinned** to `legacy`, since going back must still work |
+| `lesson-parts`: on legacy all or nothing | **Pinned** |
+| `link-questions`: legacy two-question repair, no questions job, old paths' rule | **Pinned** (3) |
+| `lesson-parts`, `link-lesson-flow`, `link-lesson-sources`, `link-questions` specs | **Updated:** their `v2` follows the default, and they run on legacy only when told |
+| `transcriber-note.spec.ts` | **Updated:** on v2 it takes the one field and checks the note on the study page. It failed at the new default because it clicked a card that is gone |
+
+**One failure not about the flag.** `job-queue-order.test.ts:121` failed once in the first full run: it expected the two claimed jobs to begin in the order d, a, and got a, d. Passed 3 of 3 alone, and I didn't reproduce it. By reading, the claim order is right and two running jobs can begin in either order, so it now compares them unordered. That is a reading of the cause, not a reproduction.
+
+**Results.** Build (`FRENCHPREP_BLOCK_AI=1`), typecheck, `check:design` (0 violations), `check-green` (0 violations, 58 preserved): all exit 0. `npm test` twice, each 2,844 tests: 2,843 passed, 0 failed, 0 skipped, 1 known TODO.
+- **Browser, retries off, the 22 specs that touch lessons or the creator, at the new default, before the transcriber fix:** 128 passed, 1 failed (that spec), 36 skipped (shots and captures, the legacy-only ones, the hold-only ones, the real voice).
+- **After it:** `transcriber-note` alone 1 passed; `link-lesson-flow` with the hold 10 passed, 2 skipped; five link specs and that one pinned to `legacy` 21 passed, 12 skipped.
+- **Typecheck reran after the spec fix; the other 21 specs and `npm test` did not,** since only that one spec changed.
+- The dev server logs `Error: aborted` when a page closes during some specs, on both modes and before this change; no test depends on it. I didn't trace it further.
+
+**`/api/ingest`, unchanged.** It now serves only the creator's older steps (`ingest()` in `LessonCreator`): a **manual exchange** for listening or reading, since `oneAction` needs a connection, and whatever else isn't one field. It also serves the test and eval scripts. No other screen calls it.
+
+What is still different from `/api/lessons/start`:
+- **No punctuation:** the route has no connection, so captions keep rows cut by length. This also applies to a lesson stopped and retried there, as on record. On the build path that hole was fixed.
+- **It waits inside the request.** The lesson opens only after the import, then `/api/analyze`, instead of opening at once.
+- **A pasted reply is saved by parts** with no questions-first job, and a failed import saves nothing rather than opening an empty lesson with its note.
+
+**Recommendation.** Leave `/api/ingest` as it is for the manual exchange and don't add punctuation: a manual exchange has no connection to punctuate with, and only a YouTube link through that path is affected. If a learner on manual ever reports it, offer the punctuation as part of the prompt they paste.
+
+**Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
+
