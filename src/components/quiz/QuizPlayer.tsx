@@ -17,7 +17,7 @@ import {
 import { ErrorMessage, post } from "@/components/ui";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AiIcon, DurationIcon, LoadingIcon, PauseIcon, PlayIcon, RestartIcon, TutorNavIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, DurationIcon, LoadingIcon, PauseIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
@@ -226,7 +226,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
   const noProvider = "Configurez un fournisseur d’IA dans les réglages pour créer une nouvelle série.";
   const active = phase === "active";
 
-  const tools = active && (
+  const tools = active && !stopped && (
     <>
       <LessonQuizClock seconds={seconds} running={active && !stopped} onTick={touch} />
       <ControlButton variant="icon" tooltip="Arrêter le test" onClick={() => pause(true)}>
@@ -279,10 +279,12 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
                 </ControlGroup>
               )}
             </div>
-            <p className={s.lead}>
-              Choisissez une réponse, puis vérifiez-la : la correction s’affiche tout de suite. Vous pouvez encore changer
-              d’avis avant de terminer.
-            </p>
+            {!stopped && (
+              <p className={s.lead}>
+                Choisissez une réponse, puis vérifiez-la : la correction s’affiche tout de suite. Vous pouvez encore changer
+                d’avis avant de terminer.
+              </p>
+            )}
           </header>
         )}
         {!handle ? (
@@ -310,7 +312,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
                     <div className={s.tutorRow}>
                       <ControlButton
                         size="comfortable"
-                        icon={<TutorNavIcon size={iconSize.md} aria-hidden="true" />}
+                        icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
                         onClick={() =>
                           openTutor({
                             context: {
