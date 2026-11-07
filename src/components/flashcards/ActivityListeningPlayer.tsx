@@ -333,6 +333,8 @@ export default function ActivityListeningPlayer({
         objectUrl = URL.createObjectURL(blob);
         const audio = new Audio(objectUrl);
         audio.preload = "auto";
+        // A browser resets the rate to its default at `load()`, below, so the default holds it too.
+        audio.defaultPlaybackRate = speedRef.current;
         audio.playbackRate = speedRef.current;
         const positionKey = `frenchprep:listening:position:${attemptId}:${data.id}`;
         let resumeAt = 0;
@@ -438,7 +440,10 @@ export default function ActivityListeningPlayer({
     };
   }, [attemptId, sourceAudio, loaded, retry]);
   useEffect(() => {
-    if (player.current) player.current.playbackRate = speed;
+    if (player.current) {
+      player.current.defaultPlaybackRate = speed;
+      player.current.playbackRate = speed;
+    }
   }, [speed]);
   useEffect(() => {
     if (!playing || !loop || !manifest) return;

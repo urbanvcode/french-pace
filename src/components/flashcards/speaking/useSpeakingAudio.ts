@@ -181,6 +181,8 @@ export function useSpeakingAudio({
     };
     const audio = new Audio(cached.url);
     clip.current = audio;
+    // A browser resets the rate to its default at `load()`, below, so the default holds it too.
+    audio.defaultPlaybackRate = speed;
     audio.playbackRate = speed;
     const tracked = trackLine(audio);
     await new Promise<void>((resolve, reject) => {

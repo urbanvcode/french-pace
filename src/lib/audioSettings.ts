@@ -631,7 +631,10 @@ export function setFrenchAudioSpeed(rate: number) {
   const session = currentSession;
   if (!session || session.speech || session.source.speedBlocked || session.speed === rate) return;
   session.speed = rate;
-  if (currentActiveAudio) currentActiveAudio.playbackRate = rate;
+  if (currentActiveAudio) {
+    currentActiveAudio.defaultPlaybackRate = rate;
+    currentActiveAudio.playbackRate = rate;
+  }
   session.options.onSpeedChange?.(rate);
   publishSession(session, true);
   if (!session.speedForced && getAudioSettings().speed !== rate)
@@ -821,8 +824,8 @@ function playClip(
     }
   }
 
-  // Rendered at 1× and sped up here. Rendering at the speed as well played it twice over, so
-  // 1.25× was really about 1.56×, and a speed changed while playing would need a new clip.
+  // Rendered at 1× and sped up here, so a speed changed while playing needs no new clip, and
+  // voices that ignore a requested speed still follow it.
   const url = buildAudioUrl(clean, {
     ...options.customSettings,
     engine: activeEngine,
@@ -830,6 +833,8 @@ function playClip(
     speed: 1,
   });
   audio.preload = "none";
+  // A browser resets the rate to its default whenever a source loads, so the default holds it too.
+  audio.defaultPlaybackRate = session.speed;
   audio.playbackRate = session.speed;
   currentActiveAudio = audio;
 

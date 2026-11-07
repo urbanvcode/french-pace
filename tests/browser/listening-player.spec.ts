@@ -508,6 +508,16 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => {
+    const seen = window as unknown as { __audios: HTMLAudioElement[] };
+    seen.__audios = [];
+    const Real = window.Audio;
+    window.Audio = function (src?: string) {
+      const audio = new Real(src);
+      seen.__audios.push(audio);
+      return audio;
+    } as unknown as typeof Audio;
+  });
   const state = await setup(page, false, true);
   state.release();
   await page.goto(url);
@@ -526,16 +536,22 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   // The popup moves the screen.
   const slider = player.getByRole("slider", { name: "Position d’écoute" });
   const bar = panel.getByRole("slider", { name: /Position/ });
-  await bar.focus();
-  await page.keyboard.press("End");
-  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(5);
+  const forward = panel.getByRole("button", { name: "Avancer de 10 secondes" });
+  await forward.click();
+  await forward.click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(15);
   await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - Number(await bar.inputValue()))).toBeLessThan(1);
   const back = Number(await slider.inputValue());
   await panel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
   await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(back - 5);
 
+  // What the screen says it's playing at is what the file really plays at, from the first.
+  const shownRate = await panel.locator("[aria-pressed=true]", { hasText: "×" }).innerText();
+  const realRate = () => page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.playbackRate);
+  expect(await realRate()).toBe(Number(shownRate.replace("×", "").replace(",", ".")));
   // Speed from the popup is the screen's speed, saved where the screen keeps it.
   await panel.getByRole("button", { name: "1,15×" }).click();
+  await expect.poll(realRate).toBe(1.15);
   await expect(player.getByText("1.15×", { exact: false }).first()).toBeVisible();
   await expect(panel.getByRole("button", { name: "1,15×" })).toHaveAttribute("aria-pressed", "true");
 

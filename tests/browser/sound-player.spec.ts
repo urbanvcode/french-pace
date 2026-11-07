@@ -33,7 +33,7 @@ const paragraph =
   "La ville prépare de nouveaux espaces pour les habitants du quartier. Les équipes travaillent ensemble pour améliorer les déplacements du quotidien. Les associations participent aux discussions et proposent des idées concrètes. ";
 const longText = paragraph.repeat(32).trim();
 const prefix = `u7-sound-${Date.now()}`;
-const emptyPack = { keyVocabulary: [], connectors: [], verbs: [], grammarPoints: [], questions: [] };
+const emptyPack = { keyVocabulary: [], keyPhrases: [], connectors: [], verbs: [], grammarPoints: [], questions: [] };
 let storyId = "";
 let wordId = "";
 
@@ -160,13 +160,13 @@ test.describe("a long article, read as several clips", () => {
     const sound = await startArticle(page);
     expect(sound.texts.length).toBe(1);
     expect(sound.texts[0].length).toBeLessThanOrEqual(2500);
+    const stopsAtStart = await stops(page); // Starting a sound stops the last one.
     await openPanel(page);
     await expect(panel(page).locator("[data-sound-title]")).toHaveText("Un très long article sur la ville");
     await expect(panel(page).locator("[data-seek-total]")).toContainText("≈");
     await expect(panel(page).locator("[data-sentence]")).toContainText(/ville|équipes|associations/);
     const total = Number(await bar(page).getAttribute("max"));
     expect(total).toBeGreaterThan(CLIP_SECONDS * 2);
-    const clips = 3;
 
     await drag(page, 0.8);
     await expect.poll(() => sound.texts.length, { message: "the clip holding that place was asked for" }).toBe(2);
@@ -175,8 +175,7 @@ test.describe("a long article, read as several clips", () => {
     const after = await position(page);
     expect(after).toBeGreaterThan(CLIP_SECONDS);
     await expect.poll(() => position(page), { timeout: 5000, message: "it goes on playing from there" }).toBeGreaterThan(after);
-    expect(await stops(page)).toBe(0);
-    expect(clips).toBeGreaterThan(1);
+    expect(await stops(page)).toBe(stopsAtStart);
 
     // Back across a clip's start: to where its neighbour ends.
     await drag(page, CLIP_SECONDS * 2.1 / Number(await bar(page).getAttribute("max")));
@@ -187,7 +186,7 @@ test.describe("a long article, read as several clips", () => {
     const back = await position(page);
     await panel(page).getByRole("button", { name: "Avancer de 10 secondes" }).click();
     await expect.poll(() => position(page)).toBeGreaterThan(back + 7);
-    expect(await stops(page)).toBe(0);
+    expect(await stops(page)).toBe(stopsAtStart);
     await expect(pill(page)).toBeVisible();
   });
 
@@ -244,6 +243,29 @@ test.describe("a long article, read as several clips", () => {
     await expect.poll(() => sound.texts.length).toBe(2);
   });
 
+  test("a speed saved earlier is the speed the first clip really plays at", async ({ page }) => {
+    await page.route("**/api/ai/queue", (route) =>
+      route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
+    );
+    await page.route("**/api/easy-news/*/simplification", (route) =>
+      route.fulfill({ json: { text: longText, cached: true } }),
+    );
+    await page.route("**/api/easy-news/*/study-pack", (route) =>
+      route.fulfill({ json: { pack: emptyPack, cached: true } }),
+    );
+    await page.addInitScript(() => localStorage.setItem("frenchprep_audio_settings", JSON.stringify({ speed: 0.75 })));
+    await watchPlayer(page);
+    await routeSound(page);
+    await page.goto(`/easy-news/${storyId}`);
+    const listen = page.getByRole("button", { name: "Écouter l’article en français facile", exact: true });
+    await expect(listen).toBeEnabled();
+    await listen.click();
+    await expect.poll(() => paused(page)).toBe(false);
+    expect(await playingRate(page)).toBe(0.75);
+    await openPanel(page);
+    await expect(panel(page).getByRole("button", { name: "0,75×" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("the keyboard moves the bar too", async ({ page }) => {
     await startArticle(page);
     await openPanel(page);
@@ -269,17 +291,17 @@ test.describe("a long article, read as several clips", () => {
     // A link in the app, so the page changes without a reload, as the menu does.
     await page.evaluate(() => {
       const link = document.createElement("a");
-      link.href = "/easy-news";
+      link.href = "/grammar";
       link.id = "u7-away";
       link.textContent = "ailleurs";
       link.addEventListener("click", (event) => {
         event.preventDefault();
-        (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push("/easy-news");
+        (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push("/grammar");
       });
       document.body.append(link);
     });
     await page.locator("#u7-away").dispatchEvent("click");
-    await expect(page).toHaveURL(/\/easy-news$/);
+    await expect(page).toHaveURL(/\/grammar$/);
     await expect(pill(page)).toBeVisible();
     await expect(panel(page).locator("[data-sound-back]")).toBeVisible();
     await panel(page).locator("[data-sound-back]").click();
@@ -433,12 +455,10 @@ test.describe("review shots", () => {
         const shot = (name: string) => page.screenshot({ path: `${shotsDir}/${name}-${width}-${theme}.png` });
         await page.setViewportSize({ width, height });
         await page.addInitScript((value) => {
-          localStorage.setItem("frenchprep-theme", value);
-          localStorage.setItem("theme", value);
+          localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
         }, theme);
         await page.emulateMedia({ colorScheme: theme });
         await startArticle(page);
-        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
         await page.waitForTimeout(800);
         await shot("1-card");
         await openPanel(page);

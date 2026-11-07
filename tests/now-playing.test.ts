@@ -43,6 +43,7 @@ class FakeAudio extends EventTarget {
   /** The next clips' lengths, as the file would say once loaded. */
   static duration = 20;
   preload = "";
+  defaultPlaybackRate = 1;
   playbackRate = 1;
   currentTime = 0;
   duration = NaN;
@@ -58,12 +59,15 @@ class FakeAudio extends EventTarget {
   get src() {
     return this.source;
   }
+  /** As a browser does, setting a source runs the load steps, which reset the rate. */
   set src(value: string) {
     this.source = value;
+    this.playbackRate = this.defaultPlaybackRate;
     this.duration = FakeAudio.duration;
     this.readyState = 4;
   }
   load() {
+    this.playbackRate = this.defaultPlaybackRate;
     if (this.source) queueMicrotask(() => this.dispatchEvent(new Event("loadedmetadata")));
   }
   async play() {
@@ -218,7 +222,7 @@ test("a question's text stays out of the popup, while the word's own events stil
   assert.equal(events.at(-1)?.text, "La réponse à trouver.");
 });
 
-test("speed: rendered once at 1×, played at the speed, so it isn't applied twice", async () => {
+test("speed: rendered at 1× and played at the speed, surviving the browser's reset when a source loads", async () => {
   saveAudioSettings({ speed: 1.25 });
   void playFrenchAudio("Bonjour à tous.", { source: { title: "Mot" } });
   await settle();
