@@ -59,16 +59,25 @@ test("every step needs a mark found in the document, whatever orderStated says",
   assert.equal(orderIsStated({ orderStated: false, orderLinks: ["texte", "texte"] }, 3, "texte"), false);
 });
 
-test("the same code named only as a finding still goes to the second reader", () => {
+test("a mark has to be a word of time or sequence, not the event's own words", () => {
+  const text = "Je leur ai expliqué les priorités et on a fait un point. Le lendemain, je pars le 3 mai, puis en quittant la ville, j’appelle.";
+  assert.equal(orderIsStated({ orderLinks: ["Je leur ai expliqué les priorités", "on a fait un point"] }, 3, text), false);
+  assert.equal(orderIsStated({ orderLinks: ["Le lendemain", "puis"] }, 3, text), true);
+  assert.equal(orderIsStated({ orderLinks: ["le 3 mai", "en quittant la ville"] }, 3, text), true);
+  assert.equal(orderIsStated({ orderLinks: ["puis", "aussi"] }, 3, `${text} aussi`), false);
+  assert.equal(orderIsStated({ orderLinks: ["mainte", "puis"] }, 3, `${text} mainte`), false);
+});
+
+test("named only as a finding, it is a note: only the blind solve blocks on this", () => {
   const verdict = readReviewReply({
     reply: JSON.stringify({
       solved: [{ id: "q1", answer: null, quote: "Je lis le matin", order: ["e3", "e2", "e1"], orderStated: true }, { id: "q2", answer: 1 }],
-      findings: [{ id: "q2", code: "order_not_stated", severity: "blocking", quote: "Le voisin arrose ses plantes", reason: "Pas d’ordre." }],
+      findings: [{ id: "q1", code: "order_not_stated", severity: "blocking", quote: "Je lis le matin", reason: "Pas d’ordre." }],
     }),
     document,
     items: [order(), choice],
   });
-  assert.equal(needsSecondLook(verdict.findings[0], verdict, [order(), choice]), true);
+  assert.deepEqual(verdict.findings.map(({ code, severity }) => ({ code, severity })), [{ code: "note", severity: "note" }]);
 });
 
 test("order not stated wins over an order given anyway, and over a reader's own wrong_key", () => {
@@ -116,7 +125,7 @@ test("the prompt shows neutral ids in a neutral order, and asks about the order 
   assert.ok(prompt.includes('{"id":"e3","text":"Zéro : elle lit"}'));
   assert.ok(!prompt.includes('"id":"a"'));
   assert.match(prompt, /orderStated vaut false/u);
-  assert.match(prompt, /order_not_stated/u);
+  assert.doesNotMatch(prompt, /order_not_stated/u);
   assert.doesNotMatch(reviewPrompt({ document, items: [choice], allowedKinds: ["choice"] }), /orderStated/u);
 });
 

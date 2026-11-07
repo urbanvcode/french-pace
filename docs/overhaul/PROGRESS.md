@@ -5616,3 +5616,11 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 - These clean sets are weaker than the first pack's: cleared on fewer AIs, and only for most of their questions.
 
 **What this try can't show.** I saw the first pack's failures before writing these faults, so they may suit the changed reader. The order lure is meant to push against that, but I wrote it too.
+
+### 6.5e: order solve, second version (fixed before its reads)
+
+**The first version missed its rule.** As first scored: clear and planted 19 of 21 (90.5%), fine 3 of 15 (20%, limit 15%), all on `05-11-1` q4. Those counts were too kind, because they included findings the model listed itself, which would go to a second reader in a real job and may not survive it. From the blind solve alone: clear 6 of 6, planted 11 of 15, so 17 of 21 (81%), and fine 2 of 15 (13%).
+
+**Two changes.** An unstated order now blocks only through the blind solve, and a finding of that code is a note. Each step's mark must hold a word of time or sequence (code checks the claim, and the model still judges the document), because the model was passing the events' own words as marks.
+
+**Test.** Real review prompt, 3 reads each: the same 15 cases, and the 3 unused order plants from the fresh pack, shown apart, as I've seen how the other 5 behave. 54 reads. Same rule: clear and planted on at least 90% of reads, fine on at most 15%. Arguable shown, not scored. **The fix stays in whichever way this goes, because the brief asks for it, and the numbers go to the manager.** This is the last version in this chunk.

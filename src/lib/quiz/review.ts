@@ -36,14 +36,18 @@ export const ORDER_MARKS =
 export const ORDER_LINKS_RULE =
   "orderLinks : pour chaque élément de order après le premier, le mot ou l’expression exacts du document qui le placent après le précédent, ou null s’il n’y en a pas. Une liste de n éléments a n-1 entrées.";
 
+/** A word that can place one thing after another. Without one, a "mark" is only the event's own words (6.5e). */
+const ORDER_WORD =
+  /(?<!\p{L})(?:d[’']abord|puis|ensuite|apr[eè]s|avant|une fois|enfin|finalement|à la fin|au d[ée]but|au d[ée]part|plus tard|tout de suite|aussit[ôo]t|du coup|alors|là|quand|lorsque|d[èe]s|depuis|premi[eè]re?|derni[eè]re?|suivante?|lendemain|veille|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|matin|midi|soir|nuit|heures?|semaines?|mois|ann[ée]es?|en \p{L}+ant|\d+)(?!\p{L})/iu;
+
 /**
  * Whether a blind solve says the document marks this order. A reply with no `orderLinks` is read
- * by `orderStated` alone. With them, every step needs a mark that really is in the document.
+ * by `orderStated` alone. With them, every step needs a word of time or sequence, really in the document.
  */
 export function orderIsStated(entry: { orderStated?: boolean | null; orderLinks?: (string | null)[] | null }, itemCount: number, document: string) {
   if (entry.orderStated === false) return false;
   if (!Array.isArray(entry.orderLinks)) return true;
-  return entry.orderLinks.length >= itemCount - 1 && entry.orderLinks.every((mark) => !!mark?.trim() && quoteFound(mark, document));
+  return entry.orderLinks.length >= itemCount - 1 && entry.orderLinks.every((mark) => !!mark?.trim() && ORDER_WORD.test(mark) && quoteFound(mark, document));
 }
 
 /**
@@ -119,7 +123,7 @@ ${items.map((item) => keyView(item, true)).join("\n")}
 ÉTAPE 3 : CACHE LE DOCUMENT. Relis chaque bonne réponse à côté de tous les énoncés. Si un énoncé, celui de sa question ou celui d’une autre, contient ou paraphrase cette réponse au point qu’on la reconnaît sans lire le document, c’est answer_leak, sur l’id de la question dont la réponse est donnée, avec cet énoncé comme quote. Une bonne option qui reprend le document est normale : ce n’est jamais answer_leak.
 ${kept.length ? `\nQUESTIONS DÉJÀ RELUES, qui restent dans la série. Ne les relis pas ; sers-t’en seulement pour voir si une question ci-dessus en révèle la réponse ou si l’une d’elles révèle la sienne :\n${kept.map((item) => `- ${item.prompt.text}${answerOf(item) ? ` → ${answerOf(item)}` : ""}`).join("\n")}\n` : ""}${hints.length ? `\nINDICES DU CONTRÔLE AUTOMATIQUE, peut-être à tort. Vérifie-les dans le document, ils ne prouvent rien seuls :\n${hints.map((hint) => `- ${hint.questionId} : ${hint.message}`).join("\n")}\n` : ""}
 DÉFAUTS BLOQUANTS (liste fermée, severity "blocking") :
-${Object.entries(REVIEW_BLOCKING).map(([code, meaning]) => `- ${code} : ${meaning}`).join("\n")}
+${Object.entries(REVIEW_BLOCKING).filter(([code]) => code !== "order_not_stated").map(([code, meaning]) => `- ${code} : ${meaning}`).join("\n")}
 Réponses autorisées : clic uniquement (${allowedKinds.join(", ")}).
 
 CE QUI N’EST PAS BLOQUANT :
@@ -201,8 +205,8 @@ const replySchema = z.object({
  * opinion either. */
 export function needsSecondLook(finding: ReviewFinding, verdict: ReviewVerdict, all: QuizItem[]) {
   if (finding.severity !== "blocking") return false;
-  // Found while solving blind, like a differing solution: a second reader shown the key set those aside.
-  if (finding.code === "order_not_stated") return verdict.solved.find((entry) => entry.id === finding.id)?.orderUnstated !== true;
+  // Only ever found while solving blind, like a differing solution: a second reader shown the key set those aside.
+  if (finding.code === "order_not_stated") return false;
   if (finding.code === "wrong_key") return verdict.solved.find((entry) => entry.id === finding.id)?.matchesKey !== false;
   if (finding.code !== "answer_leak") return true;
   const answer = all.find((item) => item.id === finding.id);
@@ -282,7 +286,7 @@ export type ReviewFinding = {
 export type ReviewVerdict = {
   findings: ReviewFinding[];
   /** The reviewer's own answers, for the report. */
-  solved: { id: string; answer: number | null; matchesKey: boolean | null; orderUnstated?: boolean }[];
+  solved: { id: string; answer: number | null; matchesKey: boolean | null }[];
 };
 
 const fold = (value: string) =>
@@ -377,8 +381,9 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
       findings.push({ id: finding.id, code: "note", severity: "note", quote, reason: finding.reason });
       continue;
     }
-    // Anything off the closed list is a note, whatever severity it claims.
-    if (!isReviewBlockingCode(finding.code)) {
+    // Anything off the closed list is a note, whatever severity it claims. An unstated order
+    // blocks only through the blind solve below: that's a step-by-step check, a finding isn't.
+    if (!isReviewBlockingCode(finding.code) || finding.code === "order_not_stated") {
       findings.push({ id: finding.id, code: "note", severity: "note", quote, reason: `${finding.code} : ${finding.reason}` });
       continue;
     }
@@ -427,7 +432,7 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
     if (item.kind === "order" && !orderIsStated(entry, item.items.length, documentText(document))) {
       findings.splice(0, findings.length, ...findings.filter((finding) => finding.id !== item.id));
       findings.push({ id: item.id, code: "order_not_stated", severity: "blocking", quote: entry.quote?.trim() || item.prompt.text, reason: "Résolu sans voir le corrigé : le document ne marque pas l’ordre de ces éléments." });
-      return { id: item.id, answer, matchesKey: null, orderUnstated: true };
+      return { id: item.id, answer, matchesKey: null };
     }
     if (isSortingItem(item)) {
       const compared = compareSorting(item, entry);
