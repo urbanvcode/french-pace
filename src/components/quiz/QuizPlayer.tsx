@@ -15,7 +15,7 @@ import {
   type QuizViewChange,
 } from "@/components/quiz-system";
 import { ErrorMessage, post } from "@/components/ui";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AiIcon, DurationIcon, LoadingIcon, PauseIcon, PlayIcon, RestartIcon, TutorNavIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
@@ -268,8 +268,17 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
       <Surface as="section" padding="roomy" className={s.stack} aria-label="Testez votre compréhension" data-lesson-quiz>
         {phase !== "finished" && (
           <header className={s.head}>
-            <span className={s.eyebrow}>Compréhension TCF / TEF</span>
-            <h2 className={s.title}>Testez votre compréhension</h2>
+            <div className={s.headRow}>
+              <div className={s.headText}>
+                <span className={s.eyebrow}>Compréhension TCF / TEF</span>
+                <h2 className={s.title}>Testez votre compréhension</h2>
+              </div>
+              {tools && (
+                <ControlGroup aria-label="Outils du test" className={s.tools}>
+                  {tools}
+                </ControlGroup>
+              )}
+            </div>
             <p className={s.lead}>
               Choisissez une réponse, puis vérifiez-la : la correction s’affiche tout de suite. Vous pouvez encore changer
               d’avis avant de terminer.
@@ -291,7 +300,6 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
               keyboard={!stopped}
               keyAnswer={choiceKeyAnswer}
               onViewChange={onView}
-              tools={tools}
               renderQuestion={(context) => (
                 <ChoiceQuestion {...(context as QuizQuestionContext<ChoiceQuestionData, ChoiceAnswer, ChoiceGrade>)} />
               )}

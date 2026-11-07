@@ -1,9 +1,13 @@
 import type { QuizAttempt } from "@prisma/client-frenchprep-v4";
 import { analysisHref } from "@/components/quiz-system/results";
+import Badge from "@/components/ui/Badge";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { AnalyseIcon, DurationIcon, iconSize } from "@/components/ui/icons";
 import Surface from "@/components/ui/Surface";
 import { formatElapsedTime, readStoredAttempt, type PublicQuestion } from "./lesson-quiz";
+import s from "./LessonQuizHistory.module.css";
+
+const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
 /**
  * The learner's earlier tries at this lesson's quiz, newest first, in every shape they were stored:
@@ -18,104 +22,117 @@ export default function LessonQuizHistory({
   questions: PublicQuestion[];
 }) {
   return (
-    <Surface as="section" className="exercise-history" data-quiz-history>
-      <div className="row between">
+    <Surface as="section" className={s.history} aria-labelledby="lesson-quiz-history" data-quiz-history>
+      <div className={s.head}>
         <div>
-          <span className="eyebrow">HISTORIQUE DES ESSAIS</span>
-          <h2>Vos tentatives de quiz</h2>
+          <span className={s.eyebrow}>Historique des essais</span>
+          <h2 id="lesson-quiz-history" className={s.title}>
+            Vos tentatives de quiz
+          </h2>
         </div>
-        <span className="badge">
-          {history.length} essai{history.length !== 1 ? "s" : ""}
-        </span>
+        <Badge>{plural(history.length, "essai")}</Badge>
       </div>
 
       {!history.length ? (
-        <div className="exercise-history-empty">
-          <DurationIcon size={20} />
+        <p className={s.empty}>
+          <DurationIcon size={iconSize.lg} aria-hidden="true" />
           <span>
-            <b>Aucun essai enregistré</b>
-            <small>Vos résultats corrigés et les anciennes séries remplacées apparaîtront ici.</small>
+            <strong>Aucun essai enregistré</strong>
+            Vos résultats corrigés et les anciennes séries remplacées apparaîtront ici.
           </span>
-        </div>
+        </p>
       ) : (
-        <div className="exercise-attempts">
+        <ul className={s.list}>
           {history.map((attempt, attemptIndex) => {
             const stored = readStoredAttempt(attempt, questions);
-            const wasInterrupted = stored.interrupted;
-            const answeredCount = Object.keys(stored.answers).length;
-            const percent = Math.round((attempt.score / ((wasInterrupted ? answeredCount : attempt.total) || 1)) * 100);
-            const dateStr = new Date(attempt.createdAt).toLocaleDateString("fr-FR", {
+            const replaced = stored.interrupted;
+            const answered = Object.keys(stored.answers).length;
+            const basis = (replaced ? answered : attempt.total) || 1;
+            const percent = Math.round((attempt.score / basis) * 100);
+            const when = new Date(attempt.createdAt).toLocaleDateString("fr-FR", {
               day: "2-digit",
               month: "short",
               year: "numeric",
               hour: "2-digit",
               minute: "2-digit",
             });
+            const wrong = replaced ? answered - attempt.score : attempt.total - attempt.score;
             return (
-              <details key={attempt.id} className="exercise-attempt" data-quiz-attempt={attempt.id}>
-                <summary>
-                  <span className="attempt-number">{history.length - attemptIndex}</span>
-                  <span>
-                    <b>{dateStr}</b>
-                    <small>
-                      {wasInterrupted
-                        ? `Remplacé · ${answeredCount}/${attempt.total} réponses · ${attempt.score} correcte${attempt.score === 1 ? "" : "s"}`
-                        : `${attempt.score} / ${attempt.total} questions correctes (${percent} %)`}
-                    </small>
-                  </span>
-                  <span className={`attempt-score ${percent >= 70 ? "score-high" : percent >= 50 ? "score-medium" : "score-low"}`}>
-                    {attempt.score}
-                    <small>/{attempt.total}</small>
-                  </span>
-                </summary>
+              <li key={attempt.id}>
+                <details className={s.attempt} data-quiz-attempt={attempt.id}>
+                  <summary className={s.summary}>
+                    <span className={s.number}>{history.length - attemptIndex}</span>
+                    <span className={s.when}>
+                      <b>{when}</b>
+                      <small>
+                        {replaced
+                          ? `Remplacé · ${answered}/${attempt.total} réponses · ${plural(attempt.score, "correcte")}`
+                          : `${attempt.score} / ${attempt.total} questions correctes (${percent} %)`}
+                      </small>
+                    </span>
+                    <span className={s.score}>
+                      {attempt.score}
+                      <small>/{attempt.total}</small>
+                    </span>
+                  </summary>
 
-                <div className="attempt-body">
-                  <div className={`attempt-scores ${wasInterrupted ? "interrupted" : ""}`}>
-                    <span>
-                      <b>{attempt.score}</b>Réussite
-                    </span>
-                    <span>
-                      <b>{wasInterrupted ? answeredCount - attempt.score : attempt.total - attempt.score}</b>
-                      {wasInterrupted ? "Incorrectes" : `Erreur${attempt.total - attempt.score > 1 ? "s" : ""}`}
-                    </span>
-                    <span>
-                      <b>{percent}%</b>
-                      {wasInterrupted ? "Sur les réponses données" : "Score global"}
-                    </span>
-                    {wasInterrupted && (
-                      <span>
-                        <b>{attempt.total - answeredCount}</b>Sans réponse
-                      </span>
+                  <div className={s.body}>
+                    <ul className={s.facts} aria-label="Le détail de cet essai">
+                      <li>
+                        <Badge>
+                          <strong>{attempt.score}</strong> {attempt.score > 1 ? "réussites" : "réussite"}
+                        </Badge>
+                      </li>
+                      <li>
+                        <Badge>
+                          <strong>{wrong}</strong> {replaced ? plural(wrong, "incorrecte").replace(/^\d+ /u, "") : wrong > 1 ? "erreurs" : "erreur"}
+                        </Badge>
+                      </li>
+                      <li>
+                        <Badge>
+                          <strong>{percent} %</strong> {replaced ? "des réponses données" : "au total"}
+                        </Badge>
+                      </li>
+                      {replaced && (
+                        <li>
+                          <Badge>
+                            <strong>{attempt.total - answered}</strong> sans réponse
+                          </Badge>
+                        </li>
+                      )}
+                    </ul>
+
+                    {replaced && stored.elapsedSeconds !== null && (
+                      <p className={s.note}>Durée avant l’interruption : {formatElapsedTime(stored.elapsedSeconds)}</p>
                     )}
+
+                    <ol className={s.questions}>
+                      {stored.questions.map((question, questionIndex) => (
+                        <li key={question.id} className={s.question} data-attempt-question>
+                          <span className={s.questionNumber}>Q{questionIndex + 1}</span>
+                          <span lang="fr" className={s.questionText}>
+                            {question.questionFrench}
+                          </span>
+                          <span className={s.answer}>
+                            Votre réponse : <strong>{stored.answers[question.id] || "Non répondu"}</strong>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <ControlLink
+                      className={s.link}
+                      href={analysisHref({ source: "quiz", id: attempt.id })}
+                      icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}
+                    >
+                      Analyser mes réponses
+                    </ControlLink>
                   </div>
-
-                  {wasInterrupted && stored.elapsedSeconds !== null && (
-                    <p className="small muted">Durée avant l’interruption : {formatElapsedTime(stored.elapsedSeconds)}</p>
-                  )}
-
-                  <div className="attempt-quiz-summary">
-                    {stored.questions.map((question, questionIndex) => (
-                      <div key={question.id} className="attempt-quiz-row">
-                        <span className="attempt-q-num">Q{questionIndex + 1}</span>
-                        <span className="attempt-q-text">{question.questionFrench}</span>
-                        <span className="attempt-q-ans">
-                          Votre réponse : <b>{stored.answers[question.id] || "Non répondu"}</b>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <ControlLink
-                    href={analysisHref({ source: "quiz", id: attempt.id })}
-                    icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}
-                  >
-                    Analyser mes réponses
-                  </ControlLink>
-                </div>
-              </details>
+                </details>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </Surface>
   );
