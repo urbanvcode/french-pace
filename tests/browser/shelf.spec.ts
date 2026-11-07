@@ -185,6 +185,10 @@ test.describe("the three in their place", () => {
     expect(await controlsOutside(page)).toEqual([]);
     await page.locator("[data-slot=sound] button").first().click();
     await expect(page.getByRole("button", { name: /Arrêter toute lecture/ })).toBeVisible();
+    // The sound panel uses the shelf's one value too, so it keeps the same gap from the menu.
+    const menu = (await page.locator(".sidebar-modern").boundingBox())!;
+    const sound = (await page.locator(".global-audio-pill [data-floating-piece]").first().boundingBox())!;
+    expect(sound.x - (menu.x + menu.width)).toBeGreaterThanOrEqual(8);
     await page.locator("section[aria-label='File des générations IA'] header button").first().click();
     await expect(page.getByRole("button", { name: "Réduire la file", exact: true })).toBeVisible();
   });
