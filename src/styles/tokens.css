@@ -191,6 +191,8 @@
   --motion-loop: 1600ms;
   --motion-spin: 900ms;
   --motion-ambient: 9s;
+  /* How long a one-shot moment (MomentMark) stays over what it celebrates. */
+  --motion-moment: 2200ms;
   /* One slow pass of the sound levels. Slow on purpose: they can stay up for hours. */
   --motion-level: 1800ms;
   /* The tutor's mark, played once: each dot rises a little after the one before it. */

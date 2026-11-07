@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { localDate } from "../../src/lib/schedule/planner";
+import { card } from "../fixtures/vocabulary-card";
 
 async function installDashboardPlan() {
   const dateKey = localDate(new Date());
@@ -132,9 +133,10 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
   await expect(
     home.getByRole("region", { name: "Programme du jour" }),
   ).toBeVisible();
-  await expect(
-    home.getByRole("heading", { name: "À vous de jouer" }),
-  ).toBeVisible();
+  // 12.12: free practice is now the review panel and the links at the foot, and the latest
+  // sessions sit in the folded « Mes progrès » strip.
+  await expect(home.getByRole("region", { name: "Mots à revoir" })).toBeVisible();
+  await home.getByText("Mes progrès", { exact: true }).first().click();
   await expect(
     home.getByRole("heading", { name: "Dernières séances" }),
   ).toBeVisible();
@@ -254,9 +256,10 @@ test("dashboard presents saved grammar lessons separately and combines activity 
   const stats = page.getByRole("region", {
     name: "Statistiques d’apprentissage",
   });
+  // 12.12: the totals are in the folded strip, so it opens first.
+  await stats.locator("summary").click();
   const grammar = stats.getByRole("link", { name: /Leçons de grammaire/ });
   await expect(grammar.locator("strong")).toHaveText(String(grammarCount));
-  await expect(grammar).toContainText("Votre collection");
   await expect(
     stats.getByText("Activités & révisions", { exact: true }),
   ).toBeVisible();
@@ -268,7 +271,8 @@ test("dashboard presents saved grammar lessons separately and combines activity 
     .getByRole("region", { name: "Programme du jour" })
     .boundingBox();
   expect(Math.abs(wordBox!.y - planBox!.y)).toBeLessThan(2);
-  expect(planBox!.x).toBeLessThan(wordBox!.x);
+  // 12.12: the word on the left and the schedule on the right, as the user chose.
+  expect(wordBox!.x).toBeLessThan(planBox!.x);
   await expect(stats).not.toContainText("7 derniers jours");
   await expect(stats).toContainText("séances terminées au total");
   const news = page.getByRole("region", { name: "À la une" });
@@ -276,3 +280,352 @@ test("dashboard presents saved grammar lessons separately and combines activity 
   if (await images.count())
     await expect(images.first()).toHaveAttribute("src", /^https?:/);
 });
+
+async function seedEdition(dateKey: string, tag: string) {
+  const edition = await db.newsEdition.create({ data: { dateKey } });
+  const story = await db.newsStory.create({
+    data: {
+      sourceKey: "test",
+      sourceName: "Source test",
+      sourceUrl: `https://example.test/home/${tag}`,
+      title: `Titre ${tag}`,
+    },
+  });
+  await db.newsEditionStory.create({
+    data: { editionId: edition.id, storyId: story.id, position: 0 },
+  });
+}
+
+test.describe("home states", () => {
+  // Other specs read the seeded saved words, so these tests hide them and put them back.
+  let hiddenWords: string[] = [];
+  async function hideSavedWords() {
+    const saved = await db.vocabularyItem.findMany({ where: { saved: true }, select: { id: true } });
+    hiddenWords = saved.map((word) => word.id);
+    await db.vocabularyItem.updateMany({ where: { id: { in: hiddenWords } }, data: { saved: false } });
+  }
+  test.afterEach(async () => {
+    await db.newsEdition.deleteMany({});
+    await db.newsStory.deleteMany({});
+    await db.vocabularyItem.deleteMany({ where: { normalizedKey: { startsWith: "home-state-" } } });
+    await db.vocabularyItem.updateMany({ where: { id: { in: hiddenWords } }, data: { saved: true } });
+    hiddenWords = [];
+  });
+
+  test("with no headlines at all, a failed request says so and Réessayer loads them", async ({
+    page,
+  }) => {
+    await db.newsEdition.deleteMany({});
+    // The development server runs each effect twice, so the answer depends on a switch, not a count.
+    let working = false;
+    await page.route("**/api/easy-news", (route) => {
+      return !working
+        ? route.fulfill({ status: 500, body: "{}" })
+        : route.fulfill({
+            json: {
+              dateKey: localDate(new Date()),
+              stories: [
+                { id: "retry-story", title: "Titre après nouvel essai", sourceName: "Source", category: "Société", imageUrl: null },
+              ],
+            },
+          });
+    });
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news).toContainText("Les titres du jour ne se chargent pas");
+    working = true;
+    await news.getByRole("button", { name: "Réessayer" }).click();
+    await expect(news.getByRole("link", { name: /Titre après nouvel essai/ })).toBeVisible();
+    await expect(news).not.toContainText("ne se chargent pas");
+  });
+
+  test("while today's headlines are searched, an older edition stays readable under a waiting note", async ({
+    page,
+  }) => {
+    await seedEdition("2020-01-01", "ancien");
+    await page.route("**/api/easy-news", () => new Promise(() => {}));
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news.getByRole("status")).toContainText("Recherche des titres du jour");
+    await expect(news.getByRole("link", { name: /Titre ancien/ })).toBeVisible();
+  });
+
+  test("with no headlines yet, a waiting row shows until the request ends", async ({
+    page,
+  }) => {
+    await db.newsEdition.deleteMany({});
+    await page.route("**/api/easy-news", () => new Promise(() => {}));
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news.getByRole("status")).toContainText("Recherche des titres du jour");
+    await expect(news.getByText("Et si on lisait un peu de français ?")).toHaveCount(0);
+  });
+
+  test("with no schedule and no saved words, the panels invite the next step", async ({
+    page,
+  }) => {
+    await db.studySchedule.deleteMany({});
+    await hideSavedWords();
+    await page.route("**/api/easy-news", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await expect(plan.getByRole("link", { name: "Créer mon programme" })).toHaveAttribute("href", "/schedule");
+    await expect(plan.getByRole("progressbar")).toHaveCount(0);
+    const words = page.getByRole("region", { name: "Le mot du jour" });
+    await expect(words.getByRole("link", { name: "Ajouter des mots" })).toHaveAttribute("href", "/vocabulary");
+    // 12.12: the latest sessions are inside the folded « Mes progrès » strip.
+    await page.getByRole("region", { name: "Statistiques d’apprentissage" }).locator("summary").click();
+    await expect(page.getByText("Vos séances enregistrées apparaîtront ici.")).toBeVisible();
+  });
+
+  test("a word of the day shows its level and a spoken-audio failure stays on the card", async ({
+    page,
+  }) => {
+    await hideSavedWords();
+    const detail = card("la réussite", "nom");
+    await db.vocabularyItem.create({
+      data: {
+        french: "la réussite",
+        english: "success",
+        definitionFrench: detail.definitionFrench,
+        partOfSpeech: "nom",
+        cefrLevel: "B2",
+        saved: true,
+        normalizedKey: "home-state-1",
+        detailsJson: JSON.stringify(detail),
+      },
+    });
+    await page.route("**/api/**/audio**", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.route("**/api/tts**", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const words = page.getByRole("region", { name: "Le mot du jour" });
+    // 12.12: the level is part of the word's small line, not a badge of its own.
+    await expect(words).toContainText("nom · B2");
+    await words.getByRole("button", { name: "Écouter : la réussite" }).click();
+    await expect(words.getByText("L’audio est indisponible pour le moment.")).toBeVisible();
+    await expect(words.getByRole("button", { name: "Écouter : la réussite" })).toBeEnabled();
+  });
+});
+
+test.describe("home page surfaces", () => {
+  test("glass by default; the setting makes white cards on the same layout, and survives a reload", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const panel = page.getByRole("region", { name: "Programme du jour" });
+    const wash = page.locator(".page-wash");
+    await expect(wash).toBeVisible();
+    const glass = await panel.evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(glass).toContain("blur");
+    // The shell's margin settles just after load; measure once it has.
+    await page.waitForTimeout(600);
+    const where = await panel.boundingBox();
+
+    await page.goto("/settings");
+    const setting = page.getByRole("switch", { name: /Verre et voile de couleur/ });
+    await expect(setting).toBeChecked();
+    // The switch's whole label is the control, and the input itself sits under its track.
+    await page.locator("label", { hasText: "Verre et voile de couleur" }).click();
+    await expect(setting).not.toBeChecked();
+
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-page-glass", "off");
+    await expect(wash).toBeHidden();
+    expect(await panel.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
+    expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      "rgb(255, 255, 255)",
+    );
+    await page.waitForTimeout(600);
+    const moved = await panel.boundingBox();
+    // The same layout: within a pixel or two, as the scrollbar can differ.
+    expect(Math.abs(moved!.x - where!.x)).toBeLessThan(2);
+    expect(Math.abs(moved!.width - where!.width)).toBeLessThan(2);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-page-glass", "off");
+    await expect(wash).toBeHidden();
+
+    // And before the first paint: with the app's scripts blocked, only the inline one can set it,
+    // so a learner who chose white cards never sees the wash flash by.
+    await page.route("**/_next/static/**", (route) => route.abort());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("data-page-glass", "off");
+    await page.unroute("**/_next/static/**");
+
+    // Turned back on, the glass returns.
+    await page.goto("/settings");
+    await page.locator("label", { hasText: "Verre et voile de couleur" }).click();
+    await page.goto("/");
+    await expect(wash).toBeVisible();
+  });
+
+});
+
+test("a backup holding the setting is accepted, and a wrong value is refused", async ({ request }) => {
+  // A real archive's shape, with one bad row: preferences are checked first, and the bad row then
+  // stops it, so nothing can be restored over the test data whichever way this goes.
+  const names = Object.keys((await (await request.get("/api/data/backup")).json()).database);
+  expect(names.length).toBeGreaterThan(10);
+  const restore = (appearance: unknown) =>
+    request.post("/api/data/backup", {
+      data: {
+        format: "frenchprep-portable-backup",
+        version: 6,
+        createdAt: new Date().toISOString(),
+        database: Object.fromEntries(names.map((name, index) => [name, index ? [] : [1]])),
+        media: [],
+        preferences: { "frenchprep:appearance": JSON.stringify(appearance) },
+      },
+    });
+  const good = await restore({ theme: "light", pageGlass: false, washStrength: 0.4 });
+  expect((await good.json()).error).toContain("invalid record");
+  const bad = await restore({ theme: "light", pageGlass: "maybe" });
+  expect((await bad.json()).error).toContain("invalid preferences");
+  const tooStrong = await restore({ theme: "light", washStrength: 2 });
+  expect((await tooStrong.json()).error).toContain("invalid preferences");
+});
+
+test.describe("home animations", () => {
+  const ok = (page: import("./fixtures").Page) =>
+    page.route("**/api/schedule/*/day", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+
+  test("a tick blooms once and goes; finishing the day plays its moment and the wash settles", async ({
+    page,
+  }) => {
+    await installDashboardPlan();
+    await ok(page);
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    const bloom = plan.locator('[data-moment="tick"]');
+    await expect(bloom).toHaveCount(1);
+    // Gone again, so it never sits on the tick.
+    await expect(bloom).toHaveCount(0, { timeout: 5000 });
+    // Finishing work is not a right answer, so green stays out of it.
+    await expect(plan.locator('[data-moment="correct"]')).toHaveCount(0);
+    await plan.getByRole("button", { name: "Terminer : Révision 2" }).click();
+    await expect(plan.locator('[data-moment="results"]')).toHaveCount(1);
+    const wash = page.locator(".page-wash");
+    await expect(wash).toHaveClass(/motion-wash-swell/);
+    await expect(plan.locator('[data-moment="results"]')).toHaveCount(0, { timeout: 5000 });
+    await expect(wash).not.toHaveClass(/motion-wash-swell/, { timeout: 6000 });
+    expect(await wash.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  });
+
+  test("a failed save blooms nothing", async ({ page }) => {
+    await installDashboardPlan();
+    await page.route("**/api/schedule/*/day", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await expect(plan.getByText("Impossible d’enregistrer")).toBeVisible();
+    await expect(plan.locator("[data-moment]")).toHaveCount(0);
+  });
+
+  test("a finished row glides to its new place", async ({ page }) => {
+    await installDashboardPlan();
+    await page.route("**/api/schedule/*/day", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await expect
+      .poll(() =>
+        plan.locator("article").first().evaluate((el) =>
+          el.parentElement!.querySelectorAll("article").length,
+        ),
+      )
+      .toBe(2);
+    await expect
+      .poll(() =>
+        plan.evaluate((el) =>
+          [...el.querySelectorAll("article")].some((row) => row.getAnimations().length > 0),
+        ),
+        { timeout: 2000, intervals: [20, 50] },
+      )
+      .toBe(true);
+  });
+
+  test("under reduced motion the page stands finished: no moments, no glide, no rising letters", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installDashboardPlan();
+    await ok(page);
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await plan.getByRole("button", { name: "Terminer : Révision 2" }).click();
+    await expect(plan.getByText("Programme terminé. Bravo.")).toBeVisible();
+    await expect(plan.locator("[data-moment]")).toHaveCount(0);
+    expect(
+      await plan.evaluate((el) =>
+        [...el.querySelectorAll("article")].filter((row) => row.getAnimations().length > 0).length,
+      ),
+    ).toBe(0);
+    const word = page.getByRole("region", { name: "Le mot du jour" }).locator(".motion-letter").first();
+    if (await word.count())
+      expect(await word.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+});
+
+test.describe("home schedule", () => {
+  test("on a phone the schedule comes first and the next activity shows without a scroll", async ({
+    page,
+  }) => {
+    await installDashboardPlan();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    const word = page.getByRole("region", { name: "Le mot du jour" });
+    const planBox = (await plan.boundingBox())!;
+    const wordBox = (await word.boundingBox())!;
+    expect(planBox.y).toBeLessThan(wordBox.y);
+    const start = plan.getByRole("button", { name: /^Commencer : / });
+    await expect(start).toBeInViewport({ ratio: 1 });
+  });
+
+  // Found live at the browser pane's width: between phone and desktop the rows split into columns.
+  for (const width of [390, 664, 768, 1024, 1440])
+    test(`the schedule is one column at ${width} px`, async ({ page }) => {
+      await installDashboardPlan();
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const rows = page.getByLabel("Activités de la séance").locator("article");
+      await expect(rows).toHaveCount(2);
+      // Read together: the shell's margin is still settling just after load.
+      const [first, second] = await rows.evaluateAll((all) =>
+        all.map((row) => row.getBoundingClientRect()).map(({ x, y }) => ({ x, y })),
+      );
+      expect(Math.abs(first.x - second.x)).toBeLessThan(1);
+      expect(second.y).toBeGreaterThan(first.y);
+    });
+
+  test("the next activity opens; a tick moves the bar, and its details still open", async ({
+    page,
+  }) => {
+    await installDashboardPlan();
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    const start = plan.getByRole("button", { name: /^Commencer : / });
+    await expect(start).toHaveCount(1);
+    await expect(start).toHaveAccessibleName("Commencer : Révision 1");
+    const fill = plan.locator('[class*="barFill"]');
+    expect(await fill.evaluate((el) => el.style.transform)).toBe("scaleX(0)");
+    await page.route("**/api/schedule/*/day", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+    await plan.getByRole("button", { name: "Terminer : Révision 1" }).click();
+    await expect(plan.getByRole("button", { name: /^Commencer : / })).toHaveAccessibleName(
+      "Commencer : Révision 2",
+    );
+    await expect.poll(() => fill.evaluate((el) => el.style.transform)).toBe("scaleX(0.5)");
+    await plan.getByRole("button", { name: "Voir les consignes : Révision 2" }).click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "La méthode" })).toBeVisible();
+  });
+});
+

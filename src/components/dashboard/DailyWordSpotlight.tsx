@@ -1,12 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import AnimatedWord from "@/components/ui/AnimatedWord";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import SoundBars from "@/components/ui/SoundBars";
 import {
-  ArrowUpRight,
-} from "lucide-react";
-import { AiIcon, ListenIcon, LoadingIcon } from "@/components/ui/icons";
+  AddIcon,
+  ListenIcon,
+  WarningIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
 import QuotedText from "@/components/ui/QuotedText";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -23,6 +30,10 @@ export default function DailyWordSpotlight({
   const [selected, setSelected] = useState<CollectionWord | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [audioError, setAudioError] = useState("");
+  // The letters light once for each press, however long the sound itself takes to arrive.
+  const [lit, setLit] = useState(false);
+  const litTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (litTimer.current && clearTimeout(litTimer.current)), []);
   const [featured, ...others] = words;
   const example = featured?.details?.examples[0];
   const definition =
@@ -31,6 +42,9 @@ export default function DailyWordSpotlight({
     if (!featured || speaking) return;
     setSpeaking(true);
     setAudioError("");
+    setLit(true);
+    if (litTimer.current) clearTimeout(litTimer.current);
+    litTimer.current = setTimeout(() => setLit(false), 2200);
     try {
       await playFrenchAudio(featured.french, { source: { title: "Mot du jour" } });
     } catch {
@@ -40,72 +54,68 @@ export default function DailyWordSpotlight({
     }
   }
   return (
-    <section
-      className={`home-panel ${s.wordPanel}`}
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
+      className={`${s.panel} ${s.word} motion-enter`}
       aria-label="Le mot du jour"
     >
-      <div className={s.featureHeading}>
-        <span>
-          <AiIcon size={15} /> LE MOT DU JOUR
-        </span>
-        <small>À redécouvrir dans vos mots</small>
-      </div>
+      <span className={s.kicker}>Le mot du jour</span>
       {featured ? (
         <>
-          <div className={s.wordHero}>
-            <span className={s.wordMonogram} aria-hidden="true">
-              {featured.french.charAt(0)}
-            </span>
-            <div
-              className={s.wordTitleRow}
-              style={{ "--word-length": featured.french.length } as React.CSSProperties}
+          <div
+            className={s.wordLine}
+            style={{ "--word-length": featured.french.length } as CSSProperties}
+          >
+            <h2 aria-label={featured.french} data-word-title>
+              <AnimatedWord text={featured.french} lit={lit} />
+            </h2>
+            <ControlButton
+              variant="icon"
+              tooltip="Écouter"
+              aria-label={`Écouter : ${featured.french}`}
+              disabled={speaking}
+              onClick={() => void listen()}
             >
-              <button
-                type="button"
-                className={s.featuredWord}
-                aria-label={`Ouvrir la fiche : ${featured.french}`}
-                onClick={() => setSelected(featured)}
-              >
-                {featured.french}
-                <ArrowUpRight size={24} />
-              </button>
-              <button
-                type="button"
-                className={s.wordAudio}
-                aria-label={`Écouter : ${featured.french}`}
-                disabled={speaking}
-                onClick={() => void listen()}
-              >
-                {speaking ? <LoadingIcon size={19} /> : <ListenIcon size={19} />}
-              </button>
-            </div>
-            <span className={s.wordMeta}>
-              {featured.partOfSpeech || "Mot ou expression"}
-              <span>{featured.cefrLevel}</span>
-            </span>
-            <p className={s.wordMeaning}>
-              <QuotedText text={definition || featured.english} />
-            </p>
-            {definition && featured.english && (
-              <p className={s.wordTranslation}>{featured.english}</p>
-            )}
+              {speaking ? <SoundBars /> : <ListenIcon size={iconSize.lg} />}
+            </ControlButton>
           </div>
+          <span className={s.wordMeta}>
+            {featured.partOfSpeech || "Mot ou expression"}
+            {featured.cefrLevel ? ` · ${featured.cefrLevel}` : ""}
+            {definition && featured.english ? ` · ${featured.english}` : ""}
+          </span>
+          <p className={s.definition}>
+            <QuotedText text={definition || featured.english} />
+          </p>
           {(example?.french || featured.contextSentence) && (
-            <blockquote className={s.wordExample}>
-              <span>EN CONTEXTE</span>
-              <p>
+            <div className={s.example}>
+              <span>
                 <QuotedText
                   text={example?.french || featured.contextSentence || ""}
                 />
-              </p>
+              </span>
               {example?.english && <small>{example.english}</small>}
-            </blockquote>
+            </div>
           )}
           {audioError && (
-            <p className={s.note} role="status">
+            <p className={s.problem} role="status">
+              <WarningIcon size={iconSize.md} />
               {audioError}
             </p>
           )}
+          <div className={s.wordActions}>
+            <ControlButton
+              size="comfortable"
+              icon={<WordIcon size={iconSize.md} />}
+              aria-label={`Ouvrir la fiche : ${featured.french}`}
+              onClick={() => setSelected(featured)}
+            >
+              Ouvrir la fiche
+            </ControlButton>
+          </div>
+          {/* Fills spare height beside a long schedule; it takes no room when there is none. */}
           <div className={s.wordExtraSpace}>
             <div
               className={s.wordExtras}
@@ -118,10 +128,9 @@ export default function DailyWordSpotlight({
             >
               {featured.details?.examples[1] && (
                 <div className={s.extraExample}>
-                  <span>UN AUTRE CONTEXTE</span>
-                  <p>
+                  <span>
                     <QuotedText text={featured.details.examples[1].french} />
-                  </p>
+                  </span>
                   <small>{featured.details.examples[1].english}</small>
                 </div>
               )}
@@ -130,8 +139,8 @@ export default function DailyWordSpotlight({
                   const relations = featured.details?.[kind]?.slice(0, 2);
                   return relations?.length ? (
                     <div key={kind}>
-                      <span>
-                        {kind === "synonyms" ? "SENS PROCHES" : "SENS OPPOSÉS"}
+                      <span className={s.kicker}>
+                        {kind === "synonyms" ? "Sens proches" : "Sens opposés"}
                       </span>
                       <div>
                         {relations.map((relation) => (
@@ -149,30 +158,33 @@ export default function DailyWordSpotlight({
             </div>
           </div>
           {others.length > 0 && (
-            <div className={s.moreWords}>
-              <span>Et si vous retrouviez aussi…</span>
-              <div className={s.wordChips}>
-                {others.map((word) => (
-                  <button
-                    type="button"
-                    key={word.id}
-                    aria-label={`Ouvrir la fiche : ${word.french}`}
-                    onClick={() => setSelected(word)}
-                  >
-                    <b>{word.french}</b>
-                    <small>{word.english}</small>
-                    <ArrowUpRight size={15} />
-                  </button>
-                ))}
-              </div>
+            <div className={s.others}>
+              <span>Et aussi :</span>
+              {others.map((word) => (
+                <SurfaceButton
+                  key={word.id}
+                  className={s.otherWord}
+                  aria-label={`Ouvrir la fiche : ${word.french}`}
+                  title={word.english}
+                  onClick={() => setSelected(word)}
+                >
+                  {word.french}
+                </SurfaceButton>
+              ))}
             </div>
           )}
         </>
       ) : (
-        <p className={s.note}>
-          Une nouvelle découverte chaque jour, parmi vos mots enregistrés.{" "}
-          <Link href="/vocabulary">Ajouter des mots</Link>
-        </p>
+        <div className={s.empty}>
+          <p>Une nouvelle découverte chaque jour, parmi vos mots enregistrés.</p>
+          <ControlLink
+            href="/vocabulary"
+            size="comfortable"
+            icon={<AddIcon size={iconSize.md} />}
+          >
+            Ajouter des mots
+          </ControlLink>
+        </div>
       )}
       {selected &&
         createPortal(
@@ -185,6 +197,6 @@ export default function DailyWordSpotlight({
           />,
           document.body,
         )}
-    </section>
+    </Surface>
   );
 }

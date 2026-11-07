@@ -1,0 +1,120 @@
+/* One line of the schedule. It opens with a small movement when it becomes the next one. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+/* The last row of the list, and the last before « Activités terminées », which has its own line. */
+.row:last-child,
+.row:has(+ div) {
+  border-bottom: 0;
+}
+/* An empty ring until it is done: a tick that is always there would read as already done. */
+.tick svg {
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.tick:hover svg,
+.tick:focus-visible svg {
+  opacity: 0.5;
+}
+.tickPlace {
+  position: relative;
+  display: inline-flex;
+}
+[data-done] .tick {
+  --paper: var(--surface-strong);
+  --soft: var(--line-strong);
+  --line: transparent;
+}
+[data-done] .tick svg {
+  opacity: 1;
+}
+.body {
+  min-width: 0;
+  padding-top: var(--space-2);
+}
+[data-next] > .body {
+  grid-column: 2 / -1;
+}
+.title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 500;
+  line-height: 1.4;
+  transition: color var(--motion-slow) var(--motion-ease);
+}
+[data-done] .title {
+  color: var(--ink-muted);
+}
+[data-next] .title {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-slow) var(--motion-ease);
+}
+[data-next] .more {
+  grid-template-rows: 1fr;
+}
+.moreInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+[data-next] .moreInner {
+  padding: var(--space-3) 0 var(--space-1);
+  visibility: visible;
+}
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Starting a later activity is there when it is wanted, so the list stays calm. */
+.start {
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.row:hover .start,
+.row:focus-within .start {
+  opacity: 1;
+}
+@media (hover: none) {
+  .start {
+    opacity: 1;
+  }
+}

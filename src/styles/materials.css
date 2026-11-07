@@ -2,6 +2,8 @@
  *
  *   .material-surface  level 0: opaque card, for anything with long text
  *   .material-frost    level 1: blur and translucent fill, driven by --frost
+ *   .material-panel    level 1 for a page's own panels: frost and a rim over .page-wash; with the
+ *                      "Verre et voile de couleur" setting off it is a white card, on the same layout
  *   .material-liquid   level 2: frost with a bright rim, for a few floating pieces only
  *   .material-refract  added to level 2 by LiquidGlass when the browser can bend the background
  *
@@ -31,6 +33,11 @@
   --material-rim-dim: rgba(255, 255, 255, 0.28);
   --material-edge: rgba(20, 20, 30, 0.12);
   --material-halo: rgba(255, 255, 255, 0.9);
+  /* The learner's slider: 1, the default and the top, is the shares below as they are; 0 is no wash. */
+  --wash-strength: 1;
+  /* How strongly the colours of .page-wash show behind a page: the flag wash, and a competence's. */
+  --wash-share: 0.3;
+  --wash-skill-share: 0.26;
 }
 
 html[data-theme="dark"] {
@@ -45,6 +52,8 @@ html[data-theme="dark"] {
   --material-rim-dim: rgba(255, 255, 255, 0.08);
   --material-edge: rgba(0, 0, 0, 0.4);
   --material-halo: rgba(0, 0, 0, 0.75);
+  --wash-share: 0.18;
+  --wash-skill-share: 0.18;
 }
 
 .material-surface {
@@ -54,6 +63,7 @@ html[data-theme="dark"] {
 }
 
 .material-frost,
+.material-panel,
 .material-liquid,
 .material-dialog {
   --ink-muted: var(--material-ink-soft);
@@ -76,9 +86,113 @@ html[data-theme="dark"] {
 }
 
 .material-frost,
+.material-panel,
 .material-dialog {
   --material-fill-min: var(--material-text-fill-min);
   box-shadow: var(--shadow-2);
+}
+
+/* A page's own panel: clear glass with a bright top edge. */
+.material-panel {
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim);
+}
+
+/* Dark: legacy rules in globals.css paint the outermost [class*="-panel"] with var(--paper), one of
+ * them !important, and a panel is one by name. So here --paper is the glass, on the panel alone, and
+ * what's inside gets the real one back, as text and pills rely on it. Kept as a match on purpose: it
+ * is also what stops those rules painting every -card and -item inside a panel. */
+html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+  --paper: color-mix(in srgb, var(--surface-card) var(--material-fill), transparent);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+html[data-theme="dark"] :where(.material-panel) > * {
+  --paper: var(--surface-card);
+}
+
+/* What the glass has to show: a still, soft wash of colour behind the whole page, from PageWash.
+ * --wash-a, -b and -c are a screen's identity; left unset, it is the flag wash through --aura-*.
+ * Nothing here moves while idle. */
+.page-wash {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface-page);
+  pointer-events: none;
+}
+.page-wash i {
+  position: absolute;
+  width: 56vmax;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  opacity: calc(var(--wash-share) * var(--wash-strength));
+  filter: blur(calc(var(--space-7) * 2));
+}
+/* A competence's wash: its one colour, softened in the other two places. */
+.page-wash[data-skill] {
+  --wash-share: var(--wash-skill-share);
+  --wash-b: color-mix(in srgb, var(--wash-a) 72%, var(--surface-page));
+  --wash-c: color-mix(in srgb, var(--wash-a) 48%, var(--surface-page));
+}
+/* In a design sample, inside its parent and not behind the page. */
+.page-wash[data-contained] {
+  position: absolute;
+  z-index: -1;
+}
+.page-wash[data-contained] i {
+  width: 90%;
+  filter: blur(var(--space-7));
+}
+.page-wash[data-contained] i:nth-child(1) {
+  top: -30%;
+  left: -10%;
+}
+.page-wash[data-contained] i:nth-child(2) {
+  top: -10%;
+  right: -30%;
+}
+.page-wash[data-contained] i:nth-child(3) {
+  bottom: -50%;
+  left: 10%;
+}
+.page-wash i:nth-child(1) {
+  top: -18vmax;
+  left: 8vmax;
+  background: var(--wash-a, var(--aura-sky));
+}
+.page-wash i:nth-child(2) {
+  top: 2vmax;
+  right: -14vmax;
+  background: var(--wash-b, var(--aura-rose));
+}
+.page-wash i:nth-child(3) {
+  bottom: -26vmax;
+  left: 26vmax;
+  background: var(--wash-c, var(--aura-peach));
+}
+
+/* Muted text directly on the wash needs the same darker ink as text on glass. Measured on the real
+ * page: --ink-muted falls to 3.2:1 there (tests/browser/home-contrast.spec.ts). */
+html:not([data-page-glass="off"]) body:has(.page-wash:not([data-contained])) {
+  --ink-muted: var(--material-ink-soft);
+  --muted: var(--material-ink-soft);
+}
+
+/* « Verre et voile de couleur » off: the same panels as white cards on the plain page, on every
+ * screen, with no code in the screen. */
+html[data-page-glass="off"] .page-wash {
+  display: none;
+}
+html[data-page-glass="off"] .material-panel {
+  --ink-muted: inherit;
+  --muted: inherit;
+  background: var(--surface-card);
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .material-dialog {
@@ -212,15 +326,24 @@ dialog[data-floating-clear]:modal,
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .material-frost,
+  .material-panel,
   .material-liquid,
   .material-dialog {
     background: var(--surface-card);
     border-color: var(--line);
   }
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+    --paper: var(--surface-card);
+    border-color: var(--line);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .page-wash {
+    display: none;
+  }
   .material-frost,
+  .material-panel,
   .material-dialog,
   .material-liquid,
   .material-liquid.material-refract,
@@ -230,6 +353,10 @@ dialog[data-floating-clear]:modal,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     text-shadow: none;
+  }
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+    --paper: var(--surface-card);
+    border-color: var(--line);
   }
 
   .material-dialog::backdrop {

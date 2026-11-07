@@ -10,7 +10,17 @@ import {
 } from "@/components/ui/icons";
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import Slider from "@/components/ui/Slider";
-import { FROST_DEFAULT, readFrost, saveFrost } from "@/lib/frost";
+import Toggle from "@/components/ui/Toggle";
+import {
+  FROST_DEFAULT,
+  readFrost,
+  readPageGlass,
+  readWashStrength,
+  saveFrost,
+  savePageGlass,
+  saveWashStrength,
+  WASH_STRENGTH_DEFAULT,
+} from "@/lib/frost";
 import s from "./FrostSetting.module.css";
 
 const LESS_GLASS = "(prefers-reduced-transparency: reduce)";
@@ -24,7 +34,13 @@ function subscribeLessGlass(onChange: () => void) {
 /** The frost slider and its preview. Every glass surface in the app follows --frost live. */
 export default function FrostSetting({ en }: { en: boolean }) {
   const [frost, setFrost] = useState(FROST_DEFAULT);
-  useEffect(() => setFrost(readFrost()), []);
+  const [pageGlass, setPageGlass] = useState(true);
+  const [washStrength, setWashStrength] = useState(WASH_STRENGTH_DEFAULT);
+  useEffect(() => {
+    setFrost(readFrost());
+    setPageGlass(readPageGlass());
+    setWashStrength(readWashStrength());
+  }, []);
   const lessGlass = useSyncExternalStore(
     subscribeLessGlass,
     () => matchMedia(LESS_GLASS).matches,
@@ -103,6 +119,33 @@ export default function FrostSetting({ en }: { en: boolean }) {
             : "Votre appareil demande moins de transparence : le verre reste opaque."}
         </p>
       )}
+      <Toggle
+        className={s.pageGlass}
+        checked={pageGlass}
+        onChange={(event) => {
+          setPageGlass(event.target.checked);
+          savePageGlass(event.target.checked);
+        }}
+        label={en ? "Glass and colour wash" : "Verre et voile de couleur"}
+        hint={
+          en
+            ? "Pages use clear glass panels over a soft wash of colour. Off: white cards on a plain background."
+            : "Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
+        }
+      />
+      <Slider
+        className={`${s.slider} ${s.washSlider}`}
+        label={en ? "Colour wash" : "Voile de couleur"}
+        value={washStrength}
+        onChange={(next) => {
+          setWashStrength(next);
+          saveWashStrength(next);
+        }}
+        disabled={!pageGlass || lessGlass}
+        startLabel={en ? "None" : "Aucun"}
+        endLabel={en ? "Full" : "Plein"}
+        valueLabel={`${Math.round(washStrength * 100)} %`}
+      />
     </section>
   );
 }

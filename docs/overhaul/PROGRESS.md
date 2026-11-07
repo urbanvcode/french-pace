@@ -5895,6 +5895,73 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
 
+## Tableau de bord: Chunk 12.12 (2026-11-07, branch `claude/overhaul-12-12-home`, cut from `claude/competences-overhaul` at `31d5a77b` (1.7.14+40), version left for the manager, review gate)
+
+In plain words: the home page (« Aujourd'hui ») is rebuilt on the shared design system with every feature kept. Nothing on it now owns a colour, a px type size, a px radius, a gradient, a raw button or a direct icon import. Cut before the full browser suite had passed, at the manager's request.
+
+**What changed.**
+- **Every part is shared.** Panels are `Surface`, labelled actions are `ControlLink`/`ControlButton` with a leading icon (« Voir le planning complet », « Mes progrès », « Tout voir », the four shortcuts, « Ajouter des mots »), rows and tiles are `SurfaceButton`, the listen button is an icon `ControlButton` with a tooltip, the level is a `Badge`, the waiting row is `LoadingRow`. The 2 raw buttons in « Créer » and 3 in « Le mot du jour » are gone.
+- **Type and spacing.** Every `font-size` is a `--type-*` token (the page had 8 to 11 px text; nothing is under 11 px now and body text is 13 px or more), radii are `--r-*`, gaps are `--space-*`. A new `PanelHeading` gives every panel the same kicker + title + end slot.
+- **Icons.** All through `icons.ts` and `skillIcons`. Added `GoIcon`, `NewsIcon`, `PictureIcon`, `RevisionIcon`, `ConversationIcon`. « Le mot du jour » had the AI sparkle; it isn't an AI action, so it now has `WordIcon`.
+- **Shared piece added.** `ProgressBar` in `ui/Progress.tsx` (native `<progress>` on tokens).
+- **Looks changed on purpose** (the user can reverse these from the before shots): « Le mot du jour » is a normal card, not the dark inverted one, and the faint giant letter and italic are gone (Inter only, and the inverted card was the one place that re-defined `--ink`, `--line` and `--paper`); the programme's conic-gradient ring is a small « 2/4 » badge beside the one progress bar; the stat labels « Écrits » and « Oral » read « Expression écrite » and « Expression orale ».
+- **New states.** If « À la une » can't load, it says so and offers **Réessayer** (before, the failure was silent); with no edition yet, a waiting row shows; with an older edition, it stays readable under « Recherche des titres du jour… ».
+- **Globals gone.** `home-panel`, `home-section-heading`, `home-text-link`, `home-plan-error` and the `.button small` link no longer exist. `.home-dashboard` stays as the page's hook for tests.
+
+**Left alone, for 14.0 and 12.13.** The body-level `--green` override in `Dashboard.module.css` (kept so the planner's cards inside the programme stay neutral under any accent). `ActivityBoard` and `PlannerPrimitives` (the programme's tiles) are Planifier's, 12.13. The app header, sidebar and footer around the page are the shell's. `src/lib/dashboard-summary.ts` was touched only for two labels. `scripts/design-baseline.json` lowered by the 2 raw-button entries.
+
+**Tests.** `tests/home-tokens.test.ts` (2): the home files hold no colour literal, px size, px radius, gradient, blur, direct Lucide import, raw button, inline colour or legacy class, and every `font-size` is a `--type-*` token. `tests/browser/dashboard.spec.ts` gained 5 under « home states »: a failed request then Réessayer; an older edition under a waiting note; the first waiting row; no schedule and no words; the level badge and a failing audio. `tests/browser/home-capture.spec.ts` is the shots spec (runs only with `FRENCHPREP_HOME_SHOTS_DIR`).
+
+**Deliberate breaks** (good copy committed first, each restored from it): not setting the failure flag (the retry test failed), a waiting row that never shows (the first-wait test failed), a `font-size: 10px` in the CSS (both token tests failed). All caught.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations (self-test 96 assertions, 8 rules); `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Browser, retries off: `dashboard` 12 of 12; with `storage-blocked`, `green-sweep`, `schedule-overhaul`, `planner`: 50 passed, 0 failed, 30 skipped (capture specs behind a variable); `design-9-1c` with its capture folder set, 30 of 30 (includes the word-of-the-day one-line and contrast tests at 1440 and 390). Hydration messages seen in that run came from the Planifier tests, not the home page (the home test checks for page errors and passes).
+
+**Evidence.** `E:\Generation\fp-work\12.12-shots\`, before and after, light and dark, 1440 and 390 px: `full`, `empty`, `loading`, `errors`, `first-wait` (after only) and `create-menu` (light, 1440). Read first: `after-full-light-1440`, `after-full-dark-1440`, `after-full-dark-390`, `after-errors-light-1440`, with `before-full-light-1440` beside them. Capture again with `FRENCHPREP_HOME_SHOTS_DIR=<dir> FRENCHPREP_HOME_LABEL=after node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts`.
+
+**Not verified.** Firefox, Safari, a screen reader, a real franceinfo or RFI list (the shots use a seeded edition), a real audio failure (a blocked route stands in), the full browser suite, weak hardware.
+
+**Draft changelog.** In `docs/overhaul/CHANGELOG-DRAFT-12.12.md`, bullets only.
+
+### 12.12, round 2: three home directions, samples only (2026-11-07, review gate)
+
+The user looked at the clean-up and chose « rethink the layout », including « Le mot du jour »; they kept the « 2/4 » badge beside one progress bar, and asked for nicer animations and a livelier page. Nothing on the live home page changed in this round.
+
+**Where:** `/design/home?d=cap|journal|mosaique` (`&bare=1` hides the picker). `src/app/design/home/`: `data.ts` (one set of data for all three), `use-plan.ts` (a live programme), `parts.tsx` (shared parts and motion helpers), `Cap.tsx`, `Journal.tsx`, `Mosaique.tsx`, `home.module.css`. **The programme is live:** tick an activity and the progress, the next step and the finished state follow; « Rejouer » resets it. In « Le cap », « Commencer » finishes the step, so the next one can be seen.
+
+**Built on the shared system, nothing hardcoded:** tokens, `Surface`, `ControlButton` (with `emphasis` for the done tick, which also fixes it in dark), `SkillMark`, `Badge`, the Papier `SkillGraphic` and `StateGraphic`, `LottieMark` (`correct` on every tick, `results` when the day is complete), the `motion-*` classes, `--motion-order` staggers. Only opacity and transform move, and reduced motion drops it. `check:design` 0, typecheck 0 errors. No browser suite run, as asked.
+
+**New motion, all samples:** a hero that changes colour and picture with the next activity; a count-up on numbers; sections that rise as they scroll into view; segments, a rail and a ring that fill; sound bars while the word is spoken; the word's letters rising one by one and lighting in turn; a flashcard deck that fans out under the pointer; tiles that arrive one by one and lift on hover.
+
+**The three:**
+- **Le cap:** one thing leads, the next step, as a large panel in its competence's colour with its illustration, as the approved landing A. Resume sits in the panel as a second action; the rest of the programme, the review and a compact word strip sit below; totals are folded.
+- **Le journal:** one calm column. The word of the day opens the page, large, then the day as a thread with a rail, resume and review, one lead headline, totals folded.
+- **La mosaïque:** everything on one screen in tiles of different weight: programme with a ring, a tall word tile (relations, translate toggle), a single dark tile for the review, news, totals as numbers, shortcuts as a tile.
+
+**Found and fixed while building:** legacy dark rules paint `b`, `small` and every button, so on the dark review tile text went pale on pale (`b` and `small` replaced by spans with their own colour) and the done tick turned hollow (now `ControlButton`'s `emphasis`). Worth knowing for the build.
+
+**Evidence:** `E:\Generation\fp-work\12.12-shots\samples\`: `<direction>-<light|dark>-<1440|390>.png` and motion frames `strip-*`. Capture again with `FRENCHPREP_HOME_SAMPLES_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home-samples.spec.ts`.
+
+**Not verified:** Firefox, Safari, reduced-motion frames, a screen reader, weak hardware, and the white text on the hero for all six competence colours (only listening, writing, grammar and vocabulary were looked at; the 9.1b contrast figures cover the rest).
+
+### 12.12, round 4: one clean page, samples only (2026-11-07, review gate)
+
+The user saw the third round and said it looked very busy: the word of the day and the schedule are what matter, and it should be cleaner but better, with no fancy graphics. This overrides the manager's brief for that round (three illustrated or kinetic ideas). Those were stopped before they were committed; a copy is in `E:\Generation\fp-work\12.12-tmp\home2-set-aside\`, not on this branch. Nothing on the live home page changed.
+
+**Where:** `/design/home3?state=normal|plein|fini|vide|sansmot|sansnews`, in `src/app/design/home3/`. One design, not three.
+
+**What it is.** The word of the day and the schedule sit side by side on the page, with no boxes and no pictures. The word is large (fits its column, up to `--type-7xl`), with its listen button, meaning, definition, example, « Ouvrir la fiche » and the other words. The schedule is one line per activity under a thin bar and the « 2/4 » count: an empty ring until done, a soft tick after. The next activity is larger and opens to show « Commencer ». Below a thin line, quietly: words to review and resume as two pills, headlines as plain text, « Mes progrès » folded (totals and recent sessions), and the four shortcuts as text links.
+
+**Motion, small and only on change:** the word's letters rise on arrival and light in turn when it is spoken, the bar grows, the next row opens. Reduced motion drops the letter animation. No Lottie, no illustration, nothing moves while idle.
+
+**Checks.** Typecheck 0 errors, `check:design` 0 violations. `home3-sample.spec.ts`: 10 of 10, including ticking through to « Programme terminé ». No browser suite, as the brief said.
+
+**For the build.** The sample's rows replace `ActivityCards` on the home page, so 12.13's card details and word actions on titles have to be carried over or linked; `dashboard.spec.ts`, `planner:418` and `schedule-overhaul:233` read that markup and will need changes. The bar is a `div` with `role="progressbar"`, so `ProgressBar` needs its animated form and the specs reading `value` and `max` change with it. In dark, a legacy rule paints the word's small meta line at full ink instead of muted. The earlier samples `/design/home` can go then.
+
+**Evidence:** `E:\Generation\fp-work\12.12-shots\clean\`. Capture again with `FRENCHPREP_HOME3_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home3-sample.spec.ts`.
+
+**Not verified:** real data (the sample is seeded by hand), Firefox, Safari, a screen reader. No video was recorded this round.
+
+**Same round, the user's next note: "i dont like its just on the grey base, put these individual things in maybe white cards or clear liquid glass".** Each part now has its own surface, in two versions to compare: `?surface=cartes` (the shared `Surface`, white) and `?surface=verre` (the shared frost with a bright rim, over a still, soft wash of the `--aura-*` colours behind the page). The word and the schedule are the two large surfaces, side by side and the same height; headlines, words to review and resume sit below them, smaller; « Mes progrès » is one folded strip. Glass has nothing to show on plain grey, so the wash is what makes it read as glass. **The glass does not bend:** text keeps its minimum fill and nothing bends behind reading text, which is the user's own rule of 2026-11-05 and `LiquidGlass`'s documented limit. Real bending on these panels would need the user to lift that rule. The wash is not animated. Contrast on the wash was not measured again. Shots: `cartes-*` and `verre-*` in the same folder; `clean-*` are the earlier version with no surfaces. Typecheck 0 errors, `check:design` 0, the sample's spec 14 of 14.
 ## Notification, message and profile buttons, stage 2: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, merged with the overhaul at `31d5a77b`, version left for the manager, review gate: the user sees a change)
 
 **In plain language.** Three buttons now sit in a glass capsule at the foot of the menu, and on a phone's top strip. The bell lists what's finished, what failed, today's plan, a missed day, reviews due and the latest update. Messages opens a "coming later" panel. Profil holds the learner's name and picture, the theme, Réglages and backup. Every colourful animation in the app now takes the logo's flag colours.
@@ -6502,6 +6569,35 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 
 **Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
 
+### 12.12, the build (2026-11-07, version left for the manager, review gate)
+
+In plain words: the sample the user chose is now the real home page. The word of the day and the schedule are the two large panels, everything else is smaller below them, and it is glass over a soft wash of colour unless the learner turns that off. Merged the overhaul tip first (`1.7.14+46`). The samples `/design/home`, `/design/home2`, `/design/home3` are gone, and so is the old draft changelog from `docs`.
+
+**The setting.** Réglages, Apparence, in the « Verre » section under the frost slider: **« Verre et voile de couleur »**, for the whole app, hint « Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni. » (English: "Glass and colour wash"). Today only the home page has a wash, so only it changes. On by default. Off sets `data-page-glass="off"` on `<html>`; `materials.css` does the rest, so there is one layout. It is saved with the theme in `frenchprep:appearance`, applied before the first paint by a small inline script so the wash never flashes for someone who chose cards, and accepted by the backup restore, whose strict schema would otherwise have refused every later backup holding it.
+
+**Added to the shared system.** `.material-panel` and `.page-wash` in `materials.css`, with a `--wash-share` token; `material="panel"` in `Surface.tsx`; `PageWash.tsx`, with a `skill` prop; `ProgressBar` now has a fill that grows on change, over a hidden native `<progress>` that keeps the role, `value` and `max`. The wash uses the `--aura-*` tokens, so U.9's flag colours will reach it, and nothing in it moves.
+
+**The schedule.** `DayRow` (new, in the dashboard folder) replaces the tile that `ActivityBoard` drew for the home; `ActivityBoard` keeps starting, resuming, the details dialog and word actions on titles, so the home and Planifier can't drift. Unfinished activities come first and the next one opens with « Commencer ». A later row's start button shows on hover or focus, and always on touch. `ActivityBoard.tsx` itself still has 1 raw button and its direct icons in the Planifier part, which are 12.13's.
+
+**Contrast, measured on the real page.** `tests/browser/home-contrast.spec.ts` hides the text, shoots the page, and compares each piece of text with the worst pixel behind it, muted text included. It runs light and dark, at 1440 and 390, and with each of the wash's three strongest colours forced over the whole window. **It found a real fault:** muted text directly on the wash in light mode was 3.2 to 3.8. Fixed by token: while the wash is showing, `--ink-muted` and `--muted` take `--material-ink-soft`. The test stays in the suite. The legacy dark rule on the word's small line is gone with the old `p`, as it is now a `span`.
+
+**Also found and fixed.** The « Créer » menu opened under the new panels, which are layers of their own, and flickered shut (`.top` now sits above them; the existing creation spec caught it). Long words overflowed the word's line, caught by `design-9-1c`'s capture test. My own earlier tests deleted the seeded saved words, which made `green-sweep`'s word-card test fail when run after them; they now hide the words and put them back. News pictures are gone from the home, as in the chosen sample; the headlines and their links stay, and pictures remain in Actualités.
+
+**Specs changed, and why.**
+- `dashboard.spec.ts`: the word is now left of the schedule, as the user chose; totals and latest sessions are read after opening the folded strip; « À vous de jouer » became the review panel and the links at the foot; the level is part of the word's small line, not a badge.
+- `design-9-1c.spec.ts` (capture only): the word is a heading of letters, and « Ouvrir la fiche » its own button.
+- `planner.spec.ts` and `schedule-overhaul.spec.ts` needed no change: `ActivityBoard` keeps the labels and `article` they read.
+- New: the setting across a reload and before first paint, the backup accepting it, the phone order with the next activity in view, the tick and bar, the details from a row; `home-contrast.spec.ts`.
+- `home-capture.spec.ts` is rewritten for glass and cards in every state.
+
+**Deliberate breaks, each restored from a commit, all caught (the first 9; the standard's own are below):** no muted ink on the wash, no phone order, no inline script, a bar that doesn't move, the menu's layer removed, the wash left on with the setting off, no details from a row, `pageGlass` out of the backup schema, px sizes in the home's CSS.
+
+**An intermittent failure, traced.** `schedule-overhaul:102` failed in 1 of 2 runs after `planner`, on the word's hover tooltip, and passed 3 of 3 alone. It hovers straight after loading, and a hover before React takes over is dropped, as `fixtures.ts` documents; this is on `/schedule`, not code from this chunk. A temporary test meant to prove it by slowing the scripts timed out and proved nothing, so the cause rests on where it failed and on the fix: `whenHydrated` before the hover, then 4 of 4 runs of `planner` and `schedule-overhaul` passed.
+
+**Results.** On `bb70e090`, the last commit to change app code: typecheck 0 errors, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, `npm test` twice at 2,809 tests, 2,808 passed, 0 failed, 1 known TODO. Browser, retries off: `dashboard`, `home-contrast`, `planner`, `schedule-overhaul`, `storage-blocked`, `design-system`: 56 passed, 1 failed (`schedule-overhaul:102`, above). Before the last small CSS changes: those with `green-sweep`, `brand-logo`, `floating-layer`, `shelf`, 139 passed, 0 failed, 11 skipped (not gone through one by one; shot captures behind a variable are the usual reason); and `job-bar-collapse`, `sound-player`, `word-add-feedback` and the home parts of `design-9-1c`, 31 passed, then the 4 word tests after their fix. Lowest contrast measured: light 6.13 (5.97 on a phone), dark 8.34, against a minimum of 4.5. Shots: `E:\Generation\fp-work\12.12-shots\final\`, `<glass|cards>-<state>-<light|dark>-<1440|390>.png`, states `first`, `full`, `progress-open`, `empty`, `many`, `finished`, `no-word`, `no-news`, `loading`, `errors`, plus `setting-light-1440` and `glass-create-menu-light-1440`. Capture again with `FRENCHPREP_HOME_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts`.
+
+**Not verified.** Firefox and Safari, where the frost's look may differ; a screen reader; a real franceinfo or RFI list; a real audio failure; how scrolling feels with frost over the wash on a weak machine; U.9's flag colours on the wash, which are not in yet, so the contrast test must pass again when they land.
+
 ### U.9 follow-ups before merging (2026-11-07, merged with the overhaul at `99701cd7`, `1.7.14+44`)
 
 **Updates, in French.** The bell no longer reads `CHANGELOG.md`. It reads `src/lib/app-updates.json`: short plain French lines by version. It announces only the running version, so a version with no lines says nothing. Lines exist for `+44`, `+43`, `+40` and `+38`.
@@ -6524,6 +6620,56 @@ U.5's settings and U.7's merge don't touch this path, which I judged from the ca
 
 **Mistakes** now have a browser test on a real seeded attempt, with its click target.
 
+### How a screen adopts the design standard (for every later chunk)
+
+The user chose the home page's glass and wash as the standard for all screens, each with its own twist: same philosophy and elements, not the same layout. Clean and calm, no fancy graphics, no green except right answers, frost rather than bending behind reading text, motion only on change.
+
+**To adopt it:**
+1. Put `<PageWash />` at the top of the screen: `import PageWash from "@/components/ui/PageWash"`. A screen, tab or activity of one competence passes `<PageWash skill="listening" />`. A screen with no one skill leaves it off and gets the flag wash.
+2. Use `<Surface as="section" material="panel" padding="none">` for its panels, with your own padding and radius from the tokens. Don't paint a panel by hand.
+3. That is all for the setting: « Verre et voile de couleur » switches `PageWash` and `material="panel"` everywhere through `materials.css`. No code in the screen, and no second layout.
+4. A tab or feature with an identity that isn't a competence sets `--wash-a`, `--wash-b` and `--wash-c` through `PageWash`'s `style`, from tokens.
+5. Muted text directly on the wash is taken care of: `--ink-muted` darkens while a wash shows.
+6. Measure your screen: `measureTextContrast(page, ["<your selector>"])` from `tests/browser/text-contrast.ts`, as in `home-contrast.spec.ts` and `page-wash.spec.ts`. Trap: legacy dark rules paint `p`, `b` and `small`, and legacy `*-card` or `-panel` class names match blanket rules; use a `span` or a higher selector if a colour won't take.
+7. Panels are layers of their own, so a menu opening over a later panel needs its parent above them (see `.top` in `Dashboard.module.css`).
+
+Sample: `/design/wash` shows every competence, and `/design/wash?skill=listening` one as a whole page, linked from `/design/kit`.
+
+**Animations to reuse.** Nothing loops while idle, and reduced motion still looks finished.
+- `motion.css` classes: `motion-enter` with `--motion-order`, `motion-fade-in`, `motion-step-forward`, `motion-settle`, `motion-mark`, `motion-grow`, `motion-unfold`, `motion-level`, and new here `motion-letter`, `motion-letter-lit`, `motion-bloom`, `motion-wash-swell`.
+- `AnimatedWord` (new): a word's letters rise, and with `lit` light in turn as it is spoken.
+- `TickBloom` (new): two rings in the flag colours, once, for work marked done. Use this for "done", not the next one.
+- `LottieMark name="correct"`: the green Éclosion, for right answers only.
+- `MomentMark` (new): any Lottie from `animations.ts` played once and removed, so it never sits on what it celebrated. Home uses `results` (Éclat) when the day is finished. `ready`, `queue`, `voice`, `listening`, `generating` and `tutor` are the rest of the set.
+- `SoundBars` (new): sound is playing.
+- `swellWash()` in `lib/page-wash.ts` (new): the wash swells once, for a moment that deserves the whole page. Use it rarely.
+- `useGlide` in `lib/use-glide.ts` (new): a re-ordered list glides instead of jumping.
+- `ProgressBar`: its fill grows on change.
+
+**Competence washes, measured.** On `/design/wash?skill=` at `--wash-skill-share` 0.26 in light and 0.18 in dark, both as the page is and with the wash at its strongest over the whole window. Every colour reaches the minimum, and none reads as green: the closest is reading, at hue 197 to 200, a blue teal. Exact numbers are in the report.
+
+**One choice to know.** The existing green Éclosion was the obvious tick bloom, but finishing an activity isn't a right answer, so `TickBloom` was made instead.
+
+**Results of the standard, on `013cec18` and merged tip `1.7.14+48`.** Typecheck 0 errors, `check:design` 0 with no entry for any file this chunk owns, `check-green` 0, build exit 0, `npm test` twice at 2,845 tests, 2,844 passed, 0 failed, 1 known TODO. Browser, retries off: `dashboard`, `page-wash`, `home-contrast`, `design-system` 43 of 43; `planner`, `schedule-overhaul`, `storage-blocked`, `green-sweep`, `brand-logo`, `floating-layer`, `shelf`, `control-row-heights`, `design-foundation` 130 passed, 0 failed, 11 skipped (not gone through one by one).
+
+Lowest contrast against a minimum of 4.5, as the page is, then with the wash at its strongest over the window, and the wash's hue:
+
+| Competence | Light | Hue | Dark | Hue |
+|---|---|---|---|---|
+| Compréhension orale | 4.97, 4.92 | 227 | 9.5, 9.48 | 223 |
+| Expression orale | 5.31, 5.28 | 293 | 9.24, 9.33 | 286 |
+| Compréhension écrite | 5.58, 5.58 | 196 | 7.85, 7.94 | 200 |
+| Expression écrite | 5.55, 5.51 | 16 | 8.97, 8.97 | 13 |
+| Grammaire | 5.53, 5.5 | 249 | 8.69, 8.69 | 255 |
+| Vocabulaire | 5.21, 5.21 | 336 | 8.81, 8.81 | 338 |
+
+Home with the flag wash, after U.9: light 6.12, and 5.15 on a phone and with the red at its strongest; dark 9.7 or more. Listening set the skill share: at 0.3 it passed by only 0.01, so it is 0.26. The test fails any wash with a hue from 80 to 170.
+
+**Breaks of the standard, all caught:** a `skill` prop that does nothing, a wash that loops while idle, a share too strong to read, a competence turned green (hue 150), a bloom that never leaves.
+
+**Evidence.** `E:\Generation\fp-work\12.12-shots\final\`: as listed above, plus `wash-all-light`, `wash-all-dark`, `moment-tick-*`, `moment-finish-*` and the video `home.webm`, about 14 s by its script. The motion was read from those stills; the video was not watched through.
+
+**Not verified, added to the list above.** The other screens, which don't use the wash yet; how the moments feel at full speed to a person.
 ## The link-lesson flag moves to v2 (7 Nov 2026, branch `claude/overhaul-7-7-link-flag`, cut from `1.7.14+48`, version left alone, chosen by the user: "Move the flag")
 
 **In plain language.** On this branch a new link, file or text lesson now goes through one field and opens at once, filling in on its own page. The 3-minute target stays as written, with Easy French's 203 s on record. `FRENCHPREP_ENGINE_LINK_LESSON=legacy` goes back. No real link run, no Luna, no paid credits.
@@ -6568,6 +6714,8 @@ What is still different from `/api/lessons/start`:
 **Recommendation.** Leave `/api/ingest` as it is for the manual exchange and don't add punctuation: a manual exchange has no connection to punctuate with, and only a YouTube link through that path is affected. If a learner on manual ever reports it, offer the punctuation as part of the prompt they paste.
 
 **Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
+
+**The wash's slider (the user: "maybe we add a slider to make it softer? but keep it as shown").** In Réglages, Apparence, under « Verre et voile de couleur »: **« Voile de couleur »**, from « Aucun » to « Plein », with today's strength as the top and the default, so the page is exactly as approved until someone moves it. It's the shared `Slider`, saved as `washStrength` with the theme, applied before the first paint, and accepted by the backup restore. It sets one token, `--wash-strength`, which multiplies the wash's share, so every later screen follows it with no code. At « Aucun » the glass stays on a plain page; with the setting off it is disabled and the page is white cards. Text only gains contrast as it goes down, as the full strength is what was measured.
 
 ## The colourful set and the setting, with their cost: Chunk U.8 (2026-11-07, branch `claude/overhaul-u8-animations`, cut from `8388f0ad` at `1.7.14+47`, version left for the manager, review gate)
 
@@ -6892,3 +7040,20 @@ Each load is about 50 frames; the production run (`E:\Generation\fp-work\u8-data
 **Run.** 223 of 234 jobs on 260 Luna calls, plus 6 for a smoke test, all `gpt-6-luna` at `high`, confirmed from saved lines. Fable and Opus, one read of one file each. No Sol, Gemini or paid credits. The user's writing wasn't used. Published samples stay only under `E:\Generation\fp-work\m1-data`. Typecheck clean. `npm test`: 2849 passed, plus the 7.1 expected failure, and 1 failed, my own new test with a wrong expectation (a word overlap the rule rightly rejects). I fixed the test and re-ran that file, 7 of 7. The suite wasn't re-run in full after that one-line fix.
 
 **Added:** `scripts/live-eval-writing-marking.mts`, `scripts/m1-writing-score.mjs`, `scripts/m1-writing-pack.mjs` (invented texts and plants, rebuilds the same hashes as the method file), `tests/m1-writing-score.test.ts`. The published samples aren't in the repo.
+**Results of the slider, on `3261058d`, merged with tip `1.7.15+1`.** Typecheck 0 errors, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, `npm test` twice at 2,846 tests, 2,845 passed, 0 failed, 1 known TODO. Browser, retries off: `dashboard`, `page-wash`, `home-contrast`, `design-system`, `design-foundation`, `data-controls`, `job-queue-settings`, `visual-options`, `ai-provider-settings`: 76 passed, 0 failed, 1 skipped (`job-queue-settings:298`, a shot taken only when asked for). Contrast re-measured there, at the slider's top: the competence table above is unchanged; home is light 6.12, 4.97 on a phone (the date line on the wash, 5.15 the day before, when the date was shorter), dark 9.64 or more. Shots and video retaken on that code.
+
+**Breaks of the slider, all caught:** the token ignored by the wash, the value missing from the before-paint script, the value out of the backup schema, the slider left enabled with the setting off.
+
+**Specs changed.** `design-system` and `design-review` now name the frost slider, as the section has two. `page-wash`'s slider test waits for hydration: a value set before React takes over was lost, which failed in the longer run and passed alone.
+
+**Found by trying it live, not by the shots.** Running the real page at the browser pane's width showed the schedule's rows in two columns: between phone and desktop, because `ActivityBoard`'s grid default of two columns applied once the old container rule had gone. It is one column now, with a test at 390, 664, 768, 1024 and 1440 px, which fails at 664 and 768 without the fix. Commit `52d8b5b8`: `dashboard` and `schedule-overhaul` were run, not the build or `npm test`. The shots at 1440 and 390 weren't affected, so they stand. The live copy on port 3121 is in `E:\Generationp-work
+.12-live\` (`serve.mjs`, and `reset-day.mts` to copy into the worktree and run with `npx tsx` to reset the day).
+
+**Dark glass, found by the sidebar session.** In dark every `.material-panel` was solid, `rgb(37, 37, 43)`, with the blur behind it doing nothing. Cause: two legacy rules in `globals.css` paint the outermost `[class*="-panel"]` with `var(--paper)`, one of them `!important`, and `material-panel` matches by name. So the dark numbers measured so far were on solid panels. Fixed in the shared surface, by token: on the panel `--paper` is the glass, and what's inside gets the real one back, as pills and text rely on it. The class keeps its name: the match is also what stops those rules painting every `-card` and `-item` inside a panel. A `SurfaceButton` on a panel sets `--paper: transparent`, as a third legacy rule paints every plain button, so rows are part of the glass as in light. Setting off, less transparency asked for, or no blur: solid, as before; `.material-panel` was missing from the no-blur list and is now in it. Every later screen gets this with no code.
+
+**Results.** Typecheck 0 errors, `check:design` 0, `check-green` 0, `npm test` 2,846 tests, 2,845 passed, 0 failed, 1 known TODO. `FRENCHPREP_BLOCK_AI=1 next build` exit 0: run without `prisma generate`, which `npm run build` starts with and which failed with EPERM as the live copy holds the engine file open; the schema is unchanged. Browser, retries off: `dashboard`, `page-wash`, `home-contrast`, `home-capture` 121 passed, 0 failed. Contrast on glass, dark, against a minimum of 4.5: home 9.72, 9.64 on a phone, 9.7 or more with each flag colour at its strongest. These lowest values are text on the wash itself; in a panel the lowest is 10.64, 10.79 on a phone. The competence table above is unchanged to the digit for the same reason: its lowest text sits on the wash. Light is unchanged.
+
+**Breaks, all caught:** the panel solid again, the children left with the glass as their `--paper`, rows painted again, glass kept when less transparency is asked for.
+
+**Not verified.** Dark `.material-dialog` where it renders inside `main`: it matches a `-dialog` legacy rule the same way, read from the selector and not measured. `ui/Dialog` portals out of `main`; `PlannerPrimitives`, `NewsDialog`, `SpotlightSearch`, `TextHistory` and `WordContextResultDialog` also use the class and were not checked. Left alone here as this chunk doesn't own them.
+

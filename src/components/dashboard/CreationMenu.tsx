@@ -1,9 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, BookOpen, Layers } from "lucide-react";
 import ControlButton from "@/components/ui/ControlButton";
-import { AddIcon } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import {
+  AddIcon,
+  GoIcon,
+  LessonIcon,
+  RevisionIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import s from "./CreationMenu.module.css";
 
 const OnDemandActivity = dynamic(
@@ -56,7 +62,7 @@ export default function CreationMenu() {
           ref={trigger}
           variant="primary"
           size="comfortable"
-          icon={<AddIcon size={17} />}
+          icon={<AddIcon size={iconSize.lg} />}
           aria-label="Créer une activité ou une leçon"
           aria-expanded={open}
           aria-controls="dashboard-creation-options"
@@ -70,24 +76,24 @@ export default function CreationMenu() {
             className={`material-frost motion-enter ${s.options}`}
             aria-label="Que souhaitez-vous créer ?"
           >
-            <small>À VOUS DE CHOISIR</small>
-            <button
-              type="button"
+            <small className={s.kicker}>À VOUS DE CHOISIR</small>
+            <SurfaceButton
+              className={s.option}
               onClick={() => {
                 setOpen(false);
                 trigger.current?.focus();
                 setActivity(true);
               }}
             >
-              <Layers size={21} />
+              <RevisionIcon size={iconSize.xl} />
               <span>
                 <b>Une activité</b>
                 <small>Une pratique ciblée pour aujourd’hui.</small>
               </span>
-              <ArrowUpRight size={16} />
-            </button>
-            <button
-              type="button"
+              <GoIcon size={iconSize.md} />
+            </SurfaceButton>
+            <SurfaceButton
+              className={s.option}
               onClick={() => {
                 setOpen(false);
                 trigger.current?.focus();
@@ -98,13 +104,13 @@ export default function CreationMenu() {
                 );
               }}
             >
-              <BookOpen size={21} />
+              <LessonIcon size={iconSize.xl} />
               <span>
                 <b>Une leçon</b>
                 <small>Un support et une séance sur mesure.</small>
               </span>
-              <ArrowUpRight size={16} />
-            </button>
+              <GoIcon size={iconSize.md} />
+            </SurfaceButton>
           </div>
         )}
       </div>

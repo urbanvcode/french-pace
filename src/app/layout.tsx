@@ -1,3 +1,4 @@
+import { PAGE_GLASS_SCRIPT } from "@/lib/frost";
 import type { Metadata } from "next";
 import Brand from "@/components/ui/Brand";
 import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
@@ -55,6 +56,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: STORAGE_FALLBACK_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BRAND_REVEAL_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PAGE_GLASS_SCRIPT }} />
       </head>
       <body>
         <TutorProvider>

@@ -1,31 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Newspaper, ImageIcon } from "lucide-react";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import { LoadingRow } from "@/components/ui/Progress";
+import Surface from "@/components/ui/Surface";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import s from "./Dashboard.module.css";
 type News = NonNullable<DashboardDiscoveries["news"]>;
-function NewsImage({ story }: { story: News["stories"][number] }) {
-  const [broken, setBroken] = useState(false);
-  return (
-    <span className={s.newsImage}>
-      {story.imageUrl && !broken ? (
-        <img
-          src={story.imageUrl}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className={s.imageFallback}>
-          <ImageIcon size={30} />
-          <small>{story.category}</small>
-        </span>
-      )}
-    </span>
-  );
-}
 export default function NewsSuggestions({
   initialNews,
   dateKey,
@@ -35,8 +17,12 @@ export default function NewsSuggestions({
 }) {
   const [news, setNews] = useState(initialNews);
   const [loading, setLoading] = useState(initialNews?.dateKey !== dateKey);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
   useEffect(() => {
     setNews(initialNews);
+    setFailed(false);
     if (initialNews?.dateKey === dateKey) {
       setLoading(false);
       return;
@@ -45,7 +31,7 @@ export default function NewsSuggestions({
     setLoading(true);
     void fetch("/api/easy-news", { signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("headlines unavailable");
         const edition = (await response.json()) as News;
         if (
           edition.dateKey &&
@@ -57,59 +43,85 @@ export default function NewsSuggestions({
             stories: edition.stories.slice(0, 3),
           });
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [initialNews, dateKey]);
+  }, [initialNews, dateKey, attempt]);
+  const older =
+    news && news.dateKey !== dateKey
+      ? `Édition du ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(`${news.dateKey}T12:00:00`))}`
+      : null;
   return (
-    <section className={`home-panel ${s.news}`} aria-label="À la une">
-      <div className={s.featureHeading}>
-        <h2>
-          <Newspaper size={16} /> À la une
-        </h2>
-        <Link href="/easy-news">
-          Tout voir <ArrowUpRight size={14} />
-        </Link>
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
+      className={s.panel}
+      aria-label="À la une"
+    >
+      <div className={s.newsHead}>
+        <span className={s.kicker}>
+          À la une
+          {older && !loading && <small> · {older}</small>}
+        </span>
+        <ControlLink
+          href="/easy-news"
+          variant="quiet"
+          size="row"
+          icon={<GoIcon size={iconSize.md} />}
+        >
+          Tout voir
+        </ControlLink>
       </div>
-      <p className={s.newsDate} role="status">
-        {loading
-          ? "Recherche des titres du jour…"
-          : news
-            ? news.dateKey === dateKey
-              ? "Aujourd’hui dans l’actualité"
-              : `Édition du ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(`${news.dateKey}T12:00:00`))}`
-            : "Du français à lire, dans la vraie vie."}
-      </p>
-      {news ? (
-        <div className={s.headlines}>
-          {news.stories.map((story, index) => (
-            <Link
-              href={`/easy-news/${encodeURIComponent(story.id)}`}
-              key={story.id}
-              className={index === 0 ? s.leadStory : s.smallStory}
-            >
-              <NewsImage story={story} />
-              <span className={s.storyCopy}>
-                <small>
-                  {story.sourceName} · {story.category}
-                </small>
-                <b>{story.title}</b>
-              </span>
-              <ArrowUpRight size={16} />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <Link href="/easy-news" className={s.noNews}>
-          <Newspaper size={40} />
-          <b>Et si on lisait un peu de français ?</b>
-          <span>
-            Découvrir les titres du jour <ArrowUpRight size={14} />
-          </span>
-        </Link>
+      {loading && !news && <LoadingRow>Recherche des titres du jour…</LoadingRow>}
+      {loading && news && (
+        <p className={s.note} role="status">
+          Recherche des titres du jour…
+        </p>
       )}
-    </section>
+      {news ? (
+        <ul className={s.headlines}>
+          {news.stories.map((story) => (
+            <li key={story.id}>
+              <Link href={`/easy-news/${encodeURIComponent(story.id)}`}>{story.title}</Link>
+              <small>
+                {story.sourceName} · {story.category}
+              </small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !loading && (
+          <div className={s.noNews}>
+            {failed ? (
+              <p className={s.problem} role="status">
+                <WarningIcon size={iconSize.md} />
+                Les titres du jour ne se chargent pas pour le moment.
+              </p>
+            ) : (
+              <p className={s.note}>Les titres du jour ne sont pas encore arrivés.</p>
+            )}
+            <div className={s.noNewsActions}>
+              <ControlLink
+                href="/easy-news"
+                size="row"
+                icon={<NewsIcon size={iconSize.md} />}
+              >
+                Découvrir les titres du jour
+              </ControlLink>
+              {failed && (
+                <ControlButton variant="icon" size="row" tooltip="Réessayer" onClick={retry}>
+                  <RefreshIcon size={iconSize.md} />
+                </ControlButton>
+              )}
+            </div>
+          </div>
+        )
+      )}
+    </Surface>
   );
 }

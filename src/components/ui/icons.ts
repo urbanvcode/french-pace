@@ -54,6 +54,11 @@ import {
   Unplug,
   Eye,
   RefreshCcw,
+  ArrowUpRight,
+  Image as Picture,
+  Layers,
+  MessageCircle,
+  Newspaper,
 } from "lucide-react";
 
 export {
@@ -157,6 +162,13 @@ export const ChartIcon = ChartNoAxesColumn;
 export const TableIcon = Table2;
 export const RecurringIcon = Repeat2;
 export const ReviewNextIcon = ListChecks;
+
+/* The home page: a way out to another page, a headline, a picture standing in, a revision set and a conversation. */
+export const GoIcon = ArrowUpRight;
+export const NewsIcon = Newspaper;
+export const PictureIcon = Picture;
+export const RevisionIcon = Layers;
+export const ConversationIcon = MessageCircle;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

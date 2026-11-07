@@ -45,6 +45,33 @@ export function LoadingRow({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A measured amount of something finished, such as today's activities. A native <progress> carries
+ * the meaning (role, value, max) for assistive technology, and a fill drawn over it grows when the
+ * value changes, which a native bar can't do. For an AI wait use GeneratingLine.
+ */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  className = "",
+}: {
+  value: number;
+  max: number;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <span className={`${s.bar} ${className}`}>
+      <span
+        className={s.barFill}
+        style={{ transform: `scaleX(${max > 0 ? Math.min(1, value / max) : 0})` }}
+      />
+      <progress max={max} value={value} aria-label={label} />
+    </span>
+  );
+}
+
 /** Placeholder lines while a known layout loads, instead of a spinner on a blank area. */
 export function Skeleton({
   lines = 3,
