@@ -11,12 +11,6 @@ export type PublicQuestion = Pick<
   "id" | "questionFrench" | "optionA" | "optionB" | "optionC" | "optionD" | "targetSkill" | "cefrLevel"
 >;
 
-/** What may leave the server before an answer is given: the question row without its key. */
-export function publicLessonQuestion(row: PublicQuestion): PublicQuestion {
-  const { id, questionFrench, optionA, optionB, optionC, optionD, targetSkill, cefrLevel } = row;
-  return { id, questionFrench, optionA, optionB, optionC, optionD, targetSkill, cefrLevel };
-}
-
 export type LessonQuizQuestion = ChoiceQuestionData;
 export type Letter = "A" | "B" | "C" | "D";
 export const letters: readonly Letter[] = ["A", "B", "C", "D"];

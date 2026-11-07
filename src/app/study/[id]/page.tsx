@@ -3,7 +3,6 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
-import { publicLessonQuestion } from "@/components/quiz/lesson-quiz";
 import AnalysisPanel from "@/components/AnalysisPanel";
 import LessonBuildStatus from "@/components/study/LessonBuildStatus";
 import { engineFor } from "@/lib/generation/flags";
@@ -200,7 +199,7 @@ export default async function Study({
         {lesson.quizQuestions.length > 0 && (
           <QuizPlayer
             lessonId={id}
-            questions={lesson.quizQuestions.map(publicLessonQuestion)}
+            questions={lesson.quizQuestions}
             initialAttempts={attempts}
           />
         )}

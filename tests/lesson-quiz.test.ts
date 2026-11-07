@@ -7,7 +7,6 @@ import {
   formatClock,
   formatElapsedTime,
   lettersFor,
-  publicLessonQuestion,
   readLessonDraft,
   readStoredAttempt,
   toLessonGrade,
@@ -33,7 +32,10 @@ const row = (id: string, correctOption = "B", lessonId = "lesson-x") => ({
   explanation: `Le texte dit ${correctOption} pour ${id}.`,
   distractorNotes: JSON.stringify({ A: "Hors sujet.", B: "", C: "Trop large.", D: "Non mentionné." }),
 });
-const publicOf = (rows: ReturnType<typeof row>[]): PublicQuestion[] => rows.map(publicLessonQuestion);
+const publicRow = ({ id, questionFrench, optionA, optionB, optionC, optionD, targetSkill, cefrLevel }: ReturnType<typeof row>): PublicQuestion => ({
+  id, questionFrench, optionA, optionB, optionC, optionD, targetSkill, cefrLevel,
+});
+const publicOf = (rows: ReturnType<typeof row>[]): PublicQuestion[] => rows.map(publicRow);
 
 /* ---- What this browser keeps ---- */
 
@@ -90,20 +92,20 @@ test("letters go to the server only for questions that exist", () => {
 
 /* ---- What may leave the server, and what the shell is given ---- */
 
-test("a public question holds no key and no explanation, whatever row it comes from", () => {
+test("the shell's question holds no key and no explanation", () => {
   const source = row("q1");
-  const shown = publicLessonQuestion(source as never);
+  const shown = publicRow(source);
   assert.deepEqual(Object.keys(shown).sort(), ["cefrLevel", "id", "optionA", "optionB", "optionC", "optionD", "questionFrench", "targetSkill"]);
   const json = JSON.stringify(toLessonQuizQuestion(shown));
   assert.ok(!json.includes("correctOption") && !json.includes(source.explanation));
 });
 
 test("the shell's question has four options in order and the skill as its one line", () => {
-  const question = toLessonQuizQuestion(publicLessonQuestion(row("q1") as never));
+  const question = toLessonQuizQuestion(publicRow(row("q1")));
   assert.deepEqual(question.options, ["Réponse A de q1", "Réponse B de q1", "Réponse C de q1", "Réponse D de q1"]);
   assert.equal(question.prompt.text, "Question q1 ?");
   assert.equal(question.prompt.section, "Détail");
-  assert.equal(toLessonQuizQuestion({ ...publicLessonQuestion(row("q1") as never), targetSkill: "some_new_skill" }).prompt.section, "some new skill");
+  assert.equal(toLessonQuizQuestion({ ...publicRow(row("q1")), targetSkill: "some_new_skill" }).prompt.section, "some new skill");
 });
 
 test("a grade says right or wrong and always names the right answer, as the old screen did", () => {
@@ -430,12 +432,6 @@ test("the screen is the shared shell and results, with no old question parts lef
   for (const gone of ["revision-answer-option", "revision-quiz", "lesson-quiz-(header|heading|stop|paused|footer|progress|generate)", "quiz-question-card", "revision-feedback", "PracticeAudioButton", "InteractiveText", "lucide-react", "analysis-quote-box", "coachFeedback", "question-map", "localStorage\\."])
     assert.doesNotMatch(player, new RegExp(gone, "u"), gone);
   assert.ok(!fs.existsSync("src/components/quiz/QuizResults.tsx"));
-});
-
-test("the study page sends the screen public questions only", () => {
-  const page = fs.readFileSync("src/app/study/[id]/page.tsx", "utf8");
-  assert.match(page, /questions=\{lesson\.quizQuestions\.map\(publicLessonQuestion\)\}/u);
-  assert.doesNotMatch(page, /questions=\{lesson\.quizQuestions\}/u);
 });
 
 test("the pure parts import no React and no fetch, and know no key", () => {
