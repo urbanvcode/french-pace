@@ -1,5 +1,6 @@
 /* Results by part or target: tokens only. Green is the approved colour for right answers, and nothing else. */
 .chart {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-3);
   width: 100%;
@@ -135,9 +136,29 @@
   text-align: right;
   white-space: nowrap;
 }
+/*
+ * Where the card is narrow, « En partie » and « Fausses » become one column, « À revoir » (both kinds of
+ * miss), so every column fits with no sideways scroll and the one that matters most is never cut off.
+ */
+.narrowOnly {
+  display: none;
+}
+@container (max-width: 520px) {
+  .wideOnly {
+    display: none;
+  }
+  .narrowOnly {
+    display: table-cell;
+  }
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+  }
+}
+
 /* The name column keeps room for words, whatever the screen: the figures scroll instead of squeezing it. */
 .table th:first-child {
-  min-width: calc(var(--space-7) * 3);
+  min-width: calc(var(--space-5) * 3);
   text-align: left;
   white-space: normal;
   overflow-wrap: break-word;

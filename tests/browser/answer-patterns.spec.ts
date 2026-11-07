@@ -168,16 +168,51 @@ test("a table holds every target, with the same figures", async ({ page }) => {
   await expect(page.locator("[data-chart-row]")).toHaveCount(3);
 });
 
-test("on a phone the table keeps its name column readable, and the figures scroll instead", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await patterns(page);
-  await page.locator("[data-chart-view]").click();
-  const name = page.locator("[data-chart-table-row]").first().locator("th");
-  const box = (await name.boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(140);
-  expect(box.height).toBeLessThan(60);
-  await expect(page.getByRole("columnheader", { name: "Cible" })).toBeVisible();
+/** Every header and cell of the table is inside what the learner can see, with nothing to scroll sideways. */
+async function expectNothingCutOff(page: Page) {
+  const wrap = page.locator("[role=region][aria-label$='en tableau']").first();
+  const outer = (await wrap.boundingBox())!;
+  const cells = await wrap.locator("th, td").evaluateAll((nodes) =>
+    nodes.filter((node) => node.getBoundingClientRect().width > 0).map((node) => ({ text: node.textContent, right: node.getBoundingClientRect().right, left: node.getBoundingClientRect().left })),
+  );
+  expect(cells.length).toBeGreaterThan(0);
+  for (const cell of cells) {
+    expect(cell.right, `${cell.text} runs off the right`).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
+    expect(cell.left, `${cell.text} starts off the left`).toBeGreaterThanOrEqual(outer.x - 0.5);
+  }
+  expect(await wrap.evaluate((node) => node.scrollWidth - node.clientWidth), "the table scrolls sideways").toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+}
+
+test("on a phone the table fits with no sideways scroll: the misses are one column, « À revoir »", async ({ page }) => {
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await patterns(page);
+    await page.locator("[data-chart-view]").click();
+    const headers = await page.getByRole("columnheader").allTextContents();
+    expect(headers.map((text) => text.trim())).toEqual(["Cible", "Justes", "À revoir", "Total"]);
+    const first = page.locator("[data-chart-table-row]").first();
+    const name = first.locator("th");
+    expect((await name.boundingBox())!.height).toBeLessThan(80);
+    // « Choisir la forme »: 2 right, 5 wrong, 7 counted.
+    expect(await first.getByRole("cell").allTextContents()).toEqual(["2", "5", "7"]);
+    await expectNothingCutOff(page);
+  }
+});
+
+test("the attempt's own table fits on a phone too, and a wide screen keeps its separate columns", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, `/analyser?source=activity&id=${ids["Série du jour"]}`);
+  await page.locator("[data-chart-view]").click();
+  await expect(page.getByRole("columnheader", { name: "À revoir" })).toBeVisible();
+  await expectNothingCutOff(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The page settles into its wide layout before the columns are measured.
+  await expect.poll(async () => (await page.locator("[role=region][aria-label$='en tableau']").boundingBox())!.width).toBeGreaterThan(500);
+  await expect(page.getByRole("columnheader", { name: "Fausses" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "En partie" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "À revoir" })).toHaveCount(0);
+  await expectNothingCutOff(page);
 });
 
 test("a period narrows what is counted, and lives in the address", async ({ page }) => {

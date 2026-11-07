@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import Tooltip from "@/components/ui/Tooltip";
 import { ChartIcon, CorrectIcon, PartialIcon, TableIcon, WrongIcon, iconSize } from "@/components/ui/icons";
-import type { ResultGroup } from "@/lib/quiz/patterns";
+import { misses, type ResultGroup } from "@/lib/quiz/patterns";
 import s from "./ResultsChart.module.css";
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
@@ -114,9 +114,21 @@ export default function ResultsChart({
               <tr>
                 <th scope="col">{rowLabel}</th>
                 <th scope="col">Justes</th>
-                <th scope="col">En partie</th>
-                <th scope="col">Fausses</th>
-                <th scope="col">Comptées</th>
+                <th scope="col" className={s.wideOnly}>
+                  En partie
+                </th>
+                <th scope="col" className={s.wideOnly}>
+                  Fausses
+                </th>
+                <th scope="col" className={s.narrowOnly}>
+                  À revoir
+                </th>
+                <th scope="col" className={s.wideOnly}>
+                  Comptées
+                </th>
+                <th scope="col" className={s.narrowOnly}>
+                  Total
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -126,8 +138,9 @@ export default function ResultsChart({
                     {group.label}
                   </th>
                   <td>{group.right}</td>
-                  <td>{group.partial}</td>
-                  <td>{group.wrong}</td>
+                  <td className={s.wideOnly}>{group.partial}</td>
+                  <td className={s.wideOnly}>{group.wrong}</td>
+                  <td className={s.narrowOnly}>{misses(group)}</td>
                   <td>{group.scored}</td>
                 </tr>
               ))}
