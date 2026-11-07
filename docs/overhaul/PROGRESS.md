@@ -5541,3 +5541,86 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 **Nothing moved.** No fix, no reader change, no flag, no target. Listening stays on `legacy`. Saved data only, no Luna.
 
 **10.10 follow-up (approved by the user, overhaul tip `33ccfa3e` merged).** The word card's practice panel now fills the card: a stale `.lexical-practice { max-width: 900px !important }` in `globals.css` beat the word card's own `max-width: none`, and is removed (new shot `10.10-shots\word\question-wrong-1440-light`). `easy-news-studio:766` passes on the merged tip. `word-card-refresh:67` still failed, now on a real app fault: U.3's floating shelf moves the word card's backdrop up by 88 px, but the card's own `max-height` ignored it, so on a 720 px screen the card's top left the page (y = -72). `materials.css` now caps a popup centred by a moved backdrop at the room left; the test is unchanged. Runs: typecheck, `check:design` 0, `check-green` 0, `npm test` once (2,658 tests, 2,657 passed, 0 failed, 1 `todo`), and 84 browser tests passed, 4 skipped, retries off (floating layer, word popup and card, popups, shelf, word quiz, easy-news studio).
+
+## Faster link questions: Chunk 7.7 (7 Nov 2026, branch `claude/overhaul-7-7-link-questions`, cut from `1974ae6d` = `1.7.14+38`, version left alone, no flag moved, no target changed)
+
+**In plain language.** A long question set is now written by up to 3 calls at once, one per section of the document, each about 50 s where the one big call took 118 to 147 s. On the same 7 links, one at a time on quiet Luna, 6 of 7 lessons finish within 3 minutes (3 of 7 on the clean rerun), median 147 s (186), slowest 193 s (388). **The target is still missed on 1 link**, innerFrench, by 13 s. All 7 stay usable. The cost is about 3 more calls a lesson (13.0 against 10.1). `link-lesson` stays on `legacy` and `/api/ingest` wasn't touched.
+
+**What changed (`src/lib/generation/recipes/link-questions.ts`; the engine and shared prompts are untouched).**
+- **Sections.** A first try asking for more than 6 questions goes out as one call per 5 questions, at most 3 for 15. The document's rows are cut into runs of about equal length. Each call gets the whole document and the set's rules, plus its own rows and share. Up to 6 questions stay one call, with a byte-identical rule text.
+- **One set from then on.** The replies are numbered by the code and merged before the existing checks, length fitting, positions and review, so those all run once on the whole set as before.
+- **A failed section.** Asked once more, alone; the others keep what they wrote. Failing twice costs only its own questions, and the job's saved result says so (`calls`: `sections`, `askedAgain`, `lost`, `repeatsDropped`). All sections failing fails as before. A stop or usage limit ends the job at once.
+- **Repairs.** The 146 s repair on the rerun's ARTE lesson was a whole-set repair, caused by a reply with no ids on 10 of its 15 questions. `settleReplyIds`, merged since that rerun, already fixes those, and a split set is numbered by the code anyway. Repairs of named questions already went out alone; on this run they took 14 s (median, most 25 s), a repair's re-review 12 s. No whole-set repair happened in runs 2 or 3.
+- **Repeats, found by reading run 1.** Calls can't see each other, and run 1 had 7 pairs on one point (Nota Bene q9 and q12 were the same question). A question whose proof or key shares at least 60% of its words with an earlier one now goes at no call while the set stays in range, and past that it is repaired alone. The rule found 7 pairs in run 1, 0 in run 3, and 1 in the rerun's 95. It misses a repeat in other words (below).
+- **A quote running over a line into the next row** takes its longest piece if that is at least 60% of it; two halves are still sent back. This cost innerFrench 45 s in run 2.
+- `endsTheJob` is now exported from `link-enrichment.ts`, and the gate script reports `questionCalls` and `questionSets`.
+
+**The run counted is run 3, on the final code `373bc009`:** 19:32 to 19:48 on 7 Nov, `node scripts/real-links-run.mjs` with `FRENCHPREP_REAL_LINKS_DATA` in `fp-work\7.7-data`, under the Luna lock for the whole time. Telemetry: 91 calls, all `codex-cli` on `gpt-6-luna`, 0 errors, the four `link-*` recipes.
+
+| Link | First content | Complete: rerun → now | Calls: rerun → now | Repairs: rerun → now | Questions: rerun → now |
+|---|---:|---:|---:|---:|---:|
+| RFI Journal en français facile | 0.5 s | 171 → **77 s** | 7 → 9 | 1 → 1 | 15 → 13 |
+| TEDx, human captions, 9 min | 8.6 s | 166 → **106 s** | 9 → 12 | 1 → 1 | 15 → 13 |
+| ARTE, auto, punctuated, 5 min | 9.7 s | 388 → **111 s** | 10 → 8 | 2 → 0 | 15 → 13 |
+| Easy French, auto, unpunctuated, 9 min | 7.6 s | 224 → **150 s** | 11 → 13 | 1 → 1 | 13 → 14 |
+| HugoDécrypte, auto, punctuated, 10 min | 9.3 s | 156 → **147 s** | 9 → 14 | 0 → 1 | 12 → 15 |
+| Nota Bene, human captions, 21 min | 14.2 s | 186 → **158 s** | 11 → 16 | 0 → 1 | 13 → 15 |
+| innerFrench, auto, unpunctuated, 28 min | 16.0 s | 204 → **193 s** | 14 → 19 | 0 → 1 | 12 → 15 |
+
+| Measure | Target | Rerun | Now (run 3) | Verdict |
+|---|---|---:|---:|---|
+| Complete within 3 minutes | every lesson | 3 of 7; median 186 s, slowest 388 s | **6 of 7; median 147 s, slowest 193 s** | **Better, still missed** on innerFrench by 13 s |
+| Usable | ≥98% | 7 of 7 first run | 7 of 7 first run, 0 proofs missing | Not worse. 7 can't show 98% |
+| First content | YouTube ≤60 s, RFI ≤10 s | 7.8-16.6 s, 1.2 s | 7.6-16.0 s, 0.5 s | Met |
+| Repairs a lesson | ≤2 | average 0.71, most 2 | average 0.86, most 1 | **Target met; average slightly higher** (6 against 5 in all, none whole-set) |
+| Calls a lesson | no link-lesson target; 4 for activities | average 10.1, most 14 | **average 13.0, most 19** | **Higher, as expected** |
+| Failed calls | | 0 of 71 | 0 of 91 | Same |
+
+**All three runs, because one run varies.** Run 1 had no repeat rule and each section asked "4 to 5"; run 2 had the rule, and each section asked its whole share; run 3 is the final code, run 2 plus the line-break quote.
+
+| Run | Complete, s, in table order | Within 3 min | Calls average | Repairs average, most | Questions |
+|---|---|---:|---:|---:|---:|
+| Rerun | 171 166 388 224 156 186 204 | 3 of 7 | 10.1 | 0.71, 2 | 95 |
+| Run 1 | 110 99 104 143 100 235 140 | 6 of 7 | 12.6 | 0.71, 2 | 97 |
+| Run 2 | 97 85 188 177 128 130 187 | 5 of 7 | 13.7 | 1.29, 2 | 103 |
+| Run 3 | 77 106 111 150 147 158 193 | 6 of 7 | 13.0 | 0.86, 1 | 98 |
+
+So the honest range is **5 to 6 of 7** with split calls. Every miss across the three is under 60 s; run 2's two are 8 s and 7 s. A lesson over 3 minutes is now either two rounds of review findings or a long unpunctuated video.
+
+**Where the time goes now (run 3).** Section calls 51 s (median, most 56 s, 12,400 characters at most), review 25 s (most 32 s), a repair 14 s and its re-review 12 s. innerFrench's 193 s includes about 37 s of punctuation windows, 19 calls in all. **The wait behind other calls did not go away, it moved:** other parts wait 6 s at the median and up to 67 s (the rerun said up to 60 s), since three section calls now hold most of the call cap at once, and a questions call waited up to 26 s. The cap wasn't changed.
+
+**Question quality: read, with how I compared.**
+- **Read in full:** all 98 questions of run 3; the rerun's Easy French and innerFrench (25), the two sets its section read. Run 1's Easy French, innerFrench and Nota Bene led to the repeat rule. I read each question against its proof and, in a few cases, the rows around it, not against the whole source, and by the same eye for both runs.
+- **Not read:** the rerun's other five sets (70 questions). Those were only counted, so the side-by-side below uses the same two sets on both sides.
+- **Counted by script, all sets both runs** (`7.7-data\compare.cjs`, `repeats.cjs`).
+
+| Check | Rerun | Now (run 3) |
+|---|---:|---:|
+| Wrong keys, by reading | 0 of 25 | 0 of 98 (0 of 29 in the same two sets) |
+| Two defensible answers | 1 of 25 (Easy French q2) | 0 of 29 in the same two sets; 1 arguable in the 98: Nota Bene q7 « Dans quel ordre meurent… », whose option « meurt après le mariage d'Anne » is also true |
+| One point asked twice, by reading | 0 of 25 | **1 pair in 29:** innerFrench q5 and q6, both « verbes irréguliers », in other words, so the rule missed it |
+| Same proof or key, by script | 1 pair in 95 | 0 in 98 (7 repeats dropped in the run) |
+| Proof holds only part of the answer | about 5 of 25 | about 6 of 29: same kind, same rate, e.g. « Le cinquième, car Luxembourg » in both |
+| Questions on the source's outro or promotion | 1 of 25 | **3 of 29 in the same two sets** (Easy French q13 and q14, innerFrench q15), and RFI q13; 4 of 98. Easy French q14 is the promotion the source rule says to ignore |
+| Longest option is the key | 27.4% | 27.6% (near chance) |
+| Inference questions | 24 of 95 | 27 of 98 |
+| Proofs in a saved row | 95 of 95 | 98 of 98 |
+| Proof spread over the document (YouTube) | evenly, by thirds | evenly, by thirds |
+
+**My reading: no worse on what would mislead a learner, with two small costs:** one repeat in different words, and more questions on a video's ending, because each section is told to write its whole share. A sample of this size can't show a small change in either direction. The review is the same review; I didn't change or re-measure it.
+
+**Results on the final code.** `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, `typecheck` 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved). `npm test` twice, each 2,687 tests: 2,686 passed, 0 failed, 0 skipped, 1 known TODO. New: 19 tests in `tests/link-questions.test.ts`.
+- **Build and typecheck failed first, traced:** a stale generated `.next-e2e` folder in this worktree named a route this branch doesn't have. I cleared that gitignored folder and both pass.
+- **Browser, retries off.** Flag on `legacy`: 20 passed, 12 skipped (`link-lesson-flow`, `link-lesson-sources`, `link-questions`, `lesson-parts`, `reading-creation`). Flag on `v2`: 21 passed, 8 skipped, **1 failed**, then `link-lesson-flow` with `FRENCHPREP_LESSON_BUILD_HOLD_MS=1500`: 10 passed, 2 skipped (the legacy one and shots).
+- **That one failure, traced:** `link-lesson-flow.spec.ts:120` looks for « Votre leçon se prépare » after a link that can't be read. Without the test hold the DNS error comes at once and the card is already gone. It is in the source stage, before any questions, and passes with the hold. The two specs beside it skip without the hold, and this one doesn't; I left the spec alone.
+- **Skipped in those runs:** shots for review, legacy-only or v2-only specs by flag, and 2 in `link-lesson-sources`. No screen changed, so no shots.
+- **Deliberate breaks, each time-limited on a kept copy, restored and checked:** 12 of 12 caught. A section not asked again, a usage limit asked again, one failure sinking the set, ids left as written, past its share, calls one after another, a repair cut into sections, short sets split, repeats kept, a repeat under the range kept, every repeat dropped, the result not saying what was lost. In the final pass 3 of them hit my script's 240 s limit with no result; alone, with logs kept, each was caught in 22 to 82 s (`7.7-data\break-*.log`). I didn't find why they ran long that once, and the same 3 had been caught earlier. A first version's id code was dropped when its break wasn't caught: `settleReplyIds` already did the job.
+
+**Not verified.** A section failing or being asked again on real Luna: none did in the 3 runs (0 asked again, 0 lost), so that path has only fakes. Reading-kind lessons at this length: all 7 links are listening. `reading` sections name their passage by first and last words, tested with fakes only. Time with other work on Luna. Whether more calls at once change Luna's limits: 0 limit errors in 276 calls here. Luna use is up about 25% in calls, and each section call sends the whole document again.
+
+**Decisions for the user.**
+1. The target is met on 5 to 6 of 7, not all. The remaining misses are long unpunctuated videos and lessons with two review rounds. Keep working on it (punctuation, the review rounds, the call cap), or take these numbers to the flag decision as they are?
+2. 13 calls a lesson instead of 10 for this time. Acceptable?
+3. Outro questions: tell the last section to stay off a source's ending, at the risk of fewer questions? Not done, since it would need another timed run.
+
+Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, `lessons-run1` to `lessons-run3`, `summary.cjs`, logs). Nothing downloaded is committed.
