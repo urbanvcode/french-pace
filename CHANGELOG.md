@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+44 — 2026-11-07 · Development
+
+- The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from.
+- A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts.
+- Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why.
+- The popup no longer shows the text of a question you're meant to listen to.
+- Speed now holds on every audio path that can change it, including a dialogue's recorded lines and the speed saved in Réglages, and Réglages now goes up to 1.5×.
+- Listening activities now play at the speed they show.
+
 ## 1.7.14+43 — 2026-11-07 · Development
 
 - The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it.
