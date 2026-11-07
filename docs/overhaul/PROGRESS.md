@@ -6729,3 +6729,11 @@ What is still different from `/api/lessons/start`:
 **Room, measured with job and sound.** 1440 × 900: no scrolling, Compétences open or folded. 1440 × 780: none folded; with Compétences open the list scrolls, which it may. 1280 × 640: the same, with the shelf in its one row. Compact: every icon clears the shelf at all three.
 
 **Not verified.** Contrast wasn't measured (typecheck and `check:design` are the bar at this stage). Firefox and Safari; a screen reader; compact under about 560 px tall, where the icons would reach the shelf's row. On a phone only the drawer is sampled, as the user's compact was about a computer.
+
+**The user then moved the shelf (same day).** "i also just prefer these icons/buttons just at the bottom insteaad corner always instead of being part of the sidebar, with settings to change left center and right". So in the sample the shelf is always its one row at the foot of the window, full or compact, with Gauche, Centre and Droite. This replaces the room figures above for the full menu: at 1440 × 900 and 1440 × 780 no scrolling even with Compétences open and a job and sound showing; at 1280 × 640 only with Compétences open, by 60 px. On the left the menu ends above the row, so the corner is the row's own; the row with job and sound is 275 px wide, 3 px past the menu's edge.
+
+**What that costs, for the build.**
+- The job's name and the sound's title are no longer on the shelf: both are marks that open a panel. The wide form goes on computers; the sample shows this by forcing the real shelf's corner place.
+- At Centre and Droite the row floats over the page, and covers reading text as it scrolls past (`full-busy-Centre-light-1440`). Page ends get room for it, in the sample through the frame's padding. Bending stays off, as it can be over reading text.
+- At Droite, whether it meets the tutor's mini window or anything fixed bottom right isn't checked; the capsule and shelf specs need all three sides. The setting is a stand-in at the top of the sample, and belongs in Réglages, Apparence.
+- Shots: `E:\Generation\fp-work\12.20-shots\shelf-row`.

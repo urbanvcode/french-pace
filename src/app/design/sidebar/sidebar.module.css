@@ -39,8 +39,7 @@
   bottom: var(--space-3);
   left: var(--space-3);
   width: calc(var(--shelf-menu-w) + var(--space-5));
-  /* The shelf says how tall it is, and the rows scroll in what's left. */
-  padding: var(--space-4) var(--space-3) calc(var(--space-2) + var(--shelf-h, 0px));
+  padding: var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--r-xl);
   box-sizing: border-box;
 }
@@ -262,6 +261,46 @@
   .dropItem[data-section-start] {
     margin-top: var(--space-1);
   }
+}
+
+/* ---------------------------------- The shelf: a row at the foot, on any side ---------------------------- */
+
+@media (min-width: 781px) {
+  /* On the left it has the corner to itself: the menu ends above it, so it is not part of the menu. */
+  :global(html[data-sample-shelf="left"]) .menu {
+    bottom: calc(var(--space-3) + var(--control-row-h) + var(--space-2));
+  }
+  :global(html[data-sample-shelf="center"]) :global([data-shelf][data-place="corner"]) {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  :global(html[data-sample-shelf="right"]) :global([data-shelf][data-place="corner"]) {
+    right: var(--space-3);
+    left: auto;
+  }
+  :global(html[data-shelf-place="corner"][data-sample-shelf="center"]) {
+    --shelf-panel-left: calc(50% - var(--shelf-panel-w) / 2);
+  }
+  :global(html[data-shelf-place="corner"][data-sample-shelf="right"]) {
+    --shelf-panel-right: var(--space-3);
+    --shelf-panel-left: auto;
+  }
+}
+/* The sample's stand-in for the setting, which belongs in Réglages. */
+.setting {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-3);
+  /* Clear of the page's own « FR A1–C2 » at the top right. */
+  right: calc(var(--space-7) * 2 + var(--space-5));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settingName {
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 500;
 }
 
 /* ---------------------------------------------- A phone --------------------------------------------- */

@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  AlignHorizontalJustifyCenter,
+  AlignHorizontalJustifyEnd,
+  AlignHorizontalJustifyStart,
   CalendarCheck,
   ChevronDown,
   LayoutDashboard,
@@ -9,7 +12,7 @@ import {
   MessageCircleMore,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { AnalyseIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -60,7 +63,7 @@ const frameFor = (item: Item) => (item.skill ? `/design/wash?skill=${item.skill}
 const FRAME_CSS = `
 #app-sidebar, .sidebar-reopen, .sidebar-edge-close, .sidebar-scrim, [data-floating-layer], [data-shelf] { display: none !important; }
 @media (min-width: 781px) {
-  html body:has(.sidebar-glass) .main, html body .main { margin-left: var(--sample-gutter) !important; }
+  html body:has(.sidebar-glass) .main, html body .main { margin-left: var(--sample-gutter) !important; padding-bottom: calc(var(--control-row-h) + var(--space-5)); }
   html[data-sidebar-hidden="true"] .main > .topbar { padding-left: var(--space-7) !important; }
 }
 `;
@@ -81,14 +84,65 @@ function usePhone() {
 function useMenuHidden() {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
-    const root = document.documentElement;
-    const read = () => setHidden(root.dataset.sidebarHidden === "true");
+    const tab = document.querySelector<HTMLElement>(".sidebar-reopen");
+    if (!tab) return;
+    const read = () => setHidden(!tab.hidden);
     read();
     const watch = new MutationObserver(read);
-    watch.observe(root, { attributes: true, attributeFilter: ["data-sidebar-hidden"] });
+    watch.observe(tab, { attributes: true, attributeFilter: ["hidden"] });
     return () => watch.disconnect();
   }, []);
   return hidden;
+}
+
+/**
+ * The shelf is a row at the foot of the window, never part of the menu. The real shelf goes there when
+ * it believes the menu is hidden, so the sample keeps it believing that. The build makes this real.
+ */
+function useShelfAlwaysRow() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const force = () => {
+      if (root.dataset.sidebarHidden !== "true") root.dataset.sidebarHidden = "true";
+    };
+    force();
+    const watch = new MutationObserver(force);
+    watch.observe(root, { attributes: true, attributeFilter: ["data-sidebar-hidden"] });
+    return () => watch.disconnect();
+  }, []);
+}
+
+type ShelfSide = "left" | "center" | "right";
+const SHELF_SIDES: { side: ShelfSide; name: string; icon: Icon }[] = [
+  { side: "left", name: "Gauche", icon: AlignHorizontalJustifyStart },
+  { side: "center", name: "Centre", icon: AlignHorizontalJustifyCenter },
+  { side: "right", name: "Droite", icon: AlignHorizontalJustifyEnd },
+];
+const SHELF_KEY = "frenchprep:sample-shelf-side";
+
+function useShelfSide(initial?: string) {
+  const [side, setSide] = useState<ShelfSide>("left");
+  useEffect(() => {
+    let saved: string | null = initial ?? null;
+    try {
+      saved ??= localStorage.getItem(SHELF_KEY);
+    } catch {}
+    if (saved === "center" || saved === "right" || saved === "left") setSide(saved);
+  }, [initial]);
+  const choose = (next: ShelfSide) => {
+    setSide(next);
+    try {
+      localStorage.setItem(SHELF_KEY, next);
+    } catch {}
+  };
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.sampleShelf = side;
+    return () => {
+      delete root.dataset.sampleShelf;
+    };
+  }, [side]);
+  return [side, choose] as const;
 }
 
 const rowStyle = (item: Item) => ({ "--row": item.colour }) as CSSProperties;
@@ -269,9 +323,19 @@ function CompactMenu({ active, onPick, initiallyOpen }: { active: Item; onPick: 
   );
 }
 
-export default function SidebarSample({ initialPage, initiallyOpen }: { initialPage: string; initiallyOpen: boolean }) {
+export default function SidebarSample({
+  initialPage,
+  initiallyOpen,
+  initialShelf,
+}: {
+  initialPage: string;
+  initiallyOpen: boolean;
+  initialShelf?: string;
+}) {
   const phone = usePhone();
   const hidden = useMenuHidden();
+  useShelfAlwaysRow();
+  const [shelfSide, setShelfSide] = useShelfSide(initialShelf);
   const [active, setActive] = useState<Item>(everything.find((item) => item.id === initialPage) ?? home);
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -325,6 +389,25 @@ export default function SidebarSample({ initialPage, initiallyOpen }: { initialP
         <CompactMenu active={active} onPick={pick} initiallyOpen={initiallyOpen} />
       ) : (
         <FullMenu active={active} onPick={pick} phone={false} />
+      )}
+      {!phone && (
+        <div className={s.setting} data-shelf-setting>
+          <span className={s.settingName}>Boutons en bas</span>
+          <ControlGroup aria-label="Emplacement des boutons">
+            {SHELF_SIDES.map(({ side, name, icon: Glyph }) => (
+              <ControlButton
+                key={side}
+                size="row"
+                variant={shelfSide === side ? "primary" : "quiet"}
+                icon={<Glyph size={iconSize.sm} />}
+                aria-pressed={shelfSide === side}
+                onClick={() => setShelfSide(side)}
+              >
+                {name}
+              </ControlButton>
+            ))}
+          </ControlGroup>
+        </div>
       )}
     </div>
   );

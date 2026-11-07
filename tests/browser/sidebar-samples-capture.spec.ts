@@ -120,6 +120,7 @@ async function open(page: Page, query: string, theme: string, width: number, hei
   await page.addInitScript(
     ([theme, compact]) => {
       localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green", pageGlass: true }));
+      localStorage.removeItem("frenchprep:sample-shelf-side");
       if (compact === "yes") localStorage.setItem("frenchprep:sidebar-hidden", "true");
       else localStorage.removeItem("frenchprep:sidebar-hidden");
     },
@@ -168,6 +169,13 @@ for (const theme of themes) {
     await page.waitForTimeout(700);
     await shot(page, `compact-after-click-${theme}-1440`);
 
+    for (const side of ["center", "right"]) {
+      await open(page, `shelf=${side}`, theme, 1440, 900);
+      await shot(page, `full-shelf-${side}-${theme}-1440`);
+      await open(page, `shelf=${side}`, theme, 1440, 900, true);
+      await shot(page, `compact-shelf-${side}-${theme}-1440`);
+    }
+
     await open(page, "", theme, 390, 844);
     await shot(page, `phone-closed-${theme}-390`);
     await page.locator(".sidebar-reopen").click();
@@ -186,9 +194,25 @@ test("with a job and sound: the room, and where every icon lands", async ({ page
       await showSound(page);
       await page.waitForTimeout(500);
       await shot(page, `full-${query ? "listening" : "home"}-busy-light-${width}x${height}`);
+      if (width === 1440 && height === 900 && !query) {
+        for (const name of ["Centre", "Droite"]) {
+          await page.locator("[data-shelf-setting]").getByRole("button", { name }).click();
+          await page.waitForTimeout(300);
+          await shot(page, `full-busy-${name}-light-1440`);
+          await page.locator("[data-shelf] [data-shelf-button=bell]").click();
+          await page.waitForTimeout(400);
+          await shot(page, `full-panel-${name}-light-1440`);
+          await page.keyboard.press("Escape");
+        }
+        await page.locator("[data-shelf-setting]").getByRole("button", { name: "Gauche" }).click();
+        await page.waitForTimeout(300);
+      }
+      await expect(page.locator("[data-shelf]")).toHaveAttribute("data-place", "corner");
       report[`full ${query} ${width}x${height}`] = await page.evaluate(() => {
         const scroller = document.querySelector<HTMLElement>("[data-sidebar-stage] nav")!;
-        return { scrolls: scroller.scrollHeight - scroller.clientHeight, shelfHeight: document.querySelector("[data-shelf]")!.getBoundingClientRect().height };
+        const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
+        const menu = document.querySelector("[data-sidebar-stage] aside")!.getBoundingClientRect();
+        return { scrolls: scroller.scrollHeight - scroller.clientHeight, shelfWidth: shelf.width, menuBottom: menu.bottom, shelfTop: shelf.top, menuRight: menu.right, shelfRight: shelf.right };
       });
     }
     await open(page, "open=1", "light", width, height, true);
