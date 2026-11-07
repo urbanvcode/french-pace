@@ -594,7 +594,7 @@ test("news reader keeps both versions, learning filters, word actions and saved 
     animations: "disabled",
   });
   await tabs.getByRole("button", { name: /Questions/ }).click();
-  await page.getByRole("button", { name: /De nouveaux espaces/ }).click();
+  await page.getByRole("radio", { name: /De nouveaux espaces/ }).click();
   await expect
     .poll(
       async () =>
@@ -605,14 +605,15 @@ test("news reader keeps both versions, learning filters, word actions and saved 
         ).answersJson,
     )
     .toBe('{"0":0}');
-  await page.getByRole("button", { name: "Terminer", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: /Analyse terminée/ }),
-  ).toBeDisabled();
-  expect(
-    (await db.newsProgress.findUniqueOrThrow({ where: { storyId: ids[1] } }))
-      .completedAt,
-  ).not.toBeNull();
+  // A choice is marked at once, with its reason and its proof, as before.
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Preuve");
+  await page.locator('[data-quiz-primary="finish"]').click();
+  await expect(page.locator("[data-quiz-results]")).toContainText("1 sur 1");
+  const finished = await db.newsProgress.findUniqueOrThrow({
+    where: { storyId: ids[1] },
+  });
+  expect(finished.completedAt).not.toBeNull();
+  expect([finished.quizScore, finished.quizTotal]).toEqual([1, 1]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";

@@ -5,7 +5,6 @@ import {
 } from "../generation/config";
 
 export type { CodexReasoning, GenerationTask };
-export type TutorTask = Extract<GenerationTask, "tutor" | "grammar-analysis" | "simple-examples" | "translation">;
 
 export function codexReasoningFor(
   task: GenerationTask = "general",

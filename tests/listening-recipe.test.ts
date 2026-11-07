@@ -257,14 +257,14 @@ test("a plan rule costs one short plan repair and the document is written once, 
   let plans = 0;
   const { provider, requests } = fakeProvider(
     byStage({
-      plan: () => JSON.stringify(++plans === 1 ? { ...plan, listeningType: "inference" } : plan),
+      plan: () => JSON.stringify(++plans === 1 ? { ...plan, speakers: plan.speakers.map((speaker) => ({ ...speaker, name: "Inès" })) } : plan),
     }),
   );
   const id = await runJob(t, recipeWith(provider), input({ activity: { ...activity, listeningType: "details" } }));
   assert.equal((await db.generationJob.findUniqueOrThrow({ where: { id } })).status, "completed");
   assert.deepEqual(requests.map(schemaName), ["listening_plan", "listening_plan", "listening_document"]);
   assert.match(requests[1].prompt, /RÉPARATION CIBLÉE D’UN PLAN/u);
-  assert.match(requests[1].prompt, /listening_type/u);
+  assert.match(requests[1].prompt, /speaker_mismatch/u);
   assert.equal(requests[1].reasoning, "low");
   assert.ok((await keysOf(id)).includes("plan~r1"));
   assert.ok(!requests[2].prompt.includes('"checks"'));
@@ -673,7 +673,7 @@ test("an unusable reply starts the document over, and an emotion off the list re
 test("first tries can use a set reasoning; repairs stay on the engine's ladder", async (t) => {
   let plans = 0;
   const { provider, requests } = fakeProvider(
-    byStage({ plan: () => JSON.stringify(++plans === 1 ? { ...plan, listeningType: "inference" } : plan) }),
+    byStage({ plan: () => JSON.stringify(++plans === 1 ? { ...plan, speakers: plan.speakers.map((speaker) => ({ ...speaker, name: "Inès" })) } : plan) }),
   );
   const recipe = { ...recipeWith(provider), parts: listeningDocumentRecipeFor(undefined, { plan: "low", document: "low" }).parts };
   const id = await runJob(t, recipe, input({ activity: { ...activity, listeningType: "details" } }));

@@ -831,3 +831,72 @@ html body:has(.sidebar-glass) .sidebar-edge-close .sidebar-edge-grip {
     left: calc(8px + min(292px, calc(100vw - 40px)));
   }
 }
+
+/* The shelf (components/shelf) sits at the foot of the menu, and says how tall it is. The links
+ * scroll in what's left; the menu's own foot becomes one line, and its tiles give up some height. */
+@media (min-width: 781px) {
+  html body .sidebar.sidebar-glass {
+    padding-bottom: calc(var(--space-3) + var(--shelf-h, 0px));
+    /* Sound on the shelf comes and goes: the menu's foot makes room smoothly. */
+    transition:
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 380ms,
+      padding-bottom var(--motion-enter) var(--motion-ease-out);
+  }
+  html body .sidebar-glass > nav {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  html body .sidebar-glass .sidebar-header {
+    margin-bottom: var(--space-2);
+  }
+  html body .sidebar-glass .sidebar-bottom {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-2);
+  }
+  html body .sidebar-glass .sidebar-theme-control {
+    flex: 1;
+    padding: 0;
+    white-space: nowrap;
+  }
+  html body .sidebar-glass .sidebar-theme-label > svg,
+  html body .sidebar-glass .sidebar-bottom > .nav-link > svg:last-child,
+  html body .sidebar-glass .local-indicator {
+    display: none;
+  }
+  html body .sidebar-glass .sidebar-bottom > .nav-link {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+/* A laptop's window: each tile becomes one line, with its icon beside its name. */
+@media (min-width: 781px) and (max-height: 859px) {
+  html body .sidebar-glass .nav-learning-links .nav-link {
+    flex-direction: row !important;
+    align-items: center;
+    min-height: 38px !important;
+    gap: var(--space-1);
+    padding-inline: 6px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  html body .sidebar-glass .sidebar-caption {
+    display: none;
+  }
+}
+@media (min-width: 781px) and (max-height: 959px) {
+  html body .sidebar-glass .nav-learning-links .nav-link {
+    min-height: 52px;
+    padding-block: var(--space-1);
+    gap: 2px;
+  }
+  html body .sidebar-glass .nav-label {
+    margin-block: var(--space-1);
+  }
+  html body .sidebar-glass .nav-section {
+    margin-block: 0;
+  }
+}

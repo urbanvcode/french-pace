@@ -173,9 +173,10 @@ Screens are shown as screenshots at the review gates in section 7 before they're
 | 9 | 8.2, 8.3 | Paid audio blocks aren't paid for twice; clearer audio errors |
 | 10 | 6.7, 6.8, 10.6–10.10, 11.4 | LessonCreator and the remaining quizzes moved over |
 | 11 | 8.1, 8.4, 8.5 | Voix premium on every listening path |
-| 12 | 12.1–12.6, 12.9–12.11 | Skill screens, vocabulary, Réglages and Grammar Studio rebuilt |
+| 11b | Stage 10 close | Full browser suite, before Stage 12 |
+| 12 | 12.1–12.6, 12.9–12.19 | Every screen rebuilt or redesigned on the one system: skills, vocabulary, Réglages, Grammar Studio, home, Planifier, progress, Activités, grammar, Daily French, Actualités, Analyse de texte, word cards and the small pages |
 | 13 | 13.1–13.9, 12.7, 12.8 | Exams and the two largest speaking screens |
-| 14 | 14.0, 14.2, 14.2a, 14.1, 14.3, 14.4 | Every screen on the one system with nothing hardcoded, then final check, cleanup and switch. 14.1 runs after 14.2a |
+| 14 | 14.0, 14.2, 14.2a, 14.2b, 14.1, 14.2c, 14.3, 14.4 | Every screen on the one system with nothing hardcoded, browsers and screen reader, final check, real failure drills, then rehearsal and switch |
 | Later | 15.1, then tutor, hover, word features and per-profile settings | The user's later list, on the gateway; not sized |
 
 **Changed by the user on 2026-11-05 after [AUDIT.md](AUDIT.md):** activities move ahead of link lessons, and steps 3a, 3b, 4a and 5a are new. **Decisions accepted the same day:** free conversation uses the chosen connection, shows a clear error and never invents a reply or score; Grammar Studio gets the gateway only for now; a question that can't be fixed is dropped if the set still meets its minimum; the review part must catch at least 90% of seeded faults and wrongly block under 10% of clean sets, revised after the first live run; prepare-ahead keeps today's limit; unused features aren't deleted yet.
@@ -370,6 +371,11 @@ Chunks 5.5–5.9, V.1, V.2, Q.1 and Q.2 come from [AUDIT.md](AUDIT.md) section 1
 
 **6.5c Listening fix round (user, 2026-11-06)** · M · Deep — after 6.6, before listening's flag moves. `missionFit` stays the measure and no listening target is lowered. Includes a target-word check (code), seeding the factual audit (test only, before anyone softens it) and a blind solve for sorting (report its call cost). Listening stays on `legacy` until it passes its targets. **Plainer-question rule (user, 2026-11-06):** kept for now and run on and off on the same cells here, because calls rose after it (listening 49 to 61, reading 25 to 31, one run); the user decides on those numbers before any flag moves. Also measure whether 6.5a's spare options create second defensible answers. **From 6.5a:** the short-key opening rule (a shortened key can lose the opening the wrong options share, 1 to 4 of 132 in reading, 1 to 9 of 204 in listening; needs a fresh gate), the two sorting faults that cost usable jobs, and the `{"v":"q4"}` slip.
 
+**6.5d Stable `missionFit` reader and re-measure (user, 2026-11-07)** · S · Deep — after 6.5c: first content, complete, calls and repairs were all missed, and `missionFit` read 61% against under 15%, but one reader changed its verdict on 23 of 41 sets when asked twice. Make the measure stable, for instance several reads per set, then measure again on the same cells, so any later fix goes at the real faults. The target isn't lowered and no softer audit. The plainer-question rule stays on (user, 2026-11-07), with `answerSupport` watched, as it rose to 30 of 41 against 21 of 39. Listening stays on `legacy`. Live Luna only, no paid credits. Done when: the same set read again agrees within a stated margin, and the user has the new rate before anything moves.
+
+**6.5e Question-fit measure and the order fix (user, 2026-11-07)** · M · Deep — 6.5d's calibration: the reader rejected `missionFit` on 54% of reads on sets judged good (four AI reviews, informally agreed by the user), so its 66% can't be read as a fault rate. The target stays under 15%; `listening` stays on `legacy`. Test a changed reader (`missionFit` covers only objectives and deliverable, question complaints go to `answerSupport` with a quote, the key hidden on first read) and the four-AI panel (Gemini, Sol, Fable, Opus; gate time only, never in a job) on 6 clean sets and 12 planted copies, 3 reader reads each, about 54 Luna reads: a measure passes at most 15% of clean reads rejected and at least 90% of planted faults caught. If the reader passes, read the 41 saved sets 3 times each, about 180 Luna reads. The user runs Gemini and Sol. **Order fix:** a prompt rule to order only where the document marks it, plus "order not stated" in the blind sorting solve, which blocks (2 clear cases, up to 5, in 41 sets). The plainer rule's re-test, 39 shared cells, 2 reads a side, runs on whichever measure passes; the rule stays on until then. Details: PROGRESS.md, 6.5d.
+- Done when: a measure has passed or failed on planted faults, the order fix is in, and the user has the real rate before any flag moves.
+
 **6.7 LessonCreator cut-over** · M · Std — `api/reading/generate`, `api/writing/generate`, `api/speaking/generate` route to recipes, writing existing `Lesson`, `WritingPrompt`, `SpeakingPrompt`. `scripts/mcp-server.ts` keeps working through output adapters.
 
 **6.8 Remaining quiz generators** · M · Std — trace then move `/api/quiz/generate`, `revision.ts`, `vocabulary/exercise`, `vocabulary/quiz` and Essentials onto the questions stage and checks. Exam generators move in Stage 13.
@@ -473,6 +479,9 @@ The three floating pieces, redesigned together. The queue and tutor entry stay o
 
 **7.6 One-action flow** · M · Std — one field for a link, file or text; the lesson opens at once and fills in place. Per-part "Réessayer". Remove `AnalysisPanel` and the English "Make this lesson yours" card from `/study`. Keep `/api/analyze` for old callers until 14.2. **From 7.5:** an upload with no text and no way to transcribe still ends in an error box with the dialog open, so give it a note on the opened empty lesson; the creator placeholder « Laissez vide pour la transcrire automatiquement » still promises transcription to learners who can't get it; and a YouTube video with no captions and no audio keeps an English message. **Review gate: try real links (RFI, YouTube, article).**
 
+**7.7 Faster link questions (user, 2026-11-07)** · M · Deep — the clean rerun on quiet Luna: 7 of 7 usable and first content met, but 3 of 7 complete within 3 minutes (median 186 s, slowest 388 s). The questions call takes 118-147 s for 27-33k characters of output, each questions repair about 146 s, and other parts wait up to 60 s behind it in the call queue. Split the big call into smaller ones that run at once, repair only the question that failed, and re-measure on the same 7 links. The target isn't lowered. The link-lesson flag holds until these numbers reach the user. Live Luna only, no paid credits. `/api/ingest` stays as it is until the flag moves (user, 2026-11-07).
+- Done when: the same 7 links measured one at a time on quiet Luna, with usable, question quality and repairs not worse than the rerun, and the 3-minute count against its target.
+
 Stage **done when**: all source fixtures pass, a link lesson with one failed part still has questions, and retrying that part doesn't touch the others.
 
 ### Stage 8: ElevenLabs
@@ -569,6 +578,18 @@ Before committing each chunk, put screenshots (light, dark, desktop, phone) in `
 | **12.9** | Vocabulary and word lists: `app/vocabulary`, its `workspace.css`, word lists and Essentials' screens. Added by the user on 2026-11-07. Needs 10.9 | M | Std |
 | **12.10** | Réglages: `app/settings`, `settings/audio-lab`, `AudioSettingsPanel`. Added by the user on 2026-11-07. Keeps 2.5's connection and diagnostic sections and the frost slider. Needs U.5 | M | Std |
 | **12.11** | Grammar Studio: `grammar-lab/studio`, `StudioViewer`, `StudioLessonLibrary`, `GrammarPracticeStudio`, onto the system with features kept. Added by the user on 2026-11-07 | M | Std |
+| **12.12** | Tableau de bord, the app's « Aujourd'hui » home page. Added by the user on 2026-11-07, as with all of 12.12 to 12.19 | M | Std |
+| **12.13** | Planifier (`schedule`) | M | Std |
+| **12.14** | Mes progrès (`progress`) | S | Std |
+| **12.15** | Activités list (`flashcards`), around the quiz 10.5 moved | M | Std |
+| **12.16** | Grammar library and lesson pages | M | Std |
+| **12.17** | Daily French, Actualités and Analyse de texte: their screens, around the quizzes 10.10 moved | M | Std |
+| **12.18** | Import, search, the selection toolbar, error and 404 pages | S | Std |
+| **12.19** | Mini and full word cards: a pass onto the one language, keeping what the user approved unless they choose otherwise. Coordinate with 12.9 | M | Deep |
+
+**Whole-app streamlining (user, 2026-11-07), for every Stage 12 chunk and 14.0:** cover all the pages, "basically everything and anything", so there aren't different styles of buttons, icons, colour system or design. This overrides the "keep, moved onto the system only" list in section 7a: kept screens get a real pass too. No screen is left out, every file a chunk owns ends at zero in `check:design`, features stay, and each chunk's shots come to the user.
+
+**Stage 10 close: full browser suite (user, 2026-11-07)** · S · Std — once all quiz screens are in, before Stage 12: the whole browser suite with retries off, and fix what it finds. No chunk has run it during this stretch. Done when: 0 failures, each skip named, flaky tests traced.
 
 If 12.7 grows, split it by conversation setup, transcript and controls, each as its own chunk.
 
@@ -624,6 +645,10 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 
 **14.2a `globals.css` cleanup** · M · Std — added by the user on 2026-11-07. After 14.2's removals, take out or move every remaining hard-coded colour and one-off rule in `globals.css` (about 2,770 colours on 2026-11-07), keeping only what the shared system owns. Each batch is a separate commit, with before and after shots on the screens that used those rules. Nothing a learner sees changes except by the user's approval. Needs 14.0 and 14.2.
 - Done when: `globals.css` holds no hard-coded colour, and the token swap test still passes.
+
+**14.2b Browsers and screen reader (user, 2026-11-07)** · M · Std — one pass in Firefox, in Safari or WebKit (Safari can't run on Windows directly; say what was really used), and with a screen reader on the main flows, including the shelf's controls inside popups. Fix findings or list them for the user. Runs before 14.1.
+
+**14.2c Real failure drills (user, 2026-11-07)** · M · Deep — a real provider failure, a real crash and restart, and a real usage limit, on Luna, no paid credits. Each shows what the learner sees and that nothing is lost. These have been unverified throughout. Runs before 14.3.
 
 **14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 

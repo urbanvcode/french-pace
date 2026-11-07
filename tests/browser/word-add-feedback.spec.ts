@@ -204,15 +204,9 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await expect(queue).toContainText("visite");
   await expect(queue).toContainText("juger");
   await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
-  await queue
     .getByRole("button", { name: "Tout mettre en pause", exact: true })
     .click();
   await expect(queue).toContainText("File en pause");
-  await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
   await queue
     .getByRole("button", { name: "Tout reprendre", exact: true })
     .click();

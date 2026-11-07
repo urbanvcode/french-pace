@@ -145,7 +145,7 @@ export default function SelectionToolbar() {
           ? (node as Element)
           : node.parentElement;
       const origin = range ? elementFor(range.commonAncestorContainer) : null;
-      const insideTutor = !!origin?.closest(".tutor-container, [data-tutor-surface]");
+      const insideTutor = !!origin?.closest("[data-tutor-surface]");
       const transcript = range
         ? elementFor(range.startContainer)?.closest(".transcript")
         : null;

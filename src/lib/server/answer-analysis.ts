@@ -26,6 +26,7 @@ import {
 } from "@/lib/quiz/answer-analysis";
 import { fromCompetencyUnit, fromQuizQuestionRow, fromReadingExamUnit } from "@/lib/quiz/exam-adapter";
 import type { QuizItem } from "@/lib/quiz/schema";
+import type { QuestionTarget } from "@/lib/quiz/targets";
 import type { ExamUnit } from "@/lib/reading-exam";
 import { balanceChoiceAnswers, type ActivityExercise } from "@/lib/schedule/activity-content";
 import { readExercise } from "@/lib/schedule/read-exercise";
@@ -148,6 +149,13 @@ const formatLabels: Record<string, string> = {
   interactive: "Exercices",
 };
 
+/** The mission's objective, such as « Déduire le sens en contexte »: shared by activities of one kind, unlike a question's own wording. */
+function activityObjective(activityJson: string): QuestionTarget | null {
+  const objective = asRecord(parse(activityJson)).objective;
+  const label = typeof objective === "string" ? objective.trim() : "";
+  return label ? { id: `objective:${label.toLocaleLowerCase("fr")}`, label } : null;
+}
+
 async function fromActivity(id: string): Promise<AnswerAnalysis> {
   const row = await db.scheduledActivityAttempt.findUnique({ where: { id } });
   if (!row) throw new AnalysisUnavailable("not_found");
@@ -173,6 +181,7 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
     ).map((answer) => [answer.questionId, answer]),
   );
   const documents = activityDocuments(exercise);
+  const objective = activityObjective(row.activityJson);
   const questions = each(
     exercise.questions as ActivityQuestion[],
     (question, index) => question.id ?? `q${index}`,
@@ -186,6 +195,7 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
         graded: gradeActivityAnswer(question, text),
         stored: corrections.get(question.id),
         documents,
+        fallbackTarget: objective,
       });
     },
   );
@@ -204,7 +214,7 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
 
 // Practice sessions: an answer per question, with an attempt log in the session's metadata
 
-const answeredKinds = new Set(["grammar", "vocabulary", "revision", "flashcards", "essentials"]);
+export const answeredKinds = new Set(["grammar", "vocabulary", "revision", "mixed", "flashcards", "essentials"]);
 const practiceLabels: Record<string, string> = { grammar: "Grammaire", vocabulary: "Vocabulaire" };
 
 /** The question as the learner saw it: its saved snapshot if there is one, repaired as when it was shown. */

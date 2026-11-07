@@ -18,6 +18,8 @@ export type JobView = {
   /** A learner-facing sentence. Never the raw error, and never a provider or model. */
   error: { code: string; message: string } | null;
   updatedAt: string;
+  /** When its first part began. Absent while it waits. */
+  startedAt?: string;
 };
 
 /** The jobs a client can see are the ones the API owns. */
@@ -42,7 +44,7 @@ export function publicError(telemetry: { error?: { code: string } }) {
 }
 
 const TERMINAL = ["completed", "failed", "stopped"];
-type PartRow = { key: string; status: string; outputJson: string | null; defectsJson: string };
+type PartRow = { key: string; status: string; outputJson: string | null; defectsJson: string; createdAt?: Date };
 type Saved = { ok?: boolean; value?: unknown; defects?: Defect[] };
 
 const hasCritical = (defects: { severity?: string }[]) => defects.some((defect) => defect.severity === "critical");
@@ -72,6 +74,7 @@ export function describeJob(
   const input = (telemetry.input ?? {}) as { label?: string };
   const completed = row.status === "completed";
   const partial: Record<string, unknown> = {};
+  const firstPart = parts.flatMap((part) => (part.createdAt ? [part.createdAt.getTime()] : []));
   const stages = recipe.stages.map(({ key, label }) => {
     const { own, latest } = familyOf(parts, key);
     let status: StageStatus = "pending";
@@ -97,13 +100,14 @@ export function describeJob(
     result: completed ? result : null,
     error: row.status === "failed" ? publicError(telemetry) : null,
     updatedAt: row.updatedAt.toISOString(),
+    ...(firstPart.length ? { startedAt: new Date(Math.min(...firstPart)).toISOString() } : {}),
   };
 }
 
 async function viewOf(row: { id: string; recipe: string; status: string; telemetryJson: string; updatedAt: Date }, recipe: ApiRecipe) {
   const parts = await db.generationPart.findMany({
     where: { jobId: row.id },
-    select: { key: true, status: true, outputJson: true, defectsJson: true },
+    select: { key: true, status: true, outputJson: true, defectsJson: true, createdAt: true },
   });
   const result = row.status === "completed" ? ((await readGenerationResult(row.id))?.value ?? null) : null;
   return describeJob(row, parts, recipe, result);

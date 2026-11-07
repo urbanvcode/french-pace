@@ -1,22 +1,28 @@
-.player {
-  --voice-surface: var(--surface-card);
-  --voice-ink: var(--ink);
-  --voice-muted: var(--ink-muted);
-  --voice-button: var(--surface-soft);
-  --voice-line: var(--line);
-  width: min(580px, calc(100vw - 32px));
+/* The sound player on the shelf (components/shelf). The old pill's place and look in globals.css
+ * give way to these: a card at the foot of the menu, or a round mark that opens a panel. */
+.player.player {
+  position: static;
+  display: block;
+  width: 100%;
   max-width: none;
-  gap: 12px;
-  padding: 10px 12px 10px 8px;
-  bottom: max(24px, env(safe-area-inset-bottom));
-  border-radius: 28px;
-  color: var(--voice-ink);
-  transition: box-shadow 0.2s;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--ink);
+  --mark-room: 44px;
+}
+.player.player[data-form="icons"] {
+  display: flex;
+  width: auto;
+  --mark-room: var(--control-capsule-icon);
 }
 .orb {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  width: var(--mark-room);
+  height: var(--mark-room);
+  flex: 0 0 var(--mark-room);
 }
 .orbArt,
 .orbArt svg {
@@ -24,157 +30,82 @@
   width: 100%;
   height: 100%;
 }
-.player :global(.global-audio-info) {
-  flex: 1;
-  gap: 4px;
+.toggle {
+  overflow: hidden;
 }
-.player :global(.global-audio-title-row) {
-  flex-wrap: wrap;
-  gap: 4px 7px;
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--r-md);
 }
-.player :global(.global-audio-title) {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+.card > :first-child:not(:global(.global-audio-info)) {
+  grid-row: span 2;
 }
-.player :global(.global-audio-icon) {
+.card :global(.global-audio-info) {
+  min-width: 0;
+  gap: 0;
+}
+.card :global(.global-audio-icon) {
   display: none;
 }
-.player :global(.global-audio-badge.tts-badge),
-.player :global(.global-audio-badge.asr-badge),
-.player :global(.global-audio-badge.analyzing-badge) {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: var(--voice-muted);
-  font-size: 10px;
-  font-weight: 500;
-}
-.player :global(.global-audio-snippet),
-.player :global(.global-audio-subtitle),
-.player :global(.global-audio-fallback-message) {
-  display: block;
-  font-size: 12px;
-  color: var(--voice-muted);
-  opacity: 1;
-  max-width: 240px;
-}
-.player :global(.global-audio-fallback-message) {
-  white-space: normal;
-  color: var(--state-partial-ink);
-}
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.player :global(.global-audio-action-btn) {
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: var(--voice-button);
-  color: var(--voice-ink);
-  font-weight: 500;
-  font-size: 11px;
-}
-.player :global(.global-audio-action-btn):hover {
-  background: var(--voice-line);
-  transform: none;
-}
-.player :global(.global-audio-action-btn):focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: 3px;
-}
-.player :global(.global-audio-action-btn[aria-pressed="true"]) {
-  background: var(--surface-strong);
+.card :global(.global-audio-title) {
   color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
 }
-.controls > button:first-child {
-  background: var(--action);
-  color: var(--on-action);
-  border-radius: 50%;
+.card :global(.global-audio-badge) {
   padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+  font-weight: 500;
 }
-.recording :global(.global-audio-title)::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--danger);
-  vertical-align: middle;
+.card :global(.global-audio-snippet),
+.card :global(.global-audio-subtitle),
+.card :global(.global-audio-fallback-message) {
+  display: block;
+  overflow: hidden;
+  max-width: none;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  opacity: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-@media (max-width: 600px) {
-  .player {
-    gap: 8px;
-    padding: 8px;
-    border-radius: 24px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .orb {
-    width: 44px;
-    height: 44px;
-    flex-basis: 44px;
-  }
-  .controls {
-    gap: 4px;
-  }
-  .controls > button {
-    padding: 0 !important;
-  }
-  .controls > button span {
-    display: none;
-  }
-  .player :global(.global-audio-title) {
-    font-size: 12px;
-    white-space: normal;
-  }
-  .player :global(.global-audio-snippet) {
-    max-width: 100%;
-  }
+/* On the card, what's playing says enough; the panel keeps the heading too. */
+.player[data-form="wide"] .card:has(:global(.global-audio-snippet)) :global(.global-audio-title-row) {
+  display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .player {
-    animation: none;
-    transition: none;
-  }
-  .player :global(.spin) {
-    animation: none;
-  }
+.player[data-form="wide"] .card :global(.global-audio-snippet) {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 500;
 }
-
-/* Until U.3 gives all three one place: each keeps off the others and off the tutor's writing area. */
-:global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
-  bottom: 112px;
+.controls.controls {
+  display: flex;
+  justify-self: start;
+  gap: var(--space-1);
 }
-:global(body):has([data-tutor-dock]) .player.player {
-  left: calc((100vw - var(--tutor-dock-w)) / 2);
-  width: min(580px, calc(100vw - var(--tutor-dock-w) - 32px));
+.action {
+  justify-self: start;
+  margin-top: var(--space-1);
 }
-@media (max-width: 900px) {
-  :global(body):has(.player):has([data-tutor-dock]) :global(.ai-job-bar) {
-    bottom: auto;
-  }
-  :global(body):has([data-tutor-dock]) .player.player {
-    top: 150px;
-    bottom: auto;
-    left: 50%;
-    width: calc(100vw - 32px);
-  }
-}
-/* On a phone the tutor's entry and the job bar sit low on the right, so the player goes above them. */
-@media (max-width: 600px) {
-  .player.player {
-    bottom: 68px;
-  }
-  :global(body):has(.player):not(:has([data-tutor-dock])) :global(.ai-job-bar) {
-    bottom: 160px;
-  }
+/* Opened from a round mark: where the shelf says panels go, with no mark of its own. */
+.panel {
+  position: fixed;
+  top: var(--shelf-panel-top);
+  right: var(--shelf-panel-right);
+  bottom: var(--shelf-panel-bottom);
+  left: var(--shelf-panel-left);
+  width: var(--shelf-panel-w);
+  max-height: var(--shelf-panel-max);
+  overflow: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
 }

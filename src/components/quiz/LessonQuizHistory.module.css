@@ -1,0 +1,154 @@
+/* The earlier tries at a lesson's quiz: tokens only, and every row wraps rather than reaching past a phone's edge. */
+.history {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.eyebrow {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.title {
+  margin: 0;
+  font-size: var(--type-lg);
+}
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.empty strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attempt {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  list-style: none;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.summary:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.when {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-sm);
+}
+.when small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.score {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.score small {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.questions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.question {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+}
+.questionNumber {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.questionText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.answer {
+  grid-column: 2;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.answerText {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  overflow-wrap: anywhere;
+}
+.optionNumber {
+  font-variant-numeric: tabular-nums;
+}
+.link {
+  justify-self: start;
+}

@@ -43,10 +43,11 @@ import {
   Star,
   Table2,
   Tag,
-  Wand2,
   XCircle,
 } from "lucide-react";
-import { AddIcon, AiIcon, BackIcon, CloseIcon, CopyIcon, CorrectIcon, DeleteIcon, HintIcon, ListenIcon, MinimizeIcon, RestartIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, BackIcon, CloseIcon, CopyIcon, CorrectIcon, DeleteIcon, HintIcon, ListenIcon, LoadingIcon, MinimizeIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import WordQuiz from "./WordQuiz";
 import ExerciseStudio from "./ExerciseStudio";
 import WordEnrichment from "./WordEnrichment";
 import VocabularyProgress from "./VocabularyProgress";
@@ -107,20 +108,6 @@ interface QuizState {
   options: string[];
   correctIndex: number;
   explanation: string;
-  selectedOption: number | null;
-  answered: boolean;
-}
-function quizTypeLabel(type?: string) {
-  const labels: Record<string, string> = {
-    phrase_completion: "Phrase à compléter",
-    collocation: "Association naturelle",
-    preposition_choice: "Préposition en contexte",
-    best_reply: "Réponse dans un dialogue",
-    register_choice: "Registre adapté",
-    paraphrase_choice: "Reformulation",
-    error_detection: "Repérer l’erreur",
-  };
-  return type ? labels[type] || "Question en contexte" : "Question en contexte";
 }
 const familyRelationLabels: Record<string, string> = {
   nominalisation: "nom",
@@ -910,12 +897,16 @@ export default function WordCard({
         options: activeWord.details.exercise.options,
         correctIndex: activeWord.details.exercise.correctIndex,
         explanation: activeWord.details.exercise.explanation,
-        selectedOption: null,
-        answered: false,
       }
     : null;
 
   const [currentQuiz, setCurrentQuiz] = useState<QuizState | null>(initialQuiz);
+  // A new question starts a new quiz screen, even when the model repeats the old one.
+  const [quizSerial, setQuizSerial] = useState(0);
+  function showQuiz(quiz: QuizState | null) {
+    setCurrentQuiz(quiz);
+    setQuizSerial((serial) => serial + 1);
+  }
   const [generatingQuiz, setGeneratingQuiz] = useState(false);
 
   // Sentence evaluation state
@@ -1215,7 +1206,7 @@ export default function WordCard({
       setWordStatus("to_learn");
       setFavorite(false);
       setDifficulty("medium");
-      setCurrentQuiz(details.exercise ? { ...details.exercise, selectedOption: null, answered: false } : null);
+      showQuiz(details.exercise ?? null);
       return;
     }
     setLoadingInspect(true);
@@ -1285,16 +1276,14 @@ export default function WordCard({
 
         // Reset quiz for the new word
         if (details?.exercise) {
-          setCurrentQuiz({
+          showQuiz({
             question: details.exercise.question,
             options: details.exercise.options,
             correctIndex: details.exercise.correctIndex,
             explanation: details.exercise.explanation,
-            selectedOption: null,
-            answered: false,
           });
         } else {
-          setCurrentQuiz(null);
+          showQuiz(null);
         }
       }
     } catch (err) {
@@ -1334,12 +1323,7 @@ export default function WordCard({
       contextSentence: details.examples?.[0]?.french || current.contextSentence,
       details,
     }));
-    if (details.exercise)
-      setCurrentQuiz({
-        ...details.exercise,
-        selectedOption: null,
-        answered: false,
-      });
+    if (details.exercise) showQuiz({ ...details.exercise });
     setTab("meaning");
   }
 
@@ -1378,16 +1362,6 @@ export default function WordCard({
     }
   }
 
-  // Answer quiz option
-  function handleSelectQuizOption(index: number) {
-    if (!currentQuiz || currentQuiz.answered) return;
-    setCurrentQuiz({
-      ...currentQuiz,
-      selectedOption: index,
-      answered: true,
-    });
-  }
-
   // Generate dynamic quiz question with AI
   async function generateDynamicQuiz() {
     setGeneratingQuiz(true);
@@ -1401,14 +1375,12 @@ export default function WordCard({
       });
 
       if (res.quiz) {
-        setCurrentQuiz({
+        showQuiz({
           questionType: res.quiz.questionType,
           question: res.quiz.question,
           options: res.quiz.options,
           correctIndex: res.quiz.correctIndex,
           explanation: res.quiz.explanation,
-          selectedOption: null,
-          answered: false,
         });
       }
     } catch (err) {
@@ -3288,134 +3260,33 @@ export default function WordCard({
                   {practiceMode === "quiz" && (
                     <div className="modal-quiz-card">
                       {currentQuiz ? (
-                        <>
-                          <span className="eyebrow">
-                            {quizTypeLabel(currentQuiz.questionType)}
-                          </span>
-                          <p className="question-text">
-                            {currentQuiz.question}
-                          </p>
-                          <div className="modal-quiz-options">
-                            {currentQuiz.options.map((opt, idx) => {
-                              const isSelected =
-                                currentQuiz.selectedOption === idx;
-                              const isCorrect =
-                                idx === currentQuiz.correctIndex;
-                              let statusClass = "";
-
-                              if (currentQuiz.answered) {
-                                if (isSelected) {
-                                  statusClass = isCorrect
-                                    ? "selected-correct"
-                                    : "selected-wrong";
-                                } else if (isCorrect) {
-                                  statusClass = "reveal-correct";
-                                }
-                              }
-
-                              return (
-                                <button
-                                  type="button"
-                                  key={idx}
-                                  className={`modal-quiz-opt ${statusClass}`}
-                                  onClick={() => handleSelectQuizOption(idx)}
-                                  disabled={currentQuiz.answered}
-                                >
-                                  <span className="quiz-opt-letter">
-                                    {String.fromCharCode(65 + idx)}
-                                  </span>
-                                  <span>{opt}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {currentQuiz.answered && (
-                            <div
-                              className={`modal-quiz-explanation ${
-                                currentQuiz.selectedOption ===
-                                currentQuiz.correctIndex
-                                  ? "correct"
-                                  : "wrong"
-                              }`}
-                            >
-                              <b>
-                                {currentQuiz.selectedOption ===
-                                currentQuiz.correctIndex
-                                  ? "✓ Bravo, réponse exacte !"
-                                  : "✗ Attention au piège :"}
-                              </b>
-                              <p style={{ margin: "4px 0 0" }}>
-                                {currentQuiz.explanation}
-                              </p>
-                            </div>
-                          )}
-
-                          <div
-                            className="row between align-center"
-                            style={{ marginTop: 8 }}
-                          >
-                            {currentQuiz.answered && (
-                              <button
-                                type="button"
-                                className="button small"
-                                onClick={() =>
-                                  setCurrentQuiz({
-                                    ...currentQuiz,
-                                    selectedOption: null,
-                                    answered: false,
-                                  })
-                                }
-                              >
-                                <RestartIcon size={12} />
-                                Réessayer cette question
-                              </button>
-                            )}
-
-                            <TooltipButton
-                              type="button"
-                              className="button small primary"
-                              disabled={generatingQuiz}
-                              onClick={generateDynamicQuiz}
-                              aria-label={
-                                generatingQuiz
-                                  ? "Création…"
-                                  : "Générer un nouveau quiz IA"
-                              }
-                              tooltip="Régénérer le quiz"
-                              style={{ marginLeft: "auto" }}
-                            >
-                              {generatingQuiz ? (
-                                <>
-                                  <Loader2 size={13} className="spin" />
-                                  Création…
-                                </>
-                              ) : (
-                                <>
-                                  <Wand2 size={13} />
-                                  <span className="word-card-action-text">
-                                    Générer un nouveau quiz IA
-                                  </span>
-                                </>
-                              )}
-                            </TooltipButton>
-                          </div>
-                        </>
+                        <WordQuiz key={quizSerial} quiz={currentQuiz} />
                       ) : (
-                        <div className="empty-inline">
-                          <p>Aucun quiz pré-enregistré pour ce mot.</p>
-                          <button
-                            type="button"
-                            className="button small primary"
-                            disabled={generatingQuiz}
-                            onClick={generateDynamicQuiz}
-                          >
-                            {generatingQuiz
-                              ? "Création du quiz…"
-                              : "⚡ Générer un quiz contextuel IA"}
-                          </button>
-                        </div>
+                        <p className="empty-inline">
+                          Aucun quiz pré-enregistré pour ce mot.
+                        </p>
                       )}
+                      <div className="row between align-center">
+                        <ControlButton
+                          variant={currentQuiz ? "secondary" : "primary"}
+                          size="comfortable"
+                          disabled={generatingQuiz}
+                          onClick={generateDynamicQuiz}
+                          icon={
+                            generatingQuiz ? (
+                              <LoadingIcon size={iconSize.md} className="motion-turn" />
+                            ) : (
+                              <AiIcon size={iconSize.md} />
+                            )
+                          }
+                        >
+                          {generatingQuiz
+                            ? "Création du quiz…"
+                            : currentQuiz
+                              ? "Générer un nouveau quiz IA"
+                              : "Générer un quiz contextuel IA"}
+                        </ControlButton>
+                      </div>
                     </div>
                   )}
 

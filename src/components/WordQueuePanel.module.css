@@ -1,127 +1,181 @@
+/* On the shelf: one row with its mark and words, or a round mark. The open list is a panel, placed
+ * where the shelf says panels go. */
 .dock.dock {
   display: block;
-  width: min(400px, calc(100vw - 28px));
+  position: static;
+  width: 100%;
   padding: 0;
-  max-height: calc(100dvh - 120px);
-  overflow: auto;
-  border-radius: 24px;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
   color: var(--ink);
-  animation: arrive 220ms ease-out;
-  scrollbar-width: thin;
 }
-/* Over a popup, the open list leaves room for it. */
-:global(dialog:modal) .dock.dock {
-  max-height: 50dvh;
-}
-.dock.dock:has(.queue[data-expanded="false"]) {
-  width: min(330px, calc(100vw - 28px));
-  border-radius: 26px;
+:global([data-shelf][data-form="icons"]) .dock.dock {
+  width: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .queue {
   min-width: 0;
   line-height: 1.5;
 }
-.header {
+
+/* ---- The row on the shelf ---- */
+.summary {
   display: flex;
   align-items: center;
-  padding: 10px;
-  gap: 2px;
-}
-.queue button,
-.queue a {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 7px;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: 12px;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-capsule-icon);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ink);
-  cursor: pointer;
-  text-decoration: none;
-  transition:
-    background 160ms,
-    transform 160ms;
+  text-align: left;
+  transition: background var(--motion-base) var(--motion-ease);
 }
-.queue button:hover,
-.queue a:hover {
+.summary:hover {
   background: var(--line);
 }
-.queue button:active {
-  transform: scale(0.97);
-}
-.queue button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.queue button:focus-visible,
-.queue a:focus-visible,
-.queue summary:focus-visible {
-  outline: 2px solid var(--ink-muted);
-  outline-offset: 2px;
-}
-.queue .summary {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-  padding: 3px 6px;
-  text-align: left;
-  gap: 10px;
-}
-.summary > span:not(.sparkles) {
-  flex: 1;
-  min-width: 0;
+.summaryText {
   display: grid;
-  gap: 2px;
+  flex: 1;
+  gap: 0;
+  min-width: 0;
 }
-.summary > svg {
-  flex-shrink: 0;
-  color: var(--ink-faint);
-}
-.summary strong {
+.summaryText strong,
+.summaryText small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+}
+.summaryText strong {
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: -0.02em;
 }
-.summary small,
-.copy small {
-  font-size: 11px;
-  color: var(--muted);
+.summaryText small {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
 }
-.summary > svg.alertIcon,
 .failedText {
   color: var(--state-incorrect-ink);
 }
-.sparkles {
+.summaryChevron {
+  flex: none;
+  color: var(--ink-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.summaryChevron[data-open] {
+  transform: rotate(90deg);
+}
+.count {
+  display: none;
+}
+:global([data-shelf][data-form="icons"]) .summary {
   position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  color: var(--aura-indigo);
+  justify-content: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r-circle);
 }
-.animation {
+:global([data-shelf][data-form="icons"]) .summaryText,
+:global([data-shelf][data-form="icons"]) .summaryChevron {
+  display: none;
+}
+:global([data-shelf][data-form="icons"]) .count {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: var(--type-xxs);
+  font-style: normal;
+  font-weight: 600;
 }
-.animation svg {
-  width: 100%;
-  height: 100%;
+
+/* ---- The panel. It stays mounted so opening and closing can both settle. ---- */
+.reveal {
+  position: fixed;
+  top: var(--shelf-panel-top);
+  right: var(--shelf-panel-right);
+  bottom: var(--shelf-panel-bottom);
+  left: var(--shelf-panel-left);
+  display: grid;
+  grid-template-rows: 0fr;
+  width: var(--shelf-panel-w);
+  max-height: var(--shelf-panel-max);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--motion-slow) var(--motion-ease-out),
+    opacity var(--motion-base) var(--motion-ease),
+    visibility var(--motion-slow);
+}
+.reveal:not([data-open="true"]) {
+  border: 0;
+  box-shadow: none;
+}
+.reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.revealInner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.panelHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.panelTitle {
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.panelTools {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.panelTools .selected {
+  background: var(--line);
+  color: var(--ink);
+}
+.panelFoot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 .groups {
-  max-height: min(52dvh, 440px);
-  overflow: auto;
-  padding: 0 10px 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   scrollbar-width: thin;
 }
 .group {
@@ -130,310 +184,217 @@
 .groupTitle {
   display: flex;
   align-items: center;
-  gap: 8px;
-  list-style: none;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  color: var(--ink-muted);
   cursor: pointer;
-  padding: 12px 8px;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 600;
-  color: var(--muted);
+  list-style: none;
 }
 .groupTitle::-webkit-details-marker {
   display: none;
 }
-.groupTitle::before {
-  content: "›";
-  font-size: 16px;
-  line-height: 1;
-  transition: transform 180ms;
-}
-.group[open] > .groupTitle::before {
-  transform: rotate(90deg);
+.groupTitle:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
 }
 .groupTitle span {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
-.list {
-  list-style: none;
+.groupChevron {
+  flex: none;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.group[open] > .groupTitle .groupChevron {
+  transform: rotate(90deg);
+}
+
+/* ---- A job ---- */
+.rows {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
 }
 .row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  padding: 9px 7px;
-  border-radius: 14px;
-  animation: arrive 200ms ease-out;
+  border-radius: var(--r-md);
 }
 .row:hover {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
-.state {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  flex: 0 0 28px;
-  color: var(--ink-faint);
-}
-.copy {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.copy strong,
-.copy .resultTitle {
-  font-size: 12px;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-  line-height: 1.45;
-}
-.copy .resultTitle {
-  display: block;
-  min-height: 0;
-  min-width: 0;
-  text-align: left;
-  padding: 0;
-  border-radius: 3px;
-}
-.copy .resultTitle:hover {
-  color: var(--ink);
-  background: transparent;
-}
-.actions {
+.rowHead {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
 }
-.menu,
-.rowMenu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
-  animation: arrive 140ms ease-out;
-}
-.menu {
-  margin: 0 12px 12px;
-}
-.rowMenu {
-  flex-basis: 100%;
-  margin-left: 37px;
-}
-.menu button,
-.rowMenu button {
-  justify-content: flex-start;
-  font-size: 11px;
-}
-.engineDetail {
-  flex-basis: 100%;
-  margin: 0;
-  padding: 4px 7px;
-  font-size: 10px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.queue .stop,
-.failed,
-.error {
-  color: var(--state-incorrect-ink);
-}
-.error {
-  font-size: 11px;
-  margin: 4px 0;
-  overflow-wrap: anywhere;
-}
-.queue > .error {
-  padding: 0 18px 12px;
-}
-.manual {
-  padding: 14px;
-  border-top: 1px solid var(--line);
-  max-height: 40dvh;
-  overflow: auto;
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (max-width: 480px) {
-  .dock.dock {
-    right: 14px;
-    bottom: max(92px, env(safe-area-inset-bottom));
-  }
-  .queue button,
-  .queue a {
-    min-height: 40px;
-  }
-  .copy .resultTitle {
-    min-height: 0;
-  }
-  .header {
-    padding: 8px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dock.dock,
-  .row,
-  .menu,
-  .rowMenu {
-    animation: none;
-  }
-  .queue button,
-  .queue a,
-  .groupTitle::before {
-    transition: none;
-  }
-}
-/* The panel stays mounted so both opening and closing can settle naturally. */
-.dock.dock {
-  transition:
-    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 250ms;
-}
-.reveal {
+.rowText {
   display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease,
-    visibility 420ms;
+  flex: 1;
+  min-width: 0;
 }
-.reveal[data-open="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-}
-.revealInner {
-  min-height: 0;
-  overflow: hidden;
-}
-.sparkles {
-  color: var(--ink-muted);
-}
-.sparkles[data-variant="queue"] {
-  width: 30px;
-  height: 30px;
-  flex-basis: 30px;
-}
-.queue button:focus-visible,
-.queue a:focus-visible,
-.queue summary:focus-visible {
-  outline-color: var(--ink-faint);
-  outline-width: 1.5px;
-  outline-offset: 1px;
-}
-.queue .selected {
+.rowText .rowTitle {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
   color: var(--ink);
-  background: var(--line);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-decoration: none;
 }
-.row {
-  position: relative;
-  animation: none;
-}
-.menu,
-.rowMenu {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow-2);
-}
-.menu {
-  margin: 0 12px 12px auto;
-  width: fit-content;
-  min-width: 205px;
-}
-.rowMenu {
-  position: absolute;
-  right: 5px;
-  top: 43px;
-  z-index: 5;
-  width: min(235px, calc(100% - 30px));
-  margin: 0;
-}
-.groups:has(.rowMenu) {
-  padding-bottom: 140px;
-}
-.menu button,
-.rowMenu button {
-  width: 100%;
-  min-height: 34px;
-  border-radius: 8px;
-  padding: 7px 10px;
-}
-.engineDetail {
-  padding: 7px 10px 9px;
-  border-bottom: 1px solid var(--line);
-}
-.group {
-  interpolate-size: allow-keywords;
-}
-.group::details-content {
-  block-size: 0;
-  opacity: 0;
-  overflow: clip;
-  transition:
-    block-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms,
-    content-visibility 320ms allow-discrete;
-}
-.group[open]::details-content {
-  block-size: auto;
-  opacity: 1;
-  overflow: visible;
-}
-@media (prefers-reduced-motion: reduce) {
-  .dock.dock,
-  .reveal,
-  .group::details-content {
-    transition: none;
-  }
-}
-/* Native popovers float above the scroll area without changing list height. */
-.menu[popover],
-.rowMenu[popover] {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: 230px;
-  max-width: calc(100vw - 24px);
-  color: var(--ink);
-  background: var(--paper);
-  font-family: inherit;
-}
-.menu[popover]:not(:popover-open),
-.rowMenu[popover]:not(:popover-open) {
-  display: none;
-}
-.groups:has(.rowMenu) {
-  padding-bottom: 10px;
-}
-.errorDetail {
-  margin-top: 4px;
-  color: var(--muted);
-}
-.errorDetail summary {
-  color: var(--ink-faint);
-  cursor: pointer;
-  width: fit-content;
+.rowText a.rowTitle:hover,
+.rowText button.rowTitle:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.rowLine {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.45;
+}
+.rowActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.rowMore {
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.rowMore[data-open] {
+  transform: rotate(90deg);
+}
+.reason {
+  margin: var(--space-1) 0 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-xs);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ---- What opens under a job ---- */
+.details {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-3)
+    calc(var(--space-2) + var(--icon-lg) + var(--space-2));
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.step[data-state="running"],
+.step[data-state="done"] {
+  color: var(--ink);
+}
+.step[data-state="running"] {
+  font-weight: 600;
+}
+.step[data-state="failed"] {
+  color: var(--state-incorrect-ink);
+  font-weight: 600;
+}
+.stepDot {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+}
+.step[data-state="done"] .stepDot {
+  border-color: transparent;
+}
+.step[data-state="running"] .stepDot {
+  border: 3px solid var(--ink);
+}
+.step[data-state="failed"] .stepDot {
+  border: 3px solid var(--state-incorrect);
+}
+.elapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- The small notice: where a panel would open, and gone by itself ---- */
+.notice {
+  position: fixed;
+  top: var(--shelf-panel-top);
+  right: var(--shelf-panel-right);
+  bottom: var(--shelf-panel-bottom);
+  left: var(--shelf-panel-left);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--shelf-panel-w);
+  height: fit-content;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.noticeTitle {
+  font-size: var(--type-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.noticeText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.noticeActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+/* A reason is a sentence or two: it gets the whole width, with the actions under it. */
+.notice[data-job-notice="failed"] {
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+}
+.notice[data-job-notice="failed"] .noticeText {
+  flex-basis: calc(100% - var(--icon-xl) - var(--space-3));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary,
+  .summaryChevron,
+  .reveal,
+  .groupChevron,
+  .rowMore {
+    transition: none;
+  }
 }

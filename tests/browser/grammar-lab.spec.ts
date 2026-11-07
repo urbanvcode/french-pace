@@ -453,14 +453,19 @@ test("ordering sessions expose shuffled tokens and restore the submitted order",
   await page.goto(
     `/grammar-lab/${id}?revision=${revisionId}&view=practice&session=${session.id}`,
   );
-  await expect(
-    page.getByRole("heading", { name: "Votre série", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Ils", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  // Every check has its answer, so the series opens on its results, with the submitted order.
+  const series = page.getByRole("region", { name: "Votre série", exact: true });
+  await expect(series.locator("[data-quiz-results]")).toContainText(
+    "Ils parlent français.",
+  );
+  await series.getByRole("button", { name: "Revoir les questions" }).click();
+  await expect(series.locator("[data-build-sentence]")).toHaveText(
+    /^Ils\s*parlent\s*français\.$/,
+  );
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Ils", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page
+      .getByRole("region", { name: "Votre série", exact: true })
+      .locator("[data-quiz-results]"),
+  ).toContainText("Ils parlent français.");
 });

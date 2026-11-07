@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { MarkLook, type MarkLookName } from "@/components/ui/ActivityMarks";
+import { MarkLook, TutorMark } from "@/components/ui/ActivityMarks";
+import type { MarkLookName } from "@/lib/mark-look";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Dialog from "@/components/ui/Dialog";
@@ -195,21 +196,30 @@ function Moments({ direction }: { direction: Direction }) {
       </MomentRow>
       <MomentRow
         title="Le tuteur"
-        note="Rien ne bouge au repos. Au survol, quelques mots s’ouvrent à côté de l’icône."
+        note={
+          lottie
+            ? "Bulle : elle gonfle à peine, et trois perles montent l’une après l’autre, comme avant de parler. Une seule fois, puis repos."
+            : "La même idée à l’encre de la page : trois points montent dans la bulle. Une seule fois, puis repos."
+        }
       >
-        <Frame at="Au repos">
-          <Tutor />
-        </Frame>
-        <Frame at="Survol, 60 ms" freeze="-60ms">
-          <Tutor hover />
-        </Frame>
-        <Frame at="Survol, 240 ms" freeze="-240ms">
-          <Tutor hover />
-        </Frame>
-        <Frame at="Tuteur ouvert">
-          <Tutor open />
-        </Frame>
+        {[
+          { at: "Au repos", frame: 60, freeze: "0ms", play: 0 },
+          { at: "0,5 s", frame: 15, freeze: "-200ms", play: 1 },
+          { at: "0,9 s", frame: 27, freeze: "-420ms", play: 1 },
+          { at: "1,4 s", frame: 42, freeze: "-650ms", play: 1 },
+        ].map((moment) => (
+          <Frame key={moment.at} at={moment.at} freeze={moment.freeze}>
+            <span className={s.tutorFrame}>
+              <TutorMark play={moment.play} frame={moment.frame} />
+            </span>
+          </Frame>
+        ))}
       </MomentRow>
+      <p className={s.momentNote}>
+        Elle ne tourne jamais en boucle : une fois au survol ou au clavier, une fois en arrivant sur
+        une page, au plus toutes les cinq minutes, et jamais dans un onglet caché. Le reste du temps
+        elle ne consomme rien. Mouvement réduit : immobile.
+      </p>
     </div>
   );
 }

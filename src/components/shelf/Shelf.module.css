@@ -1,0 +1,91 @@
+/* The shelf: at the foot of the menu, along a phone's top strip, or in a corner. Its panels open
+ * where these say; each panel sets only its width and what's in it. */
+:global(html[data-shelf-place="menu"]) {
+  --shelf-panel-top: auto;
+  --shelf-panel-right: auto;
+  --shelf-panel-bottom: var(--space-3);
+  --shelf-panel-left: calc(var(--shelf-menu-w) + var(--space-5) + var(--space-3) + var(--space-2));
+  --shelf-panel-w: 420px;
+  --shelf-panel-max: calc(100dvh - var(--space-6));
+}
+:global(html[data-shelf-place="corner"]) {
+  --shelf-panel-top: auto;
+  --shelf-panel-right: auto;
+  --shelf-panel-bottom: calc(var(--control-row-h) + var(--space-5));
+  --shelf-panel-left: var(--space-3);
+  --shelf-panel-w: 420px;
+  --shelf-panel-max: calc(100dvh - var(--control-row-h) - var(--space-7));
+}
+:global(html[data-shelf-place="strip"]) {
+  --shelf-panel-top: calc(var(--control-row-h) + var(--space-3));
+  --shelf-panel-right: var(--space-2);
+  --shelf-panel-bottom: auto;
+  --shelf-panel-left: var(--space-2);
+  --shelf-panel-w: auto;
+  --shelf-panel-max: calc(100dvh - var(--control-row-h) - var(--space-5));
+}
+/* Anything brought into view on a phone stops below the strip. */
+:global(html[data-shelf-place="strip"]) {
+  scroll-padding-top: calc(var(--control-row-h) + var(--space-3));
+}
+/* Above a popup, a panel leaves it room: the popup goes in what's left. */
+:global(dialog:modal) {
+  --shelf-panel-max: 50dvh;
+}
+
+.shelf {
+  position: fixed;
+  display: flex;
+  pointer-events: none;
+}
+.slot {
+  display: flex;
+  min-width: 0;
+}
+.slot:empty {
+  display: none;
+}
+.shelf > * {
+  pointer-events: auto;
+}
+
+.shelf[data-place="menu"] {
+  bottom: var(--space-5);
+  left: var(--space-5);
+  width: var(--shelf-menu-w);
+}
+.shelf[data-place="corner"] {
+  bottom: var(--space-3);
+  left: var(--space-3);
+}
+/* Centred by its measured width, gliding rather than jumping when a piece comes or goes. */
+.shelf[data-place="strip"] {
+  top: var(--space-1);
+  left: calc(50% - var(--shelf-w, 0px) / 2);
+  transition: left var(--motion-enter) var(--motion-ease-out);
+}
+/* The menu opened over a phone's page has its own header in this spot. */
+:global(html):has(:global(.sidebar-scrim)) .shelf[data-place="strip"] {
+  display: none;
+}
+
+.shelf[data-form="wide"] {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.shelf[data-form="wide"] .capsule {
+  display: contents;
+}
+.shelf[data-form="icons"] {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.shelf[data-form="icons"] .capsule:not(:has(> .slot:not(:empty))) {
+  display: none;
+}
+/* The queue stays put and sound arrives after it, so nothing beside it moves. */
+.shelf[data-form="icons"] .capsule > [data-slot="sound"] {
+  order: 2;
+}

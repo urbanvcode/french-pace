@@ -699,15 +699,6 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
               reference={`studio-${lesson.id}`}
               adapter={adapter}
               autoStart
-              writingAssistance={{
-                key: `studio-${lesson.id}-quiz-${filter}`,
-                focusOnly: true,
-                context: {
-                  title: lesson.title,
-                  instructions: lesson.objective,
-                  focusItems: lesson.concepts.map((c) => c.label),
-                },
-              }}
             />
           </div>
         </>

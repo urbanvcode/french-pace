@@ -8,11 +8,9 @@ import { expectControlRowsMatch } from "./control-rows";
 import { expect, test, type Locator, type Page } from "./fixtures";
 
 /**
- * T.3d: the docked mini form and every way into it. With FRENCHPREP_TUTOR_V2=0 the old tutor is
- * back, and only the last tests run: they check the senders reach the old mini.
- * Screenshots run only when FRENCHPREP_TUTOR_DOCK_SHOTS_DIR is also set.
+ * T.3d: the docked mini form and every way into it.
+ * Screenshots run only when FRENCHPREP_TUTOR_DOCK_SHOTS_DIR is set.
  */
-const live = process.env.FRENCHPREP_TUTOR_V2 !== "0";
 const dir = process.env.FRENCHPREP_TUTOR_DOCK_SHOTS_DIR;
 
 const dock = (page: Page) => page.locator("[data-tutor-dock]");
@@ -131,18 +129,15 @@ test.beforeEach(async ({ page }) => {
   await db.tutorNote.deleteMany();
 });
 
-test.describe("with the new tutor on", () => {
-  test.skip(!live, "The new tutor is off.");
+test.describe("the docked tutor", () => {
 
-  test("there is one tutor: the launcher, no old mini, and /tutor is the new page", async ({ page }) => {
+  test("there is one tutor: the launcher on a lesson, and /tutor is the page that holds the conversation", async ({ page }) => {
     await openLesson(page);
     await expect(launcher(page)).toBeVisible();
-    await expect(page.locator(".smart-tutor")).toHaveCount(0);
     await page.goto("/tutor");
     await expect(page.locator("[data-tutor-page]")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toHaveCount(0);
     await expect(launcher(page)).toHaveCount(0);
-    await expect(page.locator(".smart-tutor")).toHaveCount(0);
   });
 
   test("the launcher opens the tutor through openTutor, like every other sender", async ({ page }) => {
@@ -374,19 +369,14 @@ test.describe("with the new tutor on", () => {
     await openLesson(page);
     const quiz = sampleAnalysis.quizQuestions[0];
     const wrong = (["A", "B", "C", "D"] as const).find((letter) => letter !== quiz.correctOption)!;
-    // Each answer is checked at once. Give the same letter until one is wrong.
-    const ask = page.locator(".revision-answer-options").locator("xpath=ancestor::*[position()<6]").getByRole("button", { name: "Demander au tuteur", exact: true }).first();
+    // Give the same letter and check it, until one is wrong.
+    const ask = page.locator("[data-lesson-quiz] [data-quiz-feedback]").getByRole("button", { name: "Demander au tuteur", exact: true });
     for (let step = 0; step < 30; step++) {
-      // Its letter: a word in the answer's text has a click of its own.
-      await page
-        .getByRole("radiogroup", { name: "Choisir une réponse" })
-        .getByRole("button", { name: new RegExp(`^${wrong} `) })
-        .locator(":scope > span")
-        .first()
-        .click();
-      await page.waitForTimeout(600);
+      await page.locator('[data-lesson-quiz] [data-choice-rows] [role="radio"]').nth("ABCD".indexOf(wrong)).click();
+      await page.locator('[data-lesson-quiz] [data-quiz-primary="check"]').click();
+      await expect(page.locator("[data-lesson-quiz] [data-quiz-feedback]")).toBeVisible();
       if (await ask.isVisible()) break;
-      await page.getByRole("button", { name: "Suivante" }).click();
+      await page.getByRole("button", { name: "Question suivante" }).click();
     }
     await ask.click();
     await expect(chips(page)).toContainText("Question :");
@@ -427,7 +417,11 @@ test.describe("with the new tutor on", () => {
     await ready(page);
     await page.waitForTimeout(400);
     const panel = (await dock(page).boundingBox())!;
-    expect(panel).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+    // The phone's strip stays above it, so the queue, sound and the way out stay in reach.
+    const strip = (await page.locator("[data-shelf]").boundingBox())!;
+    expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
+    expect(panel).toMatchObject({ x: 0, width: 390 });
+    expect(panel.y + panel.height).toBe(844);
     const send = (await dock(page).getByRole("button", { name: "Envoyer" }).boundingBox())!;
     expect(send.y + send.height).toBeLessThanOrEqual(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -529,42 +523,5 @@ test.describe("with the new tutor on", () => {
         }
       await db.vocabularyItem.deleteMany({ where: { english: "t3d-test" } });
     });
-  });
-});
-
-test.describe("with the switch off: the old tutor is still the live one", () => {
-  test.skip(live, "Only with FRENCHPREP_TUTOR_V2=0.");
-
-  test("/tutor is the old page, and no launcher or dock appears", async ({ page }) => {
-    await page.goto("/tutor");
-    await expect(page.getByRole("heading", { name: "Tuteur IA Personnel" })).toBeVisible();
-    await expect(page.locator("[data-tutor-dock], [data-tutor-launcher], [data-tutor-page]")).toHaveCount(0);
-    await expect(page.locator(".smart-tutor")).toBeAttached();
-  });
-
-  test("a sender reaches the old mini, with its context as text", async ({ page }) => {
-    await openLesson(page);
-    await expect(page.locator(".smart-tutor")).toBeAttached();
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent("frenchprep:open-tutor", {
-          detail: {
-            draft: "Pouvez-vous m’expliquer ?",
-            context: { kind: "quiz-question", title: "Question", text: "Que veut réduire la ville ?", learnerAnswer: "B : le bruit", rightAnswer: "A : la circulation" },
-          },
-        }),
-      ),
-    );
-    await expect(page.locator(".smart-tutor.open")).toBeVisible();
-    const box = page.locator(".smart-tutor textarea");
-    await expect(box).toHaveValue(/Pouvez-vous m’expliquer.*Que veut réduire la ville.*B : le bruit.*A : la circulation/);
-  });
-
-  test("the study desk's own sender reaches it too", async ({ page }) => {
-    await openLesson(page);
-    const word = sampleAnalysis.vocabularies[0].french;
-    await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${word}` }).click();
-    await expect(page.locator(".smart-tutor.open")).toBeVisible();
-    await expect(page.locator(".smart-tutor textarea")).toHaveValue(new RegExp(word));
   });
 });

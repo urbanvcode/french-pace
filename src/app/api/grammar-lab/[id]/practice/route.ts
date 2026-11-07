@@ -32,6 +32,7 @@ export async function GET(
           .parse(JSON.parse(session.checksJson))
           .map(publicLabCheck),
         answers: JSON.parse(session.answersJson),
+        status: session.status,
       });
     }
     const record = await loadLabLesson(

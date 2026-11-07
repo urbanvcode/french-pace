@@ -2,16 +2,17 @@
 
 import { type ComponentType, type ReactNode } from "react";
 import { CorrectIcon, PartialIcon, WrongIcon, iconSize } from "@/components/ui/icons";
-import type { AnalysisBody, AnalysisCompareRow, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
+import type { AnalysisCompareRow, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
 import { French } from "./ChoiceQuestion";
 import { BuildReview, ClassifyReview, GapTextReview, LegacyTypedReview, MatchReview, OrderReview, RepeatReview } from "./FormatReview";
 import type { QuizVerdict } from "./quiz-session";
+import type { ReviewBody } from "./results";
 import s from "./QuizResults.module.css";
 
 export type ReviewTone = "right" | "partial" | "wrong" | "plain";
-export type ReviewBodyKind = AnalysisBody["kind"];
+export type ReviewBodyKind = ReviewBody["kind"];
 export type ReviewViewProps<K extends ReviewBodyKind = ReviewBodyKind> = {
-  body: Extract<AnalysisBody, { kind: K }>;
+  body: Extract<ReviewBody, { kind: K }>;
   verdict: AnalysisVerdict;
   /** Words for an answer that isn't there: left empty, or not kept. They are never the same. */
   emptyLabel: string;
@@ -249,6 +250,28 @@ function RepeatView({ body, verdict, emptyLabel }: ReviewViewProps<"repeat">) {
   );
 }
 
+/** How well a card came back, then the card. A rating isn't right or wrong, so neither cell has a colour. */
+function FlashcardView({ body, emptyLabel }: ReviewViewProps<"flashcard">) {
+  return (
+    <div className={s.stack}>
+      <div className={s.pair}>
+        <Cell label="Votre rappel" tone="plain">
+          {body.recall ?? <Quiet>{emptyLabel}</Quiet>}
+        </Cell>
+        <Cell label="Réponse" tone="plain">
+          {body.back ?? <Quiet>Non enregistrée</Quiet>}
+        </Cell>
+      </div>
+      {body.context && (
+        <div lang="fr" className={s.quiet}>
+          <French text={body.context} />
+        </div>
+      )}
+      {body.notes && <div className={s.quiet}>{body.notes}</div>}
+    </div>
+  );
+}
+
 const UnreadableView = () => null;
 
 export const reviewViews: ReviewViews = {
@@ -259,5 +282,6 @@ export const reviewViews: ReviewViews = {
   sentence: SentenceView,
   order: OrderView,
   repeat: RepeatView,
+  flashcard: FlashcardView,
   unreadable: UnreadableView,
 };

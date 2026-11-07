@@ -3,7 +3,7 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import Badge from "@/components/ui/Badge";
 import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ResultsAnalyseAction, ResultsQuestionAction } from "@/components/answer-analysis/ResultsAnalysisActions";
 import { useSavedAnalysis } from "@/components/answer-analysis/useAttemptAnalysis";
 import {
@@ -12,6 +12,7 @@ import {
   NotRecordedIcon,
   OpenIcon,
   PartialIcon,
+  RecurringIcon,
   WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -130,11 +131,11 @@ function ReviewRow({
     >
       <div className={s.itemHead}>
         <span className={s.itemNumber}>
-          Question {item.number}
+          {item.itemLabel ?? `Question ${item.number}`}
           {item.section && ` · ${item.section}`}
         </span>
         <Badge tone={looks[look].tone} icon={<LookIcon look={look} />} data-review-verdict={look}>
-          {looks[look].word}
+          {item.verdictWord ?? looks[look].word}
         </Badge>
         {(actions || onOpen) && (
           <span className={s.itemActions}>
@@ -175,6 +176,7 @@ export default function QuizResults({
   controls,
   nextStep,
   actions,
+  wording,
   analysisAttempt,
   analysisAction,
   itemActions,
@@ -190,6 +192,8 @@ export default function QuizResults({
   nextStep?: string | null;
   /** The screen's own way on, such as trying again. */
   actions?: ReactNode;
+  /** Words for a quiz whose items aren't questions with right answers. */
+  wording?: { caption?: string; headline?: string; open?: string };
   /** The stored attempt, where there is one: links to its page of answers. */
   analysisAttempt?: { source: AnalysisSource; id: string } | null;
   /** Replaces that link: Chunk 11.3's "Analyser mes réponses". */
@@ -229,7 +233,7 @@ export default function QuizResults({
             <strong className={s.scoreValue}>
               {summary.right} <span className={s.scoreTotal}>sur {summary.scored}</span>
             </strong>
-            <span className={s.scoreCaption}>{scoreCaption(summary)}</span>
+            <span className={s.scoreCaption}>{wording?.caption ?? scoreCaption(summary)}</span>
           </p>
         ) : (
           <p className={s.score} data-results-score="none">
@@ -241,7 +245,7 @@ export default function QuizResults({
         )}
         <Meter summary={summary} />
         <p className={s.headline} data-results-headline>
-          {headline(summary)}
+          {wording?.headline ?? headline(summary)}
           {note && ` ${note}`}
         </p>
         {summaryBadges(summary).length > 0 && (
@@ -263,9 +267,20 @@ export default function QuizResults({
             onClick={() => controls.startReview()}
             data-results-open
           >
-            Revoir les questions
+            {wording?.open ?? "Revoir les questions"}
           </ControlButton>
           {actions}
+          {/* 11.4: the patterns across attempts, beside the analysis of this one. */}
+          {analysisAttempt && !analysisAction && (
+            <ControlLink
+              size="row"
+              icon={<RecurringIcon size={iconSize.md} aria-hidden="true" />}
+              href="/analyser/tendances"
+              data-results-patterns
+            >
+              Mes tendances
+            </ControlLink>
+          )}
           {analysis && (
             <span className={s.analysis} data-results-analysis>
               {analysis}

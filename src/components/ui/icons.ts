@@ -7,6 +7,7 @@ import {
   AudioLines,
   ArrowDown,
   AppWindow,
+  PanelBottomClose,
   Archive,
   ArchiveRestore,
   ArrowLeft,
@@ -18,6 +19,7 @@ import {
   BookOpenText,
   CalendarDays,
   CalendarPlus,
+  ChartNoAxesColumn,
   ChevronRight,
   CircleDashed,
   CircleDot,
@@ -29,6 +31,7 @@ import {
   ImagePlus,
   Languages,
   LayoutGrid,
+  ListChecks,
   Link2,
   ListStart,
   Maximize2,
@@ -38,6 +41,7 @@ import {
   PanelRight,
   PanelTop,
   Pencil,
+  Repeat2,
   Rewind,
   Save,
   ScanText,
@@ -46,8 +50,11 @@ import {
   SpellCheck,
   Unlink,
   StickyNote,
+  Table2,
   Target,
   Unplug,
+  Eye,
+  RefreshCcw,
 } from "lucide-react";
 
 export {
@@ -93,8 +100,12 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
+/* The job list closes by itself once everything has finished. */
+export const AutoCloseIcon = PanelBottomClose;
 /* The quiz shell: mark a question to come back to, see all questions, a partly right answer. */
 export const FlagIcon = Flag;
+export const RevealIcon = Eye;
+export const TurnOverIcon = RefreshCcw;
 export const QuestionsIcon = LayoutGrid;
 export const PartialIcon = CircleDot;
 /* Showing a translation. */
@@ -136,12 +147,19 @@ export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */
 export const PremiumVoiceIcon = AudioLines;
 /* The sound player and the job list: seek, speed, karaoke, run a job next, a notice when done. */
+/* The sound card's pause and stop, on their own so they can change without touching others'. */
+export { Pause as SoundPauseIcon, Square as SoundStopIcon } from "lucide-react";
 export const SeekBackIcon = Rewind;
 export const SeekForwardIcon = FastForward;
 export const SpeedIcon = Gauge;
 export const KaraokeIcon = Target;
 export const RunNextIcon = ListStart;
 export const NoticeIcon = Bell;
+// Results by target (11.4): the chart and its table, the misses that come back, what to review.
+export const ChartIcon = ChartNoAxesColumn;
+export const TableIcon = Table2;
+export const RecurringIcon = Repeat2;
+export const ReviewNextIcon = ListChecks;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

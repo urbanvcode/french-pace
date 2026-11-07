@@ -20,33 +20,80 @@ function visibleBox(control: Element, popup: DOMRect): Box | null {
   return seen.left < seen.right && seen.top < seen.bottom ? seen : null;
 }
 
-function setClear(dialog: HTMLDialogElement, clear: Clear) {
+/**
+ * A popup that isn't a <dialog>, drawn with a fixed box and aria-modal. Nothing goes inert for it,
+ * so the layer stays where it is, but it keeps its controls clear all the same: what moves is its
+ * nearest fixed box, the backdrop that centres it.
+ */
+function fakePopup() {
+  const fakes = [...document.querySelectorAll<HTMLElement>("[aria-modal='true']:not(dialog)")].filter(
+    (fake) => !fake.closest("dialog") && fake.getBoundingClientRect().width > 0,
+  );
+  let box: HTMLElement | null = fakes.at(-1) ?? null;
+  while (box && getComputedStyle(box).position !== "fixed") box = box.parentElement;
+  return box;
+}
+
+/**
+ * A <dialog> that only hosts a popup with its own fixed backdrop, as the word card's overlay does.
+ * Moving the host would leave the backdrop where it is, cut off by the host, so the backdrop moves.
+ */
+function boxToMove(dialog: HTMLDialogElement): HTMLElement {
+  let box = dialog.querySelector<HTMLElement>("[aria-modal='true']:not(dialog)");
+  while (box && box !== dialog && getComputedStyle(box).position !== "fixed") box = box.parentElement;
+  return box && box !== dialog ? box : dialog;
+}
+
+function setClear(dialog: HTMLElement, clear: Clear) {
   dialog.dataset.floatingClear = "";
   for (const side of ["top", "right", "bottom", "left"] as const)
     dialog.style.setProperty(`--floating-clear-${side}`, `${clear[side]}px`);
 }
 
-function dropClear(dialog: HTMLDialogElement) {
+function dropClear(dialog: HTMLElement) {
   delete dialog.dataset.floatingClear;
   for (const side of ["top", "right", "bottom", "left"])
     dialog.style.removeProperty(`--floating-clear-${side}`);
 }
 
-/** The first piece sitting on one of the popup's own controls, if any. */
-function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
-  const popup = dialog.getBoundingClientRect();
-  const controls = [...dialog.querySelectorAll(CONTROLS)]
+/** The popup's own controls that can be seen. */
+function ownControls(dialog: HTMLElement, host: HTMLElement, popup: DOMRect) {
+  return [...dialog.querySelectorAll(CONTROLS)]
     .filter((control) => !host.contains(control))
     .map((control) => visibleBox(control, popup))
     .filter((box): box is Box => !!box);
+}
+
+/** A host that fills the screen, with its real popup inside it, such as the word card's. */
+const fillsView = (popup: DOMRect) =>
+  popup.width >= window.innerWidth * 0.9 && popup.height >= window.innerHeight * 0.9;
+
+/** The size that has to fit. For a host that fills the screen, that of what's inside it. */
+function sizeToFit(dialog: HTMLElement, host: HTMLElement) {
+  const popup = dialog.getBoundingClientRect();
+  if (!fillsView(popup)) return { width: dialog.offsetWidth, height: dialog.offsetHeight };
+  const controls = ownControls(dialog, host, popup);
+  if (!controls.length) return { width: dialog.offsetWidth, height: dialog.offsetHeight };
+  return {
+    width: Math.max(...controls.map((box) => box.right)) - Math.min(...controls.map((box) => box.left)),
+    height: Math.max(...controls.map((box) => box.bottom)) - Math.min(...controls.map((box) => box.top)),
+  };
+}
+
+/** The first piece sitting on one of the popup's own controls, if any. */
+function pieceOnControl(dialog: HTMLElement, host: HTMLElement) {
+  const popup = dialog.getBoundingClientRect();
+  const controls = ownControls(dialog, host, popup);
   for (const piece of host.querySelectorAll("[data-floating-piece]")) {
     const box = piece.getBoundingClientRect();
-    if (box.width && box.height && controls.some((control) => overlaps(box, control))) return box;
+    if (!box.width || !box.height) continue;
+    if (controls.some((control) => overlaps(box, control))) return box;
+    if (piece.closest("[data-floating-whole]") && !fillsView(popup) && overlaps(box, popup)) return box;
   }
   return null;
 }
 
-function currentClear(dialog: HTMLDialogElement): Clear {
+function currentClear(dialog: HTMLElement): Clear {
   if (!("floatingClear" in dialog.dataset)) return NO_CLEAR;
   const read = (side: string) => parseFloat(dialog.style.getPropertyValue(`--floating-clear-${side}`)) || 0;
   return { top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left") };
@@ -56,20 +103,25 @@ function currentClear(dialog: HTMLDialogElement): Clear {
  * Moves the popup only when a piece is on its controls, and only as far as it takes. `again` starts
  * over, so a popup comes back once a panel closes; a scroll doesn't, as that would move its content.
  */
-function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement, again: boolean) {
+function keepPopupClear(dialog: HTMLElement, host: HTMLElement, again: boolean) {
+  // All of this happens before the next paint, so a popup's own transition mustn't play.
+  const transition = dialog.style.transition;
+  dialog.style.transition = "none";
   if (again) dropClear(dialog);
   let clear = currentClear(dialog);
   for (let pass = 0; pass < 4; pass++) {
     const piece = pieceOnControl(dialog, host);
-    if (!piece) return;
+    if (!piece) break;
     clear = clearFor(
       { width: window.innerWidth, height: window.innerHeight },
-      { width: dialog.offsetWidth, height: dialog.offsetHeight },
+      sizeToFit(dialog, host),
       piece,
       clear,
     );
     setClear(dialog, clear);
   }
+  void dialog.offsetWidth;
+  dialog.style.transition = transition;
 }
 
 /** Every open modal, the last opened at the end, since DOM order can differ from layer order. */
@@ -99,12 +151,13 @@ function startLayer() {
   element.className = s.layer;
   let stack: HTMLDialogElement[] = [];
   let frame = 0;
-  let moved: HTMLDialogElement | null = null;
+  let moved: HTMLElement | null = null;
   let again = true;
 
   const keepClear = () => {
     frame = 0;
-    const top = stack.at(-1) ?? null;
+    const modal = stack.at(-1);
+    const top = modal ? boxToMove(modal) : fakePopup();
     if (moved && moved !== top) dropClear(moved);
     moved = top;
     if (top) keepPopupClear(top, element, again);
@@ -125,7 +178,9 @@ function startLayer() {
       focused?.focus({ preventScroll: true });
     }
     if (!element.matches(":popover-open")) element.showPopover();
-    if (stack.length || moved) soon();
+    // Most changes in the page have nothing to do with this: start over only for a popup's own.
+    const popupChanged = changes.length === 0 || changes.some((change) => change.attributeName === "open");
+    if (stack.length || moved || document.querySelector("[aria-modal='true']")) soon(popupChanged);
   };
   place();
 
@@ -137,11 +192,12 @@ function startLayer() {
     attributeFilter: ["open", "hidden"],
   });
   // A popup also moves when a click opens something, a panel finishes growing or the window changes.
+  const anyPopup = () => stack.length > 0 || !!moved || !!document.querySelector("[aria-modal='true']");
   const resized = () => {
-    if (stack.length) soon();
+    if (anyPopup()) soon();
   };
   const scrolled = () => {
-    if (stack.length) soon(false);
+    if (anyPopup()) soon(false);
   };
   window.addEventListener("resize", resized);
   document.addEventListener("click", resized, true);
@@ -179,7 +235,8 @@ let users = 0;
  *
  * The layer covers the viewport and lets clicks through. Each piece sets its own place and carries
  * `data-floating-piece`, which takes clicks back and makes an open popup keep its own controls
- * clear of it: the popup moves aside, only when a piece would otherwise sit on them.
+ * clear of it: the popup moves aside, only when a piece would otherwise sit on them. Inside
+ * `data-floating-whole`, a piece keeps clear of the whole popup.
  */
 export default function FloatingLayer({ children }: { children: ReactNode }) {
   // Once the layer exists, a new piece lands in it at once, so it can take focus on mounting.

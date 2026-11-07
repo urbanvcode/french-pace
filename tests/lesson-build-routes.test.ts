@@ -8,6 +8,7 @@ import { isBuilding, stopBuild, useSourceResolver, waitForLessonBuild } from "..
 import { useTranscribers } from "../src/lib/ingestion/transcriber";
 import { closeLessonEnrichmentWorker } from "../src/lib/lesson-enrichment";
 import { closeLessonQuestionsWorker } from "../src/lib/lesson-questions";
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // Chunk 7.6: the routes behind the one field. Only on `v2`; on `legacy` they are not there.
 
@@ -89,7 +90,13 @@ test("a link makes the lesson and answers at once, before the source is read", a
   const lesson = await db.lesson.findUniqueOrThrow({ where: { id } });
   assert.deepEqual([lesson.rawText, lesson.sourceType, lesson.sourceUrl, lesson.title], ["", "rfi", "https://www.rfi.fr/fr/france/20260101-un-titre", "rfi.fr"]);
   assert.equal(isBuilding(id), true);
-  const state = await (await readState(new Request("http://x"), ctx(id))).json();
+  const read = async () => (await readState(new Request("http://x"), ctx(id))).json();
+  // A link's source stage is « waiting » (it is queued, and says so) until the build has done its
+  // own first database read, then « running » while the source is fetched. A read made right after
+  // the start can come first when the database is slow, so wait for « running », which the held
+  // source keeps for as long as it is held; a stage that never leaves « waiting » still fails here.
+  let state = await read();
+  for (const end = Date.now() + 10_000; state.stages[0].state !== "running" && Date.now() < end; state = await read()) await sleep(10);
   assert.equal(state.building, true);
   assert.equal(state.hasText, false);
   assert.equal(state.stages[0].key, "source");

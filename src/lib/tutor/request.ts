@@ -5,10 +5,7 @@ import type { TutorErrorBody } from "./errors";
 import type { TutorPart } from "./parts";
 import { CEFR_LEVELS } from "./prompt";
 
-/**
- * A request with `version: 2` gets typed parts and is saved on the server. Anything else is today's
- * tutor, unchanged, until T.3d switches the screens over and T.3f removes the old path.
- */
+/** A request with `version: 2` gets typed parts and is saved on the server. It is the only kind the route takes. */
 export const TUTOR_CONTRACT_VERSION = 2;
 
 /** Marks a turn's job as the chat's own, which keeps it out of the job bar. */

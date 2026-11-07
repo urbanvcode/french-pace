@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contextPackSchema } from "../src/lib/tutor/context";
-import { contextTitle, fitContext, legacyPrompt, OPEN_TUTOR_EVENT, openTutor } from "../src/lib/tutor/open";
+import { contextTitle, fitContext, OPEN_TUTOR_EVENT, openTutor } from "../src/lib/tutor/open";
 
 test("whatever a screen hands over fits what the route accepts", () => {
   const fitted = fitContext({
@@ -49,16 +49,4 @@ test("openTutor sends one event, with its context fitted", () => {
   assert.equal(first.draft, "Bonjour");
   assert.ok(first.context.title.length <= 120);
   assert.equal((seen[1] as CustomEvent).detail.context, undefined);
-});
-
-test("the old mini gets everything as text while it's still live", () => {
-  assert.equal(
-    legacyPrompt({
-      draft: "Pourquoi ?",
-      context: { kind: "quiz-question", title: "Question", text: "Que veut la ville ?", learnerAnswer: "B", rightAnswer: "A" },
-    }),
-    "Pourquoi ? Contexte : « Que veut la ville ? » Ma réponse : B La bonne réponse : A",
-  );
-  assert.equal(legacyPrompt({ draft: "Seul" }), "Seul");
-  assert.equal(legacyPrompt({}), "");
 });

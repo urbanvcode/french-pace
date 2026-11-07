@@ -131,9 +131,6 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
     .click();
   await expect(queue.getByText("Quiz", { exact: true })).toHaveCount(0);
   await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
-  await queue
     .getByRole("button", { name: "Tout mettre en pause", exact: true })
     .click();
   await page.reload();
@@ -142,9 +139,6 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
     queue.getByRole("button", { name: "Réduire la file", exact: true }),
   ).toBeVisible();
   await expect(queue).toContainText("File en pause");
-  await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
   await queue
     .getByRole("button", { name: "Tout reprendre", exact: true })
     .click();
@@ -172,17 +166,11 @@ test("shared AI queue controls lessons, series and quizzes and remembers automat
     .getByRole("button", { name: "Afficher la file", exact: true })
     .click();
   await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
-  await queue
     .getByRole("button", { name: "Tout arrêter", exact: true })
     .click();
   await expect(
     queue.getByRole("button", { name: "Arrêter Nouveau quiz", exact: true }),
   ).toHaveCount(0);
-  await queue
-    .getByRole("button", { name: "Actions de la file", exact: true })
-    .click();
   await queue
     .getByRole("button", { name: "Tout retirer de la file", exact: true })
     .click();

@@ -59,3 +59,37 @@ export function appendQuizAttempt(
     firstAttemptCorrect: sameQuestion[0].correct,
   };
 }
+/**
+ * The try a repeated answer names, if the log already holds it: the screen's count of earlier tries
+ * (`attempt`) picks the stored event, and it is the same try only when it was the same answer to the
+ * same question. A screen whose count is behind, sending a different answer, is a new try. Old
+ * callers send no count, so nothing is ever repeated for them. A try the old log never held (the
+ * `legacy` stand-in) is not stored, so it is never one.
+ */
+export function repeatedAttempt(
+  value: string | null | undefined,
+  questionId: string,
+  attempt: number | undefined,
+  answer: number | undefined,
+  responseText: string | undefined,
+  questionRevision: string,
+) {
+  if (attempt === undefined) return undefined;
+  const events = readQuizMeta(value).quizAttempts.filter(
+    (e) => e.questionId === questionId,
+  );
+  const event = events[attempt];
+  if (
+    !event ||
+    event.legacy ||
+    event.questionRevision !== questionRevision ||
+    event.answer !== answer ||
+    (event.responseText ?? "") !== (responseText ?? "")
+  )
+    return undefined;
+  return {
+    event,
+    attemptNumber: attempt + 1,
+    firstAttemptCorrect: events[0].correct,
+  };
+}

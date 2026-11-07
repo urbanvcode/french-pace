@@ -1,0 +1,173 @@
+/* Results by part or target: tokens only. Green is the approved colour for right answers, and nothing else. */
+.chart {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+.note {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.45;
+}
+
+/* The key to the three colours: icon and word, so the colour is never the only signal */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--r-circle);
+}
+.legendItem[data-tone="right"] .swatch {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.legendItem[data-tone="partial"] .swatch {
+  background: var(--state-partial-soft);
+  color: var(--state-partial-ink);
+}
+.legendItem[data-tone="wrong"] .swatch {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+
+/* One bar per group */
+.rows {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.name {
+  font-size: var(--type-md);
+  overflow-wrap: anywhere;
+}
+.count {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bar {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.share {
+  flex-basis: 0;
+  min-width: 3px;
+}
+.share[data-tone="right"] {
+  background: var(--state-correct);
+}
+.share[data-tone="partial"] {
+  background: var(--state-partial);
+}
+.share[data-tone="wrong"] {
+  background: var(--state-incorrect);
+}
+.more {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* The same figures, as a table */
+.tableWrap {
+  overflow-x: auto;
+  border-radius: var(--r-md);
+}
+.tableWrap:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-md);
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+/*
+ * Where the card is narrow, « En partie » and « Fausses » become one column, « À revoir » (both kinds of
+ * miss), so every column fits with no sideways scroll and the one that matters most is never cut off.
+ */
+.narrowOnly {
+  display: none;
+}
+@container (max-width: 520px) {
+  .wideOnly {
+    display: none;
+  }
+  .narrowOnly {
+    display: table-cell;
+  }
+  .table th,
+  .table td {
+    padding-inline: var(--space-1);
+  }
+}
+
+/* The name column keeps room for words, whatever the screen: the figures scroll instead of squeezing it. */
+.table th:first-child {
+  min-width: calc(var(--space-5) * 3);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.table thead th {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.table tbody th {
+  font-weight: 400;
+}

@@ -401,7 +401,7 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
   await expect(progress).toHaveAttribute("value", "0");
   await expect(dialog.getByText("Préparation de vos activités…")).toBeVisible();
   await expect(
-    page.locator("dialog:modal .ai-job-bar:popover-open"),
+    page.locator("dialog:modal [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/regeneration-loading.png" });
   release();

@@ -1,7 +1,6 @@
 /* /design/dock: three directions for the queue, the sound player and the tutor's entry. */
 
 /* The real pieces stay out of the way on this page. */
-:global(body):has(.root) :global(.smart-tutor),
 :global(body):has(.root) :global(.ai-job-bar),
 :global(body):has(.root) :global(.global-audio-pill),
 :global(body):has(.root) :global([data-tutor-launcher]),
@@ -783,6 +782,7 @@
 }
 .shelfSound {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--r-md);
@@ -870,6 +870,13 @@
 .frozen :global(*) {
   animation-play-state: paused !important;
 }
+.tutorFrame {
+  display: inline-grid;
+  --mark-room: 56px;
+}
+.frozen :global(.motion-bulle) {
+  animation-delay: calc(var(--freeze) + var(--motion-order, 0) * var(--motion-bulle-step)) !important;
+}
 .frozen :global(.motion-enter),
 .frozen :global(.motion-mark),
 .frozen :global(.motion-unfold) {
@@ -884,7 +891,18 @@
 .frozen .shelfField,
 .frozen .shelfRow,
 .frozen .shelfSound {
-  width: 224px;
+  width: 100%;
+  max-width: 224px;
+}
+.frozen > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.frozen > :global(.motion-enter) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  justify-items: center;
 }
 .frozen .railItem {
   position: static;

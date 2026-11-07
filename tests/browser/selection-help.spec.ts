@@ -86,21 +86,9 @@ test("full paragraph selections keep all text for translation and integrated hel
   await expect(
     page.getByRole("region", { name: "Phrase en mots simples", exact: true }),
   ).toContainText("Les élèves comprennent mieux leurs erreurs");
-  await expect(page.locator(".smart-tutor.open")).toHaveCount(0);
+  await expect(page.locator("[data-tutor-dock]")).toHaveCount(0);
   const request = await draft;
   expect(request.postDataJSON().text).toBe(paragraph);
-});
-
-test("tutor accepts a full passage beyond the previous message limit", async ({
-  request,
-}) => {
-  const response = await request.post("/api/tutor", {
-    data: {
-      provider: "manual",
-      messages: [{ role: "user", text: "Un passage complet. ".repeat(1500) }],
-    },
-  });
-  expect(response.ok()).toBeTruthy();
 });
 
 test("interactive words select like plain text without padding gaps", async ({

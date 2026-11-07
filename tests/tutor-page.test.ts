@@ -157,7 +157,7 @@ test("the old history is imported once, and a failure tries again next time", as
   assert.equal(await importLegacyHistoryOnce(storage), true);
   assert.equal(working[0].url, "/api/tutor/conversations/import");
   assert.equal(storage.values[LEGACY_IMPORTED_KEY], "1");
-  assert.ok(storage.values[LEGACY_HISTORY_KEY], "the old key stays until T.3f");
+  assert.ok(storage.values[LEGACY_HISTORY_KEY], "the old key is left in the browser");
 
   const again = fakeFetch(() => Response.json({ imported: 0 }));
   assert.equal(await importLegacyHistoryOnce(storage), false);
@@ -306,7 +306,7 @@ test("stop finds only this turn's job, and only on the tutor's route", async () 
   await third;
 });
 
-test("the job bar leaves out the new tutor's own turn, and shows the old tutor's and everyone else's", async () => {
+test("the job bar leaves out every tutor turn, even a stale one that fails to read, and shows everyone else's", async () => {
   const bar = async () => jobListItems({ jobs: await listAIQueueJobs(), words: [], settings: { paused: false, autoClose: false } });
   const sent = (body: object) =>
     tutorRoute(
@@ -316,7 +316,7 @@ test("the job bar leaves out the new tutor's own turn, and shows the old tutor's
         body: JSON.stringify({ provider: "codex-cli", ...body }),
       }),
     );
-  // AI is blocked in tests, so both fail for real, on the real route.
+  // AI is blocked in tests, so the turn fails for real, on the real route.
   const turnId = `turn-bar-${++turns}`;
   assert.equal((await sent({ version: 2, turnId, text: "Bonjour" })).status, 502);
   const turn = await db.generationJob.findFirstOrThrow({ where: { telemetryJson: { contains: turnId } } });
@@ -324,8 +324,9 @@ test("the job bar leaves out the new tutor's own turn, and shows the old tutor's
   assert.equal(turn.status, "failed");
   assert.deepEqual(await bar(), []);
 
-  await sent({ messages: [{ role: "user", text: "Ancien tuteur" }] });
-  assert.deepEqual((await bar()).map((item) => item.title), ["Tuteur"]);
+  // A tab that never reloaded still sends the old shape: refused, and out of the bar like the rest.
+  assert.equal((await sent({ messages: [{ role: "user", text: "Ancien tuteur" }] })).status, 400);
+  assert.deepEqual(await bar(), []);
 
   const other = withAIQueue("Autre travail", async () => Response.json({ ok: true }));
   await other(

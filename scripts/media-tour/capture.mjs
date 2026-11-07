@@ -19,7 +19,7 @@ const captures = only
   : [];
 const base = process.env.TOUR_BASE_URL || "http://127.0.0.1:3000";
 const css =
-  "nextjs-portal,.speech-hardware-status,.ai-job-bar,.tutor-launch,.smart-tutor-fab,.smart-tutor-toggle,.footer-version{display:none!important}html{scroll-behavior:auto!important}";
+  "nextjs-portal,.speech-hardware-status,.ai-job-bar,[data-tutor-launcher],.footer-version{display:none!important}html{scroll-behavior:auto!important}";
 const pause = (p, ms) => p.waitForTimeout(ms);
 async function scroll(p, amount, ms = 1100) {
   await p.evaluate(

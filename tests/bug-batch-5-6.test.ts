@@ -15,7 +15,6 @@ import { callLimit, resetCallLimits } from "../src/lib/generation/providers/call
 import type { CompletionRequest } from "../src/lib/generation/providers/types";
 import { reviewActivityEditorial } from "../src/lib/schedule/activity-editorial";
 import { QualityReviewError } from "../src/lib/ai/validated-json";
-import { codexReasoningFor } from "../src/lib/ai/generation-policy";
 import type { Activity } from "../src/lib/schedule/planner";
 
 /** The audit's bugs 3 to 9 (chunk 5.6). Every model call lands in a stub: no account, CLI or network. */
@@ -194,25 +193,6 @@ test("grammar parts do not build their timers before the call has a turn", () =>
   const source = readFileSync("src/lib/server/scheduled-activities.ts", "utf8");
   assert.doesNotMatch(source, /AbortSignal\.timeout\(90000\)/);
   assert.doesNotMatch(source, /const grammarDeadline = AbortSignal\.timeout/);
-});
-
-// ---- Bug 7: the mini tutor's task --------------------------------------------------
-
-test("the mini tutor passes its task, so a translation runs at low reasoning", async () => {
-  const { POST } = await import("../src/app/api/tutor/route");
-  codexReply = () => "Traduction : bonjour.";
-  const response = await POST(
-    post("/api/tutor", {
-      provider: "codex-cli",
-      compact: true,
-      task: "translation",
-      messages: [{ role: "user", text: "Traduis « hello »." }],
-    }),
-  );
-  assert.equal(response.status, 200);
-  assert.equal(codexCalls.length, 1);
-  assert.equal(codexCalls[0].task, "translation");
-  assert.equal(codexReasoningFor(codexCalls[0].task, undefined), "low");
 });
 
 // ---- Bug 8: a rejection with no severity -------------------------------------------

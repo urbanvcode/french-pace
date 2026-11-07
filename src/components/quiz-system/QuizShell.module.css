@@ -11,12 +11,14 @@
 /* The one count and progress display */
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 .count {
   display: grid;
-  flex: 1;
+  /* A wide capsule, such as one with a clock, takes its own line on a phone instead of squeezing this. */
+  flex: 1 1 12rem;
   gap: 6px;
   min-width: 0;
 }
@@ -165,5 +167,9 @@
 @media (max-width: 640px) {
   .keyHint {
     display: none;
+  }
+  /* The hint is gone, so the row of arrows and the main button can stay on one line in a narrower card. */
+  .note {
+    flex-basis: 96px;
   }
 }

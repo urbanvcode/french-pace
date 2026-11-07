@@ -2,6 +2,104 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+40 — 2026-11-07 · Development
+
+- Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer.
+- A finished job opens in one click from the queue, and the list closes as it opens.
+- A small notice says when a job over 15 s is ready or any job fails, and the tab's title says so while you're on another tab.
+- A job keeps its name in the queue while it runs; the step it's on is shown under it.
+- The queue's panel and the sound panel now sit a small gap away from the menu.
+- Opening the queue over a word card no longer pushes the card's Close button off the screen.
+
+## 1.7.14+39 — 2026-11-07 · Development
+
+- Internal: a practice answer sent twice (a double press that got through, or a retry after a lost reply) is now one try. The quiz now tells the server which try it is, and the server returns the stored try instead of adding another. The score never moved; the count of tries and the history do not drift any more.
+- Internal: two unit/browser tests that failed once each were traced and fixed in the tests: the lease-loss deadline test (a poll could claim the released job before the worker closed) and the answer analysis filter pill test (a late bar moved the pill 31 px between measuring and clicking).
+
+## 1.7.14+38 — 2026-11-07 · Development
+
+- Grammar Lab practice, the news article quiz, Daily French conversation and the word card quiz now use the shared quiz screen.
+- New Grammar Lab content is click only; older typed checks open read-only, with « Voir la réponse ».
+- The word card quiz fills its card.
+- A word card opened above the shelf no longer runs off the top of a short screen.
+
+## 1.7.14+37 — 2026-11-07 · Development
+
+- Internal: listening's measure was calibrated; nothing changes for a learner.
+
+## 1.7.14+36 — 2026-11-07 · Development
+
+- New page « Mes tendances »: your results across attempts by target, as a chart and a table, with what keeps coming back and what to review next, each miss opening its question.
+- Each attempt's page also shows a chart by part or by target. It reads what is already saved and calls no AI.
+
+## 1.7.14+35 — 2026-11-07 · Development
+
+- The queue, the sound player and « Demander au tuteur » now sit together: at the foot of the menu on a computer, and in a strip at the top on a phone. They no longer cover a page's buttons.
+- The sound player appears only while sound plays or the voice is in use.
+- « Demander au tuteur » has its own animation, which plays only when you reach for it or arrive at a page, at most every five minutes.
+- Réglages can switch the job, sound and tutor animations between the colourful set and a plain ring and bars.
+- A popup moves aside rather than letting any of these sit on its buttons, including the word card.
+- The play button stays inside its box.
+
+## 1.7.14+34 — 2026-11-07 · Development
+
+- The limit on how many AI jobs run at once now holds if you lower it or pause while a job is starting.
+- Changing the pause and the limit at the same moment no longer puts the limit back to its old value.
+
+## 1.7.14+33 — 2026-11-07 · Development
+
+- Internal: a timing test no longer fails by chance under load.
+
+## 1.7.14+32 — 2026-11-07 · Development
+
+- TCF level bands now match France Éducation International's official grid: A1 on /20 is 1, A2 is 2 to 5, and A1 on /699 starts at 101. Old attempts at those scores show the new level; their scores don't change.
+- TCF Canada and TEF Canada formats and score tables now live in one place, with a source and check date beside each value.
+
+## 1.7.14+31 — 2026-11-07 · Development
+
+- Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and results.
+- Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending.
+- Keyboard shortcuts now work inside the dialog.
+- Old listening build questions no longer show the answer on screen.
+
+## 1.7.14+30 — 2026-11-07 · Development
+
+- The vocabulary exercise studio and Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again.
+- Old saved exercises still open, and an old typed exercise opens read-only with its model answer.
+- « Analyser mes réponses » is available on Essentials results.
+
+## 1.7.14+29 — 2026-11-07 · Development
+
+- The quiz history now shows what you answered, with the quiz's own number and the words, and says so plainly when an answer can't be matched.
+- Retrying after a lost connection no longer saves the same quiz attempt twice.
+
+## 1.7.14+28 — 2026-11-07 · Development
+
+- Link lessons: a YouTube lesson that was stopped and started again now still gets its sentences made from the captions.
+
+## 1.7.14+27 — 2026-11-07 · Development
+
+- Revision and flashcards now use the shared quiz screen and results; a pick still grades at once, and flashcards and « Je ne sais pas » still work.
+- Going back from Analyser no longer loses your revision results.
+- Flashcards no longer turn over to an empty back.
+- A mixed revision session now opens in Analyser, and the setup's answer count stays right after leaving a quiz.
+
+## 1.7.14+26 — 2026-11-07 · Development
+
+- The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again.
+- The test keeps its clock, pause and new series, and old unfinished tests still open where you left them.
+- Each earlier attempt now links to its page of answers, and the history no longer overflows on a phone.
+
+## 1.7.14+25 — 2026-11-07 · Development
+
+- Listening's new generator, still switched off for learners, checks sorting questions without seeing the answer and flags a day's words missing from the document.
+
+## 1.7.14+24 — 2026-11-07 · Development
+
+- The old tutor is gone: the new tutor, full page and docked, is now the only one. Conversations from the old tutor still move into it the first time it opens on a device.
+- Réglages no longer counts the old tutor's conversations and draft.
+- A lesson preview no longer shows « Demander au tuteur » over it.
+
 ## 1.7.14+23 — 2026-11-07 · Development
 
 - The job bar, the sound popup and « Demander au tuteur » now stay sharp and usable above any popup, so you can stop sound without closing it.
