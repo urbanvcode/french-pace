@@ -64,7 +64,7 @@ export type PracticeRunnerAdapter = {
   diagnosisContext?: { studioLessonId: string; format: string };
   storageKey: string;
   start: () => Promise<PracticeSession>;
-  answer: (input: { sessionId: string; questionId: string; answer?: number; responseText?: string }) => Promise<Feedback>;
+  answer: (input: { sessionId: string; questionId: string; answer?: number; responseText?: string; attempt?: number }) => Promise<Feedback>;
 };
 
 /** For the old answer screens still using typed fields. Nothing is typed in this quiz. */
@@ -188,9 +188,10 @@ function createAdapter({
       const current = remember(snapshot);
       await live.current.adapter?.saveProgress?.(id, cursor(snapshot, current));
     },
-    async grade({ questionId, answer }) {
+    async grade({ questionId, answer, attempt }) {
       const question = questions.find((item) => item.id === questionId)!;
-      const input = { sessionId: id, questionId, ...responseFor(question, answer) };
+      // `attempt` names this try, so the same answer sent twice is one try on the server.
+      const input = { sessionId: id, questionId, ...responseFor(question, answer), attempt };
       const owner = live.current.adapter;
       const feedback = owner
         ? await owner.answer(input)

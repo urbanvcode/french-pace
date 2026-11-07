@@ -39,6 +39,8 @@ export async function listOldRows(): Promise<AIQueueJob[]> {
     return {
       ...meta,
       label: displayedQueueLabel(meta.label),
+      runStartedAt: meta.startedAt,
+      ...(row.completedAt ? { endedAt: row.completedAt.toISOString() } : {}),
       // Context explanations are not vocabulary cards. Repair old generic links
       // while reading so already completed results also open in place.
       ...(seed.path === "/api/vocabulary/context" ? { href: undefined } : {}),
@@ -67,6 +69,15 @@ export async function endedOldRows() {
       error: meta.error ?? (status === row.status ? undefined : unfinished),
     };
   });
+}
+
+/** Finished rows that ended by `before`, for the list's own cleanup. */
+export async function hideFinishedOldRows(before: Date) {
+  const rows = await db.practiceSession.findMany({
+    where: { kind, status: "completed", OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
+    select: { id: true },
+  });
+  for (const row of rows) await clearOldRows(row.id);
 }
 
 /** « Effacer » hides a row and keeps what it was, as the usage report reads this history. */

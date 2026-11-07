@@ -4,6 +4,7 @@ import { savedWordContextResult, type WordContextResult } from "@/lib/word-conte
 import { displayedQueueLabel } from "./features";
 import { retryDbWrite } from "../generation/runner/db-retry";
 import { changeGenerationJob, readTelemetry, type JobTelemetry } from "../generation/runner/jobs";
+import { stepsOfTrail, type JobStep, type StepTrail } from "../job-steps";
 
 /**
  * Chunk Q.1: one AI request is one `GenerationJob` with one part. The job's telemetry holds
@@ -39,6 +40,11 @@ export type RequestMeta = {
   response?: string;
   responseStatus?: number;
   finishedAt?: string;
+  /** When this try first reached a worker. `startedAt` moves with each call, so can't time a job. */
+  runStartedAt?: number;
+  /** The name it was started with. `label` carries the latest stage once one is reported. */
+  title?: string;
+  steps?: StepTrail;
   model?: string;
   reasoning?: string;
   href?: string;
@@ -73,6 +79,10 @@ export type AIQueueJob = {
   owner?: string;
   provider?: string;
   startedAt?: number;
+  /** For the time so far: when this try reached a worker, and when it ended. */
+  runStartedAt?: number;
+  endedAt?: string;
+  steps?: JobStep[];
   responseStatus?: number;
   error?: string;
   model?: string;
@@ -84,16 +94,20 @@ export type AIQueueJob = {
   archived?: boolean;
 };
 /** Only what the app reads, not the request's text or its reply. */
-export function requestJobView(row: { id: string; status: string; createdAt: Date; telemetryJson: string }): AIQueueJob {
+export function requestJobView(row: { id: string; status: string; createdAt: Date; updatedAt?: Date; telemetryJson: string }): AIQueueJob {
   const telemetry = requestTelemetry(row);
   const seed = requestSeed(row);
   const contextResult = row.status === "completed" ? savedWordContextResult(seed.path, seed.body, telemetry.response) : undefined;
+  const steps = stepsOfTrail(telemetry.steps, row.status);
   return {
-    label: displayedQueueLabel(telemetry.label),
+    label: displayedQueueLabel(telemetry.title ?? telemetry.label),
     provider: telemetry.provider,
     model: telemetry.model,
     reasoning: telemetry.reasoning,
     startedAt: telemetry.startedAt,
+    runStartedAt: telemetry.runStartedAt,
+    ...(ENDED.includes(row.status) && row.updatedAt ? { endedAt: telemetry.finishedAt ?? row.updatedAt.toISOString() } : {}),
+    ...(steps.length ? { steps } : {}),
     responseStatus: telemetry.responseStatus,
     attempts: telemetry.attempts,
     error: telemetry.error?.message,
@@ -138,6 +152,8 @@ export async function createRequestJob(
     budgetMs: REQUEST_BUDGET_MS,
     label,
     provider,
+    // A direct job has no worker to say when it started: it starts here.
+    ...(options.direct ? { runStartedAt: Date.now() } : {}),
     ...(options.reference ? { reference: options.reference } : {}),
     ...(options.background ? { background: true } : {}),
   };
@@ -358,6 +374,9 @@ async function retryJob(row: JobRow, live: { forgetHandler(id: string): void }) 
     responseStatus: undefined,
     finishedAt: undefined,
     href: undefined,
+    // A new try: its time and its steps start again.
+    runStartedAt: undefined,
+    steps: undefined,
   });
   await db.generationJob.updateMany({ where: { id: row.id, recipe: DIRECT_RECIPE }, data: { recipe: REQUEST_RECIPE } });
   await changeGenerationJob("retry", row.id);

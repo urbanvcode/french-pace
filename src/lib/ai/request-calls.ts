@@ -11,10 +11,12 @@ import {
   patchRequestJob,
   requestCheckpoints,
   requestSeed,
+  requestTelemetry,
   saveRequestCheckpoint,
   settleDirectJob,
   type RequestSeed,
 } from "./request-jobs";
+import { pushStep, stepName } from "../job-steps";
 import { queueSettings } from "./request-settings";
 import { abortError, runtime, sleep, terminal, type Scope } from "./request-scope";
 
@@ -248,6 +250,21 @@ async function runDirectJob<T>(seed: RequestSeed, label: string, work: () => Pro
 export async function reportAIQueueStage(label: string) {
   const scope = runtime.scopes.getStore();
   if (!scope) return;
-  const job = await jobState(scope.id);
-  if (job && !terminal.includes(job.status)) await patchRequestJob(scope.id, { label }, scope.lease);
+  const job = await db.generationJob.findUnique({ where: { id: scope.id } });
+  if (!job || terminal.includes(job.status)) return;
+  const telemetry = requestTelemetry(job);
+  await patchRequestJob(
+    scope.id,
+    { label, title: telemetry.title ?? telemetry.label, steps: pushStep(telemetry.steps, stepName(label)) },
+    scope.lease,
+  );
+}
+/** For a job that follows an engine job: its step, when that changes. The name in the list stays. */
+export async function reportAIQueueStep(step: string | undefined, plan?: string[]) {
+  const scope = runtime.scopes.getStore();
+  if (!scope || !step || scope.step === step) return;
+  scope.step = step;
+  const job = await db.generationJob.findUnique({ where: { id: scope.id } });
+  if (!job || terminal.includes(job.status)) return;
+  await patchRequestJob(scope.id, { steps: pushStep(requestTelemetry(job).steps, step, plan) }, scope.lease);
 }
