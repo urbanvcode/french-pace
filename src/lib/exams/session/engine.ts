@@ -21,7 +21,6 @@ import {
   phaseFor,
   stepCompetency,
   stepReading,
-  isExpired,
   type ReadingSession,
 } from "./machine";
 import { gradeExam } from "./marking";
@@ -364,5 +363,3 @@ async function refreshFinishedReading(
     data: { metaJson: JSON.stringify(meta) },
   });
 }
-
-export { isExpired };

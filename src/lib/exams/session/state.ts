@@ -132,7 +132,7 @@ export function readAttemptState(raw: string | null): AttemptState {
     recordings: {},
     ...parseStored(raw),
     stateVersion: SESSION_STATE_VERSION,
-  } as AttemptState;
+  } as unknown as AttemptState;
 }
 
 /** Reads a stored reading attempt of any version. The result is only saved if the attempt changes. */
@@ -142,7 +142,7 @@ export function readAttemptMeta(raw: string | null): AttemptMeta {
     index: 0,
     ...parseStored(raw),
     stateVersion: SESSION_STATE_VERSION,
-  } as AttemptMeta;
+  } as unknown as AttemptMeta;
 }
 
 export function readAnswers(raw: string | null): ExamAnswers {
