@@ -1,4 +1,8 @@
 {
+  "1.7.14+47": [
+    "Trois nouveaux boutons au pied du menu : notifications, messages et profil.",
+    "Les marques et les animations de l’app prennent les couleurs du drapeau du logo."
+  ],
   "1.7.14+44": [
     "Dans le lecteur audio, faites glisser la barre pour vous déplacer dans l’écoute.",
     "Ouvrez le lecteur pour voir la phrase en cours, reculer ou avancer de 10 secondes, choisir la vitesse et revenir à la page d’origine."
