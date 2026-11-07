@@ -84,6 +84,7 @@ export default function TutorDock() {
         aria-label="Tuteur"
         data-tutor-dock
         data-floating-piece
+        data-floating-whole
         onKeyDown={(event: KeyboardEvent) => {
           // A popup inside handles its own Escape and stops it there.
           if (event.key !== "Escape") return;

@@ -129,7 +129,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
             ref={shelf}
             className={s.shelf}
             data-shelf
-            data-floating-whole={place === "strip" || undefined}
+            data-floating-whole
             data-place={place}
             data-form={form}
           >
