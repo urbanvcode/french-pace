@@ -4,8 +4,8 @@ import { frenchPronunciationVoice, normalizeSpeechText, speechInputText } from "
 
 import { AVAILABLE_VOICES, DEFAULT_AUDIO_SETTINGS, type AudioEngine, type AudioSettings, type VoiceOption } from "./audio-options";
 import {
-  BROWSER_VOICE_SEEK_REASON,
-  BROWSER_VOICE_SPEED_REASON,
+  BROWSER_VOICE_NAME,
+  BROWSER_VOICE_REASON,
   PLAYER_SPEEDS,
   clampSeek,
   clearNowPlaying,
@@ -471,8 +471,8 @@ function publishSession(session: PlaybackSession, force = false) {
     estimated: !!speech || session.actual.some((value) => value === null),
     speed: session.speed,
     speeds: PLAYER_SPEEDS,
-    seekBlocked: speech ? BROWSER_VOICE_SEEK_REASON : (session.source.seekBlocked ?? null),
-    speedBlocked: speech ? BROWSER_VOICE_SPEED_REASON : (session.source.speedBlocked ?? null),
+    seekBlocked: speech ? BROWSER_VOICE_REASON : (session.source.seekBlocked ?? null),
+    speedBlocked: speech ? BROWSER_VOICE_REASON : (session.source.speedBlocked ?? null),
     modelName: session.modelName,
     fallbackMessage: session.fallbackMessage,
     play: resumeFrenchAudio,
@@ -1178,6 +1178,8 @@ function speakWithBrowserVoice(
     stopped: false,
     settleClip: null,
     speech: { position: 0, total, sentence: sentenceAtWord(rest[0], 0) },
+    // It's this voice that's speaking now, not the one that was asked for.
+    modelName: BROWSER_VOICE_NAME,
     lastPublish: "",
   };
   const run = ++currentSpeechRun;

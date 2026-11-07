@@ -112,7 +112,7 @@ function SeekBar({ view, times = false }: { view: NowPlaying; times?: boolean })
   const { trigger, describedBy, handlers, node } = useTooltip(view.seekBlocked ?? "");
   const shown = held ?? view.position;
   const total = view.duration > 0 ? view.duration : 1;
-  const place = `${formatClock(shown)} sur ${view.estimated ? "environ " : ""}${formatClock(view.duration)}`;
+  const place = `${formatClock(shown)} sur ${view.estimated ? "environ " : ""}${formatClock(Math.ceil(view.duration))}`;
   const reason = view.seekBlocked
     ? { ...handlers, "aria-describedby": describedBy }
     : {};
@@ -145,7 +145,7 @@ function SeekBar({ view, times = false }: { view: NowPlaying; times?: boolean })
           <span data-seek-now>{formatClock(shown)}</span>
           <span data-seek-total>
             {view.estimated ? "≈ " : ""}
-            {formatClock(view.duration)}
+            {formatClock(Math.ceil(view.duration))}
           </span>
         </span>
       )}

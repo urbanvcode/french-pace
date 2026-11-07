@@ -50,10 +50,10 @@ export interface AudioSource {
   speedBlocked?: string;
 }
 
-export const BROWSER_VOICE_SEEK_REASON =
-  "La voix du navigateur ne permet pas de se déplacer dans la lecture.";
-export const BROWSER_VOICE_SPEED_REASON =
-  "La voix du navigateur ne peut plus changer de vitesse une fois lancée.";
+/** One reason for both, as both have one cause: the popup then says it once. */
+export const BROWSER_VOICE_REASON =
+  "Une fois lancée, la voix du navigateur ne peut ni se déplacer dans la lecture ni changer de vitesse.";
+export const BROWSER_VOICE_NAME = "Voix du navigateur";
 
 let current: { owner: object; state: NowPlaying } | null = null;
 const listeners = new Set<() => void>();

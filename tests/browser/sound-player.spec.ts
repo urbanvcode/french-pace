@@ -441,14 +441,20 @@ test.describe("a word and what can't seek", () => {
     const popup = await openWord(page);
     await popup.getByRole("button", { name: "Écouter la prononciation" }).first().click();
     await openPanel(page);
-    await expect(panel(page).locator("[data-sound-reason]").first()).toContainText("voix du navigateur");
-    await expect(panel(page).locator("[data-sound-reason]")).toHaveCount(2);
+    await expect(panel(page).locator("[data-sound-reason]")).toHaveText(
+      "Une fois lancée, la voix du navigateur ne peut ni se déplacer dans la lecture ni changer de vitesse.",
+    );
+    await expect(panel(page), "it names the voice that's really speaking").toContainText("Voix du navigateur");
+    await expect(panel(page)).not.toContainText("Denise");
+    // A short word gives a length, not "0:00".
+    await expect(panel(page).locator("[data-seek-total]")).not.toContainText("0:00");
+    await expect(panel(page).getByRole("button", { name: /Arrêter/ }), "stop stays in the panel's view above a popup").toBeInViewport({ ratio: 1 });
     await expect(bar(page)).toBeDisabled();
     for (const name of ["Reculer de 10 secondes", "Avancer de 10 secondes"]) {
       const button = panel(page).getByRole("button", { name });
       await expect(button).toHaveAttribute("aria-disabled", "true");
       await button.hover();
-      await expect(page.getByRole("tooltip", { name: "La voix du navigateur ne permet pas de se déplacer dans la lecture." })).toBeVisible();
+      await expect(page.getByRole("tooltip", { name: /voix du navigateur/ })).toBeVisible();
       await button.click({ force: true });
       await expect(pill(page)).toBeVisible();
     }
