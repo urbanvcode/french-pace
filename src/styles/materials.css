@@ -102,7 +102,10 @@ html[data-theme="dark"] {
 
 /* A modal that moved out of FloatingLayer's way, so its own buttons are never covered. The layer
  * sets these only when a floating piece would sit on them. Any modal, whatever its own CSS. */
-dialog[data-floating-clear]:modal {
+dialog[data-floating-clear]:modal,
+[data-floating-clear]:not(dialog) {
+  transform: none !important;
+  translate: none !important;
   inset: var(--floating-clear-top) var(--floating-clear-right) var(--floating-clear-bottom)
     var(--floating-clear-left) !important;
   max-width: calc(
