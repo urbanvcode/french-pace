@@ -5719,3 +5719,21 @@ The user looked at the clean-up and chose « rethink the layout », including «
 **Evidence:** `E:\Generation\fp-work\12.12-shots\samples\`: `<direction>-<light|dark>-<1440|390>.png` and motion frames `strip-*`. Capture again with `FRENCHPREP_HOME_SAMPLES_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home-samples.spec.ts`.
 
 **Not verified:** Firefox, Safari, reduced-motion frames, a screen reader, weak hardware, and the white text on the hero for all six competence colours (only listening, writing, grammar and vocabulary were looked at; the 9.1b contrast figures cover the rest).
+
+### 12.12, round 4: one clean page, samples only (2026-11-07, review gate)
+
+The user saw the third round and said it looked very busy: the word of the day and the schedule are what matter, and it should be cleaner but better, with no fancy graphics. This overrides the manager's brief for that round (three illustrated or kinetic ideas). Those were stopped before they were committed; a copy is in `E:\Generation\fp-work\12.12-tmp\home2-set-aside\`, not on this branch. Nothing on the live home page changed.
+
+**Where:** `/design/home3?state=normal|plein|fini|vide|sansmot|sansnews`, in `src/app/design/home3/`. One design, not three.
+
+**What it is.** The word of the day and the schedule sit side by side on the page, with no boxes and no pictures. The word is large (fits its column, up to `--type-7xl`), with its listen button, meaning, definition, example, « Ouvrir la fiche » and the other words. The schedule is one line per activity under a thin bar and the « 2/4 » count: an empty ring until done, a soft tick after. The next activity is larger and opens to show « Commencer ». Below a thin line, quietly: words to review and resume as two pills, headlines as plain text, « Mes progrès » folded (totals and recent sessions), and the four shortcuts as text links.
+
+**Motion, small and only on change:** the word's letters rise on arrival and light in turn when it is spoken, the bar grows, the next row opens. Reduced motion drops the letter animation. No Lottie, no illustration, nothing moves while idle.
+
+**Checks.** Typecheck 0 errors, `check:design` 0 violations. `home3-sample.spec.ts`: 10 of 10, including ticking through to « Programme terminé ». No browser suite, as the brief said.
+
+**For the build.** The sample's rows replace `ActivityCards` on the home page, so 12.13's card details and word actions on titles have to be carried over or linked; `dashboard.spec.ts`, `planner:418` and `schedule-overhaul:233` read that markup and will need changes. The bar is a `div` with `role="progressbar"`, so `ProgressBar` needs its animated form and the specs reading `value` and `max` change with it. In dark, a legacy rule paints the word's small meta line at full ink instead of muted. The earlier samples `/design/home` can go then.
+
+**Evidence:** `E:\Generation\fp-work\12.12-shots\clean\`. Capture again with `FRENCHPREP_HOME3_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/home3-sample.spec.ts`.
+
+**Not verified:** real data (the sample is seeded by hand), Firefox, Safari, a screen reader. No video was recorded this round.
