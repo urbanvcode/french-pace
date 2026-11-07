@@ -113,6 +113,8 @@ export default function NewsQuiz({
       skill="reading"
       // A choice is marked at once and stays marked, as it was.
       checkOnAnswer={() => true}
+      // A click answers at once, so there is no « Vérifier »: before a choice the button only says what to do.
+      checkAction={() => ({ label: "Choisissez une réponse", ready: false })}
       keyAnswer={choiceKeyAnswer}
       finishLabel="Terminer l’analyse"
       renderQuestion={(context) => <ChoiceQuestion {...context} />}

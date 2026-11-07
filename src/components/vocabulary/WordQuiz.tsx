@@ -43,6 +43,8 @@ export default function WordQuiz({ quiz }: { quiz: WordQuizData }) {
       adapter={adapter}
       label="Quiz contextuel"
       checkOnAnswer={() => true}
+      // A click answers at once, so there is no « Vérifier »: before a choice the button only says what to do.
+      checkAction={() => ({ label: "Choisissez une réponse", ready: false })}
       retryable
       keyAnswer={choiceKeyAnswer}
       renderQuestion={(context) => <ChoiceQuestion {...context} />}

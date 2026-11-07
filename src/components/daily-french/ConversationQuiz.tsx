@@ -142,6 +142,8 @@ export default function ConversationQuiz({
       itemName="Tour"
       // A reply is marked at once, and another may be tried, as it always could.
       checkOnAnswer={() => true}
+      // A click answers at once, so there is no « Vérifier »: before a choice the button only says what to do.
+      checkAction={() => ({ label: "Choisissez une réponse", ready: false })}
       retryable
       keyAnswer={choiceKeyAnswer}
       finishLabel="Terminer la conversation"

@@ -32,7 +32,7 @@ export const wordQuizId = "word-quiz";
 export function toWordQuizQuestion(quiz: WordQuizData): ChoiceQuestionData {
   return {
     id: wordQuizId,
-    prompt: { text: quiz.question, instruction: quizTypeLabel(quiz.questionType) },
+    prompt: { text: quiz.question, section: quizTypeLabel(quiz.questionType) },
     options: quiz.options,
   };
 }
