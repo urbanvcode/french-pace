@@ -4577,3 +4577,157 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 **Draft changelog.** "The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive. Pictures can be sent on connections that accept them. Backups include the tutor, older backups restore again from the browser, and reading size has a third, larger step that reaches reading text across the app."
 
 **T.3e follow-up (`claude/overhaul-t3e-size-cards`).** The « Aa » on the reading size cards was hardcoded and shrank on the third card. It now grows in three even steps (20, 25, 30 px, tokens `--text-size-preview-*`), and the row has space above and below. Draft changelog: "The reading size cards now show each size growing in step, with room around them."
+
+## Listening fix round: Chunk 6.5c (6–7 Nov 2026, branch `claude/overhaul-6-5c-listening-fix`, version left for the manager)
+
+**In plain language.** Sorting questions are now checked properly: the reviewer solves them without seeing the answer, and code compares. Several faults that used to cost a repair or a whole job are now settled by code. A missing day's word is flagged. Listening still misses most of its targets, `missionFit` by far, so **its flag stays on `legacy`**. The plainer-question rule costs far less than its first run suggested, and that decision goes to the user. No changelog entry, because nothing visible changed.
+
+**Results first.** Fresh gate: 42 jobs (32 from a new plan on another calendar, 10 held cases), shared Luna, 3 at once, code `0f3d0cb7` plus the same recipe. Ranges are 95%.
+
+| Target | Plainer rule on | Plainer rule off | Verdict |
+|---|---:|---:|---|
+| `missionFit` under 5 of 34 (15%) | **25 of 41 (61%, range 46–74)** first read | 27 of 39 (69%, range 54–81) | **Missed by far** on both |
+| Usable at least 98% | 41 of 42 (range 88–100) | 39 of 42 (range 81–98) | **Not shown.** Off misses it on the point estimate |
+| First content 45 s or less, clean | 5 of 10 (28.9 to 95.1 s) | 2 of 5 (24.9 to 94.3 s) | **Missed** on both, small samples |
+| Complete 2 min or less, clean | 5 of 10 (93.5 to 164.6 s) | 2 of 5 (93.2 to 194.7 s) | **Missed** on both, small samples |
+| At most 4 calls | 21 of 42 over; sourced 5 of 5 over (8–11) | 21 of 42 over; sourced 4 of 4 over (8–10) | **Missed.** Repaired and sourced jobs reported as misses. Unsourced with no repair: 2 of 22 over |
+| At most 2 repairs | 4 of 42 over | 2 of 42 over | **Missed** |
+| Sorting keys caught at least 90% | **33 of 34 (97%, range 85–99.5)**, cells not tuned on | | **Met on the figure**; the range's low end is under 90 |
+
+### The plainer-question rule, on and off (the user decides)
+
+Same 42 cells, same code. The off side takes the rule's line out of every prompt (44 prompts); nothing else differs. Off ran straight after on. One run each.
+
+| Measure | On | Off |
+|---|---:|---:|
+| Finished | 41 of 42 | 39 of 42 |
+| Calls: total, average, median | 234, 5.57, 5 | 221, 5.26, 5 |
+| Calls, finished jobs only: average | 5.63 | 5.46 |
+| Over 4 calls | 21 of 42 | 21 of 42 |
+| Repairs: average, jobs over 2 | 0.95, 4 | 0.90, 2 |
+| Questions dropped | 0 | 0 |
+| Blocking review findings | 16 | 13 |
+| of which `second_answer` / `no_support` / `bad_explanation` | 1 / 2 / 5 | 1 / 0 / 7 |
+| Questions call, median | 56.1 s | 58.7 s |
+| Complete, median and P90 (shared, not clean) | 126 s, 160 s | 130 s, 202 s |
+| Stem words, mean: B1 | **11.4** | 15.3 |
+| B2 | **12.0** | 14.4 |
+| C1 (no rule) | 16.0 | 16.6 |
+| A2 (4 and 5 questions) | 11.0 | 12.2 |
+| Key longest | 56 of 224 (25%, range 20–31) | 54 of 199 (27%, range 21–34) |
+| Key visibly longest, when one is | 10 of 30 | 15 of 30 |
+| `missionFit` first read | 25 of 41 | 27 of 39 |
+| `missionFit`, either of 2 reads / both | 36 / 13 of 41 | 32 / 23 of 39 |
+| `answerSupport` / `levelFit` / `deliveryFit` | 30 / 10 / 28 | 21 / 10 / 21 |
+
+**Timed sample, one job at a time on quiet Luna (the manager's windows), final merged code, on `642b2486`.** 5 cells, 4 unsourced and 1 sourced, all seen in the gate.
+
+| Same 5 cells | On, 10 runs | Off, 5 runs |
+|---|---:|---:|
+| Finished | 10 of 10 | 5 of 5 |
+| First content, each | 28.9, 30.5, 32.9, 33.8, 39.1, 46.1, 61.2, 74.1, 76.4, 95.1 s | 24.9, 28.9, 46.1, 65.5, 94.3 s |
+| Within 45 s | 5 of 10 | 2 of 5 |
+| Complete, each | 93.5, 98.9, 101.3, 113.2, 114.6, 127.2, 135.3, 139.6, 159.0, 164.6 s | 93.2, 97.9, 142.9, 152.4, 194.7 s |
+| Within 2 min; median | 5 of 10; about 121 s | 2 of 5; 142.9 s |
+| Calls | 4, 4, 4, 4, 5, 5, 6, 8, 8, 8 (6 over 4) | 4, 4, 6, 7, 12 (3 over 4) |
+| Repairs, most; over 2 | 3; 1 run | 3; 1 run |
+| Questions that failed: review blocks; dropped | 1 (`wrong_key`, found blind); 0 | 1 (`french_error`); 0 |
+
+**An invalid split, corrected.** My first timed run was meant as 5 on and 5 off, but a script mistake meant the flag never reached the "off" runs: their reports say 0 lines removed. So those 5 are on-rule runs, and they are counted as on above. I told the manager the wrong split first, then corrected it. The real off side ran in a second window straight after the first, so the on side always ran earlier, and the two sides have different run counts. Each off report now shows the rule removed (1 or 2 prompts). The flag belongs to the eval alone, so nothing in the app changed. The longest-key balance on 5 sets can't be read from this.
+
+**Timed, what it says.** Neither side meets either target. Repairs and audits decide the slow runs: 6 of the 12 calls on `h-news-B2` off were the audit going round with its document repairs, and the slow on-side runs were `spoken_dialogue` document repairs. The rule's line touches neither. These samples can't separate the two sides.
+
+**What this says.**
+- **The rise from 49 to 61 calls did not come back.** On 42 cells the rule adds about 6% in total, 3% on finished jobs, with no change in the median or the count over 4. It can't be told from chance here: `spoken_dialogue`, on documents the rule never sees, went from 3 firings on to 13 off.
+- **The rule does what it was for, in part.** B1 stems are 4 words shorter and B2 2.4. B1 still doesn't read shorter than B2, so "B1 stops reading like B2" is not fully met.
+- **Possible cost.** `answerSupport` is higher with the rule (30 of 41 against 21 of 39), which fits 6.5b's worry that shorter wording loses precision, and `no_support` appears only on that side (2 against 0). One read per side and an unstable reader, so a signal, not a finding.
+- `missionFit` is not moved by it.
+
+### `missionFit`, the measure the user kept
+
+- **Not close, and this round doesn't change it.** 61% against under 15%. 6.3 had 23 of 42.
+- **The reader is unstable.** The same set was read twice. With the rule on, 25 rejected on the first read, 36 on either, only 13 on both; 23 of 41 sets changed verdict. Off: 9 of 39 changed. So one read per set is a noisy measure, and a change smaller than about 20 points can't be seen at this size.
+- **The 25 sorted as 6.3 did, by what most decides each set, my judgement:** real or arguable question fault **21**, coverage gap **3**, label only **1**. "C’est du repérage, pas une inférence" is in many notes but usually beside another fault. Real ones I checked: `04-27-2` q4's key inverts what the speaker says; `04-23-2` q5 sorts into categories that aren't exclusive; `06-22-1` q6 orders what the document doesn't order.
+- **Coverage gaps are of two kinds.** Missions that ask to sort arguments while the recipe only allows ordering for chronology (`05-07-2`, `06-25-2`, `04-27-2`), and day's words that are present but not tested (`04-13-2`, `04-02-2`). The brief asks that one question checks a word's meaning, and no code holds that.
+
+### What was built
+
+- **Blind solve for sorting (`quiz/review.ts`).** The first reader no longer sees a sorting key, and its proofs lose their order. It writes its own order or categories in `solved`, and code compares. A set with no sorting question has the same prompt and the same reply schema as before, by test.
+- **A blind mismatch blocks with no second reader. This changes the manager's 6.3 decision** that sorting keys always go to the second reader, so please confirm it. On the tuning seeds the first reader differed from the key on 16 of 16 planted faults and on 0 of 8 clean sets, then the second reader, shown the key, set aside 6 of the 16. It is the rule choice questions already follow.
+- **Its call cost: none on a clean set.** 0 extra calls in both gates across 38 sorting questions. A wrong key costs its repair, which is what the repair is for. It fired for real in one timed run (`03-30-1` q2, 8 calls).
+- **Day's word check (`document-checks.ts`).** Code only, no call, a remark `day_word_missing`, on input days. The lexicon decides, so `protège` counts for `protéger` and `protection` doesn't.
+- **Short-key opening rule.** `short_loses_opening` refuses a short key that loses the opening all four options share. It refused 13 on each side. Key alone in its opening: 5 of 224 and 5 of 199; on the on side all 5 as the model wrote them; on the off side 4, plus one that shipped a short key, which I didn't trace.
+- **Sorting faults.** `sorting_shape` finds what assembly would refuse (sizes, unused categories, a broken key) while the question can still be repaired alone. A repair that drops a sorting question's proofs keeps them when the item's words are unchanged, and the repair prompt now says so. A 2-item ordering fired twice live and was repaired each time.
+- **`{"v":"q4"}` and missing ids.** The name goes back to `id`. Wider than asked, for the same reason: `Question mal formée : id` fired 5 times in 84 jobs, each costing a whole-set repair, so code now names any question with none. In both listening and reading. **Added after the gate, and not live-tested.**
+- **Listening type set by code.** A failed job's plan repair flipped between speakers and type. Added after the gate; the failed cell then finished 4 of 4 (5, 5, 5, 9 calls). Its mission says both "à une voix" and "dialogue", so it always costs a plan repair.
+- Eval only: `--plain-off`, `--old-check-reads`, `--also-set`, `--neutral-why`, `--listening-spares`, `--listening-audit-seeded`, and `--start-date` with `--weekdays` for a new plan.
+
+### Day's words
+
+Far less of a gap than 6.3's rough match suggested. **2 of 34 jobs flagged, 2 of 107 words missing** (off: 2 of 33, 2 of 104). On the saved 6.5a gate, 100 of 102 words were found, 87 as written and 13 as inflections I checked by eye; 1 job of 30 flagged. Being a remark, the check can't change `missionFit`. 6.6 saw words forced in with real thread context, which this doesn't touch.
+
+### Seeding the factual audit (test only, the audit is unchanged)
+
+24 faults planted by hand against the saved sources, on 4 sourced documents, each read 3 times with the real `auditFacts`, plus each clean document 3 times.
+
+| | Reads | Caught |
+|---|---:|---:|
+| Figure, date, name, role | 30 | 30 |
+| Cause, attribution, added claim, certainty | 30 | 30 |
+| Scope | 12 | 11 |
+| **All planted** | **72** | **71 (99%, range 92.5–99.8)** |
+| Clean documents, any block | 12 | **6 blocked (50%, range 25–75)** |
+
+- **Catch rate: very high**, every seed caught at least 2 of 3 reads. The miss is a scope change (« certaines » to « toutes »). My seeds are plain falsehoods, so this flatters it on subtle faults.
+- **Clean blocks are mostly hair-splitting, on documents that had already passed.** « peuvent être plus marquées » against « accentue », and 4 blocks on each read of `h-explainer-C1`.  It was blocked on all 3 reads, `h-explainer-B1` on 2, `h-news-C1` on 1 and `h-news-B2` on none.
+- **For the user, not decided, softer audit not built:** this is the clear case the brief asked to bring. It catches nearly everything and blocks half of clean reads, and sourced jobs took 8–11 calls here. A softer audit could save calls on sourced jobs, but only a new seeded test with subtler faults could show what it would lose. 15 of the on side's factual findings were on its 5 sourced jobs.
+
+### Do the spare options create second answers?
+
+Same document, same stems, only the option differs: 14 sets from the gate, as shipped and with each spare put back to what it replaced, 3 reads each (V.2's reader varies), 84 reads, 63 question reads a side.
+
+| | With spares | Without |
+|---|---:|---:|
+| `second_answer` blocks on those questions | **0** | **0** |
+| Set aside by the second reader | 1 | 0 |
+
+- **The reader sees no difference, and that proves little:** V.2 found it weak on second answers.
+- **So I read the 21 spares against their documents myself.** 19 are fine, and many are better traps than the option they replaced ("Le repas de tous est changé…"). **1 is a likely second answer**: `04-13-2` q4, « puis appeler le service depuis la rubrique Aide », which the old reviewer flagged too. **1 is arguable**: `03-12-2` q2. That's 2 of 21 (range 3–29%), one reader, who built nothing here but wants this to pass.
+- **7.3's rise didn't reproduce on listening.** `second_answer` blocks: 1 of 42 on, 1 of 42 off, 0 of 42 in 6.5a's gate, and the on side's one is on a question with no spare; the off side's is on one with a spare, and I didn't check whether the spare is the option it cites. 7.3's 3 of 10 are link lessons, a different recipe.
+
+### What I read in full
+
+Three gate sets with the rule on: `03-02-1` (B1), `05-11-1` (B2), `h-news-B2`, plus all 25 `missionFit` note sets and the 21 spares.
+
+- **Would I give them to the learner? Yes, these three, with small reservations.** The documents are natural and clear, the B2 interview especially. Questions are mostly fair, with plain stems and credible traps.
+- **Small faults nothing caught:** `05-11-1` q1's wrong option « Elle pensait que le recruteur ne parlerait que de ses expériences » is close to what she says. `h-news-B2` q4's key says « rapidement » of a transfer when the source says that of the detection. q5's stem reads badly (« Que permet de rapprocher la comparaison… »). `03-02-1` has the same speaker twice in a row in 2 places, and runs over the B1 length cap (2,470 for 2,120).
+- **I would not say that of the whole gate.** In the notes I read, some keys are wrong or unfair, and the review passed them. How often is not something I counted.
+
+### What flatters these numbers
+
+- The plan's missions are new, but it is the same learner with the same themes and word lists as the old plan. The held 10 have been seen in earlier gates, though I tuned nothing on them.
+- No real thread context in the gate. 6.6, with it, saw 7 of 7 `missionFit` rejected.
+- Seeded sorting has one planted fault per copy, with a neutral explanation so a reader can't lean on it. That is harder than as written, but a real wrong key may also fool a reader in ways a swap doesn't. It catches wrong keys, not unfair ones: the old reviewer faults orders the blind reader agreed with (`h-chronology-A2` q1, `h-explainer-B1` q2).
+- The clean sorting sets had already passed this same check once when they shipped, so 0 of 32 mismatches overstates how rarely it fires falsely. 1 of 32 clean reads blocked, on a French point.
+- Luna reviewing Luna. One reader did all the sorting.
+- The timed cells had already run in the gate, and the timed code differs from the gate's by the 2 post-gate fixes and the merge. 15 runs decide little.
+
+### Tests
+
+Fake provider. New tests in `listening-questions.test.ts`, `document-checks.test.ts` and `option-length.test.ts`. **37 deliberate breaks, each now failing a test.** 4 survived at first and led to tighter tests. Two existing tests that used a wrong type to force a plan repair now use a repeated name. One test now counts only blocking findings, because an unsolved sort adds a note. Two fixtures in `option-length.test.ts` changed, because their short keys lost the opening their options share, which is now refused.
+
+**Final checks on the merge with `642b2486` (`4c2682c0`), the code the timed sample ran on.** `npm test` twice, each 2,510 tests: 2,509 passed, 0 failed, 1 known TODO, exit 0. `npm run typecheck`: exit 0. `check:design`: 0 violations. `check-green`: 0 violations, 64 preserved. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `tests/word-card-recipe.test.ts:347` did not fail. Before the merge, on `4d93c91e`: twice, 1,998 of 1,999 passed, 0 failed. `next-env.d.ts` not committed. Listening stays on `legacy`; version left for the manager.
+
+### Not verified
+
+The post-gate fixes on a full gate; `reply-version`'s id naming live; other providers, especially whether Gemini returns the blind solution (a missing one is a note, so sorting would go unchecked there); real thread context on this code; real audio; whether learners use any of these signals; why the one short key on the off side stands alone.
+
+### For the manager
+
+1. **User's decision:** keep the plainer rule, on these numbers. My reading: keep it. The call cost isn't visible, and stems are shorter. Watch `answerSupport`.
+2. **Confirm:** blind sorting mismatches skip the second reader, against your 6.3 decision.
+3. **User's decision, new:** `missionFit` at 61% with a reader that changes its verdict on 56% of sets when asked twice. No listed fix reaches 15%, and it can't be measured well with one read. The target isn't lowered; this is only to say what stands between listening and its flag.
+4. **User's decision, offered:** a softer audit, tested first, on the numbers above.
+5. Follow-ups, none done: a check that one question tests a day's word; letting missions that ask to sort arguments use ordering, or changing their wording.
+
+**Draft changelog line, for when the flag moves (none today):** « Les exercices d’écoute passent par le nouveau moteur : les questions de tri sont vérifiées sans voir le corrigé, et les mots du jour absents du document sont signalés. »
